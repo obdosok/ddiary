@@ -1,6 +1,6 @@
 # AGENTS.md — ddiary
 
-Guidance and architectural conventions for AI agents and contributors working on **ddiary**, a personal Type 1 Diabetes (T1D) diary and retrospective analytics application. See [README.md](README.md) for product overview and features.
+Guidance and architectural conventions for AI agents and contributors working on **ddiary**, a personal Type 1 Diabetes (T1D) diary and retrospective analytics application. See [README.md](README.md) for product overview, features, and the 5-week roadmap.
 
 ---
 
@@ -33,6 +33,30 @@ Follow these four principles on every task:
 
 ---
 
+## Commands
+
+Run deterministic checks before committing or opening a pull request:
+
+```bash
+# Unified project verification (hook tests + shared KMP JVM tests)
+node scripts/check.js
+./scripts/check.sh
+
+# Antigravity destructive-command hook tests only
+node --test .agents/hooks/check-destructive-command.test.js
+
+# Shared Kotlin Multiplatform core JVM tests (Windows / Unix)
+.\gradlew.bat :shared:jvmTest --no-daemon
+./gradlew :shared:jvmTest --no-daemon
+
+# Full Gradle verification
+./gradlew check --no-daemon
+```
+
+> **JDK note:** `scripts/check.js` automatically detects `JAVA_HOME`, `java` on `PATH`, or Android Studio's bundled JBR when running Gradle.
+
+---
+
 ## Project Architecture
 
 ### Platform & Technology Strategy
@@ -44,20 +68,26 @@ Follow these four principles on every task:
 - **Future iOS Client (`iosApp/`)**:
   - Reuses `shared/` unchanged and supplies iOS platform adapters (Apple HealthKit, CoreNFC, Keychain).
 
-### Module & Layer Boundaries
+### Repository Structure
 
 Keep platform APIs (Android SDK, Health Connect, NFC, Keystore) out of `shared/` domain and analytics logic.
 
 ```text
 ddiary/
-├── shared/                     # Kotlin Multiplatform core
-│   ├── domain/                 # Pure models, units, validation, retrospective analytics
-│   ├── data/                   # Local-first SQLite storage, repositories, sync metadata
-│   └── integrations/           # Pluggable connectors & provider-agnostic HTTP clients
-├── androidApp/                 # Android MVP (Jetpack Compose UI + platform adapters)
+├── .agents/                    # Antigravity hooks (PreToolUse guard) and workspace skills
+├── .claude/                    # Claude Code project permissions (settings.json)
+├── scripts/                    # Cross-platform verification scripts (check.js, check.sh)
+├── shared/                     # Kotlin Multiplatform core (scaffolded)
+│   └── src/
+│       ├── commonMain/         # Pure domain models, units, validation, analytics
+│       └── commonTest/         # Fast JVM-runnable unit tests
+├── androidApp/                 # (Planned) Android MVP (Jetpack Compose UI + platform adapters)
 │   ├── ui/                     # Screens, glucose/timeline charts, ViewModels
 │   └── platform/               # Health Connect, Android NFC pen reader, Keystore, Camera
-└── iosApp/                     # (Planned) iOS UI + HealthKit / CoreNFC / Keychain adapters
+├── iosApp/                     # (Planned) iOS UI + HealthKit / CoreNFC / Keychain adapters
+├── AGENTS.md                   # Canonical agent & architecture instructions
+├── CLAUDE.md                   # Claude Code entrypoint referencing @AGENTS.md
+└── README.md                   # Product overview, course track, and 5-week roadmap
 ```
 
 ### Data Storage & Future Streaming

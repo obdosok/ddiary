@@ -56,9 +56,32 @@ Using the combined timeline of glucose, meals, insulin, and physical activity, `
 
 ---
 
+## Course Track & 5-Week Roadmap
+
+`ddiary` is also developed as a 5-week AI-assisted engineering project:
+- **Track:** **Variant 4 — Bring Your Own Project**, following the **Variant 2 — Local-First Companion** archetype (on-device privacy-first storage with hybrid cloud/local AI capabilities).
+- **Architecture & Stack:** Kotlin Multiplatform (`shared/`) core, Android MVP (`androidApp/` with Jetpack Compose), local-first SQLite storage with stream-ready sync metadata, and a provider-agnostic BYO-key LLM client. See [AGENTS.md](AGENTS.md) for full architectural conventions.
+
+### Weeks 1–2: Engineering Foundation & Core Quality
+- **Week 1 (Scaffold & Setup):** Repository setup, [AGENTS.md](AGENTS.md) & [CLAUDE.md](CLAUDE.md), destructive-command safety hooks, unified verification script (`node scripts/check.js`), and minimal Kotlin Multiplatform `shared/` scaffold with JVM domain smoke tests (`Macronutrients`, `GlucoseValue`).
+- **Week 2 (Engineering Quality & TDD Core):** Build the pure `shared/domain` and `shared/data` core test-first on JVM (`./gradlew :shared:jvmTest`, fast feedback without an Android emulator): core models (`GlucoseReading`, `MealEntry`, `InsulinDose`, `ActivityMetric`), UTC + local offset handling, provenance-based deduplication, local-first SQLite schema with sync metadata, basic retrospective analytics (ISS/ISF, post-meal curves), and security/architecture audit.
+
+### Weeks 3–5: AI Modules, MCP, Evals & Production Readiness
+- **Week 3 (Multimodal LLM API & Retrospective RAG):** Implement `MealVisionAnalyzer` using multimodal LLM APIs with strict Structured Outputs (JSON Schema) and Human-in-the-Loop review drafts. Build a local index / RAG layer over personal diary history for retrospective natural-language queries (e.g., *"how did pasta + evening walks affect my glucose over the last 3 months?"*).
+- **Week 4 (Agents, MCP & Evals):** Expose a read-only MCP server over the local-first SQLite diary (`get_glucose_window`, `find_similar_meals`, `get_isf_summary`) wired into a multi-step retrospective analysis agent. Build a golden evaluation dataset (20–30 meal photos and diary scenarios) and run automated Evals: carbohydrate MAE, JSON Schema validity, deterministic calorie consistency, and a **safety eval** verifying the model never outputs insulin dosing advice.
+- **Week 5 (Production Readiness):** Add privacy/PII filtering before external LLM calls, tracing/observability, response caching, token budget limits, multi-provider fallbacks, prompt-injection hardening, offline resilience, and a minimal Android Compose demo tying the core together.
+
+---
+
 ## Project Status
 
-`ddiary` is in early planning and design. Next steps include:
-- Defining platform & technology stack (mobile app, backend/sync, storage, LLM integration)
-- Designing the unified data model for glucose, meals, insulin, and biometrics
-- Planning the MVP scope and initial data source integrations
+- **Completed (Week 1):** Architecture locked in ([AGENTS.md](AGENTS.md)), agent safety hooks & skills configured, minimal Kotlin Multiplatform `shared/` module scaffolded with passing JVM smoke tests, and unified verification script (`node scripts/check.js`).
+- **Next (Week 2):** Expand `shared/domain` models, provenance deduplication, local-first SQLite storage, and retrospective analytics via TDD.
+
+### Running Checks Locally
+
+```bash
+node scripts/check.js
+# or on Unix / Git Bash:
+./scripts/check.sh
+```
