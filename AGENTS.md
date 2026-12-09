@@ -22,6 +22,14 @@ Guidance and hard rules for AI agents and contributors working on **ddiary** (T1
 
 ---
 
+## Workflow
+
+Feature work runs via the [agent-loop](.claude/skills/agent-loop/SKILL.md) skill (`planning` -> `development` -> `review` -> owner hand-off).
+Tasks live in [docs/epics.md](docs/epics.md), module specs in `docs/specs/`, and architectural decisions in [docs/adr/](docs/adr/).
+The owner approves plans before development starts and performs all pushes/PRs.
+
+---
+
 ## Commands
 
 ```bash

@@ -32,7 +32,7 @@ Before writing any code, operate in read-only mode:
 - Map dependencies between components
 - Note risks and unknowns
 
-**Do NOT write code during planning.** The output is a plan document saved to `tasks/plan.md` and a task list saved to `tasks/todo.md`, not implementation.
+**Do NOT write code during planning.** Propose updates to the repository's single sources of truth—`docs/epics.md` (task IDs and checkboxes), `docs/specs/NNNN-<module>.md` (module/feature design), and a new ADR in `docs/adr/` with status `Proposed (YYYY-MM-DD)` for any architectural decision—for owner approval before any development starts.
 
 #### Foundational Thinking
 - **Get the data shape right before you write the logic.** Form precedes function; stable data models make business logic clean and straightforward.
@@ -105,9 +105,8 @@ Each task follows this structure:
 - [ ] [Specific, testable condition]
 
 **Verification:**
-- [ ] Tests pass: `npm test -- --grep "feature-name"`
-- [ ] Build succeeds: `npm run build`
-- [ ] Manual check: [description of what to verify]
+- [ ] Full check passes: `node scripts/check.js`
+- [ ] Targeted check (if needed): `./gradlew :module:jvmTest` or `node --test ...`
 
 **Dependencies:** [Task numbers this depends on, or "None"]
 
@@ -159,56 +158,44 @@ If a task is L or larger, it should be broken into smaller tasks. An agent perfo
 - It touches two or more independent subsystems (e.g., auth and billing)
 - You find yourself writing "and" in the task title (a sign it is two tasks)
 
-## Output Files
+## Output Files (Single Source of Truth)
 
-- **Plan document:** Save the implementation plan to `tasks/plan.md`.
-- **Task list:** Save the checklist-style task list to `tasks/todo.md`.
+Do **not** create `tasks/plan.md` or `tasks/todo.md`. Propose edits to these canonical repository files and wait for owner approval before any development begins:
 
-Create the `tasks/` directory if it does not exist. These paths are the convention expected by the `/build` command and other downstream tooling.
+- **Task list & loop state:** `docs/epics.md` — add or refine ordered checkbox tasks with task IDs (e.g., `T01.4`) under the selected epic.
+- **Module/feature design:** `docs/specs/NNNN-<module>.md` — specify public types, behavior, invariants, constraints, and out-of-scope items.
+- **Architectural decisions:** `docs/adr/NNNN-<decision>.md` with `## Status` set to `Proposed (YYYY-MM-DD)` — record every architectural decision as an ADR; never hide architectural decisions silently inside a plan or task list.
 
-## Plan Document Template
+## Module Spec Template (`docs/specs/NNNN-<module>.md`)
 
 ```markdown
-# Implementation Plan: [Feature/Project Name]
+# Module Spec: `:<module>` — [Short Title]
 
-## Overview
-[One paragraph summary of what we're building]
+Level [A/B/F] module. See [docs/spec.md](../spec.md) and [docs/architecture.md](../architecture.md).
 
-## Architecture Decisions
-- [Key decision 1 and rationale]
-- [Key decision 2 and rationale]
+## Why
+- [Problem and constraints]
 
-## Task List
+## Public Types & Entrypoints
+- [Types, functions, ports]
 
-### Phase 1: Foundation
-- [ ] Task 1: ...
-- [ ] Task 2: ...
+## Behavior & Invariants
+1. [Testable rule]
+2. [Testable rule]
 
-### Checkpoint: Foundation
-- [ ] Tests pass, builds clean
+## Constraints
+- [Safety, determinism, edition boundaries]
 
-### Phase 2: Core Features
-- [ ] Task 3: ...
-- [ ] Task 4: ...
+## Out of Scope
+- [Explicitly excluded items]
+```
 
-### Checkpoint: Core Features
-- [ ] End-to-end flow works
+### Epic Task Entries (`docs/epics.md`)
 
-### Phase 3: Polish
-- [ ] Task 5: ...
-- [ ] Task 6: ...
-
-### Checkpoint: Complete
-- [ ] All acceptance criteria met
-- [ ] Ready for review
-
-## Risks and Mitigations
-| Risk | Impact | Mitigation |
-|------|--------|------------|
-| [Risk] | [High/Med/Low] | [Strategy] |
-
-## Open Questions
-- [Question needing human input]
+```markdown
+### Tasks
+- [ ] **T01.4:** [Short imperative title] — [verifiable acceptance condition].
+- [ ] **T01.5:** [Short imperative title] — [verifiable acceptance condition].
 ```
 
 ## Parallelization Opportunities
@@ -241,12 +228,14 @@ When multiple agents or sessions are available:
 
 Before starting implementation, confirm:
 
-- [ ] Every task has acceptance criteria
-- [ ] Every task has a verification step
+- [ ] Every task in `docs/epics.md` has a task ID (e.g., `T01.4`) and verifiable acceptance criteria
+- [ ] Module/feature design lives in `docs/specs/NNNN-<module>.md`
+- [ ] Any architectural decision has a `Proposed` ADR in `docs/adr/`
+- [ ] Every task has a verification step (`node scripts/check.js`)
 - [ ] Task dependencies are identified and ordered correctly
 - [ ] No task touches more than ~5 files
 - [ ] Checkpoints exist between major phases
-- [ ] The human has reviewed and approved the plan
+- [ ] The owner has reviewed and approved the proposed edits before development starts
 
 ## See Also
 

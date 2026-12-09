@@ -1,6 +1,6 @@
 # Planning and Task Breakdown
 
-A structured software engineering skill for decomposing complex technical specifications, feature requests, and refactoring initiatives into small, vertically sliced, and independently verifiable tasks. It prevents the common failure mode of unguided agent execution by producing concrete implementation plans (`tasks/plan.md`) and actionable checklists (`tasks/todo.md`) before any code is written.
+A structured software engineering skill for decomposing technical specifications, epics, and refactoring initiatives into small, vertically sliced, and independently verifiable tasks. It keeps a single source of truth in `docs/epics.md`, `docs/specs/NNNN-<module>.md`, and `docs/adr/` (`Proposed`) with owner approval before any code is written.
 
 ---
 
@@ -57,7 +57,7 @@ flowchart TD
     B --> C["3. Slice Vertically<br/>(Deliver end-to-end functionality per slice)"]
     C --> D["4. Author Structured Tasks<br/>(Description, Acceptance Criteria, Verification Commands)"]
     D --> E["5. Order & Add Checkpoints<br/>(Sequence risk early; place validation gates every 2-3 tasks)"]
-    E --> F["Generate Artifacts<br/>(Save to tasks/plan.md and tasks/todo.md)"]
+    E --> F["Propose Canonical Artifacts<br/>(docs/epics.md, docs/specs/NNNN-module.md & docs/adr/)"]
 ```
 
 ### Process Overview
@@ -122,11 +122,11 @@ pip install pytest
 
 When instructed to plan a feature, the agent activates this skill and follows these operational phases:
 
-1. **Activate Read-Only Mode**: Do not edit source code.
-2. **Explore Existing Conventions**: Read project documentation, configuration files, and related implementations.
-3. **Draft the Plan**: Generate a structured plan document at `tasks/plan.md`.
-4. **Draft the Task List**: Generate an actionable checklist at `tasks/todo.md`.
-5. **Seek Approval**: Request human review and approval before beginning execution.
+1. **Activate Read-Only Mode**: Do not edit application code.
+2. **Explore Existing Conventions**: Read `AGENTS.md`, `docs/spec.md`, `docs/architecture.md`, `docs/epics.md`, and related implementations.
+3. **Propose Module/Feature Design**: Draft or update `docs/specs/NNNN-<module>.md` (and a new `Proposed` ADR in `docs/adr/` if any architectural decision is needed).
+4. **Propose Ordered Tasks**: Draft checkbox tasks with IDs (e.g., `T01.4`) under the selected epic in `docs/epics.md`.
+5. **Seek Owner Approval**: Request explicit owner review and approval before beginning development.
 
 ---
 
@@ -182,47 +182,7 @@ To prevent agent degradation, each task must be classified according to the foll
 
 ### Plan Document Template
 
-The skill standardizes plan generation in `tasks/plan.md`:
-
-```markdown
-# Implementation Plan: [Feature/Project Name]
-
-## Overview
-[One-paragraph summary of what is being built and why]
-
-## Architecture Decisions
-- [Key decision 1 and rationale]
-- [Key decision 2 and rationale]
-
-## Task Breakdown
-
-### Phase 1: Foundation
-- [ ] Task 1: [Title]
-- [ ] Task 2: [Title]
-
-### Checkpoint: Foundation
-- [ ] All unit tests pass (`npm test`)
-- [ ] Clean build (`npm run build`)
-
-### Phase 2: Core Vertical Slices
-- [ ] Task 3: [Title]
-- [ ] Task 4: [Title]
-
-### Checkpoint: Integration Verification
-- [ ] End-to-end integration flow verified
-- [ ] Human review of progress
-
-### Phase 3: Final Polish & Documentation
-- [ ] Task 5: [Title]
-
-## Risks and Mitigations
-| Risk | Impact | Mitigation Strategy |
-|------|:------:|---------------------|
-| [Potential risk] | High / Med / Low | [Mitigation] |
-
-## Open Questions
-- [Unresolved question requiring human input]
-```
+In this repository, module design lives in `docs/specs/NNNN-<module>.md`, tasks live in `docs/epics.md` (with IDs like `T01.4`), and architectural decisions live in `docs/adr/NNNN-*.md` (status `Proposed (YYYY-MM-DD)`). See [SKILL.md](./SKILL.md#output-files-single-source-of-truth) for the templates.
 
 ---
 
