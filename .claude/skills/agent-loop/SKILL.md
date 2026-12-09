@@ -11,16 +11,16 @@ This skill coordinates three independent subagents (`planning`, `development`, a
 
 ```mermaid
 graph TD
-    Start["User Request / Epic"] --> Plan["1. Planning Subagent<br/>(planning-and-task-breakdown)"]
+    Start["Owner Request & Selected Task ID(s)<br/>(default: 1 task)"] --> Plan["1. Planning Subagent<br/>(planning-and-task-breakdown)"]
     Plan --> ProposePlan["Propose edits to docs/epics.md,<br/>docs/specs/NNNN-module.md & docs/adr/"]
     ProposePlan --> ApprPlan{"Owner Approval?"}
     ApprPlan -- No --> Plan
-    ApprPlan -- Yes --> Dev["2. Development Subagent<br/>(test-driven-development + refactoring)<br/><i>Spawn fresh context per new task</i>"]
-    Dev --> ImpTask["Implement Task via TDD, commit with<br/>docs/epics.md checkbox & run check.js"]
+    ApprPlan -- Yes --> Dev["2. Development Subagent<br/>(test-driven-development + refactoring)<br/><i>Spawn fresh context per selected task</i>"]
+    Dev --> ImpTask["1st task: branch + separate docs(...) commit;<br/>then TDD commit with task checkbox & check.js"]
     ImpTask --> Rev["3. Review Subagent<br/>(code-review)"]
     Rev --> Check{"Any Findings?"}
     Check -- "Yes (Fix with same dev context via send_message)" --> Dev
-    Check -- "No (Approved)" --> CheckMore{"More Unchecked Tasks<br/>for Selected Epic in docs/epics.md?"}
+    Check -- "No (Approved)" --> CheckMore{"More Owner-Selected<br/>Tasks Remaining?"}
     CheckMore -- "Yes (Spawn new dev agent with fresh context)" --> Dev
     CheckMore -- No --> Handoff["4. Owner Hand-off<br/>(branch, commits, check.js, pr-size.js, PR draft)"]
     Handoff --> Done["Done - Ready for Owner Push"]
@@ -35,21 +35,21 @@ graph TD
 > 3. **Pass Raw Task Context Directly**: Pass user requests, specs, and file paths directly to the subagents without pre-reading, summarizing, or distilling them.
 > 4. **Force Skill Loading (No Instruction Inlining)**: The orchestrator MUST NOT summarize, fragment, or paraphrase skill instructions in subagent prompts. Instead, the orchestrator MUST explicitly instruct each subagent to read and execute its designated skill (`SKILL.md`).
 > 5. **Subagent Context Lifecycle (Isolation vs Continuity)**:
->    - **New Task = Fresh Subagent**: For every unchecked task of the selected epic in `docs/epics.md`, ALWAYS spawn a new development subagent via `invoke_subagent`. Never reuse a development agent across different tasks to avoid context pollution and token bloat.
+>    - **New Task = Fresh Subagent**: For each owner-selected task ID in the run (default: one task), ALWAYS spawn a new development subagent via `invoke_subagent`. Never reuse a development agent across different tasks to avoid context pollution and token bloat.
 >    - **Review Remediation = Same Agent Context**: If the review reports findings, ALWAYS message the same development subagent instance via `send_message` using its `conversationId`. Do not spawn a new agent for post-review fixes.
 
 ## Workflow Execution Steps
 
 ### 1. Planning Phase
-- **Action**: Spawn the `planning` subagent using `invoke_subagent`. Pass the user's raw feature request/specification or selected epic verbatim.
+- **Action**: Spawn the `planning` subagent using `invoke_subagent`. Pass the owner's raw feature request/specification and selected task ID(s) (default: one task) verbatim.
 - **Skill Mandate**: Force the subagent to load and follow [planning-and-task-breakdown](../planning-and-task-breakdown/SKILL.md).
 - **Subagent Prompt Directive**:
   ```text
   You are the Planning Subagent for agent-loop.
   MANDATORY: Your very first step is to read and strictly execute the skill at `.claude/skills/planning-and-task-breakdown/SKILL.md` (or skill `planning-and-task-breakdown`).
   Do NOT rely on abbreviated instructions or skip reading the skill.
-  Explore the codebase, analyze requirements, and propose edits to the single sources of truth:
-  1. `docs/epics.md` (ordered checkbox tasks with IDs like T01.4 under the selected epic)
+  Explore the codebase, analyze requirements for the owner-selected task ID(s), and propose edits to the single sources of truth:
+  1. `docs/epics.md` (ordered checkbox tasks with IDs like T01.4)
   2. `docs/specs/NNNN-<module>.md` (module/feature design)
   3. A new ADR in `docs/adr/` with status `Proposed (YYYY-MM-DD)` if any architectural decision is needed (never hide an architectural decision inside a plan)
   Return the proposed epics/spec/ADR summary to the coordinator for owner approval before any development starts.
@@ -61,8 +61,8 @@ graph TD
 - **Handoff**: Present the proposed `docs/epics.md`, `docs/specs/NNNN-<module>.md`, and any `docs/adr/` edits to the owner for explicit approval before starting implementation.
 
 ### 2. Development Phase (Task Implementation)
-- **Action**: Loop state is the unchecked tasks (`- [ ]`) of the selected epic in `docs/epics.md`.
-  - **New Task**: ALWAYS spawn a **brand new** `development` subagent instance using `invoke_subagent` to ensure clean, isolated context for each task. Never reuse a development subagent from a previous task.
+- **Action**: The run iterates **only** over the owner-selected task ID(s) (default: exactly one task)—never automatically over all unchecked tasks of an epic. One run = one feature branch from `main` = one PR.
+  - **New Task**: ALWAYS spawn a **brand new** `development` subagent instance using `invoke_subagent` to ensure clean, isolated context for each selected task. Never reuse a development subagent from a previous task.
   - Record the returned `conversationId` for this task.
 - **Skill Mandate**: Force the subagent to load and follow [test-driven-development](../test-driven-development/SKILL.md) and [refactoring](../refactoring/SKILL.md).
 - **Subagent Prompt Directive**:
@@ -81,11 +81,12 @@ graph TD
   - Module/feature spec: `{SPEC_PATH_IN_DOCS_SPECS}`
 
   Branch, commit, and quality-gate rules:
-  - Work on one feature branch created from `main` (if you are the first development subagent for this run, create it named after the task, e.g. `feature/t01-4-event-time`; subsequent tasks continue on that branch).
-  - One task = one commit containing tests, implementation, and the task's `[x]` checkbox ticked in `docs/epics.md` together. Never push.
+  - One run = one feature branch from `main` = one PR. If you are the first development subagent of the run, create the branch named after the task (e.g. `feature/t01-4-event-time`; for several selected tasks, name it after the first one). Subsequent tasks in the run continue on that branch.
+  - If there are approved planning edits (`docs/epics.md`, `docs/specs/`, `docs/adr/`), the first development subagent commits those planning edits alone in a separate `docs(...)` commit BEFORE starting the first TDD commit.
+  - One task = one commit containing only tests, implementation, and the task's `[x]` checkbox ticked in `docs/epics.md` together. Never push.
   - Quality gate: run `node scripts/check.js` and ensure it passes. Where `refactoring/SKILL.md` calls for tools this repo does not have (CRAP score, clone check, mutation runner), state that explicitly in your report and never invent numbers.
 
-  Report a concise summary of changes, commit hash, `node scripts/check.js` output, and any unavailable refactoring metrics.
+  Report a concise summary of changes, commit hash(es), `node scripts/check.js` output, and any unavailable refactoring metrics.
   ```
 
 ### 3. Review Phase (Quality Gates)
@@ -101,7 +102,7 @@ graph TD
   ```
 - **Evaluate results**:
   - **If there are findings**: Message the **same** `development` subagent instance (using `send_message` with its task `conversationId`) passing the reviewer's findings directly so it remediates within the same development context. Re-run the `review` subagent once the developer has remediated the issues.
-  - **If there are 0 findings**: Advance to the next unchecked task of the selected epic in `docs/epics.md` (back to Step 2, where a **new** development subagent will be spawned). If all tasks for the selected epic are completed `[x]`, proceed to Step 4.
+  - **If there are 0 findings**: Advance to the next owner-selected task ID in the run (back to Step 2, where a **new** development subagent will be spawned). If all owner-selected tasks for this run are completed `[x]`, proceed to Step 4.
 
 ### 4. Owner Hand-off
 - **Action**: Do **not** push or open a PR. Collect the final verification details (from the last development/review hand-off or a clean final report) and present a hand-off summary to the owner containing:
@@ -121,7 +122,7 @@ graph TD
 - **Keep a Log**: Track workflow transitions and reasons in a lightweight orchestrator log.
 
 ## Exit Criteria
-- All tasks of the selected epic in `docs/epics.md` are marked `[x]` and committed (one task = one commit with tests + code + checkbox).
+- All owner-selected task ID(s) for the run are marked `[x]` in `docs/epics.md` and committed on one feature branch from `main` (approved planning edits in a separate `docs(...)` commit first; each task commit contains only tests, code, and its checkbox).
 - The `review` agent reports 0 standard violations or spec omissions against `docs/specs/` and `docs/epics.md`.
 - `node scripts/check.js` passes cleanly (secret scan, hook/script tests, docs check, detekt, all-module KMP JVM tests).
 - `node scripts/pr-size.js` output is reported to the owner (advisory; never blocks).

@@ -234,7 +234,6 @@ Before starting implementation, confirm:
 - [ ] Every task has a verification step (`node scripts/check.js`)
 - [ ] Task dependencies are identified and ordered correctly
 - [ ] No task touches more than ~5 files
-- [ ] Checkpoints exist between major phases
 - [ ] The owner has reviewed and approved the proposed edits before development starts
 
 ## See Also
