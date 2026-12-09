@@ -46,6 +46,7 @@ Only **E01** and **E02** are broken into tasks; later epics get task breakdowns 
 - [ ] **T02.4:** Add docs consistency check wired into `scripts/check.js` — fails on broken relative links/anchors, invalid ADR status headers, or `docs/architecture.md` changes without an accompanying ADR change.
 - [ ] **T02.5:** Document the code comment rule in `AGENTS.md` (comments only for non-obvious "why", linked to a spec/ADR) — rule present in `AGENTS.md` and checked in review.
 - [ ] **T02.6:** Verify the gitleaks download in `.github/workflows/check.yml` against the release `checksums.txt` via `sha256sum` — a tampered or mismatched archive fails the CI job before gitleaks runs.
+- [ ] **T02.7:** Add a PR size check in CI (`pull_request`): count added + deleted lines against the base branch, excluding generated/lock files (e.g. `gradle/verification-metadata.xml`); warn (not fail) above 400 lines. The same script is runnable locally so an agent can check before pushing — a PR over 400 lines shows a warning in the CI log.
 
 ---
 
