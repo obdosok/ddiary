@@ -25,7 +25,7 @@ Only **E01** and **E02** are broken into tasks; later epics get task breakdowns 
 - [ ] **T01.5:** Add `SourceId` value type with known-source constants — unit tests verify non-blank validation and extensibility without editing an enum.
 - [ ] **T01.6:** Add composite meal and portion-scaling math (`MealComponent`, proportional scaling, deterministic `kcal`) — unit tests verify totals and `kcal = carbs * 4 + protein * 4 + fat * 9` across edits and scaling.
 - [ ] **T01.7:** Define core port interfaces (`PullSource`, `PushSource`, `SecureSecretStore`) — compiles cleanly in `commonMain` and is exercised by a minimal fake in `commonTest`.
-- [ ] **T01.8:** Add `ApiKey` secret-masking value type in `:core:domain` — unit and negative tests verify blank/whitespace/control-character rejection with static error messages, `toString()` masking (`"ApiKey(***)"`), value equality, and updated docs.
+- [x] **T01.8:** Add `ApiKey` secret-masking value type in `:core:domain` — unit and negative tests verify blank/whitespace/control-character rejection with static error messages, `toString()` masking (`"ApiKey(***)"`), value equality, and updated docs.
 
 ---
 
