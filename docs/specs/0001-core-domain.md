@@ -1,0 +1,25 @@
+# Module Spec: `:core:domain` — Glucose Plausibility Classification
+
+Level A KMP domain module (`com.ddiary.domain`). See [docs/spec.md Section 2.2](../spec.md#22-storage-plausibility-and-refresh-frequency-level-a) and [docs/architecture.md Sections 3.1–3.2](../architecture.md#31-core-domain-types-coredomain).
+
+## Why
+- Readings outside the physiological range are kept in storage for auditability, but must be hidden from the chart, analytics, and forecast so corrupted sensor/source values cannot distort curves or models.
+- Sensor-flagged `LO` / `HI` readings are stored and rendered as distinct markers (`LO` can indicate severe hypoglycemia and must never be silently dropped or merged into `IMPLAUSIBLE`).
+
+## Public Types & Entrypoint
+- `enum class GlucoseSourceFlag { LO, HI }` — optional out-of-range flag reported by a source.
+- `data class RawGlucoseReading(val mgDl: Double, val sourceFlag: GlucoseSourceFlag? = null)` — represents any raw source value in `mg/dL`, including values that `GlucoseValue` rejects (`<= 0`, `NaN`, `±Infinity`, or absurd numbers like `900.0`).
+- `enum class GlucosePlausibilityStatus { OK, IMPLAUSIBLE, LO, HI }` — classification result.
+- `fun classifyGlucosePlausibility(reading: RawGlucoseReading): GlucosePlausibilityStatus` — pure classification function.
+
+## Classification Rules
+1. If `reading.sourceFlag == LO` → `LO`; if `reading.sourceFlag == HI` → `HI` (takes precedence regardless of raw `mgDl`).
+2. Otherwise, if `reading.mgDl` is finite and within `30.0..500.0` mg/dL inclusive → `OK`.
+3. Anything else (`< 30.0`, `> 500.0`, `0.0`, negative, `NaN`, `±Infinity`) → `IMPLAUSIBLE`.
+
+## Constraints
+- Classification is deterministic, side-effect-free, and **never throws** for any `Double` or flag combination.
+- Existing `GlucoseValue` and `Macronutrients` contracts remain unchanged.
+
+## Out of Scope
+- Persistence/storage, deduplication, UI/chart rendering, `EventTime`, and `SourceId`.
