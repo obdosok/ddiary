@@ -2,10 +2,7 @@ package com.ddiary.domain
 
 import kotlin.math.round
 
-/**
- * Explicit domain value representing a blood glucose measurement.
- * Stores canonical mg/dL internally and converts deterministically to/from mmol/L.
- */
+/** Canonical mg/dL glucose value with deterministic mmol/L display conversion (see docs/specs/0001-core-domain.md). */
 @ConsistentCopyVisibility
 data class GlucoseValue private constructor(val mgDl: Double) {
     init {
@@ -13,10 +10,11 @@ data class GlucoseValue private constructor(val mgDl: Double) {
     }
 
     val mmolL: Double
-        get() = round((mgDl / MG_DL_PER_MMOL_L) * 10.0) / 10.0
+        get() = round((mgDl / MG_DL_PER_MMOL_L) * MMOL_L_ROUNDING_FACTOR) / MMOL_L_ROUNDING_FACTOR
 
     companion object {
         const val MG_DL_PER_MMOL_L: Double = 18.0182
+        private const val MMOL_L_ROUNDING_FACTOR: Double = 10.0
 
         fun fromMgDl(value: Double): GlucoseValue = GlucoseValue(value)
 

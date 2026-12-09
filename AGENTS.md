@@ -22,14 +22,25 @@ Guidance and hard rules for AI agents and contributors working on **ddiary** (T1
 
 ---
 
+## Workflow
+
+Feature work runs via the [agent-loop](.claude/skills/agent-loop/SKILL.md) skill (`planning` -> `development` -> `review` -> owner hand-off).
+Tasks live in [docs/epics.md](docs/epics.md), module specs in `docs/specs/`, and architectural decisions in [docs/adr/](docs/adr/).
+The owner approves plans before development starts and performs all pushes/PRs.
+
+---
+
 ## Commands
 
 ```bash
 # One-time local setup: enable tracked pre-commit hook
 git config core.hooksPath .githooks
 
-# Single verification command (gitleaks + hook tests + KMP JVM tests)
+# Single verification command (gitleaks + hook/script tests + docs check + all-module detekt + KMP JVM tests)
 node scripts/check.js
+
+# Advisory PR size check (warns above 400 lines vs origin/main; never fails)
+node scripts/pr-size.js
 ```
 
 ---
@@ -40,9 +51,12 @@ node scripts/check.js
 - **No Unapproved Dependencies:** Never add or upgrade dependencies, plugins, or `gradle/verification-metadata.xml` without explicit human approval in the task.
 - **No Secret Access:** Never read, print, or commit `.env`, keystores, or other secrets.
 - **No Hardcoded Secrets:** Never hardcode API keys, tokens, or credentials anywhere in code, tests, or docs.
-- **No Bypassing Checks:** Never bypass hooks (`--no-verify`) or weaken/disable checks to make them pass.
+- **No Bypassing Checks:** Never bypass hooks (`--no-verify`), weaken/disable checks, or add `@Suppress` for detekt rules to make checks pass.
+- **No Shell Execution or Untrusted Deserialization:** Never use `ProcessBuilder`/`Runtime.exec` or Java deserialization (`ObjectInputStream`) of untrusted data in main code.
+- **No PR Size Overrides:** Never set the `large-pr` label or raise the PR size limit.
 - **No Swallowing Exceptions:** Never swallow exceptions to hide failures.
 - **English-Only Artifacts:** Write all commits, PRs, code comments, identifiers, and docs in English (except UI localization tables).
+- **Code Comments:** Comment only a non-obvious "why" with a link to the spec or ADR; never restate the code, tests, or spec.
 
 ---
 

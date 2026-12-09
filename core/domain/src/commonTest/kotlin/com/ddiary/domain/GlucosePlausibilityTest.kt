@@ -65,7 +65,9 @@ class GlucosePlausibilityTest {
         )
         assertEquals(
             GlucosePlausibilityStatus.HI,
-            classifyGlucosePlausibility(RawGlucoseReading(mgDl = Double.POSITIVE_INFINITY, sourceFlag = GlucoseSourceFlag.HI)),
+            classifyGlucosePlausibility(
+                RawGlucoseReading(mgDl = Double.POSITIVE_INFINITY, sourceFlag = GlucoseSourceFlag.HI),
+            ),
         )
     }
 }

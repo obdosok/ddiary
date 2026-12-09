@@ -1,3 +1,59 @@
+import io.gitlab.arturbosch.detekt.Detekt
+import io.gitlab.arturbosch.detekt.extensions.DetektExtension
+
 plugins {
     kotlin("multiplatform") version "2.3.0" apply false
+    id("io.gitlab.arturbosch.detekt") version "1.23.8" apply false
+}
+
+subprojects {
+    plugins.withId("org.jetbrains.kotlin.multiplatform") {
+        apply(plugin = "io.gitlab.arturbosch.detekt")
+    }
+    plugins.withId("org.jetbrains.kotlin.jvm") {
+        apply(plugin = "io.gitlab.arturbosch.detekt")
+    }
+    plugins.withId("org.jetbrains.kotlin.android") {
+        apply(plugin = "io.gitlab.arturbosch.detekt")
+    }
+
+    plugins.withId("io.gitlab.arturbosch.detekt") {
+        extensions.configure<DetektExtension> {
+            buildUponDefaultConfig = true
+            allRules = false
+            config.setFrom(rootProject.file("config/detekt/detekt.yml"))
+            source.setFrom(
+                "src/commonMain/kotlin",
+                "src/commonTest/kotlin",
+                "src/jvmMain/kotlin",
+                "src/jvmTest/kotlin",
+                "src/androidMain/kotlin",
+                "src/androidTest/kotlin",
+                "src/main/kotlin",
+                "src/test/kotlin",
+            )
+        }
+
+        afterEvaluate {
+            tasks.withType<Detekt>().configureEach {
+                if (name == "detektJvmMain") {
+                    source(files("src/commonMain/kotlin", "src/jvmMain/kotlin"))
+                } else if (name == "detektJvmTest") {
+                    source(files("src/commonTest/kotlin", "src/jvmTest/kotlin"))
+                }
+            }
+
+            tasks.register("detektAll") {
+                group = "verification"
+                description = "Runs detekt static analysis (with type resolution where available) on all source sets."
+                val typeResolvedTasks = listOf("detektJvmMain", "detektJvmTest", "detektMain", "detektTest")
+                    .mapNotNull { tasks.findByName(it) }
+                if (typeResolvedTasks.isNotEmpty()) {
+                    dependsOn(typeResolvedTasks)
+                } else {
+                    dependsOn(tasks.named("detekt"))
+                }
+            }
+        }
+    }
 }

@@ -1,0 +1,241 @@
+---
+name: planning-and-task-breakdown
+description: Breaks work into ordered tasks. Use when you have a spec or clear requirements and need to break work into implementable tasks. Use when a task feels too large to start, when you need to estimate scope, or when parallel work is possible.
+metadata:
+   version: 1.1.0
+---
+
+# Planning and Task Breakdown
+
+## Overview
+
+Decompose work into small, verifiable tasks with explicit acceptance criteria. Good task breakdown is the difference between an agent that completes work reliably and one that produces a tangled mess. Every task should be small enough to implement, test, and verify in a single focused session.
+
+## When to Use
+
+- You have a spec and need to break it into implementable units
+- A task feels too large or vague to start
+- Work needs to be parallelized across multiple agents or sessions
+- You need to communicate scope to a human
+- The implementation order isn't obvious
+
+**When NOT to use:** Single-file changes with obvious scope, or when the spec already contains well-defined tasks.
+
+## The Planning Process
+
+### Step 1: Enter Plan Mode
+
+Before writing any code, operate in read-only mode:
+
+- Read the spec and relevant codebase sections
+- Identify existing patterns and conventions
+- Map dependencies between components
+- Note risks and unknowns
+
+**Do NOT write code during planning.** Propose updates to the repository's single sources of truth—`docs/epics.md` (task IDs and checkboxes), `docs/specs/NNNN-<module>.md` (module/feature design), and a new ADR in `docs/adr/` with status `Proposed (YYYY-MM-DD)` for any architectural decision—for owner approval before any development starts.
+
+#### Foundational Thinking
+- **Get the data shape right before you write the logic.** Form precedes function; stable data models make business logic clean and straightforward.
+- **Do first whatever helps every later phase.** Prioritize foundational models, schemas, and shared types.
+- **Concurrency discipline:** If a concurrent writer would matter, do not share state.
+
+#### Redesign From First Principles
+- **Do not bolt a new requirement onto the old design.**
+- Ask what you would have built if it had been there from the start, think that through, and plan to deliver it in clean, incremental pieces.
+
+#### Build the Lever
+- If the work is not obvious at a glance, plan to build the tool that does it.
+- Do one unit by hand first, then make the tool match that unit.
+
+### Step 2: Identify the Dependency Graph
+
+Map what depends on what:
+
+```
+Database schema
+    │
+    ├── API models/types
+    │       │
+    │       ├── API endpoints
+    │       │       │
+    │       │       └── Frontend API client
+    │       │               │
+    │       │               └── UI components
+    │       │
+    │       └── Validation logic
+    │
+    └── Seed data / migrations
+```
+
+Implementation order follows the dependency graph bottom-up: build foundations first.
+
+### Step 3: Slice Vertically
+
+Instead of building all the database, then all the API, then all the UI — build one complete feature path at a time:
+
+**Bad (horizontal slicing):**
+```
+Task 1: Build entire database schema
+Task 2: Build all API endpoints
+Task 3: Build all UI components
+Task 4: Connect everything
+```
+
+**Good (vertical slicing):**
+```
+Task 1: User can create an account (schema + API + UI for registration)
+Task 2: User can log in (auth schema + API + UI for login)
+Task 3: User can create a task (task schema + API + UI for creation)
+Task 4: User can view task list (query + API + UI for list view)
+```
+
+Each vertical slice delivers working, testable functionality.
+
+### Step 4: Write Tasks
+
+Each task follows this structure:
+
+```markdown
+## Task [N]: [Short descriptive title]
+
+**Description:** One paragraph explaining what this task accomplishes.
+
+**Acceptance criteria:**
+- [ ] [Specific, testable condition]
+- [ ] [Specific, testable condition]
+
+**Verification:**
+- [ ] Full check passes: `node scripts/check.js`
+- [ ] Targeted check (if needed): `./gradlew :module:jvmTest` or `node --test ...`
+
+**Dependencies:** [Task numbers this depends on, or "None"]
+
+**Files likely touched:**
+- `src/path/to/file.ts`
+- `tests/path/to/test.ts`
+
+**Estimated scope:** [Small: 1-2 files | Medium: 3-5 files | Large: 5+ files]
+```
+
+### Step 5: Order and Checkpoint
+
+#### Sequence Work into Verifiable Units
+* **Finish one small unit and check it. Then start the next.** Never batch multiple unverified tasks together.
+* **Outcome-Oriented Execution:** Aim at the end state you can check. A break in the middle is allowed when you planned it and can undo it.
+
+Arrange tasks so that:
+
+1. Dependencies are satisfied (build foundation first)
+2. Each task leaves the system in a working state
+3. Verification checkpoints occur after every 2-3 tasks
+4. High-risk tasks are early (fail fast)
+
+Add explicit checkpoints:
+
+```markdown
+## Checkpoint: After Tasks 1-3
+- [ ] All tests pass
+- [ ] Application builds without errors
+- [ ] Core user flow works end-to-end
+- [ ] Review with human before proceeding
+```
+
+## Task Sizing Guidelines
+
+| Size | Files | Scope | Example |
+|------|-------|-------|---------|
+| **XS** | 1 | Single function or config change | Add a validation rule |
+| **S** | 1-2 | One component or endpoint | Add a new API endpoint |
+| **M** | 3-5 | One feature slice | User registration flow |
+| **L** | 5-8 | Multi-component feature | Search with filtering and pagination |
+| **XL** | 8+ | **Too large — break it down further** | — |
+
+If a task is L or larger, it should be broken into smaller tasks. An agent performs best on S and M tasks.
+
+**When to break a task down further:**
+- It would take more than one focused session (roughly 2+ hours of agent work)
+- You cannot describe the acceptance criteria in 3 or fewer bullet points
+- It touches two or more independent subsystems (e.g., auth and billing)
+- You find yourself writing "and" in the task title (a sign it is two tasks)
+
+## Output Files (Single Source of Truth)
+
+Do **not** create `tasks/plan.md` or `tasks/todo.md`. Propose edits to these canonical repository files and wait for owner approval before any development begins:
+
+- **Task list & loop state:** `docs/epics.md` — add or refine ordered checkbox tasks with task IDs (e.g., `T01.4`) under the selected epic.
+- **Module/feature design:** `docs/specs/NNNN-<module>.md` — specify public types, behavior, invariants, constraints, and out-of-scope items.
+- **Architectural decisions:** `docs/adr/NNNN-<decision>.md` with `## Status` set to `Proposed (YYYY-MM-DD)` — record every architectural decision as an ADR; never hide architectural decisions silently inside a plan or task list.
+
+## Module Spec Template (`docs/specs/NNNN-<module>.md`)
+
+```markdown
+# Module Spec: `:<module>` — [Short Title]
+
+Level [A/B/F] module. See [docs/spec.md](../spec.md) and [docs/architecture.md](../architecture.md).
+
+## Why
+- [Problem and constraints]
+
+## Public Types & Entrypoints
+- [Types, functions, ports]
+
+## Behavior & Invariants
+1. [Testable rule]
+2. [Testable rule]
+
+## Constraints
+- [Safety, determinism, edition boundaries]
+
+## Out of Scope
+- [Explicitly excluded items]
+```
+
+### Epic Task Entries (`docs/epics.md`)
+
+```markdown
+### Tasks
+- [ ] **T01.4:** [Short imperative title] — [verifiable acceptance condition].
+- [ ] **T01.5:** [Short imperative title] — [verifiable acceptance condition].
+```
+
+## Parallelization Opportunities
+
+When multiple agents or sessions are available:
+
+- **Safe to parallelize:** Independent feature slices, tests for already-implemented features, documentation
+- **Must be sequential:** Database migrations, shared state changes, dependency chains
+- **Needs coordination:** Features that share an API contract (define the contract first, then parallelize)
+
+## Common Rationalizations
+
+| Rationalization | Reality |
+|---|---|
+| "I'll figure it out as I go" | That's how you end up with a tangled mess and rework. 10 minutes of planning saves hours. |
+| "The tasks are obvious" | Write them down anyway. Explicit tasks surface hidden dependencies and forgotten edge cases. |
+| "Planning is overhead" | Planning is the task. Implementation without a plan is just typing. |
+| "I can hold it all in my head" | Context windows are finite. Written plans survive session boundaries and compaction. |
+
+## Red Flags
+
+- Starting implementation without a written task list
+- Tasks that say "implement the feature" without acceptance criteria
+- No verification steps in the plan
+- All tasks are XL-sized
+- No checkpoints between tasks
+- Dependency order isn't considered
+
+## Verification
+
+Before starting implementation, confirm:
+
+- [ ] Every task in `docs/epics.md` has a task ID (e.g., `T01.4`) and verifiable acceptance criteria
+- [ ] Module/feature design lives in `docs/specs/NNNN-<module>.md`
+- [ ] Any architectural decision has a `Proposed` ADR in `docs/adr/`
+- [ ] Every task has a verification step (`node scripts/check.js`)
+- [ ] Task dependencies are identified and ordered correctly
+- [ ] No task touches more than ~5 files
+- [ ] The owner has reviewed and approved the proposed edits before development starts
+
+## See Also
+
+Acceptance criteria are per-task and answer "did we build the right thing?". They sit on top of the project-wide Definition of Done, the standing bar every task clears before it counts as done. See `references/definition-of-done.md`.

@@ -50,7 +50,7 @@ Can another engineer (or agent) understand this code without the author explaini
 - **Are abstractions earning their complexity?** (Don't generalize until the third use case)
 - **Delete complexity instead of rearranging it ("Code Judo"):** Look for opportunities to reframe the design so that whole branches, helpers, modes, or layers disappear entirely. Prefer solutions that make the code feel inevitable in hindsight.
 - **Direct, boring code over magic & thin indirection:** Flag thin wrappers, pass-through helpers, or identity abstractions that add indirection without buying clarity. Be skeptical of generic mechanisms that obscure simple data shapes.
-- Would comments help clarify non-obvious intent? (But don't comment obvious code.)
+- Do comments follow the code comment rule in [AGENTS.md](../../../AGENTS.md#development--security-rules) (only non-obvious "why" linked to a spec/ADR; never restate code, tests, or spec)?
 - Are there dead code artifacts: no-op variables (`_unused`), backwards-compat shims, or `// removed` comments?
 
 ### 3. Architecture
