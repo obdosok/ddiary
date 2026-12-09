@@ -1,9 +1,6 @@
 package com.ddiary.domain
 
-/**
- * Explicit domain value for meal macronutrients (in grams) with deterministic
- * calorie calculation: kcal = carbs * 4 + protein * 4 + fat * 9.
- */
+/** Meal macronutrients (grams) with deterministic calorie math (see docs/spec.md#32-meals-level-a). */
 data class Macronutrients(
     val carbsGrams: Double,
     val proteinGrams: Double,

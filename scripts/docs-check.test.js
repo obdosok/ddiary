@@ -1,0 +1,262 @@
+"use strict";
+
+const { describe, it } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+
+const {
+  slugifyHeading,
+  extractHeadings,
+  extractLinks,
+  checkAdrStatus,
+  checkArchitectureWithoutAdr,
+  checkDocs,
+} = require("./docs-check");
+
+const DOCS_CHECK_SCRIPT = path.join(__dirname, "docs-check.js");
+
+function withTempRepo(fileMap, fn) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ddiary-docs-check-"));
+  try {
+    for (const [relPath, content] of Object.entries(fileMap)) {
+      const fullPath = path.join(dir, relPath);
+      fs.mkdirSync(path.dirname(fullPath), { recursive: true });
+      fs.writeFileSync(fullPath, content, "utf8");
+    }
+    return fn(dir);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+describe("slugifyHeading and extractHeadings", () => {
+  it("converts headings using GitHub slug rules", () => {
+    assert.equal(
+      slugifyHeading("3.3 Data Sources (PullSource / PushSource) and Single Write Path"),
+      "33-data-sources-pullsource--pushsource-and-single-write-path"
+    );
+    assert.equal(
+      slugifyHeading("6.6 Forecast Curve and What-if Mode (Insulin Injection Simulator) — Level F (`full` only)"),
+      "66-forecast-curve-and-what-if-mode-insulin-injection-simulator--level-f-full-only"
+    );
+    assert.equal(
+      slugifyHeading("2.2 Storage, Plausibility, and Refresh Frequency (Level A)"),
+      "22-storage-plausibility-and-refresh-frequency-level-a"
+    );
+    assert.equal(
+      slugifyHeading("Hello_world & [link text](foo.md)"),
+      "hello_world--link-text"
+    );
+  });
+
+  it("extracts headings outside fenced code blocks and deduplicates repeated slugs", () => {
+    const md = [
+      "# Title",
+      "",
+      "## Overview",
+      "```markdown",
+      "## Not A Heading",
+      "```",
+      "~~~",
+      "### Also Not A Heading",
+      "~~~",
+      "## Overview",
+      "### Overview",
+    ].join("\n");
+
+    const slugs = extractHeadings(md);
+    assert.deepEqual(
+      [...slugs],
+      ["title", "overview", "overview-1", "overview-2"]
+    );
+  });
+});
+
+describe("extractLinks and relative link/anchor checks", () => {
+  it("ignores links inside fenced code blocks and inline code spans", () => {
+    const md = [
+      "See [real](target.md#sec) and `[inline](missing.md)`.",
+      "```md",
+      "[fenced](also-missing.md)",
+      "```",
+    ].join("\n");
+
+    const links = extractLinks(md);
+    assert.deepEqual(links, [{ target: "target.md#sec", line: 1 }]);
+  });
+
+  it("passes on valid relative file, directory, anchor, self-anchor, and external links", () => {
+    withTempRepo(
+      {
+        "README.md": [
+          "# Home",
+          "See [Guide](docs/guide.md#getting-started), [Local](#home),",
+          "[Dir](docs/), and [External](https://example.invalid/404).",
+        ].join("\n"),
+        "docs/guide.md": [
+          "# Guide",
+          "## Getting Started",
+          "Back to [Home](../README.md \"Home title\").",
+        ].join("\n"),
+      },
+      (rootDir) => {
+        const result = checkDocs({
+          rootDir,
+          files: ["README.md", "docs/guide.md"],
+          changedFiles: [],
+        });
+        assert.deepEqual(result.errors, []);
+        assert.deepEqual(result.warnings, []);
+      }
+    );
+  });
+
+  it("fails on missing relative files, broken cross-file anchors, and broken self-anchors", () => {
+    withTempRepo(
+      {
+        "README.md": [
+          "# Home",
+          "Broken file: [Missing](docs/nope.md)",
+          "Broken anchor: [Bad Anchor](docs/guide.md#nonexistent)",
+          "Broken self: [Self](#missing-heading)",
+        ].join("\n"),
+        "docs/guide.md": "# Guide\n## Real Section\n",
+      },
+      (rootDir) => {
+        const result = checkDocs({
+          rootDir,
+          files: ["README.md", "docs/guide.md"],
+          changedFiles: [],
+        });
+        assert.equal(result.errors.length, 3);
+        assert.match(result.errors[0], /README\.md:2.*docs\/nope\.md/);
+        assert.match(result.errors[1], /README\.md:3.*docs\/guide\.md#nonexistent/);
+        assert.match(result.errors[2], /README\.md:4.*#missing-heading/);
+      }
+    );
+  });
+});
+
+describe("ADR status check", () => {
+  it("accepts Proposed, Accepted, Deprecated, and Superseded by status lines", () => {
+    const validStatuses = [
+      "Proposed (2026-12-09)",
+      "Accepted (2026-01-15)",
+      "Deprecated (2026-02-20)",
+      "Superseded by [ADR 0004](0004-new.md) (2026-03-01)",
+    ];
+    for (const status of validStatuses) {
+      const md = `# ADR 0001: Title\n\n## Status\n${status}\n\n## Context\nText\n`;
+      assert.equal(checkAdrStatus(md), null, `expected valid status: ${status}`);
+    }
+  });
+
+  it("rejects missing ## Status, empty ## Status, and invalid status lines", () => {
+    assert.ok(checkAdrStatus("# ADR 0001: Title\n\n## Context\nNo status\n"));
+    assert.ok(checkAdrStatus("# ADR 0001: Title\n\n## Status\n\n## Context\nEmpty\n"));
+    assert.ok(checkAdrStatus("# ADR 0001: Title\n\n## Status\nDraft (2026-12-09)\n"));
+    assert.ok(checkAdrStatus("# ADR 0001: Title\n\n## Status\nAccepted\n"));
+    assert.ok(checkAdrStatus("# ADR 0001: Title\n\n## Status\nSuperseded by ADR 0004 (2026-12-09)\n"));
+  });
+
+  it("checks docs/adr/NNNN-*.md files in checkDocs and ignores non-ADR markdown files", () => {
+    withTempRepo(
+      {
+        "docs/adr/0001-valid.md": "# ADR 0001\n\n## Status\nAccepted (2026-12-09)\n",
+        "docs/adr/0002-bad.md": "# ADR 0002\n\n## Status\nWIP\n",
+        "docs/adr/README.md": "# ADR Index\nNo status section required here.\n",
+      },
+      (rootDir) => {
+        const result = checkDocs({
+          rootDir,
+          files: ["docs/adr/0001-valid.md", "docs/adr/0002-bad.md", "docs/adr/README.md"],
+          changedFiles: [],
+        });
+        assert.equal(result.errors.length, 1);
+        assert.match(result.errors[0], /docs\/adr\/0002-bad\.md/);
+      }
+    );
+  });
+});
+
+describe("architecture change without ADR warning", () => {
+  it("warns (never fails) when docs/architecture.md changed without any docs/adr/ change", () => {
+    const warn = checkArchitectureWithoutAdr(["docs/architecture.md", "README.md"]);
+    assert.ok(warn);
+    assert.match(warn, /docs\/architecture\.md/);
+    assert.match(warn, /docs\/adr\//);
+
+    withTempRepo(
+      { "docs/architecture.md": "# Architecture\n" },
+      (rootDir) => {
+        const result = checkDocs({
+          rootDir,
+          files: ["docs/architecture.md"],
+          changedFiles: ["docs/architecture.md"],
+        });
+        assert.deepEqual(result.errors, []);
+        assert.equal(result.warnings.length, 1);
+      }
+    );
+  });
+
+  it("does not warn when an ADR also changed or architecture.md did not change", () => {
+    assert.equal(
+      checkArchitectureWithoutAdr(["docs/architecture.md", "docs/adr/0004-new.md"]),
+      null
+    );
+    assert.equal(checkArchitectureWithoutAdr(["README.md", "docs/spec.md"]), null);
+  });
+});
+
+describe("docs-check CLI", () => {
+  it("exits 1 on broken link and exits 0 with WARN on architecture-only change", () => {
+    withTempRepo(
+      {
+        "docs/architecture.md": "# Architecture\n",
+        "README.md": "# Home\nSee [Arch](docs/architecture.md).\n",
+      },
+      (rootDir) => {
+        const git = (args) =>
+          spawnSync("git", args, { cwd: rootDir, encoding: "utf8" });
+        git(["init"]);
+        git(["config", "user.email", "test@example.com"]);
+        git(["config", "user.name", "Test"]);
+        git(["add", "."]);
+        git(["commit", "-m", "init"]);
+        git(["branch", "-M", "main"]);
+
+        // Modify architecture.md without ADR -> WARN, exit 0
+        fs.writeFileSync(
+          path.join(rootDir, "docs/architecture.md"),
+          "# Architecture\nUpdated.\n",
+          "utf8"
+        );
+        const warnRes = spawnSync(
+          process.execPath,
+          [DOCS_CHECK_SCRIPT, "--root", rootDir, "--base", "main"],
+          { encoding: "utf8" }
+        );
+        assert.equal(warnRes.status, 0);
+        assert.match(warnRes.stderr + warnRes.stdout, /WARN:.*docs\/architecture\.md/);
+
+        // Introduce broken link -> FAIL, exit 1
+        fs.writeFileSync(
+          path.join(rootDir, "README.md"),
+          "# Home\nSee [Missing](docs/missing.md).\n",
+          "utf8"
+        );
+        const failRes = spawnSync(
+          process.execPath,
+          [DOCS_CHECK_SCRIPT, "--root", rootDir, "--base", "main"],
+          { encoding: "utf8" }
+        );
+        assert.equal(failRes.status, 1);
+        assert.match(failRes.stderr, /docs\/missing\.md/);
+      }
+    );
+  });
+});

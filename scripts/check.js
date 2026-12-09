@@ -5,9 +5,10 @@
  * Unified deterministic verification entrypoint for ddiary.
  * Runs:
  *   1. Secret scan of staged changes and working tree diff (gitleaks)
- *   2. Antigravity destructive-command hook tests (node:test)
- *   3. Kotlin static analysis across all Kotlin modules (./gradlew detektAll)
- *   4. Kotlin Multiplatform JVM tests across all Gradle modules (./gradlew jvmTest)
+ *   2. Agent hook and harness script regression tests (node:test)
+ *   3. Docs consistency check (scripts/docs-check.js)
+ *   4. Kotlin static analysis across all Kotlin modules (./gradlew detektAll)
+ *   5. Kotlin Multiplatform JVM tests across all Gradle modules (./gradlew jvmTest)
  */
 
 const fs = require("node:fs");
@@ -125,6 +126,13 @@ function runStep(label, cmd, args, env = process.env) {
   }
 
   console.log("OK");
+  const warnLines = (res.stderr || "")
+    .split(/\r?\n/)
+    .map((line) => line.trimEnd())
+    .filter((line) => line.startsWith("WARN:"));
+  for (const line of warnLines) {
+    console.warn(line);
+  }
 }
 
 function main() {
@@ -151,9 +159,13 @@ function main() {
     "--test",
     path.join(".agents", "hooks", "check-destructive-command.test.js"),
     path.join("scripts", "pr-size.test.js"),
+    path.join("scripts", "docs-check.test.js"),
   ]);
 
-  // 3. Kotlin static analysis (detekt) and KMP JVM tests across all Gradle modules
+  // 3. Docs consistency check (broken relative links/anchors, ADR status, architecture-without-ADR warning)
+  runStep("Docs consistency check", process.execPath, [path.join("scripts", "docs-check.js")]);
+
+  // 4. Kotlin static analysis (detekt) and KMP JVM tests across all Gradle modules
   const javaHome = resolveJavaHome();
   const env = javaHome ? { ...process.env, JAVA_HOME: javaHome } : process.env;
   const gradlew = process.platform === "win32" ? path.join(ROOT, "gradlew.bat") : "./gradlew";

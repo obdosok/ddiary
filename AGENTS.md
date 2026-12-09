@@ -28,7 +28,7 @@ Guidance and hard rules for AI agents and contributors working on **ddiary** (T1
 # One-time local setup: enable tracked pre-commit hook
 git config core.hooksPath .githooks
 
-# Single verification command (gitleaks + hook/script tests + all-module detekt + KMP JVM tests)
+# Single verification command (gitleaks + hook/script tests + docs check + all-module detekt + KMP JVM tests)
 node scripts/check.js
 
 # Advisory PR size check (warns above 400 lines vs origin/main; never fails)
@@ -48,6 +48,7 @@ node scripts/pr-size.js
 - **No PR Size Overrides:** Never set the `large-pr` label or raise the PR size limit.
 - **No Swallowing Exceptions:** Never swallow exceptions to hide failures.
 - **English-Only Artifacts:** Write all commits, PRs, code comments, identifiers, and docs in English (except UI localization tables).
+- **Code Comments:** Comment only a non-obvious "why" with a link to the spec or ADR; never restate the code, tests, or spec.
 
 ---
 

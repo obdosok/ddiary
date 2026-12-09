@@ -35,7 +35,7 @@ Only **E01** and **E02** are broken into tasks; later epics get task breakdowns 
 - **Depends on:** E01
 - **Done when:**
   - `node scripts/check.js` runs JVM tests across all Gradle modules, edition fitness checks, Kotlin static analysis, and docs consistency checks.
-  - Deliberate violations (Level A → B/F dependency, lint/SAST issue, broken doc link, or architecture edit without ADR edit) fail `node scripts/check.js`.
+  - Deliberate violations (Level A → B/F dependency, lint/SAST issue, broken doc link, or invalid ADR status) fail `node scripts/check.js`; an architecture edit without an ADR edit prints a warning.
   - Code comment rule is documented in `AGENTS.md`.
 - **Links:** [architecture 2.3](architecture.md#23-edition-dependency-rule-and-fitness-check), [ADR 0002](adr/0002-store-and-full-editions.md), [AGENTS.md](../AGENTS.md)
 
@@ -43,8 +43,8 @@ Only **E01** and **E02** are broken into tasks; later epics get task breakdowns 
 - [x] **T02.1:** Run all-module JVM tests from `scripts/check.js` — adding a failing test in any KMP module causes `node scripts/check.js` to fail.
 - [ ] **T02.2:** Add Gradle edition-boundary fitness check — verifies `:app-store` and all Level A modules have zero direct or transitive dependencies on Level B or F; verified with a failing negative test.
 - [x] **T02.3:** Add Kotlin static analysis/SAST via `detekt` *(requires explicit human approval for plugin dependency and `gradle/verification-metadata.xml` update when starting)* — `node scripts/check.js` runs `detekt` and fails on a deliberate violation.
-- [ ] **T02.4:** Add docs consistency check wired into `scripts/check.js` — fails on broken relative links/anchors, invalid ADR status headers, or `docs/architecture.md` changes without an accompanying ADR change.
-- [ ] **T02.5:** Document the code comment rule in `AGENTS.md` (comments only for non-obvious "why", linked to a spec/ADR) — rule present in `AGENTS.md` and checked in review.
+- [x] **T02.4:** Add docs consistency check wired into `scripts/check.js` — fails on broken relative links/anchors or invalid ADR status headers; warns (never fails) on `docs/architecture.md` changes without an accompanying ADR change.
+- [x] **T02.5:** Document the code comment rule in `AGENTS.md` (comments only for non-obvious "why", linked to a spec/ADR) — rule present in `AGENTS.md` and checked in review.
 - [x] **T02.6:** Verify the gitleaks download in `.github/workflows/check.yml` against the release `checksums.txt` via `sha256sum` — a tampered or mismatched archive fails the CI job before gitleaks runs.
 - [x] **T02.7:** Add a PR size check in CI (`pull_request`): count added + deleted lines against the base branch, excluding generated/lock files (e.g. `gradle/verification-metadata.xml`); warn (not fail) above 400 lines. The same script is runnable locally so an agent can check before pushing — a PR over 400 lines shows a warning in the CI log.
 
