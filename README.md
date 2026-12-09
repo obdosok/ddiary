@@ -63,6 +63,7 @@ Using the combined timeline of glucose, meals, insulin, and physical activity, `
 - [docs/spec.md](docs/spec.md) — functional specification and edition levels (`store` = Level A; `full` = Levels A + B + F)
 - [docs/architecture.md](docs/architecture.md) — Gradle modules, ports, dependency rules, and storage principles
 - [docs/adr/](docs/adr/) — architectural decision records ([ADR 0001](docs/adr/0001-architecture-and-ai-boundary.md), [ADR 0002](docs/adr/0002-store-and-full-editions.md), [ADR 0003](docs/adr/0003-storage.md))
+- [docs/security/threat-model.md](docs/security/threat-model.md) — LLM threat model and trust boundaries
 - [AGENTS.md](AGENTS.md) — engineering rules and verification commands
 
 ---
@@ -90,6 +91,14 @@ Using the combined timeline of glucose, meals, insulin, and physical activity, `
 - **Next (Week 2):** Create the planned Gradle module skeleton + edition fitness check, and build Level A `:core:domain`, `:core:data`, and `:diary` via TDD.
 
 ### Running Checks Locally
+
+One-time setup to enable the tracked pre-commit hook:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+Run all checks (secret scan via `gitleaks`, hook tests, and KMP JVM tests):
 
 ```bash
 node scripts/check.js
