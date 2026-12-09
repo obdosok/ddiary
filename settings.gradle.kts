@@ -14,4 +14,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "ddiary"
-include(":shared")
+include(":core:domain")

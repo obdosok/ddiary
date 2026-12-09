@@ -75,7 +75,7 @@ Using the combined timeline of glucose, meals, insulin, and physical activity, `
 - **Architecture & Stack:** Kotlin Multiplatform core modules (`:core:domain`, `:core:data`, `:diary`, `:meal-ai`, `:insights`, `:data-f`, `:model`, `:forecast`, `:calibration`), Android adapter/composition-root modules (`:app-store`, `:app-full`), local-first SQLDelight storage with separate Level A / Level F databases, and a two-layer provider-agnostic BYO-key LLM boundary. See [docs/architecture.md](docs/architecture.md) and [docs/adr/](docs/adr/).
 
 ### Weeks 1–2: Engineering Foundation & Core Quality
-- **Week 1 (Scaffold & Setup):** Repository setup, [AGENTS.md](AGENTS.md) & [CLAUDE.md](CLAUDE.md), destructive-command safety hooks, unified verification script (`node scripts/check.js`), initial KMP `shared/` scaffold with JVM smoke tests (`Macronutrients`, `GlucoseValue`), functional spec ([docs/spec.md](docs/spec.md)), architecture ([docs/architecture.md](docs/architecture.md)), and ADRs ([docs/adr/](docs/adr/)).
+- **Week 1 (Scaffold & Setup):** Repository setup, [AGENTS.md](AGENTS.md) & [CLAUDE.md](CLAUDE.md), destructive-command safety hooks, unified verification script (`node scripts/check.js`), initial KMP `:core:domain` scaffold with JVM smoke tests (`Macronutrients`, `GlucoseValue`), functional spec ([docs/spec.md](docs/spec.md)), architecture ([docs/architecture.md](docs/architecture.md)), and ADRs ([docs/adr/](docs/adr/)).
 - **Week 2 (Module Skeleton & Level A TDD Core):** Set up the planned Gradle modules and automated edition dependency fitness check; build Level A core modules (`:core:domain`, `:core:data`, `:diary`) test-first on JVM — core models, `Instant` + UTC offset, `SourceId`, glucose plausibility validation (`30–500 mg/dL`, `LO`/`HI`/`IMPLAUSIBLE`), provenance deduplication, Level A SQLDelight schema, air-shot detection, history/search, repeat meal, and basal reminder logic.
 
 ### Weeks 3–5: AI Module, Analytics/Modeling (`full`), Evals & Production Readiness
@@ -87,7 +87,7 @@ Using the combined timeline of glucose, meals, insulin, and physical activity, `
 
 ## Project Status
 
-- **Completed (Week 1):** Functional specification ([docs/spec.md](docs/spec.md)), architectural blueprint ([docs/architecture.md](docs/architecture.md)), proposed ADRs ([docs/adr/](docs/adr/)), agent safety hooks & skills, minimal KMP `shared/` scaffold with passing JVM smoke tests, and unified verification script (`node scripts/check.js`).
+- **Completed (Week 1):** Functional specification ([docs/spec.md](docs/spec.md)), architectural blueprint ([docs/architecture.md](docs/architecture.md)), proposed ADRs ([docs/adr/](docs/adr/)), agent safety hooks & skills, minimal KMP `:core:domain` scaffold with passing JVM smoke tests, and unified verification script (`node scripts/check.js`).
 - **Next (Week 2):** Create the planned Gradle module skeleton + edition fitness check, and build Level A `:core:domain`, `:core:data`, and `:diary` via TDD.
 
 ### Running Checks Locally

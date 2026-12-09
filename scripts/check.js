@@ -6,7 +6,7 @@
  * Runs:
  *   1. Secret scan of staged changes and working tree diff (gitleaks)
  *   2. Antigravity destructive-command hook tests (node:test)
- *   3. Shared Kotlin Multiplatform domain JVM tests (./gradlew :shared:jvmTest)
+ *   3. Core domain Kotlin Multiplatform JVM tests (./gradlew :core:domain:jvmTest)
  */
 
 const fs = require("node:fs");
@@ -151,12 +151,12 @@ function main() {
     path.join(".agents", "hooks", "check-destructive-command.test.js"),
   ]);
 
-  // 3. Kotlin Multiplatform shared domain JVM tests
+  // 3. Kotlin Multiplatform core domain JVM tests
   const javaHome = resolveJavaHome();
   const env = javaHome ? { ...process.env, JAVA_HOME: javaHome } : process.env;
   const gradlew = process.platform === "win32" ? path.join(ROOT, "gradlew.bat") : "./gradlew";
 
-  runStep("Shared KMP JVM tests", gradlew, [":shared:jvmTest", "--no-daemon"], env);
+  runStep("Core domain KMP JVM tests", gradlew, [":core:domain:jvmTest", "--no-daemon"], env);
 
   console.log("\nAll checks passed.");
 }
