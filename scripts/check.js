@@ -4,8 +4,9 @@
 /**
  * Unified deterministic verification entrypoint for ddiary.
  * Runs:
- *   1. Antigravity destructive-command hook tests (node:test)
- *   2. Shared Kotlin Multiplatform domain JVM tests (./gradlew :shared:jvmTest)
+ *   1. Secret scan of staged changes and working tree diff (gitleaks)
+ *   2. Antigravity destructive-command hook tests (node:test)
+ *   3. Shared Kotlin Multiplatform domain JVM tests (./gradlew :shared:jvmTest)
  */
 
 const fs = require("node:fs");
@@ -13,13 +14,57 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
 const ROOT = path.resolve(__dirname, "..");
+const MAX_FAILURE_LINES = 25;
+
+function checkHooksPath() {
+  const res = spawnSync("git", ["config", "--get", "core.hooksPath"], {
+    cwd: ROOT,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "ignore"],
+  });
+  const current = (res.stdout || "").trim();
+  if (current !== ".githooks") {
+    console.warn(
+      `WARN: git core.hooksPath is ${current ? `"${current}"` : "not set"} (expected ".githooks"). ` +
+        `Run: git config core.hooksPath .githooks`
+    );
+  }
+}
+
+function resolveGitleaks() {
+  const probe = spawnSync("gitleaks", ["version"], { stdio: "ignore" });
+  if (probe.status === 0) {
+    return "gitleaks";
+  }
+
+  if (process.platform === "win32" && process.env.LOCALAPPDATA) {
+    const wingetRoot = path.join(process.env.LOCALAPPDATA, "Microsoft", "WinGet");
+    const linkCandidate = path.join(wingetRoot, "Links", "gitleaks.exe");
+    if (fs.existsSync(linkCandidate)) {
+      return linkCandidate;
+    }
+
+    const packagesDir = path.join(wingetRoot, "Packages");
+    if (fs.existsSync(packagesDir)) {
+      for (const entry of fs.readdirSync(packagesDir)) {
+        if (entry.startsWith("Gitleaks.Gitleaks_")) {
+          const bin = path.join(packagesDir, entry, "gitleaks.exe");
+          if (fs.existsSync(bin)) {
+            return bin;
+          }
+        }
+      }
+    }
+  }
+
+  return null;
+}
 
 function resolveJavaHome() {
   if (process.env.JAVA_HOME && fs.existsSync(process.env.JAVA_HOME)) {
     return process.env.JAVA_HOME;
   }
 
-  // Check if `java` is already available on PATH
   const probe = spawnSync("java", ["-version"], { stdio: "ignore" });
   if (probe.status === 0) {
     return null;
@@ -45,36 +90,73 @@ function resolveJavaHome() {
   return null;
 }
 
+function formatTail(stdout, stderr) {
+  const combined = `${stdout || ""}\n${stderr || ""}`
+    .split(/\r?\n/)
+    .map((line) => line.trimEnd())
+    .filter((line) => line.length > 0);
+  return combined.slice(-MAX_FAILURE_LINES).join("\n");
+}
+
 function runStep(label, cmd, args, env = process.env) {
-  console.log(`\n==> ${label}`);
+  process.stdout.write(`==> ${label} ... `);
   const res = spawnSync(cmd, args, {
     cwd: ROOT,
     env,
-    stdio: "inherit",
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
     shell: process.platform === "win32" && /\.(bat|cmd)$/i.test(cmd),
   });
+
   if (res.error) {
+    console.log("FAIL");
     console.error(`Failed to start "${cmd}": ${res.error.message}`);
     process.exit(1);
   }
+
   if (res.status !== 0) {
+    console.log(`FAIL (exit ${res.status})`);
+    const tail = formatTail(res.stdout, res.stderr);
+    if (tail) {
+      console.error(tail);
+    }
     process.exit(res.status || 1);
   }
+
+  console.log("OK");
 }
 
 function main() {
-  // 1. Agent hook regression tests
-  runStep("Running agent hook tests", process.execPath, [
+  checkHooksPath();
+
+  // 1. Secret scan (staged changes + working tree diff)
+  const gitleaks = resolveGitleaks();
+  if (!gitleaks) {
+    console.error(
+      "FAIL [Secret scan (gitleaks)]: gitleaks is not installed or not on PATH.\n" +
+        "Install it and re-run:\n" +
+        "  Windows: winget install Gitleaks.Gitleaks\n" +
+        "  macOS:   brew install gitleaks"
+    );
+    process.exit(1);
+  }
+
+  const gitleaksCommon = ["git", "--pre-commit", "--redact", "--no-banner", "--no-color", "-v"];
+  runStep("Secret scan (staged changes)", gitleaks, [...gitleaksCommon, "--staged"]);
+  runStep("Secret scan (working tree diff)", gitleaks, gitleaksCommon);
+
+  // 2. Agent hook regression tests
+  runStep("Agent hook tests", process.execPath, [
     "--test",
     path.join(".agents", "hooks", "check-destructive-command.test.js"),
   ]);
 
-  // 2. Kotlin Multiplatform shared domain JVM tests
+  // 3. Kotlin Multiplatform shared domain JVM tests
   const javaHome = resolveJavaHome();
   const env = javaHome ? { ...process.env, JAVA_HOME: javaHome } : process.env;
   const gradlew = process.platform === "win32" ? path.join(ROOT, "gradlew.bat") : "./gradlew";
 
-  runStep("Running shared KMP JVM tests", gradlew, [":shared:jvmTest", "--no-daemon"], env);
+  runStep("Shared KMP JVM tests", gradlew, [":shared:jvmTest", "--no-daemon"], env);
 
   console.log("\nAll checks passed.");
 }
