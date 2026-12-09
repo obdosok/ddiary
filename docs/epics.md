@@ -92,7 +92,7 @@ Only **E01** and **E02** are broken into tasks; later epics get task breakdowns 
 - **Links:** [spec 3.2](spec.md#32-meals-level-a), [spec 7](spec.md#7-llm-integration-meal-analysis-from-photos-and-text-descriptions-level-a), [architecture 3.4](architecture.md#34-two-layer-llm-boundary-meal-ai), [ADR 0001](adr/0001-architecture-and-ai-boundary.md), [threat-model.md](security/threat-model.md), [docs/specs/0002-meal-ai.md](specs/0002-meal-ai.md)
 
 ### Tasks
-- [ ] **T05.1:** Create `:meal-ai` KMP module with `LlmClient` transport port (`LlmImage`, `LlmRequest`, `LlmResponse`, `LlmClient`), deterministic `FakeLlmClient` with contract tests in `commonTest`, and docs updates (`docs/architecture.md`, `ADR 0001`).
+- [x] **T05.1:** Create `:meal-ai` KMP module with `LlmClient` transport port (`LlmImage`, `LlmRequest`, `LlmResponse`, `LlmClient`), deterministic `FakeLlmClient` with contract tests in `commonTest`, and docs updates (`docs/architecture.md`, `ADR 0001`).
 
 ---
 

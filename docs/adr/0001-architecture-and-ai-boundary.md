@@ -19,6 +19,7 @@ At the same time, AI meal estimation depends on external multimodal LLM provider
 - **`LlmClient` port (transport layer):**
   - Sends text, optional photo, and JSON Schema and returns raw provider output.
   - Backed by Ktor adapters for Gemini, OpenAI, and Claude plus a deterministic `FakeLlmClient` for tests.
+  - The transport port (`LlmClient`, `LlmRequest`, `LlmResponse`, `LlmImage`) and `FakeLlmClient` are implemented in `:meal-ai` ([docs/specs/0002-meal-ai.md](../specs/0002-meal-ai.md)).
 - **`MealVisionAnalyzer` service (domain layer):**
   - Owns localized prompts, request caching, manual-entry fallback, and limited validation retries (feeding error text back to the model).
   - Enforces the guardrail: JSON Schema conformance, macros `>= 0` within upper bounds, rejection of insulin dosing advice, and ignoring model `kcal` in favor of deterministic recomputation in `:core:domain`.

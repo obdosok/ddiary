@@ -102,7 +102,7 @@ Feature specifications live in [docs/spec.md](spec.md); this catalog defines mod
 | `:ingest:nightscout` | A | **KMP** | Nightscout HTTP `PullSource` adapter (Ktor) |
 | `:ingest:xdrip` | A | **Android** | xDrip+ broadcast `PushSource` adapter |
 | `:diary` | A | **KMP** | Diary use-cases, history/search, air-shot detection (data hygiene), and basal reminder logic |
-| `:meal-ai` | A | **KMP** | Two-layer LLM meal analysis (`LlmClient` + `MealVisionAnalyzer`) and `BarcodeFoodLookup` |
+| `:meal-ai` | A | **KMP** | Two-layer LLM meal analysis (`LlmClient` port exists; `MealVisionAnalyzer` and `BarcodeFoodLookup` planned) |
 | `:platform:nfc-pen` | A | **Android** | Android NFC smart pen `PushSource` adapter |
 | `:platform:keystore` | A | **Android** | Android Keystore implementation of `SecureSecretStore` |
 | `:platform:widget` | A | **Android** | Jetpack Glance home-screen widget adapter |
@@ -144,7 +144,7 @@ Feature specifications live in [docs/spec.md](spec.md); this catalog defines mod
 - **Single write path in `:core:data`:** `raw reading -> validation (3.2) -> dedup -> write`. Sources never write to the database directly.
 
 ### 3.4. Two-Layer LLM Boundary (`:meal-ai`)
-1. **`LlmClient` port:** `text` / `photo` / `JSON schema` → raw provider response, implemented by provider adapters (**Gemini**, **OpenAI**, **Claude** via Ktor, keys from `SecureSecretStore`) and a deterministic **`FakeLlmClient`**.
+1. **`LlmClient` port (implemented in `:meal-ai`, [spec](specs/0002-meal-ai.md)):** `text` / `photo` / `JSON schema` → raw provider response, to be backed by provider adapters (**Gemini**, **OpenAI**, **Claude** via Ktor, keys from `SecureSecretStore`) and already backed in tests by a deterministic **`FakeLlmClient`**.
 2. **`MealVisionAnalyzer` service:** owns localized prompts, request caching, manual-entry fallback, limited retries (feeding validation error text back to the model), and the **guardrail** (JSON Schema validation; macros `>= 0` and within upper bounds; reject insulin dosing advice; ignore model `kcal` and recompute deterministically). Concrete operational limits (timeouts, retries, `max_tokens`, macro bounds) are deferred to implementation.
 
 ### 3.5. Forecast Engine (`:forecast`, Level F)
