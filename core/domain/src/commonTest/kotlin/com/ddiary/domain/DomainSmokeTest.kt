@@ -46,7 +46,7 @@ class DomainSmokeTest {
     @Test
     fun convertsMmolLToMgDl() {
         val reading = GlucoseValue.fromMmolL(5.5)
-        assertEquals(99.1, reading.mgDl)
+        assertEquals(99.1001, reading.mgDl)
     }
 
     @Test

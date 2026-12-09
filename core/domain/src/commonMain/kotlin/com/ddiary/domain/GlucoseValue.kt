@@ -22,7 +22,7 @@ data class GlucoseValue private constructor(val mgDl: Double) {
 
         fun fromMmolL(value: Double): GlucoseValue {
             require(value.isFinite() && value > 0.0) { "Glucose value must be positive and finite, got $value" }
-            return GlucoseValue(round(value * MG_DL_PER_MMOL_L * 10.0) / 10.0)
+            return GlucoseValue(value * MG_DL_PER_MMOL_L)
         }
     }
 }
