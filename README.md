@@ -62,33 +62,29 @@ Using the combined timeline of glucose, meals, insulin, and physical activity, `
 
 - [docs/spec.md](docs/spec.md) — functional specification and edition levels (`store` = Level A; `full` = Levels A + B + F)
 - [docs/architecture.md](docs/architecture.md) — Gradle modules, ports, dependency rules, and storage principles
+- [docs/epics.md](docs/epics.md) — delivery plan, epics (`E01`–`E10`), and current task breakdown
 - [docs/adr/](docs/adr/) — architectural decision records ([ADR 0001](docs/adr/0001-architecture-and-ai-boundary.md), [ADR 0002](docs/adr/0002-store-and-full-editions.md), [ADR 0003](docs/adr/0003-storage.md))
 - [docs/security/threat-model.md](docs/security/threat-model.md) — LLM threat model and trust boundaries
 - [AGENTS.md](AGENTS.md) — engineering rules and verification commands
 
 ---
 
-## Course Track & 5-Week Roadmap
+## Delivery Roadmap
 
-`ddiary` is also developed as a 5-week AI-assisted engineering project:
-- **Track:** **Variant 4 — Bring Your Own Project**, following the **Variant 2 — Local-First Companion** archetype (on-device privacy-first storage with hybrid cloud/local AI capabilities).
-- **Architecture & Stack:** Kotlin Multiplatform core modules (`:core:domain`, `:core:data`, `:diary`, `:meal-ai`, `:insights`, `:data-f`, `:model`, `:forecast`, `:calibration`), Android adapter/composition-root modules (`:app-store`, `:app-full`), local-first SQLDelight storage with separate Level A / Level F databases, and a two-layer provider-agnostic BYO-key LLM boundary. See [docs/architecture.md](docs/architecture.md) and [docs/adr/](docs/adr/).
+`ddiary` is developed as a 5-week AI-assisted engineering project (**Variant 4 — Bring Your Own Project**, **Variant 2 — Local-First Companion** archetype).
 
-### Weeks 1–2: Engineering Foundation & Core Quality
-- **Week 1 (Scaffold & Setup):** Repository setup, [AGENTS.md](AGENTS.md) & [CLAUDE.md](CLAUDE.md), destructive-command safety hooks, unified verification script (`node scripts/check.js`), initial KMP `:core:domain` scaffold with JVM smoke tests (`Macronutrients`, `GlucoseValue`), functional spec ([docs/spec.md](docs/spec.md)), architecture ([docs/architecture.md](docs/architecture.md)), and ADRs ([docs/adr/](docs/adr/)).
-- **Week 2 (Module Skeleton & Level A TDD Core):** Set up the planned Gradle modules and automated edition dependency fitness check; build Level A core modules (`:core:domain`, `:core:data`, `:diary`) test-first on JVM — core models, `Instant` + UTC offset, `SourceId`, glucose plausibility validation (`30–500 mg/dL`, `LO`/`HI`/`IMPLAUSIBLE`), provenance deduplication, Level A SQLDelight schema, air-shot detection, history/search, repeat meal, and basal reminder logic.
-
-### Weeks 3–5: AI Module, Analytics/Modeling (`full`), Evals & Production Readiness
-- **Week 3 (Two-Layer LLM Meal Analysis & Barcode Lookup):** Implement `:meal-ai` (`LlmClient` Ktor adapters + `FakeLlmClient`, `MealVisionAnalyzer` with Structured Outputs JSON Schema, composite meal components, guardrails, validation retries, request cache, manual fallback) and `BarcodeFoodLookup` (Open Food Facts + fallbacks). Build golden evaluation datasets (meal photos/text) and automated safety evals verifying deterministic kcal math and zero insulin dosing advice.
-- **Week 4 (Level B & F Modules — `full` Edition):** Build `:insights` (TIR/TBR/GMI, AGP, app-computed delta/trend, threshold alerts), `:data-f` (Level F SQLDelight DB), `:calibration` (WLS glucometer calibration), `:model` (body-weight $K_{\text{carb}}$, daily/rolling ISF, 4-phase personal timings, IOB/COB, unexplained rise detector), and `:forecast` (`GlucoseForecastEngine`, 3–4 h confidence band, What-if slider, predictive hypoglycemia alerts). *(Note: natural-language RAG / MCP queries over personal diary history are **TBD, decision pending**, as sending glucose history to an external LLM currently conflicts with [docs/spec.md Section 7.4](docs/spec.md#74-safety-privacy-and-resilience-level-a).)*
-- **Week 5 (Android Adapters, Resilience & Demo):** Wire `:ingest:healthconnect`, `:ingest:nightscout`, `:ingest:xdrip`, `:platform:nfc-pen`, `:platform:keystore`, `:platform:widget`, `:platform:watch-server`, and `:cgm-direct` into `:app-store` and `:app-full` Compose demos; harden offline resilience, LLM image compression/caching/token budgets, and run full verification.
+The single source of truth for the delivery plan, epic dependencies, and active task breakdowns is **[docs/epics.md](docs/epics.md)**:
+- **Weeks 1–2:** Engineering harness, `:core:domain`, Harness v2, Level A storage, and diary core (`E01`–`E04`).
+- **Week 3:** Two-layer LLM meal analysis, safety evals, barcode lookup, and Level A adapters (`E05`–`E06`).
+- **Week 4:** `full`-only glycemic analytics, Level F storage, calibration, physiological model, and forecasting (`E07`–`E09`).
+- **Week 5:** `:app-store` and `:app-full` Android composition roots, widget, watch server, and direct CGM (`E10`).
 
 ---
 
 ## Project Status
 
-- **Completed (Week 1):** Functional specification ([docs/spec.md](docs/spec.md)), architectural blueprint ([docs/architecture.md](docs/architecture.md)), proposed ADRs ([docs/adr/](docs/adr/)), agent safety hooks & skills, minimal KMP `:core:domain` scaffold with passing JVM smoke tests, and unified verification script (`node scripts/check.js`).
-- **Next (Week 2):** Create the planned Gradle module skeleton + edition fitness check, and build Level A `:core:domain`, `:core:data`, and `:diary` via TDD.
+- **Done:** Spec, architecture, ADRs, threat model, Harness v1 (`gitleaks` + pre-commit + CI + Gradle verification), `:core:domain` module, and glucose plausibility classification (`E01` tasks `T01.1`–`T01.2`).
+- **Next:** Remaining `E01` domain types and `E02` Harness v2 (see [docs/epics.md](docs/epics.md)).
 
 ### Running Checks Locally
 
