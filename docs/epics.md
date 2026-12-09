@@ -45,6 +45,7 @@ Only **E01** and **E02** are broken into tasks; later epics get task breakdowns 
 - [ ] **T02.3:** Add Kotlin static analysis/SAST via `detekt` *(requires explicit human approval for plugin dependency and `gradle/verification-metadata.xml` update when starting)* — `node scripts/check.js` runs `detekt` and fails on a deliberate violation.
 - [ ] **T02.4:** Add docs consistency check wired into `scripts/check.js` — fails on broken relative links/anchors, invalid ADR status headers, or `docs/architecture.md` changes without an accompanying ADR change.
 - [ ] **T02.5:** Document the code comment rule in `AGENTS.md` (comments only for non-obvious "why", linked to a spec/ADR) — rule present in `AGENTS.md` and checked in review.
+- [ ] **T02.6:** Verify the gitleaks download in `.github/workflows/check.yml` against the release `checksums.txt` via `sha256sum` — a tampered or mismatched archive fails the CI job before gitleaks runs.
 
 ---
 
