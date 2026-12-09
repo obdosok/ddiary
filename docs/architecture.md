@@ -175,7 +175,7 @@ Concrete SQL tables will be designed test-first during implementation.
 ## 6. UI and Verification Strategy
 
 - **UI:** Jetpack Compose with Unidirectional Data Flow (`StateFlow` / immutable `UiState`), custom Compose `Canvas` chart, and Jetpack Glance in `:platform:widget`.
-- **Verification:** fast JVM unit tests across all KMP modules (including in-memory SQLite for `:core:data`/`:data-f` and `FakeLlmClient` safety tests for `:meal-ai`), the planned Gradle dependency fitness check, and unified local verification via `node scripts/check.js`.
+- **Verification:** fast JVM unit tests across all KMP modules (including in-memory SQLite for `:core:data`/`:data-f` and `FakeLlmClient` safety tests for `:meal-ai`), Konsist architectural boundary tests in `:arch-test`, Kotlin static analysis via `detekt`, the planned Gradle edition dependency fitness check, and unified local verification via `node scripts/check.js`.
 
 ---
 

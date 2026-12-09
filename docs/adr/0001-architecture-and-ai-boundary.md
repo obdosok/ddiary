@@ -1,7 +1,7 @@
 # ADR 0001: KMP Core Layering and Two-Layer AI Boundary
 
 ## Status
-Proposed (2026-12-09)
+Accepted (2026-12-09)
 
 ## Context
 `ddiary` must run business logic, validation, analytics, and modeling deterministically on JVM without an Android emulator while remaining portable to a future iOS client.

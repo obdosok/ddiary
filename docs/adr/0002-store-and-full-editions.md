@@ -1,7 +1,7 @@
 # ADR 0002: Store and Full Editions via Gradle Modules
 
 ## Status
-Proposed (2026-12-09)
+Accepted (2026-12-09)
 
 ## Context
 Google Play Health policies and Apple App Store Guideline 1.4.1 restrict uncertified apps that perform direct CGM reading, sensor calibration, real-time glucose forecasting, predictive hypoglycemia alerts, or dose/range interpretation. `ddiary` needs a compliant `store` edition alongside a `full` edition for personal/sideloaded use. See [docs/architecture.md](../architecture.md) and [docs/spec.md](../spec.md) Section 9 for the full level breakdown.

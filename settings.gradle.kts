@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 rootProject.name = "ddiary"
 include(":core:domain")
 include(":meal-ai")
+include(":arch-test")
