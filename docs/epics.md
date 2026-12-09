@@ -20,7 +20,7 @@ Only **E01** and **E02** are broken into tasks; later epics get task breakdowns 
 ### Tasks
 - [x] **T01.1:** Rename `:shared` to `:core:domain` — `:core:domain:jvmTest` passes with existing `GlucoseValue` and `Macronutrients` smoke tests.
 - [x] **T01.2:** Implement glucose plausibility classification (`RawGlucoseReading`, `GlucoseSourceFlag`, `GlucosePlausibilityStatus`, `classifyGlucosePlausibility`) — unit tests verify `OK` (`30..500`), `IMPLAUSIBLE` (out-of-range, `<= 0`, `NaN`, `±Infinity`), and `LO`/`HI` flags without throwing.
-- [ ] **T01.3:** Fix `GlucoseValue` `mmol/L` rounding behavior — unit tests verify exact canonical `mg/dL` preservation and expected `mmol/L` conversion/rounding at boundary values.
+- [x] **T01.3:** Fix `GlucoseValue` `mmol/L` rounding behavior — unit tests verify exact canonical `mg/dL` preservation and expected `mmol/L` conversion/rounding at boundary values.
 - [ ] **T01.4:** Add `EventTime` (UTC epoch ms + UTC offset seconds) — unit tests verify local time-of-day derivation across timezone/DST shifts and reject invalid offsets.
 - [ ] **T01.5:** Add `SourceId` value type with known-source constants — unit tests verify non-blank validation and extensibility without editing an enum.
 - [ ] **T01.6:** Add composite meal and portion-scaling math (`MealComponent`, proportional scaling, deterministic `kcal`) — unit tests verify totals and `kcal = carbs * 4 + protein * 4 + fat * 9` across edits and scaling.
@@ -45,6 +45,7 @@ Only **E01** and **E02** are broken into tasks; later epics get task breakdowns 
 - [ ] **T02.3:** Add Kotlin static analysis/SAST via `detekt` *(requires explicit human approval for plugin dependency and `gradle/verification-metadata.xml` update when starting)* — `node scripts/check.js` runs `detekt` and fails on a deliberate violation.
 - [ ] **T02.4:** Add docs consistency check wired into `scripts/check.js` — fails on broken relative links/anchors, invalid ADR status headers, or `docs/architecture.md` changes without an accompanying ADR change.
 - [ ] **T02.5:** Document the code comment rule in `AGENTS.md` (comments only for non-obvious "why", linked to a spec/ADR) — rule present in `AGENTS.md` and checked in review.
+- [ ] **T02.6:** Verify the gitleaks download in `.github/workflows/check.yml` against the release `checksums.txt` via `sha256sum` — a tampered or mismatched archive fails the CI job before gitleaks runs.
 
 ---
 

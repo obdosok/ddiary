@@ -17,9 +17,14 @@ Level A KMP domain module (`com.ddiary.domain`). See [docs/spec.md Section 2.2](
 2. Otherwise, if `reading.mgDl` is finite and within `30.0..500.0` mg/dL inclusive → `OK`.
 3. Anything else (`< 30.0`, `> 500.0`, `0.0`, negative, `NaN`, `±Infinity`) → `IMPLAUSIBLE`.
 
+## GlucoseValue
+- Canonical `mg/dL` is stored without rounding: `GlucoseValue.fromMmolL(value)` stores the exact product `value * MG_DL_PER_MMOL_L` (`18.0182`).
+- `mmolL` is a display value derived from canonical `mg/dL` and rounded to `0.1` using `kotlin.math.round` (half-to-even).
+- **Display-roundtrip invariant:** for any finite `mmol/L` value `x` in `1.6..27.8`, `GlucoseValue.fromMmolL(x).mmolL == round(x * 10.0) / 10.0`.
+
 ## Constraints
 - Classification is deterministic, side-effect-free, and **never throws** for any `Double` or flag combination.
-- Existing `GlucoseValue` and `Macronutrients` contracts remain unchanged.
+- Existing `Macronutrients` contract remains unchanged.
 
 ## Out of Scope
 - Persistence/storage, deduplication, UI/chart rendering, `EventTime`, and `SourceId`.
