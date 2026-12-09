@@ -1,5 +1,9 @@
 {
   "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(**/.env)"
+    ],
     "ask": [
       "Bash(rm -rf:*)",
       "Bash(rm -fr:*)",

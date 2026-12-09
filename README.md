@@ -83,8 +83,7 @@ The single source of truth for the delivery plan, epic dependencies, and active 
 
 ## Project Status
 
-- **Done:** Spec, architecture, ADRs, threat model, Harness v1 (`gitleaks` + pre-commit + CI + Gradle verification), `:core:domain` module, and glucose plausibility classification (`E01` tasks `T01.1`–`T01.2`).
-- **Next:** Remaining `E01` domain types and `E02` Harness v2 (see [docs/epics.md](docs/epics.md)).
+Current progress and active tasks are tracked in [docs/epics.md](docs/epics.md).
 
 ### Running Checks Locally
 
@@ -94,7 +93,7 @@ One-time setup to enable the tracked pre-commit hook:
 git config core.hooksPath .githooks
 ```
 
-Run all checks (secret scan via `gitleaks`, hook tests, and KMP JVM tests):
+Run all checks (see [AGENTS.md — Commands](AGENTS.md#commands) for what `check.js` runs):
 
 ```bash
 node scripts/check.js
