@@ -36,7 +36,7 @@ node scripts/check.js
 
 ## Development & Security Rules
 
-- **Test-First Workflow:** Build features and bug fixes test-first with the `test-driven-development` skill: failing test commit, then implementation commit.
+- **Test-First Workflow:** Build features and bug fixes test-first with the `test-driven-development` skill: confirm the new test fails before implementing; commit test and implementation together once green.
 - **No Unapproved Dependencies:** Never add or upgrade dependencies, plugins, or `gradle/verification-metadata.xml` without explicit human approval in the task.
 - **No Secret Access:** Never read, print, or commit `.env`, keystores, or other secrets.
 - **No Hardcoded Secrets:** Never hardcode API keys, tokens, or credentials anywhere in code, tests, or docs.
