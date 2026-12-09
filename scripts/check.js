@@ -6,7 +6,7 @@
  * Runs:
  *   1. Secret scan of staged changes and working tree diff (gitleaks)
  *   2. Antigravity destructive-command hook tests (node:test)
- *   3. Core domain Kotlin Multiplatform JVM tests (./gradlew :core:domain:jvmTest)
+ *   3. Kotlin Multiplatform JVM tests across all Gradle modules (./gradlew jvmTest)
  */
 
 const fs = require("node:fs");
@@ -145,18 +145,19 @@ function main() {
   runStep("Secret scan (staged changes)", gitleaks, [...gitleaksCommon, "--staged"]);
   runStep("Secret scan (working tree diff)", gitleaks, gitleaksCommon);
 
-  // 2. Agent hook regression tests
-  runStep("Agent hook tests", process.execPath, [
+  // 2. Agent hook and harness script regression tests
+  runStep("Agent hook and script tests", process.execPath, [
     "--test",
     path.join(".agents", "hooks", "check-destructive-command.test.js"),
+    path.join("scripts", "pr-size.test.js"),
   ]);
 
-  // 3. Kotlin Multiplatform core domain JVM tests
+  // 3. Kotlin Multiplatform JVM tests across all Gradle modules
   const javaHome = resolveJavaHome();
   const env = javaHome ? { ...process.env, JAVA_HOME: javaHome } : process.env;
   const gradlew = process.platform === "win32" ? path.join(ROOT, "gradlew.bat") : "./gradlew";
 
-  runStep("Core domain KMP JVM tests", gradlew, [":core:domain:jvmTest", "--no-daemon"], env);
+  runStep("All-module KMP JVM tests", gradlew, ["jvmTest", "--no-daemon"], env);
 
   console.log("\nAll checks passed.");
 }

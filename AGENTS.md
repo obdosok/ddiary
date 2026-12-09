@@ -28,8 +28,11 @@ Guidance and hard rules for AI agents and contributors working on **ddiary** (T1
 # One-time local setup: enable tracked pre-commit hook
 git config core.hooksPath .githooks
 
-# Single verification command (gitleaks + hook tests + KMP JVM tests)
+# Single verification command (gitleaks + hook/script tests + all-module KMP JVM tests)
 node scripts/check.js
+
+# Advisory PR size check (warns above 400 lines vs origin/main; never fails)
+node scripts/pr-size.js
 ```
 
 ---
@@ -41,6 +44,7 @@ node scripts/check.js
 - **No Secret Access:** Never read, print, or commit `.env`, keystores, or other secrets.
 - **No Hardcoded Secrets:** Never hardcode API keys, tokens, or credentials anywhere in code, tests, or docs.
 - **No Bypassing Checks:** Never bypass hooks (`--no-verify`) or weaken/disable checks to make them pass.
+- **No PR Size Overrides:** Never set the `large-pr` label or raise the PR size limit.
 - **No Swallowing Exceptions:** Never swallow exceptions to hide failures.
 - **English-Only Artifacts:** Write all commits, PRs, code comments, identifiers, and docs in English (except UI localization tables).
 
