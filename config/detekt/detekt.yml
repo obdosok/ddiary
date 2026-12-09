@@ -1,0 +1,33 @@
+# Detekt static analysis configuration for ddiary.
+# Built upon the default detekt ruleset (buildUponDefaultConfig = true).
+# No baseline file: fix issues instead of suppressing or hiding them.
+
+style:
+  ForbiddenImport:
+    active: true
+    excludes:
+      - "**/test/**"
+      - "**/*Test/**"
+      - "**/commonTest/**"
+      - "**/jvmTest/**"
+      - "**/androidTest/**"
+    imports:
+      - value: "java.lang.ProcessBuilder"
+        reason: "Process execution is forbidden in main code (AGENTS.md security rule)."
+      - value: "java.io.ObjectInputStream"
+        reason: "Java deserialization is forbidden in main code (AGENTS.md security rule)."
+  ForbiddenMethodCall:
+    active: true
+    excludes:
+      - "**/test/**"
+      - "**/*Test/**"
+      - "**/commonTest/**"
+      - "**/jvmTest/**"
+      - "**/androidTest/**"
+    methods:
+      - value: "java.lang.Runtime.exec"
+        reason: "Process execution via Runtime.exec is forbidden in main code (AGENTS.md security rule)."
+      - value: "java.lang.ProcessBuilder.start"
+        reason: "Process execution via ProcessBuilder is forbidden in main code (AGENTS.md security rule)."
+      - value: "java.io.ObjectInputStream.readObject"
+        reason: "Java deserialization via ObjectInputStream is forbidden in main code (AGENTS.md security rule)."

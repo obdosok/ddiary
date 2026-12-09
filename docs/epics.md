@@ -42,7 +42,7 @@ Only **E01** and **E02** are broken into tasks; later epics get task breakdowns 
 ### Tasks
 - [x] **T02.1:** Run all-module JVM tests from `scripts/check.js` — adding a failing test in any KMP module causes `node scripts/check.js` to fail.
 - [ ] **T02.2:** Add Gradle edition-boundary fitness check — verifies `:app-store` and all Level A modules have zero direct or transitive dependencies on Level B or F; verified with a failing negative test.
-- [ ] **T02.3:** Add Kotlin static analysis/SAST via `detekt` *(requires explicit human approval for plugin dependency and `gradle/verification-metadata.xml` update when starting)* — `node scripts/check.js` runs `detekt` and fails on a deliberate violation.
+- [x] **T02.3:** Add Kotlin static analysis/SAST via `detekt` *(requires explicit human approval for plugin dependency and `gradle/verification-metadata.xml` update when starting)* — `node scripts/check.js` runs `detekt` and fails on a deliberate violation.
 - [ ] **T02.4:** Add docs consistency check wired into `scripts/check.js` — fails on broken relative links/anchors, invalid ADR status headers, or `docs/architecture.md` changes without an accompanying ADR change.
 - [ ] **T02.5:** Document the code comment rule in `AGENTS.md` (comments only for non-obvious "why", linked to a spec/ADR) — rule present in `AGENTS.md` and checked in review.
 - [x] **T02.6:** Verify the gitleaks download in `.github/workflows/check.yml` against the release `checksums.txt` via `sha256sum` — a tampered or mismatched archive fails the CI job before gitleaks runs.

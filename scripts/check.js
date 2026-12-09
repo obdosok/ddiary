@@ -6,7 +6,8 @@
  * Runs:
  *   1. Secret scan of staged changes and working tree diff (gitleaks)
  *   2. Antigravity destructive-command hook tests (node:test)
- *   3. Kotlin Multiplatform JVM tests across all Gradle modules (./gradlew jvmTest)
+ *   3. Kotlin static analysis across all Kotlin modules (./gradlew detektAll)
+ *   4. Kotlin Multiplatform JVM tests across all Gradle modules (./gradlew jvmTest)
  */
 
 const fs = require("node:fs");
@@ -152,11 +153,12 @@ function main() {
     path.join("scripts", "pr-size.test.js"),
   ]);
 
-  // 3. Kotlin Multiplatform JVM tests across all Gradle modules
+  // 3. Kotlin static analysis (detekt) and KMP JVM tests across all Gradle modules
   const javaHome = resolveJavaHome();
   const env = javaHome ? { ...process.env, JAVA_HOME: javaHome } : process.env;
   const gradlew = process.platform === "win32" ? path.join(ROOT, "gradlew.bat") : "./gradlew";
 
+  runStep("All-module Kotlin static analysis (detekt)", gradlew, ["detektAll", "--no-daemon"], env);
   runStep("All-module KMP JVM tests", gradlew, ["jvmTest", "--no-daemon"], env);
 
   console.log("\nAll checks passed.");

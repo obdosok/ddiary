@@ -13,10 +13,11 @@ data class GlucoseValue private constructor(val mgDl: Double) {
     }
 
     val mmolL: Double
-        get() = round((mgDl / MG_DL_PER_MMOL_L) * 10.0) / 10.0
+        get() = round((mgDl / MG_DL_PER_MMOL_L) * MMOL_L_ROUNDING_FACTOR) / MMOL_L_ROUNDING_FACTOR
 
     companion object {
         const val MG_DL_PER_MMOL_L: Double = 18.0182
+        private const val MMOL_L_ROUNDING_FACTOR: Double = 10.0
 
         fun fromMgDl(value: Double): GlucoseValue = GlucoseValue(value)
 

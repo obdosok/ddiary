@@ -32,7 +32,8 @@ private const val MAX_PLAUSIBLE_MG_DL: Double = 500.0
 
 /**
  * Classifies a [RawGlucoseReading] without throwing:
- * - Source flags [GlucoseSourceFlag.LO] / [GlucoseSourceFlag.HI] map directly to [GlucosePlausibilityStatus.LO] / [GlucosePlausibilityStatus.HI].
+ * - Source flags [GlucoseSourceFlag.LO] / [GlucoseSourceFlag.HI] map directly to
+ *   [GlucosePlausibilityStatus.LO] / [GlucosePlausibilityStatus.HI].
  * - Otherwise finite values in 30.0..500.0 mg/dL inclusive map to [GlucosePlausibilityStatus.OK].
  * - Everything else maps to [GlucosePlausibilityStatus.IMPLAUSIBLE].
  */

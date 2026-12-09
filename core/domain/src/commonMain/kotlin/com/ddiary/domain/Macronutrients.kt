@@ -10,9 +10,15 @@ data class Macronutrients(
     val fatGrams: Double,
 ) {
     init {
-        require(carbsGrams.isFinite() && carbsGrams >= 0.0) { "Carbs must be non-negative and finite, got $carbsGrams" }
-        require(proteinGrams.isFinite() && proteinGrams >= 0.0) { "Protein must be non-negative and finite, got $proteinGrams" }
-        require(fatGrams.isFinite() && fatGrams >= 0.0) { "Fat must be non-negative and finite, got $fatGrams" }
+        require(carbsGrams.isFinite() && carbsGrams >= 0.0) {
+            "Carbs must be non-negative and finite, got $carbsGrams"
+        }
+        require(proteinGrams.isFinite() && proteinGrams >= 0.0) {
+            "Protein must be non-negative and finite, got $proteinGrams"
+        }
+        require(fatGrams.isFinite() && fatGrams >= 0.0) {
+            "Fat must be non-negative and finite, got $fatGrams"
+        }
     }
 
     val kcal: Double
