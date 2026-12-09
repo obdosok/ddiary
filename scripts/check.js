@@ -72,7 +72,7 @@ function main() {
   // 2. Kotlin Multiplatform shared domain JVM tests
   const javaHome = resolveJavaHome();
   const env = javaHome ? { ...process.env, JAVA_HOME: javaHome } : process.env;
-  const gradlew = process.platform === "win32" ? "gradlew.bat" : "./gradlew";
+  const gradlew = process.platform === "win32" ? path.join(ROOT, "gradlew.bat") : "./gradlew";
 
   runStep("Running shared KMP JVM tests", gradlew, [":shared:jvmTest", "--no-daemon"], env);
 

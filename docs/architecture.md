@@ -1,0 +1,189 @@
+# ddiary Architecture
+
+> **References:** [docs/spec.md](spec.md) (functional specification), [AGENTS.md](../AGENTS.md) (rules & commands), and ADRs ([0001](adr/0001-architecture-and-ai-boundary.md), [0002](adr/0002-store-and-full-editions.md), [0003](adr/0003-storage.md)).
+
+---
+
+## 1. Architectural Goals and Invariants
+
+1. **Local-first and offline autonomy:** on-device SQLite via **SQLDelight** is the single source of truth; core features work offline.
+2. **Gradle-level edition separation (`store` and `full`):** `:app-store` depends only on **Level A** modules (no glucose/dose interpretation); `:app-full` adds **Level B** and **Level F** modules. Level A remains extractable into a separate repository.
+3. **KMP core + thin platform adapters:** domain logic, storage, analytics, modeling, forecasting, calibration, and HTTP clients live in **Kotlin Multiplatform (`commonMain`)** and run fast JVM tests. Android APIs live in dedicated Android adapter modules behind KMP ports so a future `iosApp` can plug in iOS equivalents without changing shared modules.
+4. **Evolvable forecast model:** forecasting sits behind a versioned interface (`GlucoseForecastEngine`) decoupled from storage and UI.
+5. **Stream-ready local storage:** every table carries UUID, UTC timestamp + offset in seconds, provenance, and soft-delete metadata for future sync.
+
+---
+
+## 2. Module Structure and Dependency Rules
+
+### 2.1. Module Dependency Graph
+
+```mermaid
+flowchart TD
+    subgraph App["Composition Roots (Android Applications)"]
+        APP_STORE[":app-store"]
+        APP_FULL[":app-full"]
+    end
+
+    subgraph LevelF["Level F — Modeling & Direct CGM (full only)"]
+        CGM[":cgm-direct (Android)"]
+        FORECAST[":forecast (KMP)"]
+        MODEL[":model (KMP)"]
+        CAL[":calibration (KMP)"]
+        DATA_F[":data-f (KMP + SQLDelight)"]
+    end
+
+    subgraph LevelB["Level B — Analytics & Thresholds (full only)"]
+        INSIGHTS[":insights (KMP)"]
+    end
+
+    subgraph LevelA["Level A — Core, Diary & Platform Adapters (store + full)"]
+        DIARY[":diary (KMP)"]
+        MEAL_AI[":meal-ai (KMP)"]
+        HC[":ingest:healthconnect (Android)"]
+        NS[":ingest:nightscout (KMP)"]
+        XDRIP[":ingest:xdrip (Android)"]
+        P_NFC[":platform:nfc-pen (Android)"]
+        P_KS[":platform:keystore (Android)"]
+        P_WDG[":platform:widget (Android)"]
+        P_WCH[":platform:watch-server (Android)"]
+        DATA[":core:data (KMP + SQLDelight)"]
+        DOMAIN[":core:domain (KMP)"]
+    end
+
+    APP_STORE --> LevelA
+    APP_FULL --> LevelA
+    APP_FULL --> LevelB
+    APP_FULL --> LevelF
+
+    DIARY --> DATA
+    DIARY --> DOMAIN
+    MEAL_AI --> DATA
+    MEAL_AI --> DOMAIN
+    HC --> DOMAIN
+    NS --> DOMAIN
+    XDRIP --> DOMAIN
+    P_NFC --> DOMAIN
+    P_KS --> DOMAIN
+    P_WDG --> DATA
+    P_WDG --> DOMAIN
+    P_WCH --> DATA
+    P_WCH --> DOMAIN
+    DATA --> DOMAIN
+
+    INSIGHTS --> DATA
+    INSIGHTS --> DOMAIN
+
+    DATA_F --> DOMAIN
+    CAL --> DATA_F
+    CAL --> DATA
+    CAL --> DOMAIN
+    CGM --> CAL
+    CGM --> DATA_F
+    CGM --> DOMAIN
+    MODEL --> DATA_F
+    MODEL --> DATA
+    MODEL --> DOMAIN
+    FORECAST --> MODEL
+    FORECAST --> DATA_F
+    FORECAST --> DATA
+    FORECAST --> DOMAIN
+```
+
+### 2.2. Module Catalog (KMP vs Android)
+
+Feature specifications live in [docs/spec.md](spec.md); this catalog defines module ownership only.
+
+| Module | Level | Target | Responsibility |
+| :--- | :---: | :---: | :--- |
+| `:core:domain` | A | **KMP** | Explicit domain types, plausibility rules, deterministic kcal math, and core ports |
+| `:core:data` | A | **KMP** | Level A SQLDelight database, repositories, single ingestion write path, and reactive change streams |
+| `:ingest:healthconnect` | A | **Android** | Google Health Connect `PullSource` adapter for glucose and activity |
+| `:ingest:nightscout` | A | **KMP** | Nightscout HTTP `PullSource` adapter (Ktor) |
+| `:ingest:xdrip` | A | **Android** | xDrip+ broadcast `PushSource` adapter |
+| `:diary` | A | **KMP** | Diary use-cases, history/search, air-shot detection (data hygiene), and basal reminder logic |
+| `:meal-ai` | A | **KMP** | Two-layer LLM meal analysis (`LlmClient` + `MealVisionAnalyzer`) and `BarcodeFoodLookup` |
+| `:platform:nfc-pen` | A | **Android** | Android NFC smart pen `PushSource` adapter |
+| `:platform:keystore` | A | **Android** | Android Keystore implementation of `SecureSecretStore` |
+| `:platform:widget` | A | **Android** | Jetpack Glance home-screen widget adapter |
+| `:platform:watch-server` | A | **Android** | On-device local HTTP server adapter for smartwatches |
+| `:insights` | B | **KMP** | Glycemic metrics (TIR/TBR/GMI, AGP), app-computed delta/trend, and threshold alerts |
+| `:data-f` | F | **KMP** | Level F SQLDelight database (sensor sessions, calibration points, unexplained rises, model snapshots) |
+| `:model` | F | **KMP** | Physiological parameters (ISF, $K_{\text{carb}}$, personal timings, IOB/COB) and rise detector |
+| `:forecast` | F | **KMP** | Versioned `GlucoseForecastEngine`, What-if simulation, predictive alerts, and backtesting |
+| `:cgm-direct` | F | **Android** | Direct BLE/NFC CGM sensor communication and session lifecycle |
+| `:calibration` | F | **KMP** | Sensor calibration math (WLS, flat-trend and interstitial lag handling) |
+| `:app-store` | App (A) | **Android** | Composition root wiring Level A modules only |
+| `:app-full` | App (A+B+F) | **Android** | Composition root wiring Levels A, B, and F |
+
+### 2.3. Edition Dependency Rule and Fitness Check
+- **Allowed dependency directions:** `A -> A`; `B -> A, B`; `F -> A, B, F`; `:app-store -> A` only; `:app-full -> A, B, F`.
+- **Verification scope:** `:app-store` and **all Level A modules** are checked against direct and **transitive** dependencies on Level B or Level F modules.
+- **Automated enforcement:** a Gradle dependency fitness check will be added once the modules exist.
+- **No runtime hiding in `store`:** runtime flags (`FeatureCapabilities`) are never used to hide B/F features in `:app-store`; they exist only for user settings inside `:app-full`.
+
+---
+
+## 3. Domain Types, Validation, and Ports
+
+### 3.1. Core Domain Types (`:core:domain`)
+- **Glucose (`GlucoseValue`):** existing domain type storing canonical `mg/dL` with deterministic `mmol/L` conversion.
+- **Event time:** `Instant` + UTC offset in the domain; persisted as UTC epoch milliseconds + UTC offset **in seconds**. Local time of day is derived from the stored offset.
+- **Source provenance (`SourceId`):** `SourceId(val value: String)` with constants for known sources (not an `enum`), so new sources do not require editing `:core:domain`.
+- **Macronutrients (`Macronutrients`):** deterministic calorie math (`kcal = carbs * 4 + protein * 4 + fat * 9`).
+
+### 3.2. Data Hygiene: Implausible Glucose & Air Shots *(Level A)*
+- **Glucose plausibility:** plausible range is **30–500 mg/dL**; every reading gets status `OK | IMPLAUSIBLE | LO | HI`.
+  - `IMPLAUSIBLE` readings are stored for auditability, hidden from the chart, and excluded from analytics and forecasting.
+  - Sensor `LO` / `HI` readings are stored and shown on the chart as distinct markers (see [docs/spec.md Section 2.2](spec.md#22-storage-plausibility-and-refresh-frequency-level-a)).
+- **Air-shot detection (`:diary`):** automatic air-shot detection is Level A data hygiene marking priming shots that did not actually occur as injections (see [docs/spec.md Section 3.1.3](spec.md#313-air-shot--priming-handling-level-a--data-hygiene)).
+
+### 3.3. Data Sources (`PullSource` / `PushSource`) and Single Write Path
+- **`PullSource`:** `fetchSince(cursor) -> Batch(items, nextCursor)` — Health Connect (glucose and activity), Nightscout.
+- **`PushSource`:** reactive `Flow` — xDrip+ broadcast, NFC smart pen (and direct CGM in `full`).
+- **Single write path in `:core:data`:** `raw reading -> validation (3.2) -> dedup -> write`. Sources never write to the database directly.
+
+### 3.4. Two-Layer LLM Boundary (`:meal-ai`)
+1. **`LlmClient` port:** `text` / `photo` / `JSON schema` → raw provider response, implemented by provider adapters (**Gemini**, **OpenAI**, **Claude** via Ktor, keys from `SecureSecretStore`) and a deterministic **`FakeLlmClient`**.
+2. **`MealVisionAnalyzer` service:** owns localized prompts, request caching, manual-entry fallback, limited retries (feeding validation error text back to the model), and the **guardrail** (JSON Schema validation; macros `>= 0` and within upper bounds; reject insulin dosing advice; ignore model `kcal` and recompute deterministically). Concrete operational limits (timeouts, retries, `max_tokens`, macro bounds) are deferred to implementation.
+
+### 3.5. Forecast Engine (`:forecast`, Level F)
+- `GlucoseForecastEngine` is a versioned interface (`modelId`, `modelVersion`) decoupling chart/alerts from model math and allowing alternative models and backtesting.
+- Both live forecasting and What-if simulation invoke the same engine to guarantee consistency (see [docs/spec.md Sections 6.6](spec.md#66-forecast-curve-and-what-if-mode-insulin-injection-simulator-level-f-full-only) and [6.8](spec.md#68-architectural-extensibility-of-the-forecast-model-level-f-full-only)).
+
+---
+
+## 4. Storage Principles (SQLDelight / SQLite)
+
+Concrete SQL tables will be designed test-first during implementation.
+
+1. **Separate database files per level:** Level A owns one SQLite file in `:core:data`; Level F owns a separate SQLite file in `:data-f` (sensor sessions, calibration points, unexplained rise events, model parameter snapshots). Level F reads Level A data strictly through `:core:data` repositories; backup includes both files.
+2. **Calibration isolation:** raw sensor values, sensor sessions, and calibration points live **only** in the `:data-f` database.
+3. **Stream-ready columns on every table:** client UUID (`id`), UTC timestamp (ms) + UTC offset (seconds), provenance `(source, external_id)` with uniqueness on `(source, external_id)`, `updated_at_ms`, soft delete (`deleted_at_ms`), and glucose in canonical `mg/dL`.
+4. **No stored derived values for meals:** a meal always has `>= 1` component; totals and `kcal` are computed in `:core:domain`; a meal and its components sync as a whole.
+
+---
+
+## 5. Background Processing and Data Flow
+
+- **Edition-agnostic ingestion:** identical in `store` and `full`, triggered by a scheduler in `:app-*` via `PullSource` / `PushSource` into the single `:core:data` write path.
+- **Reactive DB change stream:** chart, `:platform:widget`, and `:platform:watch-server` subscribe to the `:core:data` DB change stream.
+- **`full`-only live loop:** forecasting, hypoglycemia alerts, and the unexplained-rise detector exist **only in `full`** and subscribe to the DB change stream.
+
+---
+
+## 6. UI and Verification Strategy
+
+- **UI:** Jetpack Compose with Unidirectional Data Flow (`StateFlow` / immutable `UiState`), custom Compose `Canvas` chart, and Jetpack Glance in `:platform:widget`.
+- **Verification:** fast JVM unit tests across all KMP modules (including in-memory SQLite for `:core:data`/`:data-f` and `FakeLlmClient` safety tests for `:meal-ai`), the planned Gradle dependency fitness check, and unified local verification via `node scripts/check.js`.
+
+---
+
+## 7. Open Questions
+
+1. **Cross-source deduplication:** source priority rules and time-matching window (e.g., ±60 s) when overlapping sources report the same reading.
+2. **Android background scheduling mechanism:** choice and combination of `WorkManager`, `ForegroundService`, and exact alarms for ingestion, watch server, and the `full` live loop.
+3. **DI approach:** manual composition root vs lightweight KMP-friendly DI (e.g., Koin) for wiring `:app-store` and `:app-full`.
+4. **Level F events in Level A timeline/history:** how `full`-only events (such as unexplained rises from `:data-f`) are merged into the Level A chart, history list, and search without Level A depending on Level F (e.g., an event-feed extension point in Level A wired by `:app-full`).
+5. **Shared Level A UI module:** whether to extract shared Level A Compose screens into a Level A UI module consumed by `:app-store` and `:app-full`.
+6. **Operational tuning constants:** concrete LLM timeouts, retry limits, `max_tokens`, macro upper bounds, flat-trend thresholds, and unexplained-rise thresholds.
