@@ -13,6 +13,10 @@ const {
   extractLinks,
   checkAdrStatus,
   checkArchitectureWithoutAdr,
+  checkCourseworkTerms,
+  checkMarkdownCyrillic,
+  checkDoneTaskPrReference,
+  checkUniqueJournalIds,
   checkDocs,
 } = require("./docs-check");
 
@@ -326,5 +330,111 @@ describe("docs-check CLI", () => {
         assert.match(failRes.stderr, /docs\/research\/0001-storage\.md:5.*9999-missing\.md/);
       }
     );
+  });
+});
+
+describe("coursework term check (3a)", () => {
+  it("fails on hw<n>, hw <n>, and homework (case-insensitive) in non-allowlisted tracked files", () => {
+    withTempRepo(
+      {
+        "docs/notes.md": "# Notes\nImplemented for HW5.\nAlso hw 3 and Homework here.\n",
+        "src/App.kt": "val ok = \"clean\"\nval bad = \"hw2 solution\"\n",
+      },
+      (rootDir) => {
+        const errors = checkCourseworkTerms({
+          rootDir,
+          trackedFiles: ["docs/notes.md", "src/App.kt"],
+          allowlist: {},
+        });
+        assert.equal(errors.length, 3);
+        assert.match(errors[0], /docs\/notes\.md:2/);
+        assert.match(errors[1], /docs\/notes\.md:3/);
+        assert.match(errors[2], /src\/App\.kt:2/);
+      }
+    );
+  });
+
+  it("allows allowlisted files with a non-empty reason and ignores binary files", () => {
+    withTempRepo(
+      {
+        "docs/legacy.md": "Legacy HW5 reference\n",
+      },
+      (rootDir) => {
+        fs.writeFileSync(path.join(rootDir, "bin.dat"), Buffer.from([0x00, 0x68, 0x77, 0x35]));
+        const errors = checkCourseworkTerms({
+          rootDir,
+          trackedFiles: ["docs/legacy.md", "bin.dat"],
+          allowlist: { "docs/legacy.md": "Legacy historical reference" },
+        });
+        assert.deepEqual(errors, []);
+      }
+    );
+  });
+});
+
+describe("markdown Cyrillic check (3b)", () => {
+  it("fails on Cyrillic characters in tracked Markdown unless allowlisted with a reason", () => {
+    withTempRepo(
+      {
+        "docs/en.md": "# English\nClean text.\n",
+        "docs/ru.md": "# Title\nПривет мир\n",
+      },
+      (rootDir) => {
+        const errors = checkMarkdownCyrillic({
+          rootDir,
+          files: ["docs/en.md", "docs/ru.md"],
+          allowlist: {},
+        });
+        assert.equal(errors.length, 1);
+        assert.match(errors[0], /docs\/ru\.md:2/);
+
+        const allowed = checkMarkdownCyrillic({
+          rootDir,
+          files: ["docs/en.md", "docs/ru.md"],
+          allowlist: { "docs/ru.md": "Localized UI glossary per spec 5.1" },
+        });
+        assert.deepEqual(allowed, []);
+      }
+    );
+  });
+});
+
+describe("done task PR reference check (3c)", () => {
+  it("accepts Status: done when History contains #N or a PR URL, and ignores non-done tasks", () => {
+    const withHash = "# T02.1\n\n- **Status:** done\n\n## History\n\n- 2026-12-10: status -> done (#42)\n";
+    const withUrl = "# T02.2\n\n- **Status:** done\n\n## History\n\n- 2026-12-10: merged in https://github.com/org/repo/pull/7\n";
+    const inProgress = "# T02.3\n\n- **Status:** in progress\n\n## History\n\n- 2026-12-10: created\n";
+
+    assert.equal(checkDoneTaskPrReference(withHash), null);
+    assert.equal(checkDoneTaskPrReference(withUrl), null);
+    assert.equal(checkDoneTaskPrReference(inProgress), null);
+  });
+
+  it("fails on Status: done when History lacks a PR reference", () => {
+    const missingPr = "# T02.4\n\n- **Status:** done\n\n## History\n\n- 2026-12-10: status -> done\n";
+    const err = checkDoneTaskPrReference(missingPr);
+    assert.ok(err);
+    assert.match(err, /PR reference/i);
+  });
+});
+
+describe("journal unique D-number check (3d)", () => {
+  it("passes when all D-numbers are unique and fails on duplicate D-numbers", () => {
+    const unique = [
+      "# Journal",
+      "- D1 2026-12-08 [→ README] [process] First",
+      "- D2 2026-12-09 [idea] [process] Second",
+    ].join("\n");
+    assert.deepEqual(checkUniqueJournalIds(unique), []);
+
+    const dup = [
+      "# Journal",
+      "- D65 2026-12-10 [idea] [process] First",
+      "- D65 2026-12-10 [idea] [process] Parallel branch collision",
+    ].join("\n");
+    const errors = checkUniqueJournalIds(dup);
+    assert.equal(errors.length, 1);
+    assert.match(errors[0], /D65/);
+    assert.match(errors[0], /docs\/journal\.md:3/);
   });
 });
