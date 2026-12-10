@@ -32,7 +32,7 @@ What this task delivers and any scope boundaries.
 ## History
 
 - YYYY-MM-DD: created (ready | blocked)
-- YYYY-MM-DD: status -> done
+- YYYY-MM-DD: status -> done (PR #N)
 ```
 
 ### `Epic:` Values
@@ -56,8 +56,8 @@ Labels are the fixed journal tags from [docs/journal.md](../journal.md): `[proce
   7. If the task builds a UI screen or user flow, its screen spec under [docs/specs/ui/](../specs/ui/README.md) exists and has been approved by the owner.
 - **`blocked`** — the task cannot start yet because it waits on at least one blocker. `Related` **must** link every blocker explicitly: a journal `[idea]` or `[decided]` entry (`docs/journal.md`), a [docs/spec.md Section 10](../spec.md#10-open-questions-for-the-next-iteration) question, a [docs/architecture.md Section 7](../architecture.md#7-open-questions) question, a research item (`docs/research/`), a Proposed ADR, or an upstream blocked task.
 - **`open`** — untriaged legacy task not yet evaluated against the Definition of Ready.
-- **`in progress`** — actively being implemented on a branch.
-- **`done`** — implemented, verified (`node scripts/check.js`), and recorded in `History`.
+- **`in progress`** — actively being implemented on a branch. Tasks stay `in progress` at agent hand-off until a PR exists.
+- **`done`** — implemented, verified (`node scripts/check.js`), and set to `done` by the owner after the PR exists, with a `History` line referencing the PR (`#<number>` or PR URL; enforced by `scripts/docs-check.js`).
 - **`won't fix`** — intentionally closed without implementing; reason recorded in `History`.
 
 ## Task Slicing and Component Rules

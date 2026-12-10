@@ -10,6 +10,7 @@ const {
   buildGradleArgs,
   shouldRunScriptTests,
   buildCheckPlan,
+  getStagedSizeWarning,
 } = require("./check");
 
 describe("parseArgs", () => {
@@ -59,19 +60,22 @@ describe("buildCheckPlan", () => {
     gradlewBin: "./gradlew",
   };
 
-  it("includes all checks in full mode with a single combined Gradle invocation", () => {
+  it("includes all checks in full mode with a single combined Gradle invocation and decision-surface report", () => {
     const steps = buildCheckPlan({ ...baseOpts, fast: false, env: {}, stagedFiles: [] });
 
-    assert.equal(steps.length, 5);
+    assert.equal(steps.length, 6);
     assert.ok(steps[0].args.includes("--staged"));
     assert.ok(!steps[1].args.includes("--staged"));
     assert.equal(steps[2].cmd, "node");
     assert.ok(steps[2].args.includes(path.join("scripts", "check.test.js")));
     assert.ok(steps[2].args.includes(path.join("scripts", "pre-push.test.js")));
+    assert.ok(steps[2].args.includes(path.join("scripts", "decision-surface.test.js")));
     assert.equal(steps[3].cmd, "node");
     assert.deepEqual(steps[3].args, [path.join("scripts", "docs-check.js")]);
     assert.equal(steps[4].cmd, "./gradlew");
     assert.deepEqual(steps[4].args, ["detektAll", "jvmTest"]);
+    assert.equal(steps[5].cmd, "node");
+    assert.deepEqual(steps[5].args, [path.join("scripts", "decision-surface.js")]);
   });
 
   it("passes --no-daemon to Gradle in full mode when CI is set", () => {
@@ -111,5 +115,15 @@ describe("buildCheckPlan", () => {
     assert.deepEqual(steps[1].args, ["--test", ...SCRIPT_TEST_FILES]);
     assert.equal(steps[2].cmd, "node");
     assert.deepEqual(steps[2].args, [path.join("scripts", "docs-check.js")]);
+  });
+});
+
+describe("getStagedSizeWarning", () => {
+  it("returns null for small staged diffs and a non-blocking WARN above 400 lines (excluding lockfiles)", () => {
+    assert.equal(getStagedSizeWarning("200\t50\tsrc/Main.kt\n500\t0\tgradle/verification-metadata.xml\n"), null);
+    const warn = getStagedSizeWarning("350\t80\tsrc/Main.kt\n");
+    assert.ok(warn);
+    assert.match(warn, /^WARN:/);
+    assert.match(warn, /430/);
   });
 });

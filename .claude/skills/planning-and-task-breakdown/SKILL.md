@@ -155,6 +155,10 @@ Add explicit checkpoints:
 
 If a task is L or larger, it should be broken into smaller tasks. An agent performs best on S and M tasks.
 
+**400-line diff target (vertical slicing gate):**
+- If the estimated diff for a task exceeds **400 lines** (excluding generated files such as `gradle/verification-metadata.xml` and lockfiles), the plan **must** propose vertical slices following the slicing rule in `docs/tasks/README.md` before development starts.
+- An intentionally oversize task (> 400 lines) requires explicit owner approval recorded in the task's `History` before development begins.
+
 **When to break a task down further:**
 - It would take more than one focused session (roughly 2+ hours of agent work)
 - You cannot describe the acceptance criteria in 3 or fewer bullet points
