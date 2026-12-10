@@ -8,6 +8,6 @@
 
 ## References
 - [docs/epics.md](epics.md) — epics, task checklist, and pending decisions
-- [docs/decisions.md](decisions.md) — owner decision log (D1–D32)
+- [docs/journal.md](journal.md) — project decision log and inbox (D1–D40)
 - [docs/research/](research/) — technical and regulatory research notes
 - [docs/adr/](adr/) — architectural decision records
