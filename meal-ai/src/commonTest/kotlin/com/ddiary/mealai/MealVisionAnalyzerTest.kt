@@ -458,6 +458,75 @@ class MealVisionAnalyzerTest {
     }
 
     @Test
+    fun inputTextAccepts2000CharsAndRejects2001Chars() {
+        assertEquals(2000, MealAnalysisInput.MAX_TEXT_LENGTH)
+        val atBoundary = MealAnalysisInput(text = "a".repeat(MealAnalysisInput.MAX_TEXT_LENGTH))
+        assertEquals(2000, atBoundary.text?.length)
+
+        val ex = kotlin.test.assertFailsWith<IllegalArgumentException> {
+            MealAnalysisInput(text = "a".repeat(MealAnalysisInput.MAX_TEXT_LENGTH + 1))
+        }
+        assertTrue(ex.message?.contains("2000") == true)
+    }
+
+    @Test
+    fun callBudgetStopsAt8AttemptsWhenClientKeepsCallingTools() = runTest {
+        val fake = FakeLlmClient {
+            LlmResponse(
+                rawOutput = "",
+                finishReason = LlmFinishReason.TOOL_CALLS,
+                toolCalls = listOf(
+                    LlmToolCall(id = "c1", name = "lookup_food_defaults", argumentsJson = """{"query":"egg"}"""),
+                ),
+                attempts = 1,
+            )
+        }
+        val analyzer = MealVisionAnalyzer(
+            client = fake,
+            toolRegistry = MealToolRegistry.forFoodDefaults(fixtureFoodSource),
+            maxToolRounds = 20,
+        )
+
+        val result = analyzer.analyze(MealAnalysisInput(text = "egg"))
+
+        assertIs<MealAiError.CallBudgetExceeded>(assertIs<MealAnalysisResult.Failure>(result).error)
+        assertEquals(MealVisionAnalyzer.MAX_CALL_BUDGET, fake.requests.size)
+        assertEquals(8, fake.requests.size)
+        assertEquals(listOf(8, 7, 6, 5, 4, 3, 2, 1), fake.requests.map { it.maxAttempts })
+    }
+
+    @Test
+    fun callBudgetCountsMultiAttemptTurnsAndTransportFailuresUpTo8() = runTest {
+        var totalAttempts = 0
+        val fake = FakeLlmClient { req ->
+            val used = minOf(3, req.maxAttempts ?: 3)
+            totalAttempts += used
+            if (totalAttempts >= 8) {
+                throw LlmTransportException(statusCode = 429, message = "Rate limited", attempts = used)
+            }
+            LlmResponse(
+                rawOutput = "",
+                finishReason = LlmFinishReason.TOOL_CALLS,
+                toolCalls = listOf(
+                    LlmToolCall(id = "c1", name = "lookup_food_defaults", argumentsJson = """{"query":"egg"}"""),
+                ),
+                attempts = used,
+            )
+        }
+        val analyzer = MealVisionAnalyzer(
+            client = fake,
+            toolRegistry = MealToolRegistry.forFoodDefaults(fixtureFoodSource),
+            maxToolRounds = 10,
+        )
+
+        val result = analyzer.analyze(MealAnalysisInput(text = "egg"))
+
+        assertIs<MealAiError.CallBudgetExceeded>(assertIs<MealAnalysisResult.Failure>(result).error)
+        assertEquals(8, totalAttempts)
+        assertEquals(listOf(8, 5, 2), fake.requests.map { it.maxAttempts })
+    }
+
+    @Test
     fun stopsWhenMaxToolRoundsExceeded() = runTest {
         val fake = FakeLlmClient {
             LlmResponse(

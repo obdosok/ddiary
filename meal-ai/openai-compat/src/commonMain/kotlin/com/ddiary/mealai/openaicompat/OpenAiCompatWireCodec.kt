@@ -54,10 +54,15 @@ internal object OpenAiCompatWireCodec {
         }
     }.toString()
 
-    fun decodeCompletion(rawText: String, defaultModel: String, latencyMs: Long): LlmResponse = try {
+    fun decodeCompletion(
+        rawText: String,
+        defaultModel: String,
+        latencyMs: Long,
+        attempts: Int = 1,
+    ): LlmResponse = try {
         val dto = json.decodeFromString<ChatCompletionDto>(rawText)
         val firstChoice = dto.choices.firstOrNull()
-            ?: throw LlmTransportException(null, "LLM response contained no choices")
+            ?: throw LlmTransportException(null, "LLM response contained no choices", attempts = attempts)
         val finishReason = mapFinishReason(firstChoice.finishReason)
         val toolCalls = firstChoice.message?.toolCalls.orEmpty().mapNotNull { it.toDomain() }
         val resolvedReason = if (toolCalls.isNotEmpty() && finishReason == LlmFinishReason.STOP) {
@@ -72,11 +77,12 @@ internal object OpenAiCompatWireCodec {
             usage = dto.usage?.toDomain(),
             model = dto.model ?: defaultModel,
             latencyMs = latencyMs,
+            attempts = attempts,
         )
     } catch (e: SerializationException) {
-        throw LlmTransportException(null, MALFORMED_RESPONSE_MSG, e)
+        throw LlmTransportException(null, MALFORMED_RESPONSE_MSG, e, attempts = attempts)
     } catch (e: IllegalArgumentException) {
-        throw LlmTransportException(null, MALFORMED_RESPONSE_MSG, e)
+        throw LlmTransportException(null, MALFORMED_RESPONSE_MSG, e, attempts = attempts)
     }
 
     fun decodeSseChunk(data: String, state: SseAccumulator): LlmStreamEvent.Delta? = try {
@@ -228,7 +234,7 @@ internal object OpenAiCompatWireCodec {
             }
         }
 
-        fun finish(latencyMs: Long): List<LlmStreamEvent> {
+        fun finish(latencyMs: Long, attempts: Int = 1): List<LlmStreamEvent> {
             val toolCalls = buildToolCalls()
             val finalReason = if (toolCalls.isNotEmpty() && finishReason == LlmFinishReason.STOP) {
                 LlmFinishReason.TOOL_CALLS
@@ -248,6 +254,7 @@ internal object OpenAiCompatWireCodec {
                             usage = usage,
                             model = model,
                             latencyMs = latencyMs,
+                            attempts = attempts,
                         ),
                     ),
                 )

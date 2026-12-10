@@ -15,6 +15,13 @@ data class MealAnalysisInput(
         require(!text.isNullOrBlank() || photo != null) {
             "MealAnalysisInput must include non-blank text or a photo"
         }
+        require(text == null || text.length <= MAX_TEXT_LENGTH) {
+            "MealAnalysisInput text length (${text?.length}) exceeds maximum of $MAX_TEXT_LENGTH characters"
+        }
+    }
+
+    companion object {
+        const val MAX_TEXT_LENGTH: Int = 2000
     }
 }
 
@@ -87,6 +94,7 @@ sealed interface MealAiError {
     data object Refusal : MealAiError
     data object Truncated : MealAiError
     data object ToolLoopLimitExceeded : MealAiError
+    data object CallBudgetExceeded : MealAiError
     data class TransportFailure(val statusCode: Int?, val reason: String) : MealAiError
 }
 
@@ -123,7 +131,12 @@ class LlmTransportException(
     val statusCode: Int?,
     message: String,
     cause: Throwable? = null,
-) : Exception(message, cause)
+    val attempts: Int = 1,
+) : Exception(message, cause) {
+    init {
+        require(attempts >= 1) { "LlmTransportException attempts must be at least 1, got $attempts" }
+    }
+}
 
 internal sealed interface DraftValidationOutcome {
     data class Valid(val draft: MealDraft) : DraftValidationOutcome

@@ -126,10 +126,14 @@ data class LlmRequest(
     val responseSchema: LlmResponseSchema,
     val tools: List<LlmToolDefinition> = emptyList(),
     val maxTokens: Int = DEFAULT_MAX_TOKENS,
+    val maxAttempts: Int? = null,
 ) {
     init {
         require(messages.isNotEmpty()) { "LlmRequest must include at least one message" }
         require(maxTokens > 0) { "LlmRequest maxTokens must be positive, got $maxTokens" }
+        require(maxAttempts == null || maxAttempts > 0) {
+            "LlmRequest maxAttempts must be positive when set, got $maxAttempts"
+        }
     }
 
     companion object {
@@ -148,7 +152,12 @@ data class LlmResponse(
     val usage: LlmUsage? = null,
     val model: String? = null,
     val latencyMs: Long = 0L,
-)
+    val attempts: Int = 1,
+) {
+    init {
+        require(attempts >= 1) { "LlmResponse attempts must be at least 1, got $attempts" }
+    }
+}
 
 sealed interface LlmStreamEvent {
     data class ToolStart(

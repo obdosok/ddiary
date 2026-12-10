@@ -183,6 +183,7 @@ object MealAiCli {
         MealAiError.Refusal -> "Refusal"
         MealAiError.Truncated -> "Truncated (finish_reason=length; consider increasing LLM_MAX_TOKENS)"
         MealAiError.ToolLoopLimitExceeded -> "ToolLoopLimitExceeded"
+        MealAiError.CallBudgetExceeded -> "CallBudgetExceeded (per-analysis 8-attempt cap reached)"
         is MealAiError.TransportFailure -> "TransportFailure(status=${error.statusCode}, reason=${error.reason})"
     }
 

@@ -15,11 +15,13 @@ class MealVisionAnalyzer(
     private val maxTokens: Int = LlmRequest.DEFAULT_MAX_TOKENS,
     private val maxValidationRetries: Int = MAX_VALIDATION_RETRIES,
     private val maxToolRounds: Int = MAX_TOOL_ROUNDS,
+    private val maxCallBudget: Int = MAX_CALL_BUDGET,
 ) {
     init {
         require(maxTokens > 0) { "maxTokens must be positive" }
         require(maxValidationRetries >= 0) { "maxValidationRetries must be non-negative" }
         require(maxToolRounds >= 0) { "maxToolRounds must be non-negative" }
+        require(maxCallBudget > 0) { "maxCallBudget must be positive" }
     }
 
     suspend fun analyze(input: MealAnalysisInput): MealAnalysisResult {
@@ -40,17 +42,21 @@ class MealVisionAnalyzer(
         val telemetry = TelemetryAccumulator()
         var toolRounds = 0
         var validationFailures = 0
+        var attemptsUsed = 0
 
         while (true) {
-            val request = LlmRequest(
-                messages = messages.toList(),
-                responseSchema = MealDraftValidator.responseSchema,
-                tools = toolRegistry.definitions,
-                maxTokens = maxTokens,
-            )
+            val remainingBudget = maxCallBudget - attemptsUsed
+            if (remainingBudget <= 0) {
+                emit(MealAnalysisEvent.Completed(MealAnalysisResult.Failure(MealAiError.CallBudgetExceeded)))
+                return@flow
+            }
+            val request = buildTurnRequest(messages, remainingBudget)
 
-            val response = when (val step = executeLlmTurn(request, telemetry)) {
-                is TurnOutcome.Succeeded -> step.response
+            val response = when (val step = executeLlmTurn(request, telemetry, remainingBudget)) {
+                is TurnOutcome.Succeeded -> {
+                    attemptsUsed += step.response.attempts
+                    step.response
+                }
                 is TurnOutcome.Failed -> {
                     emit(MealAnalysisEvent.Completed(MealAnalysisResult.Failure(step.error)))
                     return@flow
@@ -87,9 +93,19 @@ class MealVisionAnalyzer(
         }
     }
 
+    private fun buildTurnRequest(messages: List<LlmMessage>, remainingBudget: Int): LlmRequest =
+        LlmRequest(
+            messages = messages.toList(),
+            responseSchema = MealDraftValidator.responseSchema,
+            tools = toolRegistry.definitions,
+            maxTokens = maxTokens,
+            maxAttempts = remainingBudget,
+        )
+
     private suspend fun FlowCollector<MealAnalysisEvent>.executeLlmTurn(
         request: LlmRequest,
         telemetry: TelemetryAccumulator,
+        remainingBudget: Int,
     ): TurnOutcome = try {
         var finalResponse: LlmResponse? = null
         client.stream(request).collect { event ->
@@ -112,7 +128,12 @@ class MealVisionAnalyzer(
             TurnOutcome.Succeeded(response)
         }
     } catch (e: LlmTransportException) {
-        TurnOutcome.Failed(MealAiError.TransportFailure(e.statusCode, e.message ?: "Transport failure"))
+        val error = if (e.attempts >= remainingBudget) {
+            MealAiError.CallBudgetExceeded
+        } else {
+            MealAiError.TransportFailure(e.statusCode, e.message ?: "Transport failure")
+        }
+        TurnOutcome.Failed(error)
     }
 
     private suspend fun FlowCollector<MealAnalysisEvent>.handleToolCalls(
@@ -193,5 +214,6 @@ class MealVisionAnalyzer(
     companion object {
         const val MAX_VALIDATION_RETRIES: Int = 2
         const val MAX_TOOL_ROUNDS: Int = 4
+        const val MAX_CALL_BUDGET: Int = 8
     }
 }

@@ -279,6 +279,56 @@ class OpenAiCompatLlmClientTest {
         assertFailsWith<LlmTransportException> { negativeUsageClient.complete(minimalRequest()) }
     }
 
+    @Test
+    fun respectsRequestMaxAttemptsAndReportsActualAttemptCount() = runTest {
+        var alwaysFailHits = 0
+        val alwaysFailClient = OpenAiCompatLlmClient(
+            config = OpenAiCompatConfig(
+                baseUrl = "https://api.openai.com/v1",
+                model = "gpt-4o",
+                maxRetries = 3,
+            ),
+            httpClient = HttpClient(
+                MockEngine {
+                    alwaysFailHits++
+                    respond("""{"error":"busy"}""", HttpStatusCode.ServiceUnavailable)
+                },
+            ),
+            delayFn = { },
+        )
+        val cappedEx = assertFailsWith<LlmTransportException> {
+            alwaysFailClient.complete(minimalRequest().copy(maxAttempts = 2))
+        }
+        assertEquals(2, alwaysFailHits)
+        assertEquals(2, cappedEx.attempts)
+
+        var flakyHits = 0
+        val flakyClient = OpenAiCompatLlmClient(
+            config = OpenAiCompatConfig(baseUrl = "https://api.openai.com/v1", model = "gpt-4o"),
+            httpClient = HttpClient(
+                MockEngine {
+                    flakyHits++
+                    if (flakyHits == 1) {
+                        respond("""{"error":"rate"}""", HttpStatusCode.TooManyRequests)
+                    } else {
+                        val sse = """data: {"model":"gpt-4o","choices":[{"index":0,""" +
+                            """"delta":{"content":"{}"},"finish_reason":"stop"}]}""" + "\n\ndata: [DONE]\n\n"
+                        respond(
+                            content = sse,
+                            status = HttpStatusCode.OK,
+                            headers = headersOf(HttpHeaders.ContentType, ContentType.Text.EventStream.toString()),
+                        )
+                    }
+                },
+            ),
+            delayFn = { },
+        )
+        val events = flakyClient.stream(minimalRequest().copy(maxAttempts = 3)).toList()
+        val done = assertIs<LlmStreamEvent.Done>(events.last())
+        assertEquals(2, flakyHits)
+        assertEquals(2, done.response.attempts)
+    }
+
     private fun minimalRequest(): LlmRequest = LlmRequest(
         messages = listOf(LlmMessage.User(text = "Apple")),
         responseSchema = LlmResponseSchema(name = "meal_draft", jsonSchema = """{"type":"object"}"""),
