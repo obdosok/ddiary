@@ -60,18 +60,21 @@ describe("buildCheckPlan", () => {
     gradlewBin: "./gradlew",
   };
 
-  it("includes all checks in full mode with a single combined Gradle invocation", () => {
+  it("includes all checks in full mode with a single combined Gradle invocation and decision-surface report", () => {
     const steps = buildCheckPlan({ ...baseOpts, fast: false, env: {}, stagedFiles: [] });
 
-    assert.equal(steps.length, 5);
+    assert.equal(steps.length, 6);
     assert.ok(steps[0].args.includes("--staged"));
     assert.ok(!steps[1].args.includes("--staged"));
     assert.equal(steps[2].cmd, "node");
     assert.ok(steps[2].args.includes(path.join("scripts", "check.test.js")));
+    assert.ok(steps[2].args.includes(path.join("scripts", "decision-surface.test.js")));
     assert.equal(steps[3].cmd, "node");
     assert.deepEqual(steps[3].args, [path.join("scripts", "docs-check.js")]);
     assert.equal(steps[4].cmd, "./gradlew");
     assert.deepEqual(steps[4].args, ["detektAll", "jvmTest"]);
+    assert.equal(steps[5].cmd, "node");
+    assert.deepEqual(steps[5].args, [path.join("scripts", "decision-surface.js")]);
   });
 
   it("passes --no-daemon to Gradle in full mode when CI is set", () => {
