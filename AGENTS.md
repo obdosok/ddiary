@@ -36,7 +36,7 @@ The owner approves plans before development starts and performs all pushes/PRs.
 # One-time local setup: enable tracked pre-commit hook
 git config core.hooksPath .githooks
 
-# Single verification command (gitleaks + hook/script tests + docs check + all-module detekt + KMP JVM tests)
+# Single verification command (gitleaks + hook/script tests + docs check + detekt + all JVM tests incl. Konsist)
 node scripts/check.js
 
 # Advisory PR size check (warns above 400 lines vs origin/main; never fails)
@@ -53,6 +53,7 @@ node scripts/pr-size.js
 - **No Hardcoded Secrets:** Never hardcode API keys, tokens, or credentials anywhere in code, tests, or docs.
 - **No Bypassing Checks:** Never bypass hooks (`--no-verify`), weaken/disable checks, or add `@Suppress` for detekt rules to make checks pass.
 - **No Shell Execution or Untrusted Deserialization:** Never use `ProcessBuilder`/`Runtime.exec` or Java deserialization (`ObjectInputStream`) of untrusted data in main code.
+- **No Dynamic Eval or Weakened TLS:** Never use script/eval engines (`ScriptEngine`, dynamic code execution) and never disable TLS certificate or hostname verification.
 - **No PR Size Overrides:** Never set the `large-pr` label or raise the PR size limit.
 - **No Swallowing Exceptions:** Never swallow exceptions to hide failures.
 - **English-Only Artifacts:** Write all commits, PRs, code comments, identifiers, and docs in English (except UI localization tables).

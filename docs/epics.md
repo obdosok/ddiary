@@ -25,6 +25,7 @@ Only **E01** and **E02** are broken into tasks; later epics get task breakdowns 
 - [ ] **T01.5:** Add `SourceId` value type with known-source constants — unit tests verify non-blank validation and extensibility without editing an enum.
 - [ ] **T01.6:** Add composite meal and portion-scaling math (`MealComponent`, proportional scaling, deterministic `kcal`) — unit tests verify totals and `kcal = carbs * 4 + protein * 4 + fat * 9` across edits and scaling.
 - [ ] **T01.7:** Define core port interfaces (`PullSource`, `PushSource`, `SecureSecretStore`) — compiles cleanly in `commonMain` and is exercised by a minimal fake in `commonTest`.
+- [x] **T01.8:** Add `ApiKey` secret-masking value type in `:core:domain` — unit and negative tests verify blank/whitespace/control-character rejection with static error messages, `toString()` masking (`"ApiKey(***)"`), value equality, and updated docs.
 
 ---
 
@@ -49,6 +50,7 @@ Only **E01** and **E02** are broken into tasks; later epics get task breakdowns 
 - [x] **T02.7:** Add a PR size check in CI (`pull_request`): count added + deleted lines against the base branch, excluding generated/lock files (e.g. `gradle/verification-metadata.xml`); warn (not fail) above 400 lines. The same script is runnable locally so an agent can check before pushing — a PR over 400 lines shows a warning in the CI log.
 - [x] **T02.8:** Adapt the `agent-loop` and `planning-and-task-breakdown` skills to this repository — single source of tasks in `docs/epics.md` / `docs/specs/` / `docs/adr/`, `node scripts/check.js` quality gate, owner hand-off without pushing, and `AGENTS.md` Workflow link.
 - [ ] **T02.9:** Adapt the `pull-request` skill to the owner-pushes rule (approach to be decided).
+- [x] **T02.10:** Add `:arch-test` Konsist architectural boundary tests, mark ADRs 0001–0003 Accepted, and update `docs/architecture.md` and `AGENTS.md`.
 
 ---
 
@@ -87,7 +89,10 @@ Only **E01** and **E02** are broken into tasks; later epics get task breakdowns 
   - `FakeLlmClient` unit tests and safety evals verify Structured Output validation, macro bounds, deterministic `kcal` recomputation, rejection of insulin dosing advice, and zero glucose/PII transmission.
   - Request cache, validation retries, manual fallback, and `BarcodeFoodLookup` (Open Food Facts + fallback port) pass JVM tests.
   - `node scripts/check.js` passes.
-- **Links:** [spec 3.2](spec.md#32-meals-level-a), [spec 7](spec.md#7-llm-integration-meal-analysis-from-photos-and-text-descriptions-level-a), [architecture 3.4](architecture.md#34-two-layer-llm-boundary-meal-ai), [ADR 0001](adr/0001-architecture-and-ai-boundary.md), [threat-model.md](security/threat-model.md)
+- **Links:** [spec 3.2](spec.md#32-meals-level-a), [spec 7](spec.md#7-llm-integration-meal-analysis-from-photos-and-text-descriptions-level-a), [architecture 3.4](architecture.md#34-two-layer-llm-boundary-meal-ai), [ADR 0001](adr/0001-architecture-and-ai-boundary.md), [threat-model.md](security/threat-model.md), [docs/specs/0002-meal-ai.md](specs/0002-meal-ai.md)
+
+### Tasks
+- [x] **T05.1:** Create `:meal-ai` KMP module with `LlmClient` transport port (`LlmImage`, `LlmRequest`, `LlmResponse`, `LlmClient`), deterministic `FakeLlmClient` with contract tests in `commonTest`, and docs updates (`docs/architecture.md`, `ADR 0001`).
 
 ---
 

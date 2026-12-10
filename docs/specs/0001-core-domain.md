@@ -22,6 +22,12 @@ Level A KMP domain module (`com.ddiary.domain`). See [docs/spec.md Section 2.2](
 - `mmolL` is a display value derived from canonical `mg/dL` and rounded to `0.1` using `kotlin.math.round` (half-to-even).
 - **Display-roundtrip invariant:** for any finite `mmol/L` value `x` in `1.6..27.8`, `GlucoseValue.fromMmolL(x).mmolL == round(x * 10.0) / 10.0`.
 
+## ApiKey
+- Plain `class ApiKey(val value: String)` in `com.ddiary.domain` representing a user-supplied BYO provider API key.
+- Validation in `init`: rejects blank strings, any whitespace character (`c.isWhitespace()`), or any ASCII control character (`c.code < 0x20 || c.code == 0x7F`) by throwing `IllegalArgumentException` with a static message that **never** includes `value`.
+- `toString()` always returns `"ApiKey(***)"` so accidental logging or string interpolation never leaks the secret.
+- Implements value-based `equals` and `hashCode` on `value` (not a `data class`, to prevent generated `toString()`/`componentN()` leakage).
+
 ## Constraints
 - Classification is deterministic, side-effect-free, and **never throws** for any `Double` or flag combination.
 - Existing `Macronutrients` contract remains unchanged.

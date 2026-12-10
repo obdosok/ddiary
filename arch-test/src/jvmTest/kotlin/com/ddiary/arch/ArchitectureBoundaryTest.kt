@@ -1,0 +1,92 @@
+package com.ddiary.arch
+
+import com.lemonappdev.konsist.api.Konsist
+import com.lemonappdev.konsist.api.container.KoScope
+import com.lemonappdev.konsist.api.declaration.KoFileDeclaration
+import com.lemonappdev.konsist.api.verify.assertTrue as assertKonsistTrue
+import kotlin.test.Test
+import kotlin.test.assertTrue
+
+/** Architectural boundary fitness tests enforced by Konsist (see docs/architecture.md Section 6). */
+class ArchitectureBoundaryTest {
+    @Test
+    fun coreDomainImportsOnlyKotlinAndDomainPackages() {
+        val scope = requireNonEmptyMainScope("core/domain")
+
+        scope.files.assertKonsistTrue(
+            additionalMessage = ":core:domain main code may only import kotlin.* and com.ddiary.domain.*",
+        ) { file ->
+            file.imports.all { import ->
+                ALLOWED_CORE_DOMAIN_IMPORT_PREFIXES.any { prefix -> import.name.startsWith(prefix) }
+            }
+        }
+    }
+
+    @Test
+    fun coreDomainUsesNoRandomOrSystemClock() {
+        val scope = requireNonEmptyMainScope("core/domain")
+
+        scope.files.assertKonsistTrue(
+            additionalMessage = ":core:domain main code must not use kotlin.random.* or system clock APIs",
+        ) { file ->
+            file.hasNoForbiddenReferences(FORBIDDEN_CORE_DOMAIN_TIME_OR_RANDOM)
+        }
+    }
+
+    @Test
+    fun mealAiPortImportsNoProviderSdksOrHttpClients() {
+        val scope = requireNonEmptyMainScope("meal-ai")
+
+        scope.files.assertKonsistTrue(
+            additionalMessage = ":meal-ai port code must not import LLM provider SDKs or HTTP clients",
+        ) { file ->
+            file.hasNoForbiddenReferences(FORBIDDEN_MEAL_AI_PORT_PREFIXES)
+        }
+    }
+
+    private fun requireNonEmptyMainScope(moduleName: String): KoScope {
+        val scope = Konsist.scopeFromProduction(moduleName = moduleName)
+        assertTrue(
+            scope.files.isNotEmpty(),
+            "Expected non-empty main Kotlin scope for module '$moduleName' so boundary rules cannot vacuously pass",
+        )
+        return scope
+    }
+
+    private fun KoFileDeclaration.hasNoForbiddenReferences(forbiddenPrefixes: List<String>): Boolean {
+        val hasForbiddenImport = imports.any { import ->
+            forbiddenPrefixes.any { prefix -> import.name.startsWith(prefix) }
+        }
+        val hasForbiddenText = forbiddenPrefixes.any { prefix -> text.contains(prefix) }
+        return !hasForbiddenImport && !hasForbiddenText
+    }
+
+    private companion object {
+        val ALLOWED_CORE_DOMAIN_IMPORT_PREFIXES = listOf(
+            "kotlin.",
+            "com.ddiary.domain.",
+        )
+
+        val FORBIDDEN_CORE_DOMAIN_TIME_OR_RANDOM = listOf(
+            "kotlin.random.",
+            "java.time.",
+            "java.util.Date",
+            "System.currentTimeMillis",
+            "System.nanoTime",
+            "kotlin.time.Clock",
+            "kotlinx.datetime.Clock",
+        )
+
+        val FORBIDDEN_MEAL_AI_PORT_PREFIXES = listOf(
+            "com.google.ai.",
+            "com.google.genai.",
+            "com.openai.",
+            "com.aallam.openai.",
+            "com.anthropic.",
+            "io.ktor.",
+            "okhttp3.",
+            "retrofit2.",
+            "java.net.http.",
+        )
+    }
+}

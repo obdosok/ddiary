@@ -1,0 +1,23 @@
+plugins {
+    kotlin("multiplatform")
+}
+
+kotlin {
+    jvm()
+
+    sourceSets {
+        jvmTest.dependencies {
+            implementation(kotlin("test"))
+            implementation("com.lemonappdev:konsist:0.18.0")
+        }
+    }
+}
+
+// Re-run Konsist whenever any inspected module's Kotlin sources change (see docs/architecture.md Section 6).
+tasks.named<Test>("jvmTest") {
+    inputs.files(
+        rootProject.subprojects
+            .filter { it.path != project.path }
+            .map { subproject -> subproject.fileTree("src") { include("**/*.kt") } },
+    ).withPropertyName("inspectedModuleKotlinSources")
+}
