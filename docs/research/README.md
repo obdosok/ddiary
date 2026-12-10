@@ -17,3 +17,15 @@ Structured technical and regulatory research supporting architectural decisions 
 
 - [0001-storage-sqldelight.md](0001-storage-sqldelight.md) *(legacy ID: R5)* — Room KMP vs. SQLDelight 2.x for local persistence.
 - [0002-store-editions-mdr.md](0002-store-editions-mdr.md) *(legacy ID: R6)* — Store edition boundaries under EU MDR and App Store / Google Play policies.
+
+## Evidence Levels for Domain Claims
+
+Every physiological or glucose-impact claim in `docs/spec.md`, `docs/specs/`, `docs/adr/`, and `[domain]`/`[forecast]`/`[insulin]` entries in `docs/journal.md` must carry one of three explicit evidence levels:
+
+- **`research`** — supported by a link to a note in `docs/research/` or a primary external clinical/scientific source.
+- **`observation`** — the owner's personal dated observation (`YYYY-MM-DD`). **Only the owner records observations.**
+- **`hypothesis`** — unverified hypothesis. A hypothesis may be implemented **only** as an optional/experimental element validated by backtesting or research; it **never** becomes a default model parameter.
+
+**Rules for agents:**
+- Never add a physiological or glucose-impact claim without an evidence level.
+- Never upgrade an evidence level (e.g., from `hypothesis` to `observation` or `research`) without owner approval and cited evidence.

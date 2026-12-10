@@ -30,6 +30,7 @@ Documentation hierarchy ([README.md](README.md#documentation)): the higher level
 Feature work runs via the [agent-loop](.claude/skills/agent-loop/SKILL.md) skill (`planning` -> `development` -> `review` -> owner hand-off).
 Delivery order lives in [docs/epics.md](docs/epics.md), individual tasks and their status live in [docs/tasks/](docs/tasks/), module specs in `docs/specs/`, and architectural decisions in [docs/adr/](docs/adr/).
 The owner approves plans before development starts and performs all pushes/PRs.
+Every conversation with the owner ends with its outcome recorded in the repo — a journal entry, a task file, or a research item; nothing stays only in chat.
 PRs are merged with merge commits, never squash or rebase, so branch commit hashes stay in `main`.
 
 ---
@@ -74,3 +75,4 @@ node scripts/pr-size.js
 - **Timezones & Provenance:** Always preserve UTC timestamp + local UTC offset and provenance (`source`, `externalId`).
 - **Human-in-the-Loop for AI:** LLM meal estimates are editable drafts only; never send glucose history or PII to an LLM ([docs/spec.md 7.4](docs/spec.md#74-safety-privacy-and-resilience-level-a)).
 - **Local-First & Secure Storage:** Keep health data local-first; never log health data or tokens; store BYO keys only in platform secure storage (Android Keystore / iOS Keychain).
+- **Evidence for Domain Claims:** Every physiological or glucose-impact claim in specs, ADRs, or domain journal entries must carry an evidence level (`research`, `observation`, or `hypothesis`); agents never add an untagged claim or upgrade a level, and hypotheses are experimental-only ([docs/research/README.md](docs/research/README.md#evidence-levels-for-domain-claims)).

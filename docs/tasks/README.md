@@ -13,7 +13,7 @@ Example: `docs/tasks/E02/T02.12-suppress-ban-and-task-files.md`
 ```markdown
 # <task-id>: <Short imperative title>
 
-- **Status:** open | in progress | done | won't fix
+- **Status:** open | ready | blocked | in progress | done | won't fix
 - **Epic:** [E02](../../epics.md#e02--harness-v2-module-static-analysis--docs-fitness)
 - **Related:** other tasks, journal entries, or spec/ADR/module-spec sections (or `none`)
 
@@ -28,9 +28,23 @@ What this task delivers and any scope boundaries.
 
 ## History
 
-- YYYY-MM-DD: created (open)
+- YYYY-MM-DD: created (ready | blocked)
 - YYYY-MM-DD: status -> done
 ```
+
+## Status & Definition of Ready
+
+- **`ready`** — an agent can pick up and run this task autonomously. A task is `ready` only when **all** of the following hold:
+  1. It has a verifiable `Done when` (a test, build check, or deterministic verification).
+  2. Its functional spec section (`docs/spec.md`) and module spec (`docs/specs/`) exist.
+  3. It has no unresolved open questions affecting its scope or behavior.
+  4. Every new external dependency or plugin the task needs is approved by the owner ([AGENTS.md](../../AGENTS.md#development--security-rules)).
+  5. All upstream task dependencies are `done` or `ready` ahead of it.
+- **`blocked`** — the task cannot start yet because it waits on at least one blocker. `Related` **must** link every blocker explicitly: a journal `[idea]` or `[decided]` entry (`docs/journal.md`), a [docs/spec.md Section 10](../spec.md#10-open-questions-for-the-next-iteration) question, a [docs/architecture.md Section 7](../architecture.md#7-open-questions) question, a research item (`docs/research/`), a Proposed ADR, or an upstream blocked task.
+- **`open`** — untriaged legacy task not yet evaluated against the Definition of Ready.
+- **`in progress`** — actively being implemented on a branch.
+- **`done`** — implemented, verified (`node scripts/check.js`), and recorded in `History`.
+- **`won't fix`** — intentionally closed without implementing; reason recorded in `History`.
 
 ## Rules
 

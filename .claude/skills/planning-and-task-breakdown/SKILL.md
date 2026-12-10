@@ -28,6 +28,8 @@ Decompose work into small, verifiable tasks with explicit acceptance criteria. G
 Before writing any code, operate in read-only mode:
 
 - Read the spec and relevant codebase sections
+- Check `docs/journal.md` (`grep "\[idea\]\|\[decided\]" docs/journal.md`) for `[idea]` and `[decided]` entries matching the task's tags; if any entry could change the task, raise it with the owner instead of planning around it. Never apply an `[idea]` entry to specs, architecture, ADRs, epics, or tasks, and never set `[decided]` (only the owner sets `[decided]`).
+- Evaluate every proposed task against the Definition of Ready in `docs/tasks/README.md` (including owner approval of any new external dependencies) and mark tasks `ready` or `blocked` with explicit blocker links.
 - Identify existing patterns and conventions
 - Map dependencies between components
 - Note risks and unknowns

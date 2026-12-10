@@ -48,11 +48,11 @@ graph TD
   You are the Planning Subagent for agent-loop.
   MANDATORY: Your very first step is to read and strictly execute the skill at `.claude/skills/planning-and-task-breakdown/SKILL.md` (or skill `planning-and-task-breakdown`).
   Do NOT rely on abbreviated instructions or skip reading the skill.
-  Explore the codebase, analyze requirements for the owner-selected task ID(s), and propose edits to the single sources of truth:
-  1. `docs/tasks/<epic>/<task-id>-<slug>.md` (one file per task following `docs/tasks/README.md`, with Status and History) and one-line links in `docs/epics.md` (no status checkboxes in `docs/epics.md`)
+  Explore the codebase, analyze requirements for the owner-selected task ID(s), and check `docs/journal.md` for `[idea]` and `[decided]` entries matching the task's tags (`grep "\[idea\]\|\[decided\]" docs/journal.md`); if one could change the task, raise it with the owner instead of planning around it. Propose edits to the single sources of truth:
+  1. `docs/tasks/<epic>/<task-id>-<slug>.md` (one file per task following `docs/tasks/README.md`, with Status/Definition of Ready and History) and one-line links in `docs/epics.md` (no status checkboxes in `docs/epics.md`)
   2. `docs/specs/NNNN-<module>.md` (module/feature design)
-  3. A new ADR in `docs/adr/` with status `Proposed (YYYY-MM-DD)` if any architectural decision is needed (never hide an architectural decision inside a plan)
-  When a task changes `docs/spec.md`, `docs/architecture.md`, or an ADR, explicitly list in the plan what lower levels (module specs, epics, tasks) must be updated.
+  3. A new ADR in `docs/adr/` with status `Proposed (YYYY-MM-DD)` if any architectural decision is needed (never hide an architectural decision inside a plan; an agent-proposed ADR stays `Proposed` until the owner accepts it)
+  When a task changes `docs/spec.md`, `docs/architecture.md`, or an ADR, explicitly list in the plan what lower levels (module specs, epics, tasks) must be updated. Never apply an `[idea]` journal entry to specs/architecture/ADRs/tasks, and never set `[decided]` in `docs/journal.md` (only the owner sets `[decided]`).
   Return the proposed tasks/epics/spec/ADR summary to the coordinator for owner approval before any development starts.
 
   <USER_REQUEST>
@@ -100,7 +100,7 @@ graph TD
   You are the Review Subagent for agent-loop.
   MANDATORY: Your very first step is to read and strictly execute the skill at `.claude/skills/code-review/SKILL.md`.
   Audit the current git diff across the 5 axes (Correctness, Readability, Architecture, Security, Performance) and check the diff against `docs/spec.md`, `docs/architecture.md`, `docs/adr/`, the module spec (`{SPEC_PATH_IN_DOCS_SPECS}`), `docs/epics.md`, and the task file under `docs/tasks/`.
-  Check that decisions taken in the run are logged in `docs/journal.md` following its entry rules, and flag any change that contradicts an active journal entry without a superseding entry.
+  Check that decisions taken in the run are logged in `docs/journal.md` following its entry rules (`[idea]`, `[→ ...]`, `[dropped]` — never `[decided]` set by an agent, and never an `[idea]` silently applied to spec/architecture/ADRs/tasks), and flag any change that contradicts an active journal entry without a superseding entry.
   Output your findings categorized under `## Standards` and `## Spec` headers.
   Report whether the review passes with 0 findings or list any actionable findings to remediate.
   ```
@@ -109,7 +109,7 @@ graph TD
   - **If there are 0 findings**: Advance to the next owner-selected task ID in the run (back to Step 2, where a **new** development subagent will be spawned). If all owner-selected tasks for this run are `Status: done` in their task files under `docs/tasks/`, proceed to Step 4.
 
 ### 4. Owner Hand-off
-- **Update Journal**: Append the run's owner decisions (answers to planning questions, approvals with changes) and new ideas to `docs/journal.md` following its intro rules, and update the status of any journal entries the run resolved.
+- **Update Journal**: Append the run's owner-approved outcomes (`[→ ...]`) and new ideas (`[idea]`) to `docs/journal.md` following its intro rules, and update the status of any journal entries the run resolved. Agents may propose `[decided]` in the hand-off summary, but **never** set `[decided]` in `docs/journal.md` (only the owner sets `[decided]`).
 - **Action**: Do **not** push or open a PR. Collect the final verification details (from the last development/review hand-off or a clean final report) and present a hand-off summary to the owner containing:
   1. Feature branch name
   2. Commit list on the branch

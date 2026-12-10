@@ -1,6 +1,6 @@
 # ddiary Architecture
 
-> **References:** [docs/spec.md](spec.md) (functional specification), [AGENTS.md](../AGENTS.md) (rules & commands), and ADRs ([0001](adr/0001-architecture-and-ai-boundary.md), [0002](adr/0002-store-and-full-editions.md), [0003](adr/0003-storage.md)).
+> **References:** [docs/spec.md](spec.md) (functional specification), [AGENTS.md](../AGENTS.md) (rules & commands), and ADRs ([0001](adr/0001-architecture-and-ai-boundary.md), [0002](adr/0002-store-and-full-editions.md), [0003](adr/0003-storage.md), [0004](adr/0004-shared-level-a-ui-and-localization.md)).
 
 ---
 
@@ -37,7 +37,8 @@ flowchart TD
         INSIGHTS[":insights (KMP)"]
     end
 
-    subgraph LevelA["Level A — Core, Diary & Platform Adapters (store + full)"]
+    subgraph LevelA["Level A — Core, Diary, UI & Platform Adapters (store + full)"]
+        UI_CORE[":ui-core (Android)"]
         DIARY[":diary (KMP)"]
         MEAL_AI[":meal-ai (KMP)"]
         HC[":ingest:healthconnect (Android)"]
@@ -56,6 +57,9 @@ flowchart TD
     APP_FULL --> LevelB
     APP_FULL --> LevelF
 
+    UI_CORE --> DIARY
+    UI_CORE --> MEAL_AI
+    UI_CORE --> DOMAIN
     DIARY --> DATA
     DIARY --> DOMAIN
     MEAL_AI --> DATA
@@ -103,11 +107,12 @@ Feature specifications live in [docs/spec.md](spec.md); this catalog defines mod
 | `:ingest:xdrip` | A | **Android** | xDrip+ broadcast `PushSource` adapter |
 | `:diary` | A | **KMP** | Diary use-cases, history/search, air-shot detection (data hygiene), and basal reminder logic |
 | `:meal-ai` | A | **KMP** | Two-layer LLM meal analysis (`LlmClient` port exists; `MealVisionAnalyzer` and `BarcodeFoodLookup` planned) |
+| `:ui-core` | A | **Android** | Shared Level A Compose theme, accessibility, multilingual string resources & locale resolution, unit formatting, 3-day chart canvas, and shared Level A screens ([ADR 0004](adr/0004-shared-level-a-ui-and-localization.md); reads/writes only via `:diary` and `:meal-ai`, never `:core:data`) |
 | `:platform:nfc-pen` | A | **Android** | Android NFC smart pen `PushSource` adapter |
 | `:platform:keystore` | A | **Android** | Android Keystore implementation of `SecureSecretStore` |
 | `:platform:widget` | A | **Android** | Jetpack Glance home-screen widget adapter |
 | `:platform:watch-server` | A | **Android** | On-device local HTTP server adapter for smartwatches |
-| `:insights` | B | **KMP** | Glycemic metrics (TIR/TBR/GMI, AGP), app-computed delta/trend, and threshold alerts |
+| `:insights` | B | **KMP** | Glycemic metrics (TIR/TBR/GMI, AGP), app-computed delta/trend, threshold alerts, and "no glucose data" alert (`full` only) |
 | `:data-f` | F | **KMP** | Level F SQLDelight database (sensor sessions, calibration points, unexplained rises, model snapshots) |
 | `:model` | F | **KMP** | Physiological parameters (ISF, $K_{\text{carb}}$, personal timings, IOB/COB) and rise detector |
 | `:forecast` | F | **KMP** | Versioned `GlucoseForecastEngine`, What-if simulation, predictive alerts, and backtesting |
@@ -128,9 +133,12 @@ Feature specifications live in [docs/spec.md](spec.md); this catalog defines mod
 
 ### 3.1. Core Domain Types (`:core:domain`)
 - **Glucose (`GlucoseValue`):** existing domain type storing canonical `mg/dL` with deterministic `mmol/L` conversion.
-- **Event time:** `Instant` + UTC offset in the domain; persisted as UTC epoch milliseconds + UTC offset **in seconds**. Local time of day is derived from the stored offset.
+- **Event time (`EventTime`):** UTC epoch milliseconds + UTC offset **in seconds**. Local time of day is derived from the stored offset across travel and DST changes.
 - **Source provenance (`SourceId`):** `SourceId(val value: String)` with constants for known sources (not an `enum`), so new sources do not require editing `:core:domain`.
-- **Macronutrients (`Macronutrients`):** deterministic calorie math (`kcal = carbs * 4 + protein * 4 + fat * 9`).
+- **Injection site (`InjectionSite`):** `InjectionSite(val value: String)` with built-in constants (`ABDOMEN`, `ARM`, `THIGH`, not a closed `enum`), extensible like `SourceId` so custom sites and lipodystrophy zones can be recorded without editing `:core:domain` ([spec 3.1.1](spec.md#311-record-fields-level-a)). Optional on insulin records.
+- **Insulin dose (`InsulinUnits`):** non-negative finite dose in units (U), preventing raw float dose errors.
+- **Macronutrients (`Macronutrients`):** deterministic calorie math (`kcal = carbs * 4 + protein * 4 + fat * 9`) and composite meal / portion-scaling math.
+- **KMP cross-cutting foundations:** `DisplayUnit` (`MG_DL`, `MMOL_L`), `AppLocale`, `DomainError` typed failures, and pure `Clock` / `IdGenerator` port interfaces (interfaces only — no system clock implementation in `:core:domain`).
 
 ### 3.2. Data Hygiene: Implausible Glucose & Air Shots *(Level A)*
 - **Glucose plausibility:** plausible range is **30–500 mg/dL**; every reading gets status `OK | IMPLAUSIBLE | LO | HI`.
@@ -161,14 +169,16 @@ Concrete SQL tables will be designed test-first during implementation.
 2. **Calibration isolation:** raw sensor values, sensor sessions, and calibration points live **only** in the `:data-f` database.
 3. **Stream-ready columns on every table:** client UUID (`id`), UTC timestamp (ms) + UTC offset (seconds), provenance `(source, external_id)` with uniqueness on `(source, external_id)`, `updated_at_ms`, soft delete (`deleted_at_ms`), and glucose in canonical `mg/dL`.
 4. **No stored derived values for meals:** a meal always has `>= 1` component; totals and `kcal` are computed in `:core:domain`; a meal and its components sync as a whole.
+5. **Injection site storage:** insulin records store an optional `injection_site` (`TEXT NULL`, mapped to `InjectionSite?`), and user settings store an optional `default_injection_site` (`TEXT NULL`, unset by default; applied on NFC smart-pen imports when configured, editable/clearable later in History; see [spec 3.1.1](spec.md#311-record-fields-level-a) and [spec 5.2](spec.md#52-insulin-catalog-and-basal-schedule-mixed-levels-a-f)).
 
 ---
 
 ## 5. Background Processing and Data Flow
 
 - **Edition-agnostic ingestion:** identical in `store` and `full`, triggered by a scheduler in `:app-*` via `PullSource` / `PushSource` into the single `:core:data` write path.
-- **Reactive DB change stream:** chart, `:platform:widget`, and `:platform:watch-server` subscribe to the `:core:data` DB change stream.
-- **`full`-only live loop:** forecasting, hypoglycemia alerts, and the unexplained-rise detector exist **only in `full`** and subscribe to the DB change stream.
+- **Reactive DB change stream:** chart (via `:diary`), `:platform:widget`, and `:platform:watch-server` subscribe to the `:core:data` DB change stream.
+- **`full`-only Level B alerts (`:insights`):** glucose threshold alerts (hypoglycemia/hyperglycemia bounds) and the **"no glucose data" alert** (default 20 min, configurable 15–60 min or disabled; [spec 5.1](spec.md#51-global-units-target-range-and-language-mixed-levels-a-b)) run in **`:insights` (`full` only)**. `:insights` subscribes to the `:core:data` DB change stream for incoming glucose readings (evaluating threshold crossings and resetting the staleness clock) and runs a staleness check driven by the `:app-full` scheduler for the "no glucose data" alert. Because `:insights` is a KMP module, it emits alert events with codes and parameters only; `:app-full` renders them into localized notification texts using Android string resources it owns ([ADR 0004](adr/0004-shared-level-a-ui-and-localization.md)). Neither alert exists in `:app-store`.
+- **`full`-only Level F live loop (`:forecast`, `:model`):** forecasting, predictive hypoglycemia alerts, and the 30-minute unexplained-rise detector exist **only in `full`** and subscribe to the `:core:data` DB change stream.
 
 ---
 
@@ -185,5 +195,5 @@ Concrete SQL tables will be designed test-first during implementation.
 2. **Android background scheduling mechanism:** choice and combination of `WorkManager`, `ForegroundService`, and exact alarms for ingestion, watch server, and the `full` live loop.
 3. **DI approach:** manual composition root vs lightweight KMP-friendly DI (e.g., Koin) for wiring `:app-store` and `:app-full`.
 4. **Level F events in Level A timeline/history:** how `full`-only events (such as unexplained rises from `:data-f`) are merged into the Level A chart, history list, and search without Level A depending on Level F (e.g., an event-feed extension point in Level A wired by `:app-full`).
-5. **Shared Level A UI module:** whether to extract shared Level A Compose screens into a Level A UI module consumed by `:app-store` and `:app-full`.
+5. **Shared Level A UI module:** resolved — `:ui-core` accepted in [ADR 0004](adr/0004-shared-level-a-ui-and-localization.md) (starts as one Level A module without depending on `:core:data`; chart extracts to its own Level A module when it grows).
 6. **Operational tuning constants:** concrete LLM timeouts, retry limits, `max_tokens`, macro upper bounds, flat-trend thresholds, and unexplained-rise thresholds.
