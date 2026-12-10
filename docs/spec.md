@@ -32,6 +32,7 @@ The system must support connecting multiple data sources with the ability to ext
    - Initial support: **FreeStyle Libre 2**.
    - The architecture must allow adding other CGM systems without modifying the core display and analytics layers.
 3. **Third-party services and apps *(Level A — display/storage only)*:**
+   - **Local companion events API *(Level A)*:** read-only cursor-based journal served over loopback HTTP (`http://127.0.0.1:29863/api/v1/events`) by a separate local companion app on the same phone, supplying glucose, insulin, and meal events with revisions and deletions ([local-events-api-v1.md](specs/local-events-api-v1.md)).
    - **External APIs:** e.g., **Nightscout**.
    - **Android broadcast channels:** receiving data from apps that support broadcasting readings (e.g., **xDrip+**).
 4. **Manual entry *(Level A)*:** fingerstick readings from a blood glucose meter (see Section 3.3).
@@ -81,7 +82,7 @@ All events are persisted in the local database and displayed both in the history
 - date and time of injection;
 - insulin type (bolus or basal — selected from the catalog in Settings, see Section 5.2);
 - dose in units (U);
-- data provenance (`manual` / `nfc`, plus `externalId` for deduplicating repeated pen scans);
+- data provenance (`manual` / `nfc` / `local_companion`, plus `externalId` for deduplicating repeated pen scans or companion revisions);
 - **injection site** *(optional)* — built-in values `abdomen`, `arm`, `thigh`, extensible like `SourceId` (not a closed enum) so custom sites and lipodystrophy zones can be recorded; optional so older records and NFC-read records remain valid. For NFC-read injections, if the user configured an optional **"Default injection site"** in Settings (unset by default), NFC imports apply it; otherwise `site = null`. The site can be edited or cleared later in History;
 - **"Air shot" (priming)** flag — a boolean attribute marking priming shots that were not injected into the body.
 
@@ -95,7 +96,8 @@ All events are persisted in the local database and displayed both in the history
   - **are saved to the database** (for a complete audit trail and transparency so dispensed pen insulin is never silently lost);
   - are automatically flagged as **"Air shot"**;
   - **are excluded from all calculations** (IOB, forecasting, daily ISF, and personal timing calculations in `full`).
-- **Manual override:** for any insulin injection (whether read via NFC or entered manually), the user can manually toggle the **"Air shot"** flag on or off.
+- **Manual override:** for any insulin injection (whether read via NFC, imported from the local companion app, or entered manually), the user can manually toggle the **"Air shot"** flag on or off.
+- **Imported priming records:** `prime` insulin events from the local companion events API ([local-events-api-v1.md](specs/local-events-api-v1.md)) are stored with `is_air_shot = true`; all calculations exclude priming shots solely via `is_air_shot` (`PRIME` category is informational).
 - *Implementation note:* the maximum time window between priming and the main injection (e.g., 2–5 minutes) is exposed as an algorithm constant/setting.
 
 #### 3.1.4. Basal Insulin and Persistent Reminder Button *(Level A)*
@@ -126,6 +128,8 @@ Multiple ways of entering nutritional information (macros and calories) are supp
    - default macros per standard unit (1 egg, 1 slice of bread, 100 g of staple foods) are stored in an **embedded local database** in the app and can be supplemented from external APIs;
    - a **portion scaling slider** is provided (decreasing/increasing portion size with proportional recalculation of macros);
    - whenever macros are edited manually (as a whole, per component, or via the portion slider), calories are **recalculated automatically** using the deterministic formula: `kcal = carbs × 4 + protein × 4 + fat × 9`.
+
+4. **Imported meals (local companion events API):** meals imported from the local companion app ([local-events-api-v1.md](specs/local-events-api-v1.md)) preserve verbatim `text`, optional `carbs_g` together with `carbs_source` (`manual | preset | llm | anchor` or absent — never fabricating `0 g` when absent), and optional `analysis` as opaque text (not a structured contract).
 
 - **Chart display:** distinct meal icon anchored to the event timestamp.
 
@@ -198,7 +202,7 @@ The app includes a dedicated Settings screen managing units, the insulin catalog
 - **Body weight** (and optionally age) *(Level F, `full` only)* — used to calculate starting carbohydrate impact factor and starting ISF.
 - **"Quiet time" of day for ISF calculation *(Level F, `full` only)*** — default **04:00** (user-configurable).
 - **Manual override of model coefficients *(Level F, `full` only)*:** ISF (takes priority over calculated), carbohydrate impact factor, gastric emptying rate (kcal/hour), and "carb sieve" parameters.
-- **Integrations and services *(Level A; direct CGM is Level F, `full` only)*:** connecting Health Connect / Nightscout / xDrip+ broadcast (and direct CGM in `full`), enabling and setting the port for the local watch server (Section 8.2), selecting an LLM provider, and securely storing the BYO API key (Android Keystore).
+- **Integrations and services *(Level A; direct CGM is Level F, `full` only)*:** connecting the local companion events API / Health Connect / Nightscout / xDrip+ broadcast (and direct CGM in `full`), enabling and setting the port for the local watch server (Section 8.2), selecting an LLM provider, and securely storing the BYO API key (Android Keystore).
 
 ---
 
@@ -361,7 +365,7 @@ The application is delivered in two editions — **`store`** (for distribution v
 
 ### 9.1. Level A — `store` Edition
 Data ingestion, local storage, display, and manual logging only — **with no interpretation of glucose or insulin dose data**:
-- glucose ingestion from **Google Health Connect (`BloodGlucoseRecord`)**, **Nightscout**, and **xDrip+ broadcast** (display only);
+- glucose, insulin, and meal ingestion from the **local companion events API** and glucose ingestion from **Google Health Connect (`BloodGlucoseRecord`)**, **Nightscout**, and **xDrip+ broadcast** (display/storage only);
 - manual diary for glucose, insulin, and meals; history; search;
 - **NFC smart pen** reading as a dose log;
 - barcode scanning (Open Food Facts and others);
@@ -392,7 +396,7 @@ Direct sensor communication, calibration, and physiological modeling:
 - Runtime flags (`FeatureCapabilities`) are **never used** to disable features in the `store` edition — they are reserved strictly for user-configurable settings inside `full`.
 
 ### 9.5. Planned Modules
-- **Level A:** `:core:domain`, `:core:data`, `:ingest:healthconnect`, `:ingest:nightscout`, `:ingest:xdrip`, `:diary`, `:meal-ai`, plus Level A Android adapter modules (see [docs/architecture.md](architecture.md))
+- **Level A:** `:core:domain`, `:core:data`, `:ingest:local-events`, `:ingest:healthconnect`, `:ingest:nightscout`, `:ingest:xdrip`, `:diary`, `:meal-ai`, plus Level A Android adapter modules (see [docs/architecture.md](architecture.md))
 - **Level B:** `:insights`
 - **Level F:** `:data-f`, `:model`, `:forecast`, `:cgm-direct`, `:calibration`
 - **App entrypoints:**

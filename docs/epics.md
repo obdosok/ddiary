@@ -80,20 +80,21 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
 ## EP03 — Real Data & 3-Day Chart
 
 - **Status:** open
-- **Goal:** Connect the first real source of glucose, insulin, and meals (a local companion app on the same phone; details come in `T02.17`), render the 3-day Compose `Canvas` glucose chart with event markers (`LO`/`HI` shown, `IMPLAUSIBLE` hidden), settle DI and background ingestion scheduling (`T02.19`), and enable multilingual localization (`en`/`ru`) and unit formatting (`mg/dL` / `mmol/L`).
+- **Goal:** Connect the first real source of glucose, insulin, and meals via `:ingest:local-events` (the read-only loopback local companion events API on the same phone; [local-events-api-v1.md](specs/local-events-api-v1.md), [ADR 0005](adr/0005-local-companion-loopback-ingestion.md)), render the 3-day Compose `Canvas` glucose chart with event markers (`LO`/`HI` shown, `IMPLAUSIBLE` hidden), settle DI and background ingestion scheduling (`T02.19`), and enable multilingual localization (`en`/`ru`) and unit formatting (`mg/dL` / `mmol/L`).
 - **Components touched:** `C01`, `C02`, `C03`, `C06`, `C10`, `C11`
-- **Acceptance scenario:** Install `:app-store` on the phone alongside the local companion source; ingest real glucose, insulin, and meal data through `:core:data`'s single write path; verify the 3-day chart displays the curve and event icons, pinch-to-zoom and jump-to-date work, and switching locale (`en`/`ru`) and units (`mg/dL` ↔ `mmol/L`) updates the UI cleanly.
+- **Acceptance scenario:** Install `:app-store` on the owner's phone alongside the local companion app; sync on app resume and manual refresh so real glucose, insulin, and meal history from the local companion app is ingested through `:core:data`'s single write path; verify the owner's phone displays the real history on the 3-day chart and in the history feed, pinch-to-zoom and jump-to-date work, and switching locale (`en`/`ru`) and units (`mg/dL` ↔ `mmol/L`) updates the UI cleanly.
 - **Tasks (delivery order):**
   1. [T01.7](tasks/C01/T01.7-core-port-interfaces.md) — Define core port interfaces (`PullSource`, `PushSource`, `SecureSecretStore`)
-  2. [T03.4](tasks/C03/T03.4-single-write-path-and-plausibility-filtering.md) — Implement ingestion batch dedup and plausibility filtering on single write path
+  2. [T03.4](tasks/C03/T03.4-single-write-path-and-plausibility-filtering.md) — Implement ingestion batch dedup, revision/deletion handling, plausibility filtering, and sync cursor persistence on single write path
   3. [T03.5](tasks/C03/T03.5-reactive-db-change-stream.md) — Implement reactive `:core:data` DB change stream
-  4. *(Companion-source ingestion tasks to be added in T02.17.)*
+  4. [T06.8](tasks/C06/T06.8-ingest-local-events-adapter.md) — Implement `:ingest:local-events` KMP `PullSource` adapter for the local companion events API
   5. [T02.19](tasks/C02/T02.19-decide-di-and-background-scheduling.md) — Settle architecture open questions 7.2 (background scheduling) and 7.3 (DI approach)
   6. [T10.12](tasks/C10/T10.12-screen-spec-glucose-chart.md) — Write screen spec for 3-Day Glucose Chart (`docs/specs/ui/0006-glucose-chart.md`)
   7. [T10.2](tasks/C10/T10.2-ui-core-glucose-chart-canvas.md) — Implement Level A Compose `Canvas` glucose chart with overlay extension slots
   8. [T11.9](tasks/C11/T11.9-app-store-di-and-background-scheduling.md) — Wire DI and background ingestion scheduling in `:app-store`
-  9. [T11.10](tasks/C11/T11.10-app-store-wire-3-day-chart.md) — Wire 3-day glucose chart in `:app-store`
-  10. [T11.11](tasks/C11/T11.11-app-store-wire-locale-and-unit-switching.md) — Wire live locale (`en`/`ru`) and unit (`mg/dL`/`mmol/L`) switching in `:app-store`
+  9. [T11.24](tasks/C11/T11.24-app-store-wire-local-events-source.md) — Wire `:ingest:local-events` source, loopback-only network config, and source-pinning confirmation in `:app-store`
+  10. [T11.10](tasks/C11/T11.10-app-store-wire-3-day-chart.md) — Wire 3-day glucose chart in `:app-store`
+  11. [T11.11](tasks/C11/T11.11-app-store-wire-locale-and-unit-switching.md) — Wire live locale (`en`/`ru`) and unit (`mg/dL`/`mmol/L`) switching in `:app-store`
 
 ---
 

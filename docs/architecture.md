@@ -1,6 +1,6 @@
 # ddiary Architecture
 
-> **References:** [docs/spec.md](spec.md) (functional specification), [AGENTS.md](../AGENTS.md) (rules & commands), and ADRs ([0001](adr/0001-architecture-and-ai-boundary.md), [0002](adr/0002-store-and-full-editions.md), [0003](adr/0003-storage.md), [0004](adr/0004-shared-level-a-ui-and-localization.md)).
+> **References:** [docs/spec.md](spec.md) (functional specification), [AGENTS.md](../AGENTS.md) (rules & commands), and ADRs ([0001](adr/0001-architecture-and-ai-boundary.md), [0002](adr/0002-store-and-full-editions.md), [0003](adr/0003-storage.md), [0004](adr/0004-shared-level-a-ui-and-localization.md), [0005](adr/0005-local-companion-loopback-ingestion.md)).
 
 ---
 
@@ -41,6 +41,7 @@ flowchart TD
         UI_CORE[":ui-core (Android)"]
         DIARY[":diary (KMP)"]
         MEAL_AI[":meal-ai (KMP)"]
+        LOCAL_EV[":ingest:local-events (KMP)"]
         HC[":ingest:healthconnect (Android)"]
         NS[":ingest:nightscout (KMP)"]
         XDRIP[":ingest:xdrip (Android)"]
@@ -64,6 +65,7 @@ flowchart TD
     DIARY --> DOMAIN
     MEAL_AI --> DATA
     MEAL_AI --> DOMAIN
+    LOCAL_EV --> DOMAIN
     HC --> DOMAIN
     NS --> DOMAIN
     XDRIP --> DOMAIN
@@ -102,6 +104,7 @@ Feature specifications live in [docs/spec.md](spec.md); this catalog defines mod
 | :--- | :---: | :---: | :--- |
 | `:core:domain` | A | **KMP** | Explicit domain types, plausibility rules, deterministic kcal math, and core ports |
 | `:core:data` | A | **KMP** | Level A SQLDelight database, repositories, single ingestion write path, and reactive change streams |
+| `:ingest:local-events` | A | **KMP** | Local companion loopback HTTP `PullSource` adapter (Ktor) for glucose, insulin, and meals ([ADR 0005](adr/0005-local-companion-loopback-ingestion.md)) |
 | `:ingest:healthconnect` | A | **Android** | Google Health Connect `PullSource` adapter for glucose and activity |
 | `:ingest:nightscout` | A | **KMP** | Nightscout HTTP `PullSource` adapter (Ktor) |
 | `:ingest:xdrip` | A | **Android** | xDrip+ broadcast `PushSource` adapter |
@@ -138,7 +141,7 @@ Work is organized into permanent architectural **components** (`C01`–`C11`, li
 | `C03` | Level A Storage & Single Write Path | `:core:data` | Level A (`store` + `full`) | [0003-core-data.md](specs/0003-core-data.md), [ADR 0003](adr/0003-storage.md) |
 | `C04` | Diary Use-Cases, History & Data Hygiene | `:diary` | Level A (`store` + `full`) | [0004-diary.md](specs/0004-diary.md) |
 | `C05` | AI Meal Analysis & Barcode Lookup | `:meal-ai` | Level A (`store` + `full`) | [0002-meal-ai.md](specs/0002-meal-ai.md), [ADR 0001](adr/0001-architecture-and-ai-boundary.md), [threat-model.md](security/threat-model.md) |
-| `C06` | Level A Ingestion & Platform Adapters | `:ingest:healthconnect`, `:ingest:nightscout`, `:ingest:xdrip`, `:platform:nfc-pen`, `:platform:keystore` | Level A (`store` + `full`) | [0005-ingestion-and-platform.md](specs/0005-ingestion-and-platform.md), [threat-model.md](security/threat-model.md) |
+| `C06` | Level A Ingestion & Platform Adapters | `:ingest:local-events`, `:ingest:healthconnect`, `:ingest:nightscout`, `:ingest:xdrip`, `:platform:nfc-pen`, `:platform:keystore` | Level A (`store` + `full`) | [0005-ingestion-and-platform.md](specs/0005-ingestion-and-platform.md), [local-events-api-v1.md](specs/local-events-api-v1.md), [ADR 0005](adr/0005-local-companion-loopback-ingestion.md), [threat-model.md](security/threat-model.md) |
 | `C07` | Level B Glycemic Analytics & Alerts | `:insights` | Level B (`full` only) | [ADR 0002](adr/0002-store-and-full-editions.md), [spec 6.9](spec.md#69-mandatory-glycemic-analytics-tir--tbr--gmi-and-agp-level-b-full-only) |
 | `C08` | Level F Data, Calibration & Physiological Model | `:data-f`, `:calibration`, `:model` | Level F (`full` only) | [ADR 0003](adr/0003-storage.md), [spec 2.4](spec.md#24-calibrating-a-new-sensor-with-a-glucometer-level-f-full-only), [spec 6.1–6.5](spec.md#61-model-goal-and-concept-level-f-full-only) |
 | `C09` | Level F Forecast Engine, What-if & Live Alerts | `:forecast` | Level F (`full` only) | [spec 6.6–6.8](spec.md#66-forecast-curve-and-what-if-mode-insulin-injection-simulator-level-f-full-only) |
@@ -158,7 +161,7 @@ Work is organized into permanent architectural **components** (`C01`–`C11`, li
 - **Injection site (`InjectionSite`):** `InjectionSite(val value: String)` with built-in constants (`ABDOMEN`, `ARM`, `THIGH`, not a closed `enum`), extensible like `SourceId` so custom sites and lipodystrophy zones can be recorded without editing `:core:domain` ([spec 3.1.1](spec.md#311-record-fields-level-a)). Optional on insulin records.
 - **Insulin dose (`InsulinUnits`):** non-negative finite dose in units (U), preventing raw float dose errors.
 - **Macronutrients (`Macronutrients`):** deterministic calorie math (`kcal = carbs * 4 + protein * 4 + fat * 9`) and composite meal / portion-scaling math.
-- **KMP cross-cutting foundations:** `DisplayUnit` (`MG_DL`, `MMOL_L`), `AppLocale`, `DomainError` typed failures, and pure `Clock` / `IdGenerator` port interfaces (interfaces only — no system clock implementation in `:core:domain`).
+- **KMP cross-cutting foundations:** `DisplayUnit` (`MG_DL`, `MMOL_L`), `AppLocale`, `DomainError` typed failures, and pure `Clock` / `LocalOffsetResolver` / `IdGenerator` port interfaces (interfaces only — no system clock or timezone implementation in `:core:domain`).
 
 ### 3.2. Data Hygiene: Implausible Glucose & Air Shots *(Level A)*
 - **Glucose plausibility:** plausible range is **30–500 mg/dL**; every reading gets status `OK | IMPLAUSIBLE | LO | HI`.
@@ -167,9 +170,9 @@ Work is organized into permanent architectural **components** (`C01`–`C11`, li
 - **Air-shot detection (`:diary`):** automatic air-shot detection is Level A data hygiene marking priming shots that did not actually occur as injections (see [docs/spec.md Section 3.1.3](spec.md#313-air-shot--priming-handling-level-a--data-hygiene)).
 
 ### 3.3. Data Sources (`PullSource` / `PushSource`) and Single Write Path
-- **`PullSource`:** `fetchSince(cursor) -> Batch(items, nextCursor)` — Health Connect (glucose and activity), Nightscout.
+- **`PullSource`:** `fetchSince(cursor) -> Batch(items, nextCursor)` — local companion events API (`:ingest:local-events`), Health Connect (glucose and activity), Nightscout.
 - **`PushSource`:** reactive `Flow` — xDrip+ broadcast, NFC smart pen (and direct CGM in `full`).
-- **Single write path in `:core:data`:** `raw reading -> validation (3.2) -> dedup -> write`. Sources never write to the database directly.
+- **Single write path in `:core:data`:** `raw reading/event -> validation (3.2) -> dedup / revision-aware upsert (higher revision wins) / soft delete (deleted: true -> deleted_at_ms) -> write`. Sources never write to the database directly.
 
 ### 3.4. Two-Layer LLM Boundary (`:meal-ai`)
 1. **`LlmClient` port (implemented in `:meal-ai`, [spec](specs/0002-meal-ai.md)):** `text` / `photo` / `JSON schema` → raw provider response, to be backed by provider adapters (**Gemini**, **OpenAI**, **Claude** via Ktor, keys from `SecureSecretStore`) and already backed in tests by a deterministic **`FakeLlmClient`**.
@@ -187,8 +190,8 @@ Concrete SQL tables will be designed test-first during implementation.
 
 1. **Separate database files per level:** Level A owns one SQLite file in `:core:data`; Level F owns a separate SQLite file in `:data-f` (sensor sessions, calibration points, unexplained rise events, model parameter snapshots). Level F reads Level A data strictly through `:core:data` repositories; backup includes both files.
 2. **Calibration isolation:** raw sensor values, sensor sessions, and calibration points live **only** in the `:data-f` database.
-3. **Stream-ready columns on every table:** client UUID (`id`), UTC timestamp (ms) + UTC offset (seconds), provenance `(source, external_id)` with uniqueness on `(source, external_id)`, `updated_at_ms`, soft delete (`deleted_at_ms`), and glucose in canonical `mg/dL`.
-4. **No stored derived values for meals:** a meal always has `>= 1` component; totals and `kcal` are computed in `:core:domain`; a meal and its components sync as a whole.
+3. **Stream-ready columns on every table:** client UUID (`id`), UTC timestamp (ms) + UTC offset (seconds), provenance `(source, external_id)` with uniqueness on `(source, external_id)`, optional `source_revision` for revision-aware upserts, `updated_at_ms`, soft delete (`deleted_at_ms`), and glucose in canonical `mg/dL`. Sync cursors (e.g., `next_after` and pinned `source_id` for `:ingest:local-events`, [ADR 0005](adr/0005-local-companion-loopback-ingestion.md)) are persisted in `:core:data`.
+4. **No stored derived values for meals:** manual and AI-created meals always have `>= 1` component; totals and `kcal` are computed in `:core:domain`; a meal and its components sync as a whole. Imported meals without `carbs_g` from the local companion API may store 0 components with verbatim text and optional opaque analysis ([0003-core-data.md](specs/0003-core-data.md)).
 5. **Injection site storage:** insulin records store an optional `injection_site` (`TEXT NULL`, mapped to `InjectionSite?`), and user settings store an optional `default_injection_site` (`TEXT NULL`, unset by default; applied on NFC smart-pen imports when configured, editable/clearable later in History; see [spec 3.1.1](spec.md#311-record-fields-level-a) and [spec 5.2](spec.md#52-insulin-catalog-and-basal-schedule-mixed-levels-a-f)).
 
 ---

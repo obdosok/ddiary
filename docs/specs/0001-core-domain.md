@@ -5,7 +5,7 @@ Level A KMP domain module (`com.ddiary.domain`). See [docs/spec.md Sections 2.2,
 ## Why
 - Provide explicit, strongly typed T1D domain primitives with zero platform dependencies so unit, timezone, dose, and provenance bugs are prevented at compile time and verified by fast JVM tests.
 - Keep readings outside the physiological range auditable while preventing corrupted sensor values from distorting charts, analytics, or models.
-- Define platform-agnostic core ports (`PullSource`, `PushSource`, `SecureSecretStore`, `Clock`, `IdGenerator`) so downstream KMP and Android adapters stay decoupled.
+- Define platform-agnostic core ports (`PullSource`, `PushSource`, `SecureSecretStore`, `Clock`, `LocalOffsetResolver`, `IdGenerator`) so downstream KMP and Android adapters stay decoupled.
 
 ## Public Types & Entrypoints (`com.ddiary.domain`)
 
@@ -28,7 +28,7 @@ Level A KMP domain module (`com.ddiary.domain`). See [docs/spec.md Sections 2.2,
 
 ### Time & Provenance (`EventTime`, `SourceId`) *(T01.4, T01.5)*
 - `EventTime(val utcEpochMs: Long, val utcOffsetSeconds: Int)` — exact UTC epoch milliseconds plus local UTC offset in seconds (valid range `-64800..64800`, i.e., `±18h`; rejects out-of-range offsets). Derives local time-of-day (hour, minute, second, local date) deterministically from `utcEpochMs + utcOffsetSeconds * 1000L` without consulting the device system timezone.
-- `SourceId(val value: String)` — non-blank, trimmed extensible value type (not an `enum`) with companion constants for known sources (`MANUAL`, `HEALTH_CONNECT`, `NIGHTSCOUT`, `XDRIP`, `NFC_PEN`, `CGM_DIRECT`). New sources can be represented without editing `:core:domain`.
+- `SourceId(val value: String)` — non-blank, trimmed extensible value type (not an `enum`) with companion constants for known sources (`MANUAL`, `LOCAL_COMPANION`, `HEALTH_CONNECT`, `NIGHTSCOUT`, `XDRIP`, `NFC_PEN`, `CGM_DIRECT`). New sources can be represented without editing `:core:domain`.
 
 ### Insulin (`InjectionSite`, `InsulinUnits`) *(T01.9, T01.10)*
 - `InjectionSite(val value: String)` — non-blank extensible value type (not a closed `enum`, patterned after `SourceId`) with built-in constants `ABDOMEN` (`"abdomen"`), `ARM` (`"arm"`), `THIGH` (`"thigh"`), allowing custom sites and lipodystrophy zones without editing `:core:domain`. Optional (`InjectionSite?`) on insulin records.
@@ -42,7 +42,7 @@ Level A KMP domain module (`com.ddiary.domain`). See [docs/spec.md Sections 2.2,
 - `enum class DisplayUnit { MG_DL, MMOL_L }` — global display unit preference ([spec 5.1](../spec.md#51-global-units-target-range-and-language-mixed-levels-a-b)).
 - `AppLocale` — sealed hierarchy (`SystemDefault`, `Explicit(val languageTag: String)` with non-blank validation) for UI and `:meal-ai` prompt localization ([spec 8.3](../spec.md#83-multilingual-localization-level-a)).
 - `DomainError` — sealed error hierarchy for typed domain/port failures (validation, not-found, duplicate, storage, network, unauthorized, unavailable) with static/safe messages that never embed health data or secrets.
-- `interface Clock { fun nowUtcEpochMs(): Long; fun currentUtcOffsetSeconds(): Int }` and `interface IdGenerator { fun nextId(): String }` — **pure interfaces only** in `:core:domain`. No system clock (`System.currentTimeMillis()`, `Clock.System`) or platform UUID implementation may live in `:core:domain` (enforced by `:arch-test` Konsist rules).
+- `interface Clock { fun nowUtcEpochMs(): Long; fun currentUtcOffsetSeconds(): Int }`, `interface LocalOffsetResolver { fun offsetSecondsAt(utcEpochMs: Long): Int }`, and `interface IdGenerator { fun nextId(): String }` — **pure interfaces only** in `:core:domain`. `LocalOffsetResolver` is intentionally separate from `Clock` so UTC-only external sources (such as `:ingest:local-events`, [ADR 0005](../adr/0005-local-companion-loopback-ingestion.md)) can resolve historical local offsets for `occurred_at` without mixing timezone-database lookup into `Clock`. No system clock (`System.currentTimeMillis()`, `Clock.System`), system timezone lookup, or platform UUID implementation may live in `:core:domain` (enforced by `:arch-test` Konsist rules).
 
 ### Core Port Interfaces *(T01.7)*
 - `interface PullSource<T, C>` — `suspend fun fetchSince(cursor: C?): PullBatch<T, C>` where `PullBatch(val items: List<T>, val nextCursor: C?)`.

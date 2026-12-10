@@ -1,6 +1,6 @@
 # Module Spec: Level A Ingestion & Platform Adapters (`:ingest:*`, `:platform:*`)
 
-Level A adapter modules implementing `:core:domain` ports (`PullSource`, `PushSource`, `SecureSecretStore`) and routing all ingested data through `:core:data`'s single write path. See [docs/spec.md Sections 2.1, 3.1.2, 3.5 & 5.3](../spec.md#21-glucose-data-sources-mixed-levels-a-f), [docs/architecture.md Sections 2.2 & 3.3](../architecture.md#33-data-sources-pullsource--pushsource-and-single-write-path), and [docs/security/threat-model.md](../security/threat-model.md).
+Level A adapter modules implementing `:core:domain` ports (`PullSource`, `PushSource`, `SecureSecretStore`) and routing all ingested data through `:core:data`'s single write path. See [docs/spec.md Sections 2.1, 3.1.2, 3.5 & 5.3](../spec.md#21-glucose-data-sources-mixed-levels-a-f), [docs/architecture.md Sections 2.2 & 3.3](../architecture.md#33-data-sources-pullsource--pushsource-and-single-write-path), [ADR 0005](../adr/0005-local-companion-loopback-ingestion.md), [local-events-api-v1.md](local-events-api-v1.md), and [docs/security/threat-model.md](../security/threat-model.md).
 
 ## Why
 - Isolate third-party protocols and Android system APIs behind `:core:domain` ports so core storage, diary, and future iOS adapters remain unaffected by platform or vendor changes.
@@ -9,27 +9,42 @@ Level A adapter modules implementing `:core:domain` ports (`PullSource`, `PushSo
 
 ## Modules & Responsibilities
 
-### 1. `:ingest:nightscout` (Level A, **KMP**)
+### 1. `:ingest:local-events` (Level A, **KMP**)
+- Implements `PullSource` over the read-only loopback companion events API (`GET http://127.0.0.1:29863/api/v1/events?after=<seq>&limit=500`, [local-events-api-v1.md](local-events-api-v1.md), [ADR 0005](../adr/0005-local-companion-loopback-ingestion.md)) using the owner-approved Ktor HTTP client and `kotlinx-serialization` ([journal D52](../journal.md)).
+- **Pagination & cursor persistence:** loops immediately while `has_more == true`, persisting `next_after` and the pinned `source_id` in `:core:data`'s `sync_cursor` table.
+- **Source pinning & error handling:**
+  - Pins `source_id` on the first successful sync. If `source_id` changes on a later sync, **stops syncing immediately** and surfaces a `"new source installation"` state requiring explicit user confirmation before resetting the cursor to `0` and importing (never resets silently).
+  - On HTTP `410` with the **same** pinned `source_id`, restarts automatically from `after=0` (re-import is idempotent via `(source, external_id)` and `higher revision wins`).
+  - On `400`, `500`, `503`, unreachable endpoint, or malformed JSON, returns a typed `DomainError`, never mutates the persisted cursor or pinned `source_id`, and never fabricates `glucose = 0`.
+- **Provenance & revisions:** tags every event with `SourceId.LOCAL_COMPANION`, `externalId = event.id`, and `sourceRevision = event.revision`. Revisions (`higher revision wins`) and deletions (`deleted: true` -> soft delete) are applied through `:core:data`'s single write path (`IngestionWritePipeline`).
+- **Glucose:** reads `unit` (`mmol/L` or `mg/dL`, never assumes), converts to canonical `mg/dL` without extra rounding, and preserves the per-channel `sourceChannel` (`libre_ble`, `xdrip_sgv`, `xdrip_broadcast`, `libre_nfc`, `xdrip_import`).
+- **Insulin:** maps `kind` (`bolus` -> `BOLUS`, `basal` -> `BASAL`, `prime` -> `PRIME`). Stores `prime` records with `category = PRIME` and `is_air_shot = true`; all downstream calculations exclude priming shots solely by `is_air_shot` (`PRIME` is informational).
+- **Meals:** stores verbatim `text`, optional `carbs_g` together with `carbs_source` (`manual | preset | llm | anchor` or absent — never fabricates `0 g`), and optional `analysis` as opaque text (`null` when absent vs `""` when empty; never treated as a structured contract).
+- **Timestamps & ordering:** API timestamps are UTC without offset. Fills `EventTime.utcOffsetSeconds` via `:core:domain`'s separate `LocalOffsetResolver` port (not a method on `Clock`), backed on Android by the device timezone's historical offset at `occurred_at` and by a deterministic fake in JVM tests. Orders time series by `occurred_at` (`seq` is cursor-only) and allows a 60 s tolerance for `occurred_at` ahead of `received_at` (`libre_ble` minute-rounding up to 30 s ahead).
+- **Sync trigger & Android network config:** `EP03` triggers sync on app resume and manual refresh (background polling policy remains open in `T02.19` / [architecture 7.2](../architecture.md#7-open-questions)). `:app-store` (and `:app-full`) allow cleartext HTTP **only** for `127.0.0.1` and `::1` via Android Network Security Config (`cleartextTrafficPermitted="false"` globally).
+- **Tests:** JVM contract tests using `ktor-client-mock` against the examples in [local-events-api-v1.md](local-events-api-v1.md), including glucose/insulin/meal mapping, revisions & deletions, `prime` -> `is_air_shot = true`, absent vs empty `analysis`, `occurred_at` up to 30 s ahead of `received_at`, `source_id` mismatch halting sync for explicit user confirmation, and HTTP `410` with matching `source_id` restarting from `after=0`.
+
+### 2. `:ingest:nightscout` (Level A, **KMP**)
 - Implements `PullSource<RawGlucoseReading, NightscoutCursor>` using Ktor HTTP client over TLS (never weakens TLS certificate or hostname verification).
 - Parses Nightscout `/api/v1/entries.json` payloads strictly at the boundary: handles malformed JSON, missing fields, non-finite numbers, and unexpected units without crashing; preserves `SourceId.NIGHTSCOUT` and `externalId` (entry `_id`) plus source-provided delta/trend when present.
 - Reads optional API secret/token strictly from `SecureSecretStore`; never logs tokens or glucose values.
 - Tested on JVM with mocked Ktor engine and malformed/adversarial payload fixtures.
 
-### 2. `:ingest:healthconnect` (Level A, **Android**)
+### 3. `:ingest:healthconnect` (Level A, **Android**)
 - Implements `PullSource` adapters for Google Health Connect:
   - **Glucose (`BloodGlucoseRecord`):** primary glucose source for `store` edition ([spec 2.1](../spec.md#21-glucose-data-sources-mixed-levels-a-f)), mapping `metadata.id` to `externalId` with `SourceId.HEALTH_CONNECT` and preserving original zone offset.
   - **Physical activity:** reads activity records (heart rate, steps, exercise sessions) for the chart activity line ([spec 3.5](../spec.md#35-physical-activity-level-a)); primary plotted metric is open ([spec Section 10.6](../spec.md#10-open-questions-for-the-next-iteration)).
 - Handles Health Connect availability/permission errors via typed `DomainError` results without crashing.
 
-### 3. `:ingest:xdrip` (Level A, **Android**)
+### 4. `:ingest:xdrip` (Level A, **Android**)
 - Implements `PushSource` over Android xDrip+ broadcast intents (`com.eveningoutpost.dexdrip.BgEstimate` / compatible action).
 - Validates intent extras strictly as untrusted IPC input (finite glucose value, valid timestamp, optional source delta/trend); tags `SourceId.XDRIP` and deterministic `externalId`.
 
-### 4. `:platform:nfc-pen` (Level A, **Android**)
+### 5. `:platform:nfc-pen` (Level A, **Android**)
 - Implements `PushSource` for Android NFC smart insulin pens (initial target: NovoPen 6 / NovoPen Echo Plus) behind a pen-protocol abstraction so additional pen models can be added without modifying `:diary` or `:core:data`.
 - Emits parsed pen dose records via `PushSource` with `SourceId.NFC_PEN` and deterministic `externalId` (pen identifier + timestamp + dose), to be wired in `:app-store` into `:diary`'s `ImportNfcInsulinUseCase` (`T04.2`), which applies the optional default `InjectionSite` and deduplication.
 
-### 5. `:platform:keystore` (Level A, **Android**)
+### 6. `:platform:keystore` (Level A, **Android**)
 - Implements `SecureSecretStore` (`:core:domain`) backed by Android Keystore (AES-GCM key wrapping).
 - Stores and retrieves `ApiKey` (BYO LLM keys) and integration tokens securely; never writes plaintext secrets to `SharedPreferences`, SQLite, or logs.
 
