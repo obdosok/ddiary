@@ -9,6 +9,6 @@
 ## References
 - [docs/epics.md](epics.md) — epics and delivery order (E01–E11)
 - [docs/tasks/](tasks/) — individual task files and status (one file per task)
-- [docs/journal.md](journal.md) — project decision log and inbox (D1–D50)
+- [docs/journal.md](journal.md) — project decision log and inbox (D1–D51)
 - [docs/research/](research/) — technical and regulatory research notes
 - [docs/adr/](adr/) — architectural decision records

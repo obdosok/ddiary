@@ -27,7 +27,7 @@ Level A adapter modules implementing `:core:domain` ports (`PullSource`, `PushSo
 
 ### 4. `:platform:nfc-pen` (Level A, **Android**)
 - Implements `PushSource` for Android NFC smart insulin pens (initial target: NovoPen 6 / NovoPen Echo Plus) behind a pen-protocol abstraction so additional pen models can be added without modifying `:diary` or `:core:data`.
-- Emits parsed pen dose records with `SourceId.NFC_PEN` and deterministic `externalId` (pen identifier + timestamp + dose) into the `:diary` NFC import pipeline (`T04.2`), which applies the optional default `InjectionSite` and deduplication.
+- Emits parsed pen dose records via `PushSource` with `SourceId.NFC_PEN` and deterministic `externalId` (pen identifier + timestamp + dose), to be wired in `:app-store` into `:diary`'s `ImportNfcInsulinUseCase` (`T04.2`), which applies the optional default `InjectionSite` and deduplication.
 
 ### 5. `:platform:keystore` (Level A, **Android**)
 - Implements `SecureSecretStore` (`:core:domain`) backed by Android Keystore (AES-GCM key wrapping).
