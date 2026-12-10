@@ -8,13 +8,14 @@ const { spawnSync } = require("node:child_process");
 const {
   isKotlinMainFile,
   isDataOrResourceFile,
+  hasNonEmptyCollectionLiteral,
   analyzeDiff,
   formatDecisionSurface,
 } = require("./decision-surface");
 
 const SCRIPT = path.join(__dirname, "decision-surface.js");
 
-describe("file classifiers", () => {
+describe("file classifiers and collection helper", () => {
   it("matches Kotlin main source sets and excludes all test source sets", () => {
     assert.equal(isKotlinMainFile("meal-ai/src/commonMain/kotlin/com/ddiary/Foo.kt"), true);
     assert.equal(isKotlinMainFile("app-store/src/androidMain/kotlin/com/ddiary/Bar.kt"), true);
@@ -29,42 +30,73 @@ describe("file classifiers", () => {
     assert.equal(isDataOrResourceFile("meal-ai/src/commonTest/resources/fixture.json"), false);
     assert.equal(isDataOrResourceFile("tools/cli/src/test/resources/fixture.json"), false);
   });
+
+  it("distinguishes non-empty collection literals from empty collection constructors", () => {
+    assert.equal(hasNonEmptyCollectionLiteral("val a = listOf(\"g\", \"ml\")"), true);
+    assert.equal(hasNonEmptyCollectionLiteral("val b = mapOf("), true);
+    assert.equal(hasNonEmptyCollectionLiteral("val c = mutableMapOf<Int, String>()"), false);
+    assert.equal(hasNonEmptyCollectionLiteral("val d = listOf<String>()"), false);
+    assert.equal(hasNonEmptyCollectionLiteral("val e = emptyList<String>()"), false);
+    assert.equal(hasNonEmptyCollectionLiteral("val f = setOf( )"), false);
+  });
 });
 
-describe("analyzeDiff (per-declaration reporting)", () => {
-  it("reports once per declaration, collapses multi-line literals in a function, and ignores error/validation messages", () => {
+describe("analyzeDiff (real T05.5 declaration fixtures)", () => {
+  it("reports every const val in objects/companions even after single-expression functions, and excludes noise", () => {
     const sampleDiff = [
-      "diff --git a/meal-ai/src/commonMain/kotlin/com/ddiary/Estimator.kt b/meal-ai/src/commonMain/kotlin/com/ddiary/Estimator.kt",
+      "diff --git a/meal-ai/src/commonMain/kotlin/com/ddiary/mealai/MealDraft.kt b/meal-ai/src/commonMain/kotlin/com/ddiary/mealai/MealDraft.kt",
       "--- /dev/null",
-      "+++ b/meal-ai/src/commonMain/kotlin/com/ddiary/Estimator.kt",
-      "@@ -0,0 +1,22 @@",
-      "+package com.ddiary",
-      "+const val MAX_CARBS_G = 500.0",
-      "+class MealEstimator {",
-      "+    private class HiddenHelper",
-      "+    val timeoutMs = 15_000L",
+      "+++ b/meal-ai/src/commonMain/kotlin/com/ddiary/mealai/MealDraft.kt",
+      "@@ -0,0 +1,42 @@",
+      "+package com.ddiary.mealai",
+      "+data class MealAnalysisInput(val text: String) {",
+      "+    companion object {",
+      "+        const val MAX_TEXT_LENGTH: Int = 2000",
+      "+    }",
+      "+}",
+      "+enum class NaturalUnit(val code: String) {",
+      "+    GRAM(\"g\");",
+      "+    companion object {",
+      "+        fun fromCode(raw: String): NaturalUnit? = entries.firstOrNull { it.code == raw }",
+      "+    }",
+      "+}",
+      "+object MealDraftValidator {",
+      "+    private const val MAX_NOTES_LENGTH = 200",
+      "+    private const val MAX_COMPONENTS = 25",
+      "+    private const val MAX_UNIT_COUNT = 100.0",
+      "+    private const val MAX_MACRO_PER_UNIT_G = 500.0",
+      "+    private const val MAX_TOTAL_GRAMS = 5000.0",
+      "+    private val emptyCache = mutableMapOf<Int, String>()",
       "+    val allowedUnits = listOf(\"g\", \"ml\", \"cup\")",
-      "+    fun validate(x: Int) {",
-      "+        require(x > 0) { \"Input value must be strictly positive and within bounds\" }",
-      "+        check(x < 100) { \"Input value exceeded the configured upper validation bound\" }",
-      "+        if (x == 99) error(\"Unexpected sentinel value encountered during meal validation\")",
-      "+        if (x == 98) throw IllegalStateException(\"Transport failure communicating with external provider\")",
-      "+    }",
-      "+    fun buildPrompt(): String {",
+      "+    val systemNotice = \"Personal food diary estimate only; never medical or dosing advice.\"",
+      "+    suspend fun validate(",
+      "+        raw: String,",
+      "+    ): String {",
       "+        var attempt = 0",
-      "+        return \"You are a nutrition estimation assistant for a personal food diary. \" +",
-      "+            \"Return strictly valid JSON with accurate non-negative macronutrients. \" +",
-      "+            \"Never suggest insulin doses, bolus calculations, or clinical advice.\"",
+      "+        val tmp = mutableListOf<String>()",
+      "+        require(raw.isNotBlank()) { \"Input must not be blank when validating meal draft JSON\" }",
+      "+        return \"Validation failed because the JSON payload did not match expected schema\"",
       "+    }",
+      "+    private suspend fun ProducerScope<String>.streamWithRetries(",
+      "+        body: String,",
+      "+    ) {",
+      "+        var attempt = 0",
+      "+        val attemptsSoFar = attempt + 1",
+      "+    }",
+      "+    private sealed interface ComponentCheck {",
+      "+        data class Valid(val name: String) : ComponentCheck",
+      "+        data class Invalid(val reason: String) : ComponentCheck",
+      "+    }",
+      "+    private class HiddenHelper(val index: Int = 0)",
       "+}",
       "diff --git a/meal-ai/src/commonMain/resources/foods.json b/meal-ai/src/commonMain/resources/foods.json",
       "--- /dev/null",
       "+++ b/meal-ai/src/commonMain/resources/foods.json",
       "@@ -0,0 +1,2 @@",
       "+[{\"name\": \"egg\", \"source\": \"USDA\"}]",
-      "diff --git a/meal-ai/src/test/kotlin/com/ddiary/EstimatorTest.kt b/meal-ai/src/test/kotlin/com/ddiary/EstimatorTest.kt",
+      "diff --git a/meal-ai/src/test/kotlin/com/ddiary/MealDraftTest.kt b/meal-ai/src/test/kotlin/com/ddiary/MealDraftTest.kt",
       "--- /dev/null",
-      "+++ b/meal-ai/src/test/kotlin/com/ddiary/EstimatorTest.kt",
+      "+++ b/meal-ai/src/test/kotlin/com/ddiary/MealDraftTest.kt",
       "@@ -0,0 +1,2 @@",
       "+const val IGNORED_IN_TEST = 999",
     ].join("\n");
@@ -72,28 +104,40 @@ describe("analyzeDiff (per-declaration reporting)", () => {
     const { hotFiles, categoryCounts, candidates } = analyzeDiff(sampleDiff);
 
     assert.equal(hotFiles.length, 2);
-    assert.equal(hotFiles[0].file, "meal-ai/src/commonMain/kotlin/com/ddiary/Estimator.kt");
-    assert.equal(hotFiles[1].file, "meal-ai/src/commonMain/resources/foods.json");
 
-    // Expected exactly 6 candidates:
-    // 1. const val MAX_CARBS_G
-    // 2. public type MealEstimator
-    // 3. numeric property initializer timeoutMs
-    // 4. collection literal allowedUnits
-    // 5. string literal (40+ chars) on fun buildPrompt() (1 candidate, NOT 3; var attempt = 0 ignored)
-    // 6. data/resource file foods.json
-    // validate() must emit 0 candidates because all strings are in require/check/error/Exception!
-    assert.equal(candidates.length, 6, `Unexpected candidates: ${JSON.stringify(candidates, null, 2)}`);
-    assert.equal(categoryCounts["const val"], 1);
-    assert.equal(categoryCounts["public type"], 1);
-    assert.equal(categoryCounts["numeric property initializer"], 1);
-    assert.equal(categoryCounts["collection literal"], 1);
-    assert.equal(categoryCounts["string literal (40+ chars)"], 1);
-    assert.equal(categoryCounts["data/resource file"], 1);
+    const constSnippets = candidates
+      .filter((c) => c.category === "const val")
+      .map((c) => c.snippet);
+    assert.equal(constSnippets.length, 6, `Expected 6 const vals, got: ${JSON.stringify(constSnippets)}`);
+    for (const name of [
+      "MAX_TEXT_LENGTH",
+      "MAX_NOTES_LENGTH",
+      "MAX_COMPONENTS",
+      "MAX_UNIT_COUNT",
+      "MAX_MACRO_PER_UNIT_G",
+      "MAX_TOTAL_GRAMS",
+    ]) {
+      assert.ok(constSnippets.some((s) => s.includes(name)), `Missing const val ${name}`);
+    }
 
-    const promptCand = candidates.find((c) => c.category === "string literal (40+ chars)");
-    assert.equal(promptCand.line, 13);
-    assert.match(promptCand.snippet, /fun buildPrompt/);
+    // Must NOT report local var attempt = 0, empty mutableMapOf/mutableListOf, private nested types,
+    // or fun validate() flagged only for a message string.
+    const allSnippets = candidates.map((c) => `${c.category}:${c.snippet}`);
+    assert.ok(!allSnippets.some((s) => s.includes("attempt")), "Local var attempt must not be reported");
+    assert.ok(!allSnippets.some((s) => s.includes("attemptsSoFar")), "Local val attemptsSoFar must not be reported");
+    assert.ok(!allSnippets.some((s) => s.includes("emptyCache")), "Empty mutableMapOf() must not be reported");
+    assert.ok(!allSnippets.some((s) => s.includes("validate(")), "Function message string must not be reported");
+    assert.ok(!allSnippets.some((s) => s.includes("ComponentCheck")), "Private sealed interface must not be reported");
+    assert.ok(!allSnippets.some((s) => s.includes("Valid(")), "Nested type inside private interface must not be reported");
+    assert.ok(!allSnippets.some((s) => s.includes("HiddenHelper")), "Private class must not be reported");
+    assert.ok(!allSnippets.some((s) => s.includes("index: Int = 0")), "Private class constructor param must not be reported");
+
+    assert.equal(categoryCounts["const val"], 6);
+    assert.equal(categoryCounts["public type"], 3); // MealAnalysisInput, NaturalUnit, MealDraftValidator
+    assert.equal(categoryCounts["collection literal"], 1); // allowedUnits
+    assert.equal(categoryCounts["string literal (40+ chars)"], 1); // systemNotice
+    assert.equal(categoryCounts["data/resource file"], 1); // foods.json
+    assert.equal(candidates.length, 12);
   });
 
   it("formats Hot files, Counts per category, and Decision candidates sections", () => {

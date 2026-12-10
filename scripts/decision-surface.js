@@ -29,14 +29,15 @@ const CONST_VAL_RE = /\bconst\s+val\s+\w+/;
 const PROP_DECL_RE =
   /^\s*(?:(?:public|internal|private|protected|override|open|final|lateinit)\s+)*(?:val|var)\s+(\w+)\b/;
 const FUN_DECL_RE =
-  /^\s*(?:(?:public|internal|private|protected|override|open|final|suspend|inline|tailrec|operator|infix|external|actual|expect)\s+)*fun\s+(?:<[^>]+>\s*)?(\w+)\s*\(/;
+  /^\s*(?:(?:public|internal|private|protected|override|open|final|suspend|inline|tailrec|operator|infix|external|actual|expect)\s+)*fun\s+(?:<[^>]+>\s*)?(?:[\w.<>,?\s]+\.)?(\w+)\s*\(/;
 const INIT_BLOCK_RE = /^\s*init\s*\{/;
 const NUMERIC_LITERAL_RE = /=\s*[^/\n]*?(?<![\w.])\d+(?:[._]\d+)*(?:[fFdDlLuU])?\b/;
-const COLLECTION_LITERAL_RE =
-  /\b(?:listOf|mutableListOf|setOf|mutableSetOf|mapOf|mutableMapOf|linkedSetOf|linkedMapOf|hashSetOf|hashMapOf|arrayOf|intArrayOf|longArrayOf|doubleArrayOf|floatArrayOf|byteArrayOf|booleanArrayOf|buildList|buildSet|buildMap)\s*(?:<[^>]+>)?\s*\(/;
-const PUBLIC_TYPE_RE =
-  /^\s*(?:(?:public|data|sealed|enum|value|abstract|open|final|inner|annotation|fun)\s+)*(?:class|interface|object)\s+\w+/;
+const COLLECTION_CALL_RE =
+  /\b(?:listOf|mutableListOf|setOf|mutableSetOf|mapOf|mutableMapOf|linkedSetOf|linkedMapOf|hashSetOf|hashMapOf|arrayOf|intArrayOf|longArrayOf|doubleArrayOf|floatArrayOf|byteArrayOf|booleanArrayOf|buildList|buildSet|buildMap)\s*(?:<[^>]+>)?\s*\(/g;
+const ANY_TYPE_DECL_RE =
+  /^\s*(?:(?:public|private|internal|protected|data|sealed|enum|value|abstract|open|final|inner|annotation|fun)\s+)*(?:class|interface|object)\s+\w+/;
 const NON_PUBLIC_MODIFIER_RE = /^\s*(?:private|internal|protected|companion)\b/;
+const PRIVATE_TYPE_MODIFIER_RE = /^\s*(?:private|internal)\b/;
 const COMMENT_ONLY_RE = /^\s*(?:\/\/|\/\*|\*)/;
 const ERROR_CALL_RE = /\b(?:require|check|error)\s*\(|\bthrow\b|\b\w*Exception\s*\(/;
 
@@ -70,11 +71,25 @@ function hasLongStringLiteral(line, minLen = LONG_STRING_MIN_LENGTH) {
   return false;
 }
 
+function hasNonEmptyCollectionLiteral(line) {
+  COLLECTION_CALL_RE.lastIndex = 0;
+  let match;
+  while ((match = COLLECTION_CALL_RE.exec(line)) !== null) {
+    const afterOpenParen = line.slice(match.index + match[0].length);
+    const trimmedAfter = afterOpenParen.trimStart();
+    if (!trimmedAfter.startsWith(")")) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function countDelimitersOutsideStrings(line) {
   let inString = false;
   let escaped = false;
   let braceDelta = 0;
   let parenDelta = 0;
+  let hasEqualsOutside = false;
   for (let i = 0; i < line.length; i++) {
     const ch = line[i];
     if (inString) {
@@ -100,9 +115,11 @@ function countDelimitersOutsideStrings(line) {
       parenDelta++;
     } else if (ch === ")") {
       parenDelta--;
+    } else if (ch === "=" && line[i + 1] !== "=" && line[i - 1] !== "!" && line[i - 1] !== "<" && line[i - 1] !== ">") {
+      hasEqualsOutside = true;
     }
   }
-  return { braceDelta, parenDelta };
+  return { braceDelta, parenDelta, hasEqualsOutside };
 }
 
 function parseUnifiedDiff(diffText) {
@@ -143,30 +160,27 @@ function parseUnifiedDiff(diffText) {
 
 function analyzeKotlinFile(file, addedLines, emitCandidate) {
   let braceDepth = 0;
-  let currentFun = null;
   let funStartDepth = null;
-  let inInitBlock = false;
+  let pendingFunHeader = false;
   let initStartDepth = null;
+  let privateTypeStartDepth = null;
+  let privateCtorParenBalance = 0;
   let currentProp = null;
   let errorCallBalance = 0;
 
   for (const { line, text } of addedLines) {
-    const { braceDelta, parenDelta } = countDelimitersOutsideStrings(text);
+    const { braceDelta, parenDelta, hasEqualsOutside } = countDelimitersOutsideStrings(text);
     const trimmed = text.trim();
 
     if (COMMENT_ONLY_RE.test(text) || trimmed.length === 0) {
       braceDepth = Math.max(0, braceDepth + braceDelta);
-      if (currentFun && funStartDepth !== null && braceDepth <= funStartDepth) {
-        currentFun = null;
-        funStartDepth = null;
-      }
-      if (inInitBlock && initStartDepth !== null && braceDepth <= initStartDepth) {
-        inInitBlock = false;
-        initStartDepth = null;
-      }
+      if (funStartDepth !== null && braceDepth <= funStartDepth) funStartDepth = null;
+      if (initStartDepth !== null && braceDepth <= initStartDepth) initStartDepth = null;
+      if (privateTypeStartDepth !== null && braceDepth <= privateTypeStartDepth) privateTypeStartDepth = null;
       continue;
     }
 
+    // Track multi-line error/validation calls so their messages are ignored.
     const startsErrorCall = ERROR_CALL_RE.test(text);
     const inErrorContext = startsErrorCall || errorCallBalance > 0;
     if (startsErrorCall) {
@@ -175,37 +189,67 @@ function analyzeKotlinFile(file, addedLines, emitCandidate) {
       errorCallBalance = Math.max(0, errorCallBalance + parenDelta + braceDelta);
     }
 
-    if (INIT_BLOCK_RE.test(text)) {
-      inInitBlock = true;
-      initStartDepth = braceDepth;
+    // `const val` is only valid at top-level or inside object/companion in Kotlin; always emit one per const.
+    if (CONST_VAL_RE.test(text)) {
+      emitCandidate(file, line, "const val", trimmed, `const:${line}`);
       currentProp = null;
-    } else if (FUN_DECL_RE.test(text)) {
-      currentFun = { key: `fun:${line}`, line, snippet: trimmed };
-      funStartDepth = braceDelta > 0 ? braceDepth : null;
-      currentProp = null;
-    } else if (!currentFun && !inInitBlock) {
-      if (PUBLIC_TYPE_RE.test(text) && !NON_PUBLIC_MODIFIER_RE.test(text)) {
-        emitCandidate(file, line, "public type", trimmed, `type:${line}`);
+      braceDepth = Math.max(0, braceDepth + braceDelta);
+      continue;
+    }
+
+    // Resolve multi-line function header when `{` or `=` arrives.
+    if (pendingFunHeader) {
+      if (braceDelta > 0) {
+        funStartDepth = braceDepth;
+        pendingFunHeader = false;
+      } else if (hasEqualsOutside) {
+        pendingFunHeader = false;
+      }
+    }
+
+    const inFunBody = funStartDepth !== null || pendingFunHeader;
+    const inInitBody = initStartDepth !== null;
+    const inPrivateScope = privateTypeStartDepth !== null || privateCtorParenBalance > 0;
+
+    if (privateCtorParenBalance > 0) {
+      privateCtorParenBalance = Math.max(0, privateCtorParenBalance + parenDelta);
+    }
+
+    if (!inFunBody && !inInitBody) {
+      if (INIT_BLOCK_RE.test(text)) {
+        initStartDepth = braceDepth;
         currentProp = null;
-      } else if (CONST_VAL_RE.test(text)) {
-        emitCandidate(file, line, "const val", trimmed, `const:${line}`);
+      } else if (FUN_DECL_RE.test(text)) {
         currentProp = null;
-      } else if (PROP_DECL_RE.test(text)) {
+        if (braceDelta > 0) {
+          funStartDepth = braceDepth;
+        } else if (!hasEqualsOutside) {
+          pendingFunHeader = true;
+        }
+      } else if (ANY_TYPE_DECL_RE.test(text) && !/^\s*companion\s+object\b/.test(text)) {
+        currentProp = null;
+        const isNonPublic = NON_PUBLIC_MODIFIER_RE.test(text);
+        if (!isNonPublic && !inPrivateScope) {
+          emitCandidate(file, line, "public type", trimmed, `type:${line}`);
+        } else if (PRIVATE_TYPE_MODIFIER_RE.test(text)) {
+          if (braceDelta > 0 && privateTypeStartDepth === null) {
+            privateTypeStartDepth = braceDepth;
+          }
+          if (parenDelta > 0) {
+            privateCtorParenBalance = parenDelta;
+          }
+        }
+      } else if (!inPrivateScope && PROP_DECL_RE.test(text)) {
         currentProp = { key: `prop:${line}`, line, snippet: trimmed };
       }
     }
 
-    const hasCollection = COLLECTION_LITERAL_RE.test(text);
-    const hasLongStr = !inErrorContext && hasLongStringLiteral(text);
-    const hasNumericInit = !currentFun && !inInitBlock && currentProp && currentProp.line === line && NUMERIC_LITERAL_RE.test(text);
+    // Only emit property-level literals (never function-body locals or message strings).
+    if (!inFunBody && !inInitBody && !inPrivateScope && currentProp) {
+      const hasCollection = hasNonEmptyCollectionLiteral(text);
+      const hasLongStr = !inErrorContext && hasLongStringLiteral(text);
+      const hasNumericInit = currentProp.line === line && NUMERIC_LITERAL_RE.test(text);
 
-    if (currentFun) {
-      if (hasCollection) {
-        emitCandidate(file, currentFun.line, "collection literal", currentFun.snippet, currentFun.key);
-      } else if (hasLongStr) {
-        emitCandidate(file, currentFun.line, "string literal (40+ chars)", currentFun.snippet, currentFun.key);
-      }
-    } else if (!inInitBlock && currentProp) {
       if (hasCollection) {
         emitCandidate(file, currentProp.line, "collection literal", currentProp.snippet, currentProp.key);
       } else if (hasLongStr) {
@@ -216,14 +260,9 @@ function analyzeKotlinFile(file, addedLines, emitCandidate) {
     }
 
     braceDepth = Math.max(0, braceDepth + braceDelta);
-    if (currentFun && funStartDepth !== null && braceDepth <= funStartDepth) {
-      currentFun = null;
-      funStartDepth = null;
-    }
-    if (inInitBlock && initStartDepth !== null && braceDepth <= initStartDepth) {
-      inInitBlock = false;
-      initStartDepth = null;
-    }
+    if (funStartDepth !== null && braceDepth <= funStartDepth) funStartDepth = null;
+    if (initStartDepth !== null && braceDepth <= initStartDepth) initStartDepth = null;
+    if (privateTypeStartDepth !== null && braceDepth <= privateTypeStartDepth) privateTypeStartDepth = null;
   }
 }
 
@@ -356,6 +395,7 @@ module.exports = {
   isKotlinMainFile,
   isDataOrResourceFile,
   hasLongStringLiteral,
+  hasNonEmptyCollectionLiteral,
   parseUnifiedDiff,
   analyzeDiff,
   formatDecisionSurface,
