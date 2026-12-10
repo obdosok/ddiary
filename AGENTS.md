@@ -28,8 +28,9 @@ A new session reads [docs/STATUS.md](docs/STATUS.md), then [docs/epics.md](docs/
 Owner decisions and open ideas are logged in [docs/journal.md](docs/journal.md) as one-line pointers; details live in the spec, ADRs, or epics.
 Documentation hierarchy ([README.md](README.md#documentation)): the higher level wins; changes flow top-down; a contradiction found lower down is fixed in the higher level first (with a [docs/journal.md](docs/journal.md) entry), never worked around in code.
 Feature work runs via the [agent-loop](.claude/skills/agent-loop/SKILL.md) skill (`planning` -> `development` -> `review` -> owner hand-off).
-Delivery order lives in [docs/epics.md](docs/epics.md), individual tasks and their status live in [docs/tasks/](docs/tasks/), module specs in `docs/specs/`, and architectural decisions in [docs/adr/](docs/adr/).
-The owner approves plans before development starts and performs all pushes/PRs.
+Permanent architectural components (`C01`–`C11`) live in [docs/architecture.md](docs/architecture.md#24-components-and-module-mapping), vertical feature epics (`EP01`–`EP05`+) and delivery order live in [docs/epics.md](docs/epics.md), individual tasks and their status live in `docs/tasks/<component>/` ([docs/tasks/README.md](docs/tasks/README.md)), module specs in `docs/specs/`, and architectural decisions in [docs/adr/](docs/adr/).
+**Nested `AGENTS.md` convention:** a component may optionally add a module-folder `AGENTS.md` (e.g. `core/data/AGENTS.md`) for component-specific checks, test approach, or review checklists; it must never contradict this root `AGENTS.md`. Planners read and reviewers check the nested `AGENTS.md` of every component a task touches.
+The owner approves plans (and epic task breakdowns) before development starts and performs all pushes/PRs.
 Every conversation with the owner ends with its outcome recorded in the repo — a journal entry, a task file, or a research item; nothing stays only in chat.
 PRs are merged with merge commits, never squash or rebase, so branch commit hashes stay in `main`.
 

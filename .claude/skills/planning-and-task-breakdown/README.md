@@ -123,10 +123,10 @@ pip install pytest
 When instructed to plan a feature, the agent activates this skill and follows these operational phases:
 
 1. **Activate Read-Only Mode**: Do not edit application code.
-2. **Explore Existing Conventions**: Read `AGENTS.md`, `docs/spec.md`, `docs/architecture.md`, `docs/epics.md`, and related implementations.
+2. **Explore Existing Conventions**: Read `AGENTS.md`, any nested component `AGENTS.md` (`docs/architecture.md` Section 2.4), `docs/spec.md`, `docs/architecture.md`, `docs/epics.md`, and related implementations.
 3. **Propose Module/Feature Design**: Draft or update `docs/specs/NNNN-<module>.md` (and a new `Proposed` ADR in `docs/adr/` if any architectural decision is needed).
-4. **Propose Ordered Tasks**: Draft checkbox tasks with IDs (e.g., `T01.4`) under the selected epic in `docs/epics.md`.
-5. **Seek Owner Approval**: Request explicit owner review and approval before beginning development.
+4. **Propose Ordered Tasks**: Draft task files under `docs/tasks/<component>/<task-id>-<slug>.md` (`Components:` primary first, `Epic:`) and one-line links under the selected feature epic in `docs/epics.md` (no status checkboxes).
+5. **Seek Owner Approval**: Request explicit owner review and approval of the breakdown before tasks become `ready` and before beginning development.
 
 ---
 
@@ -182,7 +182,7 @@ To prevent agent degradation, each task must be classified according to the foll
 
 ### Plan Document Template
 
-In this repository, module design lives in `docs/specs/NNNN-<module>.md`, tasks live in `docs/epics.md` (with IDs like `T01.4`), and architectural decisions live in `docs/adr/NNNN-*.md` (status `Proposed (YYYY-MM-DD)`). See [SKILL.md](./SKILL.md#output-files-single-source-of-truth) for the templates.
+In this repository, module design lives in `docs/specs/NNNN-<module>.md`, task files live in `docs/tasks/<component>/<task-id>-<slug>.md` (with IDs like `T01.4`), feature epics and task links live in `docs/epics.md`, and architectural decisions live in `docs/adr/NNNN-*.md` (status `Proposed (YYYY-MM-DD)`). See [SKILL.md](./SKILL.md#output-files-single-source-of-truth) for the templates.
 
 ---
 
