@@ -87,7 +87,7 @@ graph TD
   - Every commit message MUST include the task ID (e.g., `(T01.4)`) so commits can be found with `git log --grep <task id>`.
   - If there are approved planning edits (`docs/tasks/`, `docs/epics.md`, `docs/specs/`, `docs/adr/`), the first development subagent commits those planning edits alone in a separate `docs(...)` commit BEFORE starting the first TDD commit.
   - One task = one commit containing only tests, implementation, and updating `Status: done` + `History` in the task file under `docs/tasks/<component>/` (never status checkboxes in `docs/epics.md`). Never push.
-  - Quality gate: run `node scripts/check.js` and ensure it passes. Where `refactoring/SKILL.md` calls for tools this repo does not have (CRAP score, clone check, mutation runner), state that explicitly in your report and never invent numbers.
+  - Quality gate: commits run only the fast pre-commit hook (`node scripts/check.js --fast`); run the full `node scripts/check.js` before review and ensure it passes (never use `--no-verify`). Where `refactoring/SKILL.md` calls for tools this repo does not have (CRAP score, clone check, mutation runner), state that explicitly in your report and never invent numbers.
 
   Report a concise summary of changes, commit hash(es), `node scripts/check.js` output, and any unavailable refactoring metrics.
   ```
@@ -110,7 +110,7 @@ graph TD
 
 ### 4. Owner Hand-off
 - **Update Journal**: Append the run's owner-approved outcomes (`[→ ...]`) and new ideas (`[idea]`) to `docs/journal.md` following its intro rules, and update the status of any journal entries the run resolved. Agents may propose `[decided]` in the hand-off summary, but **never** set `[decided]` in `docs/journal.md` (only the owner sets `[decided]`).
-- **Action**: Do **not** push or open a PR. Collect the final verification details (from the last development/review hand-off or a clean final report) and present a hand-off summary to the owner containing:
+- **Action**: Do **not** push or open a PR. Ensure the full `node scripts/check.js` has passed after the final commit (commits run only the fast pre-commit hook; never use `--no-verify`), collect the final verification details, and present a hand-off summary to the owner containing:
   1. Feature branch name
   2. Commit list on the branch
   3. Final `node scripts/check.js` output
