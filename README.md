@@ -12,6 +12,8 @@ A personal diabetes diary, analytics, and physiological modeling application for
 
 ## Project Overview
 
+`ddiary` is written from scratch as a standalone app, built first for the author's own daily use and also serving as a course and portfolio project.
+
 Managing T1D involves balancing many interacting factors every day. Data is often scattered across separate apps (CGM viewers, smart pen apps, fitness trackers, food logs), making it hard to spot patterns.
 
 `ddiary` aims to solve this by:
