@@ -20,6 +20,18 @@ class CodeHygieneArchTest {
         val sample = "val greeting = \"Привет\""
         assertEquals(listOf(1), findCyrillicLines(sample))
         assertTrue(findCyrillicLines("val greeting = \"Hello\"").isEmpty())
+        assertTrue(
+            isAllowlisted(
+                "meal-ai/src/commonMain/kotlin/com/ddiary/mealai/DosingAdviceGuardrail.kt",
+                CYRILLIC_ALLOWLIST,
+            ),
+        )
+        assertTrue(
+            !isAllowlisted(
+                "meal-ai/src/commonMain/kotlin/com/ddiary/mealai/MealDraft.kt",
+                CYRILLIC_ALLOWLIST,
+            ),
+        )
     }
 
     @Test
@@ -102,7 +114,10 @@ class CodeHygieneArchTest {
         private val PROMPT_LITERAL_PATTERN = Regex("\"{1,3}You are")
 
         // Allowlist of main Kotlin files permitted to contain Cyrillic (path suffix -> spec-linked reason).
-        val CYRILLIC_ALLOWLIST: Map<String, String> = emptyMap()
+        val CYRILLIC_ALLOWLIST: Map<String, String> = mapOf(
+            "meal-ai/src/commonMain/kotlin/com/ddiary/mealai/DosingAdviceGuardrail.kt" to
+                "RU dosing-advice patterns, spec 7.4",
+        )
 
         // Allowlist of main Kotlin files permitted to have >10-element collection literals
         // (path suffix -> spec-linked reason).
