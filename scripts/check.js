@@ -24,6 +24,7 @@ const GITLEAKS_COMMON_ARGS = ["git", "--pre-commit", "--redact", "--no-banner", 
 const SCRIPT_TEST_FILES = [
   path.join(".agents", "hooks", "check-destructive-command.test.js"),
   path.join("scripts", "check.test.js"),
+  path.join("scripts", "pre-push.test.js"),
   path.join("scripts", "pr-size.test.js"),
   path.join("scripts", "docs-check.test.js"),
 ];

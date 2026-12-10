@@ -67,6 +67,7 @@ describe("buildCheckPlan", () => {
     assert.ok(!steps[1].args.includes("--staged"));
     assert.equal(steps[2].cmd, "node");
     assert.ok(steps[2].args.includes(path.join("scripts", "check.test.js")));
+    assert.ok(steps[2].args.includes(path.join("scripts", "pre-push.test.js")));
     assert.equal(steps[3].cmd, "node");
     assert.deepEqual(steps[3].args, [path.join("scripts", "docs-check.js")]);
     assert.equal(steps[4].cmd, "./gradlew");
