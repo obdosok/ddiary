@@ -259,4 +259,72 @@ describe("docs-check CLI", () => {
       }
     );
   });
+
+  it("validates relative links and anchors inside docs/research/ and fails when broken", () => {
+    withTempRepo(
+      {
+        "docs/adr/0001-storage.md": [
+          "# ADR 0001: Storage",
+          "",
+          "## Status",
+          "Accepted (2026-12-09)",
+          "",
+          "## Based on research",
+          "- [Research 0001](../research/0001-storage.md#findings)",
+        ].join("\n"),
+        "docs/research/README.md": [
+          "# Research",
+          "",
+          "- [0001-storage.md](0001-storage.md)",
+        ].join("\n"),
+        "docs/research/0001-storage.md": [
+          "# Research 0001: Storage",
+          "",
+          "## Findings",
+          "SQLDelight fits time-series queries.",
+          "",
+          "## Used by",
+          "- [ADR 0001](../adr/0001-storage.md#status)",
+        ].join("\n"),
+      },
+      (rootDir) => {
+        const git = (args) =>
+          spawnSync("git", args, { cwd: rootDir, encoding: "utf8" });
+        git(["init"]);
+        git(["config", "user.email", "test@example.com"]);
+        git(["config", "user.name", "Test"]);
+        git(["add", "."]);
+        git(["commit", "-m", "init"]);
+        git(["branch", "-M", "main"]);
+
+        const okRes = spawnSync(
+          process.execPath,
+          [DOCS_CHECK_SCRIPT, "--root", rootDir, "--base", "main"],
+          { encoding: "utf8" }
+        );
+        assert.equal(okRes.status, 0, okRes.stderr);
+
+        // Break an anchor and a relative file link inside docs/research/
+        fs.writeFileSync(
+          path.join(rootDir, "docs/research/0001-storage.md"),
+          [
+            "# Research 0001: Storage",
+            "",
+            "## Findings",
+            "Broken anchor: [ADR](../adr/0001-storage.md#nonexistent)",
+            "Broken file: [Missing](../adr/9999-missing.md)",
+          ].join("\n"),
+          "utf8"
+        );
+        const failRes = spawnSync(
+          process.execPath,
+          [DOCS_CHECK_SCRIPT, "--root", rootDir, "--base", "main"],
+          { encoding: "utf8" }
+        );
+        assert.equal(failRes.status, 1);
+        assert.match(failRes.stderr, /docs\/research\/0001-storage\.md:4.*#nonexistent/);
+        assert.match(failRes.stderr, /docs\/research\/0001-storage\.md:5.*9999-missing\.md/);
+      }
+    );
+  });
 });

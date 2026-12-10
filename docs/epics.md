@@ -51,7 +51,7 @@ Only **E01** and **E02** are broken into tasks; later epics get task breakdowns 
 - [x] **T02.8:** Adapt the `agent-loop` and `planning-and-task-breakdown` skills to this repository — single source of tasks in `docs/epics.md` / `docs/specs/` / `docs/adr/`, `node scripts/check.js` quality gate, owner hand-off without pushing, and `AGENTS.md` Workflow link.
 - [ ] **T02.9:** Adapt the `pull-request` skill to the owner-pushes rule (approach to be decided).
 - [x] **T02.10:** Add `:arch-test` Konsist architectural boundary tests, mark ADRs 0001–0003 Accepted, and update `docs/architecture.md` and `AGENTS.md`.
-- [ ] **T02.11:** Migrate research (R5/R6) and decisions (D1–D26), add `docs/STATUS.md`, and update spec/epics/workflow docs — `docs/research/` (README + migrated R5/R6), `docs/decisions.md`, `docs/STATUS.md`, ADR "Based on research" fields, `AGENTS.md` & `agent-loop` status rules, `docs/spec.md` (forecast inertia, D10 no-data alert, injection sites, Section 10), and `docs/epics.md` (E09 Done when + Pending Decisions) are updated; `docs/_import/` is deleted and uncommitted; `node scripts/check.js` passes.
+- [x] **T02.11:** Migrate research (R5/R6) and decisions (D1–D26), add `docs/STATUS.md`, and update spec/epics/workflow docs — `docs/research/` (README + migrated R5/R6), `docs/decisions.md`, `docs/STATUS.md`, ADR "Based on research" fields, `AGENTS.md` & `agent-loop` status rules, `docs/spec.md` (forecast inertia, D10 no-data alert, injection sites, Section 10), and `docs/epics.md` (E09 Done when + Pending Decisions) are updated; `docs/_import/` is deleted and uncommitted; `node scripts/check.js` passes.
 
 ---
 
@@ -143,6 +143,7 @@ Only **E01** and **E02** are broken into tasks; later epics get task breakdowns 
 - **Depends on:** E07, E08
 - **Done when:**
   - JVM tests verify 3–4 h forecast curves with confidence bands, backtesting replay, and 20–30 min predictive hypoglycemia alerts.
+  - A JVM test for the forecast inertia scenario (carbs absorbed, insulin near peak action, glucose still rising) verifies the forecast curve turns smoothly without a sharp break, using the limits once settled by research.
   - What-if simulation tests enforce hard safety invariants: slider starts at `0`, never highlights/recommends a dose, only returns a simulated band, and never writes to the diary.
   - `node scripts/check.js` passes.
 - **Links:** [spec 6.6–6.8](spec.md#66-forecast-curve-and-what-if-mode-insulin-injection-simulator-level-f-full-only), [architecture 3.5](architecture.md#35-forecast-engine-forecast-level-f)
@@ -167,3 +168,5 @@ Items excluded from epics until open questions are resolved:
 - **Natural-language queries / RAG / MCP over personal diary history:** Blocked by [spec 7.4](spec.md#74-safety-privacy-and-resilience-level-a) (never send glucose history or PII to an external LLM) and [threat-model.md](security/threat-model.md) (Lethal Trifecta). Requires a separate architectural decision (e.g., strictly on-device model vs explicit opt-in boundary) before scoping an epic.
 - **Quantitative model & protocol thresholds:** Flat-trend/steady-rise thresholds, WLS calibration bounds, hypoglycemia alert cooldowns, ISF "dirty day" rules, air-shot window, gastric emptying defaults, watch server & `MealVisionAnalyzer` JSON schemas, and primary chart activity metric — see [docs/spec.md Section 10](spec.md#10-open-questions-for-the-next-iteration).
 - **Deferred architecture choices:** Gradle build-time switch for Level B, widget/watch IPC details, `:core:data`/`:data-f` backup coordination, `MealVisionAnalyzer` operational limits, and optional shared Level A UI module — see [docs/architecture.md Section 7](architecture.md#7-open-questions).
+- **"System 1" layer:** A cheap LLM pre-check before the heavy meal model; meal-history matching stays strictly on-device (Lethal Trifecta). Needs ADR 0004, after HW5.
+- **External agent memory:** Whether we need it and what goes there (orchestrator run logs, cross-project rules); candidate: Basic Memory MCP. Never health data, PII, or keys/secrets.

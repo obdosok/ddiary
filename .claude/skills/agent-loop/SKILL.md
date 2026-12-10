@@ -31,7 +31,7 @@ graph TD
 > [!IMPORTANT]
 > **Strict Pure Orchestration**:
 > 1. **Zero Task-Related Actions**: The orchestrator MUST NOT read codebase files, search or grep code, explore project architecture, or inspect git diffs. All exploration, reading, implementation, testing, and reviewing belong strictly to subagents.
-> 2. **Zero Code Changes**: The orchestrator MUST NOT write code, create source files, edit application logic, or run execution commands.
+> 2. **Zero Code Changes**: The orchestrator MUST NOT write code, create source files, edit application logic, or run execution commands *(bookkeeping exception: the orchestrator updates `docs/STATUS.md` at each phase transition and at owner hand-off)*.
 > 3. **Pass Raw Task Context Directly**: Pass user requests, specs, and file paths directly to the subagents without pre-reading, summarizing, or distilling them.
 > 4. **Force Skill Loading (No Instruction Inlining)**: The orchestrator MUST NOT summarize, fragment, or paraphrase skill instructions in subagent prompts. Instead, the orchestrator MUST explicitly instruct each subagent to read and execute its designated skill (`SKILL.md`).
 > 5. **Subagent Context Lifecycle (Isolation vs Continuity)**:
@@ -119,6 +119,7 @@ graph TD
 - **Pass Pure Payloads**: Hand off unedited user instructions and artifacts directly to subagents.
 - **Strict Skill Enforcement**: Subagents have rich, detailed instructions in their respective skill folders. Force subagents to read their `SKILL.md` instead of inlining summarized versions.
 - **Context Boundaries vs. Remediation Continuity**: Enforce fresh subagent context for each new task to eliminate context bloat and hallucination accumulation. Maintain context continuity only during review remediation by messaging the same subagent instance via `send_message`.
+- **Update `docs/STATUS.md`**: Update `docs/STATUS.md` at each phase transition (`planning` -> `development` -> `review` -> `owner hand-off`) and at owner hand-off so a fresh orchestrator session can resume immediately.
 - **Keep a Log**: Track workflow transitions and reasons in a lightweight orchestrator log.
 
 ## Exit Criteria
