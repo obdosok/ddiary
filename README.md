@@ -63,7 +63,7 @@ Using the combined timeline of glucose, meals, insulin, and physical activity, `
 ## Documentation
 
 **Hierarchy (higher level wins; changes flow top-down):**
-[docs/spec.md](docs/spec.md) *(what the system does; main source)* → [docs/architecture.md](docs/architecture.md) + [docs/adr/](docs/adr/) *(how it is built; ADRs = why)* → `docs/specs/` *(per-module detail)* → [docs/epics.md](docs/epics.md) *(order of delivery)* → [docs/tasks/](docs/tasks/) *(work)*.
+[docs/spec.md](docs/spec.md) *(what the system does; main source)* → [docs/architecture.md](docs/architecture.md) + [docs/adr/](docs/adr/) *(how it is built, components `C01`–`C11`; ADRs = why)* → `docs/specs/` *(per-module detail)* → [docs/epics.md](docs/epics.md) *(vertical feature epics & delivery order)* → [docs/tasks/](docs/tasks/) *(work under `docs/tasks/<component>/`)*.
 
 - [docs/research/](docs/research/) — technical and regulatory research backing the spec and ADRs
 - [docs/security/threat-model.md](docs/security/threat-model.md) — LLM threat model and trust boundaries
@@ -76,11 +76,13 @@ Using the combined timeline of glucose, meals, insulin, and physical activity, `
 
 `ddiary` is developed as a 5-week AI-assisted engineering project (**Variant 4 — Bring Your Own Project**, **Variant 2 — Local-First Companion** archetype).
 
-The single source of truth for the delivery plan, epic dependencies, and active task breakdowns is **[docs/epics.md](docs/epics.md)**:
-- **Weeks 1–2:** Engineering harness, `:core:domain`, Harness v2, Level A storage, and diary core (`E01`–`E04`).
-- **Week 3:** Two-layer LLM meal analysis, safety evals, barcode lookup, and Level A adapters (`E05`–`E06`).
-- **Week 4:** `full`-only glycemic analytics, Level F storage, calibration, physiological model, and forecasting (`E07`–`E09`).
-- **Week 5:** `:app-store` and `:app-full` Android composition roots, widget, watch server, and direct CGM (`E10`).
+The single source of truth for vertical feature delivery order, epic acceptance scenarios, and epic-to-task membership is **[docs/epics.md](docs/epics.md)**:
+- **`EP01` Walking skeleton:** `:app-store` installs on the phone with manual glucose entry through every layer, edition fitness check, and APK build in CI.
+- **`EP02` Manual diary:** insulin (with injection site), meals, 7-day history, search, and editing.
+- **`EP03` Real data & 3-day chart:** first local companion source (glucose, insulin, meals), 3-day chart, and localization.
+- **`EP04` Meal AI:** BYO-key LLM meal estimator (HW5) and meal draft composer screen.
+- **`EP05` Full edition:** `:app-full` with Level B TIR/AGP analytics and alerts.
+- **Later epics (blocked on research):** direct CGM, glucometer calibration, physiological model, and forecast / What-if / predictive alerts.
 
 ---
 

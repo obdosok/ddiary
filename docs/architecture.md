@@ -123,9 +123,29 @@ Feature specifications live in [docs/spec.md](spec.md); this catalog defines mod
 
 ### 2.3. Edition Dependency Rule and Fitness Check
 - **Allowed dependency directions:** `A -> A`; `B -> A, B`; `F -> A, B, F`; `:app-store -> A` only; `:app-full -> A, B, F`.
-- **Verification scope:** `:app-store` and **all Level A modules** are checked against direct and **transitive** dependencies on Level B or Level F modules.
-- **Automated enforcement:** a Gradle dependency fitness check will be added once the modules exist.
+- **Verification scope:** `:app-store` and **all Level A modules** are checked against direct and **transitive** dependencies on Level B or Level F modules, and `:app-store` must carry zero Level B/F permissions.
+- **Automated enforcement:** a Gradle dependency fitness check (`T02.2`) **must** be active before adding any Level B (`C07`) or Level F (`C08`) module.
 - **No runtime hiding in `store`:** runtime flags (`FeatureCapabilities`) are never used to hide B/F features in `:app-store`; they exist only for user settings inside `:app-full`.
+
+### 2.4. Components and Module Mapping
+
+Work is organized into permanent architectural **components** (`C01`–`C11`, like Jira projects) and closable vertical **feature epics** ([docs/epics.md](epics.md)). Components are permanent and **have no status**; new tasks (features, bugs, tech debt) continue to be filed under them. A task's ID prefix is its primary component (e.g., `T03.2` belongs primarily to `C03`) and **never changes** ([docs/tasks/README.md](tasks/README.md)).
+
+| Component | Name | Modules / Paths | Level / Edition | Specs & ADRs |
+| :--- | :--- | :--- | :--- | :--- |
+| `C01` | Core Domain Foundations | `:core:domain` | Level A (`store` + `full`) | [0001-core-domain.md](specs/0001-core-domain.md) |
+| `C02` | Engineering Harness & Process | `build.gradle.kts`, `:arch-test`, `scripts/`, `.github/workflows/`, `AGENTS.md`, `.claude/skills/` | Cross-cutting (`store` + `full`) | [ADR 0002](adr/0002-store-and-full-editions.md), [AGENTS.md](../AGENTS.md) |
+| `C03` | Level A Storage & Single Write Path | `:core:data` | Level A (`store` + `full`) | [0003-core-data.md](specs/0003-core-data.md), [ADR 0003](adr/0003-storage.md) |
+| `C04` | Diary Use-Cases, History & Data Hygiene | `:diary` | Level A (`store` + `full`) | [0004-diary.md](specs/0004-diary.md) |
+| `C05` | AI Meal Analysis & Barcode Lookup | `:meal-ai` | Level A (`store` + `full`) | [0002-meal-ai.md](specs/0002-meal-ai.md), [ADR 0001](adr/0001-architecture-and-ai-boundary.md), [threat-model.md](security/threat-model.md) |
+| `C06` | Level A Ingestion & Platform Adapters | `:ingest:healthconnect`, `:ingest:nightscout`, `:ingest:xdrip`, `:platform:nfc-pen`, `:platform:keystore` | Level A (`store` + `full`) | [0005-ingestion-and-platform.md](specs/0005-ingestion-and-platform.md), [threat-model.md](security/threat-model.md) |
+| `C07` | Level B Glycemic Analytics & Alerts | `:insights` | Level B (`full` only) | [ADR 0002](adr/0002-store-and-full-editions.md), [spec 6.9](spec.md#69-mandatory-glycemic-analytics-tir--tbr--gmi-and-agp-level-b-full-only) |
+| `C08` | Level F Data, Calibration & Physiological Model | `:data-f`, `:calibration`, `:model` | Level F (`full` only) | [ADR 0003](adr/0003-storage.md), [spec 2.4](spec.md#24-calibrating-a-new-sensor-with-a-glucometer-level-f-full-only), [spec 6.1–6.5](spec.md#61-model-goal-and-concept-level-f-full-only) |
+| `C09` | Level F Forecast Engine, What-if & Live Alerts | `:forecast` | Level F (`full` only) | [spec 6.6–6.8](spec.md#66-forecast-curve-and-what-if-mode-insulin-injection-simulator-level-f-full-only) |
+| `C10` | Shared UI Foundations & Chart | `:ui-core` | Level A (`store` + `full`) | [ADR 0004](adr/0004-shared-level-a-ui-and-localization.md), [spec 2.3](spec.md#23-chart-display-current-trend-and-navigation-mixed-levels-a-b-f), [spec 8.3](spec.md#83-multilingual-localization-level-a) |
+| `C11` | Android Apps, Widget, Watch Server & Direct CGM | `:app-store`, `:app-full`, `:platform:widget`, `:platform:watch-server`, `:cgm-direct` | Mixed (Level A for `:app-store`, `:platform:widget`, `:platform:watch-server`; A + B + F for `:app-full`, `:cgm-direct`) | [ADR 0001](adr/0001-architecture-and-ai-boundary.md), [ADR 0002](adr/0002-store-and-full-editions.md), [spec 8](spec.md#8-widget-smartwatch-integration-and-localization-mixed-levels-a-b-f), [spec 9](spec.md#9-editions-store-and-full) |
+
+**Nested `AGENTS.md` convention:** Each component may optionally place a nested `AGENTS.md` inside its module folder (for example, `core/data/AGENTS.md`). A nested `AGENTS.md` adds only component-specific workflow guidance (checks, test approach, review checklist) and **never** contradicts the root [AGENTS.md](../AGENTS.md) — the root file stays the law. Planners read the nested `AGENTS.md` of every component a task touches before planning, and reviewers check compliance with each of them.
 
 ---
 

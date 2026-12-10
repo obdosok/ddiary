@@ -12,7 +12,7 @@ Accepted (2026-12-10)
 
 `ddiary` ships two Android application entrypoints — `:app-store` (Level A only) and `:app-full` (Levels A + B + F) — governed by [ADR 0002](0002-store-and-full-editions.md). Both apps share the entire Level A UI surface: Material 3 theme, accessibility primitives, multilingual string resources and locale switching ([spec 8.3](../spec.md#83-multilingual-localization-level-a)), unit formatting (`mg/dL` / `mmol/L`), the 3-day Compose `Canvas` glucose chart ([spec 2.3](../spec.md#23-chart-display-current-trend-and-navigation-mixed-levels-a-b-f)), diary logging forms, 7-day history and search, meal draft composer, and Level A settings.
 
-Without a shared Level A UI module, `:app-store` and `:app-full` would duplicate Compose screens, chart rendering, and localization tables, or risk leaking Level B/F UI code into `:app-store`. Localization and theming must also be placed before E04/E05/E10 UI work starts ([journal D39](../journal.md)).
+Without a shared Level A UI module, `:app-store` and `:app-full` would duplicate Compose screens, chart rendering, and localization tables, or risk leaking Level B/F UI code into `:app-store`. Localization and theming must also be placed before C04/C05/C10 UI work starts ([journal D39](../journal.md)).
 
 ## Decision
 

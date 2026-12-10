@@ -27,14 +27,15 @@ Decompose work into small, verifiable tasks with explicit acceptance criteria. G
 
 Before writing any code, operate in read-only mode:
 
-- Read the spec and relevant codebase sections
+- Read the spec, relevant codebase sections, and any nested `AGENTS.md` in every component folder the task touches (`docs/architecture.md` Section 2.4).
 - Check `docs/journal.md` (`grep "\[idea\]\|\[decided\]" docs/journal.md`) for `[idea]` and `[decided]` entries matching the task's tags; if any entry could change the task, raise it with the owner instead of planning around it. Never apply an `[idea]` entry to specs, architecture, ADRs, epics, or tasks, and never set `[decided]` (only the owner sets `[decided]`).
+- For epic decomposition: design the epic first (goal, components touched, phone acceptance scenario in `docs/epics.md`), then slice it into tasks using the vertical slicing rule in `docs/tasks/README.md` (thinnest verifiable slice fitting one PR; split per component only when large/self-contained or heavy component-specific checks; no code "for later"). Tasks of an epic become `ready` only after the owner approves the breakdown.
 - Evaluate every proposed task against the Definition of Ready in `docs/tasks/README.md` (including owner approval of any new external dependencies) and mark tasks `ready` or `blocked` with explicit blocker links.
 - Identify existing patterns and conventions
 - Map dependencies between components
 - Note risks and unknowns
 
-**Do NOT write code during planning.** Propose updates to the repository's single sources of truth—task files under `docs/tasks/<epic>/<task-id>-<slug>.md` (template in `docs/tasks/README.md`), one-line links in `docs/epics.md` (no status checkboxes), `docs/specs/NNNN-<module>.md` (module/feature design), and a new ADR in `docs/adr/` with status `Proposed (YYYY-MM-DD)` for any architectural decision—for owner approval before any development starts.
+**Do NOT write code during planning.** Propose updates to the repository's single sources of truth—task files under `docs/tasks/<component>/<task-id>-<slug>.md` (template in `docs/tasks/README.md`), one-line links in `docs/epics.md` (no status checkboxes), `docs/specs/NNNN-<module>.md` (module/feature design), and a new ADR in `docs/adr/` with status `Proposed (YYYY-MM-DD)` for any architectural decision—for owner approval before any development starts.
 
 #### Foundational Thinking
 - **Get the data shape right before you write the logic.** Form precedes function; stable data models make business logic clean and straightforward.
@@ -164,8 +165,8 @@ If a task is L or larger, it should be broken into smaller tasks. An agent perfo
 
 Do **not** create `tasks/plan.md` or `tasks/todo.md`. Propose edits to these canonical repository files and wait for owner approval before any development begins:
 
-- **Individual task files & status:** `docs/tasks/<epic>/<task-id>-<slug>.md` — one file per task following `docs/tasks/README.md` (`Status`, `Epic`, `Related`, `Description`, `Done when`, `History`). Task status lives **only** in the task file; task files are never deleted (`won't fix` if dropped); commit messages must include the task ID.
-- **Epic delivery order & task links:** `docs/epics.md` — add one-line links to the task files under the selected epic (never status checkboxes). The owner selects tasks to run by task ID.
+- **Individual task files & status:** `docs/tasks/<component>/<task-id>-<slug>.md` — one file per task following `docs/tasks/README.md` (`Status`, `Components:` primary first, `Epic:`, `Related`, `Description`, `Done when`, `History`). The task ID prefix is the primary component and never changes. Task status lives **only** in the task file; task files are never deleted (`won't fix` if dropped); commit messages must include the task ID.
+- **Epic delivery order & task links:** `docs/epics.md` — add one-line links to the task files under the selected feature epic (never status checkboxes). The owner selects tasks to run by task ID; tasks of an epic become `ready` only after the owner approves the epic's breakdown.
 - **Module/feature design:** `docs/specs/NNNN-<module>.md` — specify public types, behavior, invariants, constraints, and out-of-scope items.
 - **Architectural decisions:** `docs/adr/NNNN-<decision>.md` with `## Status` set to `Proposed (YYYY-MM-DD)` — record every architectural decision as an ADR; never hide architectural decisions silently inside a plan or task list.
 
@@ -199,8 +200,8 @@ Link to each task file without duplicating status:
 
 ```markdown
 ### Tasks
-- [T01.4](tasks/E01/T01.4-add-event-time.md): Add `EventTime` (UTC epoch ms + UTC offset seconds).
-- [T01.5](tasks/E01/T01.5-add-source-id.md): Add `SourceId` value type with known-source constants.
+- [T01.4](tasks/C01/T01.4-add-event-time.md): Add `EventTime` (UTC epoch ms + UTC offset seconds).
+- [T01.5](tasks/C01/T01.5-add-source-id.md): Add `SourceId` value type with known-source constants.
 ```
 
 ## Parallelization Opportunities
@@ -233,7 +234,8 @@ When multiple agents or sessions are available:
 
 Before starting implementation, confirm:
 
-- [ ] Every planned task has a task file under `docs/tasks/<epic>/<task-id>-<slug>.md` with `Status`, `Done when`, and `History`, and a one-line link (no checkbox) in `docs/epics.md`
+- [ ] Every planned task has a task file under `docs/tasks/<component>/<task-id>-<slug>.md` with `Status`, `Components:`, `Epic:`, `Done when`, and `History`, and (if part of an epic) a one-line link (no checkbox) in `docs/epics.md`
+- [ ] Nested `AGENTS.md` files for every touched component (`docs/architecture.md` Section 2.4) have been read and applied
 - [ ] Module/feature design lives in `docs/specs/NNNN-<module>.md`
 - [ ] Any architectural decision has a `Proposed` ADR in `docs/adr/`
 - [ ] Every task has a verification step (`node scripts/check.js`)

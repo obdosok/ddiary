@@ -44,5 +44,5 @@ Planned Level A tables:
 
 ## Out of Scope
 - Cross-source glucose deduplication priority/time window (blocked on [architecture 7.1](../architecture.md#7-open-questions), tracked in `T03.6`).
-- Level F storage (`:data-f`, E08).
+- Level F storage (`:data-f`, C08).
 - SQLCipher encryption driver wiring (deferred until Android app packaging).

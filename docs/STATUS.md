@@ -1,14 +1,15 @@
 # Current Status
 
-- **Branch:** `docs/backlog-breakdown` (from `chore/suppress-ban-task-files` / T02.12 base; merge after T02.12)
-- **Active task:** `T02.13` (Backlog breakdown, spec propagation, Definition of Ready, journal rules, and evidence rule)
+- **Branch:** `docs/components-and-feature-epics` (from `main`)
+- **Active task:** `T02.15` (Components `C01`–`C11` and vertical feature epics `EP01`–`EP05`+)
 - **Phase:** Owner hand-off
-- **Waiting on owner:** merge `T02.12` first, then push `docs/backlog-breakdown` and open the PR
+- **Waiting on owner:** review branch `docs/components-and-feature-epics`, push, and open the PR
 - **Open PRs:** none
 
 ## References
-- [docs/epics.md](epics.md) — epics and delivery order (E01–E11)
-- [docs/tasks/](tasks/) — individual task files and status (one file per task)
-- [docs/journal.md](journal.md) — project decision log and inbox (D1–D52)
+- [docs/epics.md](epics.md) — vertical feature epics and delivery order (`EP01`–`EP05`+)
+- [docs/architecture.md](architecture.md#24-components-and-module-mapping) — permanent architectural components (`C01`–`C11`) and module mapping
+- [docs/tasks/](tasks/) — individual task files and status under `docs/tasks/<component>/`
+- [docs/journal.md](journal.md) — project decision log and inbox (D1–D53)
 - [docs/research/](research/) — technical and regulatory research notes
 - [docs/adr/](adr/) — architectural decision records

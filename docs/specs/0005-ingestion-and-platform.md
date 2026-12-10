@@ -40,6 +40,6 @@ Level A adapter modules implementing `:core:domain` ports (`PullSource`, `PushSo
 - Every new external dependency (Ktor, `kotlinx-serialization`, Health Connect SDK, AndroidX Security/NFC) requires explicit owner approval before implementation.
 
 ## Out of Scope
-- Direct BLE/NFC CGM sensor communication (`:cgm-direct`, Level F, E11).
-- Android background scheduling (`WorkManager` / `ForegroundService`, open in [architecture 7.2](../architecture.md#7-open-questions), E11).
-- Home-screen widget (`:platform:widget`) and loopback watch server (`:platform:watch-server`), E11.
+- Direct BLE/NFC CGM sensor communication (`:cgm-direct`, Level F, C11).
+- Android background scheduling (`WorkManager` / `ForegroundService`, open in [architecture 7.2](../architecture.md#7-open-questions), C11).
+- Home-screen widget (`:platform:widget`) and loopback watch server (`:platform:watch-server`), C11.

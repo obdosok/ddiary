@@ -66,6 +66,7 @@ Does the change fit the system's design?
 - **Idempotency & state atomicity:** Are state-mutating operations idempotent? If related updates occur, are they structured atomically rather than leaving state half-applied?
 - **Shared state & concurrency:** If components do not need the same mutable state, does each have its own? If they do share state, is there only a single writer enforced by structure? Flag unnecessary sequential async operations when independent tasks can execute cleanly in parallel.
 - Are dependencies flowing in the right direction (no circular dependencies)?
+- Does the change comply with the root `AGENTS.md` and any nested `AGENTS.md` in every component folder listed in the task's `Components:` field ([docs/architecture.md Section 2.4](../../../docs/architecture.md#24-components-and-module-mapping))?
 - Is the abstraction level appropriate (not over-engineered, not too coupled)?
 
 ### 4. Security
@@ -318,6 +319,7 @@ Part of code review is dependency review:
 
 ### Architecture
 - [ ] Follows existing patterns
+- [ ] Complies with root `AGENTS.md` and any nested `AGENTS.md` for every listed component
 - [ ] No unnecessary coupling or dependencies
 - [ ] Appropriate abstraction level
 

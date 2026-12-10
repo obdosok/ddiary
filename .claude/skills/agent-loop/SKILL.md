@@ -12,7 +12,7 @@ This skill coordinates three independent subagents (`planning`, `development`, a
 ```mermaid
 graph TD
     Start["Owner Request & Selected Task ID(s)<br/>(default: 1 task)"] --> Plan["1. Planning Subagent<br/>(planning-and-task-breakdown)"]
-    Plan --> ProposePlan["Propose task files in docs/tasks/<epic>/,<br/>links in docs/epics.md, docs/specs/ & docs/adr/"]
+    Plan --> ProposePlan["Propose task files in docs/tasks/<component>/,<br/>links in docs/epics.md, docs/specs/ & docs/adr/"]
     ProposePlan --> ApprPlan{"Owner Approval?"}
     ApprPlan -- No --> Plan
     ApprPlan -- Yes --> Dev["2. Development Subagent<br/>(test-driven-development + refactoring)<br/><i>Spawn fresh context per selected task</i>"]
@@ -48,8 +48,8 @@ graph TD
   You are the Planning Subagent for agent-loop.
   MANDATORY: Your very first step is to read and strictly execute the skill at `.claude/skills/planning-and-task-breakdown/SKILL.md` (or skill `planning-and-task-breakdown`).
   Do NOT rely on abbreviated instructions or skip reading the skill.
-  Explore the codebase, analyze requirements for the owner-selected task ID(s), and check `docs/journal.md` for `[idea]` and `[decided]` entries matching the task's tags (`grep "\[idea\]\|\[decided\]" docs/journal.md`); if one could change the task, raise it with the owner instead of planning around it. Propose edits to the single sources of truth:
-  1. `docs/tasks/<epic>/<task-id>-<slug>.md` (one file per task following `docs/tasks/README.md`, with Status/Definition of Ready and History) and one-line links in `docs/epics.md` (no status checkboxes in `docs/epics.md`)
+  Explore the codebase, analyze requirements for the owner-selected task ID(s), read any nested `AGENTS.md` in every component folder the task touches (`docs/architecture.md` Section 2.4), and check `docs/journal.md` for `[idea]` and `[decided]` entries matching the task's tags (`grep "\[idea\]\|\[decided\]" docs/journal.md`); if one could change the task, raise it with the owner instead of planning around it. Propose edits to the single sources of truth:
+  1. `docs/tasks/<component>/<task-id>-<slug>.md` (one file per task following `docs/tasks/README.md`, with `Status`, `Components:` primary first, `Epic:`, Definition of Ready, and `History`) and one-line links in `docs/epics.md` (no status checkboxes in `docs/epics.md`; tasks of an epic become `ready` only after owner approves the epic breakdown)
   2. `docs/specs/NNNN-<module>.md` (module/feature design)
   3. A new ADR in `docs/adr/` with status `Proposed (YYYY-MM-DD)` if any architectural decision is needed (never hide an architectural decision inside a plan; an agent-proposed ADR stays `Proposed` until the owner accepts it)
   When a task changes `docs/spec.md`, `docs/architecture.md`, or an ADR, explicitly list in the plan what lower levels (module specs, epics, tasks) must be updated. Never apply an `[idea]` journal entry to specs/architecture/ADRs/tasks, and never set `[decided]` in `docs/journal.md` (only the owner sets `[decided]`).
@@ -79,14 +79,14 @@ graph TD
 
   References:
   - Epics & delivery order: `docs/epics.md`
-  - Task file: `docs/tasks/<epic>/<task-id>-<slug>.md` (see `docs/tasks/README.md`)
+  - Task file: `docs/tasks/<component>/<task-id>-<slug>.md` (see `docs/tasks/README.md`)
   - Module/feature spec: `{SPEC_PATH_IN_DOCS_SPECS}`
 
   Branch, commit, and quality-gate rules:
   - One run = one feature branch from `main` = one PR. If you are the first development subagent of the run, create the branch named after the task (e.g. `feature/t01-4-event-time`; for several selected tasks, name it after the first one). Subsequent tasks in the run continue on that branch.
   - Every commit message MUST include the task ID (e.g., `(T01.4)`) so commits can be found with `git log --grep <task id>`.
   - If there are approved planning edits (`docs/tasks/`, `docs/epics.md`, `docs/specs/`, `docs/adr/`), the first development subagent commits those planning edits alone in a separate `docs(...)` commit BEFORE starting the first TDD commit.
-  - One task = one commit containing only tests, implementation, and updating `Status: done` + `History` in the task file under `docs/tasks/<epic>/` (never status checkboxes in `docs/epics.md`). Never push.
+  - One task = one commit containing only tests, implementation, and updating `Status: done` + `History` in the task file under `docs/tasks/<component>/` (never status checkboxes in `docs/epics.md`). Never push.
   - Quality gate: run `node scripts/check.js` and ensure it passes. Where `refactoring/SKILL.md` calls for tools this repo does not have (CRAP score, clone check, mutation runner), state that explicitly in your report and never invent numbers.
 
   Report a concise summary of changes, commit hash(es), `node scripts/check.js` output, and any unavailable refactoring metrics.
@@ -99,7 +99,7 @@ graph TD
   ```text
   You are the Review Subagent for agent-loop.
   MANDATORY: Your very first step is to read and strictly execute the skill at `.claude/skills/code-review/SKILL.md`.
-  Audit the current git diff across the 5 axes (Correctness, Readability, Architecture, Security, Performance) and check the diff against `docs/spec.md`, `docs/architecture.md`, `docs/adr/`, the module spec (`{SPEC_PATH_IN_DOCS_SPECS}`), `docs/epics.md`, and the task file under `docs/tasks/`.
+  Audit the current git diff across the 5 axes (Correctness, Readability, Architecture, Security, Performance) and check the diff against `docs/spec.md`, `docs/architecture.md`, `docs/adr/`, the module spec (`{SPEC_PATH_IN_DOCS_SPECS}`), `docs/epics.md`, the task file under `docs/tasks/<component>/`, and any nested `AGENTS.md` in every component listed in the task's `Components:` field.
   Check that decisions taken in the run are logged in `docs/journal.md` following its entry rules (`[idea]`, `[→ ...]`, `[dropped]` — never `[decided]` set by an agent, and never an `[idea]` silently applied to spec/architecture/ADRs/tasks), and flag any change that contradicts an active journal entry without a superseding entry.
   Output your findings categorized under `## Standards` and `## Spec` headers.
   Report whether the review passes with 0 findings or list any actionable findings to remediate.
@@ -116,6 +116,7 @@ graph TD
   3. Final `node scripts/check.js` output
   4. `node scripts/pr-size.js` output (advisory)
   5. Short English PR description draft
+  6. **When a task completes an epic:** the built APK path and the epic's manual acceptance scenario from `docs/epics.md`, so the owner can install the APK (`adb install` or copying it to the phone), run the acceptance scenario, and record the result in `docs/epics.md` (`Status: done`) and `docs/journal.md`
 - **Explicit opt-in for PR creation**: The [pull-request](../pull-request/SKILL.md) skill is used **only** if the owner explicitly asks to push and open a PR.
 
 ## Practice Guidelines
@@ -128,7 +129,7 @@ graph TD
 - **Keep a Log**: Track workflow transitions and reasons in a lightweight orchestrator log.
 
 ## Exit Criteria
-- All owner-selected task ID(s) for the run are marked `Status: done` with updated `History` in their task files under `docs/tasks/<epic>/` and committed on one feature branch from `main` (approved planning edits in a separate `docs(...)` commit first; every commit message contains the task ID).
+- All owner-selected task ID(s) for the run are marked `Status: done` with updated `History` in their task files under `docs/tasks/<component>/` and committed on one feature branch from `main` (approved planning edits in a separate `docs(...)` commit first; every commit message contains the task ID).
 - The `review` agent reports 0 standard violations or spec omissions against `docs/specs/`, `docs/epics.md`, and `docs/tasks/`.
 - `node scripts/check.js` passes cleanly (secret scan, hook/script tests, docs check, detekt, all-module KMP JVM tests).
 - `node scripts/pr-size.js` output is reported to the owner (advisory; never blocks).
