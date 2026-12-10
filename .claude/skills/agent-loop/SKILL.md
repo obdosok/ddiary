@@ -12,11 +12,11 @@ This skill coordinates three independent subagents (`planning`, `development`, a
 ```mermaid
 graph TD
     Start["Owner Request & Selected Task ID(s)<br/>(default: 1 task)"] --> Plan["1. Planning Subagent<br/>(planning-and-task-breakdown)"]
-    Plan --> ProposePlan["Propose edits to docs/epics.md,<br/>docs/specs/NNNN-module.md & docs/adr/"]
+    Plan --> ProposePlan["Propose task files in docs/tasks/<epic>/,<br/>links in docs/epics.md, docs/specs/ & docs/adr/"]
     ProposePlan --> ApprPlan{"Owner Approval?"}
     ApprPlan -- No --> Plan
     ApprPlan -- Yes --> Dev["2. Development Subagent<br/>(test-driven-development + refactoring)<br/><i>Spawn fresh context per selected task</i>"]
-    Dev --> ImpTask["1st task: branch + separate docs(...) commit;<br/>then TDD commit with task checkbox & check.js"]
+    Dev --> ImpTask["1st task: branch + separate docs(...) commit;<br/>then TDD commit with task status/History & check.js"]
     ImpTask --> Rev["3. Review Subagent<br/>(code-review)"]
     Rev --> Check{"Any Findings?"}
     Check -- "Yes (Fix with same dev context via send_message)" --> Dev
@@ -49,20 +49,20 @@ graph TD
   MANDATORY: Your very first step is to read and strictly execute the skill at `.claude/skills/planning-and-task-breakdown/SKILL.md` (or skill `planning-and-task-breakdown`).
   Do NOT rely on abbreviated instructions or skip reading the skill.
   Explore the codebase, analyze requirements for the owner-selected task ID(s), and propose edits to the single sources of truth:
-  1. `docs/epics.md` (ordered checkbox tasks with IDs like T01.4)
+  1. `docs/tasks/<epic>/<task-id>-<slug>.md` (one file per task following `docs/tasks/README.md`, with Status and History) and one-line links in `docs/epics.md` (no status checkboxes in `docs/epics.md`)
   2. `docs/specs/NNNN-<module>.md` (module/feature design)
   3. A new ADR in `docs/adr/` with status `Proposed (YYYY-MM-DD)` if any architectural decision is needed (never hide an architectural decision inside a plan)
   When a task changes `docs/spec.md`, `docs/architecture.md`, or an ADR, explicitly list in the plan what lower levels (module specs, epics, tasks) must be updated.
-  Return the proposed epics/spec/ADR summary to the coordinator for owner approval before any development starts.
+  Return the proposed tasks/epics/spec/ADR summary to the coordinator for owner approval before any development starts.
 
   <USER_REQUEST>
   {RAW_USER_REQUEST_OR_SPEC}
   </USER_REQUEST>
   ```
-- **Handoff**: Present the proposed `docs/epics.md`, `docs/specs/NNNN-<module>.md`, and any `docs/adr/` edits to the owner for explicit approval before starting implementation.
+- **Handoff**: Present the proposed `docs/tasks/`, `docs/epics.md`, `docs/specs/NNNN-<module>.md`, and any `docs/adr/` edits to the owner for explicit approval before starting implementation.
 
 ### 2. Development Phase (Task Implementation)
-- **Action**: The run iterates **only** over the owner-selected task ID(s) (default: exactly one task)—never automatically over all unchecked tasks of an epic. One run = one feature branch from `main` = one PR.
+- **Action**: The run iterates **only** over the owner-selected task ID(s) (default: exactly one task)—never automatically over all open tasks of an epic. One run = one feature branch from `main` = one PR.
   - **New Task**: ALWAYS spawn a **brand new** `development` subagent instance using `invoke_subagent` to ensure clean, isolated context for each selected task. Never reuse a development subagent from a previous task.
   - Record the returned `conversationId` for this task.
 - **Skill Mandate**: Force the subagent to load and follow [test-driven-development](../test-driven-development/SKILL.md) and [refactoring](../refactoring/SKILL.md).
@@ -78,13 +78,15 @@ graph TD
   {CURRENT_TASK_ID_AND_DESCRIPTION}
 
   References:
-  - Epics & task checklist: `docs/epics.md`
+  - Epics & delivery order: `docs/epics.md`
+  - Task file: `docs/tasks/<epic>/<task-id>-<slug>.md` (see `docs/tasks/README.md`)
   - Module/feature spec: `{SPEC_PATH_IN_DOCS_SPECS}`
 
   Branch, commit, and quality-gate rules:
   - One run = one feature branch from `main` = one PR. If you are the first development subagent of the run, create the branch named after the task (e.g. `feature/t01-4-event-time`; for several selected tasks, name it after the first one). Subsequent tasks in the run continue on that branch.
-  - If there are approved planning edits (`docs/epics.md`, `docs/specs/`, `docs/adr/`), the first development subagent commits those planning edits alone in a separate `docs(...)` commit BEFORE starting the first TDD commit.
-  - One task = one commit containing only tests, implementation, and the task's `[x]` checkbox ticked in `docs/epics.md` together. Never push.
+  - Every commit message MUST include the task ID (e.g., `(T01.4)`) so commits can be found with `git log --grep <task id>`.
+  - If there are approved planning edits (`docs/tasks/`, `docs/epics.md`, `docs/specs/`, `docs/adr/`), the first development subagent commits those planning edits alone in a separate `docs(...)` commit BEFORE starting the first TDD commit.
+  - One task = one commit containing only tests, implementation, and updating `Status: done` + `History` in the task file under `docs/tasks/<epic>/` (never status checkboxes in `docs/epics.md`). Never push.
   - Quality gate: run `node scripts/check.js` and ensure it passes. Where `refactoring/SKILL.md` calls for tools this repo does not have (CRAP score, clone check, mutation runner), state that explicitly in your report and never invent numbers.
 
   Report a concise summary of changes, commit hash(es), `node scripts/check.js` output, and any unavailable refactoring metrics.
@@ -97,14 +99,14 @@ graph TD
   ```text
   You are the Review Subagent for agent-loop.
   MANDATORY: Your very first step is to read and strictly execute the skill at `.claude/skills/code-review/SKILL.md`.
-  Audit the current git diff across the 5 axes (Correctness, Readability, Architecture, Security, Performance) and check the diff against `docs/spec.md`, `docs/architecture.md`, `docs/adr/`, the module spec (`{SPEC_PATH_IN_DOCS_SPECS}`), and `docs/epics.md`.
+  Audit the current git diff across the 5 axes (Correctness, Readability, Architecture, Security, Performance) and check the diff against `docs/spec.md`, `docs/architecture.md`, `docs/adr/`, the module spec (`{SPEC_PATH_IN_DOCS_SPECS}`), `docs/epics.md`, and the task file under `docs/tasks/`.
   Check that decisions taken in the run are logged in `docs/journal.md` following its entry rules, and flag any change that contradicts an active journal entry without a superseding entry.
   Output your findings categorized under `## Standards` and `## Spec` headers.
   Report whether the review passes with 0 findings or list any actionable findings to remediate.
   ```
 - **Evaluate results**:
   - **If there are findings**: Message the **same** `development` subagent instance (using `send_message` with its task `conversationId`) passing the reviewer's findings directly so it remediates within the same development context. Re-run the `review` subagent once the developer has remediated the issues.
-  - **If there are 0 findings**: Advance to the next owner-selected task ID in the run (back to Step 2, where a **new** development subagent will be spawned). If all owner-selected tasks for this run are completed `[x]`, proceed to Step 4.
+  - **If there are 0 findings**: Advance to the next owner-selected task ID in the run (back to Step 2, where a **new** development subagent will be spawned). If all owner-selected tasks for this run are `Status: done` in their task files under `docs/tasks/`, proceed to Step 4.
 
 ### 4. Owner Hand-off
 - **Update Journal**: Append the run's owner decisions (answers to planning questions, approvals with changes) and new ideas to `docs/journal.md` following its intro rules, and update the status of any journal entries the run resolved.
@@ -126,8 +128,8 @@ graph TD
 - **Keep a Log**: Track workflow transitions and reasons in a lightweight orchestrator log.
 
 ## Exit Criteria
-- All owner-selected task ID(s) for the run are marked `[x]` in `docs/epics.md` and committed on one feature branch from `main` (approved planning edits in a separate `docs(...)` commit first; each task commit contains only tests, code, and its checkbox).
-- The `review` agent reports 0 standard violations or spec omissions against `docs/specs/` and `docs/epics.md`.
+- All owner-selected task ID(s) for the run are marked `Status: done` with updated `History` in their task files under `docs/tasks/<epic>/` and committed on one feature branch from `main` (approved planning edits in a separate `docs(...)` commit first; every commit message contains the task ID).
+- The `review` agent reports 0 standard violations or spec omissions against `docs/specs/`, `docs/epics.md`, and `docs/tasks/`.
 - `node scripts/check.js` passes cleanly (secret scan, hook/script tests, docs check, detekt, all-module KMP JVM tests).
 - `node scripts/pr-size.js` output is reported to the owner (advisory; never blocks).
 - Owner hand-off is delivered (branch name, commit list, check outputs, English PR description draft) without pushing.

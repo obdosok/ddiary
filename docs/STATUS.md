@@ -1,13 +1,14 @@
 # Current Status
 
-- **Branch:** `docs/research-status-decisions`
-- **Active task:** `T02.11` (Migrate research R5/R6 and decisions, add `docs/STATUS.md`, update spec/epics/workflow docs)
+- **Branch:** `chore/suppress-ban-task-files`
+- **Active task:** `T02.12` (Konsist `@Suppress` ban and one-file-per-task migration)
 - **Phase:** Owner hand-off
-- **Waiting on owner:** Push `docs/research-status-decisions` and open PR
+- **Waiting on owner:** push `chore/suppress-ban-task-files` and open PR
 - **Open PRs:** none
 
 ## References
-- [docs/epics.md](epics.md) — epics, task checklist, and pending decisions
-- [docs/journal.md](journal.md) — project decision log and inbox (D1–D40)
+- [docs/epics.md](epics.md) — epics and delivery order
+- [docs/tasks/](tasks/) — individual task files and status (one file per task)
+- [docs/journal.md](journal.md) — project decision log and inbox (D1–D42)
 - [docs/research/](research/) — technical and regulatory research notes
 - [docs/adr/](adr/) — architectural decision records

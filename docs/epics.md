@@ -1,8 +1,8 @@
 # Epics & Delivery Plan (`ddiary`)
 
-Single source of truth for delivery order and milestones. Functional requirements live in [docs/spec.md](spec.md), module boundaries in [docs/architecture.md](architecture.md), decisions in [docs/adr/](adr/), and security boundaries in [docs/security/threat-model.md](security/threat-model.md).
+Single source of truth for delivery order and milestones. Functional requirements live in [docs/spec.md](spec.md), module boundaries in [docs/architecture.md](architecture.md), decisions in [docs/adr/](adr/), security boundaries in [docs/security/threat-model.md](security/threat-model.md), and individual task definitions and status in [docs/tasks/](tasks/).
 
-Only **E01** and **E02** are broken into tasks; later epics get task breakdowns when started.
+Task status lives **only** in each task file under `docs/tasks/<epic>/`, never here. Later epics get task files when started.
 
 ---
 
@@ -18,14 +18,14 @@ Only **E01** and **E02** are broken into tasks; later epics get task breakdowns 
 - **Links:** [spec 2.2](spec.md#22-storage-plausibility-and-refresh-frequency-level-a), [spec 3.2](spec.md#32-meals-level-a), [spec 5.1](spec.md#51-global-units-target-range-and-language-mixed-levels-a-b), [architecture 3.1–3.3](architecture.md#31-core-domain-types-coredomain), [docs/specs/0001-core-domain.md](specs/0001-core-domain.md)
 
 ### Tasks
-- [x] **T01.1:** Rename `:shared` to `:core:domain` — `:core:domain:jvmTest` passes with existing `GlucoseValue` and `Macronutrients` smoke tests.
-- [x] **T01.2:** Implement glucose plausibility classification (`RawGlucoseReading`, `GlucoseSourceFlag`, `GlucosePlausibilityStatus`, `classifyGlucosePlausibility`) — unit tests verify `OK` (`30..500`), `IMPLAUSIBLE` (out-of-range, `<= 0`, `NaN`, `±Infinity`), and `LO`/`HI` flags without throwing.
-- [x] **T01.3:** Fix `GlucoseValue` `mmol/L` rounding behavior — unit tests verify exact canonical `mg/dL` preservation and expected `mmol/L` conversion/rounding at boundary values.
-- [ ] **T01.4:** Add `EventTime` (UTC epoch ms + UTC offset seconds) — unit tests verify local time-of-day derivation across timezone/DST shifts and reject invalid offsets.
-- [ ] **T01.5:** Add `SourceId` value type with known-source constants — unit tests verify non-blank validation and extensibility without editing an enum.
-- [ ] **T01.6:** Add composite meal and portion-scaling math (`MealComponent`, proportional scaling, deterministic `kcal`) — unit tests verify totals and `kcal = carbs * 4 + protein * 4 + fat * 9` across edits and scaling.
-- [ ] **T01.7:** Define core port interfaces (`PullSource`, `PushSource`, `SecureSecretStore`) — compiles cleanly in `commonMain` and is exercised by a minimal fake in `commonTest`.
-- [x] **T01.8:** Add `ApiKey` secret-masking value type in `:core:domain` — unit and negative tests verify blank/whitespace/control-character rejection with static error messages, `toString()` masking (`"ApiKey(***)"`), value equality, and updated docs.
+- [T01.1](tasks/E01/T01.1-rename-shared-to-core-domain.md): Rename `:shared` to `:core:domain`.
+- [T01.2](tasks/E01/T01.2-glucose-plausibility-classification.md): Implement glucose plausibility classification.
+- [T01.3](tasks/E01/T01.3-fix-glucose-value-mmol-rounding.md): Fix `GlucoseValue` `mmol/L` rounding behavior.
+- [T01.4](tasks/E01/T01.4-add-event-time.md): Add `EventTime` (UTC epoch ms + UTC offset seconds).
+- [T01.5](tasks/E01/T01.5-add-source-id.md): Add `SourceId` value type with known-source constants.
+- [T01.6](tasks/E01/T01.6-composite-meal-and-portion-scaling.md): Add composite meal and portion-scaling math.
+- [T01.7](tasks/E01/T01.7-core-port-interfaces.md): Define core port interfaces (`PullSource`, `PushSource`, `SecureSecretStore`).
+- [T01.8](tasks/E01/T01.8-api-key-value-type.md): Add `ApiKey` secret-masking value type in `:core:domain`.
 
 ---
 
@@ -41,17 +41,18 @@ Only **E01** and **E02** are broken into tasks; later epics get task breakdowns 
 - **Links:** [architecture 2.3](architecture.md#23-edition-dependency-rule-and-fitness-check), [ADR 0002](adr/0002-store-and-full-editions.md), [AGENTS.md](../AGENTS.md)
 
 ### Tasks
-- [x] **T02.1:** Run all-module JVM tests from `scripts/check.js` — adding a failing test in any KMP module causes `node scripts/check.js` to fail.
-- [ ] **T02.2:** Add Gradle edition-boundary fitness check — verifies `:app-store` and all Level A modules have zero direct or transitive dependencies on Level B or F; verified with a failing negative test.
-- [x] **T02.3:** Add Kotlin static analysis/SAST via `detekt` *(requires explicit human approval for plugin dependency and `gradle/verification-metadata.xml` update when starting)* — `node scripts/check.js` runs `detekt` and fails on a deliberate violation.
-- [x] **T02.4:** Add docs consistency check wired into `scripts/check.js` — fails on broken relative links/anchors or invalid ADR status headers; warns (never fails) on `docs/architecture.md` changes without an accompanying ADR change.
-- [x] **T02.5:** Document the code comment rule in `AGENTS.md` (comments only for non-obvious "why", linked to a spec/ADR) — rule present in `AGENTS.md` and checked in review.
-- [x] **T02.6:** Verify the gitleaks download in `.github/workflows/check.yml` against the release `checksums.txt` via `sha256sum` — a tampered or mismatched archive fails the CI job before gitleaks runs.
-- [x] **T02.7:** Add a PR size check in CI (`pull_request`): count added + deleted lines against the base branch, excluding generated/lock files (e.g. `gradle/verification-metadata.xml`); warn (not fail) above 400 lines. The same script is runnable locally so an agent can check before pushing — a PR over 400 lines shows a warning in the CI log.
-- [x] **T02.8:** Adapt the `agent-loop` and `planning-and-task-breakdown` skills to this repository — single source of tasks in `docs/epics.md` / `docs/specs/` / `docs/adr/`, `node scripts/check.js` quality gate, owner hand-off without pushing, and `AGENTS.md` Workflow link.
-- [ ] **T02.9:** Adapt the `pull-request` skill to the owner-pushes rule (approach to be decided).
-- [x] **T02.10:** Add `:arch-test` Konsist architectural boundary tests, mark ADRs 0001–0003 Accepted, and update `docs/architecture.md` and `AGENTS.md`.
-- [x] **T02.11:** Migrate research (R5/R6) and decisions (D1–D26), add `docs/STATUS.md`, and update spec/epics/workflow docs — `docs/research/` (README + migrated R5/R6), `docs/journal.md`, `docs/STATUS.md`, ADR "Based on research" fields, `AGENTS.md` & `agent-loop` status rules, `docs/spec.md` (forecast inertia, D10 no-data alert, injection sites, Section 10), and `docs/epics.md` (E09 Done when + Pending Decisions) are updated; `docs/_import/` is deleted and uncommitted; `node scripts/check.js` passes.
+- [T02.1](tasks/E02/T02.1-all-module-jvm-tests-in-check.md): Run all-module JVM tests from `scripts/check.js`.
+- [T02.2](tasks/E02/T02.2-gradle-edition-boundary-fitness-check.md): Add Gradle edition-boundary fitness check.
+- [T02.3](tasks/E02/T02.3-detekt-static-analysis.md): Add Kotlin static analysis/SAST via `detekt`.
+- [T02.4](tasks/E02/T02.4-docs-consistency-check.md): Add docs consistency check wired into `scripts/check.js`.
+- [T02.5](tasks/E02/T02.5-code-comment-rule.md): Document the code comment rule in `AGENTS.md`.
+- [T02.6](tasks/E02/T02.6-verify-gitleaks-checksum-in-ci.md): Verify the gitleaks download in `.github/workflows/check.yml`.
+- [T02.7](tasks/E02/T02.7-pr-size-check.md): Add a PR size check in CI and locally.
+- [T02.8](tasks/E02/T02.8-adapt-agent-loop-and-planning-skills.md): Adapt the `agent-loop` and `planning-and-task-breakdown` skills to this repository.
+- [T02.9](tasks/E02/T02.9-adapt-pull-request-skill.md): Adapt the `pull-request` skill to the owner-pushes rule.
+- [T02.10](tasks/E02/T02.10-konsist-arch-test-and-accept-adrs.md): Add `:arch-test` Konsist architectural boundary tests and accept ADRs 0001–0003.
+- [T02.11](tasks/E02/T02.11-migrate-research-decisions-status.md): Migrate research (R5/R6) and decisions (D1–D26), add `docs/STATUS.md`, and update spec/epics/workflow docs.
+- [T02.12](tasks/E02/T02.12-suppress-ban-and-task-files.md): Ban `@Suppress` annotations via Konsist and migrate to one file per task.
 
 ---
 
@@ -93,7 +94,7 @@ Only **E01** and **E02** are broken into tasks; later epics get task breakdowns 
 - **Links:** [spec 3.2](spec.md#32-meals-level-a), [spec 7](spec.md#7-llm-integration-meal-analysis-from-photos-and-text-descriptions-level-a), [architecture 3.4](architecture.md#34-two-layer-llm-boundary-meal-ai), [ADR 0001](adr/0001-architecture-and-ai-boundary.md), [threat-model.md](security/threat-model.md), [docs/specs/0002-meal-ai.md](specs/0002-meal-ai.md)
 
 ### Tasks
-- [x] **T05.1:** Create `:meal-ai` KMP module with `LlmClient` transport port (`LlmImage`, `LlmRequest`, `LlmResponse`, `LlmClient`), deterministic `FakeLlmClient` with contract tests in `commonTest`, and docs updates (`docs/architecture.md`, `ADR 0001`).
+- [T05.1](tasks/E05/T05.1-meal-ai-llm-client-port.md): Create `:meal-ai` KMP module with `LlmClient` transport port and `FakeLlmClient`.
 
 ---
 

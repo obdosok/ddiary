@@ -44,6 +44,22 @@ class ArchitectureBoundaryTest {
         }
     }
 
+    @Test
+    fun noKotlinFileUsesSuppressAnnotations() {
+        val scope = Konsist.scopeFromProject()
+        assertTrue(
+            scope.files.isNotEmpty(),
+            "Expected non-empty Kotlin project scope so the suppress-annotation rule cannot vacuously pass",
+        )
+
+        scope.files.assertKonsistTrue(
+            additionalMessage = "Kotlin files must not use Suppress or SuppressWarnings annotations (see AGENTS.md)",
+        ) { file ->
+            !FORBIDDEN_SUPPRESS_ANNOTATION_PATTERN.containsMatchIn(file.text) &&
+                file.imports.none { import -> import.name in FORBIDDEN_SUPPRESS_IMPORTS }
+        }
+    }
+
     private fun requireNonEmptyMainScope(moduleName: String): KoScope {
         val scope = Konsist.scopeFromProduction(moduleName = moduleName)
         assertTrue(
@@ -87,6 +103,15 @@ class ArchitectureBoundaryTest {
             "okhttp3.",
             "retrofit2.",
             "java.net.http.",
+        )
+
+        val FORBIDDEN_SUPPRESS_IMPORTS = setOf(
+            "kotlin.Suppress",
+            "java.lang.SuppressWarnings",
+        )
+
+        val FORBIDDEN_SUPPRESS_ANNOTATION_PATTERN = Regex(
+            """@\s*(?:[a-z]+\s*:\s*)?(?:(?:kotlin|java\.lang)\s*\.\s*)?(?:Suppress|SuppressWarnings)\b""",
         )
     }
 }
