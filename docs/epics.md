@@ -51,6 +51,7 @@ Only **E01** and **E02** are broken into tasks; later epics get task breakdowns 
 - [x] **T02.8:** Adapt the `agent-loop` and `planning-and-task-breakdown` skills to this repository — single source of tasks in `docs/epics.md` / `docs/specs/` / `docs/adr/`, `node scripts/check.js` quality gate, owner hand-off without pushing, and `AGENTS.md` Workflow link.
 - [ ] **T02.9:** Adapt the `pull-request` skill to the owner-pushes rule (approach to be decided).
 - [x] **T02.10:** Add `:arch-test` Konsist architectural boundary tests, mark ADRs 0001–0003 Accepted, and update `docs/architecture.md` and `AGENTS.md`.
+- [ ] **T02.11:** Migrate research (R5/R6) and decisions (D1–D26), add `docs/STATUS.md`, and update spec/epics/workflow docs — `docs/research/` (README + migrated R5/R6), `docs/decisions.md`, `docs/STATUS.md`, ADR "Based on research" fields, `AGENTS.md` & `agent-loop` status rules, `docs/spec.md` (forecast inertia, D10 no-data alert, injection sites, Section 10), and `docs/epics.md` (E09 Done when + Pending Decisions) are updated; `docs/_import/` is deleted and uncommitted; `node scripts/check.js` passes.
 
 ---
 
