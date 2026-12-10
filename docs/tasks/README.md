@@ -17,7 +17,7 @@ The task ID prefix is the task's **primary component** (like a Jira project key:
 
 - **Status:** open | ready | blocked | in progress | done | won't fix
 - **Components:** [C02](../../architecture.md#24-components-and-module-mapping) *(primary first; list every component touched)*
-- **Epic:** [EP01](../../epics.md#ep01--walking-skeleton) | none | unassigned
+- **Epic:** [EP01](../../epics.md#ep01--walking-skeleton) | none
 - **Related:** other tasks, journal entries, or spec/ADR/module-spec sections (or `none`)
 
 ## Description
@@ -38,7 +38,8 @@ What this task delivers and any scope boundaries.
 ### `Epic:` Values
 - **`[EPxx](../../epics.md#...)`** — the vertical feature epic this task belongs to.
 - **`none`** — intentionally outside any epic: bugs, tech debt, harness/process work, or small single-component improvements (see post-epic rules in [docs/epics.md](../epics.md#epic-rules--lifecycle)).
-- **`unassigned`** *(temporary)* — untriaged legacy task migrated during `T02.15` before backlog re-triaging. **`T02.16` must replace every `unassigned` value** with an epic link or `none` (or close obsolete tasks as `won't fix`). New tasks must never use `unassigned`.
+
+*(All legacy `unassigned` tasks were triaged in `T02.16`; new tasks must always specify an epic link or `none`.)*
 
 ### Labels
 Labels are the fixed journal tags from [docs/journal.md](../journal.md): `[process]`, `[editions]`, `[storage]`, `[domain]`, `[ingestion]`, `[insulin]`, `[meals-ai]`, `[forecast]`, `[alerts]`, `[analytics]`.
@@ -52,6 +53,7 @@ Labels are the fixed journal tags from [docs/journal.md](../journal.md): `[proce
   4. Every new external dependency or plugin the task needs is approved by the owner ([AGENTS.md](../../AGENTS.md#development--security-rules)).
   5. All upstream task dependencies are `done` or `ready` ahead of it.
   6. If the task belongs to a feature epic, the owner has approved the epic's task breakdown ([docs/epics.md](../epics.md#epic-rules--lifecycle)).
+  7. If the task builds a UI screen or user flow, its screen spec under [docs/specs/ui/](../specs/ui/README.md) exists and has been approved by the owner.
 - **`blocked`** — the task cannot start yet because it waits on at least one blocker. `Related` **must** link every blocker explicitly: a journal `[idea]` or `[decided]` entry (`docs/journal.md`), a [docs/spec.md Section 10](../spec.md#10-open-questions-for-the-next-iteration) question, a [docs/architecture.md Section 7](../architecture.md#7-open-questions) question, a research item (`docs/research/`), a Proposed ADR, or an upstream blocked task.
 - **`open`** — untriaged legacy task not yet evaluated against the Definition of Ready.
 - **`in progress`** — actively being implemented on a branch.
@@ -63,7 +65,7 @@ Labels are the fixed journal tags from [docs/journal.md](../journal.md): `[proce
 - **Vertical slicing by default:** Inside an epic, a task is the thinnest verifiable slice of the feature that fits one PR, even if it touches several components (for example, "log an insulin dose manually and see it in the list": minimal domain, table, use-case, and screen).
 - **When to split per component:** Split out a component-only task only when that part is large and self-contained (a schema with migrations, a pen protocol parser, the chart, a source adapter) or has heavy component-specific checks.
 - **No code "for later":** Every task's result must be verifiable on completion and used by the same or the very next task.
-- **PR size & architecture boundaries:** Keep the PR within the size limit (`node scripts/pr-size.js`; split if it would grow too large). Architecture and edition dependency rules in [docs/architecture.md](../architecture.md) still apply in code regardless of how a task is sliced.
+- **PR size & architecture boundaries:** Keep the PR within the size limit (`node scripts/pr-size.js`; split if it would grow too large). Multiple small, tightly related tasks may share one branch and one PR when explicitly selected together by the owner, as long as each task keeps its own commit carrying its task ID and the combined PR stays within the size limit. Architecture and edition dependency rules in [docs/architecture.md](../architecture.md) still apply in code regardless of how a task is sliced.
 - **Multi-component rules:** List every touched component in `Components:` with the primary component first (matching the task ID prefix). The planner and reviewer apply the rules — including any nested module `AGENTS.md` ([docs/architecture.md Section 2.4](../architecture.md#24-components-and-module-mapping)) — of **every** listed component.
 
 ## Rules

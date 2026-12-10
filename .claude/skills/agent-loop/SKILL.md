@@ -62,7 +62,7 @@ graph TD
 - **Handoff**: Present the proposed `docs/tasks/`, `docs/epics.md`, `docs/specs/NNNN-<module>.md`, and any `docs/adr/` edits to the owner for explicit approval before starting implementation.
 
 ### 2. Development Phase (Task Implementation)
-- **Action**: The run iterates **only** over the owner-selected task ID(s) (default: exactly one task)—never automatically over all open tasks of an epic. One run = one feature branch from `main` = one PR.
+- **Action**: The run iterates **only** over the owner-selected task ID(s) (default: exactly one task)—never automatically over all open tasks of an epic. One run = one feature branch from `main` = one PR. Multiple small, tightly related tasks may share one branch and one PR when the owner explicitly selects them together, provided each task keeps its own commit carrying its task ID and the combined PR stays within `node scripts/pr-size.js`.
   - **New Task**: ALWAYS spawn a **brand new** `development` subagent instance using `invoke_subagent` to ensure clean, isolated context for each selected task. Never reuse a development subagent from a previous task.
   - Record the returned `conversationId` for this task.
 - **Skill Mandate**: Force the subagent to load and follow [test-driven-development](../test-driven-development/SKILL.md) and [refactoring](../refactoring/SKILL.md).
