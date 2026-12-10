@@ -61,7 +61,7 @@ Using the combined timeline of glucose, meals, insulin, and physical activity, `
 ## Documentation
 
 **Hierarchy (higher level wins; changes flow top-down):**
-[docs/spec.md](docs/spec.md) *(what the system does; main source)* → [docs/architecture.md](docs/architecture.md) + [docs/adr/](docs/adr/) *(how it is built; ADRs = why)* → `docs/specs/` *(per-module detail)* → [docs/epics.md](docs/epics.md) *(order of delivery)* → tasks *(work)*.
+[docs/spec.md](docs/spec.md) *(what the system does; main source)* → [docs/architecture.md](docs/architecture.md) + [docs/adr/](docs/adr/) *(how it is built; ADRs = why)* → `docs/specs/` *(per-module detail)* → [docs/epics.md](docs/epics.md) *(order of delivery)* → [docs/tasks/](docs/tasks/) *(work)*.
 
 - [docs/research/](docs/research/) — technical and regulatory research backing the spec and ADRs
 - [docs/security/threat-model.md](docs/security/threat-model.md) — LLM threat model and trust boundaries
@@ -84,7 +84,7 @@ The single source of truth for the delivery plan, epic dependencies, and active 
 
 ## Project Status
 
-Current progress and active tasks are tracked in [docs/epics.md](docs/epics.md).
+Current delivery order lives in [docs/epics.md](docs/epics.md), and individual task files and status live in [docs/tasks/](docs/tasks/).
 
 ### Running Checks Locally
 

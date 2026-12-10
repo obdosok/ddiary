@@ -28,7 +28,7 @@ A new session reads [docs/STATUS.md](docs/STATUS.md), then [docs/epics.md](docs/
 Owner decisions and open ideas are logged in [docs/journal.md](docs/journal.md) as one-line pointers; details live in the spec, ADRs, or epics.
 Documentation hierarchy ([README.md](README.md#documentation)): the higher level wins; changes flow top-down; a contradiction found lower down is fixed in the higher level first (with a [docs/journal.md](docs/journal.md) entry), never worked around in code.
 Feature work runs via the [agent-loop](.claude/skills/agent-loop/SKILL.md) skill (`planning` -> `development` -> `review` -> owner hand-off).
-Tasks live in [docs/epics.md](docs/epics.md), module specs in `docs/specs/`, and architectural decisions in [docs/adr/](docs/adr/).
+Delivery order lives in [docs/epics.md](docs/epics.md), individual tasks and their status live in [docs/tasks/](docs/tasks/), module specs in `docs/specs/`, and architectural decisions in [docs/adr/](docs/adr/).
 The owner approves plans before development starts and performs all pushes/PRs.
 PRs are merged with merge commits, never squash or rebase, so branch commit hashes stay in `main`.
 
