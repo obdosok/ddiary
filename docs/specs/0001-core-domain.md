@@ -1,36 +1,60 @@
-# Module Spec: `:core:domain` — Glucose Plausibility Classification
+# Module Spec: `:core:domain` — Core Domain Types & Ports
 
-Level A KMP domain module (`com.ddiary.domain`). See [docs/spec.md Section 2.2](../spec.md#22-storage-plausibility-and-refresh-frequency-level-a) and [docs/architecture.md Sections 3.1–3.2](../architecture.md#31-core-domain-types-coredomain).
+Level A KMP domain module (`com.ddiary.domain`). See [docs/spec.md Sections 2.2, 3.1–3.3, 5.1, 8.3](../spec.md#22-storage-plausibility-and-refresh-frequency-level-a) and [docs/architecture.md Sections 3.1–3.3](../architecture.md#31-core-domain-types-coredomain).
 
 ## Why
-- Readings outside the physiological range are kept in storage for auditability, but must be hidden from the chart, analytics, and forecast so corrupted sensor/source values cannot distort curves or models.
-- Sensor-flagged `LO` / `HI` readings are stored and rendered as distinct markers (`LO` can indicate severe hypoglycemia and must never be silently dropped or merged into `IMPLAUSIBLE`).
+- Provide explicit, strongly typed T1D domain primitives with zero platform dependencies so unit, timezone, dose, and provenance bugs are prevented at compile time and verified by fast JVM tests.
+- Keep readings outside the physiological range auditable while preventing corrupted sensor values from distorting charts, analytics, or models.
+- Define platform-agnostic core ports (`PullSource`, `PushSource`, `SecureSecretStore`, `Clock`, `IdGenerator`) so downstream KMP and Android adapters stay decoupled.
 
-## Public Types & Entrypoint
+## Public Types & Entrypoints (`com.ddiary.domain`)
+
+### Glucose & Plausibility *(implemented in T01.2, T01.3)*
+- `GlucoseValue` — canonical `mg/dL` stored without rounding: `GlucoseValue.fromMmolL(value)` stores the exact product `value * MG_DL_PER_MMOL_L` (`18.0182`). `mmolL` is a display value derived from canonical `mg/dL` and rounded to `0.1` using `kotlin.math.round` (half-to-even).
+  - **Display-roundtrip invariant:** for any finite `mmol/L` value `x` in `1.6..27.8`, `GlucoseValue.fromMmolL(x).mmolL == round(x * 10.0) / 10.0`.
 - `enum class GlucoseSourceFlag { LO, HI }` — optional out-of-range flag reported by a source.
 - `data class RawGlucoseReading(val mgDl: Double, val sourceFlag: GlucoseSourceFlag? = null)` — represents any raw source value in `mg/dL`, including values that `GlucoseValue` rejects (`<= 0`, `NaN`, `±Infinity`, or absurd numbers like `900.0`).
 - `enum class GlucosePlausibilityStatus { OK, IMPLAUSIBLE, LO, HI }` — classification result.
-- `fun classifyGlucosePlausibility(reading: RawGlucoseReading): GlucosePlausibilityStatus` — pure classification function.
+- `fun classifyGlucosePlausibility(reading: RawGlucoseReading): GlucosePlausibilityStatus` — pure, deterministic, never throws:
+  1. If `reading.sourceFlag == LO` → `LO`; if `reading.sourceFlag == HI` → `HI` (takes precedence regardless of raw `mgDl`).
+  2. Otherwise, if `reading.mgDl` is finite and within `30.0..500.0` mg/dL inclusive → `OK`.
+  3. Anything else (`< 30.0`, `> 500.0`, `0.0`, negative, `NaN`, `±Infinity`) → `IMPLAUSIBLE`.
 
-## Classification Rules
-1. If `reading.sourceFlag == LO` → `LO`; if `reading.sourceFlag == HI` → `HI` (takes precedence regardless of raw `mgDl`).
-2. Otherwise, if `reading.mgDl` is finite and within `30.0..500.0` mg/dL inclusive → `OK`.
-3. Anything else (`< 30.0`, `> 500.0`, `0.0`, negative, `NaN`, `±Infinity`) → `IMPLAUSIBLE`.
-
-## GlucoseValue
-- Canonical `mg/dL` is stored without rounding: `GlucoseValue.fromMmolL(value)` stores the exact product `value * MG_DL_PER_MMOL_L` (`18.0182`).
-- `mmolL` is a display value derived from canonical `mg/dL` and rounded to `0.1` using `kotlin.math.round` (half-to-even).
-- **Display-roundtrip invariant:** for any finite `mmol/L` value `x` in `1.6..27.8`, `GlucoseValue.fromMmolL(x).mmolL == round(x * 10.0) / 10.0`.
-
-## ApiKey
-- Plain `class ApiKey(val value: String)` in `com.ddiary.domain` representing a user-supplied BYO provider API key.
+### Secrets (`ApiKey`) *(implemented in T01.8)*
+- Plain `class ApiKey(val value: String)` representing a user-supplied BYO provider API key.
 - Validation in `init`: rejects blank strings, any whitespace character (`c.isWhitespace()`), or any ASCII control character (`c.code < 0x20 || c.code == 0x7F`) by throwing `IllegalArgumentException` with a static message that **never** includes `value`.
 - `toString()` always returns `"ApiKey(***)"` so accidental logging or string interpolation never leaks the secret.
-- Implements value-based `equals` and `hashCode` on `value` (not a `data class`, to prevent generated `toString()`/`componentN()` leakage).
+- Value-based `equals` and `hashCode` on `value` (not a `data class`, to prevent generated `toString()`/`componentN()` leakage).
+
+### Time & Provenance (`EventTime`, `SourceId`) *(T01.4, T01.5)*
+- `EventTime(val utcEpochMs: Long, val utcOffsetSeconds: Int)` — exact UTC epoch milliseconds plus local UTC offset in seconds (valid range `-64800..64800`, i.e., `±18h`; rejects out-of-range offsets). Derives local time-of-day (hour, minute, second, local date) deterministically from `utcEpochMs + utcOffsetSeconds * 1000L` without consulting the device system timezone.
+- `SourceId(val value: String)` — non-blank, trimmed extensible value type (not an `enum`) with companion constants for known sources (`MANUAL`, `HEALTH_CONNECT`, `NIGHTSCOUT`, `XDRIP`, `NFC_PEN`, `CGM_DIRECT`). New sources can be represented without editing `:core:domain`.
+
+### Insulin (`InjectionSite`, `InsulinUnits`) *(T01.9, T01.10)*
+- `InjectionSite(val value: String)` — non-blank extensible value type (not a closed `enum`, patterned after `SourceId`) with built-in constants `ABDOMEN` (`"abdomen"`), `ARM` (`"arm"`), `THIGH` (`"thigh"`), allowing custom sites and lipodystrophy zones without editing `:core:domain`. Optional (`InjectionSite?`) on insulin records.
+- `InsulinUnits(val units: Double)` — finite, non-negative insulin dose in units (`units.isFinite() && units >= 0.0`); rejects negative, `NaN`, or `±Infinity`.
+
+### Nutrition & Composite Meals (`Macronutrients`, `MealComponent`) *(T01.6)*
+- `Macronutrients` (existing contract preserved): deterministic calorie formula `kcal = carbs * 4 + protein * 4 + fat * 9`; rejects negative or non-finite values.
+- `MealComponent` & composite meal math: supports natural units (e.g., pieces, slices) and per-100 g weights, computes deterministic meal totals (`carbs`, `protein`, `fat`, `kcal`) from `>= 1` components, and provides proportional portion scaling (`scaleFactor > 0`, finite) with automatic deterministic `kcal` recalculation.
+
+### Cross-Cutting KMP Foundations *(T01.11, T01.12)*
+- `enum class DisplayUnit { MG_DL, MMOL_L }` — global display unit preference ([spec 5.1](../spec.md#51-global-units-target-range-and-language-mixed-levels-a-b)).
+- `AppLocale` — sealed hierarchy (`SystemDefault`, `Explicit(val languageTag: String)` with non-blank validation) for UI and `:meal-ai` prompt localization ([spec 8.3](../spec.md#83-multilingual-localization-level-a)).
+- `DomainError` — sealed error hierarchy for typed domain/port failures (validation, not-found, duplicate, storage, network, unauthorized, unavailable) with static/safe messages that never embed health data or secrets.
+- `interface Clock { fun nowUtcEpochMs(): Long; fun currentUtcOffsetSeconds(): Int }` and `interface IdGenerator { fun nextId(): String }` — **pure interfaces only** in `:core:domain`. No system clock (`System.currentTimeMillis()`, `Clock.System`) or platform UUID implementation may live in `:core:domain` (enforced by `:arch-test` Konsist rules).
+
+### Core Port Interfaces *(T01.7)*
+- `interface PullSource<T, C>` — `suspend fun fetchSince(cursor: C?): PullBatch<T, C>` where `PullBatch(val items: List<T>, val nextCursor: C?)`.
+- `interface PushSource<T>` — exposes a reactive stream (`Flow<T>`) of incoming readings/events (requires owner-approved `kotlinx-coroutines-core` in `commonMain`).
+- `interface SecureSecretStore` — `suspend fun get(key: String): ApiKey?`, `suspend fun put(key: String, secret: ApiKey)`, `suspend fun delete(key: String)`.
 
 ## Constraints
-- Classification is deterministic, side-effect-free, and **never throws** for any `Double` or flag combination.
-- Existing `Macronutrients` contract remains unchanged.
+- Level A KMP module (`commonMain` / `jvm()` target) with zero Android dependencies and zero dependencies on Level B or Level F modules.
+- No system clock calls, no file/network I/O, and no logging of health data or secrets.
+- Deterministic, side-effect-free math for glucose plausibility, `GlucoseValue`, `EventTime`, and `Macronutrients`.
 
 ## Out of Scope
-- Persistence/storage, deduplication, UI/chart rendering, `EventTime`, and `SourceId`.
+- SQLDelight persistence and deduplication (`:core:data`, [0003-core-data.md](0003-core-data.md)).
+- Diary workflows, air-shot detection, and basal reminders (`:diary`, [0004-diary.md](0004-diary.md)).
+- UI rendering, string resource tables, and platform adapters (`:ui-core`, `:ingest:*`, `:platform:*`).
