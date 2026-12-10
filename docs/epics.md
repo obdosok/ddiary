@@ -52,6 +52,7 @@ Only **E01** and **E02** are broken into tasks; later epics get task breakdowns 
 - [ ] **T02.9:** Adapt the `pull-request` skill to the owner-pushes rule (approach to be decided).
 - [x] **T02.10:** Add `:arch-test` Konsist architectural boundary tests, mark ADRs 0001–0003 Accepted, and update `docs/architecture.md` and `AGENTS.md`.
 - [x] **T02.11:** Migrate research (R5/R6) and decisions (D1–D26), add `docs/STATUS.md`, and update spec/epics/workflow docs — `docs/research/` (README + migrated R5/R6), `docs/journal.md`, `docs/STATUS.md`, ADR "Based on research" fields, `AGENTS.md` & `agent-loop` status rules, `docs/spec.md` (forecast inertia, D10 no-data alert, injection sites, Section 10), and `docs/epics.md` (E09 Done when + Pending Decisions) are updated; `docs/_import/` is deleted and uncommitted; `node scripts/check.js` passes.
+- [T02.12](tasks/E02/T02.12-suppress-ban-and-task-files.md): Ban `@Suppress` annotations via Konsist and migrate to one file per task.
 
 ---
 
