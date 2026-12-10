@@ -176,7 +176,7 @@ Concrete SQL tables will be designed test-first during implementation.
 ## 5. Background Processing and Data Flow
 
 - **Edition-agnostic ingestion:** identical in `store` and `full`, triggered by a scheduler in `:app-*` via `PullSource` / `PushSource` into the single `:core:data` write path.
-- **Reactive DB change stream:** chart, `:platform:widget`, and `:platform:watch-server` subscribe to the `:core:data` DB change stream.
+- **Reactive DB change stream:** chart (via `:diary`), `:platform:widget`, and `:platform:watch-server` subscribe to the `:core:data` DB change stream.
 - **`full`-only Level B alerts (`:insights`):** glucose threshold alerts (hypoglycemia/hyperglycemia bounds) and the **"no glucose data" alert** (default 20 min, configurable 15–60 min or disabled; [spec 5.1](spec.md#51-global-units-target-range-and-language-mixed-levels-a-b)) run in **`:insights` (`full` only)**. `:insights` subscribes to the `:core:data` DB change stream for incoming glucose readings (evaluating threshold crossings and resetting the staleness clock) and runs a staleness check driven by the `:app-full` scheduler for the "no glucose data" alert. Because `:insights` is a KMP module, it emits alert events with codes and parameters only; `:app-full` renders them into localized notification texts using Android string resources it owns ([ADR 0004](adr/0004-shared-level-a-ui-and-localization.md)). Neither alert exists in `:app-store`.
 - **`full`-only Level F live loop (`:forecast`, `:model`):** forecasting, predictive hypoglycemia alerts, and the 30-minute unexplained-rise detector exist **only in `full`** and subscribe to the `:core:data` DB change stream.
 
