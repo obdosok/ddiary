@@ -1,5 +1,6 @@
 package com.ddiary.mealai
 
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -14,6 +15,17 @@ class LlmClientContractTest {
     fun llmImageRejectsEmptyBytes() {
         assertFailsWith<IllegalArgumentException> {
             LlmImage(bytes = ByteArray(0), mimeType = "image/jpeg")
+        }
+    }
+
+    @Test
+    fun llmImageEnforcesMaxBytesLimit() {
+        val atLimit = LlmImage(bytes = ByteArray(LlmImage.MAX_BYTES), mimeType = "image/jpeg")
+        assertEquals(LlmImage.MAX_BYTES, atLimit.bytes.size)
+        assertEquals(3_670_016, LlmImage.MAX_BYTES)
+
+        assertFailsWith<IllegalArgumentException> {
+            LlmImage(bytes = ByteArray(LlmImage.MAX_BYTES + 1), mimeType = "image/jpeg")
         }
     }
 
@@ -57,56 +69,106 @@ class LlmClientContractTest {
     }
 
     @Test
-    fun llmRequestAcceptsTextOnlyPhotoOnlyOrBoth() {
-        val schema = """{"type":"object"}"""
+    fun llmRequestAcceptsMessagesWithTextPhotoAndDefaults() {
+        val schema = LlmResponseSchema(name = "meal_draft", jsonSchema = """{"type":"object"}""")
         val photo = LlmImage(bytes = byteArrayOf(1, 2, 3), mimeType = "image/jpeg")
 
-        val textOnly = LlmRequest(text = "Oatmeal with berries", jsonSchema = schema)
-        val photoOnly = LlmRequest(text = "", jsonSchema = schema, photo = photo)
-        val both = LlmRequest(text = "Lunch plate", jsonSchema = schema, photo = photo)
+        val request = LlmRequest(
+            messages = listOf(
+                LlmMessage.System("You are a nutrition estimator."),
+                LlmMessage.User(text = "Lunch plate", photo = photo),
+            ),
+            responseSchema = schema,
+        )
 
-        assertEquals("Oatmeal with berries", textOnly.text)
-        assertEquals(null, textOnly.photo)
-        assertEquals(photo, photoOnly.photo)
-        assertEquals(photo, both.photo)
+        assertEquals(LlmRequest.DEFAULT_MAX_TOKENS, request.maxTokens)
+        assertEquals(4096, request.maxTokens)
+        assertTrue(request.tools.isEmpty())
     }
 
     @Test
-    fun llmRequestRejectsBlankTextWithoutPhoto() {
-        val schema = """{"type":"object"}"""
+    fun llmRequestRejectsEmptyMessagesOrNonPositiveMaxTokens() {
+        val schema = LlmResponseSchema(name = "meal_draft", jsonSchema = """{"type":"object"}""")
 
         assertFailsWith<IllegalArgumentException> {
-            LlmRequest(text = "", jsonSchema = schema, photo = null)
+            LlmRequest(messages = emptyList(), responseSchema = schema)
         }
         assertFailsWith<IllegalArgumentException> {
-            LlmRequest(text = "   ", jsonSchema = schema, photo = null)
-        }
-    }
-
-    @Test
-    fun llmRequestRejectsBlankJsonSchema() {
-        assertFailsWith<IllegalArgumentException> {
-            LlmRequest(text = "Apple", jsonSchema = "")
+            LlmRequest(
+                messages = listOf(LlmMessage.User(text = "Apple")),
+                responseSchema = schema,
+                maxTokens = 0,
+            )
         }
         assertFailsWith<IllegalArgumentException> {
-            LlmRequest(text = "Apple", jsonSchema = "  \t\n ")
+            LlmMessage.User(text = "   ", photo = null)
         }
     }
 
     @Test
     fun fakeLlmClientReturnsDeterministicResponseAndRecordsRequest() = runTest {
-        val expectedOutput = """{"items":[{"name":"oatmeal","carbs":30}]}"""
-        val fake = FakeLlmClient { LlmResponse(rawOutput = expectedOutput) }
+        val expectedResponse = LlmResponse(
+            rawOutput = """{"dish_name":"oatmeal"}""",
+            finishReason = LlmFinishReason.STOP,
+            usage = LlmUsage(inputTokens = 120, outputTokens = 45),
+            model = "fake-model",
+            latencyMs = 15L,
+        )
+        val fake = FakeLlmClient { expectedResponse }
         val client: LlmClient = fake
         val request = LlmRequest(
-            text = "Bowl of oatmeal",
-            jsonSchema = """{"type":"object"}""",
-            photo = LlmImage(bytes = byteArrayOf(1, 2, 3, 4), mimeType = "image/jpeg"),
+            messages = listOf(
+                LlmMessage.User(
+                    text = "Bowl of oatmeal",
+                    photo = LlmImage(bytes = byteArrayOf(1, 2, 3, 4), mimeType = "image/jpeg"),
+                ),
+            ),
+            responseSchema = LlmResponseSchema(name = "meal_draft", jsonSchema = """{"type":"object"}"""),
         )
 
         val response = client.complete(request)
 
-        assertEquals(LlmResponse(rawOutput = expectedOutput), response)
+        assertEquals(expectedResponse, response)
+        assertEquals(listOf(request), fake.requests)
+    }
+
+    @Test
+    fun fakeLlmClientStreamsEventsInOrder() = runTest {
+        val finalResponse = LlmResponse(
+            rawOutput = """{"dish_name":"egg"}""",
+            finishReason = LlmFinishReason.STOP,
+            usage = LlmUsage(inputTokens = 50, outputTokens = 20),
+            model = "fake-model",
+            latencyMs = 10L,
+        )
+        val expectedEvents = listOf(
+            LlmStreamEvent.ToolStart(
+                callId = "call_1",
+                toolName = "lookup_food_defaults",
+                argumentsJson = """{"query":"egg"}""",
+            ),
+            LlmStreamEvent.ToolResult(
+                callId = "call_1",
+                toolName = "lookup_food_defaults",
+                output = "egg: 6g protein",
+                isError = false,
+            ),
+            LlmStreamEvent.Delta("""{"dish_name":"""),
+            LlmStreamEvent.Delta(""""egg"}"""),
+            LlmStreamEvent.Done(finalResponse),
+        )
+        val fake = FakeLlmClient(
+            responder = { finalResponse },
+            streamResponder = { expectedEvents },
+        )
+        val request = LlmRequest(
+            messages = listOf(LlmMessage.User(text = "1 boiled egg")),
+            responseSchema = LlmResponseSchema(name = "meal_draft", jsonSchema = """{"type":"object"}"""),
+        )
+
+        val actualEvents = fake.stream(request).toList()
+
+        assertEquals(expectedEvents, actualEvents)
         assertEquals(listOf(request), fake.requests)
     }
 }
