@@ -1,6 +1,6 @@
 # ddiary Architecture
 
-> **References:** [docs/spec.md](spec.md) (functional specification), [AGENTS.md](../AGENTS.md) (rules & commands), and ADRs ([0001](adr/0001-architecture-and-ai-boundary.md), [0002](adr/0002-store-and-full-editions.md), [0003](adr/0003-storage.md), [0004](adr/0004-shared-level-a-ui-and-localization.md), [0005](adr/0005-local-companion-loopback-ingestion.md)).
+> **References:** [docs/spec.md](spec.md) (functional specification), [AGENTS.md](../AGENTS.md) (rules & commands), and ADRs ([0001](adr/0001-architecture-and-ai-boundary.md), [0002](adr/0002-store-and-full-editions.md), [0003](adr/0003-storage.md), [0004](adr/0004-shared-level-a-ui-and-localization.md), [0005](adr/0005-local-companion-loopback-ingestion.md), [0006](adr/0006-openai-compat-llm-adapter.md)).
 
 ---
 
@@ -41,6 +41,7 @@ flowchart TD
         UI_CORE[":ui-core (Android)"]
         DIARY[":diary (KMP)"]
         MEAL_AI[":meal-ai (KMP)"]
+        MEAL_AI_OAI[":meal-ai:openai-compat (KMP)"]
         LOCAL_EV[":ingest:local-events (KMP)"]
         HC[":ingest:healthconnect (Android)"]
         NS[":ingest:nightscout (KMP)"]
@@ -65,6 +66,8 @@ flowchart TD
     DIARY --> DOMAIN
     MEAL_AI --> DATA
     MEAL_AI --> DOMAIN
+    MEAL_AI_OAI --> MEAL_AI
+    MEAL_AI_OAI --> DOMAIN
     LOCAL_EV --> DOMAIN
     HC --> DOMAIN
     NS --> DOMAIN
@@ -109,7 +112,9 @@ Feature specifications live in [docs/spec.md](spec.md); this catalog defines mod
 | `:ingest:nightscout` | A | **KMP** | Nightscout HTTP `PullSource` adapter (Ktor) |
 | `:ingest:xdrip` | A | **Android** | xDrip+ broadcast `PushSource` adapter |
 | `:diary` | A | **KMP** | Diary use-cases, history/search, air-shot detection (data hygiene), and basal reminder logic |
-| `:meal-ai` | A | **KMP** | Two-layer LLM meal analysis (`LlmClient` port exists; `MealVisionAnalyzer` and `BarcodeFoodLookup` planned) |
+| `:meal-ai` | A | **KMP** | Provider-neutral `LlmClient` transport port, `MealVisionAnalyzer` guardrails, allowlist read-only nutrition tools, and `BarcodeFoodLookup` (no HTTP/provider SDKs) |
+| `:meal-ai:openai-compat` | A | **KMP** | OpenAI-compatible Ktor `LlmClient` adapter for cloud providers (OpenAI, Claude, Gemini) and local Ollama; takes an injected `HttpClient`/engine ([ADR 0006](adr/0006-openai-compat-llm-adapter.md)) |
+| `:tools:meal-ai-cli` | Dev | **JVM** | Developer CLI for live meal-analysis runs against cloud providers or Ollama (not part of `:app-store` or `:app-full`; uses `ktor-client-cio`) |
 | `:ui-core` | A | **Android** | Shared Level A Compose theme, accessibility, multilingual string resources & locale resolution, unit formatting, 3-day chart canvas, and shared Level A screens ([ADR 0004](adr/0004-shared-level-a-ui-and-localization.md); reads/writes only via `:diary` and `:meal-ai`, never `:core:data`) |
 | `:platform:nfc-pen` | A | **Android** | Android NFC smart pen `PushSource` adapter |
 | `:platform:keystore` | A | **Android** | Android Keystore implementation of `SecureSecretStore` |
@@ -140,7 +145,7 @@ Work is organized into permanent architectural **components** (`C01`–`C11`, li
 | `C02` | Engineering Harness & Process | `build.gradle.kts`, `:arch-test`, `scripts/`, `.github/workflows/`, `AGENTS.md`, `.claude/skills/` | Cross-cutting (`store` + `full`) | [ADR 0002](adr/0002-store-and-full-editions.md), [AGENTS.md](../AGENTS.md) |
 | `C03` | Level A Storage & Single Write Path | `:core:data` | Level A (`store` + `full`) | [0003-core-data.md](specs/0003-core-data.md), [ADR 0003](adr/0003-storage.md) |
 | `C04` | Diary Use-Cases, History & Data Hygiene | `:diary` | Level A (`store` + `full`) | [0004-diary.md](specs/0004-diary.md) |
-| `C05` | AI Meal Analysis & Barcode Lookup | `:meal-ai` | Level A (`store` + `full`) | [0002-meal-ai.md](specs/0002-meal-ai.md), [ADR 0001](adr/0001-architecture-and-ai-boundary.md), [threat-model.md](security/threat-model.md) |
+| `C05` | AI Meal Analysis & Barcode Lookup | `:meal-ai`, `:meal-ai:openai-compat`, `:tools:meal-ai-cli` | Level A (`store` + `full`; CLI is dev-only) | [0002-meal-ai.md](specs/0002-meal-ai.md), [ADR 0001](adr/0001-architecture-and-ai-boundary.md), [ADR 0006](adr/0006-openai-compat-llm-adapter.md), [threat-model.md](security/threat-model.md) |
 | `C06` | Level A Ingestion & Platform Adapters | `:ingest:local-events`, `:ingest:healthconnect`, `:ingest:nightscout`, `:ingest:xdrip`, `:platform:nfc-pen`, `:platform:keystore` | Level A (`store` + `full`) | [0005-ingestion-and-platform.md](specs/0005-ingestion-and-platform.md), [local-events-api-v1.md](specs/local-events-api-v1.md), [ADR 0005](adr/0005-local-companion-loopback-ingestion.md), [threat-model.md](security/threat-model.md) |
 | `C07` | Level B Glycemic Analytics & Alerts | `:insights` | Level B (`full` only) | [ADR 0002](adr/0002-store-and-full-editions.md), [spec 6.9](spec.md#69-mandatory-glycemic-analytics-tir--tbr--gmi-and-agp-level-b-full-only) |
 | `C08` | Level F Data, Calibration & Physiological Model | `:data-f`, `:calibration`, `:model` | Level F (`full` only) | [ADR 0003](adr/0003-storage.md), [spec 2.4](spec.md#24-calibrating-a-new-sensor-with-a-glucometer-level-f-full-only), [spec 6.1–6.5](spec.md#61-model-goal-and-concept-level-f-full-only) |
@@ -175,8 +180,8 @@ Work is organized into permanent architectural **components** (`C01`–`C11`, li
 - **Single write path in `:core:data`:** `raw reading/event -> validation (3.2) -> dedup / revision-aware upsert (higher revision wins) / soft delete (deleted: true -> deleted_at_ms) -> write`. Sources never write to the database directly.
 
 ### 3.4. Two-Layer LLM Boundary (`:meal-ai`)
-1. **`LlmClient` port (implemented in `:meal-ai`, [spec](specs/0002-meal-ai.md)):** `text` / `photo` / `JSON schema` → raw provider response, to be backed by provider adapters (**Gemini**, **OpenAI**, **Claude** via Ktor, keys from `SecureSecretStore`) and already backed in tests by a deterministic **`FakeLlmClient`**.
-2. **`MealVisionAnalyzer` service:** owns localized prompts, request caching, manual-entry fallback, limited retries (feeding validation error text back to the model), and the **guardrail** (JSON Schema validation; macros `>= 0` and within upper bounds; reject insulin dosing advice; ignore model `kcal` and recompute deterministically). Concrete operational limits (timeouts, retries, `max_tokens`, macro bounds) are deferred to implementation.
+1. **`LlmClient` port (`:meal-ai`, [spec](specs/0002-meal-ai.md)):** provider-neutral transport contract supporting conversation messages, optional bounded `LlmImage` (`MAX_BYTES = 3.5 MiB`), strict JSON Schema output, tool definitions/calls, `LlmFinishReason`, token `LlmUsage`, mandatory `maxTokens` (default `4096`), and streaming `Flow<LlmStreamEvent>`. Implemented by `:meal-ai:openai-compat` (Ktor client with injected HTTP engine, supporting OpenAI, Anthropic's OpenAI-compatible endpoint, Gemini OpenAI-compat, and local Ollama; [ADR 0006](adr/0006-openai-compat-llm-adapter.md)) and backed in offline tests by `FakeLlmClient` and `MockEngine`.
+2. **`MealVisionAnalyzer` service (`:meal-ai`):** owns localized prompts (`en`/`ru` via resolved language tag with English fallback), allowlist read-only nutrition tools (`lookup_food_defaults`, `convert_portion`, `max_tool_rounds = 4`), bounded validation retries (`<= 2`, feeding validation error text back to the model), and the **guardrail** (strict JSON Schema conformance; non-negative/bounded macros; macros-not-exceeding-grams invariant; deterministic dosing-advice rejection over all free-text fields in English and Russian; discarding model `kcal` in favor of deterministic `:core:domain` math). Request caching in `:core:data` is wired in `T05.4`.
 
 ### 3.5. Forecast Engine (`:forecast`, Level F)
 - `GlucoseForecastEngine` is a versioned interface (`modelId`, `modelVersion`) decoupling chart/alerts from model math and allowing alternative models and backtesting.

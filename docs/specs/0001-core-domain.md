@@ -38,7 +38,7 @@ Level A KMP domain module (`com.ddiary.domain`). See [docs/spec.md Sections 2.2,
 - `Macronutrients` (existing contract preserved): deterministic calorie formula `kcal = carbs * 4 + protein * 4 + fat * 9`; rejects negative or non-finite values.
 - `MealComponent` & composite meal math: supports natural units (e.g., pieces, slices) and per-100 g weights, computes deterministic meal totals (`carbs`, `protein`, `fat`, `kcal`) from `>= 1` components, and provides proportional portion scaling (`scaleFactor > 0`, finite) with automatic deterministic `kcal` recalculation.
 
-### Cross-Cutting KMP Foundations *(T01.11, T01.12)*
+### Cross-Cutting KMP Foundations *(T01.11, T01.12; `AppLocale` implemented in T05.5)*
 - `enum class DisplayUnit { MG_DL, MMOL_L }` — global display unit preference ([spec 5.1](../spec.md#51-global-units-target-range-and-language-mixed-levels-a-b)).
 - `AppLocale` — sealed hierarchy (`SystemDefault`, `Explicit(val languageTag: String)` with non-blank validation) for UI and `:meal-ai` prompt localization ([spec 8.3](../spec.md#83-multilingual-localization-level-a)).
 - `DomainError` — sealed error hierarchy for typed domain/port failures (validation, not-found, duplicate, storage, network, unauthorized, unavailable) with static/safe messages that never embed health data or secrets.

@@ -33,7 +33,7 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
   1. [T02.2](tasks/C02/T02.2-gradle-edition-boundary-fitness-check.md) — Add Gradle edition-boundary fitness check
   2. [T01.4](tasks/C01/T01.4-add-event-time.md) — Add `EventTime` (UTC epoch ms + UTC offset seconds)
   3. [T01.5](tasks/C01/T01.5-add-source-id.md) — Add `SourceId` value type with known-source constants
-  4. [T01.11](tasks/C01/T01.11-add-display-unit-locale-and-domain-error.md) — Add `DisplayUnit`, `AppLocale`, and `DomainError` KMP foundations
+  4. [T01.11](tasks/C01/T01.11-add-display-unit-locale-and-domain-error.md) — Add `DisplayUnit` and `DomainError` KMP foundations
   5. [T01.12](tasks/C01/T01.12-add-clock-and-id-generator-ports.md) — Add pure `Clock` and `IdGenerator` port interfaces
   6. [T03.8](tasks/C03/T03.8-core-data-agents-rules.md) — Add component rules in `core/data/AGENTS.md`
   7. [T03.1](tasks/C03/T03.1-sqldelight-kotlin-compatibility-spike.md) — Verify SQLDelight 2.x compatibility with Kotlin 2.3.0 (spike)
@@ -101,12 +101,12 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
 ## EP04 — Meal AI
 
 - **Status:** open
-- **Goal:** Deliver photo/text meal estimation via the HW5 BYO-key LLM adapter (`LlmClient` + `MealVisionAnalyzer` with Structured Output guardrails, deterministic `kcal` recomputation, zero glucose/PII transmission, and request cache) plus the editable meal draft composer screen (AI draft, barcode lookup, food defaults, and manual edits).
+- **Goal:** Deliver photo/text meal estimation via the BYO-key LLM adapter (`LlmClient` + `MealVisionAnalyzer` with Structured Output guardrails, deterministic `kcal` recomputation, zero glucose/PII transmission, and request cache) plus the editable meal draft composer screen (AI draft, barcode lookup, food defaults, and manual edits).
 - **Components touched:** `C03`, `C05`, `C06`, `C10`, `C11`
 - **Acceptance scenario:** Install `:app-store` on the phone; store a BYO LLM API key in Android Keystore, submit a meal photo or description, receive an editable draft (never auto-saved, no dosing advice, `kcal` recomputed deterministically), adjust a component or portion scale, save it into the diary, and confirm it appears in history.
 - **Tasks (delivery order):**
   1. [T06.2](tasks/C06/T06.2-platform-keystore-adapter.md) — Implement `:platform:keystore` Android `SecureSecretStore` adapter
-  2. [T05.5](tasks/C05/T05.5-llm-meal-analysis-adapter-hw5.md) — LLM meal analysis adapter — scope defined by HW5
+  2. [T05.5](tasks/C05/T05.5-llm-meal-analysis-adapter.md) — Implement BYO-key OpenAI-compatible LLM meal analysis adapter, guardrails, tools, streaming, and dev CLI
   3. [T05.3](tasks/C05/T05.3-open-food-facts-ktor-adapter.md) — Implement `BarcodeFoodLookup` port, fake, and Open Food Facts Ktor adapter
   4. [T10.13](tasks/C10/T10.13-screen-spec-meal-composer.md) — Write screen spec for Meal Composer (`docs/specs/ui/0007-meal-composer.md`)
   5. [T05.4](tasks/C05/T05.4-meal-draft-composer-controller.md) — Meal Composer vertical slice (storage, draft controller, UI screen, and `:app-store` wiring)
