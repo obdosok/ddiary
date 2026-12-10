@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed (2026-12-10)
+Accepted (2026-12-10)
 
 ## Based on research
 
@@ -23,15 +23,18 @@ Without a shared Level A UI module, `:app-store` and `:app-full` would duplicate
    - Unit display formatters (`mg/dL` and `mmol/L` via `DisplayUnit` and `GlucoseValue`);
    - The Level A Compose `Canvas` glucose chart (3-day window, pinch-to-zoom, `LO`/`HI` markers, `IMPLAUSIBLE` hidden, event icons, physical activity line) with pure Level A extension slots (for example, optional overlay/header slots accepting generic render data) so `:app-full` can attach Level B target lines/delta and Level F forecast/What-if overlays without `:ui-core` depending on Level B or Level F;
    - Shared Level A Compose screens (diary logging, 7-day history and search, meal draft composer, Level A settings).
-3. `:ui-core` is strictly **Level A**: it may depend only on Level A modules (`:core:domain`, `:core:data`, `:diary`, `:meal-ai`) and never on `:insights`, `:data-f`, `:calibration`, `:model`, `:forecast`, or `:cgm-direct`. It is verified by the edition dependency fitness check (`T02.2`).
-4. `:app-store` and `:app-full` remain thin composition roots ([ADR 0001](0001-architecture-and-ai-boundary.md), [journal D23](../journal.md)). Level B and Level F screens and chart overlays live in `:app-full` (or dedicated `full`-only UI modules if they grow).
+3. `:ui-core` is strictly **Level A** and **must not depend on `:core:data`**: it may depend only on `:core:domain`, `:diary`, and `:meal-ai`, reading and writing exclusively through `:diary` (and `:meal-ai`) use-cases so every write goes through `:core:data`'s single write path. It must never depend on `:insights`, `:data-f`, `:calibration`, `:model`, `:forecast`, or `:cgm-direct`, and is verified by the edition dependency fitness check (`T02.2`).
+4. **Localized alert texts:** `:insights` (KMP, Level B) cannot use Android string resources. `:insights` emits alert events containing only alert codes and typed parameters; `:app-full` turns those events into localized notification texts using Android string resources it owns.
+5. `:app-store` and `:app-full` remain thin composition roots ([ADR 0001](0001-architecture-and-ai-boundary.md), [journal D23](../journal.md)). Level B and Level F screens, notification strings, and chart overlays live in `:app-full` (or dedicated `full`-only UI modules if they grow).
 
 ## Consequences
 
 ### Positive
 - Eliminates duplication of Level A screens, chart canvas, theming, and string resources across `:app-store` and `:app-full`.
-- Keeps localization and unit formatting in one canonical Level A module available to screens, notifications, and `:platform:widget`.
+- Enforces the single write path: UI cannot bypass `:diary` / `:meal-ai` use-cases to touch `:core:data` directly.
+- Keeps localization and unit formatting in one canonical Level A module available to screens, notifications, and `:platform:widget`, while keeping `:insights` strictly KMP-pure.
 - Preserves `store` edition autonomy ([spec 9.6](../spec.md#96-store-edition-autonomy)): `:ui-core` extracts cleanly with Level A modules.
+- `:ui-core` starts as one module (theme, strings, formatters, chart, shared Level A screens); the chart moves to its own Level A module when it grows.
 
 ### Negative
 - Chart and history screens must expose clean Level A extension points so `:app-full` can compose Level B/F overlays and events without leaking B/F types into `:ui-core`.

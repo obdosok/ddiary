@@ -18,4 +18,4 @@ ADRs record significant architectural choices for `ddiary`.
 - [ADR 0001: KMP Core Layering and Two-Layer AI Boundary](0001-architecture-and-ai-boundary.md)
 - [ADR 0002: Store and Full Editions via Gradle Modules](0002-store-and-full-editions.md)
 - [ADR 0003: Local-First Storage with SQLDelight and Separate Databases per Level](0003-storage.md)
-- [ADR 0004: Shared Level A UI and Localization Module (`:ui-core`)](0004-shared-level-a-ui-and-localization.md) *(Proposed)*
+- [ADR 0004: Shared Level A UI and Localization Module (`:ui-core`)](0004-shared-level-a-ui-and-localization.md)

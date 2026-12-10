@@ -1,6 +1,6 @@
 # ddiary Architecture
 
-> **References:** [docs/spec.md](spec.md) (functional specification), [AGENTS.md](../AGENTS.md) (rules & commands), and ADRs ([0001](adr/0001-architecture-and-ai-boundary.md), [0002](adr/0002-store-and-full-editions.md), [0003](adr/0003-storage.md), [0004 Proposed](adr/0004-shared-level-a-ui-and-localization.md)).
+> **References:** [docs/spec.md](spec.md) (functional specification), [AGENTS.md](../AGENTS.md) (rules & commands), and ADRs ([0001](adr/0001-architecture-and-ai-boundary.md), [0002](adr/0002-store-and-full-editions.md), [0003](adr/0003-storage.md), [0004](adr/0004-shared-level-a-ui-and-localization.md)).
 
 ---
 
@@ -38,7 +38,7 @@ flowchart TD
     end
 
     subgraph LevelA["Level A — Core, Diary, UI & Platform Adapters (store + full)"]
-        UI_CORE[":ui-core (Android, Proposed)"]
+        UI_CORE[":ui-core (Android)"]
         DIARY[":diary (KMP)"]
         MEAL_AI[":meal-ai (KMP)"]
         HC[":ingest:healthconnect (Android)"]
@@ -59,7 +59,6 @@ flowchart TD
 
     UI_CORE --> DIARY
     UI_CORE --> MEAL_AI
-    UI_CORE --> DATA
     UI_CORE --> DOMAIN
     DIARY --> DATA
     DIARY --> DOMAIN
@@ -108,7 +107,7 @@ Feature specifications live in [docs/spec.md](spec.md); this catalog defines mod
 | `:ingest:xdrip` | A | **Android** | xDrip+ broadcast `PushSource` adapter |
 | `:diary` | A | **KMP** | Diary use-cases, history/search, air-shot detection (data hygiene), and basal reminder logic |
 | `:meal-ai` | A | **KMP** | Two-layer LLM meal analysis (`LlmClient` port exists; `MealVisionAnalyzer` and `BarcodeFoodLookup` planned) |
-| `:ui-core` *(Proposed, [ADR 0004](adr/0004-shared-level-a-ui-and-localization.md))* | A | **Android** | Shared Level A Compose theme, accessibility, multilingual string resources & locale resolution, unit formatting, 3-day chart canvas, and shared Level A screens |
+| `:ui-core` | A | **Android** | Shared Level A Compose theme, accessibility, multilingual string resources & locale resolution, unit formatting, 3-day chart canvas, and shared Level A screens ([ADR 0004](adr/0004-shared-level-a-ui-and-localization.md); reads/writes only via `:diary` and `:meal-ai`, never `:core:data`) |
 | `:platform:nfc-pen` | A | **Android** | Android NFC smart pen `PushSource` adapter |
 | `:platform:keystore` | A | **Android** | Android Keystore implementation of `SecureSecretStore` |
 | `:platform:widget` | A | **Android** | Jetpack Glance home-screen widget adapter |
@@ -178,7 +177,7 @@ Concrete SQL tables will be designed test-first during implementation.
 
 - **Edition-agnostic ingestion:** identical in `store` and `full`, triggered by a scheduler in `:app-*` via `PullSource` / `PushSource` into the single `:core:data` write path.
 - **Reactive DB change stream:** chart, `:platform:widget`, and `:platform:watch-server` subscribe to the `:core:data` DB change stream.
-- **`full`-only Level B alerts (`:insights`):** glucose threshold alerts (hypoglycemia/hyperglycemia bounds) and the **"no glucose data" alert** (default 20 min, configurable 15–60 min or disabled; [spec 5.1](spec.md#51-global-units-target-range-and-language-mixed-levels-a-b)) run in **`:insights` (`full` only)**. `:insights` subscribes to the `:core:data` DB change stream for incoming glucose readings (evaluating threshold crossings and resetting the staleness clock) and runs a staleness check driven by the `:app-full` scheduler for the "no glucose data" alert. Neither alert exists in `:app-store`.
+- **`full`-only Level B alerts (`:insights`):** glucose threshold alerts (hypoglycemia/hyperglycemia bounds) and the **"no glucose data" alert** (default 20 min, configurable 15–60 min or disabled; [spec 5.1](spec.md#51-global-units-target-range-and-language-mixed-levels-a-b)) run in **`:insights` (`full` only)**. `:insights` subscribes to the `:core:data` DB change stream for incoming glucose readings (evaluating threshold crossings and resetting the staleness clock) and runs a staleness check driven by the `:app-full` scheduler for the "no glucose data" alert. Because `:insights` is a KMP module, it emits alert events with codes and parameters only; `:app-full` renders them into localized notification texts using Android string resources it owns ([ADR 0004](adr/0004-shared-level-a-ui-and-localization.md)). Neither alert exists in `:app-store`.
 - **`full`-only Level F live loop (`:forecast`, `:model`):** forecasting, predictive hypoglycemia alerts, and the 30-minute unexplained-rise detector exist **only in `full`** and subscribe to the `:core:data` DB change stream.
 
 ---
@@ -196,5 +195,5 @@ Concrete SQL tables will be designed test-first during implementation.
 2. **Android background scheduling mechanism:** choice and combination of `WorkManager`, `ForegroundService`, and exact alarms for ingestion, watch server, and the `full` live loop.
 3. **DI approach:** manual composition root vs lightweight KMP-friendly DI (e.g., Koin) for wiring `:app-store` and `:app-full`.
 4. **Level F events in Level A timeline/history:** how `full`-only events (such as unexplained rises from `:data-f`) are merged into the Level A chart, history list, and search without Level A depending on Level F (e.g., an event-feed extension point in Level A wired by `:app-full`).
-5. **Shared Level A UI module:** proposed as `:ui-core` in [ADR 0004](adr/0004-shared-level-a-ui-and-localization.md) *(Proposed — awaiting owner acceptance)*.
+5. **Shared Level A UI module:** resolved — `:ui-core` accepted in [ADR 0004](adr/0004-shared-level-a-ui-and-localization.md) (starts as one Level A module without depending on `:core:data`; chart extracts to its own Level A module when it grows).
 6. **Operational tuning constants:** concrete LLM timeouts, retry limits, `max_tokens`, macro upper bounds, flat-trend thresholds, and unexplained-rise thresholds.

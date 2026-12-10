@@ -208,10 +208,10 @@ Task status lives **only** in each task file under `docs/tasks/<epic>/`, never h
 ---
 
 ## E10 — Shared UI Foundations & Chart
-- **Goal:** Establish the shared Level A Compose UI module (`:ui-core`, Proposed via ADR 0004) with Material 3 theming, accessibility, multilingual localization (`en`/`ru`), unit formatting, the 3-day Compose `Canvas` glucose chart (with Level B/F overlay slots), and shared Level A screens.
+- **Goal:** Establish the shared Level A Compose UI module (`:ui-core`, [ADR 0004](adr/0004-shared-level-a-ui-and-localization.md)) with Material 3 theming, accessibility, multilingual localization (`en`/`ru`), unit formatting, the 3-day Compose `Canvas` glucose chart (with Level B/F overlay slots), and shared Level A screens. UI reads and writes exclusively through `:diary` and `:meal-ai` use-cases (never `:core:data` directly).
 - **Level / Edition:** Level A (`store` + `full`)
-- **Modules:** `:ui-core` *(Proposed, [ADR 0004](adr/0004-shared-level-a-ui-and-localization.md))*
-- **Depends on:** E01, E03, E04, E05
+- **Modules:** `:ui-core`
+- **Depends on:** E01, E04, E05
 - **Done when:**
   - `:ui-core` provides theme, accessibility baseline, string resource localization (`AppLocale`), unit formatting (`DisplayUnit`), 3-day Compose `Canvas` chart, and shared Level A screens with zero Level B/F dependencies.
   - Chart state/reducer tests verify 3-day windowing, pinch-to-zoom, `LO`/`HI` markers, `IMPLAUSIBLE` exclusion, and jump-to-date loading.
