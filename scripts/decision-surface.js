@@ -24,6 +24,8 @@ const KOTLIN_MAIN_RE = /(?:^|\/)src\/[^/]*Main\/.*\.kt$/;
 const TEST_SOURCE_RE = /(?:^|\/)src\/(?:[^/]*[Tt]est|test)\//;
 const DATA_OR_RESOURCE_MAIN_RE = /(?:^|\/)src\/[^/]*Main\/(?:resources|assets|res|data)\//;
 const DATA_OR_RESOURCE_EXT_RE = /(?:^|\/)(?:resources|data)\/.*\.(?:json|csv|xml|yaml|yml|txt|sql)$/i;
+const ALWAYS_HOT_KT_RE = /(?:Prompts\.kt|Guardrail[^/]*\.kt|Schema[^/]*\.kt)$/;
+const SEALED_TYPE_RE = /\bsealed\s+(?:class|interface)\b/;
 
 const CONST_VAL_RE = /\bconst\s+val\s+\w+/;
 const PROP_DECL_RE =
@@ -52,6 +54,36 @@ function isDataOrResourceFile(relPath) {
     return false;
   }
   return DATA_OR_RESOURCE_MAIN_RE.test(normalized) || DATA_OR_RESOURCE_EXT_RE.test(normalized);
+}
+
+function isAlwaysHotFile(relPath) {
+  const normalized = (relPath || "").replace(/\\/g, "/");
+  if (TEST_SOURCE_RE.test(normalized)) {
+    return false;
+  }
+  return isDataOrResourceFile(normalized) || ALWAYS_HOT_KT_RE.test(normalized);
+}
+
+function formatLineRanges(lineNumbers) {
+  const unique = [...new Set(lineNumbers || [])].sort((a, b) => a - b);
+  if (unique.length === 0) {
+    return "";
+  }
+  const ranges = [];
+  let start = unique[0];
+  let prev = unique[0];
+  for (let i = 1; i < unique.length; i++) {
+    const n = unique[i];
+    if (n === prev + 1) {
+      prev = n;
+    } else {
+      ranges.push(start === prev ? `L${start}` : `L${start}-L${prev}`);
+      start = n;
+      prev = n;
+    }
+  }
+  ranges.push(start === prev ? `L${start}` : `L${start}-L${prev}`);
+  return ranges.join(", ");
 }
 
 function hasLongStringLiteral(line, minLen = LONG_STRING_MIN_LENGTH) {
@@ -167,6 +199,16 @@ function analyzeKotlinFile(file, addedLines, emitCandidate) {
   let privateCtorParenBalance = 0;
   let currentProp = null;
   let errorCallBalance = 0;
+  let sealedParent = null;
+
+  function finalizeSealedParent() {
+    if (sealedParent && sealedParent.subtypeCount > 0) {
+      const n = sealedParent.subtypeCount;
+      const base = sealedParent.candidate.snippet.replace(/\s*\{\s*$/, "");
+      sealedParent.candidate.snippet = `${base} (${n} subtype${n === 1 ? "" : "s"})`;
+    }
+    sealedParent = null;
+  }
 
   for (const { line, text } of addedLines) {
     const { braceDelta, parenDelta, hasEqualsOutside } = countDelimitersOutsideStrings(text);
@@ -177,6 +219,7 @@ function analyzeKotlinFile(file, addedLines, emitCandidate) {
       if (funStartDepth !== null && braceDepth <= funStartDepth) funStartDepth = null;
       if (initStartDepth !== null && braceDepth <= initStartDepth) initStartDepth = null;
       if (privateTypeStartDepth !== null && braceDepth <= privateTypeStartDepth) privateTypeStartDepth = null;
+      if (sealedParent && braceDepth <= sealedParent.startDepth) finalizeSealedParent();
       continue;
     }
 
@@ -230,7 +273,14 @@ function analyzeKotlinFile(file, addedLines, emitCandidate) {
         currentProp = null;
         const isNonPublic = NON_PUBLIC_MODIFIER_RE.test(text);
         if (!isNonPublic && !inPrivateScope) {
-          emitCandidate(file, line, "public type", trimmed, `type:${line}`);
+          if (braceDepth === 0) {
+            const candidate = emitCandidate(file, line, "public type", trimmed, `type:${line}`);
+            if (candidate && SEALED_TYPE_RE.test(text) && braceDelta > 0) {
+              sealedParent = { candidate, startDepth: braceDepth, subtypeCount: 0 };
+            }
+          } else if (sealedParent && braceDepth === sealedParent.startDepth + 1) {
+            sealedParent.subtypeCount += 1;
+          }
         } else if (PRIVATE_TYPE_MODIFIER_RE.test(text)) {
           if (braceDelta > 0 && privateTypeStartDepth === null) {
             privateTypeStartDepth = braceDepth;
@@ -263,29 +313,42 @@ function analyzeKotlinFile(file, addedLines, emitCandidate) {
     if (funStartDepth !== null && braceDepth <= funStartDepth) funStartDepth = null;
     if (initStartDepth !== null && braceDepth <= initStartDepth) initStartDepth = null;
     if (privateTypeStartDepth !== null && braceDepth <= privateTypeStartDepth) privateTypeStartDepth = null;
+    if (sealedParent && braceDepth <= sealedParent.startDepth) finalizeSealedParent();
   }
+
+  finalizeSealedParent();
 }
 
 function analyzeDiff(diffText) {
   const fileChanges = parseUnifiedDiff(diffText);
   const candidates = [];
   const countsByFile = new Map();
+  const rangesByFile = new Map();
   const categoryCounts = {};
   const seenKeys = new Set();
 
   function emitCandidate(file, line, category, text, declKey) {
     const uniqueKey = `${file}::${declKey}`;
     if (seenKeys.has(uniqueKey)) {
-      return;
+      return null;
     }
     seenKeys.add(uniqueKey);
     const snippet = text.trim().slice(0, 120);
-    candidates.push({ file, line, category, snippet });
+    const candidate = { file, line, category, snippet };
+    candidates.push(candidate);
     countsByFile.set(file, (countsByFile.get(file) || 0) + 1);
     categoryCounts[category] = (categoryCounts[category] || 0) + 1;
+    return candidate;
   }
 
   for (const [file, addedLines] of fileChanges.entries()) {
+    const alwaysHot = isAlwaysHotFile(file);
+    if (alwaysHot) {
+      rangesByFile.set(file, formatLineRanges(addedLines.map((l) => l.line)));
+      if (!countsByFile.has(file)) {
+        countsByFile.set(file, 0);
+      }
+    }
     if (isDataOrResourceFile(file)) {
       emitCandidate(file, 1, "data/resource file", file, `resource:${file}`);
       continue;
@@ -297,7 +360,11 @@ function analyzeDiff(diffText) {
   }
 
   const hotFiles = [...countsByFile.entries()]
-    .map(([file, count]) => ({ file, count }))
+    .map(([file, count]) => ({
+      file,
+      count,
+      ...(rangesByFile.has(file) ? { lineRanges: rangesByFile.get(file) } : {}),
+    }))
     .sort((a, b) => b.count - a.count || a.file.localeCompare(b.file));
 
   return { hotFiles, categoryCounts, candidates };
@@ -309,8 +376,10 @@ function formatDecisionSurface({ baseRef, hotFiles, categoryCounts = {}, candida
   if (hotFiles.length === 0) {
     lines.push("  (none)");
   } else {
-    for (const { file, count } of hotFiles) {
-      lines.push(`  ${file} (${count} candidate${count === 1 ? "" : "s"})`);
+    for (const { file, count, lineRanges } of hotFiles) {
+      const countText = `${count} candidate${count === 1 ? "" : "s"}`;
+      const detail = lineRanges ? `${lineRanges}, ${countText}` : countText;
+      lines.push(`  ${file} (${detail})`);
     }
   }
 
@@ -394,6 +463,8 @@ module.exports = {
   LONG_STRING_MIN_LENGTH,
   isKotlinMainFile,
   isDataOrResourceFile,
+  isAlwaysHotFile,
+  formatLineRanges,
   hasLongStringLiteral,
   hasNonEmptyCollectionLiteral,
   parseUnifiedDiff,

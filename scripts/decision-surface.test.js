@@ -8,7 +8,9 @@ const { spawnSync } = require("node:child_process");
 const {
   isKotlinMainFile,
   isDataOrResourceFile,
+  isAlwaysHotFile,
   hasNonEmptyCollectionLiteral,
+  formatLineRanges,
   analyzeDiff,
   formatDecisionSurface,
 } = require("./decision-surface");
@@ -38,6 +40,18 @@ describe("file classifiers and collection helper", () => {
     assert.equal(hasNonEmptyCollectionLiteral("val d = listOf<String>()"), false);
     assert.equal(hasNonEmptyCollectionLiteral("val e = emptyList<String>()"), false);
     assert.equal(hasNonEmptyCollectionLiteral("val f = setOf( )"), false);
+  });
+
+  it("identifies always-hot files (*Prompts.kt, *Guardrail*.kt, *Schema*.kt, resources/data) and formats line ranges", () => {
+    assert.equal(isAlwaysHotFile("meal-ai/src/commonMain/kotlin/com/ddiary/MealPrompts.kt"), true);
+    assert.equal(isAlwaysHotFile("meal-ai/src/commonMain/kotlin/com/ddiary/DosingAdviceGuardrail.kt"), true);
+    assert.equal(isAlwaysHotFile("meal-ai/src/commonMain/kotlin/com/ddiary/MealDraftSchema.kt"), true);
+    assert.equal(isAlwaysHotFile("tools/cli/src/main/resources/food-defaults.json"), true);
+    assert.equal(isAlwaysHotFile("meal-ai/src/commonTest/kotlin/com/ddiary/MealPrompts.kt"), false);
+    assert.equal(isAlwaysHotFile("meal-ai/src/commonMain/kotlin/com/ddiary/MealTools.kt"), false);
+
+    assert.equal(formatLineRanges([1, 2, 3, 10, 11, 20]), "L1-L3, L10-L11, L20");
+    assert.equal(formatLineRanges([]), "");
   });
 });
 
@@ -138,6 +152,48 @@ describe("analyzeDiff (real T05.5 declaration fixtures)", () => {
     assert.equal(categoryCounts["string literal (40+ chars)"], 1); // systemNotice
     assert.equal(categoryCounts["data/resource file"], 1); // foods.json
     assert.equal(candidates.length, 12);
+  });
+
+  it("folds nested sealed subtypes into their top-level parent and lists always-hot files with line ranges", () => {
+    const sampleDiff = [
+      "diff --git a/meal-ai/src/commonMain/kotlin/com/ddiary/mealai/Errors.kt b/meal-ai/src/commonMain/kotlin/com/ddiary/mealai/Errors.kt",
+      "--- /dev/null",
+      "+++ b/meal-ai/src/commonMain/kotlin/com/ddiary/mealai/Errors.kt",
+      "@@ -0,0 +1,8 @@",
+      "+package com.ddiary.mealai",
+      "+sealed interface MealAiError {",
+      "+    data class ContractViolation(val reason: String) : MealAiError",
+      "+    data object Refusal : MealAiError",
+      "+    data object Truncated : MealAiError",
+      "+}",
+      "+class OuterHelper {",
+      "+    class NestedPublicHelper",
+      "+}",
+      "diff --git a/meal-ai/src/commonMain/kotlin/com/ddiary/mealai/MealPrompts.kt b/meal-ai/src/commonMain/kotlin/com/ddiary/mealai/MealPrompts.kt",
+      "--- /dev/null",
+      "+++ b/meal-ai/src/commonMain/kotlin/com/ddiary/mealai/MealPrompts.kt",
+      "@@ -0,0 +1,4 @@",
+      "+package com.ddiary.mealai",
+      "+internal object MealPrompts {",
+      "+    fun systemPrompt(): String = \"short\"",
+      "+}",
+    ].join("\n");
+
+    const { hotFiles, categoryCounts, candidates } = analyzeDiff(sampleDiff);
+
+    assert.equal(categoryCounts["public type"], 2);
+    const errorType = candidates.find((c) => c.snippet.includes("MealAiError"));
+    assert.ok(errorType);
+    assert.match(errorType.snippet, /MealAiError \(3 subtypes\)/);
+    assert.ok(!candidates.some((c) => c.snippet.includes("ContractViolation")));
+    assert.ok(!candidates.some((c) => c.snippet.includes("NestedPublicHelper")));
+
+    const promptsHot = hotFiles.find((h) => h.file.endsWith("MealPrompts.kt"));
+    assert.ok(promptsHot, "MealPrompts.kt must always appear in Hot files");
+    assert.equal(promptsHot.lineRanges, "L1-L4");
+
+    const rendered = formatDecisionSurface({ baseRef: "origin/main", hotFiles, categoryCounts, candidates });
+    assert.match(rendered, /MealPrompts\.kt \(L1-L4/);
   });
 
   it("formats Hot files, Counts per category, and Decision candidates sections", () => {

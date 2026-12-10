@@ -52,6 +52,16 @@ class CodeHygieneArchTest {
     }
 
     @Test
+    fun multilineRawStringRuleAllowsPromptsAndSchemaFilesAndSingleLineRawStrings() {
+        val multiline = "val schema = \"\"\"\n{\"type\":\"object\"}\n\"\"\""
+        val singleLine = "val rx = Regex(\"\"\"\\d+\"\"\")"
+        assertEquals(listOf(1), findDisallowedMultilineRawStringLines("MealDraft.kt", multiline))
+        assertTrue(findDisallowedMultilineRawStringLines("MealDraft.kt", singleLine).isEmpty())
+        assertTrue(findDisallowedMultilineRawStringLines("MealPrompts.kt", multiline).isEmpty())
+        assertTrue(findDisallowedMultilineRawStringLines("MealDraftSchema.kt", multiline).isEmpty())
+    }
+
+    @Test
     fun noCyrillicInKotlinMainSourceSets() {
         val scope = Konsist.scopeFromProduction()
         assertTrue(scope.files.isNotEmpty(), "Expected non-empty production Kotlin scope")
@@ -96,6 +106,21 @@ class CodeHygieneArchTest {
         }
     }
 
+    @Test
+    fun multilineRawStringsOnlyLiveInPromptsOrSchemaFiles() {
+        val scope = Konsist.scopeFromProduction()
+        assertTrue(scope.files.isNotEmpty(), "Expected non-empty production Kotlin scope")
+        assertAllowlistHasReasons(MULTILINE_RAW_STRING_ALLOWLIST)
+
+        scope.files.assertKonsistTrue(
+            additionalMessage = "Multi-line raw string literals are only allowed in *Prompts.kt or *Schema*.kt files " +
+                "(unless allowlisted with spec link)",
+        ) { file ->
+            isAllowlisted(file.path, MULTILINE_RAW_STRING_ALLOWLIST) ||
+                findDisallowedMultilineRawStringLines(file.nameWithExtension, file.text).isEmpty()
+        }
+    }
+
     private fun assertAllowlistHasReasons(allowlist: Map<String, String>) {
         allowlist.forEach { (path, reason) ->
             assertTrue(reason.isNotBlank(), "Allowlist entry '$path' must include a one-line reason linking the spec")
@@ -112,6 +137,7 @@ class CodeHygieneArchTest {
         private val CYRILLIC_PATTERN = Regex("[\\u0400-\\u04FF]")
         private val COLLECTION_CALL_PATTERN = Regex("\\b(?:listOf|setOf|mapOf)\\s*(?:<[^>]+>)?\\s*\\(")
         private val PROMPT_LITERAL_PATTERN = Regex("\"{1,3}You are")
+        private val RAW_STRING_LITERAL_PATTERN = Regex("\"\"\"[\\s\\S]*?\"\"\"")
 
         // Allowlist of main Kotlin files permitted to contain Cyrillic (path suffix -> spec-linked reason).
         val CYRILLIC_ALLOWLIST: Map<String, String> = mapOf(
@@ -122,6 +148,22 @@ class CodeHygieneArchTest {
         // Allowlist of main Kotlin files permitted to have >10-element collection literals
         // (path suffix -> spec-linked reason).
         val LARGE_COLLECTION_ALLOWLIST: Map<String, String> = emptyMap()
+
+        // Allowlist of main Kotlin files permitted to contain multi-line raw string literals
+        // outside *Prompts.kt / *Schema*.kt (path suffix -> spec-linked reason).
+        val MULTILINE_RAW_STRING_ALLOWLIST: Map<String, String> = emptyMap()
+
+        fun findDisallowedMultilineRawStringLines(fileName: String, text: String): List<Int> {
+            val isAllowedFile = fileName.endsWith("Prompts.kt") ||
+                (fileName.contains("Schema") && fileName.endsWith(".kt"))
+            if (isAllowedFile) {
+                return emptyList()
+            }
+            return RAW_STRING_LITERAL_PATTERN.findAll(text)
+                .filter { match -> match.value.contains('\n') }
+                .map { match -> text.substring(0, match.range.first).count { it == '\n' } + 1 }
+                .toList()
+        }
 
         fun findCyrillicLines(text: String): List<Int> =
             text.lines().mapIndexedNotNull { idx, line ->
