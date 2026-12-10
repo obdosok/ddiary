@@ -6,13 +6,15 @@ The journal is both the project log and the inbox.
 - One line per entry: `- Dnn YYYY-MM-DD [status] [tag] what, and the reason in a few words — link`. IDs are permanent and sequential.
 - **Entries:** owner decisions (a choice between alternatives or a constraint for future work) and raw ideas/open questions not yet ready to be a task. Pure work goes straight to tasks, not here.
 - **Status:**
-  - `[open]` — not yet triaged (the inbox is `grep "\[open\]" docs/journal.md`);
-  - `[→ <home>]` — triaged, where `<home>` is a task ID (`→ T02.12`), a spec/architecture/ADR/README/`AGENTS.md` section, or a commit hash for a decision about an existing commit;
+  - `[idea]` — still thinking, not decided. An `[idea]` entry must **not** change `docs/spec.md`, `docs/architecture.md`, ADRs, `docs/epics.md`, or task scope; it may only produce a research item (`docs/research/`) or an open question (`docs/spec.md` Section 10, `docs/architecture.md` Section 7).
+  - `[decided]` — the owner decided, not yet applied. **Only the owner sets `[decided]`**; agents may propose it in the hand-off but never set it (and an agent-proposed ADR stays `Proposed` until the owner accepts it). A `[decided]` entry is applied top-down — start at the highest level it affects (spec for requirements; ADR + architecture for system design), then epics, then tasks — and its status lists every home touched. A system-shaping entry is never turned directly into a task.
+  - `[→ <home>]` — applied/triaged, listing every home touched (task IDs, spec/architecture/ADR/README/`AGENTS.md` sections, or commit hashes);
   - `[dropped]` — rejected, with the reason.
+- **Inbox:** `grep "\[idea\]\|\[decided\]" docs/journal.md`. Before planning any task, the planner checks `[idea]` and `[decided]` entries with the task's tags; if one could change the task, it raises it with the owner instead of planning around it.
 - Entries are never deleted and their meaning is never edited; only the status field changes. A later decision that changes an earlier one is a new entry `"supersedes Dmm"`, and the old entry gets `"(superseded by Dnn)"`.
 - The journal never owns content: details live in the home it points to. Never restate numbers or requirements from the spec, ADRs, or epics.
 - **Fixed tags:** `[process]` `[editions]` `[storage]` `[domain]` `[ingestion]` `[insulin]` `[meals-ai]` `[forecast]` `[alerts]` `[analytics]`. Add a new tag only with owner approval.
-- **Archive rule:** When this file exceeds ~1000 lines, move closed months to `docs/journal/YYYY-MM.md` and keep `docs/journal.md` as the current month plus links to the archives; `[open]` entries always stay in `docs/journal.md`.
+- **Archive rule:** When this file exceeds ~1000 lines, move closed months to `docs/journal/YYYY-MM.md` and keep `docs/journal.md` as the current month plus links to the archives; `[idea]` and `[decided]` entries always stay in `docs/journal.md`.
 
 ## 2026-12-08
 
