@@ -28,7 +28,7 @@ This introduces two architectural questions:
 3. **Source pinning for unauthenticated loopback:**
    - On the first successful sync, `:core:data` persists both the cursor (`next_after`) and the pinned `source_id` returned by the companion API.
    - **If `source_id` changes on a later sync:** sync **stops immediately** and surfaces a `"new source installation"` state requiring explicit user confirmation before resetting the cursor to `0` and importing from the new installation. The adapter **never** resets the cursor silently on a `source_id` change.
-   - **If the endpoint returns HTTP `410` (journal pruned) with the same pinned `source_id`:** the adapter may restart from `after=0` automatically, because `(source, external_id)` uniqueness and `higher revision wins` make re-import idempotent.
+   - **If the endpoint returns HTTP `410` (journal pruned):** because HTTP `410` error bodies do not include `source_id`, the adapter probes `after=0` and verifies `response.source_id == pinned_source_id` **before** resetting the persisted cursor or writing any events. When `source_id` matches, it restarts from `after=0` automatically, because `(source, external_id)` uniqueness and `higher revision wins` make re-import idempotent; if `source_id` differs, it halts and surfaces `"new source installation"` without mutating cursor state.
    - On `400`, `500`, `503`, malformed JSON, or connection failure, the cursor and pinned `source_id` are never mutated and no synthetic values (such as `glucose = 0`) are created.
 4. **EP03 sync trigger vs. background polling:**
    - `EP03` triggers sync on app resume and manual refresh. Background polling policy stays part of architecture open question 7.2 (`T02.19`).
