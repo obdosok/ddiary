@@ -86,37 +86,41 @@ graph TD
   - One run = one feature branch from `main` = one PR. If you are the first development subagent of the run, create the branch named after the task (e.g. `feature/t01-4-event-time`; for several selected tasks, name it after the first one). Subsequent tasks in the run continue on that branch.
   - Every commit message MUST include the task ID (e.g., `(T01.4)`) so commits can be found with `git log --grep <task id>`.
   - If there are approved planning edits (`docs/tasks/`, `docs/epics.md`, `docs/specs/`, `docs/adr/`), the first development subagent commits those planning edits alone in a separate `docs(...)` commit BEFORE starting the first TDD commit.
-  - One task = one commit containing only tests, implementation, and updating `Status: done` + `History` in the task file under `docs/tasks/<component>/` (never status checkboxes in `docs/epics.md`). Never push.
-  - Quality gate: run `node scripts/check.js` and ensure it passes. Where `refactoring/SKILL.md` calls for tools this repo does not have (CRAP score, clone check, mutation runner), state that explicitly in your report and never invent numbers.
+  - Each commit MUST be one coherent, buildable step (test and implementation together, per the TDD rule); keep commits <= 400 lines where possible, and if a commit must exceed 400 lines, include a one-line reason in the commit body. Keep task files at `Status: in progress` with updated `History` at hand-off (the owner sets `Status: done` after the PR exists; never status checkboxes in `docs/epics.md`). Never push.
+  - Decision surface: run `node scripts/decision-surface.js` and annotate every listed "Decision candidate" in your report with a spec/ADR/task link or `"implicit"`.
+  - Quality gate: commits run only the fast pre-commit hook (`node scripts/check.js --fast`); run the full `node scripts/check.js` before review and ensure it passes (never use `--no-verify`). Where `refactoring/SKILL.md` calls for tools this repo does not have (CRAP score, clone check, mutation runner), state that explicitly in your report and never invent numbers.
 
-  Report a concise summary of changes, commit hash(es), `node scripts/check.js` output, and any unavailable refactoring metrics.
+  Report a concise summary of changes, commit hash(es), `node scripts/check.js` output, annotated `node scripts/decision-surface.js` candidates, and any unavailable refactoring metrics.
   ```
 
 ### 3. Review Phase (Quality Gates)
-- **Action**: Spawn the `review` subagent to review the git diff for the task commit(s).
+- **Action**: Spawn a **fresh** `review` subagent (never reusing development context) to review the git diff for the task commit(s).
 - **Skill Mandate**: Force the subagent to load and follow [code-review](../code-review/SKILL.md).
 - **Subagent Prompt Directive**:
   ```text
-  You are the Review Subagent for agent-loop.
+  You are the Review Subagent for agent-loop (fresh context).
   MANDATORY: Your very first step is to read and strictly execute the skill at `.claude/skills/code-review/SKILL.md`.
-  Audit the current git diff across the 5 axes (Correctness, Readability, Architecture, Security, Performance) and check the diff against `docs/spec.md`, `docs/architecture.md`, `docs/adr/`, the module spec (`{SPEC_PATH_IN_DOCS_SPECS}`), `docs/epics.md`, the task file under `docs/tasks/<component>/`, and any nested `AGENTS.md` in every component listed in the task's `Components:` field.
+  Audit the current git diff across the 5 axes (Correctness, Readability, Architecture, Security, Performance) against `docs/spec.md`, `docs/architecture.md`, `docs/adr/`, the module spec (`{SPEC_PATH_IN_DOCS_SPECS}`), `docs/epics.md`, the task file under `docs/tasks/<component>/`, and any nested `AGENTS.md` in every component listed in the task's `Components:` field — NOT against the development plan.
   Check that decisions taken in the run are logged in `docs/journal.md` following its entry rules (`[idea]`, `[→ ...]`, `[dropped]` — never `[decided]` set by an agent, and never an `[idea]` silently applied to spec/architecture/ADRs/tasks), and flag any change that contradicts an active journal entry without a superseding entry.
+  Check `node scripts/decision-surface.js` output against the developer's annotations: FAIL the review if any decision candidate is unannotated (every candidate must have a spec/ADR/task link or `"implicit"`).
+  Check `node scripts/pr-size.js` per-commit sizes: flag any commit over 400 lines that lacks a one-line reason in its commit body.
   Output your findings categorized under `## Standards` and `## Spec` headers.
   Report whether the review passes with 0 findings or list any actionable findings to remediate.
   ```
 - **Evaluate results**:
-  - **If there are findings**: Message the **same** `development` subagent instance (using `send_message` with its task `conversationId`) passing the reviewer's findings directly so it remediates within the same development context. Re-run the `review` subagent once the developer has remediated the issues.
-  - **If there are 0 findings**: Advance to the next owner-selected task ID in the run (back to Step 2, where a **new** development subagent will be spawned). If all owner-selected tasks for this run are `Status: done` in their task files under `docs/tasks/`, proceed to Step 4.
+  - **If there are findings**: Message the **same** `development` subagent instance (using `send_message` with its task `conversationId`) passing the reviewer's findings directly so it remediates within the same development context. Re-run a fresh `review` subagent once the developer has remediated the issues.
+  - **If there are 0 findings**: Advance to the next owner-selected task ID in the run (back to Step 2, where a **new** development subagent will be spawned). If all owner-selected tasks for this run are verified (`Status: in progress` with updated `History` in their task files under `docs/tasks/`), proceed to Step 4.
 
 ### 4. Owner Hand-off
 - **Update Journal**: Append the run's owner-approved outcomes (`[→ ...]`) and new ideas (`[idea]`) to `docs/journal.md` following its intro rules, and update the status of any journal entries the run resolved. Agents may propose `[decided]` in the hand-off summary, but **never** set `[decided]` in `docs/journal.md` (only the owner sets `[decided]`).
-- **Action**: Do **not** push or open a PR. Collect the final verification details (from the last development/review hand-off or a clean final report) and present a hand-off summary to the owner containing:
+- **Action**: Do **not** push or open a PR. Ensure the full `node scripts/check.js` has passed after the final commit (commits run only the fast pre-commit hook; never use `--no-verify`), collect the final verification details, and present a hand-off summary to the owner containing:
   1. Feature branch name
   2. Commit list on the branch
   3. Final `node scripts/check.js` output
-  4. `node scripts/pr-size.js` output (advisory)
-  5. Short English PR description draft
-  6. **When a task completes an epic:** the built APK path and the epic's manual acceptance scenario from `docs/epics.md`, so the owner can install the APK (`adb install` or copying it to the phone), run the acceptance scenario, and record the result in `docs/epics.md` (`Status: done`) and `docs/journal.md`
+  4. `node scripts/pr-size.js` output (advisory, including per-commit sizes)
+  5. `node scripts/decision-surface.js` output with developer annotations (spec/ADR/task link or `"implicit"` for every candidate)
+  6. Short English PR description draft
+  7. **When a task completes an epic:** the built APK path and the epic's manual acceptance scenario from `docs/epics.md`, so the owner can install the APK (`adb install` or copying it to the phone), run the acceptance scenario, and record the result in `docs/epics.md` (`Status: done`) and `docs/journal.md`
 - **Explicit opt-in for PR creation**: The [pull-request](../pull-request/SKILL.md) skill is used **only** if the owner explicitly asks to push and open a PR.
 
 ## Practice Guidelines
@@ -129,11 +133,11 @@ graph TD
 - **Keep a Log**: Track workflow transitions and reasons in a lightweight orchestrator log.
 
 ## Exit Criteria
-- All owner-selected task ID(s) for the run are marked `Status: done` with updated `History` in their task files under `docs/tasks/<component>/` and committed on one feature branch from `main` (approved planning edits in a separate `docs(...)` commit first; every commit message contains the task ID).
-- The `review` agent reports 0 standard violations or spec omissions against `docs/specs/`, `docs/epics.md`, and `docs/tasks/`.
-- `node scripts/check.js` passes cleanly (secret scan, hook/script tests, docs check, detekt, all-module KMP JVM tests).
-- `node scripts/pr-size.js` output is reported to the owner (advisory; never blocks).
-- Owner hand-off is delivered (branch name, commit list, check outputs, English PR description draft) without pushing.
+- All owner-selected task ID(s) for the run remain at `Status: in progress` with updated `History` in their task files under `docs/tasks/<component>/` and are committed on one feature branch from `main` (approved planning edits in a separate `docs(...)` commit first; every commit message contains the task ID). The owner sets `Status: done` (with PR reference in `History`) after the PR exists.
+- The `review` agent (fresh context, reviewing against spec/module spec/ADRs/task rather than the development plan) reports 0 standard violations, 0 unannotated decision-surface candidates, and 0 spec omissions.
+- `node scripts/check.js` passes cleanly (secret scan, hook/script tests, docs check, detekt, all-module KMP JVM tests, decision-surface report).
+- `node scripts/pr-size.js` output (including per-commit sizes) and annotated `node scripts/decision-surface.js` output are reported to the owner (advisory; never blocks).
+- Owner hand-off is delivered (branch name, commit list, check outputs, per-commit sizes, annotated decision surface, English PR description draft) without pushing.
 
 ## Sub-Agent Skill Directory Mapping
 

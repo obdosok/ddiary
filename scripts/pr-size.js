@@ -20,28 +20,54 @@ const ROOT = path.resolve(__dirname, "..");
 const DEFAULT_BASE_REF = "origin/main";
 const SIZE_WARNING_THRESHOLD = 400;
 const EXCLUDED_FILES = ["gradle/verification-metadata.xml"];
+const EXCLUDED_FILE_PATTERNS = [
+  /(?:^|\/)(?:package-lock\.json|yarn\.lock|pnpm-lock\.yaml|Cargo\.lock|Gemfile\.lock|poetry\.lock|composer\.lock|Podfile\.lock|Package\.resolved|gradle\.lockfile)$/,
+  /\.lock$/,
+  /\.lockfile$/,
+];
 
-function resolveBaseRef(argv = process.argv.slice(2), env = process.env) {
+function isExcludedFile(filePath, excludedFiles = EXCLUDED_FILES) {
+  const normalized = (filePath || "").replace(/\\/g, "/");
+  const excludedSet = new Set(excludedFiles.map((f) => f.replace(/\\/g, "/")));
+  if (excludedSet.has(normalized)) {
+    return true;
+  }
+  return EXCLUDED_FILE_PATTERNS.some((pattern) => pattern.test(normalized));
+}
+
+function parseCliArgs(argv = process.argv.slice(2), env = process.env) {
+  let rootDir = ROOT;
+  let baseRef = null;
+
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
-    if (arg === "--base" && i + 1 < argv.length) {
-      return argv[i + 1];
-    }
-    if (arg.startsWith("--base=")) {
+    if (arg === "--root" && i + 1 < argv.length) {
+      rootDir = path.resolve(argv[++i]);
+    } else if (arg.startsWith("--root=")) {
+      rootDir = path.resolve(arg.slice("--root=".length));
+    } else if (arg === "--base" && i + 1 < argv.length) {
+      baseRef = argv[++i];
+    } else if (arg.startsWith("--base=")) {
       const value = arg.slice("--base=".length);
       if (value) {
-        return value;
+        baseRef = value;
       }
-    }
-    if (!arg.startsWith("-")) {
-      return arg;
+    } else if (!arg.startsWith("-") && !baseRef) {
+      baseRef = arg;
     }
   }
-  return (env && env.PR_BASE_REF) || DEFAULT_BASE_REF;
+
+  return {
+    rootDir,
+    baseRef: baseRef || (env && env.PR_BASE_REF) || DEFAULT_BASE_REF,
+  };
+}
+
+function resolveBaseRef(argv = process.argv.slice(2), env = process.env) {
+  return parseCliArgs(argv, env).baseRef;
 }
 
 function parseNumstat(numstatOutput, excludedFiles = EXCLUDED_FILES) {
-  const excludedSet = new Set(excludedFiles.map((f) => f.replace(/\\/g, "/")));
   let added = 0;
   let deleted = 0;
   const matchedExcluded = [];
@@ -58,7 +84,7 @@ function parseNumstat(numstatOutput, excludedFiles = EXCLUDED_FILES) {
     const [addedStr, deletedStr, ...pathParts] = parts;
     const filePath = pathParts.join("\t").replace(/\\/g, "/");
 
-    if (excludedSet.has(filePath)) {
+    if (isExcludedFile(filePath, excludedFiles)) {
       matchedExcluded.push(filePath);
       continue;
     }
@@ -112,6 +138,61 @@ function formatReport({
   };
 }
 
+function formatCommitSizes(commits, threshold = SIZE_WARNING_THRESHOLD) {
+  if (!commits || commits.length === 0) {
+    return [];
+  }
+  const header = `Per-commit sizes (${commits.length} commit${commits.length === 1 ? "" : "s"}):`;
+  const lines = [header];
+  for (const c of commits) {
+    const excludedNote =
+      c.excludedFiles && c.excludedFiles.length > 0
+        ? `, excluded ${c.excludedFiles.length}`
+        : "";
+    const warnNote = c.total > threshold ? ` [WARN > ${threshold}]` : "";
+    lines.push(`  ${c.shortHash} +${c.added}/-${c.deleted} (${c.total} lines${excludedNote})${warnNote} ${c.subject}`);
+  }
+  return lines;
+}
+
+function formatStagedSizeWarning(numstatOutput, threshold = SIZE_WARNING_THRESHOLD) {
+  const stats = parseNumstat(numstatOutput);
+  if (stats.total <= threshold) {
+    return null;
+  }
+  const excludedNote =
+    stats.excludedFiles.length > 0
+      ? `; excluded ${stats.excludedFiles.length} file${stats.excludedFiles.length === 1 ? "" : "s"}: ${stats.excludedFiles.join(", ")}`
+      : "";
+  return (
+    `WARN: Staged diff is +${stats.added} / -${stats.deleted} (${stats.total} lines${excludedNote}), ` +
+    `exceeding advisory limit of ${threshold} lines. Consider splitting into smaller commits.`
+  );
+}
+
+function collectCommitSizes(diffBase, cwd = ROOT) {
+  const logRes = runGit(["log", "--reverse", "--format=%H%x1f%h%x1f%s", `${diffBase}..HEAD`], cwd);
+  if (logRes.status !== 0 || !logRes.stdout.trim()) {
+    return [];
+  }
+  const commits = [];
+  for (const line of logRes.stdout.split(/\r?\n/)) {
+    if (!line.trim()) {
+      continue;
+    }
+    const [hash, shortHash, subject] = line.split("\x1f");
+    const numstatRes = runGit(["diff-tree", "--no-commit-id", "--numstat", "-r", "--root", hash], cwd);
+    const stats = numstatRes.status === 0 ? parseNumstat(numstatRes.stdout) : { added: 0, deleted: 0, total: 0, excludedFiles: [] };
+    commits.push({
+      hash,
+      shortHash,
+      subject: subject || "",
+      ...stats,
+    });
+  }
+  return commits;
+}
+
 function runGit(args, cwd = ROOT) {
   return spawnSync("git", args, {
     cwd,
@@ -121,14 +202,14 @@ function runGit(args, cwd = ROOT) {
 }
 
 function main() {
-  const baseRef = resolveBaseRef();
-  const mergeBaseRes = runGit(["merge-base", baseRef, "HEAD"]);
+  const { rootDir, baseRef } = parseCliArgs();
+  const mergeBaseRes = runGit(["merge-base", baseRef, "HEAD"], rootDir);
   const diffBase =
     mergeBaseRes.status === 0 && mergeBaseRes.stdout.trim()
       ? mergeBaseRes.stdout.trim()
       : baseRef;
 
-  const diffRes = runGit(["diff", "--numstat", diffBase]);
+  const diffRes = runGit(["diff", "--numstat", diffBase], rootDir);
   if (diffRes.status !== 0) {
     const detail = (diffRes.stderr || diffRes.stdout || "").trim();
     console.warn(`WARN: Could not compute PR size vs ${baseRef}: ${detail || "git diff failed"}`);
@@ -141,6 +222,11 @@ function main() {
   if (report.isOverLimit && process.env.GITHUB_ACTIONS === "true") {
     console.log(`::warning::${report.message}`);
   }
+
+  const commits = collectCommitSizes(diffBase, rootDir);
+  for (const line of formatCommitSizes(commits)) {
+    console.log(line);
+  }
   process.exit(0);
 }
 
@@ -152,7 +238,13 @@ module.exports = {
   DEFAULT_BASE_REF,
   SIZE_WARNING_THRESHOLD,
   EXCLUDED_FILES,
+  EXCLUDED_FILE_PATTERNS,
+  isExcludedFile,
+  parseCliArgs,
   resolveBaseRef,
   parseNumstat,
   formatReport,
+  formatCommitSizes,
+  formatStagedSizeWarning,
+  collectCommitSizes,
 };

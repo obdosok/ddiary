@@ -126,6 +126,28 @@ function safeDecode(value) {
 const ADR_FILE_RE = /^docs\/adr\/\d{4}-.+\.md$/;
 const ADR_STATUS_RE =
   /^(?:(?:Proposed|Accepted|Deprecated)|Superseded by \[ADR \d{4}\]\([^)\s]+\)) \(\d{4}-\d{2}-\d{2}\)$/;
+const TASK_FILE_RE = /^docs\/tasks\/(?!README\.md$).+\.md$/;
+const TASK_STATUS_DONE_RE = /^\s*-\s*\*\*Status:\*\*\s*done\s*$/im;
+const PR_REF_RE = /(?:^|[\s(])#\d+\b|https?:\/\/\S+\/pull\/\d+/i;
+const COURSEWORK_TERM_RE = /\bhw ?[0-9]\b|\bhomework\b/i;
+const CYRILLIC_RE = /[\u0400-\u04FF]/;
+const JOURNAL_ID_RE = /^\s*-\s+D(\d+)\s+/;
+
+// Allowlist of tracked files permitted to mention legacy coursework terms (each entry needs a reason).
+const COURSEWORK_TERM_ALLOWLIST = {
+  "README.md": "Legacy EP04 roadmap placeholder referencing T05.5",
+  "docs/epics.md": "Legacy EP04 description and permanent T05.5 task filename link",
+  "docs/journal.md": "Immutable historical journal entry D36 (journal entries are never edited in meaning)",
+  "docs/specs/0002-meal-ai.md": "Legacy Out of Scope placeholder referencing T05.5",
+  "docs/tasks/C05/T05.4-meal-draft-composer-controller.md": "Legacy blocker link to permanent T05.5 task filename",
+  "docs/tasks/C05/T05.5-llm-meal-analysis-adapter-hw5.md": "Legacy placeholder task file (task files are never deleted or renamed per docs/tasks/README.md)",
+  "docs/tasks/C02/T02.21-deterministic-checks.md": "Task specification defining the coursework-term check",
+  "scripts/docs-check.js": "Implements the coursework-term regex check",
+  "scripts/docs-check.test.js": "Tests the coursework-term check with intentional fixtures",
+};
+
+// Allowlist of tracked Markdown files permitted to contain Cyrillic characters (each entry needs a reason).
+const MARKDOWN_CYRILLIC_ALLOWLIST = {};
 
 function checkAdrStatus(markdown) {
   const lines = (markdown || "").split(/\r?\n/);
@@ -178,11 +200,116 @@ function checkArchitectureWithoutAdr(changedFiles) {
   return null;
 }
 
+function isAllowlisted(normalizedPath, allowlist) {
+  return Boolean(allowlist && typeof allowlist[normalizedPath] === "string" && allowlist[normalizedPath].trim().length > 0);
+}
+
+function checkCourseworkTerms({ rootDir, trackedFiles, allowlist = COURSEWORK_TERM_ALLOWLIST }) {
+  const errors = [];
+  for (const relFile of trackedFiles || []) {
+    const normalizedRel = relFile.replace(/\\/g, "/");
+    if (isAllowlisted(normalizedRel, allowlist)) {
+      continue;
+    }
+    const fullPath = path.resolve(rootDir, relFile);
+    if (!fs.existsSync(fullPath) || !fs.statSync(fullPath).isFile()) {
+      continue;
+    }
+    const buf = fs.readFileSync(fullPath);
+    if (buf.includes(0)) {
+      continue;
+    }
+    const lines = buf.toString("utf8").split(/\r?\n/);
+    for (let i = 0; i < lines.length; i++) {
+      const match = lines[i].match(COURSEWORK_TERM_RE);
+      if (match) {
+        errors.push(`${normalizedRel}:${i + 1}: forbidden coursework term "${match[0]}"`);
+      }
+    }
+  }
+  return errors;
+}
+
+function checkMarkdownCyrillic({ rootDir, files, allowlist = MARKDOWN_CYRILLIC_ALLOWLIST }) {
+  const errors = [];
+  for (const relFile of files || []) {
+    const normalizedRel = relFile.replace(/\\/g, "/");
+    if (isAllowlisted(normalizedRel, allowlist)) {
+      continue;
+    }
+    const fullPath = path.resolve(rootDir, relFile);
+    if (!fs.existsSync(fullPath) || !fs.statSync(fullPath).isFile()) {
+      continue;
+    }
+    const lines = fs.readFileSync(fullPath, "utf8").split(/\r?\n/);
+    for (let i = 0; i < lines.length; i++) {
+      if (CYRILLIC_RE.test(lines[i])) {
+        errors.push(`${normalizedRel}:${i + 1}: Cyrillic characters are not allowed in tracked Markdown (unless allowlisted with reason)`);
+      }
+    }
+  }
+  return errors;
+}
+
+function checkDoneTaskPrReference(markdown) {
+  if (!TASK_STATUS_DONE_RE.test(markdown || "")) {
+    return null;
+  }
+  const lines = (markdown || "").split(/\r?\n/);
+  let historyIdx = -1;
+  for (let i = 0; i < lines.length; i++) {
+    if (/^##\s+History\s*$/.test(lines[i].trim())) {
+      historyIdx = i;
+      break;
+    }
+  }
+  if (historyIdx === -1) {
+    return "task has Status: done but is missing a `## History` section with a PR reference (#<number> or PR URL)";
+  }
+  for (let i = historyIdx + 1; i < lines.length; i++) {
+    const trimmed = lines[i].trim();
+    if (/^##\s+/.test(trimmed)) {
+      break;
+    }
+    if (PR_REF_RE.test(trimmed)) {
+      return null;
+    }
+  }
+  return "task has Status: done but `## History` has no PR reference (#<number> or PR URL)";
+}
+
+function checkUniqueJournalIds(markdown) {
+  const errors = [];
+  const seen = new Map();
+  const lines = (markdown || "").split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const match = lines[i].match(JOURNAL_ID_RE);
+    if (!match) {
+      continue;
+    }
+    const id = `D${match[1]}`;
+    const lineNum = i + 1;
+    if (seen.has(id)) {
+      errors.push(`docs/journal.md:${lineNum}: duplicate journal ID ${id} (first seen at line ${seen.get(id)})`);
+    } else {
+      seen.set(id, lineNum);
+    }
+  }
+  return errors;
+}
+
 function isExternalLink(target) {
   return /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(target);
 }
 
-function checkDocs({ rootDir, files, changedFiles = [] }) {
+function checkDocs({
+  rootDir,
+  files,
+  trackedFiles = [],
+  changedFiles = [],
+  courseworkAllowlist = COURSEWORK_TERM_ALLOWLIST,
+  cyrillicAllowlist = MARKDOWN_CYRILLIC_ALLOWLIST,
+}) {
   const errors = [];
   const warnings = [];
   const headingsCache = new Map();
@@ -211,6 +338,17 @@ function checkDocs({ rootDir, files, changedFiles = [] }) {
       if (statusError) {
         errors.push(`${normalizedRel}: ${statusError}`);
       }
+    }
+
+    if (TASK_FILE_RE.test(normalizedRel)) {
+      const prError = checkDoneTaskPrReference(content);
+      if (prError) {
+        errors.push(`${normalizedRel}: ${prError}`);
+      }
+    }
+
+    if (normalizedRel === "docs/journal.md") {
+      errors.push(...checkUniqueJournalIds(content));
     }
 
     for (const { target, line } of extractLinks(content)) {
@@ -246,6 +384,9 @@ function checkDocs({ rootDir, files, changedFiles = [] }) {
       }
     }
   }
+
+  errors.push(...checkMarkdownCyrillic({ rootDir, files, allowlist: cyrillicAllowlist }));
+  errors.push(...checkCourseworkTerms({ rootDir, trackedFiles, allowlist: courseworkAllowlist }));
 
   const archWarning = checkArchitectureWithoutAdr(changedFiles);
   if (archWarning) {
@@ -283,6 +424,17 @@ function parseCliArgs(argv = process.argv.slice(2), env = process.env) {
   return { rootDir, baseRef };
 }
 
+function getTrackedFiles(rootDir) {
+  const res = runGit(["ls-files"], rootDir);
+  if (res.status !== 0) {
+    throw new Error(`git ls-files failed: ${(res.stderr || res.stdout || "").trim()}`);
+  }
+  return (res.stdout || "")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
 function getTrackedMarkdownFiles(rootDir) {
   const res = runGit(["ls-files", "*.md"], rootDir);
   if (res.status !== 0) {
@@ -314,8 +466,9 @@ function getChangedFilesSinceBase(rootDir, baseRef) {
 function main() {
   const { rootDir, baseRef } = parseCliArgs();
   const files = getTrackedMarkdownFiles(rootDir);
+  const trackedFiles = getTrackedFiles(rootDir);
   const changedFiles = getChangedFilesSinceBase(rootDir, baseRef);
-  const { errors, warnings } = checkDocs({ rootDir, files, changedFiles });
+  const { errors, warnings } = checkDocs({ rootDir, files, trackedFiles, changedFiles });
 
   for (const warning of warnings) {
     console.warn(`WARN: ${warning}`);
@@ -340,10 +493,16 @@ if (require.main === module) {
 }
 
 module.exports = {
+  COURSEWORK_TERM_ALLOWLIST,
+  MARKDOWN_CYRILLIC_ALLOWLIST,
   slugifyHeading,
   extractHeadings,
   extractLinks,
   checkAdrStatus,
   checkArchitectureWithoutAdr,
+  checkCourseworkTerms,
+  checkMarkdownCyrillic,
+  checkDoneTaskPrReference,
+  checkUniqueJournalIds,
   checkDocs,
 };
