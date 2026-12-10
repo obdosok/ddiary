@@ -17,6 +17,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
+const { formatStagedSizeWarning } = require("./pr-size");
 
 const ROOT = path.resolve(__dirname, "..");
 const MAX_FAILURE_LINES = 25;
@@ -100,6 +101,22 @@ function getStagedFiles() {
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter((line) => line.length > 0);
+}
+
+function getStagedNumstat() {
+  const res = spawnSync("git", ["diff", "--cached", "--numstat"], {
+    cwd: ROOT,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "ignore"],
+  });
+  if (res.status !== 0) {
+    return "";
+  }
+  return res.stdout || "";
+}
+
+function getStagedSizeWarning(numstatOutput) {
+  return formatStagedSizeWarning(numstatOutput);
 }
 
 function checkHooksPath() {
@@ -252,6 +269,13 @@ function main(argv = process.argv.slice(2)) {
     runStep(step.label, step.cmd, step.args, step.useJavaEnv ? javaEnv : process.env);
   }
 
+  if (fast) {
+    const sizeWarning = getStagedSizeWarning(getStagedNumstat());
+    if (sizeWarning) {
+      console.warn(sizeWarning);
+    }
+  }
+
   console.log(fast ? "\nFast checks passed." : "\nAll checks passed.");
 }
 
@@ -261,6 +285,7 @@ module.exports = {
   buildGradleArgs,
   shouldRunScriptTests,
   buildCheckPlan,
+  getStagedSizeWarning,
 };
 
 if (require.main === module) {

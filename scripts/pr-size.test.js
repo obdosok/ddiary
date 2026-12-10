@@ -2,6 +2,8 @@
 
 const { describe, it } = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
@@ -9,8 +11,11 @@ const {
   DEFAULT_BASE_REF,
   SIZE_WARNING_THRESHOLD,
   EXCLUDED_FILES,
+  isExcludedFile,
   parseNumstat,
   formatReport,
+  formatCommitSizes,
+  formatStagedSizeWarning,
   resolveBaseRef,
 } = require("./pr-size");
 
@@ -38,6 +43,24 @@ describe("parseNumstat", () => {
     assert.equal(result.deleted, 5);
     assert.equal(result.total, 25);
     assert.deepEqual(result.excludedFiles, ["gradle/verification-metadata.xml"]);
+  });
+
+  it("excludes lockfiles alongside gradle/verification-metadata.xml", () => {
+    assert.equal(isExcludedFile("gradle/verification-metadata.xml"), true);
+    assert.equal(isExcludedFile("package-lock.json"), true);
+    assert.equal(isExcludedFile("web/pnpm-lock.yaml"), true);
+    assert.equal(isExcludedFile("ios/Podfile.lock"), true);
+    assert.equal(isExcludedFile("app/gradle.lockfile"), true);
+    assert.equal(isExcludedFile("scripts/pr-size.js"), false);
+
+    const sample = [
+      "10\t2\tscripts/pr-size.js",
+      "900\t100\tpackage-lock.json",
+      "400\t50\tapp/gradle.lockfile",
+    ].join("\n");
+    const result = parseNumstat(sample);
+    assert.equal(result.total, 12);
+    assert.deepEqual(result.excludedFiles, ["package-lock.json", "app/gradle.lockfile"]);
   });
 
   it("handles empty diff output", () => {
@@ -89,7 +112,58 @@ describe("resolveBaseRef", () => {
   });
 });
 
+describe("formatCommitSizes and formatStagedSizeWarning", () => {
+  it("formats per-commit sizes and flags commits over 400 lines", () => {
+    const lines = formatCommitSizes([
+      { shortHash: "aaa1111", subject: "feat: small step", added: 80, deleted: 20, total: 100, excludedFiles: [] },
+      { shortHash: "bbb2222", subject: "feat: big step", added: 350, deleted: 80, total: 430, excludedFiles: ["package-lock.json"] },
+    ]);
+    assert.equal(lines.length, 3);
+    assert.match(lines[0], /Per-commit sizes \(2 commits\):/);
+    assert.match(lines[1], /aaa1111.*\+80\/-20 \(100 lines\)/);
+    assert.doesNotMatch(lines[1], /WARN/);
+    assert.match(lines[2], /bbb2222.*\+350\/-80 \(430 lines.*WARN > 400/);
+  });
+
+  it("returns null for staged diffs <= 400 lines and a WARN message above 400 lines", () => {
+    assert.equal(formatStagedSizeWarning("300\t100\tsrc/A.kt\n900\t0\tpackage-lock.json\n"), null);
+    const warn = formatStagedSizeWarning("350\t60\tsrc/A.kt\n");
+    assert.ok(warn);
+    assert.match(warn, /^WARN:/);
+    assert.match(warn, /410/);
+  });
+});
+
 describe("pr-size CLI", () => {
+  it("reports per-commit sizes on a branch with commits ahead of base", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ddiary-pr-size-"));
+    try {
+      const git = (args) => spawnSync("git", args, { cwd: dir, encoding: "utf8" });
+      git(["init"]);
+      git(["config", "user.email", "test@example.com"]);
+      git(["config", "user.name", "Test"]);
+      fs.writeFileSync(path.join(dir, "base.txt"), "one\n", "utf8");
+      git(["add", "."]);
+      git(["commit", "-m", "base"]);
+      git(["branch", "-M", "main"]);
+      git(["checkout", "-b", "feat/test"]);
+
+      fs.writeFileSync(path.join(dir, "a.txt"), "1\n2\n3\n", "utf8");
+      fs.writeFileSync(path.join(dir, "package-lock.json"), "a\n".repeat(500), "utf8");
+      git(["add", "."]);
+      git(["commit", "-m", "feat: add a"]);
+
+      const res = spawnSync(process.execPath, [PR_SIZE_SCRIPT, "--root", dir, "--base", "main"], {
+        encoding: "utf8",
+      });
+      assert.equal(res.status, 0);
+      assert.match(res.stdout, /PR size vs main: \+3 \/ -0 \(3 lines; excluded 1 file: package-lock\.json\)/);
+      assert.match(res.stdout, /Per-commit sizes \(1 commit\):/);
+      assert.match(res.stdout, /\+3\/-0 \(3 lines.*feat: add a/);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
   it("exits 0 against HEAD", () => {
     const res = spawnSync(process.execPath, [PR_SIZE_SCRIPT, "--base", "HEAD"], {
       encoding: "utf8",
