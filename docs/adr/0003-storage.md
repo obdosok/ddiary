@@ -3,6 +3,9 @@
 ## Status
 Accepted (2026-12-09)
 
+## Based on research
+- [Research 0001: Local Storage — Room KMP vs. SQLDelight (R5)](../research/0001-storage-sqldelight.md)
+
 ## Context
 `ddiary` is local-first with unlimited glucose history retention, time-series queries (3-day chart windows, 7-day paginated history, AGP percentiles, daily ISF rollups), and strict isolation between Level A (`store`) and Level F (`full`) data. Calibration points, raw sensor values, and model parameter snapshots must never leak into Level A storage. See [docs/architecture.md](../architecture.md) Section 4 for the storage principles.
 

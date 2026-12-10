@@ -60,12 +60,13 @@ Using the combined timeline of glucose, meals, insulin, and physical activity, `
 
 ## Documentation
 
-- [docs/spec.md](docs/spec.md) — functional specification and edition levels (`store` = Level A; `full` = Levels A + B + F)
-- [docs/architecture.md](docs/architecture.md) — Gradle modules, ports, dependency rules, and storage principles
-- [docs/epics.md](docs/epics.md) — delivery plan, epics (`E01`–`E10`), and current task breakdown
-- [docs/adr/](docs/adr/) — architectural decision records ([ADR 0001](docs/adr/0001-architecture-and-ai-boundary.md), [ADR 0002](docs/adr/0002-store-and-full-editions.md), [ADR 0003](docs/adr/0003-storage.md))
+**Hierarchy (higher level wins; changes flow top-down):**
+[docs/spec.md](docs/spec.md) *(what the system does; main source)* → [docs/architecture.md](docs/architecture.md) + [docs/adr/](docs/adr/) *(how it is built; ADRs = why)* → `docs/specs/` *(per-module detail)* → [docs/epics.md](docs/epics.md) *(order of delivery)* → tasks *(work)*.
+
+- [docs/research/](docs/research/) — technical and regulatory research backing the spec and ADRs
 - [docs/security/threat-model.md](docs/security/threat-model.md) — LLM threat model and trust boundaries
-- [AGENTS.md](AGENTS.md) — engineering rules and verification commands
+- [docs/adr/](docs/adr/) — architectural decision records ([ADR 0001](docs/adr/0001-architecture-and-ai-boundary.md), [ADR 0002](docs/adr/0002-store-and-full-editions.md), [ADR 0003](docs/adr/0003-storage.md))
+- `README.md` — summary of the spec; [AGENTS.md](AGENTS.md) — how agents work; [docs/journal.md](docs/journal.md) — project log and inbox; [docs/STATUS.md](docs/STATUS.md) — where we are now
 
 ---
 

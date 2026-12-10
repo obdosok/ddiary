@@ -3,6 +3,9 @@
 ## Status
 Accepted (2026-12-09)
 
+## Based on research
+none
+
 ## Context
 `ddiary` must run business logic, validation, analytics, and modeling deterministically on JVM without an Android emulator while remaining portable to a future iOS client.
 

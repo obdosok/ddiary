@@ -31,7 +31,7 @@ graph TD
 > [!IMPORTANT]
 > **Strict Pure Orchestration**:
 > 1. **Zero Task-Related Actions**: The orchestrator MUST NOT read codebase files, search or grep code, explore project architecture, or inspect git diffs. All exploration, reading, implementation, testing, and reviewing belong strictly to subagents.
-> 2. **Zero Code Changes**: The orchestrator MUST NOT write code, create source files, edit application logic, or run execution commands.
+> 2. **Zero Code Changes**: The orchestrator MUST NOT write code, create source files, edit application logic, or run execution commands *(bookkeeping exception: the orchestrator updates `docs/STATUS.md` at each phase transition and at owner hand-off, and updates `docs/journal.md` at owner hand-off with the run's owner decisions, new ideas, and resolved entry statuses)*.
 > 3. **Pass Raw Task Context Directly**: Pass user requests, specs, and file paths directly to the subagents without pre-reading, summarizing, or distilling them.
 > 4. **Force Skill Loading (No Instruction Inlining)**: The orchestrator MUST NOT summarize, fragment, or paraphrase skill instructions in subagent prompts. Instead, the orchestrator MUST explicitly instruct each subagent to read and execute its designated skill (`SKILL.md`).
 > 5. **Subagent Context Lifecycle (Isolation vs Continuity)**:
@@ -52,6 +52,7 @@ graph TD
   1. `docs/epics.md` (ordered checkbox tasks with IDs like T01.4)
   2. `docs/specs/NNNN-<module>.md` (module/feature design)
   3. A new ADR in `docs/adr/` with status `Proposed (YYYY-MM-DD)` if any architectural decision is needed (never hide an architectural decision inside a plan)
+  When a task changes `docs/spec.md`, `docs/architecture.md`, or an ADR, explicitly list in the plan what lower levels (module specs, epics, tasks) must be updated.
   Return the proposed epics/spec/ADR summary to the coordinator for owner approval before any development starts.
 
   <USER_REQUEST>
@@ -96,7 +97,8 @@ graph TD
   ```text
   You are the Review Subagent for agent-loop.
   MANDATORY: Your very first step is to read and strictly execute the skill at `.claude/skills/code-review/SKILL.md`.
-  Audit the current git diff across the 5 axes (Correctness, Readability, Architecture, Security, Performance) and check the diff against the task's spec in `{SPEC_PATH_IN_DOCS_SPECS}` and `docs/epics.md`.
+  Audit the current git diff across the 5 axes (Correctness, Readability, Architecture, Security, Performance) and check the diff against `docs/spec.md`, `docs/architecture.md`, `docs/adr/`, the module spec (`{SPEC_PATH_IN_DOCS_SPECS}`), and `docs/epics.md`.
+  Check that decisions taken in the run are logged in `docs/journal.md` following its entry rules, and flag any change that contradicts an active journal entry without a superseding entry.
   Output your findings categorized under `## Standards` and `## Spec` headers.
   Report whether the review passes with 0 findings or list any actionable findings to remediate.
   ```
@@ -105,6 +107,7 @@ graph TD
   - **If there are 0 findings**: Advance to the next owner-selected task ID in the run (back to Step 2, where a **new** development subagent will be spawned). If all owner-selected tasks for this run are completed `[x]`, proceed to Step 4.
 
 ### 4. Owner Hand-off
+- **Update Journal**: Append the run's owner decisions (answers to planning questions, approvals with changes) and new ideas to `docs/journal.md` following its intro rules, and update the status of any journal entries the run resolved.
 - **Action**: Do **not** push or open a PR. Collect the final verification details (from the last development/review hand-off or a clean final report) and present a hand-off summary to the owner containing:
   1. Feature branch name
   2. Commit list on the branch
@@ -119,6 +122,7 @@ graph TD
 - **Pass Pure Payloads**: Hand off unedited user instructions and artifacts directly to subagents.
 - **Strict Skill Enforcement**: Subagents have rich, detailed instructions in their respective skill folders. Force subagents to read their `SKILL.md` instead of inlining summarized versions.
 - **Context Boundaries vs. Remediation Continuity**: Enforce fresh subagent context for each new task to eliminate context bloat and hallucination accumulation. Maintain context continuity only during review remediation by messaging the same subagent instance via `send_message`.
+- **Update `docs/STATUS.md`**: Update `docs/STATUS.md` at each phase transition (`planning` -> `development` -> `review` -> `owner hand-off`) and at owner hand-off so a fresh orchestrator session can resume immediately.
 - **Keep a Log**: Track workflow transitions and reasons in a lightweight orchestrator log.
 
 ## Exit Criteria

@@ -82,6 +82,7 @@ All events are persisted in the local database and displayed both in the history
 - insulin type (bolus or basal — selected from the catalog in Settings, see Section 5.2);
 - dose in units (U);
 - data provenance (`manual` / `nfc`, plus `externalId` for deduplicating repeated pen scans);
+- **injection site** *(optional)* — built-in values `abdomen`, `arm`, `thigh`, extensible like `SourceId` (not a closed enum) so custom sites and lipodystrophy zones can be recorded; optional so older records and NFC-read records remain valid. For NFC-read injections, if the user configured an optional **"Default injection site"** in Settings (unset by default), NFC imports apply it; otherwise `site = null`. The site can be edited or cleared later in History;
 - **"Air shot" (priming)** flag — a boolean attribute marking priming shots that were not injected into the body.
 
 #### 3.1.2. Reading Smart Insulin Pens via NFC *(Level A, mandatory feature)*
@@ -174,6 +175,7 @@ The app includes a dedicated Settings screen managing units, the insulin catalog
 ### 5.1. Global Units, Target Range, and Language *(Mixed: Levels A, B)*
 - **`mg/dL` ↔ `mmol/L` toggle *(Level A)*:** conversion factor `1 mmol/L = 18.0182 mg/dL` (as in `GlucoseValue`). Applies **globally** across the entire app: chart, history feed, manual input fields, widget, and (in `full`) model parameters and forecasts.
 - **Target range and thresholds *(Level B, `full` only)*:** configuration of target level (reference ~100 mg/dL), **lower bound (hypoglycemia threshold)** for alerts, and upper bound.
+- **"No glucose data" alert *(Level B, `full` only)*:** fires a local notification when no new glucose reading arrives for `N` minutes. Default `N` is **20 minutes**, user-configurable from **15 to 60 minutes** or disabled. Kept in Level B (`full` only) for now; moving it to Level A depends on the store/MDR research ([Research 0002](research/0002-store-editions-mdr.md)).
 - **Interface language *(Level A)*:** app language selection (see Section 8.3).
 
 ### 5.2. Insulin Catalog and Basal Schedule *(Mixed: Levels A, F)*
@@ -189,6 +191,7 @@ The app includes a dedicated Settings screen managing units, the insulin catalog
 
 - *(Level A)* Support for **basal insulins** (e.g., Lantus, Toujeo, Tresiba, Protaphane, Levemir) with frequency configuration (1 or 2 times per day), scheduled injection time(s), and standard dose for the reminder button (see Section 3.1.4).
 - *(Level A)* Users can **add custom insulin types** and manually set or edit their timings.
+- *(Level A)* **Injection sites:** users can define custom injection sites, mark zones with lipodystrophy (e.g., part of the abdomen) as separate sites, and optionally configure a **Default injection site** for NFC pen imports (unset by default).
 - *(Level F, `full` only)* For each bolus insulin, personally calculated timings are displayed alongside manufacturer/manual values.
 
 ### 5.3. User Profile, Model Parameters, and Integrations *(Mixed: Levels A, F)*
@@ -216,6 +219,8 @@ As data accumulates in the local database, the app automatically calculates a pe
 4. **Tail:** the remaining **10–20%** of total insulin action after the visible phase that is barely discernible on the chart yet continues to exert a mild background effect.
 
 > **Independent parameter estimation:** each phase is computed **independently** of the others. For example, if onset in a specific injection is masked by a concurrent meal but the peak drop is clearly visible, that episode is excluded from onset estimation yet still contributes to peak statistics.
+>
+> **Per-site estimation:** insulin timings are estimated per injection site, because absorption differs between abdomen, arm, and thigh and is altered in lipodystrophy zones. While a site has too few qualifying episodes, the model falls back to the all-sites estimate.
 
 ### 6.3. Carbohydrate Impact Factor (Effect of 1 g of Carbs on Blood Glucose) *(Level F, `full` only)*
 The carbohydrate impact factor ($K_{\text{carb}}$) represents how much blood glucose rises per **1 g of absorbed carbohydrates**. It is a constant (or very slow-changing parameter) driven primarily by the user's **body weight**.
@@ -253,6 +258,7 @@ ISF indicates how much blood glucose is lowered by **1 U of rapid-acting insulin
   where $C_{\text{day}}$ is total carbohydrates eaten during the day (g), and $I_{\text{day}}$ is total rapid-acting insulin injected during the day (U, **excluding "Air shot" doses**).
 - **Example:** $BG_{\text{start}} = 6.5\text{ mmol/L}$, $BG_{\text{end}} = 8.0\text{ mmol/L}$, $C_{\text{day}} = 200\text{ g}$, $I_{\text{day}} = 35\text{ U}$, $K_{\text{carb}} = 0.23\text{ mmol/L/g}$ → $(6.5 + 46.0 - 8.0) / 35 = 44.5 / 35 \approx \mathbf{1.27\text{ mmol/L/U}}$.
 - **Rolling window and analytics:** the calculated ISF is taken as a **7–10 day rolling average** (since illness and stress decrease sensitivity, while exercise and movement increase it). Day-to-day ISF trends are additionally displayed to the user as an indicator of how their body is currently responding to insulin.
+- **Per-site estimation:** ISF is estimated per injection site, because absorption differs between abdomen, arm, and thigh and is altered in lipodystrophy zones. While a site has too few episodes, fall back to the all-sites estimate.
 
 ### 6.5. Gastric Emptying Rate and "Carb Sieve" *(Level F, `full` only)*
 - **Energetic gastric emptying rate (kcal/hour)** and **"carb sieve"** parameters are configured manually in the initial phase, using population-average defaults.
@@ -260,6 +266,7 @@ ISF indicates how much blood glucose is lowered by **1 U of rapid-acting insulin
 
 ### 6.6. Forecast Curve and "What-if" Mode (Insulin Injection Simulator) *(Level F, `full` only)*
 - **3–4 hour forecast with confidence band:** the model builds a blood glucose forecast curve for **3–4 hours ahead** based on current CGM/glucometer readings, active insulin (IOB), and absorbing meals (COB / gastric emptying and absorption dynamics). The forecast line is rendered **with a confidence band (corridor)** that visually reflects growing uncertainty over time.
+- **Curve continuity and inertia:** the forecast curve starts from the current CGM value and trend and has inertia. It never reverses direction abruptly — for example, when the model says carbs are already absorbed and insulin is near peak action but glucose is still rising, the curve turns smoothly rather than at a sharp angle.
 - **"What-if" mode (insulin injection simulator):**
   - An interactive simulation control on the chart presented as a **slider from 0 to 10 U of insulin** that **always starts at 0**.
   - Moving the slider recalculates and draws only the hypothetical forecast curve band in real time using the currently active model and user parameters (ISF, insulin timings, current IOB/COB).
@@ -368,7 +375,7 @@ Analytics, range interpretation, and threshold notifications:
 - **TIR / TBR / GMI** and **AGP** (see Section 6.9);
 - target range lines on the chart and widget;
 - delta and trend when computed by the app rather than provided by the source;
-- threshold alerts.
+- threshold alerts and the "no glucose data for N minutes" alert (default 20 min, configurable 15–60 min or disabled; moving it to Level A depends on [Research 0002](research/0002-store-editions-mdr.md)).
 
 ### 9.3. Level F — `full` Only
 Direct sensor communication, calibration, and physiological modeling:
@@ -415,3 +422,7 @@ Direct sensor communication, calibration, and physiological modeling:
    - Exact JSON contract for the local watch server (Zepp OS) and JSON Schema for `MealVisionAnalyzer` responses.
 6. **Physical activity on the chart (Google Health Connect):**
    - Which primary metric is plotted as the main activity line on the chart (heart rate, intensity/steps per minute, or a switchable layer) and on what scale?
+7. **Forecast curve inertia:**
+   - Limits on how fast the forecast slope may change, transition duration, and how the observed CGM trend is weighted against the physiological model over time; to be settled by a dedicated research.
+8. **Injection site modeling:**
+   - Per-site insulin timing and ISF differences, minimum episodes per site before leaving the all-sites fallback, and how lipodystrophy zones are handled; to be settled by research.
