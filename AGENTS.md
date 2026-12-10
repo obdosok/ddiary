@@ -39,11 +39,16 @@ PRs are merged with merge commits, never squash or rebase, so branch commit hash
 ## Commands
 
 ```bash
-# One-time local setup: enable tracked pre-commit hook
+# One-time local setup: enable tracked git hooks (fast pre-commit, full pre-push)
 git config core.hooksPath .githooks
 
-# Single verification command (gitleaks + hook/script tests + docs check + detekt + all JVM tests incl. Konsist)
+# Full verification (gitleaks + hook/script tests + docs check + detekt + all JVM tests incl. Konsist)
+# Runs on pre-push and CI; agents run it before review and before owner hand-off (never use --no-verify)
 node scripts/check.js
+
+# Fast verification (staged gitleaks + docs check + script tests when scripts/ or .githooks/ are staged)
+# Runs automatically on pre-commit
+node scripts/check.js --fast
 
 # Advisory PR size check (warns above 400 lines vs origin/main; never fails)
 node scripts/pr-size.js

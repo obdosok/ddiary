@@ -3,12 +3,15 @@
 
 /**
  * Unified deterministic verification entrypoint for ddiary.
- * Runs:
+ * Full mode (default; pre-push and CI):
  *   1. Secret scan of staged changes and working tree diff (gitleaks)
  *   2. Agent hook and harness script regression tests (node:test)
  *   3. Docs consistency check (scripts/docs-check.js)
- *   4. Kotlin static analysis across all Kotlin modules (./gradlew detektAll)
- *   5. Kotlin Multiplatform JVM tests across all Gradle modules (./gradlew jvmTest)
+ *   4. Kotlin static analysis and KMP JVM tests in one Gradle invocation (detektAll jvmTest)
+ * Fast mode (--fast; pre-commit):
+ *   1. Secret scan of staged changes (gitleaks --staged)
+ *   2. Agent hook and harness script tests only when scripts/ or .githooks/ are staged
+ *   3. Docs consistency check (scripts/docs-check.js)
  */
 
 const fs = require("node:fs");
@@ -17,6 +20,87 @@ const { spawnSync } = require("node:child_process");
 
 const ROOT = path.resolve(__dirname, "..");
 const MAX_FAILURE_LINES = 25;
+const GITLEAKS_COMMON_ARGS = ["git", "--pre-commit", "--redact", "--no-banner", "--no-color", "-v"];
+const SCRIPT_TEST_FILES = [
+  path.join(".agents", "hooks", "check-destructive-command.test.js"),
+  path.join("scripts", "check.test.js"),
+  path.join("scripts", "pr-size.test.js"),
+  path.join("scripts", "docs-check.test.js"),
+];
+
+function parseArgs(argv) {
+  return { fast: argv.includes("--fast") };
+}
+
+function buildGradleArgs(env = process.env) {
+  const isCi = Boolean(env && env.CI && env.CI !== "0" && env.CI !== "false");
+  return isCi ? ["detektAll", "jvmTest", "--no-daemon"] : ["detektAll", "jvmTest"];
+}
+
+function shouldRunScriptTests(stagedFiles) {
+  return stagedFiles.some((file) => {
+    const normalized = file.replace(/\\/g, "/");
+    return normalized.startsWith("scripts/") || normalized.startsWith(".githooks/");
+  });
+}
+
+function buildCheckPlan({ fast, env = process.env, stagedFiles = [], gitleaksBin, nodeBin, gradlewBin }) {
+  const steps = [
+    {
+      label: "Secret scan (staged changes)",
+      cmd: gitleaksBin,
+      args: [...GITLEAKS_COMMON_ARGS, "--staged"],
+    },
+  ];
+
+  if (!fast) {
+    steps.push({
+      label: "Secret scan (working tree diff)",
+      cmd: gitleaksBin,
+      args: [...GITLEAKS_COMMON_ARGS],
+    });
+  }
+
+  if (!fast || shouldRunScriptTests(stagedFiles)) {
+    steps.push({
+      label: "Agent hook and script tests",
+      cmd: nodeBin,
+      args: ["--test", ...SCRIPT_TEST_FILES],
+    });
+  }
+
+  steps.push({
+    label: "Docs consistency check",
+    cmd: nodeBin,
+    args: [path.join("scripts", "docs-check.js")],
+  });
+
+  if (!fast) {
+    steps.push({
+      label: "All-module Kotlin static analysis (detekt) and KMP JVM tests",
+      cmd: gradlewBin,
+      args: buildGradleArgs(env),
+      useJavaEnv: true,
+    });
+  }
+
+  return steps;
+}
+
+function getStagedFiles() {
+  const res = spawnSync("git", ["diff", "--cached", "--name-only"], {
+    cwd: ROOT,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "ignore"],
+  });
+  if (res.status !== 0) {
+    return [];
+  }
+  return (res.stdout || "")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
+}
 
 function checkHooksPath() {
   const res = spawnSync("git", ["config", "--get", "core.hooksPath"], {
@@ -135,10 +219,10 @@ function runStep(label, cmd, args, env = process.env) {
   }
 }
 
-function main() {
+function main(argv = process.argv.slice(2)) {
   checkHooksPath();
 
-  // 1. Secret scan (staged changes + working tree diff)
+  const { fast } = parseArgs(argv);
   const gitleaks = resolveGitleaks();
   if (!gitleaks) {
     console.error(
@@ -150,30 +234,35 @@ function main() {
     process.exit(1);
   }
 
-  const gitleaksCommon = ["git", "--pre-commit", "--redact", "--no-banner", "--no-color", "-v"];
-  runStep("Secret scan (staged changes)", gitleaks, [...gitleaksCommon, "--staged"]);
-  runStep("Secret scan (working tree diff)", gitleaks, gitleaksCommon);
+  const stagedFiles = fast ? getStagedFiles() : [];
+  const gradlewBin = process.platform === "win32" ? path.join(ROOT, "gradlew.bat") : "./gradlew";
+  const steps = buildCheckPlan({
+    fast,
+    env: process.env,
+    stagedFiles,
+    gitleaksBin: gitleaks,
+    nodeBin: process.execPath,
+    gradlewBin,
+  });
 
-  // 2. Agent hook and harness script regression tests
-  runStep("Agent hook and script tests", process.execPath, [
-    "--test",
-    path.join(".agents", "hooks", "check-destructive-command.test.js"),
-    path.join("scripts", "pr-size.test.js"),
-    path.join("scripts", "docs-check.test.js"),
-  ]);
+  const javaHome = fast ? null : resolveJavaHome();
+  const javaEnv = javaHome ? { ...process.env, JAVA_HOME: javaHome } : process.env;
 
-  // 3. Docs consistency check (broken relative links/anchors, ADR status, architecture-without-ADR warning)
-  runStep("Docs consistency check", process.execPath, [path.join("scripts", "docs-check.js")]);
+  for (const step of steps) {
+    runStep(step.label, step.cmd, step.args, step.useJavaEnv ? javaEnv : process.env);
+  }
 
-  // 4. Kotlin static analysis (detekt) and KMP JVM tests across all Gradle modules
-  const javaHome = resolveJavaHome();
-  const env = javaHome ? { ...process.env, JAVA_HOME: javaHome } : process.env;
-  const gradlew = process.platform === "win32" ? path.join(ROOT, "gradlew.bat") : "./gradlew";
-
-  runStep("All-module Kotlin static analysis (detekt)", gradlew, ["detektAll", "--no-daemon"], env);
-  runStep("All-module KMP JVM tests", gradlew, ["jvmTest", "--no-daemon"], env);
-
-  console.log("\nAll checks passed.");
+  console.log(fast ? "\nFast checks passed." : "\nAll checks passed.");
 }
 
-main();
+module.exports = {
+  SCRIPT_TEST_FILES,
+  parseArgs,
+  buildGradleArgs,
+  shouldRunScriptTests,
+  buildCheckPlan,
+};
+
+if (require.main === module) {
+  main();
+}
