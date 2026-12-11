@@ -52,17 +52,19 @@ graph TD
   1. `docs/tasks/<component>/<task-id>-<slug>.md` (one file per task following `docs/tasks/README.md`, with `Status`, `Components:` primary first, `Epic:`, Definition of Ready, and `History`) and one-line links in `docs/epics.md` (no status checkboxes in `docs/epics.md`; tasks of an epic become `ready` only after owner approves the epic breakdown)
   2. `docs/specs/NNNN-<module>.md` (module/feature design)
   3. A new ADR in `docs/adr/` with status `Proposed (YYYY-MM-DD)` if any architectural decision is needed (never hide an architectural decision inside a plan; an agent-proposed ADR stays `Proposed` until the owner accepts it)
+  4. A **Placement table** (mandatory — a plan without it is not ready): one row per new or moved public type, module, port, or adapter -> target module & package -> `## Domain Concepts` registry concept (or `"none"`) -> owning task.
+  Enforce **one task per PR**: if the plan is estimated above **~800 changed lines** (excluding `gradle/verification-metadata.xml`), split it at planning time rather than after implementation (`node scripts/pr-size.js` reports against this target as an advisory check, not a CI gate).
   When a task changes `docs/spec.md`, `docs/architecture.md`, or an ADR, explicitly list in the plan what lower levels (module specs, epics, tasks) must be updated. Never apply an `[idea]` journal entry to specs/architecture/ADRs/tasks, and never set `[decided]` in `docs/journal.md` (only the owner sets `[decided]`).
-  Return the proposed tasks/epics/spec/ADR summary to the coordinator for owner approval before any development starts.
+  Return the proposed tasks/epics/spec/ADR summary **and Placement table** to the coordinator for owner approval before any development starts.
 
   <USER_REQUEST>
   {RAW_USER_REQUEST_OR_SPEC}
   </USER_REQUEST>
   ```
-- **Handoff**: Present the proposed `docs/tasks/`, `docs/epics.md`, `docs/specs/NNNN-<module>.md`, and any `docs/adr/` edits to the owner for explicit approval before starting implementation.
+- **Handoff**: Present the proposed `docs/tasks/`, `docs/epics.md`, `docs/specs/NNNN-<module>.md`, any `docs/adr/` edits, and the **Placement table** to the owner for explicit approval before starting implementation (a plan without a Placement table is not ready).
 
 ### 2. Development Phase (Task Implementation)
-- **Action**: The run iterates **only** over the owner-selected task ID(s) (default: exactly one task)—never automatically over all open tasks of an epic. One run = one feature branch from `main` = one PR. Multiple small, tightly related tasks may share one branch and one PR when the owner explicitly selects them together, provided each task keeps its own commit carrying its task ID and the combined PR stays within `node scripts/pr-size.js`.
+- **Action**: The run iterates **only** over the owner-selected task ID(s) (default: one task per PR)—never automatically over all open tasks of an epic. One task = one feature branch from `main` = one PR (estimated `<= ~800` changed lines excluding `gradle/verification-metadata.xml`; plans above ~800 lines are split at planning time). Multiple small, tightly related tasks share a PR only when the owner explicitly selects them together and the combined PR stays within the advisory target reported by `node scripts/pr-size.js`.
   - **New Task**: ALWAYS spawn a **brand new** `development` subagent instance using `invoke_subagent` to ensure clean, isolated context for each selected task. Never reuse a development subagent from a previous task.
   - Record the returned `conversationId` for this task.
 - **Skill Mandate**: Force the subagent to load and follow [test-driven-development](../test-driven-development/SKILL.md) and [refactoring](../refactoring/SKILL.md).
@@ -102,8 +104,8 @@ graph TD
   MANDATORY: Your very first step is to read and strictly execute the skill at `.claude/skills/code-review/SKILL.md`.
   Audit the current git diff across the 5 axes (Correctness, Readability, Architecture, Security, Performance) against `docs/spec.md`, `docs/architecture.md`, `docs/adr/`, the module spec (`{SPEC_PATH_IN_DOCS_SPECS}`), `docs/epics.md`, the task file under `docs/tasks/<component>/`, and any nested `AGENTS.md` in every component listed in the task's `Components:` field — NOT against the development plan.
   Check that decisions taken in the run are logged in `docs/journal.md` following its entry rules (`[idea]`, `[→ ...]`, `[dropped]` — never `[decided]` set by an agent, and never an `[idea]` silently applied to spec/architecture/ADRs/tasks), and flag any change that contradicts an active journal entry without a superseding entry.
-  Check `node scripts/decision-surface.js` output against the developer's annotations: FAIL the review if any decision candidate is unannotated (every candidate must have a spec/ADR/task link or `"implicit"`). Also check every new public type from the `decision-surface.js` list against the `## Domain Concepts` registry in `docs/specs/0001-core-domain.md` and `docs/tasks/` for ownership violations or duplicates of planned concepts, and FAIL the review on any unreported duplicate or out-of-owner placement.
-  Check `node scripts/pr-size.js` per-commit sizes: flag any commit over 400 lines that lacks a one-line reason in its commit body.
+  Check `node scripts/decision-surface.js` output against the developer's annotations: FAIL the review if any decision candidate is unannotated (every candidate must have a spec/ADR/task link or `"implicit"`). Compare the `decision-surface.js` public-type list against the owner-approved **Placement table**: any public type that is missing from the table or placed in a different module/package is a finding that **FAILS** the review until the owner approves the change. Also check every new public type against the `## Domain Concepts` registry in `docs/specs/0001-core-domain.md` and `docs/tasks/` for ownership violations or duplicates of planned concepts, and FAIL the review on any unreported duplicate or out-of-owner placement.
+  Check `node scripts/pr-size.js` output (advisory target: one task per PR, `<= ~800` changed lines excluding `gradle/verification-metadata.xml`, not a CI gate; flag any commit over 400 lines that lacks a one-line reason in its commit body).
   Output your findings categorized under `## Standards` and `## Spec` headers.
   Report whether the review passes with 0 findings or list any actionable findings to remediate.
   ```
@@ -134,7 +136,7 @@ graph TD
 
 ## Exit Criteria
 - All owner-selected task ID(s) for the run remain at `Status: in progress` with updated `History` in their task files under `docs/tasks/<component>/` and are committed on one feature branch from `main` (approved planning edits in a separate `docs(...)` commit first; every commit message contains the task ID). The owner sets `Status: done` (with PR reference in `History`) after the PR exists.
-- The `review` agent (fresh context, reviewing against spec/module spec/ADRs/task rather than the development plan) reports 0 standard violations, 0 unannotated decision-surface candidates, and 0 spec omissions.
+- The `review` agent (fresh context, reviewing against spec/module spec/ADRs/task and the approved Placement table) reports 0 standard violations, 0 unannotated decision-surface candidates, 0 Placement-table mismatches, and 0 spec omissions.
 - `node scripts/check.js` passes cleanly (secret scan, hook/script tests, docs check, detekt, all-module KMP JVM tests, decision-surface report).
 - `node scripts/pr-size.js` output (including per-commit sizes) and annotated `node scripts/decision-surface.js` output are reported to the owner (advisory; never blocks).
 - Owner hand-off is delivered (branch name, commit list, check outputs, per-commit sizes, annotated decision surface, English PR description draft) without pushing.

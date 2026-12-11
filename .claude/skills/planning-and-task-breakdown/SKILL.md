@@ -30,6 +30,7 @@ Before writing any code, operate in read-only mode:
 - Read the spec, relevant codebase sections, and any nested `AGENTS.md` in every component folder the task touches (`docs/architecture.md` Section 2.4).
 - Check `docs/journal.md` (`grep "\[idea\]\|\[decided\]" docs/journal.md`) for `[idea]` and `[decided]` entries matching the task's tags; if any entry could change the task, raise it with the owner instead of planning around it. Never apply an `[idea]` entry to specs, architecture, ADRs, epics, or tasks, and never set `[decided]` (only the owner sets `[decided]`).
 - **Check registry and backlog before introducing new domain concepts:** consult the `## Domain Concepts` registry in `docs/specs/0001-core-domain.md` and search `docs/tasks/`, `docs/specs/`, and `:core:domain` for an existing type or task covering the same concept (e.g., by noun: `Meal`, `Component`, `Unit`, `Food`). A vertical slice may touch several components, but it adds to each component only what that component owns per the registry; concepts owned by another task are reused, waited for (listed in `Uses concepts:`), or raised with the owner rather than duplicated.
+- **Placement table (mandatory for readiness):** every plan **must** include a **Placement table** with one row per new or moved public type, module, port, or adapter: `Type / Module / Port / Adapter | Target module & package | Domain Concepts registry concept (or "none") | Owning task`. The owner approves the Placement table together with the plan before development starts; **a plan without a Placement table is not ready.**
 - For epic decomposition: design the epic first (goal, components touched, phone acceptance scenario in `docs/epics.md`), then slice it into tasks using the vertical slicing rule in `docs/tasks/README.md` (thinnest verifiable slice fitting one PR; split per component only when large/self-contained or heavy component-specific checks; no code "for later"). Tasks of an epic become `ready` only after the owner approves the breakdown.
 - Evaluate every proposed task against the Definition of Ready in `docs/tasks/README.md` (including owner approval of any new external dependencies) and mark tasks `ready` or `blocked` with explicit blocker links.
 - Identify existing patterns and conventions
@@ -156,9 +157,11 @@ Add explicit checkpoints:
 
 If a task is L or larger, it should be broken into smaller tasks. An agent performs best on S and M tasks.
 
-**400-line diff target (vertical slicing gate):**
-- If the estimated diff for a task exceeds **400 lines** (excluding generated files such as `gradle/verification-metadata.xml` and lockfiles), the plan **must** propose vertical slices following the slicing rule in `docs/tasks/README.md` before development starts.
-- An intentionally oversize task (> 400 lines) requires explicit owner approval recorded in the task's `History` before development begins.
+**One task per PR & ~800-line planning split gate:**
+- **One task per PR.**
+- If the estimated diff for a plan exceeds **~800 changed lines** (excluding generated files such as `gradle/verification-metadata.xml` and lockfiles), the plan **must be split at planning time**, not after implementation.
+- `node scripts/pr-size.js` reports the total against this target (advisory, not a CI gate).
+- An intentionally oversize task (> ~800 lines) requires explicit owner approval recorded in the task's `History` before development begins.
 
 **When to break a task down further:**
 - It would take more than one focused session (roughly 2+ hours of agent work)
@@ -244,6 +247,8 @@ Before starting implementation, confirm:
 - [ ] Module/feature design lives in `docs/specs/NNNN-<module>.md`
 - [ ] Any architectural decision has a `Proposed` ADR in `docs/adr/`
 - [ ] Every proposed new public type/concept has been checked against the `## Domain Concepts` registry in `docs/specs/0001-core-domain.md`, `docs/tasks/`, `docs/specs/`, and `:core:domain` (vertical slices add to each component only what it owns per the registry; concepts owned by another task are reused, listed in `Uses concepts:`, or raised with the owner)
+- [ ] The plan includes a **Placement table** (one row per new or moved public type, module, port, or adapter -> target module/package -> Domain Concepts registry concept or `"none"` -> owning task); without it the plan is not ready
+- [ ] Scope is one task per PR and estimated at `<= ~800` changed lines (excluding `gradle/verification-metadata.xml`), or split at planning time
 - [ ] Every task has a verification step (`node scripts/check.js`)
 - [ ] Task dependencies are identified and ordered correctly
 - [ ] No task touches more than ~5 files
