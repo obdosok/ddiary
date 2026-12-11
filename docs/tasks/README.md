@@ -18,6 +18,7 @@ The task ID prefix is the task's **primary component** (like a Jira project key:
 - **Status:** open | ready | blocked | in progress | done | won't fix
 - **Components:** [C02](../../architecture.md#24-components-and-module-mapping) *(primary first; list every component touched)*
 - **Epic:** [EP01](../../epics.md#ep01--walking-skeleton) | none
+- **Uses concepts:** [T01.6](../C01/T01.6-composite-meal-and-portion-scaling.md) *(optional; concept-owning tasks from [docs/specs/0001-core-domain.md](../../specs/0001-core-domain.md#domain-concepts))*
 - **Related:** other tasks, journal entries, or spec/ADR/module-spec sections (or `none`)
 
 ## Description
@@ -74,3 +75,4 @@ Labels are the fixed journal tags from [docs/journal.md](../journal.md): `[proce
 - **Closing without implementing:** If a task is not worth doing, set `Status: won't fix`, record the reason in `History`, and keep the file.
 - **Follow-ups & post-epic work:** Do not reopen a completed task or a `done` epic. A related follow-up is a new task linked under `Related` (with `Epic: none` for a small single-component change or a bug in a delivered feature, or a new epic if it spans multiple components and needs phone acceptance).
 - **History & commits:** `History` holds dated one-line entries (`created`, status changes, scope changes). Commit messages **must** include the task ID (e.g., `(T02.12)`), so commits for any task can be found with `git log --grep <task id>`.
+- **Concept dependencies (`Uses concepts:`):** Optional metadata line listing concept-owning task IDs from [docs/specs/0001-core-domain.md](../specs/0001-core-domain.md#domain-concepts). `scripts/docs-check.js` fails when a task is `in progress` or `done` while any listed owning task is not `done`, unless `## History` contains an `owner-approved exception` line.

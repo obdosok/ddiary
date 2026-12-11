@@ -7,6 +7,31 @@ Level A KMP domain module (`com.ddiary.domain`). See [docs/spec.md Sections 2.2,
 - Keep readings outside the physiological range auditable while preventing corrupted sensor values from distorting charts, analytics, or models.
 - Define platform-agnostic core ports (`PullSource`, `PushSource`, `SecureSecretStore`, `Clock`, `LocalOffsetResolver`, `IdGenerator`) so downstream KMP and Android adapters stay decoupled.
 
+## Domain Concepts
+
+Machine-readable ownership registry for canonical domain types (enforced by `:arch-test` Konsist and `scripts/docs-check.js`). A public type matching a concept's pattern may only live in the owning module; module specs under `docs/specs/` outside the owning module must link the owning task when referencing a concept's type definition.
+
+| Concept | Owning module | Owning task | Type-name patterns |
+| :--- | :--- | :--- | :--- |
+| `GlucoseValue` | `:core:domain` | [T01.3](../tasks/C01/T01.3-fix-glucose-value-mmol-rounding.md) | `GlucoseValue` |
+| `GlucosePlausibility` | `:core:domain` | [T01.2](../tasks/C01/T01.2-glucose-plausibility-classification.md) | `GlucoseSourceFlag`, `RawGlucoseReading`, `GlucosePlausibilityStatus` |
+| `Macronutrients` | `:core:domain` | [T01.1](../tasks/C01/T01.1-rename-shared-to-core-domain.md) | `Macronutrients` |
+| `ApiKey` | `:core:domain` | [T01.8](../tasks/C01/T01.8-api-key-value-type.md) | `ApiKey` |
+| `AppLocale` | `:core:domain` | [T05.5](../tasks/C05/T05.5-llm-meal-analysis-adapter.md) | `AppLocale` |
+| `EventTime` | `:core:domain` | [T01.4](../tasks/C01/T01.4-add-event-time.md) | `EventTime` |
+| `SourceId` | `:core:domain` | [T01.5](../tasks/C01/T01.5-add-source-id.md) | `SourceId` |
+| `NaturalUnit` | `:core:domain` | [T01.6](../tasks/C01/T01.6-composite-meal-and-portion-scaling.md) | `*Unit` (enum) |
+| `MealComponent` | `:core:domain` | [T01.6](../tasks/C01/T01.6-composite-meal-and-portion-scaling.md) | `*Component` (holds `Macronutrients`) |
+| `PullSource` | `:core:domain` | [T01.7](../tasks/C01/T01.7-core-port-interfaces.md) | `PullSource`, `PullBatch` |
+| `PushSource` | `:core:domain` | [T01.7](../tasks/C01/T01.7-core-port-interfaces.md) | `PushSource` |
+| `SecureSecretStore` | `:core:domain` | [T01.7](../tasks/C01/T01.7-core-port-interfaces.md) | `SecureSecretStore` |
+| `InjectionSite` | `:core:domain` | [T01.9](../tasks/C01/T01.9-add-injection-site.md) | `InjectionSite` |
+| `InsulinUnits` | `:core:domain` | [T01.10](../tasks/C01/T01.10-add-insulin-units.md) | `InsulinUnits` |
+| `DisplayUnit` | `:core:domain` | [T01.11](../tasks/C01/T01.11-add-display-unit-locale-and-domain-error.md) | `DisplayUnit` |
+| `DomainError` | `:core:domain` | [T01.11](../tasks/C01/T01.11-add-display-unit-locale-and-domain-error.md) | `DomainError` |
+| `Clock` | `:core:domain` | [T01.12](../tasks/C01/T01.12-add-clock-and-id-generator-ports.md) | `Clock`, `LocalOffsetResolver` |
+| `IdGenerator` | `:core:domain` | [T01.12](../tasks/C01/T01.12-add-clock-and-id-generator-ports.md) | `IdGenerator` |
+
 ## Public Types & Entrypoints (`com.ddiary.domain`)
 
 ### Glucose & Plausibility *(implemented in T01.2, T01.3)*
