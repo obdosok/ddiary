@@ -29,7 +29,10 @@ class ModuleDependencyCheckTest {
 
     @Test
     fun `fails when an included module is missing from the Section 2_2 catalog`() {
-        val graph = mapOf(":core:domain" to emptySet<String>(), ":rogue:module" to emptySet())
+        val graph = mapOf(
+            ":core:domain" to emptySet<String>(),
+            ":rogue:module" to emptySet(),
+        )
         val violations = ModuleDependencyCheck.evaluate(catalog, graph)
         assertTrue(violations.any { ":rogue:module" in it && "missing from" in it }, "Got: $violations")
     }
@@ -48,8 +51,10 @@ class ModuleDependencyCheckTest {
     @Test
     fun `fails on direct Level A or app-store dependency on Level B or Level F`() {
         val graph = mapOf(
-            ":core:domain" to emptySet(), ":core:data" to setOf(":core:domain"),
-            ":insights" to setOf(":core:data", ":core:domain"), ":data-f" to setOf(":core:domain"),
+            ":core:domain" to emptySet(),
+            ":core:data" to setOf(":core:domain"),
+            ":insights" to setOf(":core:data", ":core:domain"),
+            ":data-f" to setOf(":core:domain"),
             ":diary" to setOf(":core:data", ":core:domain", ":insights"),
             ":app-store" to setOf(":core:domain", ":data-f"),
         )
@@ -61,9 +66,11 @@ class ModuleDependencyCheckTest {
     @Test
     fun `fails on transitive Level A and app-store dependency on Level B or Level F`() {
         val graph = mapOf(
-            ":core:domain" to emptySet(), ":data-f" to setOf(":core:domain"),
+            ":core:domain" to emptySet(),
+            ":data-f" to setOf(":core:domain"),
             ":core:data" to setOf(":core:domain", ":data-f"),
-            ":diary" to setOf(":core:data", ":core:domain"), ":app-store" to setOf(":diary"),
+            ":diary" to setOf(":core:data", ":core:domain"),
+            ":app-store" to setOf(":diary"),
         )
         val violations = ModuleDependencyCheck.evaluate(catalog, graph)
         assertTrue(violations.any { ":diary" in it && ":data-f" in it && "via" in it }, "Got: $violations")
@@ -73,8 +80,10 @@ class ModuleDependencyCheckTest {
     @Test
     fun `fails when any App, A, B, or F module depends on a Dev module`() {
         val graph = mapOf(
-            ":core:domain" to emptySet(), ":core:data" to setOf(":core:domain"),
-            ":arch-test" to emptySet(), ":tools:meal-ai-cli" to setOf(":core:domain"),
+            ":core:domain" to emptySet(),
+            ":core:data" to setOf(":core:domain"),
+            ":arch-test" to emptySet(),
+            ":tools:meal-ai-cli" to setOf(":core:domain"),
             ":diary" to setOf(":core:data", ":core:domain", ":arch-test"),
             ":insights" to setOf(":core:data", ":core:domain", ":tools:meal-ai-cli"),
             ":data-f" to setOf(":core:domain", ":arch-test"),
@@ -87,12 +96,43 @@ class ModuleDependencyCheckTest {
     }
 
     @Test
+    fun `fails when a Dev module reaches Level B or Level F`() {
+        val graph = mapOf(
+            ":core:domain" to emptySet(),
+            ":core:data" to setOf(":core:domain"),
+            ":insights" to setOf(":core:data", ":core:domain"),
+            ":data-f" to setOf(":core:domain"),
+            ":tools:meal-ai-cli" to setOf(":core:domain", ":insights", ":data-f"),
+        )
+        val violations = ModuleDependencyCheck.evaluate(catalog, graph)
+        assertTrue(violations.any { ":tools:meal-ai-cli" in it && "Level B" in it }, "Got: $violations")
+        assertTrue(violations.any { ":tools:meal-ai-cli" in it && "Level F" in it }, "Got: $violations")
+    }
+
+    @Test
+    fun `parses module graph snapshot lines produced by Gradle`() {
+        val snapshot = """
+            :arch-test=
+            :core:domain=
+            :meal-ai=:core:domain
+            :tools:meal-ai-cli=:core:domain,:meal-ai,:meal-ai:openai-compat
+        """.trimIndent()
+        val parsed = ModuleDependencyCheck.parseGraphSnapshot(snapshot)
+        assertEquals(emptySet(), parsed[":arch-test"])
+        assertEquals(setOf(":core:domain"), parsed[":meal-ai"])
+        assertEquals(setOf(":core:domain", ":meal-ai", ":meal-ai:openai-compat"), parsed[":tools:meal-ai-cli"])
+    }
+
+    @Test
     fun `passes for a valid catalog-compliant graph including app-store, app-full, and dev CLI`() {
         val graph = mapOf(
-            ":core:domain" to emptySet(), ":core:data" to setOf(":core:domain"),
-            ":diary" to setOf(":core:data", ":core:domain"), ":meal-ai" to setOf(":core:domain"),
+            ":core:domain" to emptySet(),
+            ":core:data" to setOf(":core:domain"),
+            ":diary" to setOf(":core:data", ":core:domain"),
+            ":meal-ai" to setOf(":core:domain"),
             ":meal-ai:openai-compat" to setOf(":meal-ai", ":core:domain"),
-            ":insights" to setOf(":core:data", ":core:domain"), ":data-f" to setOf(":core:domain"),
+            ":insights" to setOf(":core:data", ":core:domain"),
+            ":data-f" to setOf(":core:domain"),
             ":app-store" to setOf(":core:domain", ":core:data", ":diary", ":meal-ai"),
             ":app-full" to setOf(":core:domain", ":core:data", ":diary", ":insights", ":data-f"),
             ":tools:meal-ai-cli" to setOf(":core:domain", ":meal-ai", ":meal-ai:openai-compat"),
