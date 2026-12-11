@@ -72,9 +72,9 @@ class MealAiCliTest {
         assertTrue(eggMatches.isNotEmpty(), "Expected egg entry in CLI food-defaults.json")
         assertTrue(eggMatches.all { it.source.isNotBlank() }, "Every food default must cite a source")
 
-        val breadSlice = source.findPortionConversion("rye bread", com.ddiary.mealai.NaturalUnit.SLICE)
+        val breadSlice = source.findPortionConversion("rye bread", com.ddiary.domain.meal.NaturalUnit.SLICE)
         assertEquals(32.0, breadSlice?.gramsPerUnit)
-        assertEquals(null, source.findPortionConversion("unknown soup", com.ddiary.mealai.NaturalUnit.BOWL))
+        assertEquals(null, source.findPortionConversion("unknown soup", com.ddiary.domain.meal.NaturalUnit.BOWL))
     }
 
     @Test

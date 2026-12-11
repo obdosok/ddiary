@@ -1,6 +1,9 @@
 package com.ddiary.mealai
 
 import com.ddiary.domain.meal.Macronutrients
+import com.ddiary.domain.meal.MealComponent
+import com.ddiary.domain.meal.MealDraft
+import com.ddiary.domain.meal.NaturalUnit
 import com.ddiary.llm.DosingAdviceGuardrail
 import com.ddiary.llm.LlmImage
 import com.ddiary.llm.LlmResponseSchema
@@ -34,55 +37,6 @@ enum class MealConfidence {
     LOW,
 }
 
-/** Closed canonical English unit codes used in the LLM JSON Schema (see docs/specs/0002-meal-ai.md). */
-enum class NaturalUnit(val code: String) {
-    G("g"),
-    ML("ml"),
-    TSP("tsp"),
-    TBSP("tbsp"),
-    CUP("cup"),
-    PIECE("piece"),
-    SLICE("slice"),
-    BOWL("bowl"),
-    ;
-
-    companion object {
-        private val byCode: Map<String, NaturalUnit> = entries.associateBy { it.code }
-
-        fun fromCode(raw: String): NaturalUnit? = byCode[raw.trim().lowercase()]
-    }
-}
-
-data class MealDraftComponent(
-    val name: String,
-    val naturalUnit: NaturalUnit,
-    val unitCount: Double,
-    val macrosPerUnit: Macronutrients,
-    val totalGrams: Double?,
-) {
-    val totalMacros: Macronutrients
-        get() = Macronutrients(
-            carbsGrams = macrosPerUnit.carbsGrams * unitCount,
-            proteinGrams = macrosPerUnit.proteinGrams * unitCount,
-            fatGrams = macrosPerUnit.fatGrams * unitCount,
-        )
-}
-
-/** Editable AI meal draft; never auto-saved (see docs/spec.md Section 7.3). */
-data class MealDraft(
-    val dishName: String,
-    val components: List<MealDraftComponent>,
-    val confidence: MealConfidence,
-    val notes: String,
-) {
-    val totalMacros: Macronutrients
-        get() = Macronutrients(
-            carbsGrams = components.sumOf { it.totalMacros.carbsGrams },
-            proteinGrams = components.sumOf { it.totalMacros.proteinGrams },
-            fatGrams = components.sumOf { it.totalMacros.fatGrams },
-        )
-}
-
 /** Telemetry metadata containing zero prompt/response text, health data, or secrets. */
 data class MealAnalysisMetadata(
     val model: String?,
@@ -104,6 +58,7 @@ sealed interface MealAiError {
 sealed interface MealAnalysisResult {
     data class Success(
         val draft: MealDraft,
+        val confidence: MealConfidence,
         val metadata: MealAnalysisMetadata,
     ) : MealAnalysisResult
 
@@ -135,7 +90,7 @@ sealed interface MealAnalysisEvent {
 }
 
 internal sealed interface DraftValidationOutcome {
-    data class Valid(val draft: MealDraft) : DraftValidationOutcome
+    data class Valid(val draft: MealDraft, val confidence: MealConfidence) : DraftValidationOutcome
     data class Invalid(val reason: String, val isDosingAdvice: Boolean = false) : DraftValidationOutcome
 }
 
@@ -145,9 +100,7 @@ internal object MealDraftValidator {
     private const val MAX_COMPONENTS = 25
     private const val MAX_UNIT_COUNT = 100.0
     private const val MAX_MACRO_PER_UNIT_G = 500.0
-    private const val MAX_MACROS_PER_GRAM = 1.0
     private const val MAX_TOTAL_GRAMS = 5000.0
-    private const val GRAMS_TOLERANCE = 1e-6
 
     private val strictJson = Json {
         ignoreUnknownKeys = false
@@ -194,7 +147,7 @@ internal object MealDraftValidator {
         dishName: String,
         notes: String,
         confidence: MealConfidence,
-        components: List<MealDraftComponent>,
+        components: List<MealComponent>,
     ): DraftValidationOutcome {
         val allTexts = buildList {
             add(dishName)
@@ -208,18 +161,14 @@ internal object MealDraftValidator {
             )
         } else {
             DraftValidationOutcome.Valid(
-                MealDraft(
-                    dishName = dishName,
-                    components = components,
-                    confidence = confidence,
-                    notes = notes,
-                ),
+                draft = MealDraft(name = dishName, components = components, notes = notes),
+                confidence = confidence,
             )
         }
     }
 
     private fun validateComponents(items: List<MealComponentDto>): ComponentsCheck {
-        val valid = mutableListOf<MealDraftComponent>()
+        val valid = mutableListOf<MealComponent>()
         var failure: String? = null
         for ((index, item) in items.withIndex()) {
             when (val check = validateComponent(index, item)) {
@@ -258,26 +207,37 @@ internal object MealDraftValidator {
                 "Component[$index] name must be non-blank and at most $MAX_NAME_LENGTH characters"
             unit == null ->
                 "Component[$index] natural_unit '${item.naturalUnit}' is not a valid canonical unit code"
-            else -> validateComponentNumbers(index, unit, item) ?: validateMacrosAgainstGrams(index, name, unit, item)
+            else -> validateComponentNumbers(index, unit, item)
         }
 
         return if (error != null) {
             ComponentCheck.Invalid(error)
         } else {
-            ComponentCheck.Valid(
-                MealDraftComponent(
-                    name = name,
-                    naturalUnit = requireNotNull(unit),
-                    unitCount = item.unitCount,
-                    macrosPerUnit = Macronutrients(
-                        carbsGrams = item.carbsPerUnitG,
-                        proteinGrams = item.proteinPerUnitG,
-                        fatGrams = item.fatPerUnitG,
-                    ),
-                    totalGrams = item.totalGrams,
-                ),
-            )
+            buildComponent(index, name, requireNotNull(unit), item)
         }
+    }
+
+    private fun buildComponent(
+        index: Int,
+        name: String,
+        unit: NaturalUnit,
+        item: MealComponentDto,
+    ): ComponentCheck = try {
+        ComponentCheck.Valid(
+            MealComponent(
+                name = name,
+                naturalUnit = unit,
+                unitCount = item.unitCount,
+                macrosPerUnit = Macronutrients(
+                    carbsGrams = item.carbsPerUnitG,
+                    proteinGrams = item.proteinPerUnitG,
+                    fatGrams = item.fatPerUnitG,
+                ),
+                totalGrams = item.totalGrams,
+            ),
+        )
+    } catch (e: IllegalArgumentException) {
+        ComponentCheck.Invalid("Component[$index] '$name': ${e.message}")
     }
 
     private fun validateComponentNumbers(
@@ -294,8 +254,8 @@ internal object MealDraftValidator {
         return when {
             !item.unitCount.isFinite() || item.unitCount <= 0.0 || item.unitCount > maxUnitCount ->
                 "Component[$index] unit_count must be finite in (0, $maxUnitCount]"
-            macros.any { !it.isFinite() || it < 0.0 || it > MAX_MACRO_PER_UNIT_G } ->
-                "Component[$index] macros per unit must be finite in [0, $MAX_MACRO_PER_UNIT_G]"
+            macros.any { it > MAX_MACRO_PER_UNIT_G } ->
+                "Component[$index] macros per unit must be at most $MAX_MACRO_PER_UNIT_G"
             item.totalGrams != null &&
                 (!item.totalGrams.isFinite() || item.totalGrams <= 0.0 || item.totalGrams > MAX_TOTAL_GRAMS) ->
                 "Component[$index] total_grams must be null or finite in (0, $MAX_TOTAL_GRAMS]"
@@ -303,31 +263,13 @@ internal object MealDraftValidator {
         }
     }
 
-    private fun validateMacrosAgainstGrams(
-        index: Int,
-        name: String,
-        unit: NaturalUnit,
-        item: MealComponentDto,
-    ): String? {
-        val macrosPerUnit = item.carbsPerUnitG + item.proteinPerUnitG + item.fatPerUnitG
-        val totalGrams = item.totalGrams
-        val totalMacroGrams = macrosPerUnit * item.unitCount
-        return when {
-            unit == NaturalUnit.G && macrosPerUnit > MAX_MACROS_PER_GRAM + GRAMS_TOLERANCE ->
-                "Component[$index] '$name' per-gram macros ($macrosPerUnit g) exceed $MAX_MACROS_PER_GRAM g per gram"
-            totalGrams != null && totalMacroGrams > totalGrams + GRAMS_TOLERANCE ->
-                "Component[$index] '$name' total macros ($totalMacroGrams g) exceed total_grams ($totalGrams g)"
-            else -> null
-        }
-    }
-
     private sealed interface ComponentCheck {
-        data class Valid(val component: MealDraftComponent) : ComponentCheck
+        data class Valid(val component: MealComponent) : ComponentCheck
         data class Invalid(val reason: String) : ComponentCheck
     }
 
     private sealed interface ComponentsCheck {
-        data class Valid(val components: List<MealDraftComponent>) : ComponentsCheck
+        data class Valid(val components: List<MealComponent>) : ComponentsCheck
         data class Invalid(val reason: String) : ComponentsCheck
     }
 

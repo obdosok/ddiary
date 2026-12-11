@@ -1,13 +1,14 @@
 package com.ddiary.mealai.cli
 
 import com.ddiary.common.AppLocale
+import com.ddiary.domain.meal.MealDraft
 import com.ddiary.llm.LlmImage
 import com.ddiary.mealai.MealAiError
 import com.ddiary.mealai.MealAnalysisEvent
 import com.ddiary.mealai.MealAnalysisInput
 import com.ddiary.mealai.MealAnalysisMetadata
 import com.ddiary.mealai.MealAnalysisResult
-import com.ddiary.mealai.MealDraft
+import com.ddiary.mealai.MealConfidence
 import com.ddiary.mealai.MealToolRegistry
 import com.ddiary.mealai.MealVisionAnalyzer
 import com.ddiary.llm.openaicompat.OpenAiCompatLlmClient
@@ -145,7 +146,7 @@ object MealAiCli {
 
     private fun renderResult(result: MealAnalysisResult, out: (String) -> Unit): Int = when (result) {
         is MealAnalysisResult.Success -> {
-            renderDraft(result.draft, result.metadata, out)
+            renderDraft(result.draft, result.confidence, result.metadata, out)
             0
         }
         is MealAnalysisResult.Failure -> {
@@ -154,9 +155,14 @@ object MealAiCli {
         }
     }
 
-    private fun renderDraft(draft: MealDraft, metadata: MealAnalysisMetadata, out: (String) -> Unit) {
+    private fun renderDraft(
+        draft: MealDraft,
+        confidence: MealConfidence,
+        metadata: MealAnalysisMetadata,
+        out: (String) -> Unit,
+    ) {
         out("--- Meal Draft (editable, not saved) ---")
-        out("Dish: ${draft.dishName} (confidence: ${draft.confidence})")
+        out("Dish: ${draft.name.orEmpty()} (confidence: $confidence)")
         for (c in draft.components) {
             val grams = c.totalGrams?.let { " (~${formatNum(it)} g)" } ?: ""
             val t = c.totalMacros

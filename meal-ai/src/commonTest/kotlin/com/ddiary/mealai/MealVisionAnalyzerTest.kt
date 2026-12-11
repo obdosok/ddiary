@@ -1,5 +1,6 @@
 package com.ddiary.mealai
 
+import com.ddiary.domain.meal.NaturalUnit
 import com.ddiary.llm.LlmFinishReason
 import com.ddiary.llm.LlmMessage
 import com.ddiary.llm.LlmResponse
@@ -65,7 +66,7 @@ class MealVisionAnalyzerTest {
         val result = analyzer.analyze(MealAnalysisInput(text = "Bowl of borscht with sour cream", languageTag = "en"))
 
         val success = assertIs<MealAnalysisResult.Success>(result)
-        assertEquals("Borscht with sour cream", success.draft.dishName)
+        assertEquals("Borscht with sour cream", success.draft.name)
         assertEquals(1, success.draft.components.size)
         assertEquals(NaturalUnit.BOWL, success.draft.components[0].naturalUnit)
         assertEquals(26.0, success.draft.totalMacros.carbsGrams)
@@ -73,7 +74,7 @@ class MealVisionAnalyzerTest {
         assertEquals(13.0, success.draft.totalMacros.fatGrams)
         // 26*4 + 11*4 + 13*9 = 104 + 44 + 117 = 265.0
         assertEquals(265.0, success.draft.totalMacros.kcal)
-        assertEquals(MealConfidence.MEDIUM, success.draft.confidence)
+        assertEquals(MealConfidence.MEDIUM, success.confidence)
         assertEquals("test-model", success.metadata.model)
         assertEquals(42L, success.metadata.latencyMs)
         assertEquals(210, success.metadata.inputTokens)

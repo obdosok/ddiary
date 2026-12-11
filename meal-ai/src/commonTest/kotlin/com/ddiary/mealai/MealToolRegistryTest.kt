@@ -1,5 +1,6 @@
 package com.ddiary.mealai
 
+import com.ddiary.domain.meal.NaturalUnit
 import com.ddiary.llm.LlmToolCall
 import com.ddiary.llm.LlmToolDefinition
 import kotlin.test.Test

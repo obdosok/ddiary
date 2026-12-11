@@ -170,7 +170,9 @@ class MealVisionAnalyzer(
         validationFailures: Int,
     ): StopOutcome = when (val outcome = MealDraftValidator.parseAndValidate(response.rawOutput)) {
         is DraftValidationOutcome.Valid ->
-            StopOutcome.Done(MealAnalysisResult.Success(draft = outcome.draft, metadata = telemetry.snapshot()))
+            StopOutcome.Done(
+                MealAnalysisResult.Success(outcome.draft, outcome.confidence, telemetry.snapshot()),
+            )
         is DraftValidationOutcome.Invalid -> {
             if (validationFailures >= maxValidationRetries) {
                 val error = if (outcome.isDosingAdvice) {

@@ -234,14 +234,6 @@ class DomainConceptRegistryTest {
         // Temporary base-branch violations keyed by (file, type); test fails if any entry stops violating.
         val TEMPORARY_VIOLATION_ALLOWLIST: Map<AllowlistKey, String> = mapOf(
             AllowlistKey(
-                "meal-ai/src/commonMain/kotlin/com/ddiary/mealai/MealDraft.kt",
-                "NaturalUnit",
-            ) to "T05.9: NaturalUnit moves to :core:domain once T01.6 lands",
-            AllowlistKey(
-                "meal-ai/src/commonMain/kotlin/com/ddiary/mealai/MealDraft.kt",
-                "MealDraftComponent",
-            ) to "T05.9: MealDraftComponent moves to :core:domain once T01.6 lands",
-            AllowlistKey(
                 "meal-ai/src/commonMain/kotlin/com/ddiary/mealai/MealTools.kt",
                 "FoodDefaultsSource",
             ) to "T05.9/T03.12: FoodDefaultsSource moves to :core:domain once T01.6/T03.12 land",

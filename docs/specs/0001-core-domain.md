@@ -22,6 +22,7 @@ Machine-readable ownership registry for canonical domain types (enforced by `:ar
 | `SourceId` | `:core:domain` | [T01.5](../tasks/C01/T01.5-add-source-id.md) | `SourceId` |
 | `NaturalUnit` | `:core:domain` | [T01.6](../tasks/C01/T01.6-composite-meal-and-portion-scaling.md) | `*Unit` (enum) |
 | `MealComponent` | `:core:domain` | [T01.6](../tasks/C01/T01.6-composite-meal-and-portion-scaling.md) | `*Component` (holds `Macronutrients`) |
+| `MealDraft` | `:core:domain` | [T01.6](../tasks/C01/T01.6-composite-meal-and-portion-scaling.md) | `MealDraft` |
 | `FoodDefaultsSource` | `:core:domain` | [T03.12](../tasks/C03/T03.12-food-defaults-library.md) | `FoodDefaultsSource` |
 | `PullSource` | `:core:domain` | [T01.7](../tasks/C01/T01.7-core-port-interfaces.md) | `PullSource`, `PullBatch` |
 | `PushSource` | `:core:domain` | [T01.7](../tasks/C01/T01.7-core-port-interfaces.md) | `PushSource` |
