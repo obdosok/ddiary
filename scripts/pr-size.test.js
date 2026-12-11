@@ -212,6 +212,42 @@ describe("pr-size CLI", () => {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });
+  it("counts renamed files with -M rename detection so pure moves only count real edits", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ddiary-pr-size-rename-"));
+    try {
+      const git = (args) => spawnSync("git", args, { cwd: dir, encoding: "utf8" });
+      git(["init"]);
+      git(["config", "user.email", "test@example.com"]);
+      git(["config", "user.name", "Test"]);
+      git(["config", "diff.renames", "false"]);
+
+      const oldDir = path.join(dir, "old");
+      fs.mkdirSync(oldDir, { recursive: true });
+      const body = Array.from({ length: 49 }, (_, i) => `val line${i} = ${i}`).join("\n");
+      fs.writeFileSync(path.join(oldDir, "Foo.kt"), `package com.old\n${body}\n`, "utf8");
+      git(["add", "."]);
+      git(["commit", "-m", "base"]);
+      git(["branch", "-M", "main"]);
+      git(["checkout", "-b", "feat/rename"]);
+
+      const newDir = path.join(dir, "new");
+      fs.mkdirSync(newDir, { recursive: true });
+      fs.rmSync(path.join(oldDir, "Foo.kt"));
+      fs.writeFileSync(path.join(newDir, "Foo.kt"), `package com.new\n${body}\n`, "utf8");
+      git(["add", "."]);
+      git(["commit", "-m", "refactor: move Foo"]);
+
+      const res = spawnSync(process.execPath, [PR_SIZE_SCRIPT, "--root", dir, "--base", "main"], {
+        encoding: "utf8",
+      });
+      assert.equal(res.status, 0);
+      assert.match(res.stdout, /PR size vs main: \+1 \/ -1 \(2 lines\)/);
+      assert.match(res.stdout, /\+1\/-1 \(2 lines\).*refactor: move Foo/);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it("exits 0 against HEAD", () => {
     const res = spawnSync(process.execPath, [PR_SIZE_SCRIPT, "--base", "HEAD"], {
       encoding: "utf8",

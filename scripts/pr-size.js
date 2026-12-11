@@ -184,7 +184,7 @@ function collectCommitSizes(diffBase, cwd = ROOT) {
       continue;
     }
     const [hash, shortHash, subject] = line.split("\x1f");
-    const numstatRes = runGit(["diff-tree", "--no-commit-id", "--numstat", "-r", "--root", hash], cwd);
+    const numstatRes = runGit(["diff-tree", "--no-commit-id", "--numstat", "-r", "-M", "--root", hash], cwd);
     const stats = numstatRes.status === 0 ? parseNumstat(numstatRes.stdout) : { added: 0, deleted: 0, total: 0, excludedFiles: [] };
     commits.push({
       hash,
@@ -212,7 +212,7 @@ function main() {
       ? mergeBaseRes.stdout.trim()
       : baseRef;
 
-  const diffRes = runGit(["diff", "--numstat", diffBase], rootDir);
+  const diffRes = runGit(["diff", "-M", "--numstat", diffBase], rootDir);
   if (diffRes.status !== 0) {
     const detail = (diffRes.stderr || diffRes.stdout || "").trim();
     console.warn(`WARN: Could not compute PR size vs ${baseRef}: ${detail || "git diff failed"}`);
