@@ -132,6 +132,8 @@ object MealAiCli {
                     out("[tool_result] ${event.toolName} error=${event.isError}: ${event.output}")
                 is MealAnalysisEvent.Delta ->
                     out("[delta] ${event.text}")
+                is MealAnalysisEvent.ValidationRetry ->
+                    out("[validation_retry] ${event.attempt}: ${event.reason}")
                 is MealAnalysisEvent.Completed -> {
                     exitCode = renderResult(event.result, out)
                 }

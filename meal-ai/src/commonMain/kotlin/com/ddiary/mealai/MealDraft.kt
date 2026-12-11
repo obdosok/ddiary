@@ -123,6 +123,11 @@ sealed interface MealAnalysisEvent {
 
     data class Delta(val text: String) : MealAnalysisEvent
 
+    data class ValidationRetry(
+        val attempt: Int,
+        val reason: String,
+    ) : MealAnalysisEvent
+
     data class Completed(val result: MealAnalysisResult) : MealAnalysisEvent
 }
 
@@ -262,7 +267,7 @@ internal object MealDraftValidator {
                 "Component[$index] name must be non-blank and at most $MAX_NAME_LENGTH characters"
             unit == null ->
                 "Component[$index] natural_unit '${item.naturalUnit}' is not a valid canonical unit code"
-            else -> validateComponentNumbers(index, item) ?: validateMacrosAgainstGrams(index, name, unit, item)
+            else -> validateComponentNumbers(index, unit, item) ?: validateMacrosAgainstGrams(index, name, unit, item)
         }
 
         return if (error != null) {
@@ -284,11 +289,20 @@ internal object MealDraftValidator {
         }
     }
 
-    private fun validateComponentNumbers(index: Int, item: MealComponentDto): String? {
+    private fun validateComponentNumbers(
+        index: Int,
+        unit: NaturalUnit,
+        item: MealComponentDto,
+    ): String? {
         val macros = listOf(item.carbsPerUnitG, item.proteinPerUnitG, item.fatPerUnitG)
+        val maxUnitCount = if (unit == NaturalUnit.G || unit == NaturalUnit.ML) {
+            MAX_TOTAL_GRAMS
+        } else {
+            MAX_UNIT_COUNT
+        }
         return when {
-            !item.unitCount.isFinite() || item.unitCount <= 0.0 || item.unitCount > MAX_UNIT_COUNT ->
-                "Component[$index] unit_count must be finite in (0, $MAX_UNIT_COUNT]"
+            !item.unitCount.isFinite() || item.unitCount <= 0.0 || item.unitCount > maxUnitCount ->
+                "Component[$index] unit_count must be finite in (0, $maxUnitCount]"
             macros.any { !it.isFinite() || it < 0.0 || it > MAX_MACRO_PER_UNIT_G } ->
                 "Component[$index] macros per unit must be finite in [0, $MAX_MACRO_PER_UNIT_G]"
             item.totalGrams != null &&

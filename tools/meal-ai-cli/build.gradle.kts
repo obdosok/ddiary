@@ -21,6 +21,10 @@ application {
     mainClass.set("com.ddiary.mealai.cli.MealAiCliKt")
 }
 
+tasks.named<JavaExec>("run") {
+    jvmArgs("-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8", "-Dfile.encoding=UTF-8")
+}
+
 tasks.register("jvmTest") {
     group = "verification"
     description = "Runs JVM unit tests for the meal-ai dev CLI."

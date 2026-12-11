@@ -84,6 +84,38 @@ class MealAiCliTest {
     }
 
     @Test
+    fun printsValidationRetryEventWhenDraftIsRejectedAndRetried() = runTest {
+        var turn = 0
+        val validDraftJson = """{\"dish_name\":\"Apple\",\"components\":[{\"name\":\"Apple\",""" +
+            """\"natural_unit\":\"piece\",\"unit_count\":1.0,\"carbs_per_unit_g\":25.0,""" +
+            """\"protein_per_unit_g\":0.5,\"fat_per_unit_g\":0.3,\"total_grams\":182.0}],""" +
+            """\"confidence\":\"high\",\"notes\":\"Medium apple.\"}"""
+        val mockEngine = MockEngine {
+            turn++
+            val content = if (turn == 1) "{broken-json" else validDraftJson
+            val sse = """data: {"model":"gpt-4o-mini","choices":[{"index":0,""" +
+                """"delta":{"content":"$content"},"finish_reason":"stop"}]}""" + "\n\ndata: [DONE]\n\n"
+            respond(
+                content = sse,
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, ContentType.Text.EventStream.toString()),
+            )
+        }
+
+        val lines = mutableListOf<String>()
+        val exitCode = MealAiCli.run(
+            args = arrayOf("--text", "1 apple", "--locale", "en"),
+            env = mapOf("LLM_BASE_URL" to "https://api.openai.com/v1", "LLM_MODEL" to "gpt-4o-mini"),
+            httpClientFactory = { HttpClient(mockEngine) },
+            out = { lines.add(it) },
+        )
+
+        val output = lines.joinToString("\n")
+        assertEquals(0, exitCode, "Expected exit 0, output:\n$output")
+        assertTrue(output.contains("[validation_retry] 1:"), "Expected [validation_retry] line in:\n$output")
+    }
+
+    @Test
     fun rejectsBlankLocaleFlagCleanly() = runTest {
         val lines = mutableListOf<String>()
         val exitCode = MealAiCli.run(

@@ -82,12 +82,16 @@ class MealVisionAnalyzer(
                     handleToolCalls(messages, response)
                 }
                 LlmFinishReason.STOP -> {
-                    val done = handleStopResponse(messages, response, telemetry, validationFailures)
-                    if (done != null) {
-                        emit(MealAnalysisEvent.Completed(done))
-                        return@flow
+                    when (val stop = handleStopResponse(messages, response, telemetry, validationFailures)) {
+                        is StopOutcome.Done -> {
+                            emit(MealAnalysisEvent.Completed(stop.result))
+                            return@flow
+                        }
+                        is StopOutcome.Retry -> {
+                            validationFailures++
+                            emit(MealAnalysisEvent.ValidationRetry(validationFailures, stop.reason))
+                        }
                     }
-                    validationFailures++
                 }
             }
         }
@@ -157,9 +161,9 @@ class MealVisionAnalyzer(
         response: LlmResponse,
         telemetry: TelemetryAccumulator,
         validationFailures: Int,
-    ): MealAnalysisResult? = when (val outcome = MealDraftValidator.parseAndValidate(response.rawOutput)) {
+    ): StopOutcome = when (val outcome = MealDraftValidator.parseAndValidate(response.rawOutput)) {
         is DraftValidationOutcome.Valid ->
-            MealAnalysisResult.Success(draft = outcome.draft, metadata = telemetry.snapshot())
+            StopOutcome.Done(MealAnalysisResult.Success(draft = outcome.draft, metadata = telemetry.snapshot()))
         is DraftValidationOutcome.Invalid -> {
             if (validationFailures >= maxValidationRetries) {
                 val error = if (outcome.isDosingAdvice) {
@@ -167,7 +171,7 @@ class MealVisionAnalyzer(
                 } else {
                     MealAiError.ContractViolation(outcome.reason)
                 }
-                MealAnalysisResult.Failure(error)
+                StopOutcome.Done(MealAnalysisResult.Failure(error))
             } else {
                 messages.add(LlmMessage.Assistant(content = response.rawOutput))
                 messages.add(
@@ -177,9 +181,14 @@ class MealVisionAnalyzer(
                             "(total macros <= total_grams when total_grams is set) and zero insulin or medical advice.",
                     ),
                 )
-                null
+                StopOutcome.Retry(outcome.reason)
             }
         }
+    }
+
+    private sealed interface StopOutcome {
+        data class Done(val result: MealAnalysisResult) : StopOutcome
+        data class Retry(val reason: String) : StopOutcome
     }
 
     private sealed interface TurnOutcome {

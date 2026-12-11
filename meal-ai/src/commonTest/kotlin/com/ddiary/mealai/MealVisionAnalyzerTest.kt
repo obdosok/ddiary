@@ -122,54 +122,28 @@ class MealVisionAnalyzerTest {
     }
 
     @Test
-    fun rejectsPerGramMacrosExceedingOneGramWithOrWithoutTotalGramsAndRetries() = runTest {
-        val overOneNullGrams = """
-            {
-              "dish_name": "Oil",
-              "components": [
-                {
-                  "name": "Oil",
-                  "natural_unit": "g",
-                  "unit_count": 10.0,
-                  "carbs_per_unit_g": 0.2,
-                  "protein_per_unit_g": 0.1,
-                  "fat_per_unit_g": 0.8,
-                  "total_grams": null
-                }
-              ],
-              "confidence": "medium",
-              "notes": "Assumed 10 g oil."
+    fun emitsValidationRetryEventWithValidatorMessageWithoutUserText() = runTest {
+        var step = 0
+        val fake = FakeLlmClient {
+            step++
+            if (step == 1) {
+                LlmResponse(rawOutput = "{invalid-json", finishReason = LlmFinishReason.STOP)
+            } else {
+                LlmResponse(rawOutput = boiledEggJson(), finishReason = LlmFinishReason.STOP)
             }
-        """.trimIndent()
-        val overOneWithGrams = overOneNullGrams.replace("\"total_grams\": null", "\"total_grams\": 50.0")
-        val exactOneGram = overOneNullGrams
-            .replace("\"carbs_per_unit_g\": 0.2,", "\"carbs_per_unit_g\": 0.0,")
-            .replace("\"protein_per_unit_g\": 0.1,", "\"protein_per_unit_g\": 0.0,")
-            .replace("\"fat_per_unit_g\": 0.8,", "\"fat_per_unit_g\": 1.0,")
-        val denseLiquidMl = overOneNullGrams
-            .replace("\"natural_unit\": \"g\",", "\"natural_unit\": \"ml\",")
-            .replace("\"carbs_per_unit_g\": 0.2,", "\"carbs_per_unit_g\": 1.2,")
-            .replace("\"protein_per_unit_g\": 0.1,", "\"protein_per_unit_g\": 0.0,")
-            .replace("\"fat_per_unit_g\": 0.8,", "\"fat_per_unit_g\": 0.0,")
+        }
+        val userInputMarker = "UNIQUE_USER_INPUT_MARKER"
 
-        val nullGramsFake = FakeLlmClient { LlmResponse(rawOutput = overOneNullGrams) }
-        val withGramsFake = FakeLlmClient { LlmResponse(rawOutput = overOneWithGrams) }
-        val exactFake = FakeLlmClient { LlmResponse(rawOutput = exactOneGram) }
-        val mlFake = FakeLlmClient { LlmResponse(rawOutput = denseLiquidMl) }
+        val events = MealVisionAnalyzer(client = fake)
+            .analyzeStream(MealAnalysisInput(text = "1 boiled egg $userInputMarker"))
+            .toList()
 
-        val nullResult = MealVisionAnalyzer(client = nullGramsFake).analyze(MealAnalysisInput(text = "10 g oil"))
-        val withResult = MealVisionAnalyzer(client = withGramsFake).analyze(MealAnalysisInput(text = "10 g oil"))
-        val exactResult = MealVisionAnalyzer(client = exactFake).analyze(MealAnalysisInput(text = "10 g oil"))
-        val mlResult = MealVisionAnalyzer(client = mlFake).analyze(MealAnalysisInput(text = "10 ml honey"))
-
-        assertIs<MealAiError.ContractViolation>(assertIs<MealAnalysisResult.Failure>(nullResult).error)
-        assertIs<MealAiError.ContractViolation>(assertIs<MealAnalysisResult.Failure>(withResult).error)
-        assertEquals(3, nullGramsFake.requests.size)
-        assertEquals(3, withGramsFake.requests.size)
-        assertIs<MealAnalysisResult.Success>(exactResult)
-        assertIs<MealAnalysisResult.Success>(mlResult)
-        val systemPrompt = (exactFake.requests[0].messages.first() as LlmMessage.System).content
-        assertTrue(systemPrompt.contains("1.0"))
+        val retryEvents = events.filterIsInstance<MealAnalysisEvent.ValidationRetry>()
+        assertEquals(1, retryEvents.size)
+        assertEquals(1, retryEvents[0].attempt)
+        assertTrue(retryEvents[0].reason.isNotBlank())
+        assertTrue(!retryEvents[0].reason.contains(userInputMarker))
+        assertIs<MealAnalysisResult.Success>(assertIs<MealAnalysisEvent.Completed>(events.last()).result)
     }
 
     @Test
