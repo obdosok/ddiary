@@ -108,9 +108,11 @@ class DomainConceptRegistryTest {
                 listOf(TypeNamePattern("*Component", requiresTypeRef = "Macronutrients")),
             ),
         )
+        val mealDraftPath = "meal-ai/src/commonMain/kotlin/com/ddiary/mealai/MealDraft.kt"
+        val staleKey = AllowlistKey(mealDraftPath, "MealDraftComponent")
         val allowlist = mapOf(
-            "meal-ai/src/commonMain/kotlin/com/ddiary/mealai/MealDraft.kt" to "T05.9 temporary",
-            "meal-ai/src/commonMain/kotlin/com/ddiary/mealai/AlreadyFixed.kt" to "T05.9 stale",
+            AllowlistKey(mealDraftPath, "NaturalUnit") to "T05.9 temporary",
+            staleKey to "T05.9 stale in same file",
         )
         val candidates = listOf(
             PublicTypeCandidate(
@@ -121,14 +123,14 @@ class DomainConceptRegistryTest {
                 declarationText = "enum class NaturalUnit",
             ),
             PublicTypeCandidate(
-                relativeFilePath = "meal-ai/src/commonMain/kotlin/com/ddiary/mealai/MealDraft.kt",
+                relativeFilePath = mealDraftPath,
                 moduleName = ":meal-ai",
                 typeName = "NaturalUnit",
                 isEnum = true,
                 declarationText = "enum class NaturalUnit",
             ),
             PublicTypeCandidate(
-                relativeFilePath = "meal-ai/src/commonMain/kotlin/com/ddiary/mealai/Other.kt",
+                relativeFilePath = mealDraftPath,
                 moduleName = ":meal-ai",
                 typeName = "PortionUnit",
                 isEnum = true,
@@ -139,10 +141,7 @@ class DomainConceptRegistryTest {
         val report = DomainConceptRegistry.evaluate(entries, candidates, allowlist)
         assertEquals(1, report.violations.size)
         assertTrue(report.violations.single().contains("PortionUnit"))
-        assertEquals(
-            listOf("meal-ai/src/commonMain/kotlin/com/ddiary/mealai/AlreadyFixed.kt"),
-            report.staleAllowlistEntries,
-        )
+        assertEquals(listOf(staleKey), report.staleAllowlistEntries)
     }
 
     @Test
@@ -154,10 +153,10 @@ class DomainConceptRegistryTest {
         val entries = DomainConceptRegistry.parseTable(specFile.readText())
         assertTrue(entries.isNotEmpty(), "Expected non-empty Domain Concepts table in docs/specs/0001-core-domain.md")
 
-        TEMPORARY_VIOLATION_ALLOWLIST.forEach { (path, reason) ->
+        TEMPORARY_VIOLATION_ALLOWLIST.forEach { (key, reason) ->
             assertTrue(
                 TASK_ID_PATTERN.containsMatchIn(reason),
-                "Allowlist entry '$path' must reference a tracking task ID (e.g. T05.9)",
+                "Allowlist entry '$key' must reference a tracking task ID (e.g. T05.9)",
             )
         }
 
@@ -232,10 +231,20 @@ class DomainConceptRegistryTest {
     private companion object {
         val TASK_ID_PATTERN = Regex("""\bT\d+\.\d+\b""")
 
-        // Temporary base-branch violations removed when T05.9 lands; test fails if an entry no longer violates.
-        val TEMPORARY_VIOLATION_ALLOWLIST: Map<String, String> = mapOf(
-            "meal-ai/src/commonMain/kotlin/com/ddiary/mealai/MealDraft.kt" to
-                "T05.9: NaturalUnit and MealDraftComponent move to :core:domain once T01.6 lands",
+        // Temporary base-branch violations keyed by (file, type); test fails if any entry stops violating.
+        val TEMPORARY_VIOLATION_ALLOWLIST: Map<AllowlistKey, String> = mapOf(
+            AllowlistKey(
+                "meal-ai/src/commonMain/kotlin/com/ddiary/mealai/MealDraft.kt",
+                "NaturalUnit",
+            ) to "T05.9: NaturalUnit moves to :core:domain once T01.6 lands",
+            AllowlistKey(
+                "meal-ai/src/commonMain/kotlin/com/ddiary/mealai/MealDraft.kt",
+                "MealDraftComponent",
+            ) to "T05.9: MealDraftComponent moves to :core:domain once T01.6 lands",
+            AllowlistKey(
+                "meal-ai/src/commonMain/kotlin/com/ddiary/mealai/MealTools.kt",
+                "FoodDefaultsSource",
+            ) to "T05.9/T03.12: FoodDefaultsSource moves to :core:domain once T01.6/T03.12 land",
         )
     }
 }

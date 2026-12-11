@@ -41,10 +41,18 @@ internal data class PublicTypeCandidate(
     val declarationText: String,
 )
 
+/** Identifies one temporarily allowlisted violating type in a specific file. */
+internal data class AllowlistKey(
+    val relativeFilePath: String,
+    val typeName: String,
+) {
+    override fun toString(): String = "$relativeFilePath#$typeName"
+}
+
 /** Result of evaluating public types against the registry and temporary allowlist. */
 internal data class RegistryCheckReport(
     val violations: List<String>,
-    val staleAllowlistEntries: List<String>,
+    val staleAllowlistEntries: List<AllowlistKey>,
 )
 
 internal object DomainConceptRegistry {
@@ -75,10 +83,10 @@ internal object DomainConceptRegistry {
     fun evaluate(
         entries: List<DomainConceptEntry>,
         candidates: List<PublicTypeCandidate>,
-        allowlist: Map<String, String>,
+        allowlist: Map<AllowlistKey, String>,
     ): RegistryCheckReport {
         val violations = mutableListOf<String>()
-        val matchedAllowlistKeys = mutableSetOf<String>()
+        val matchedAllowlistKeys = mutableSetOf<AllowlistKey>()
 
         for (candidate in candidates) {
             val matchedEntries = entries.filter { entry ->
@@ -88,7 +96,7 @@ internal object DomainConceptRegistry {
                     }
             }
             for (entry in matchedEntries) {
-                val allowKey = findAllowlistKey(candidate.relativeFilePath, allowlist)
+                val allowKey = findAllowlistKey(candidate.relativeFilePath, candidate.typeName, allowlist)
                 if (allowKey != null) {
                     matchedAllowlistKeys.add(allowKey)
                 } else {
@@ -149,8 +157,15 @@ internal object DomainConceptRegistry {
             )
         }.toList()
 
-    private fun findAllowlistKey(relativeFilePath: String, allowlist: Map<String, String>): String? {
+    private fun findAllowlistKey(
+        relativeFilePath: String,
+        typeName: String,
+        allowlist: Map<AllowlistKey, String>,
+    ): AllowlistKey? {
         val normalized = relativeFilePath.replace('\\', '/')
-        return allowlist.keys.firstOrNull { key -> normalized == key || normalized.endsWith("/$key") }
+        return allowlist.keys.firstOrNull { key ->
+            key.typeName == typeName &&
+                (normalized == key.relativeFilePath || normalized.endsWith("/${key.relativeFilePath}"))
+        }
     }
 }
