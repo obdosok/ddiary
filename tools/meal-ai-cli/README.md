@@ -53,3 +53,19 @@ export LLM_MODEL="llama3.2-vision"
 
 ./gradlew :tools:meal-ai-cli:run --args='--text "Bowl of oatmeal with banana" --image /path/to/meal.jpg --locale en'
 ```
+
+### Windows PowerShell Notes (UTF-8 Output & `JAVA_HOME`)
+
+The `:tools:meal-ai-cli:run` Gradle task configures UTF-8 JVM output (`-Dstdout.encoding=UTF-8`, `-Dstderr.encoding=UTF-8`, `-Dfile.encoding=UTF-8`), but Windows PowerShell also requires switching the console output encoding so Cyrillic text renders properly instead of `???`. Set `JAVA_HOME` (for example, to the Android Studio JBR) and UTF-8 console output before running:
+
+```powershell
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
+$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
+$env:LLM_BASE_URL = "https://api.anthropic.com/v1/"
+$env:LLM_API_KEY = "your-anthropic-key"
+$env:LLM_MODEL = "claude-sonnet-5-5"
+$env:LLM_TIMEOUT_SECONDS = "60"
+$env:LLM_MAX_TOKENS = "4096"
+
+.\gradlew.bat :tools:meal-ai-cli:run --args='--text "150 g cooked rice with grilled chicken" --locale ru'
+```

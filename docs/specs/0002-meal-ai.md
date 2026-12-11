@@ -52,7 +52,7 @@ Level A KMP module (`com.ddiary.mealai`) depending only on `:core:domain` (and `
   - Each tool defines a serializable argument schema validated locally before execution.
   - Unknown tool names return a structured error tool result to the model (never crash).
   - `max_tool_rounds = 4` (exceeding returns `MealAiError.ToolLoopLimitExceeded`); tool outputs are truncated to a fixed character limit (`1024` chars).
-- **Streaming:** `analyzeStream(input): Flow<MealAnalysisEvent>` emits `ToolStart`, `ToolResult`, `Delta`, and final `Completed(result: MealAnalysisResult)`.
+- **Streaming:** `analyzeStream(input): Flow<MealAnalysisEvent>` emits `ToolStart`, `ToolResult`, `Delta`, `ValidationRetry(attempt, reason)` (emitted whenever a draft is rejected and retried; `reason` carries only the validator message, never user input text), and final `Completed(result: MealAnalysisResult)`.
 
 ### Concrete Adapter (`:meal-ai:openai-compat`) & Dev CLI (`:tools:meal-ai-cli`) *(T05.5)*
 - **`:meal-ai:openai-compat`:** Level A KMP module implementing `LlmClient` over OpenAI-compatible `/chat/completions` (supporting OpenAI, Anthropic's OpenAI-compatible endpoint `https://api.anthropic.com/v1/`, Gemini OpenAI-compat, and local Ollama `http://localhost:11434/v1`).
@@ -89,7 +89,7 @@ Level A KMP module (`com.ddiary.mealai`) depending only on `:core:domain` (and `
 | `MAX_BACKOFF_SHIFT` | `10` | `:meal-ai:openai-compat` bit-shift overflow cap for retry backoff |
 | `MAX_NAME_LENGTH` | `120` chars | `MealDraftValidator` max length for `dish_name` and component `name` |
 | `MAX_COMPONENTS` | `25` | `MealDraftValidator` max components per meal draft |
-| `MAX_UNIT_COUNT` | `100.0` | `MealDraftValidator` max `unit_count` per component |
+| `MAX_UNIT_COUNT` | `100.0` | `MealDraftValidator` max `unit_count` for count units only (`tsp`, `tbsp`, `cup`, `piece`, `slice`, `bowl`); `g` and `ml` `unit_count` are bounded by `MAX_TOTAL_GRAMS` (`5000.0`) |
 | `MAX_MACRO_PER_UNIT_G` | `500.0` g | `MealDraftValidator` max single macro per unit **for non-mass units** (for `natural_unit = g`, sum of macros per unit is bounded by `MAX_MACROS_PER_GRAM = 1.0`) |
 | `MAX_TOTAL_GRAMS` | `5000.0` g | `MealDraftValidator` max `total_grams` per component |
 | `GRAMS_TOLERANCE` | `1e-6` g | `MealDraftValidator` floating-point tolerance for mass-invariant checks |
