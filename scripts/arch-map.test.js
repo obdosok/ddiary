@@ -107,22 +107,26 @@ describe("renderRuntimeDataFlow", () => {
       m(":db:level-a", "A", "KMP", "C03", "storage"), m(":uc:main", "A", "KMP", "C04", "use-case"),
       m(":uc:analytics", "B", "KMP", "C07", "use-case"), m(":ui:shared", "A", "Android", "C10", "ui"),
       m(":surf:widget", "A", "Android", "C11", "widget"), m(":surf:watch", "A", "Android", "C11", "watch"),
-      m(":ai:core", "A", "KMP", "C05", "meal-ai"), m(":ai:provider", "A", "KMP", "C05", "llm-adapter"),
+      m(":ai:core", "A", "KMP", "C05", "meal-ai"), m(":ai:llm", "A", "KMP", "C05", "llm"),
+      m(":ai:provider", "A", "KMP", "C05", "llm-adapter"),
     ];
     const mermaid = renderRuntimeDataFlow(customModules, new Set([":ai:core", ":ai:provider"]));
 
     assert.match(mermaid, /^flowchart LR$/m);
     assert.equal(/<[^>]+>/.test(mermaid), false, "Mermaid output must not contain HTML tags");
-    assert.match(mermaid, /SRC_ALPHA --> DB_LEVEL_A/);
-    assert.match(mermaid, /SRC_BETA --> DB_LEVEL_A/);
+    assert.match(mermaid, /SRC_ALPHA -->\|"per-entity inputs"\| UC_MAIN/);
+    assert.match(mermaid, /SRC_BETA -->\|"per-entity inputs"\| UC_MAIN/);
+    assert.match(mermaid, /UI_SHARED -->\|"manual entry"\| UC_MAIN/);
+    assert.match(mermaid, /UC_MAIN -->\|"repository ports"\| DB_LEVEL_A/);
     assert.match(mermaid, /DB_LEVEL_A --> SQLITE_DB/);
-    assert.match(mermaid, /SQLITE_DB --> UC_MAIN/);
-    assert.match(mermaid, /SQLITE_DB --> UC_ANALYTICS/);
-    assert.match(mermaid, /UC_MAIN --> UI_SHARED/);
-    assert.match(mermaid, /SQLITE_DB -->\|"repo \/ change stream"\| SURF_WIDGET/);
-    assert.match(mermaid, /SQLITE_DB -->\|"repo \/ change stream"\| SURF_WATCH/);
+    assert.match(mermaid, /UC_MAIN -->\|"queries \/ change stream"\| UI_SHARED/);
+    assert.match(mermaid, /UC_MAIN -->\|"ports \/ change stream"\| UC_ANALYTICS/);
+    assert.match(mermaid, /UC_MAIN -->\|"ports \/ change stream"\| SURF_WIDGET/);
+    assert.match(mermaid, /UC_MAIN -->\|"ports \/ change stream"\| SURF_WATCH/);
     assert.match(mermaid, /UI_SHARED -->\|"MealVisionAnalyzer"\| AI_CORE/);
-    assert.match(mermaid, /AI_CORE -->\|"LlmClient port"\| AI_PROVIDER/);
+    assert.match(mermaid, /AI_CORE -->\|"LlmClient \/ policy"\| AI_LLM/);
+    assert.match(mermaid, /AI_LLM -->\|"LlmClient port"\| AI_PROVIDER/);
+    assert.match(mermaid, /AI_CORE -->\|"confirmed MealDraft -> MealEntryService"\| UC_MAIN/);
     assert.match(mermaid, /class AI_CORE,AI_PROVIDER implemented/);
     assert.match(mermaid, /class .*DB_LEVEL_A.* planned/);
   });

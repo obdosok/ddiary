@@ -142,7 +142,7 @@ Start every ddiary review from the repository's deterministic reports before rea
 
 - **`node scripts/decision-surface.js`:** inspect hot files and verify every listed decision candidate is annotated with a spec/ADR/task link or `"implicit"`.
 - **Approved Placement table check:** compare the `node scripts/decision-surface.js` public-type list against the owner-approved plan's Placement table; any public type missing from the table or placed in a different module/package is a required finding that **FAILS** the review until the owner approves the change.
-- **`node scripts/pr-size.js`:** check PR total against the advisory ~800-line target (one task per PR, excluding `gradle/verification-metadata.xml`, split at planning time — advisory, not a CI gate) and inspect per-commit sizes.
+- **`node scripts/pr-size.js`:** keep the per-commit warning at **400 lines** (flag any commit over 400 lines without a one-line reason in its commit body), and check the separate whole-branch total against the advisory **~800-line** task/PR target (one task per PR, excluding `gradle/verification-metadata.xml`, split at planning time — advisory, not a CI gate).
 - **Domain-concept registry check:** verify `:arch-test` (`DomainConceptRegistryTest`) and `scripts/docs-check.js` pass against `docs/specs/0001-core-domain.md` (no public type or module spec duplicating a concept owned by another module/task).
 - **Evidence levels on domain claims:** verify every physiological or glucose-impact claim in changed specs, ADRs, or `docs/journal.md` carries an evidence level (`research`, `observation`, or `hypothesis`) per [docs/research/README.md](../../../docs/research/README.md#evidence-levels-for-domain-claims).
 

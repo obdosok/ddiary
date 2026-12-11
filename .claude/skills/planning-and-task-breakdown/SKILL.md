@@ -157,10 +157,10 @@ Add explicit checkpoints:
 
 If a task is L or larger, it should be broken into smaller tasks. An agent performs best on S and M tasks.
 
-**One task per PR & ~800-line planning split gate:**
+**One task per PR & ~800-line planning split gate (per-commit warning stays at 400 lines):**
 - **One task per PR.**
-- If the estimated diff for a plan exceeds **~800 changed lines** (excluding generated files such as `gradle/verification-metadata.xml` and lockfiles), the plan **must be split at planning time**, not after implementation.
-- `node scripts/pr-size.js` reports the total against this target (advisory, not a CI gate).
+- If the estimated whole-branch/PR diff for a plan exceeds **~800 changed lines** (excluding generated files such as `gradle/verification-metadata.xml` and lockfiles), the plan **must be split at planning time**, not after implementation.
+- Individual commits keep the **400-line** advisory warning (`node scripts/pr-size.js` reports per-commit warnings against 400 lines and a separate whole-branch total against the ~800-line task/PR target; advisory, not a CI gate).
 - An intentionally oversize task (> ~800 lines) requires explicit owner approval recorded in the task's `History` before development begins.
 
 **When to break a task down further:**

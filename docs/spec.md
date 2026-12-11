@@ -302,7 +302,7 @@ Within the analytics module (`:insights`, Level B, available exclusively in the 
 
 ## 7. LLM Integration: Meal Analysis from Photos and Text Descriptions *(Level A)*
 
-The AI nutrition estimation module (`:meal-ai`) is isolated behind a provider-agnostic interface (`LlmClient` + `MealVisionAnalyzer`, supporting multimodal providers such as Gemini, OpenAI, Claude, etc. using a BYO API key stored in Android Keystore, and designed so a lightweight backend proxy can later implement the same interface without changing UI or domain code).
+The AI nutrition estimation stack splits generic LLM transport and safety mechanics (`:llm` — provider-agnostic `LlmClient`, structured-output JSON Schema enforcement, validation retries, call budget, and app-wide `DosingAdviceGuardrail`, backed by `:llm:openai-compat` using a BYO API key stored in Android Keystore, and designed so a lightweight backend proxy can later implement the same interface without changing UI or domain code) from the meal adapter (`:meal-ai` — `MealVisionAnalyzer`, meal prompts, meal schema, allowlist read-only nutrition tools, `MealAnalysisCache`, and `BarcodeFoodLookup`).
 
 ### 7.1. Input Modes *(Level A)*
 The user can submit any of the following to the LLM:
@@ -396,7 +396,7 @@ Direct sensor communication, calibration, and physiological modeling:
 - Runtime flags (`FeatureCapabilities`) are **never used** to disable features in the `store` edition — they are reserved strictly for user-configurable settings inside `full`.
 
 ### 9.5. Planned Modules
-- **Level A:** `:core:domain`, `:core:data`, `:ingest:local-events`, `:ingest:healthconnect`, `:ingest:nightscout`, `:ingest:xdrip`, `:diary`, `:meal-ai`, plus Level A Android adapter modules (see [docs/architecture.md](architecture.md))
+- **Level A:** `:core:common`, `:core:domain`, `:core:data`, `:ingest:local-events`, `:ingest:healthconnect`, `:ingest:nightscout`, `:ingest:xdrip`, `:diary`, `:llm`, `:llm:openai-compat` *(planned rename of `:meal-ai:openai-compat`)*, `:meal-ai`, plus Level A Android adapter modules (see [docs/architecture.md](architecture.md))
 - **Level B:** `:insights`
 - **Level F:** `:data-f`, `:model`, `:forecast`, `:cgm-direct`, `:calibration`
 - **App entrypoints:**

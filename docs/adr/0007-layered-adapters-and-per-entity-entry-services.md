@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed (2026-12-11)
+Accepted (2026-12-11)
 
 ## Based on research
 
@@ -28,14 +28,15 @@ Every Level A diary entity has **one entry service (use-case)** in `:diary` that
 
 - `GlucoseEntryService` *(proposed name)* — validates input, applies glucose plausibility classification (`classifyGlucosePlausibility` from `:core:domain`, flagging `OK | IMPLAUSIBLE | LO | HI`), and writes via `GlucoseRepository`.
 - `InsulinEntryService` *(proposed name)* — validates input, applies Level A data hygiene (automatic air-shot marking, optional default `InjectionSite` for NFC imports), and writes via `InsulinRepository`.
-- `MealEntryService` *(proposed name)* — validates input, computes deterministic `kcal = carbs * 4 + protein * 4 + fat * 9` via `:core:domain`, and writes via `MealRepository`.
+- `MealEntryService` *(proposed name)* — validates input, computes deterministic `kcal = carbs * 4 + protein * 4 + fat * 9` via `:core:domain`, and writes via `MealRepository`. `MealEntryInput` supports both composite meals (`>= 1` `MealComponent`, used by manual UI entry and AI drafts) and imported meals from `:ingest:local-events` with `0` components when `carbs_g` is omitted (never fabricating `0 g`; [spec 3.2](../spec.md#32-meals-level-a)).
 
-Manual UI flows and automatic source adapters produce the **same** source-neutral input object for that entity and call the **same** entry service. Nothing writes to Level A SQLite tables by another route.
+Manual UI flows and automatic source adapters produce the **same** source-neutral input object for that entity and call the **same** entry service. Nothing writes to Level A SQLite tables by another route. (Level F raw sensor values and calibration points write strictly to the separate `:data-f` Level F database per [ADR 0003](0003-storage.md), while calibrated Level F glucose readings route through `GlucoseEntryService` in `:diary`.)
 
-### 2. Invert `:diary -> :core:data` (Consumer-Owned Repository Ports)
+### 2. Invert `:diary -> :core:data` (Repository Ports in `:diary`)
 
-- **Repository ports** (`GlucoseRepository`, `InsulinRepository`, `MealRepository`, `SettingsRepository`) are declared on the consumer side in `:diary` (with shared read/change-stream ports in `:core:domain` where read-only consumers such as `:insights`, `:model`, `:calibration`, `:platform:widget`, and `:platform:watch-server` need them).
-- **`:core:data`** is the SQLDelight persistence adapter implementing those ports, owning schema/migrations, transactional `(source, external_id)` deduplication, revision-aware upserts (`higher source_revision wins`), soft deletes, and reactive change-stream emission on committed writes.
+- **Repository ports and reactive change-stream ports live in `:diary`:** `GlucoseRepository`, `InsulinRepository`, `MealRepository`, `SettingsRepository`, and change-stream contracts are declared in `:diary`.
+- **Consumers depend on `:diary`, never on `:core:data`:** `:platform:widget`, `:platform:watch-server`, `:insights`, `:model`, and `:calibration` depend on `:diary` (ports and change streams), **not** on `:core:data`. Only `:core:data` itself and the composition roots (`:app-store`, `:app-full`) depend on `:core:data`.
+- **`:core:data`** is the SQLDelight persistence adapter implementing `:diary`'s repository ports, owning schema/migrations, transactional `(source, external_id)` deduplication, revision-aware upserts (`higher source_revision wins`), soft deletes, and reactive change-stream emission on committed writes.
 - **Dependency direction inverted:** `:diary` depends on `:core:domain` and `:core:common` (**not** `:core:data`). `:core:data` depends on `:diary`, `:core:domain`, and `:core:common`.
 
 **Trade-off evaluation & recommendation:**
@@ -50,7 +51,7 @@ Manual UI flows and automatic source adapters produce the **same** source-neutra
   - `:ingest:xdrip`, `:ingest:nightscout`, and `:cgm-direct` (Level F, `full` only) decode their protocols and emit glucose readings (zero knowledge of insulin or meals).
 - Composition roots (`:app-store`, `:app-full`) wire adapter streams/batches into `:diary` entry services (and in `full`, `:cgm-direct` -> `:calibration` -> `:data-f` / `GlucoseEntryService`).
 - **No speculative transport modules:** Generic BLE or NFC connection handling is split from protocol decoding only when two real protocols actually share it.
-- **Spec reconciliation note (multi-entity sources):** Two existing `docs/spec.md` sources span multiple entities over one protocol/SDK: `:ingest:local-events` (glucose, insulin, and meals over one loopback HTTP cursor journal, [spec 2.1](../spec.md#21-glucose-data-sources-mixed-levels-a-f), [ADR 0005](0005-local-companion-loopback-ingestion.md)) and `:ingest:healthconnect` (glucose and physical activity, [spec 2.1](../spec.md#21-glucose-data-sources-mixed-levels-a-f), [spec 3.5](../spec.md#35-physical-activity-level-a)). These adapters decode their shared protocol/SDK and emit typed per-entity inputs dispatched by the composition root to each entity's entry service rather than duplicating the transport client.
+- **Multi-entity sources and `:diary` ingestion router:** Two `docs/spec.md` sources span multiple entities over one protocol/SDK: `:ingest:local-events` (glucose, insulin, and meals over one loopback HTTP cursor journal, [spec 2.1](../spec.md#21-glucose-data-sources-mixed-levels-a-f), [ADR 0005](0005-local-companion-loopback-ingestion.md)) and `:ingest:healthconnect` (glucose and physical activity, [spec 2.1](../spec.md#21-glucose-data-sources-mixed-levels-a-f), [spec 3.5](../spec.md#35-physical-activity-level-a)). Multi-entity adapters emit typed per-entity events; a small router in `:diary` dispatches them to the per-entity entry services (`GlucoseEntryService`, `InsulinEntryService`, `MealEntryService`). Composition roots (`:app-store`, `:app-full`) only wire adapters to the router/entry services and never contain dispatch logic.
 
 ### 4. Generic LLM Module (`:llm`) vs. Meal Adapter (`:meal-ai`)
 
@@ -60,7 +61,7 @@ Split the current `:meal-ai` stack into two cleanly separated Level A KMP layers
   - Owns `LlmClient` port and all `Llm*` transport types (`LlmImage`, `LlmMessage`, `LlmToolDefinition`, `LlmToolCall`, `LlmResponseSchema`, `LlmFinishReason`, `LlmUsage`, `LlmRequest`, `LlmResponse`, `LlmStreamEvent`), `LlmTransportException`.
   - Owns structured-output enforcement against a caller-supplied JSON Schema, bounded validation retries, per-operation call budget, timeouts/retries, untrusted-data wrapping, and an **app-wide mandatory output policy hook** where `DosingAdviceGuardrail` applies to **every** LLM output.
   - Knows **nothing** about food, meals, glucose, or insulin (enforced at the Gradle level: `:llm` does not depend on `:core:domain`).
-  - Concrete transport adapters (currently `:meal-ai:openai-compat`, migrating to depend on `:llm` and optionally renamed `:llm:openai-compat`) implement `LlmClient`.
+  - Concrete transport adapter **`:llm:openai-compat`** *(planned rename of `:meal-ai:openai-compat` in [T05.10](../tasks/C05/T05.10-extract-llm-module-and-rename-openai-compat.md); allowed dependencies: `:llm` and `:core:common` only)* implements `LlmClient`. Until `T05.10` runs, `:meal-ai:openai-compat` keeps its current path.
 - **`:meal-ai` *(Component `C05`, depends on `:llm`, `:core:domain`, `:core:common`)*:**
   - Becomes the meal adapter: `MealVisionAnalyzer`, `MealPrompts`, `MealDraftSchema`, `MealToolSchemas`, `MealToolRegistry`/`RegisteredTool`/`ToolExecutionResult`, `MealAnalysisInput`/`MealAnalysisResult`/`MealAiError`/`MealAnalysisEvent`/`MealAnalysisMetadata`, `MealConfidence`, `MealAnalysisCache` port, and `BarcodeFoodLookup`.
   - Maps validated LLM output into `:core:domain` meal types (`MealDraft` / `MealComponent`), after which the user-confirmed draft enters `MealEntryService` via the same path as manual entry.
@@ -71,7 +72,8 @@ Split the current `:meal-ai` stack into two cleanly separated Level A KMP layers
   - `com.ddiary.domain.glucose`: `GlucoseValue`, `GlucoseSourceFlag`, `RawGlucoseReading`, `GlucosePlausibilityStatus`, `classifyGlucosePlausibility` (pure function applied by `GlucoseEntryService`), `DisplayUnit`.
   - `com.ddiary.domain.insulin`: `InsulinUnits`, `InjectionSite`, pure air-shot detection rules (applied by `InsulinEntryService`).
   - `com.ddiary.domain.meal`: `Macronutrients`, `NaturalUnit`, `MealComponent`, `MealDraft` (editable draft shared by manual entry and AI), `FoodDefaultItem`, `PortionConversion`, portion conversion/scaling math, `FoodDefaultsSource` port.
-  - `com.ddiary.domain.time` / provenance: `EventTime`, `SourceId`, `DomainError`, `PullSource`, `PushSource`.
+  - `com.ddiary.domain` (root): `DomainError` (shared typed domain/port failures).
+  - `com.ddiary.domain.time` / provenance: `EventTime`, `SourceId`, `PullSource`, `PushSource`.
 - **`:core:common` *(proposed module name, Component `C01`, `Allowed deps: none`)*:** holds technical cross-cutting types and ports with zero T1D semantics:
   - `ApiKey` (generalized as a redacted secret value, also used for Nightscout tokens), `SecureSecretStore`, `Clock`, `LocalOffsetResolver`, `IdGenerator`, `AppLocale` (user setting consumed by UI and LLM language selection).
 
@@ -86,11 +88,12 @@ Upon acceptance of this ADR, the `## Domain Concepts` registry in [docs/specs/00
 
 | Type / Concept | Target module & package | Target owning task |
 | :--- | :--- | :--- |
-| `ApiKey`, `AppLocale` | `:core:common` (`com.ddiary.common`) | New `:core:common` extraction task (or `T01.11` / `T01.12`) |
+| `ApiKey`, `AppLocale` | `:core:common` (`com.ddiary.common`) | [T01.13](../tasks/C01/T01.13-extract-core-common-module.md) |
 | `SecureSecretStore`, `Clock`, `LocalOffsetResolver`, `IdGenerator` | `:core:common` (`com.ddiary.common`) | `T01.7` (`SecureSecretStore`), `T01.12` (`Clock`, `LocalOffsetResolver`, `IdGenerator`) |
 | `NaturalUnit`, `MealComponent` (replaces `MealDraftComponent`), `MealDraft` | `:core:domain` (`com.ddiary.domain.meal`) | `T01.6` (and `T05.9` removes `:meal-ai` copies) |
 | `FoodDefaultsSource`, `FoodDefaultItem`, `PortionConversion` | `:core:domain` (`com.ddiary.domain.meal`) | `T03.12` (and `T05.9` / `T03.12` migrates `:meal-ai`) |
-| `LlmClient`, `Llm*`, `LlmTransportException`, `DosingAdviceGuardrail` | `:llm` (`com.ddiary.llm`) | New `:llm` extraction task (before `T05.4` / `T05.6`) |
+| `LlmClient`, `Llm*`, `LlmTransportException`, `DosingAdviceGuardrail` | `:llm` (`com.ddiary.llm`) | [T05.10](../tasks/C05/T05.10-extract-llm-module-and-rename-openai-compat.md) |
+| OpenAI-compat transport adapter (`:llm:openai-compat`, renamed from `:meal-ai:openai-compat`) | `:llm:openai-compat` (`com.ddiary.llm.openaicompat`) | [T05.10](../tasks/C05/T05.10-extract-llm-module-and-rename-openai-compat.md) |
 | `MealVisionAnalyzer`, `MealPrompts`, `MealDraftSchema`, `MealToolSchemas`, `MealToolRegistry`, `RegisteredTool`, `ToolExecutionResult`, `MealAnalysisInput`/`Result`/`Event`/`Metadata`, `MealAiError`, `MealConfidence` | `:meal-ai` (`com.ddiary.mealai`) | Existing (`T05.5`) / `T05.9` |
 
 ## Consequences

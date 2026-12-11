@@ -131,32 +131,44 @@ function renderRuntimeDataFlow(modules, includedModules) {
   const ids = (list) => list.map((m) => toNodeId(m.module));
 
   const sourcesA = [...byRole("source-pull", "A"), ...byRole("source-push", "A")];
+  const diaryUseCases = byRole("use-case", "A");
+  const insightsUseCases = byRole("use-case", "B");
   const storageA = byRole("storage", "A");
-  const useCases = byRole("use-case");
   const uiNodes = byRole("ui");
   const widgetNodes = byRole("widget");
   const watchNodes = byRole("watch");
   const mealAiNodes = byRole("meal-ai");
+  const llmNodes = byRole("llm");
   const llmAdapters = byRole("llm-adapter");
   const dbIds = storageA.length > 0 ? ["SQLITE_DB"] : [];
 
   const lines = ["flowchart LR"];
   appendSubgraph(lines, "Sources", "Data Sources", toItems(sourcesA, (m) => m.runtimeRole));
-  appendSubgraph(lines, "Storage", "Single Write Path & Storage", toItems(storageA, () => "single write path"), storageA.length > 0 ? ['SQLITE_DB["SQLite Database"]'] : []);
-  appendSubgraph(lines, "UseCases", "Use Cases & Analytics", toItems(useCases, (m) => m.runtimeRole));
+  appendSubgraph(lines, "EntryServices", "Router, Entry Services & Ports", toItems(diaryUseCases, () => "router / entry services"));
+  appendSubgraph(lines, "Storage", "Persistence Adapter & Storage", toItems(storageA, () => "SQLDelight adapter"), storageA.length > 0 ? ['SQLITE_DB["SQLite Database"]'] : []);
+  appendSubgraph(lines, "Analytics", "Analytics & Alerts", toItems(insightsUseCases, (m) => m.runtimeRole));
   appendSubgraph(lines, "Surfaces", "UI, Widget & Watch", toItems([...uiNodes, ...widgetNodes, ...watchNodes], (m) => m.runtimeRole));
-  appendSubgraph(lines, "MealAi", "Meal AI Path", toItems([...mealAiNodes, ...llmAdapters], (m) => m.runtimeRole));
+  appendSubgraph(lines, "MealAi", "Meal AI & LLM Path", toItems([...mealAiNodes, ...llmNodes, ...llmAdapters], (m) => m.runtimeRole));
 
   lines.push("");
-  appendEdges(lines, ids(sourcesA), ids(storageA));
+  appendEdges(lines, ids(sourcesA), ids(diaryUseCases), "per-entity inputs");
+  appendEdges(lines, ids(uiNodes), ids(diaryUseCases), "manual entry");
+  appendEdges(lines, ids(diaryUseCases), ids(storageA), "repository ports");
   appendEdges(lines, ids(storageA), dbIds);
-  appendEdges(lines, dbIds, ids(useCases));
-  appendEdges(lines, dbIds, ids([...widgetNodes, ...watchNodes]), "repo / change stream");
-  appendEdges(lines, ids(useCases), ids(uiNodes));
+  appendEdges(lines, ids(diaryUseCases), ids(uiNodes), "queries / change stream");
+  appendEdges(lines, ids(diaryUseCases), ids(insightsUseCases), "ports / change stream");
+  appendEdges(lines, ids(diaryUseCases), ids([...widgetNodes, ...watchNodes]), "ports / change stream");
+  appendEdges(lines, ids(insightsUseCases), ids(uiNodes));
   appendEdges(lines, ids(uiNodes), ids(mealAiNodes), "MealVisionAnalyzer");
-  appendEdges(lines, ids(mealAiNodes), ids(llmAdapters), "LlmClient port");
+  if (llmNodes.length > 0) {
+    appendEdges(lines, ids(mealAiNodes), ids(llmNodes), "LlmClient / policy");
+    appendEdges(lines, ids(llmNodes), ids(llmAdapters), "LlmClient port");
+  } else {
+    appendEdges(lines, ids(mealAiNodes), ids(llmAdapters), "LlmClient port");
+  }
+  appendEdges(lines, ids(mealAiNodes), ids(diaryUseCases), "confirmed MealDraft -> MealEntryService");
 
-  const rendered = [...sourcesA, ...storageA, ...useCases, ...uiNodes, ...widgetNodes, ...watchNodes, ...mealAiNodes, ...llmAdapters];
+  const rendered = [...sourcesA, ...diaryUseCases, ...storageA, ...insightsUseCases, ...uiNodes, ...widgetNodes, ...watchNodes, ...mealAiNodes, ...llmNodes, ...llmAdapters];
   lines.push("", ...formatStatusClasses(rendered, includedModules));
   return lines.join("\n");
 }

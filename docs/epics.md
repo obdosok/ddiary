@@ -33,8 +33,9 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
   1. [T02.2](tasks/C02/T02.2-gradle-edition-boundary-fitness-check.md) — Add Gradle edition-boundary fitness check
   2. [T01.4](tasks/C01/T01.4-add-event-time.md) — Add `EventTime` (UTC epoch ms + UTC offset seconds)
   3. [T01.5](tasks/C01/T01.5-add-source-id.md) — Add `SourceId` value type with known-source constants
-  4. [T01.11](tasks/C01/T01.11-add-display-unit-locale-and-domain-error.md) — Add `DisplayUnit` and `DomainError` KMP foundations
-  5. [T01.12](tasks/C01/T01.12-add-clock-and-id-generator-ports.md) — Add pure `Clock` and `IdGenerator` port interfaces
+  4. [T01.13](tasks/C01/T01.13-extract-core-common-module.md) — Create `:core:common` KMP module and move technical cross-cutting types
+  5. [T01.11](tasks/C01/T01.11-add-display-unit-locale-and-domain-error.md) — Add `DisplayUnit` and `DomainError` KMP foundations
+  6. [T01.12](tasks/C01/T01.12-add-clock-and-id-generator-ports.md) — Add pure `Clock` and `IdGenerator` port interfaces in `:core:common`
   6. [T03.8](tasks/C03/T03.8-core-data-agents-rules.md) — Add component rules in `core/data/AGENTS.md`
   7. [T03.1](tasks/C03/T03.1-sqldelight-kotlin-compatibility-spike.md) — Verify SQLDelight 2.x compatibility with Kotlin 2.3.0 (spike)
   8. [T03.9](tasks/C03/T03.9-glucose-reading-schema-and-migrations.md) — Create `:core:data` `glucose_reading` v1 schema, SQLDelight migrations, and `verifyMigrations`
@@ -109,9 +110,10 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
 - **Tasks (delivery order):**
   1. [T06.2](tasks/C06/T06.2-platform-keystore-adapter.md) — Implement `:platform:keystore` Android `SecureSecretStore` adapter
   2. [T05.5](tasks/C05/T05.5-llm-meal-analysis-adapter.md) — Implement BYO-key OpenAI-compatible LLM meal analysis adapter, guardrails, tools, streaming, and dev CLI
-  3. [T05.3](tasks/C05/T05.3-open-food-facts-ktor-adapter.md) — Implement `BarcodeFoodLookup` port, fake, and Open Food Facts Ktor adapter
-  4. [T10.13](tasks/C10/T10.13-screen-spec-meal-composer.md) — Write screen spec for Meal Composer (`docs/specs/ui/0007-meal-composer.md`)
-  5. [T05.4](tasks/C05/T05.4-meal-draft-composer-controller.md) — Meal Composer vertical slice (storage, draft controller, UI screen, and `:app-store` wiring)
+  3. [T05.10](tasks/C05/T05.10-extract-llm-module-and-rename-openai-compat.md) — Extract generic `:llm` module and rename `:meal-ai:openai-compat` to `:llm:openai-compat`
+  4. [T05.3](tasks/C05/T05.3-open-food-facts-ktor-adapter.md) — Implement `BarcodeFoodLookup` port, fake, and Open Food Facts Ktor adapter
+  5. [T10.13](tasks/C10/T10.13-screen-spec-meal-composer.md) — Write screen spec for Meal Composer (`docs/specs/ui/0007-meal-composer.md`)
+  6. [T05.4](tasks/C05/T05.4-meal-draft-composer-controller.md) — Meal Composer vertical slice (storage, draft controller, UI screen, and `:app-store` wiring)
 
 ---
 

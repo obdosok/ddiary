@@ -1,9 +1,9 @@
 # Current Status
 
 - **Branch:** `feature/domain-concept-registry` (stacked on `feature/llm-api-integration`)
-- **Active task:** `T02.23`, `T02.2`, `T02.24`, `T02.14`, `T02.25` + Proposed `ADR 0007` (layered adapters & per-entity entry services) & process skill updates
+- **Active task:** `T02.23`, `T02.2`, `T02.24`, `T02.14`, `T02.25` + Accepted `ADR 0007` (layered adapters & per-entity entry services, top-down spec/architecture/task updates, `arch-map.js` runtime flow, process skills)
 - **Phase:** Owner hand-off
-- **Waiting on owner:** review & accept Proposed `ADR 0007`, resolve flagged `docs/spec.md` tensions, approve task-scope updates, set `[decided]` on `D73`/`D80`/`D81`/`D82`/`D83` as appropriate, and push `feature/domain-concept-registry` (after `feature/llm-api-integration` / `T05.5`)
+- **Waiting on owner:** review final `ADR 0007` top-down updates, set `[decided]` on `D73`/`D80`/`D81`/`D82`/`D83` as appropriate, and push `feature/domain-concept-registry` (after `feature/llm-api-integration` / `T05.5`)
 - **Open PRs:** none
 
 ## References

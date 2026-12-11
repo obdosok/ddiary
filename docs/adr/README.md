@@ -21,4 +21,4 @@ ADRs record significant architectural choices for `ddiary`.
 - [ADR 0004: Shared Level A UI and Localization Module (`:ui-core`)](0004-shared-level-a-ui-and-localization.md)
 - [ADR 0005: Local Companion Loopback Ingestion (`:ingest:local-events`)](0005-local-companion-loopback-ingestion.md)
 - [ADR 0006: OpenAI-Compatible LLM Adapter, Streaming Port, and Dev CLI (`:meal-ai:openai-compat`)](0006-openai-compat-llm-adapter.md)
-- [ADR 0007: Layered Adapters and Per-Entity Entry Services](0007-layered-adapters-and-per-entity-entry-services.md) *(Proposed)*
+- [ADR 0007: Layered Adapters and Per-Entity Entry Services](0007-layered-adapters-and-per-entity-entry-services.md)

@@ -1,6 +1,6 @@
 # ddiary Architecture
 
-> **References:** [docs/spec.md](spec.md) (functional specification), [AGENTS.md](../AGENTS.md) (rules & commands), and ADRs ([0001](adr/0001-architecture-and-ai-boundary.md), [0002](adr/0002-store-and-full-editions.md), [0003](adr/0003-storage.md), [0004](adr/0004-shared-level-a-ui-and-localization.md), [0005](adr/0005-local-companion-loopback-ingestion.md), [0006](adr/0006-openai-compat-llm-adapter.md), [0007](adr/0007-layered-adapters-and-per-entity-entry-services.md) *Proposed*).
+> **References:** [docs/spec.md](spec.md) (functional specification), [AGENTS.md](../AGENTS.md) (rules & commands), and ADRs ([0001](adr/0001-architecture-and-ai-boundary.md), [0002](adr/0002-store-and-full-editions.md), [0003](adr/0003-storage.md), [0004](adr/0004-shared-level-a-ui-and-localization.md), [0005](adr/0005-local-companion-loopback-ingestion.md), [0006](adr/0006-openai-compat-llm-adapter.md), [0007](adr/0007-layered-adapters-and-per-entity-entry-services.md)).
 
 ---
 
@@ -52,6 +52,7 @@ flowchart TD
         INGEST_XDRIP[":ingest:xdrip [C06, Android]"]
         DIARY[":diary [C04, KMP]"]
         LLM[":llm [C05, KMP]"]
+        LLM_OPENAI_COMPAT[":llm:openai-compat [C05, KMP]"]
         MEAL_AI[":meal-ai [C05, KMP]"]
         MEAL_AI_OPENAI_COMPAT[":meal-ai:openai-compat [C05, KMP]"]
         UI_CORE[":ui-core [C10, Android]"]
@@ -81,6 +82,8 @@ flowchart TD
     DIARY --> CORE_DOMAIN
     DIARY --> CORE_COMMON
     LLM --> CORE_COMMON
+    LLM_OPENAI_COMPAT --> LLM
+    LLM_OPENAI_COMPAT --> CORE_COMMON
     MEAL_AI --> LLM
     MEAL_AI --> CORE_DOMAIN
     MEAL_AI --> CORE_COMMON
@@ -96,19 +99,19 @@ flowchart TD
     PLATFORM_NFC_PEN --> CORE_COMMON
     PLATFORM_KEYSTORE --> CORE_COMMON
     PLATFORM_WIDGET --> UI_CORE
-    PLATFORM_WIDGET --> CORE_DATA
+    PLATFORM_WIDGET --> DIARY
     PLATFORM_WIDGET --> CORE_DOMAIN
     PLATFORM_WIDGET --> CORE_COMMON
-    PLATFORM_WATCH_SERVER --> CORE_DATA
+    PLATFORM_WATCH_SERVER --> DIARY
     PLATFORM_WATCH_SERVER --> CORE_DOMAIN
     PLATFORM_WATCH_SERVER --> CORE_COMMON
-    INSIGHTS --> CORE_DATA
+    INSIGHTS --> DIARY
     INSIGHTS --> CORE_DOMAIN
     INSIGHTS --> CORE_COMMON
     DATA_F --> CORE_DOMAIN
     DATA_F --> CORE_COMMON
     MODEL --> DATA_F
-    MODEL --> CORE_DATA
+    MODEL --> DIARY
     MODEL --> CORE_DOMAIN
     MODEL --> CORE_COMMON
     FORECAST --> MODEL
@@ -117,7 +120,6 @@ flowchart TD
     CGM_DIRECT --> CORE_DOMAIN
     CGM_DIRECT --> CORE_COMMON
     CALIBRATION --> DATA_F
-    CALIBRATION --> CORE_DATA
     CALIBRATION --> DIARY
     CALIBRATION --> CORE_DOMAIN
     CALIBRATION --> CORE_COMMON
@@ -128,13 +130,14 @@ flowchart TD
     TOOLS_MEAL_AI_CLI --> CORE_COMMON
     TOOLS_MEAL_AI_CLI --> CORE_DOMAIN
     TOOLS_MEAL_AI_CLI --> LLM
+    TOOLS_MEAL_AI_CLI --> LLM_OPENAI_COMPAT
     TOOLS_MEAL_AI_CLI --> MEAL_AI
     TOOLS_MEAL_AI_CLI --> MEAL_AI_OPENAI_COMPAT
 
     classDef implemented fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#1b5e20
     classDef planned fill:#f5f5f5,stroke:#757575,stroke-dasharray:5 5,color:#424242
     class CORE_DOMAIN,MEAL_AI,MEAL_AI_OPENAI_COMPAT,TOOLS_MEAL_AI_CLI,ARCH_TEST implemented
-    class CORE_COMMON,CORE_DATA,INGEST_LOCAL_EVENTS,INGEST_HEALTHCONNECT,INGEST_NIGHTSCOUT,INGEST_XDRIP,DIARY,LLM,UI_CORE,PLATFORM_NFC_PEN,PLATFORM_KEYSTORE,PLATFORM_WIDGET,PLATFORM_WATCH_SERVER,INSIGHTS,DATA_F,MODEL,FORECAST,CGM_DIRECT,CALIBRATION,APP_STORE,APP_FULL planned
+    class CORE_COMMON,CORE_DATA,INGEST_LOCAL_EVENTS,INGEST_HEALTHCONNECT,INGEST_NIGHTSCOUT,INGEST_XDRIP,DIARY,LLM,LLM_OPENAI_COMPAT,UI_CORE,PLATFORM_NFC_PEN,PLATFORM_KEYSTORE,PLATFORM_WIDGET,PLATFORM_WATCH_SERVER,INSIGHTS,DATA_F,MODEL,FORECAST,CGM_DIRECT,CALIBRATION,APP_STORE,APP_FULL planned
 ```
 
 #### Runtime Data Flow
@@ -148,12 +151,14 @@ flowchart LR
         INGEST_XDRIP[":ingest:xdrip (source-push)"]
         PLATFORM_NFC_PEN[":platform:nfc-pen (source-push)"]
     end
-    subgraph Storage["Single Write Path & Storage"]
-        CORE_DATA[":core:data (single write path)"]
+    subgraph EntryServices["Router, Entry Services & Ports"]
+        DIARY[":diary (router / entry services)"]
+    end
+    subgraph Storage["Persistence Adapter & Storage"]
+        CORE_DATA[":core:data (SQLDelight adapter)"]
         SQLITE_DB["SQLite Database"]
     end
-    subgraph UseCases["Use Cases & Analytics"]
-        DIARY[":diary (use-case)"]
+    subgraph Analytics["Analytics & Alerts"]
         INSIGHTS[":insights (use-case)"]
     end
     subgraph Surfaces["UI, Widget & Watch"]
@@ -161,30 +166,34 @@ flowchart LR
         PLATFORM_WIDGET[":platform:widget (widget)"]
         PLATFORM_WATCH_SERVER[":platform:watch-server (watch)"]
     end
-    subgraph MealAi["Meal AI Path"]
+    subgraph MealAi["Meal AI & LLM Path"]
         MEAL_AI[":meal-ai (meal-ai)"]
-        MEAL_AI_OPENAI_COMPAT[":meal-ai:openai-compat (llm-adapter)"]
+        LLM[":llm (llm)"]
+        LLM_OPENAI_COMPAT[":llm:openai-compat (llm-adapter)"]
     end
 
-    INGEST_LOCAL_EVENTS --> CORE_DATA
-    INGEST_HEALTHCONNECT --> CORE_DATA
-    INGEST_NIGHTSCOUT --> CORE_DATA
-    INGEST_XDRIP --> CORE_DATA
-    PLATFORM_NFC_PEN --> CORE_DATA
+    INGEST_LOCAL_EVENTS -->|"per-entity inputs"| DIARY
+    INGEST_HEALTHCONNECT -->|"per-entity inputs"| DIARY
+    INGEST_NIGHTSCOUT -->|"per-entity inputs"| DIARY
+    INGEST_XDRIP -->|"per-entity inputs"| DIARY
+    PLATFORM_NFC_PEN -->|"per-entity inputs"| DIARY
+    UI_CORE -->|"manual entry"| DIARY
+    DIARY -->|"repository ports"| CORE_DATA
     CORE_DATA --> SQLITE_DB
-    SQLITE_DB --> DIARY
-    SQLITE_DB --> INSIGHTS
-    SQLITE_DB -->|"repo / change stream"| PLATFORM_WIDGET
-    SQLITE_DB -->|"repo / change stream"| PLATFORM_WATCH_SERVER
-    DIARY --> UI_CORE
+    DIARY -->|"queries / change stream"| UI_CORE
+    DIARY -->|"ports / change stream"| INSIGHTS
+    DIARY -->|"ports / change stream"| PLATFORM_WIDGET
+    DIARY -->|"ports / change stream"| PLATFORM_WATCH_SERVER
     INSIGHTS --> UI_CORE
     UI_CORE -->|"MealVisionAnalyzer"| MEAL_AI
-    MEAL_AI -->|"LlmClient port"| MEAL_AI_OPENAI_COMPAT
+    MEAL_AI -->|"LlmClient / policy"| LLM
+    LLM -->|"LlmClient port"| LLM_OPENAI_COMPAT
+    MEAL_AI -->|"confirmed MealDraft -> MealEntryService"| DIARY
 
     classDef implemented fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#1b5e20
     classDef planned fill:#f5f5f5,stroke:#757575,stroke-dasharray:5 5,color:#424242
-    class MEAL_AI,MEAL_AI_OPENAI_COMPAT implemented
-    class INGEST_LOCAL_EVENTS,INGEST_HEALTHCONNECT,INGEST_NIGHTSCOUT,INGEST_XDRIP,PLATFORM_NFC_PEN,CORE_DATA,DIARY,INSIGHTS,UI_CORE,PLATFORM_WIDGET,PLATFORM_WATCH_SERVER planned
+    class MEAL_AI implemented
+    class INGEST_LOCAL_EVENTS,INGEST_HEALTHCONNECT,INGEST_NIGHTSCOUT,INGEST_XDRIP,PLATFORM_NFC_PEN,DIARY,CORE_DATA,INSIGHTS,UI_CORE,PLATFORM_WIDGET,PLATFORM_WATCH_SERVER,LLM,LLM_OPENAI_COMPAT planned
 ```
 <!-- END GENERATED: arch-map -->
 
@@ -194,31 +203,32 @@ Feature specifications live in [docs/spec.md](spec.md); this catalog is the sing
 
 | Module | Level | Target | Component | Runtime role | Allowed project dependencies | Responsibility |
 | :--- | :---: | :---: | :---: | :---: | :--- | :--- |
-| `:core:common` | A | **KMP** | `C01` | `common` | `none` | Technical cross-cutting types and ports: redacted secret (`ApiKey`), `SecureSecretStore`, `Clock`, `LocalOffsetResolver`, `IdGenerator`, `AppLocale` (proposed in [ADR 0007](adr/0007-layered-adapters-and-per-entity-entry-services.md)) |
-| `:core:domain` | A | **KMP** | `C01` | `domain` | `:core:common` | T1D domain concepts organized by subdomain packages (`glucose`, `insulin`, `meal`, `time`/provenance): explicit value types, pure plausibility & air-shot rules, deterministic `kcal`/portion math, `MealDraft`, `FoodDefaultsSource`, and source ports ([ADR 0007](adr/0007-layered-adapters-and-per-entity-entry-services.md)) |
-| `:core:data` | A | **KMP** | `C03` | `storage` | `:diary`, `:core:domain`, `:core:common` | Level A SQLDelight database, SQLDelight implementations of `:diary`/`:core:domain` repository ports, `(source, external_id)` dedup/revision-aware upsert, and reactive change streams ([ADR 0007](adr/0007-layered-adapters-and-per-entity-entry-services.md)) |
-| `:ingest:local-events` | A | **KMP** | `C06` | `source-pull` | `:core:domain`, `:core:common` | Local companion loopback HTTP `PullSource` adapter (Ktor) decoding the companion journal into source-neutral glucose, insulin, and meal inputs ([ADR 0005](adr/0005-local-companion-loopback-ingestion.md)) |
-| `:ingest:healthconnect` | A | **Android** | `C06` | `source-pull` | `:core:domain`, `:core:common` | Google Health Connect `PullSource` adapters emitting source-neutral glucose and activity inputs |
+| `:core:common` | A | **KMP** | `C01` | `common` | `none` | Technical cross-cutting types and ports: redacted secret (`ApiKey`), `SecureSecretStore`, `Clock`, `LocalOffsetResolver`, `IdGenerator`, `AppLocale` ([ADR 0007](adr/0007-layered-adapters-and-per-entity-entry-services.md)) |
+| `:core:domain` | A | **KMP** | `C01` | `domain` | `:core:common` | T1D domain concepts organized by subdomain packages (`glucose`, `insulin`, `meal`, `time`/provenance, root `DomainError`): explicit value types, pure plausibility & air-shot rules, deterministic `kcal`/portion math, `MealDraft`, `FoodDefaultsSource`, and source ports ([ADR 0007](adr/0007-layered-adapters-and-per-entity-entry-services.md)) |
+| `:core:data` | A | **KMP** | `C03` | `storage` | `:diary`, `:core:domain`, `:core:common` | Level A SQLDelight database, SQLDelight implementations of `:diary` repository and change-stream ports, `(source, external_id)` dedup/revision-aware upsert, and reactive change streams; wired only by composition roots ([ADR 0007](adr/0007-layered-adapters-and-per-entity-entry-services.md)) |
+| `:ingest:local-events` | A | **KMP** | `C06` | `source-pull` | `:core:domain`, `:core:common` | Local companion loopback HTTP `PullSource` adapter (Ktor) emitting typed per-entity glucose, insulin, and meal events for `:diary`'s router ([ADR 0005](adr/0005-local-companion-loopback-ingestion.md), [ADR 0007](adr/0007-layered-adapters-and-per-entity-entry-services.md)) |
+| `:ingest:healthconnect` | A | **Android** | `C06` | `source-pull` | `:core:domain`, `:core:common` | Google Health Connect `PullSource` adapters emitting typed glucose and activity events for `:diary`'s router |
 | `:ingest:nightscout` | A | **KMP** | `C06` | `source-pull` | `:core:domain`, `:core:common` | Nightscout HTTP `PullSource` adapter (Ktor) decoding protocol into source-neutral glucose inputs only |
 | `:ingest:xdrip` | A | **Android** | `C06` | `source-push` | `:core:domain`, `:core:common` | xDrip+ broadcast `PushSource` adapter decoding broadcasts into source-neutral glucose inputs only |
-| `:diary` | A | **KMP** | `C04` | `use-case` | `:core:domain`, `:core:common` | Per-entity entry services (`GlucoseEntryService`, `InsulinEntryService`, `MealEntryService` — single write path for manual and automatic inputs), consumer-owned repository ports, history/search, air-shot hygiene, and basal reminder logic ([ADR 0007](adr/0007-layered-adapters-and-per-entity-entry-services.md)) |
-| `:llm` | A | **KMP** | `C05` | `llm` | `:core:common` | Generic provider-neutral LLM layer: `LlmClient` port (`Llm*`, `LlmTransportException`), structured-output JSON Schema enforcement, validation retries, call budget, timeouts/retries, untrusted-data wrapping, and mandatory app-wide output policy hook (`DosingAdviceGuardrail`); zero food/T1D knowledge (proposed in [ADR 0007](adr/0007-layered-adapters-and-per-entity-entry-services.md)) |
-| `:meal-ai` | A | **KMP** | `C05` | `meal-ai` | `:llm`, `:core:domain`, `:core:common` | Meal adapter over `:llm` — meal prompts, meal JSON Schema, allowlist read-only nutrition tools, meal invariants, mapping validated output to `:core:domain` `MealDraft`/`MealComponent`, `MealAnalysisCache` port, and `BarcodeFoodLookup` (no HTTP/provider SDKs; migrates `LlmClient`/`DosingAdviceGuardrail` to `:llm` per [ADR 0007](adr/0007-layered-adapters-and-per-entity-entry-services.md)) |
-| `:meal-ai:openai-compat` | A | **KMP** | `C05` | `llm-adapter` | `:llm`, `:meal-ai`, `:core:domain`, `:core:common` | OpenAI-compatible Ktor `LlmClient` transport adapter for cloud providers (OpenAI, Claude, Gemini) and local Ollama; takes an injected `HttpClient`/engine ([ADR 0006](adr/0006-openai-compat-llm-adapter.md); migrates dependency from `:meal-ai` to `:llm` per [ADR 0007](adr/0007-layered-adapters-and-per-entity-entry-services.md)) |
+| `:diary` | A | **KMP** | `C04` | `use-case` | `:core:domain`, `:core:common` | Per-entity entry services (`GlucoseEntryService`, `InsulinEntryService`, `MealEntryService` — single write path for manual and automatic inputs), multi-entity ingestion router, repository & change-stream ports, history/search, air-shot hygiene, and basal reminder logic ([ADR 0007](adr/0007-layered-adapters-and-per-entity-entry-services.md)) |
+| `:llm` | A | **KMP** | `C05` | `llm` | `:core:common` | Generic provider-neutral LLM layer: `LlmClient` port (`Llm*`, `LlmTransportException`), structured-output JSON Schema enforcement, validation retries, call budget, timeouts/retries, untrusted-data wrapping, and mandatory app-wide output policy hook (`DosingAdviceGuardrail`); zero food/T1D knowledge ([ADR 0007](adr/0007-layered-adapters-and-per-entity-entry-services.md)) |
+| `:llm:openai-compat` | A | **KMP** | `C05` | `llm-adapter` | `:llm`, `:core:common` | OpenAI-compatible Ktor `LlmClient` transport adapter (planned rename of `:meal-ai:openai-compat` in `T05.10`; [ADR 0006](adr/0006-openai-compat-llm-adapter.md), [ADR 0007](adr/0007-layered-adapters-and-per-entity-entry-services.md)) |
+| `:meal-ai` | A | **KMP** | `C05` | `meal-ai` | `:llm`, `:core:domain`, `:core:common` | Meal adapter over `:llm` — meal prompts, meal JSON Schema, allowlist read-only nutrition tools, meal invariants, mapping validated output to `:core:domain` `MealDraft`/`MealComponent`, `MealAnalysisCache` port, and `BarcodeFoodLookup` (no HTTP/provider SDKs; [ADR 0007](adr/0007-layered-adapters-and-per-entity-entry-services.md)) |
+| `:meal-ai:openai-compat` | A | **KMP** | `C05` | `llm-adapter-legacy` | `:llm`, `:meal-ai`, `:core:domain`, `:core:common` | Transitional path for the OpenAI-compatible Ktor `LlmClient` adapter; renames to `:llm:openai-compat` with deps `:llm`, `:core:common` in `T05.10` ([ADR 0006](adr/0006-openai-compat-llm-adapter.md), [ADR 0007](adr/0007-layered-adapters-and-per-entity-entry-services.md)) |
 | `:ui-core` | A | **Android** | `C10` | `ui` | `:diary`, `:meal-ai`, `:core:domain`, `:core:common` | Shared Level A Compose theme, accessibility, multilingual string resources & locale resolution, unit formatting, 3-day chart canvas, and shared Level A screens ([ADR 0004](adr/0004-shared-level-a-ui-and-localization.md); reads/writes only via `:diary` and `:meal-ai`, never `:core:data`) |
 | `:platform:nfc-pen` | A | **Android** | `C06` | `source-push` | `:core:domain`, `:core:common` | Android NFC smart pen `PushSource` adapter decoding pen protocol into source-neutral insulin dose inputs only |
 | `:platform:keystore` | A | **Android** | `C06` | `platform-adapter` | `:core:common` | Android Keystore implementation of `SecureSecretStore` |
-| `:platform:widget` | A | **Android** | `C11` | `widget` | `:ui-core`, `:core:data`, `:core:domain`, `:core:common` | Jetpack Glance home-screen widget adapter (repository interfaces & change streams only; no SQLDelight/driver imports) |
-| `:platform:watch-server` | A | **Android** | `C11` | `watch` | `:core:data`, `:core:domain`, `:core:common` | On-device local HTTP server adapter for smartwatches (repository interfaces & change streams only; no SQLDelight/driver imports) |
-| `:insights` | B | **KMP** | `C07` | `use-case` | `:core:data`, `:core:domain`, `:core:common` | Glycemic metrics (TIR/TBR/GMI, AGP), app-computed delta/trend, threshold alerts, and "no glucose data" alert (`full` only) |
+| `:platform:widget` | A | **Android** | `C11` | `widget` | `:ui-core`, `:diary`, `:core:domain`, `:core:common` | Jetpack Glance home-screen widget adapter (reads `:diary` repository & change-stream ports only; never depends on `:core:data`) |
+| `:platform:watch-server` | A | **Android** | `C11` | `watch` | `:diary`, `:core:domain`, `:core:common` | On-device local HTTP server adapter for smartwatches (reads `:diary` repository & change-stream ports only; never depends on `:core:data`) |
+| `:insights` | B | **KMP** | `C07` | `use-case` | `:diary`, `:core:domain`, `:core:common` | Glycemic metrics (TIR/TBR/GMI, AGP), app-computed delta/trend, threshold alerts, and "no glucose data" alert (`full` only; reads `:diary` ports & change streams) |
 | `:data-f` | F | **KMP** | `C08` | `storage` | `:core:domain`, `:core:common` | Level F SQLDelight database (sensor sessions, calibration points, unexplained rises, model snapshots) |
-| `:model` | F | **KMP** | `C08` | `model` | `:data-f`, `:core:data`, `:core:domain`, `:core:common` | Physiological parameters (ISF, $K_{\text{carb}}$, personal timings, IOB/COB) and rise detector |
+| `:model` | F | **KMP** | `C08` | `model` | `:data-f`, `:diary`, `:core:domain`, `:core:common` | Physiological parameters (ISF, $K_{\text{carb}}$, personal timings, IOB/COB) and rise detector (reads Level A via `:diary` ports) |
 | `:forecast` | F | **KMP** | `C09` | `model` | `:model`, `:core:domain`, `:core:common` | Versioned `GlucoseForecastEngine`, What-if simulation, predictive alerts, and backtesting |
 | `:cgm-direct` | F | **Android** | `C11` | `source-push` | `:core:domain`, `:core:common` | Direct BLE/NFC CGM sensor communication and session lifecycle emitting glucose readings only (raw -> `:data-f` -> calibration -> `GlucoseEntryService` pipeline owned by `:calibration`) |
-| `:calibration` | F | **KMP** | `C08` | `model` | `:data-f`, `:core:data`, `:diary`, `:core:domain`, `:core:common` | Sensor calibration math (WLS, flat-trend and interstitial lag handling) and raw-to-calibrated CGM pipeline |
+| `:calibration` | F | **KMP** | `C08` | `model` | `:data-f`, `:diary`, `:core:domain`, `:core:common` | Sensor calibration math (WLS, flat-trend and interstitial lag handling) and raw-to-calibrated CGM pipeline writing calibrated glucose via `:diary`'s `GlucoseEntryService` |
 | `:app-store` | App (A) | **Android** | `C11` | `app` | `Level A` | Composition root wiring Level A modules only |
 | `:app-full` | App (A+B+F) | **Android** | `C11` | `app` | `Level A, Level B, Level F` | Composition root wiring Levels A, B, and F |
-| `:tools:meal-ai-cli` | Dev | **JVM** | `C05` | `dev` | `:core:common`, `:core:domain`, `:llm`, `:meal-ai`, `:meal-ai:openai-compat` | Developer CLI for live meal-analysis runs against cloud providers or Ollama (not part of `:app-store` or `:app-full`; uses `ktor-client-cio`) |
+| `:tools:meal-ai-cli` | Dev | **JVM** | `C05` | `dev` | `:core:common`, `:core:domain`, `:llm`, `:llm:openai-compat`, `:meal-ai`, `:meal-ai:openai-compat` | Developer CLI for live meal-analysis runs against cloud providers or Ollama (not part of `:app-store` or `:app-full`; uses `ktor-client-cio`) |
 | `:arch-test` | Dev | **JVM** | `C02` | `dev` | `none` | Konsist architectural boundary, domain-concept ownership, and library placement tests (dev-only) |
 
 ### 2.3. Edition Dependency Rule and Fitness Check
@@ -238,7 +248,7 @@ Work is organized into permanent architectural **components** (`C01`–`C11`, li
 | `C02` | Engineering Harness & Process | `build.gradle.kts`, `:arch-test`, `scripts/`, `.github/workflows/`, `AGENTS.md`, `.claude/skills/` | Cross-cutting (`store` + `full`) | [ADR 0002](adr/0002-store-and-full-editions.md), [AGENTS.md](../AGENTS.md) |
 | `C03` | Level A Storage Adapter | `:core:data` | Level A (`store` + `full`) | [0003-core-data.md](specs/0003-core-data.md), [ADR 0003](adr/0003-storage.md), [ADR 0007](adr/0007-layered-adapters-and-per-entity-entry-services.md) |
 | `C04` | Diary Entry Services, History & Data Hygiene | `:diary` | Level A (`store` + `full`) | [0004-diary.md](specs/0004-diary.md), [ADR 0007](adr/0007-layered-adapters-and-per-entity-entry-services.md) |
-| `C05` | Generic LLM Layer, AI Meal Analysis & Barcode Lookup | `:llm`, `:meal-ai`, `:meal-ai:openai-compat`, `:tools:meal-ai-cli` | Level A (`store` + `full`; CLI is dev-only) | [0002-meal-ai.md](specs/0002-meal-ai.md), [ADR 0001](adr/0001-architecture-and-ai-boundary.md), [ADR 0006](adr/0006-openai-compat-llm-adapter.md), [ADR 0007](adr/0007-layered-adapters-and-per-entity-entry-services.md), [threat-model.md](security/threat-model.md) |
+| `C05` | Generic LLM Layer, AI Meal Analysis & Barcode Lookup | `:llm`, `:llm:openai-compat` *(planned rename of `:meal-ai:openai-compat`)*, `:meal-ai`, `:tools:meal-ai-cli` | Level A (`store` + `full`; CLI is dev-only) | [0002-meal-ai.md](specs/0002-meal-ai.md), [ADR 0001](adr/0001-architecture-and-ai-boundary.md), [ADR 0006](adr/0006-openai-compat-llm-adapter.md), [ADR 0007](adr/0007-layered-adapters-and-per-entity-entry-services.md), [threat-model.md](security/threat-model.md) |
 | `C06` | Level A Ingestion & Platform Adapters | `:ingest:local-events`, `:ingest:healthconnect`, `:ingest:nightscout`, `:ingest:xdrip`, `:platform:nfc-pen`, `:platform:keystore` | Level A (`store` + `full`) | [0005-ingestion-and-platform.md](specs/0005-ingestion-and-platform.md), [local-events-api-v1.md](specs/local-events-api-v1.md), [ADR 0005](adr/0005-local-companion-loopback-ingestion.md), [threat-model.md](security/threat-model.md) |
 | `C07` | Level B Glycemic Analytics & Alerts | `:insights` | Level B (`full` only) | [ADR 0002](adr/0002-store-and-full-editions.md), [spec 6.9](spec.md#69-mandatory-glycemic-analytics-tir--tbr--gmi-and-agp-level-b-full-only) |
 | `C08` | Level F Data, Calibration & Physiological Model | `:data-f`, `:calibration`, `:model` | Level F (`full` only) | [ADR 0003](adr/0003-storage.md), [spec 2.4](spec.md#24-calibrating-a-new-sensor-with-a-glucometer-level-f-full-only), [spec 6.1–6.5](spec.md#61-model-goal-and-concept-level-f-full-only) |
@@ -253,13 +263,14 @@ Work is organized into permanent architectural **components** (`C01`–`C11`, li
 ## 3. Domain Types, Validation, and Ports
 
 ### 3.1. Core Domain Types (`:core:domain`)
-Per [ADR 0007](adr/0007-layered-adapters-and-per-entity-entry-services.md) *(Proposed)*, `:core:domain` holds **only** T1D domain concepts organized by subdomain packages, while technical cross-cutting utilities live in `:core:common`:
+Per [ADR 0007](adr/0007-layered-adapters-and-per-entity-entry-services.md), `:core:domain` holds **only** T1D domain concepts organized by subdomain packages, while technical cross-cutting utilities live in `:core:common`:
 
+- **Root (`com.ddiary.domain`):** `DomainError` (shared typed domain/port failures).
 - **`glucose` (`com.ddiary.domain.glucose`):** `GlucoseValue` (canonical `mg/dL` with deterministic `mmol/L` conversion), pure plausibility rules (`RawGlucoseReading`, `GlucoseSourceFlag`, `GlucosePlausibilityStatus`, `classifyGlucosePlausibility` — applied by `GlucoseEntryService`), and `DisplayUnit` (`MG_DL`, `MMOL_L`).
 - **`insulin` (`com.ddiary.domain.insulin`):** `InsulinUnits` (non-negative finite dose in U), `InjectionSite` (`InjectionSite(val value: String)` with built-in `ABDOMEN`, `ARM`, `THIGH`, extensible like `SourceId` for custom sites and lipodystrophy zones, optional on insulin records; [spec 3.1.1](spec.md#311-record-fields-level-a)), and pure air-shot detection rules (applied by `InsulinEntryService`).
 - **`meal` (`com.ddiary.domain.meal`):** `Macronutrients` (deterministic `kcal = carbs * 4 + protein * 4 + fat * 9`), `NaturalUnit`, `MealComponent`, `MealDraft` (editable draft shared by manual entry and AI), `FoodDefaultItem`, `PortionConversion`, portion conversion/scaling math, and the `FoodDefaultsSource` port.
-- **`time` / provenance (`com.ddiary.domain.time`):** `EventTime` (UTC epoch milliseconds + UTC offset in seconds; local time derived without consulting system timezone), `SourceId` (extensible value type with known-source constants), `DomainError`, and `PullSource`/`PushSource` ports.
-- **Technical shared kernel (`:core:common`, proposed in [ADR 0007](adr/0007-layered-adapters-and-per-entity-entry-services.md)):** `ApiKey` (generalized redacted secret value, also used for Nightscout tokens), `SecureSecretStore`, `Clock`, `LocalOffsetResolver`, `IdGenerator` (pure interfaces only — no system clock or timezone implementation), and `AppLocale` (user setting consumed by UI and LLM language selection).
+- **`time` / provenance (`com.ddiary.domain.time`):** `EventTime` (UTC epoch milliseconds + UTC offset in seconds; local time derived without consulting system timezone), `SourceId` (extensible value type with known-source constants), and `PullSource`/`PushSource` ports.
+- **Technical shared kernel (`:core:common`, [ADR 0007](adr/0007-layered-adapters-and-per-entity-entry-services.md)):** `ApiKey` (generalized redacted secret value, also used for Nightscout tokens), `SecureSecretStore`, `Clock`, `LocalOffsetResolver`, `IdGenerator` (pure interfaces only — no system clock or timezone implementation), and `AppLocale` (user setting consumed by UI and LLM language selection).
 
 ### 3.2. Data Hygiene: Implausible Glucose & Air Shots *(Level A)*
 - **Glucose plausibility (`GlucoseEntryService` in `:diary`):** plausible range is **30–500 mg/dL**; every reading gets status `OK | IMPLAUSIBLE | LO | HI` via `:core:domain`'s pure `classifyGlucosePlausibility`.
@@ -268,15 +279,15 @@ Per [ADR 0007](adr/0007-layered-adapters-and-per-entity-entry-services.md) *(Pro
 - **Air-shot detection (`InsulinEntryService` in `:diary`):** automatic air-shot detection is Level A data hygiene marking priming shots that did not actually occur as injections (pure rules in `:core:domain`, applied by `InsulinEntryService`; see [docs/spec.md Section 3.1.3](spec.md#313-air-shot--priming-handling-level-a--data-hygiene)).
 
 ### 3.3. Data Sources (`PullSource` / `PushSource`) and Single Write Path
-- **Protocol-only source adapters:** each device/source adapter knows only its protocol and emits source-neutral inputs for its entity (`:platform:nfc-pen` emits insulin doses; `:ingest:xdrip`, `:ingest:nightscout`, and `:cgm-direct` emit glucose readings; multi-entity sources `:ingest:local-events` and `:ingest:healthconnect` emit typed per-entity inputs dispatched by the composition root). Generic BLE/NFC transport is split from protocol decoding only when two protocols actually share it.
+- **Protocol-only source adapters:** each device/source adapter knows only its protocol and emits source-neutral inputs for its entity (`:platform:nfc-pen` emits insulin doses; `:ingest:xdrip`, `:ingest:nightscout`, and `:cgm-direct` emit glucose readings; multi-entity sources `:ingest:local-events` and `:ingest:healthconnect` emit typed per-entity events dispatched by a small router in `:diary` — composition roots only wire). Generic BLE/NFC transport is split from protocol decoding only when two protocols actually share it.
 - **`PullSource`:** `fetchSince(cursor) -> Batch(items, nextCursor)` — local companion events API (`:ingest:local-events`), Health Connect (glucose and activity), Nightscout.
 - **`PushSource`:** reactive `Flow` — xDrip+ broadcast, NFC smart pen (and direct CGM in `full`).
-- **Single write path via per-entity entry services in `:diary` ([ADR 0007](adr/0007-layered-adapters-and-per-entity-entry-services.md)):** `GlucoseEntryService`, `InsulinEntryService`, and `MealEntryService` are the sole write path for both manual UI inputs and automatic sources (`input -> validation & data hygiene (3.2) -> consumer-owned repository port -> :core:data SQLDelight dedup/revision-aware upsert/soft delete`). Nothing writes to Level A SQLite tables by another route.
+- **Single write path via per-entity entry services in `:diary` ([ADR 0007](adr/0007-layered-adapters-and-per-entity-entry-services.md)):** `GlucoseEntryService`, `InsulinEntryService`, and `MealEntryService` are the sole write path for both manual UI inputs and automatic sources (`input -> validation & data hygiene (3.2) -> :diary repository port -> :core:data SQLDelight dedup/revision-aware upsert/soft delete`). Nothing writes to Level A SQLite tables by another route.
 
 ### 3.4. Two-Layer LLM Boundary (`:meal-ai`)
-Per [ADR 0007](adr/0007-layered-adapters-and-per-entity-entry-services.md) *(Proposed)*, generic LLM mechanics and meal-domain logic are split across two Level A KMP modules:
+Per [ADR 0007](adr/0007-layered-adapters-and-per-entity-entry-services.md), generic LLM mechanics and meal-domain logic are split across two Level A KMP modules:
 
-1. **Generic LLM layer (`:llm`, depends only on `:core:common`):** owns the provider-neutral `LlmClient` port and all `Llm*` types (`LlmImage` with `MAX_BYTES = 3.5 MiB`, `LlmMessage`, `LlmToolDefinition`/`LlmToolCall`, `LlmResponseSchema`, `LlmFinishReason`, `LlmUsage`, `LlmRequest`/`LlmResponse`, `LlmStreamEvent`, `LlmTransportException`), structured-output enforcement against a caller-supplied JSON Schema, bounded validation retries, per-operation call budget, timeouts/retries, untrusted-data wrapping, and the **mandatory app-wide output policy hook** where `DosingAdviceGuardrail` applies to every LLM output. Knows nothing about food or T1D. Concrete transport adapters (currently `:meal-ai:openai-compat`, [ADR 0006](adr/0006-openai-compat-llm-adapter.md)) implement `LlmClient` with an injected HTTP engine and are backed in offline tests by `FakeLlmClient` and `MockEngine`.
+1. **Generic LLM layer (`:llm`, depends only on `:core:common`):** owns the provider-neutral `LlmClient` port and all `Llm*` types (`LlmImage` with `MAX_BYTES = 3.5 MiB`, `LlmMessage`, `LlmToolDefinition`/`LlmToolCall`, `LlmResponseSchema`, `LlmFinishReason`, `LlmUsage`, `LlmRequest`/`LlmResponse`, `LlmStreamEvent`, `LlmTransportException`), structured-output enforcement against a caller-supplied JSON Schema, bounded validation retries, per-operation call budget, timeouts/retries, untrusted-data wrapping, and the **mandatory app-wide output policy hook** where `DosingAdviceGuardrail` applies to every LLM output. Knows nothing about food or T1D. The OpenAI-compatible Ktor transport adapter (`:llm:openai-compat`, planned rename of `:meal-ai:openai-compat` in `T05.10`; [ADR 0006](adr/0006-openai-compat-llm-adapter.md)) implements `LlmClient` with an injected HTTP engine and is backed in offline tests by `FakeLlmClient` and `MockEngine`.
 2. **Meal adapter (`:meal-ai`, depends on `:llm`, `:core:domain`, `:core:common`):** owns `MealVisionAnalyzer`, localized meal prompts (`MealPrompts`), `MealDraftSchema`, `MealToolSchemas`, allowlist read-only nutrition tools (`MealToolRegistry`/`RegisteredTool`/`ToolExecutionResult` querying `:core:domain` `FoodDefaultsSource`), meal-specific invariants, `MealConfidence`, `MealAnalysisCache` port (backed by `:core:data`'s `RequestCacheRepository` via composition-root wiring), and `BarcodeFoodLookup`. Maps validated output into `:core:domain` `MealDraft`/`MealComponent` (discarding model `kcal` in favor of deterministic `:core:domain` math), after which the user-confirmed draft follows the same `MealEntryService` path as manual entry.
 
 ### 3.5. Forecast Engine (`:forecast`, Level F)
@@ -300,16 +311,16 @@ Concrete SQL tables will be designed test-first during implementation.
 ## 5. Background Processing and Data Flow
 
 - **Edition-agnostic ingestion:** identical in `store` and `full`, triggered by a scheduler in `:app-*` via `PullSource` / `PushSource` adapters feeding source-neutral per-entity inputs into `:diary` entry services (`GlucoseEntryService`, `InsulinEntryService`, `MealEntryService`), which persist through `:core:data` repository adapters.
-- **Reactive DB change stream:** chart (via `:diary`), `:platform:widget`, and `:platform:watch-server` subscribe to the `:core:data` DB change stream.
-- **`full`-only Level B alerts (`:insights`):** glucose threshold alerts (hypoglycemia/hyperglycemia bounds) and the **"no glucose data" alert** (default 20 min, configurable 15–60 min or disabled; [spec 5.1](spec.md#51-global-units-target-range-and-language-mixed-levels-a-b)) run in **`:insights` (`full` only)**. `:insights` subscribes to the `:core:data` DB change stream for incoming glucose readings (evaluating threshold crossings and resetting the staleness clock) and runs a staleness check driven by the `:app-full` scheduler for the "no glucose data" alert. Because `:insights` is a KMP module, it emits alert events with codes and parameters only; `:app-full` renders them into localized notification texts using Android string resources it owns ([ADR 0004](adr/0004-shared-level-a-ui-and-localization.md)). Neither alert exists in `:app-store`.
-- **`full`-only Level F live loop (`:forecast`, `:model`):** forecasting, predictive hypoglycemia alerts, and the 30-minute unexplained-rise detector exist **only in `full`** and subscribe to the `:core:data` DB change stream.
+- **Reactive DB change stream:** chart (`:ui-core`), `:platform:widget`, `:platform:watch-server`, `:insights`, and `:model` subscribe to reactive change-stream ports declared in `:diary` (backed at runtime by `:core:data`, wired by composition roots).
+- **`full`-only Level B alerts (`:insights`):** glucose threshold alerts (hypoglycemia/hyperglycemia bounds) and the **"no glucose data" alert** (default 20 min, configurable 15–60 min or disabled; [spec 5.1](spec.md#51-global-units-target-range-and-language-mixed-levels-a-b)) run in **`:insights` (`full` only)**. `:insights` subscribes to `:diary`'s change-stream port for incoming glucose readings (evaluating threshold crossings and resetting the staleness clock) and runs a staleness check driven by the `:app-full` scheduler for the "no glucose data" alert. Because `:insights` is a KMP module, it emits alert events with codes and parameters only; `:app-full` renders them into localized notification texts using Android string resources it owns ([ADR 0004](adr/0004-shared-level-a-ui-and-localization.md)). Neither alert exists in `:app-store`.
+- **`full`-only Level F live loop (`:forecast`, `:model`):** forecasting, predictive hypoglycemia alerts, and the 30-minute unexplained-rise detector exist **only in `full`** and subscribe to `:diary`'s change-stream port.
 
 ---
 
 ## 6. UI and Verification Strategy
 
 - **UI:** Jetpack Compose with Unidirectional Data Flow (`StateFlow` / immutable `UiState`), custom Compose `Canvas` chart, and Jetpack Glance in `:platform:widget`.
-- **UI data-access rule:** UI modules (Compose screens and ViewModels) reach data only through use-case or repository interfaces from `:diary`, `:core:data`, or `:insights` — never SQLDelight, database drivers, or source/LLM/platform adapters directly. Composition roots (`:app-store`, `:app-full`) are the only place that wires concrete adapters.
+- **UI data-access rule:** UI modules (Compose screens and ViewModels) and read surfaces (`:platform:widget`, `:platform:watch-server`, `:insights`, `:model`) reach data only through `:diary` use-cases/ports, `:meal-ai`, or `:insights` — never `:core:data`, SQLDelight, database drivers, or source/LLM/platform adapters directly. Composition roots (`:app-store`, `:app-full`) are the only place that wires `:core:data` and concrete adapters.
 - **Verification:** fast JVM unit tests across all KMP modules (including in-memory SQLite for `:core:data`/`:data-f` and `FakeLlmClient` safety tests for `:meal-ai`), Konsist architectural boundary tests in `:arch-test`, Kotlin static analysis via `detekt`, the catalog-driven Gradle module dependency fitness check (`checkModuleDependencies`), and unified local verification via `node scripts/check.js`.
 
 ### Library Placement Rules
@@ -319,9 +330,9 @@ Machine-readable library placement rules enforced by `:arch-test` (`T02.24`):
 | Rule | Package prefixes | Allowed modules / selector |
 | :--- | :--- | :--- |
 | SQLDelight & SQLite drivers | `app.cash.sqldelight.`, `org.sqlite.`, `android.database.sqlite.` | `:core:data`, `:data-f` |
-| Ktor HTTP | `io.ktor.` | `:meal-ai:openai-compat`, `:ingest:local-events`, `:ingest:nightscout`, `:platform:watch-server`, `:tools:meal-ai-cli` |
+| Ktor HTTP | `io.ktor.` | `:llm:openai-compat`, `:meal-ai:openai-compat`, `:ingest:local-events`, `:ingest:nightscout`, `:platform:watch-server`, `:tools:meal-ai-cli` |
 | Android & Compose SDK | `android.`, `androidx.compose.` | `Target = Android` |
-| UI database, driver & adapter isolation | `app.cash.sqldelight.`, `org.sqlite.`, `android.database.sqlite.`, `com.ddiary.ingest.`, `com.ddiary.mealai.openaicompat.`, `com.ddiary.platform.`, `com.ddiary.cgm.` | `Role != ui` |
+| UI database, driver & adapter isolation | `app.cash.sqldelight.`, `org.sqlite.`, `android.database.sqlite.`, `com.ddiary.ingest.`, `com.ddiary.llm.openaicompat.`, `com.ddiary.mealai.openaicompat.`, `com.ddiary.platform.`, `com.ddiary.cgm.` | `Role != ui` |
 
 ---
 
