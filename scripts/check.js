@@ -30,6 +30,7 @@ const SCRIPT_TEST_FILES = [
   path.join("scripts", "docs-check.test.js"),
   path.join("scripts", "arch-map.test.js"),
   path.join("scripts", "decision-surface.test.js"),
+  path.join("scripts", "instruction-budget.test.js"),
 ];
 
 function parseArgs(argv) {
@@ -92,6 +93,12 @@ function buildCheckPlan({ fast, env = process.env, stagedFiles = [], gitleaksBin
       label: "Decision surface report",
       cmd: nodeBin,
       args: [path.join("scripts", "decision-surface.js")],
+      printOutput: true,
+    });
+    steps.push({
+      label: "Instruction budget report",
+      cmd: nodeBin,
+      args: [path.join("scripts", "instruction-budget.js")],
       printOutput: true,
     });
   }
