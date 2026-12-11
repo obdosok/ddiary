@@ -8,6 +8,8 @@ plugins {
     id("io.gitlab.arturbosch.detekt") version "1.23.8" apply false
 }
 
+apply(from = "gradle/module-graph-check.gradle.kts")
+
 subprojects {
     plugins.withId("org.jetbrains.kotlin.multiplatform") {
         apply(plugin = "io.gitlab.arturbosch.detekt")

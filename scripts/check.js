@@ -7,7 +7,7 @@
  *   1. Secret scan of staged changes and working tree diff (gitleaks)
  *   2. Agent hook and harness script regression tests (node:test)
  *   3. Docs consistency check (scripts/docs-check.js)
- *   4. Kotlin static analysis and KMP JVM tests in one Gradle invocation (detektAll jvmTest)
+ *   4. Module graph check, Kotlin static analysis, and KMP JVM tests in one Gradle invocation (checkModuleDependencies detektAll jvmTest)
  * Fast mode (--fast; pre-commit):
  *   1. Secret scan of staged changes (gitleaks --staged)
  *   2. Agent hook and harness script tests only when scripts/ or .githooks/ are staged
@@ -37,7 +37,9 @@ function parseArgs(argv) {
 
 function buildGradleArgs(env = process.env) {
   const isCi = Boolean(env && env.CI && env.CI !== "0" && env.CI !== "false");
-  return isCi ? ["detektAll", "jvmTest", "--no-daemon"] : ["detektAll", "jvmTest"];
+  return isCi
+    ? ["checkModuleDependencies", "detektAll", "jvmTest", "--no-daemon"]
+    : ["checkModuleDependencies", "detektAll", "jvmTest"];
 }
 
 function shouldRunScriptTests(stagedFiles) {

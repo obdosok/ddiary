@@ -24,15 +24,15 @@ describe("parseArgs", () => {
 });
 
 describe("buildGradleArgs", () => {
-  it("runs detektAll and jvmTest in a single invocation without --no-daemon locally", () => {
-    assert.deepEqual(buildGradleArgs({}), ["detektAll", "jvmTest"]);
-    assert.deepEqual(buildGradleArgs({ CI: "" }), ["detektAll", "jvmTest"]);
-    assert.deepEqual(buildGradleArgs({ CI: "false" }), ["detektAll", "jvmTest"]);
+  it("runs checkModuleDependencies, detektAll, and jvmTest in a single invocation without --no-daemon locally", () => {
+    assert.deepEqual(buildGradleArgs({}), ["checkModuleDependencies", "detektAll", "jvmTest"]);
+    assert.deepEqual(buildGradleArgs({ CI: "" }), ["checkModuleDependencies", "detektAll", "jvmTest"]);
+    assert.deepEqual(buildGradleArgs({ CI: "false" }), ["checkModuleDependencies", "detektAll", "jvmTest"]);
   });
 
   it("adds --no-daemon when CI is set", () => {
-    assert.deepEqual(buildGradleArgs({ CI: "true" }), ["detektAll", "jvmTest", "--no-daemon"]);
-    assert.deepEqual(buildGradleArgs({ CI: "1" }), ["detektAll", "jvmTest", "--no-daemon"]);
+    assert.deepEqual(buildGradleArgs({ CI: "true" }), ["checkModuleDependencies", "detektAll", "jvmTest", "--no-daemon"]);
+    assert.deepEqual(buildGradleArgs({ CI: "1" }), ["checkModuleDependencies", "detektAll", "jvmTest", "--no-daemon"]);
   });
 });
 
@@ -73,7 +73,7 @@ describe("buildCheckPlan", () => {
     assert.equal(steps[3].cmd, "node");
     assert.deepEqual(steps[3].args, [path.join("scripts", "docs-check.js")]);
     assert.equal(steps[4].cmd, "./gradlew");
-    assert.deepEqual(steps[4].args, ["detektAll", "jvmTest"]);
+    assert.deepEqual(steps[4].args, ["checkModuleDependencies", "detektAll", "jvmTest"]);
     assert.equal(steps[5].cmd, "node");
     assert.deepEqual(steps[5].args, [path.join("scripts", "decision-surface.js")]);
   });
@@ -83,7 +83,7 @@ describe("buildCheckPlan", () => {
     const gradleSteps = steps.filter((s) => s.cmd === "./gradlew");
 
     assert.equal(gradleSteps.length, 1);
-    assert.deepEqual(gradleSteps[0].args, ["detektAll", "jvmTest", "--no-daemon"]);
+    assert.deepEqual(gradleSteps[0].args, ["checkModuleDependencies", "detektAll", "jvmTest", "--no-daemon"]);
   });
 
   it("runs only staged gitleaks and docs-check in fast mode when no script or hook files are staged", () => {

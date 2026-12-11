@@ -22,4 +22,6 @@ tasks.named<Test>("jvmTest") {
     ).withPropertyName("inspectedModuleKotlinSources")
     inputs.file(rootProject.file("docs/specs/0001-core-domain.md"))
         .withPropertyName("domainConceptRegistrySpec")
+    inputs.file(rootProject.file("docs/architecture.md"))
+        .withPropertyName("architectureModuleCatalog")
 }
