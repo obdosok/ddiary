@@ -4,6 +4,8 @@ const { describe, it } = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
+const fs = require("node:fs");
+const os = require("node:os");
 
 const {
   isKotlinMainFile,
@@ -212,11 +214,23 @@ describe("analyzeDiff (real T05.5 declaration fixtures)", () => {
 });
 
 describe("decision-surface CLI", () => {
-  it("exits 0 against HEAD with empty report", () => {
-    const res = spawnSync(process.execPath, [SCRIPT, "--base", "HEAD"], { encoding: "utf8" });
-    assert.equal(res.status, 0);
-    assert.match(res.stdout, /Hot files \(0\):/);
-    assert.match(res.stdout, /Counts per category \(0 total\):/);
-    assert.match(res.stdout, /Decision candidates \(0\):/);
+  it("exits 0 against a clean temporary repo with an empty report", () => {
+    const repo = fs.mkdtempSync(path.join(os.tmpdir(), "decision-surface-"));
+    try {
+      const git = (...args) => spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { cwd: repo });
+      git("init", "-q");
+      fs.writeFileSync(path.join(repo, "README.md"), "x\n");
+      git("add", ".");
+      git("-c", "commit.gpgsign=false", "commit", "-q", "-m", "init");
+
+      const res = spawnSync(process.execPath, [SCRIPT, "--root", repo, "--base", "HEAD"], { encoding: "utf8" });
+
+      assert.equal(res.status, 0);
+      assert.match(res.stdout, /Hot files \(0\):/);
+      assert.match(res.stdout, /Counts per category \(0 total\):/);
+      assert.match(res.stdout, /Decision candidates \(0\):/);
+    } finally {
+      fs.rmSync(repo, { recursive: true, force: true });
+    }
   });
 });
