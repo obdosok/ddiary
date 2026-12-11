@@ -82,7 +82,7 @@ function buildCheckPlan({ fast, env = process.env, stagedFiles = [], gitleaksBin
 
   if (!fast) {
     steps.push({
-      label: "All-module Kotlin static analysis (detekt) and KMP JVM tests",
+      label: "Module graph check, Kotlin static analysis (detekt), and KMP JVM tests",
       cmd: gradlewBin,
       args: buildGradleArgs(env),
       useJavaEnv: true,
