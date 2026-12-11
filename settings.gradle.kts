@@ -14,6 +14,7 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "ddiary"
+include(":core:common")
 include(":core:domain")
 include(":meal-ai")
 include(":meal-ai:openai-compat")

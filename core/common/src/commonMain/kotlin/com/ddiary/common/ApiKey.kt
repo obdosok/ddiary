@@ -1,4 +1,4 @@
-package com.ddiary.domain
+package com.ddiary.common
 
 /** BYO API key value type that masks secrets in string representations (see docs/specs/0001-core-domain.md). */
 class ApiKey(val value: String) {

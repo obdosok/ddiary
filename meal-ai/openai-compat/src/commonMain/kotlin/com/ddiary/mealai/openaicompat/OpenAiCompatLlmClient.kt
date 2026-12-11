@@ -1,6 +1,6 @@
 package com.ddiary.mealai.openaicompat
 
-import com.ddiary.domain.ApiKey
+import com.ddiary.common.ApiKey
 import com.ddiary.mealai.LlmClient
 import com.ddiary.mealai.LlmRequest
 import com.ddiary.mealai.LlmResponse

@@ -16,7 +16,7 @@ Machine-readable ownership registry for canonical domain types (enforced by `:ar
 | `GlucoseValue` | `:core:domain` | [T01.3](../tasks/C01/T01.3-fix-glucose-value-mmol-rounding.md) | `GlucoseValue` |
 | `GlucosePlausibility` | `:core:domain` | [T01.2](../tasks/C01/T01.2-glucose-plausibility-classification.md) | `GlucoseSourceFlag`, `RawGlucoseReading`, `GlucosePlausibilityStatus` |
 | `Macronutrients` | `:core:domain` | [T01.1](../tasks/C01/T01.1-rename-shared-to-core-domain.md) | `Macronutrients` |
-| `ApiKey` | `:core:domain` | [T01.8](../tasks/C01/T01.8-api-key-value-type.md) | `ApiKey` |
+| `ApiKey` | `:core:common` | [T01.8](../tasks/C01/T01.8-api-key-value-type.md) | `ApiKey` |
 | `AppLocale` | `:core:domain` | [T05.5](../tasks/C05/T05.5-llm-meal-analysis-adapter.md) | `AppLocale` |
 | `EventTime` | `:core:domain` | [T01.4](../tasks/C01/T01.4-add-event-time.md) | `EventTime` |
 | `SourceId` | `:core:domain` | [T01.5](../tasks/C01/T01.5-add-source-id.md) | `SourceId` |
@@ -25,13 +25,13 @@ Machine-readable ownership registry for canonical domain types (enforced by `:ar
 | `FoodDefaultsSource` | `:core:domain` | [T03.12](../tasks/C03/T03.12-food-defaults-library.md) | `FoodDefaultsSource` |
 | `PullSource` | `:core:domain` | [T01.7](../tasks/C01/T01.7-core-port-interfaces.md) | `PullSource`, `PullBatch` |
 | `PushSource` | `:core:domain` | [T01.7](../tasks/C01/T01.7-core-port-interfaces.md) | `PushSource` |
-| `SecureSecretStore` | `:core:domain` | [T01.7](../tasks/C01/T01.7-core-port-interfaces.md) | `SecureSecretStore` |
+| `SecureSecretStore` | `:core:common` | [T01.7](../tasks/C01/T01.7-core-port-interfaces.md) | `SecureSecretStore` |
 | `InjectionSite` | `:core:domain` | [T01.9](../tasks/C01/T01.9-add-injection-site.md) | `InjectionSite` |
 | `InsulinUnits` | `:core:domain` | [T01.10](../tasks/C01/T01.10-add-insulin-units.md) | `InsulinUnits` |
 | `DisplayUnit` | `:core:domain` | [T01.11](../tasks/C01/T01.11-add-display-unit-locale-and-domain-error.md) | `DisplayUnit` |
 | `DomainError` | `:core:domain` | [T01.11](../tasks/C01/T01.11-add-display-unit-locale-and-domain-error.md) | `DomainError` |
-| `Clock` | `:core:domain` | [T01.12](../tasks/C01/T01.12-add-clock-and-id-generator-ports.md) | `Clock`, `LocalOffsetResolver` |
-| `IdGenerator` | `:core:domain` | [T01.12](../tasks/C01/T01.12-add-clock-and-id-generator-ports.md) | `IdGenerator` |
+| `Clock` | `:core:common` | [T01.12](../tasks/C01/T01.12-add-clock-and-id-generator-ports.md) | `Clock`, `LocalOffsetResolver` |
+| `IdGenerator` | `:core:common` | [T01.12](../tasks/C01/T01.12-add-clock-and-id-generator-ports.md) | `IdGenerator` |
 
 > **Pending code-move ownership updates ([ADR 0007](../adr/0007-layered-adapters-and-per-entity-entry-services.md), Accepted):** technical utilities (`ApiKey`, `AppLocale`, `SecureSecretStore`, `Clock`, `LocalOffsetResolver`, `IdGenerator`) move to `:core:common` (`T01.13`, `T01.7`, `T01.12`), `DomainError` stays in `:core:domain` root package (`com.ddiary.domain`), meal-domain types (`MealDraft`, `FoodDefaultItem`, `PortionConversion`, alongside already-registered `NaturalUnit`, `MealComponent`, `FoodDefaultsSource`) are owned by `:core:domain` (`com.ddiary.domain.meal`; `T01.6`, `T03.12`, `T05.9`), and generic LLM types (`LlmClient`, `Llm*`, `LlmTransportException`, `DosingAdviceGuardrail`) move to `:llm` (`T05.10`). Registry rows for currently-implemented types stay aligned with existing Kotlin modules until those code-move tasks land so `:arch-test` stays green.
 

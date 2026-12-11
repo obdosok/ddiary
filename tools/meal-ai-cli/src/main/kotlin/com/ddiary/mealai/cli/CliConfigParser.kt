@@ -1,6 +1,6 @@
 package com.ddiary.mealai.cli
 
-import com.ddiary.domain.ApiKey
+import com.ddiary.common.ApiKey
 import com.ddiary.mealai.LlmImage
 import com.ddiary.mealai.LlmRequest
 import com.ddiary.mealai.openaicompat.OpenAiCompatConfig
