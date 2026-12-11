@@ -24,7 +24,13 @@ Decompose specs and epics into small, vertically sliced, verifiable tasks in rea
 5. **Top-down doc impact:** when a task changes `docs/spec.md`, `docs/architecture.md`, or an ADR, explicitly list every lower-level doc (`docs/specs/`, `docs/epics.md`, `docs/tasks/`) that must be updated.
 6. **Mandatory Placement table:** every plan **must** include a Placement table (a plan without it is not ready):
    `| Type / Module / Port / Adapter | Target module & package | Domain Concepts registry concept (or "none") | Owning task |`
-7. **Owner approval:** return proposed doc edits and the Placement table for explicit owner approval before development starts.
+7. **Mandatory Design check** (a plan without it is not ready; one line each):
+   (a) Second consumer: for each new type or port, name another feature (current or in `docs/epics.md`) that would need it; if any, it does not belong in a feature or adapter module.
+   (b) Layer: each type's module; it imports only downward per the Module Catalog.
+   (c) Domain vs technical: T1D concept -> `:core:domain` subpackage; technical -> `:core:common`; provider/IO -> adapter module.
+   (d) Names say what the type is, in domain terms.
+   (e) Pattern: "Follows: Txx.y" or "sets the pattern for <area>".
+8. **Owner approval:** return proposed doc edits, the Placement table, and the Design check for explicit owner approval before development starts.
 
 ## Output Files (Single Source of Truth)
 
