@@ -9,7 +9,7 @@ metadata:
 
 TDD is the red → green loop. This skill is the reference that makes that loop produce tests worth keeping: what a good test is, where tests go, the anti-patterns, and the rules of the loop. Every section applies on every cycle — consult them before and during the loop, not after.
 
-When exploring the codebase, read `CONTEXT.md` (if it exists) so test names and interface vocabulary match the project's domain language, and respect ADRs in the area you're touching.
+When exploring the codebase, read `AGENTS.md` and `docs/specs/0001-core-domain.md` so test names and interface vocabulary match the project's domain language, and respect ADRs in the area you're touching.
 
 ## What a good test is
 
@@ -54,4 +54,4 @@ Ask: "What's the public interface, and which seams should we test?"
 - **Make the smallest change that makes it pass.** Don't anticipate future tests or add speculative features.
 - **Honest testing.** If an honest test is impractical, do not write a bad one.
 - **One slice at a time.** One seam, one test, one minimal implementation per cycle.
-- **Refactoring ("Then Make it Right").** Restructuring and quality gating are separated from the Red-Green loop: once green, transition to the `refactoring` skill to pin behavior, clean up duplication, eliminate ad-hoc conditionals, enforce CRAP < 10, eliminate mutants, and find the "code judo" move that makes the implementation feel inevitable in hindsight. Never let a vertical slice push a file past the 1,000-line boundary without decomposing it.
+- **Refactoring ("Then Make it Right").** Once green, run the [refactoring](../refactoring/SKILL.md) skill to simplify structure, eliminate duplication and ad-hoc conditionals, and prove invariance with `node scripts/check.js`.
