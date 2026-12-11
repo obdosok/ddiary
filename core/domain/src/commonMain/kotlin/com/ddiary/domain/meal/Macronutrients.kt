@@ -1,4 +1,4 @@
-package com.ddiary.domain
+package com.ddiary.domain.meal
 
 /** Meal macronutrients (grams) with deterministic calorie math (see docs/spec.md#32-meals-level-a). */
 data class Macronutrients(

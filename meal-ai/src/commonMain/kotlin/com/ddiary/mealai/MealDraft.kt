@@ -1,6 +1,6 @@
 package com.ddiary.mealai
 
-import com.ddiary.domain.Macronutrients
+import com.ddiary.domain.meal.Macronutrients
 import com.ddiary.llm.DosingAdviceGuardrail
 import com.ddiary.llm.LlmImage
 import com.ddiary.llm.LlmResponseSchema

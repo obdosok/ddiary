@@ -1,6 +1,7 @@
 package com.ddiary.domain
 
 import com.ddiary.domain.glucose.GlucoseValue
+import com.ddiary.domain.meal.Macronutrients
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
