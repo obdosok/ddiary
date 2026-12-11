@@ -69,6 +69,7 @@ describe("buildCheckPlan", () => {
     assert.equal(steps[2].cmd, "node");
     assert.ok(steps[2].args.includes(path.join("scripts", "check.test.js")));
     assert.ok(steps[2].args.includes(path.join("scripts", "pre-push.test.js")));
+    assert.ok(steps[2].args.includes(path.join("scripts", "arch-map.test.js")));
     assert.ok(steps[2].args.includes(path.join("scripts", "decision-surface.test.js")));
     assert.equal(steps[3].cmd, "node");
     assert.deepEqual(steps[3].args, [path.join("scripts", "docs-check.js")]);

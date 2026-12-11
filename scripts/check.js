@@ -28,6 +28,7 @@ const SCRIPT_TEST_FILES = [
   path.join("scripts", "pre-push.test.js"),
   path.join("scripts", "pr-size.test.js"),
   path.join("scripts", "docs-check.test.js"),
+  path.join("scripts", "arch-map.test.js"),
   path.join("scripts", "decision-surface.test.js"),
 ];
 
