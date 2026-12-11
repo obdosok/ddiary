@@ -133,92 +133,77 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
 
 ---
 
-## Later Epics (Coarse — Blocked on Research / Open Questions)
+## Later Epics (Coarse — Detailed Tasks Cut Just in Time)
 
-These vertical epics are intentionally coarse until their upstream research items ([docs/research/](research/)), spec open questions ([docs/spec.md Section 10](spec.md#10-open-questions-for-the-next-iteration)), dependency approvals (`D48`), and evidence audits (`T08.1`) are settled.
+These vertical epics stay coarse (scope bullets only) until upstream research ([docs/research/](research/)), spec open questions ([docs/spec.md Section 10](spec.md#10-open-questions-for-the-next-iteration)), dependency approvals (`D48`), and evidence audits are settled, and detailed task lists are cut just in time when an epic becomes next (`D84`).
 
 ### Later: NFC Smart Pen
 
 - **Status:** open *(coarse; Level A, `store` + `full`)*
 - **Components touched:** `C04`, `C06`, `C10`, `C11`
-- **Tasks (delivery order):**
-  1. [T06.7](tasks/C06/T06.7-research-novopen-nfc-protocol.md) — Research NovoPen 6 / Echo Plus NFC protocol and store-policy feasibility
-  2. [T06.6](tasks/C06/T06.6-platform-nfc-pen-adapter.md) — Implement `:platform:nfc-pen` Android NFC smart-pen `PushSource` adapter
-  3. [T04.2](tasks/C04/T04.2-nfc-pen-import-and-default-site.md) — Implement NFC smart-pen import use-case with optional default injection site
-  4. [T04.3](tasks/C04/T04.3-air-shot-detection-and-override.md) — Implement automatic air-shot detection and manual override
-  5. [T10.15](tasks/C10/T10.15-screen-spec-nfc-pen-scan-flow.md) — Write screen spec for NFC Smart-Pen Scan Flow (`docs/specs/ui/0009-nfc-pen-scan-flow.md`)
-  6. [T10.16](tasks/C10/T10.16-screen-nfc-pen-scan-flow.md) — Implement NFC Smart-Pen Scan Flow UI (`:ui-core` and `:app-store` wiring)
+- **Scope:**
+  - Research NovoPen 6 / Echo Plus NFC protocol and store-policy feasibility.
+  - Implement `:platform:nfc-pen` Android NFC `PushSource` adapter.
+  - Implement NFC smart-pen import use-case with optional default injection site, automatic air-shot detection, and manual override.
+  - Specify and implement the NFC scan flow UI in `:ui-core` and `:app-store` wiring.
 
 ### Later: Additional Level A Sources & Activity
 
 - **Status:** open *(coarse; Level A, `store` + `full`)*
 - **Components touched:** `C03`, `C06`, `C10`
-- **Tasks (delivery order):**
-  1. [T06.1](tasks/C06/T06.1-ingest-nightscout-adapter.md) — Implement `:ingest:nightscout` KMP `PullSource` adapter
-  2. [T06.5](tasks/C06/T06.5-ingest-xdrip-adapter.md) — Implement `:ingest:xdrip` Android broadcast `PushSource` adapter
-  3. [T06.3](tasks/C06/T06.3-ingest-healthconnect-glucose.md) — Implement `:ingest:healthconnect` glucose `PullSource` adapter
-  4. [T03.6](tasks/C03/T03.6-cross-source-glucose-deduplication.md) — Implement cross-source glucose deduplication
-  5. [T03.10](tasks/C03/T03.10-activity-sample-schema-and-repository.md) — Add `activity_sample` SQLDelight migration and `ActivityRepository`
-  6. [T06.4](tasks/C06/T06.4-ingest-healthconnect-activity.md) — Implement `:ingest:healthconnect` physical activity `PullSource` adapter
-  7. [T10.17](tasks/C10/T10.17-chart-physical-activity-overlay.md) — Add physical activity line overlay to 3-day glucose chart
+- **Scope:**
+  - Implement additional Level A glucose adapters (`:ingest:nightscout`, `:ingest:xdrip`, `:ingest:healthconnect` glucose).
+  - Implement cross-source glucose deduplication on the single write path.
+  - Add `activity_sample` SQLDelight migration, `ActivityRepository`, and `:ingest:healthconnect` physical activity adapter.
+  - Add physical activity line overlay to the 3-day glucose chart.
 
 ### Later: Widget & Watch Server
 
 - **Status:** open *(coarse; Level A, `store` + `full`)*
 - **Components touched:** `C11`
-- **Tasks (delivery order):**
-  1. [T11.2](tasks/C11/T11.2-platform-widget-glance.md) — Implement `:platform:widget` Jetpack Glance home-screen widget
-  2. [T11.3](tasks/C11/T11.3-platform-watch-server.md) — Implement `:platform:watch-server` loopback `127.0.0.1` HTTP server
+- **Scope:**
+  - Implement `:platform:widget` Jetpack Glance home-screen widget (reading Level A repo/change stream + `:ui-core`).
+  - Implement `:platform:watch-server` loopback `127.0.0.1` HTTP server for companion watch readout.
+  - Wire both into `:app-store` / `:app-full` composition roots with lifecycle and security checks.
 
 ### Later: Direct CGM (Libre 2)
 
 - **Status:** open *(coarse; Level F, `full` only — independent of glucometer calibration)*
 - **Components touched:** `C08`, `C10`, `C11`
-- **Tasks (delivery order):**
-  1. [T11.13](tasks/C11/T11.13-research-libre2-nfc-activation-and-readout.md) — Research FreeStyle Libre 2 NFC sensor activation and NFC readout
-  2. [T11.14](tasks/C11/T11.14-research-libre2-ble-and-decryption.md) — Research FreeStyle Libre 2 BLE connection and packet decryption
-  3. [T11.15](tasks/C11/T11.15-research-libre2-oop2-licensing-and-ip.md) — Research OOP2 decryption helper and its licensing/IP risk
-  4. [T11.16](tasks/C11/T11.16-research-libre2-sensor-lifecycle.md) — Research FreeStyle Libre 2 sensor lifecycle (warm-up, expiry, replacement)
-  5. [T11.17](tasks/C11/T11.17-research-libre2-official-app-coexistence.md) — Research FreeStyle Libre 2 coexistence with the official Abbott app
-  6. [T11.18](tasks/C11/T11.18-research-libre2-regional-variants.md) — Research FreeStyle Libre 2 regional sensor variants
-  7. [T11.19](tasks/C11/T11.19-spec-direct-cgm.md) — Write direct CGM spec section and `:cgm-direct` module spec
-  8. [T08.2](tasks/C08/T08.2-data-f-level-f-storage.md) — Scaffold `:data-f` isolated Level F SQLDelight database
-  9. [T11.20](tasks/C11/T11.20-cgm-direct-nfc-scan-and-activation.md) — Implement `:cgm-direct` Libre 2 NFC scan and sensor activation
-  10. [T11.21](tasks/C11/T11.21-cgm-direct-ble-streaming.md) — Implement `:cgm-direct` Libre 2 BLE streaming and packet decoding
-  11. [T11.22](tasks/C11/T11.22-cgm-direct-sensor-lifecycle.md) — Implement `:cgm-direct` Libre 2 sensor lifecycle (warm-up, expiry, replacement)
-  12. [T10.18](tasks/C10/T10.18-screen-spec-direct-cgm-sensor.md) — Write screen spec for Direct CGM Sensor Setup & Status (`docs/specs/ui/0010-direct-cgm-sensor.md`)
-  13. [T11.23](tasks/C11/T11.23-cgm-direct-raw-storage-and-wiring.md) — Persist raw Libre 2 sensor values in `:data-f` and wire `:cgm-direct` into `:app-full`
+- **Scope:**
+  - Complete Libre 2 research track (NFC activation/readout, BLE streaming & packet decryption, OOP2 licensing/IP, sensor lifecycle, official-app coexistence, regional variants).
+  - Write direct CGM spec section and `:cgm-direct` module spec; scaffold `:data-f` isolated Level F SQLDelight database.
+  - Implement `:cgm-direct` NFC scan/activation, BLE streaming/decoding, and sensor lifecycle (warm-up, expiry, replacement).
+  - Specify and implement Direct CGM Sensor Setup & Status UI and raw storage/wiring into `:app-full`.
 
 ### Later: Glucometer Calibration
 
 - **Status:** open *(coarse; Level F, `full` only)*
 - **Components touched:** `C08`, `C10`, `C11`
-- **Tasks (delivery order):**
-  1. [T08.3](tasks/C08/T08.3-calibration-wls-engine.md) — Implement `:calibration` WLS glucometer calibration engine
-  2. [T10.19](tasks/C10/T10.19-screen-spec-glucometer-calibration.md) — Write screen spec for Glucometer Calibration Flow (`docs/specs/ui/0011-glucometer-calibration.md`)
+- **Scope:**
+  - Implement `:calibration` WLS glucometer calibration engine (owning raw -> `:data-f` -> calibrated -> `:core:data` pipeline).
+  - Specify and implement Glucometer Calibration Flow UI and `:app-full` wiring.
+  - Verify calibration invariants and bounds against `:core:domain` and `docs/spec.md` evidence levels.
 
 ### Later: Physiological Model
 
 - **Status:** open *(coarse; Level F, `full` only)*
 - **Components touched:** `C04`, `C08`
-- **Tasks (delivery order):**
-  1. [T08.1](tasks/C08/T08.1-audit-spec-section-6-evidence-levels.md) — Audit `docs/spec.md` Section 6 (and related sections) for domain-claim evidence levels
-  2. [T08.4](tasks/C08/T08.4-model-kcarb-isf-and-iob-cob.md) — Implement `:model` $K_{\text{carb}}$, rolling per-site ISF, and IOB/COB
-  3. [T08.5](tasks/C08/T08.5-model-personal-insulin-timings.md) — Implement `:model` 4-phase personal insulin timing estimation (per-site)
-  4. [T04.7](tasks/C04/T04.7-level-f-history-extension-point.md) — Define Level A history/timeline extension point for Level F events
-  5. [T08.6](tasks/C08/T08.6-model-unexplained-rise-detector.md) — Implement `:model` 30-minute unexplained-rise detector
+- **Scope:**
+  - Audit `docs/spec.md` Section 6 (and related sections) for domain-claim evidence levels (`research` / `observation` / `hypothesis`).
+  - Implement `:model` $K_{\text{carb}}$, rolling per-site ISF, IOB/COB, and 4-phase per-site personal insulin timing estimation.
+  - Define Level A history/timeline extension point for Level F events.
+  - Implement `:model` 30-minute unexplained-rise detector.
 
 ### Later: Forecast, What-if & Predictive Alerts
 
 - **Status:** open *(coarse; Level F, `full` only)*
 - **Components touched:** `C09`, `C10`, `C11`
-- **Tasks (delivery order):**
-  1. [T09.1](tasks/C09/T09.1-forecast-engine-contract-and-backtesting.md) — Define versioned `GlucoseForecastEngine` contract and backtesting harness
-  2. [T09.2](tasks/C09/T09.2-forecast-baseline-engine-and-inertia.md) — Implement baseline 3–4 h physiological forecast engine with inertia
-  3. [T09.3](tasks/C09/T09.3-forecast-what-if-simulator.md) — Implement non-dosing What-if simulation controller
-  4. [T09.4](tasks/C09/T09.4-forecast-predictive-hypo-alerts.md) — Implement 20–30 min predictive hypoglycemia alert evaluator
-  5. [T10.20](tasks/C10/T10.20-screen-spec-forecast-and-what-if.md) — Write screen spec for Forecast & What-if Simulator Overlay (`docs/specs/ui/0012-forecast-and-what-if.md`)
-  6. [T11.5](tasks/C11/T11.5-app-full-composition-root.md) — Wire Level F live loop, What-if overlay, and predictive alerts in `:app-full`
+- **Scope:**
+  - Define versioned `GlucoseForecastEngine` contract and backtesting harness.
+  - Implement baseline 3–4 h physiological forecast engine with inertia and 20–30 min predictive hypoglycemia alert evaluator.
+  - Implement non-dosing What-if simulation controller (slider at `0`, band only, never copies into diary).
+  - Specify and implement Forecast & What-if Simulator Overlay UI and `:app-full` live-loop wiring.
 
 ---
 
