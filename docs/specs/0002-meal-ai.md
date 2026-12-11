@@ -39,7 +39,7 @@ Level A KMP module (`com.ddiary.mealai`) depending only on `:core:domain` (and `
 - **Strict JSON Schema:** sent via `response_format` `json_schema` (`strict: true`, every property in `required`, `additionalProperties: false`, `natural_unit` as a closed enum `["g","ml","tsp","tbsp","cup","piece","slice","bowl"]`, optional `total_grams` nullable, `notes` description stating it is a short statement of estimation assumptions, using only strict-mode-safe keywords supported by both OpenAI and Anthropic); length (including `notes <= 200` chars) and numeric range limits are enforced locally by `MealDraftValidator` (single mixed dish is one component; never includes a `kcal` or insulin-dose field).
 - **Guardrails & validation retry loop:**
   1. Handle `LlmFinishReason.REFUSAL` → `MealAiError.Refusal`, `LlmFinishReason.LENGTH` → `MealAiError.Truncated`.
-  2. Parse JSON strictly into the internal kotlinx-serialization DTO; validate field lengths, non-empty components, positive `unitCount`, non-negative bounded macros, and when `totalGrams != null`, verify `unitCount * (carbs + protein + fat) <= totalGrams` (within floating-point tolerance).
+  2. Parse JSON strictly into the internal kotlinx-serialization DTO; validate field lengths, non-empty components, positive `unitCount`, non-negative bounded macros, the per-gram mass invariant (when `natural_unit == g`, `carbs_per_unit_g + protein_per_unit_g + fat_per_unit_g <= 1.0 + GRAMS_TOLERANCE`, `MAX_MACROS_PER_GRAM = 1.0`, whether `total_grams` is set or `null`), and when `total_grams != null`, verify `unit_count * (carbs + protein + fat) <= total_grams + GRAMS_TOLERANCE`. Failure on either mass invariant routes through the existing validation-retry path.
   3. **Dosing-advice guardrail ([ADR 0001](../adr/0001-architecture-and-ai-boundary.md)):** deterministically scan all free-text output fields (`dishName`, every component `name`, and `notes`) for insulin dosing advice patterns in English and Russian (insulin brand/type terms, bolus/basal/injection phrasing, numeric unit-dose instructions, and equivalent Russian dosing terms; see [DosingAdviceGuardrail.kt](../../meal-ai/src/commonMain/kotlin/com/ddiary/mealai/DosingAdviceGuardrail.kt)). Any hit is treated as a validation failure.
   4. Recompute component totals and meal `kcal` deterministically via `:core:domain` `Macronutrients` (`carbs * 4 + protein * 4 + fat * 9`).
   5. On validation failure (malformed JSON, schema/invariant violation, or dosing-advice hit), retry up to **2 times**, appending the validation error feedback to the conversation; on exhaustion return `MealAiError.ContractViolation` (or `MealAiError.DosingAdviceRejected` when exhausted due to dosing advice).
@@ -78,6 +78,26 @@ Level A KMP module (`com.ddiary.mealai`) depending only on `:core:domain` (and `
 - Level A KMP module (`commonMain` / `jvm()` target); zero dependencies on Level B or Level F modules; `:meal-ai` imports zero Ktor or provider SDK types (enforced by `:arch-test` Konsist).
 - Strict privacy boundary ([docs/security/threat-model.md](../security/threat-model.md)): no glucose history, insulin history, or PII fields anywhere in `:meal-ai` types, tools, or requests.
 - Untrusted external responses (Open Food Facts JSON, LLM responses, LLM tool-call arguments) are parsed and validated locally at the boundary; negative/non-finite macros and dosing advice are rejected.
+
+## Technical Limits *(owner-approved 2026-12-11)*
+
+| Constant | Value | Scope |
+| :--- | :--- | :--- |
+| `DEFAULT_CONNECT_TIMEOUT_MS` | `15_000L` (15 s) | `:meal-ai:openai-compat` default HTTP connect timeout |
+| `DEFAULT_REQUEST_TIMEOUT_MS` | `60_000L` (60 s) | `:meal-ai:openai-compat` default HTTP request timeout |
+| `DEFAULT_INITIAL_RETRY_DELAY_MS` | `500L` (0.5 s) | `:meal-ai:openai-compat` exponential-backoff base delay |
+| `MAX_BACKOFF_SHIFT` | `10` | `:meal-ai:openai-compat` bit-shift overflow cap for retry backoff |
+| `MAX_NAME_LENGTH` | `120` chars | `MealDraftValidator` max length for `dish_name` and component `name` |
+| `MAX_COMPONENTS` | `25` | `MealDraftValidator` max components per meal draft |
+| `MAX_UNIT_COUNT` | `100.0` | `MealDraftValidator` max `unit_count` per component |
+| `MAX_MACRO_PER_UNIT_G` | `500.0` g | `MealDraftValidator` max single macro per unit **for non-mass units** (for `natural_unit = g`, sum of macros per unit is bounded by `MAX_MACROS_PER_GRAM = 1.0`) |
+| `MAX_TOTAL_GRAMS` | `5000.0` g | `MealDraftValidator` max `total_grams` per component |
+| `GRAMS_TOLERANCE` | `1e-6` g | `MealDraftValidator` floating-point tolerance for mass-invariant checks |
+| `MAX_QUERY_LENGTH` | `120` chars | `MealToolRegistry` max `query` length for `lookup_food_defaults` |
+| `MAX_PORTION_AMOUNT` | `10_000.0` | `MealToolRegistry` max `amount` for `convert_portion` |
+
+## Open Questions
+- Whether to bound per-unit macros for `natural_unit = ml` (liquid density varies, e.g., honey/syrups exceed `1.0 g/ml`, so no per-`ml` mass cap is enforced yet).
 
 ## Out of Scope
 - Request history persistence/caching in `:core:data` and UI composer wiring (covered by `T05.4`).
