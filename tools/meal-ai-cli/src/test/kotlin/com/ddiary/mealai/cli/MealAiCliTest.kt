@@ -1,6 +1,6 @@
 package com.ddiary.mealai.cli
 
-import com.ddiary.domain.AppLocale
+import com.ddiary.common.AppLocale
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond

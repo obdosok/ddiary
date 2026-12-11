@@ -1,4 +1,4 @@
-package com.ddiary.domain
+package com.ddiary.common
 
 /** App locale preference for UI and `:meal-ai` prompt localization (see docs/specs/0001-core-domain.md). */
 sealed interface AppLocale {

@@ -1,4 +1,4 @@
-package com.ddiary.domain
+package com.ddiary.common
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

@@ -1,6 +1,6 @@
 package com.ddiary.mealai.cli
 
-import com.ddiary.domain.AppLocale
+import com.ddiary.common.AppLocale
 import com.ddiary.mealai.MealAiError
 import com.ddiary.mealai.MealAnalysisEvent
 import com.ddiary.mealai.MealAnalysisInput

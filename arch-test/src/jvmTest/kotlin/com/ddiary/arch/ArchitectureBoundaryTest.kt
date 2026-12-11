@@ -10,11 +10,36 @@ import kotlin.test.assertTrue
 /** Architectural boundary fitness tests enforced by Konsist (see docs/architecture.md Section 6). */
 class ArchitectureBoundaryTest {
     @Test
-    fun coreDomainImportsOnlyKotlinAndDomainPackages() {
+    fun coreCommonImportsOnlyKotlinAndCommonPackages() {
+        val scope = requireNonEmptyMainScope("core/common")
+
+        scope.files.assertKonsistTrue(
+            additionalMessage = ":core:common main code may only import kotlin.* and com.ddiary.common.*",
+        ) { file ->
+            file.imports.all { import ->
+                ALLOWED_CORE_COMMON_IMPORT_PREFIXES.any { prefix -> import.name.startsWith(prefix) }
+            }
+        }
+    }
+
+    @Test
+    fun coreCommonUsesNoRandomOrSystemClock() {
+        val scope = requireNonEmptyMainScope("core/common")
+
+        scope.files.assertKonsistTrue(
+            additionalMessage = ":core:common main code must not use kotlin.random.* or system clock APIs",
+        ) { file ->
+            file.hasNoForbiddenReferences(FORBIDDEN_CORE_TIME_OR_RANDOM)
+        }
+    }
+
+    @Test
+    fun coreDomainImportsOnlyKotlinCommonAndDomainPackages() {
         val scope = requireNonEmptyMainScope("core/domain")
 
         scope.files.assertKonsistTrue(
-            additionalMessage = ":core:domain main code may only import kotlin.* and com.ddiary.domain.*",
+            additionalMessage = ":core:domain main code may only import " +
+                "kotlin.*, com.ddiary.common.*, and com.ddiary.domain.*",
         ) { file ->
             file.imports.all { import ->
                 ALLOWED_CORE_DOMAIN_IMPORT_PREFIXES.any { prefix -> import.name.startsWith(prefix) }
@@ -29,7 +54,7 @@ class ArchitectureBoundaryTest {
         scope.files.assertKonsistTrue(
             additionalMessage = ":core:domain main code must not use kotlin.random.* or system clock APIs",
         ) { file ->
-            file.hasNoForbiddenReferences(FORBIDDEN_CORE_DOMAIN_TIME_OR_RANDOM)
+            file.hasNoForbiddenReferences(FORBIDDEN_CORE_TIME_OR_RANDOM)
         }
     }
 
@@ -78,12 +103,18 @@ class ArchitectureBoundaryTest {
     }
 
     private companion object {
+        val ALLOWED_CORE_COMMON_IMPORT_PREFIXES = listOf(
+            "kotlin.",
+            "com.ddiary.common.",
+        )
+
         val ALLOWED_CORE_DOMAIN_IMPORT_PREFIXES = listOf(
             "kotlin.",
+            "com.ddiary.common.",
             "com.ddiary.domain.",
         )
 
-        val FORBIDDEN_CORE_DOMAIN_TIME_OR_RANDOM = listOf(
+        val FORBIDDEN_CORE_TIME_OR_RANDOM = listOf(
             "kotlin.random.",
             "java.time.",
             "java.util.Date",
