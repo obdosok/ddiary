@@ -100,6 +100,7 @@ Level A KMP module (`com.ddiary.mealai`) depending only on `:core:domain` (and `
 - Whether to bound per-unit macros for `natural_unit = ml` (liquid density varies, e.g., honey/syrups exceed `1.0 g/ml`, so no per-`ml` mass cap is enforced yet).
 
 ## Out of Scope
+- **Known follow-up:** [T05.9](../tasks/C05/T05.9-refactor-meal-ai-onto-core-domain-meal-types.md) refactors `MealDraft` onto `:core:domain` `MealComponent` and `NaturalUnit` (once `T01.6` lands) and [T03.12](../tasks/C03/T03.12-food-defaults-library.md) moves `FoodDefaultsSource` into `:core:domain` with a `:core:data` local store.
 - Request history persistence/caching in `:core:data` and UI composer wiring (covered by `T05.4`).
 - Android HTTP engine wiring for `:meal-ai:openai-compat` (separate dependency approval in `D48`).
 - Native Anthropic Messages API adapter (`:meal-ai:anthropic`) for prompt caching (tracked as `[idea]` in [journal D61](../journal.md)).

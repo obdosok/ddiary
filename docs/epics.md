@@ -56,24 +56,26 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
 
 - **Status:** open
 - **Goal:** Complete manual Level A diary workflows on `:app-store`: manual insulin logging (with optional `InjectionSite` and insulin catalog), manual/composite meal logging with deterministic `kcal`, 7-day paginated history and search, record editing (including quick time shifts, repeat meal, site edit/clear, and manual air-shot toggle), Level A settings, and pinned basal reminder.
-- **Components touched:** `C01`, `C03`, `C04`, `C10`, `C11`
+- **Components touched:** `C01`, `C03`, `C04`, `C05`, `C10`, `C11`
 - **Acceptance scenario:** Install `:app-store` on the phone; log a bolus dose with an injection site, a basal dose, and a multi-component meal; verify all entries appear in the 7-day history list, search finds the meal, editing a meal component recalculates `kcal` deterministically, editing/clearing the injection site and toggling air-shot persists across restart, Repeat Meal creates a fresh entry, and the pinned basal reminder reflects logged basal doses.
 - **Tasks (delivery order):**
   1. [T01.9](tasks/C01/T01.9-add-injection-site.md) — Add extensible `InjectionSite` value type
   2. [T01.10](tasks/C01/T01.10-add-insulin-units.md) — Add `InsulinUnits` value type
-  3. [T01.6](tasks/C01/T01.6-composite-meal-and-portion-scaling.md) — Add composite meal and portion-scaling math
-  4. [T10.8](tasks/C10/T10.8-screen-spec-manual-insulin-logging.md) — Write screen spec for Manual Insulin Logging (`docs/specs/ui/0002-manual-insulin-logging.md`)
-  5. [T04.9](tasks/C04/T04.9-log-manual-insulin-with-site.md) — Log manual insulin dose with optional `InjectionSite` end-to-end
-  6. [T10.9](tasks/C10/T10.9-screen-spec-manual-meal-logging.md) — Write screen spec for Manual & Composite Meal Logging (`docs/specs/ui/0003-manual-meal-logging.md`)
-  7. [T04.10](tasks/C04/T04.10-log-manual-composite-meal.md) — Log manual and composite meal with deterministic `kcal` end-to-end
-  8. [T10.10](tasks/C10/T10.10-screen-spec-history-and-edit.md) — Write screen spec for 7-Day History, Search & Record Edit (`docs/specs/ui/0004-history-and-edit.md`)
-  9. [T04.11](tasks/C04/T04.11-history-list-7-day-pagination.md) — Implement 7-day paginated history list end-to-end
-  10. [T04.13](tasks/C04/T04.13-level-a-history-search.md) — Implement Level A history search end-to-end
-  11. [T04.14](tasks/C04/T04.14-record-edit-time-shifts-and-air-shot-toggle.md) — Implement record edit with ±10/±30 min time shifts, site edit/clear, and air-shot toggle end-to-end
-  12. [T04.15](tasks/C04/T04.15-repeat-meal-end-to-end.md) — Implement Repeat Meal end-to-end
-  13. [T10.11](tasks/C10/T10.11-screen-spec-settings-and-basal-reminder.md) — Write screen spec for Level A Settings & Pinned Basal Reminder (`docs/specs/ui/0005-settings-and-basal-reminder.md`)
-  14. [T04.12](tasks/C04/T04.12-level-a-settings-and-insulin-catalog.md) — Implement Level A settings, insulin catalog, and custom/default injection sites end-to-end
-  15. [T04.16](tasks/C04/T04.16-pinned-basal-reminder-end-to-end.md) — Implement pinned basal reminder end-to-end
+  3. [T01.6](tasks/C01/T01.6-composite-meal-and-portion-scaling.md) — Add `NaturalUnit`, `MealComponent`, physical invariants, and portion-scaling math
+  4. [T05.9](tasks/C05/T05.9-refactor-meal-ai-onto-core-domain-meal-types.md) — Refactor `:meal-ai` onto `:core:domain` meal types
+  5. [T03.12](tasks/C03/T03.12-food-defaults-library.md) — Food defaults library (`FoodDefaultsSource` port in `:core:domain` + local `:core:data` store)
+  6. [T10.8](tasks/C10/T10.8-screen-spec-manual-insulin-logging.md) — Write screen spec for Manual Insulin Logging (`docs/specs/ui/0002-manual-insulin-logging.md`)
+  7. [T04.9](tasks/C04/T04.9-log-manual-insulin-with-site.md) — Log manual insulin dose with optional `InjectionSite` end-to-end
+  8. [T10.9](tasks/C10/T10.9-screen-spec-manual-meal-logging.md) — Write screen spec for Manual & Composite Meal Logging (`docs/specs/ui/0003-manual-meal-logging.md`)
+  9. [T04.10](tasks/C04/T04.10-log-manual-composite-meal.md) — Log manual and composite meal with deterministic `kcal` end-to-end
+  10. [T10.10](tasks/C10/T10.10-screen-spec-history-and-edit.md) — Write screen spec for 7-Day History, Search & Record Edit (`docs/specs/ui/0004-history-and-edit.md`)
+  11. [T04.11](tasks/C04/T04.11-history-list-7-day-pagination.md) — Implement 7-day paginated history list end-to-end
+  12. [T04.13](tasks/C04/T04.13-level-a-history-search.md) — Implement Level A history search end-to-end
+  13. [T04.14](tasks/C04/T04.14-record-edit-time-shifts-and-air-shot-toggle.md) — Implement record edit with ±10/±30 min time shifts, site edit/clear, and air-shot toggle end-to-end
+  14. [T04.15](tasks/C04/T04.15-repeat-meal-end-to-end.md) — Implement Repeat Meal end-to-end
+  15. [T10.11](tasks/C10/T10.11-screen-spec-settings-and-basal-reminder.md) — Write screen spec for Level A Settings & Pinned Basal Reminder (`docs/specs/ui/0005-settings-and-basal-reminder.md`)
+  16. [T04.12](tasks/C04/T04.12-level-a-settings-and-insulin-catalog.md) — Implement Level A settings, insulin catalog, and custom/default injection sites end-to-end
+  17. [T04.16](tasks/C04/T04.16-pinned-basal-reminder-end-to-end.md) — Implement pinned basal reminder end-to-end
 
 ---
 
