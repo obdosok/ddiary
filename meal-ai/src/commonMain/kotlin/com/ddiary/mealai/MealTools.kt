@@ -97,25 +97,13 @@ class MealToolRegistry(
             isLenient = false
         }
 
-        private val LOOKUP_SCHEMA: String = """
-            {"type":"object","properties":{"query":{"type":"string"}},
-            "required":["query"],"additionalProperties":false}
-        """.trimIndent().replace("\n", "")
-
-        private val CONVERT_SCHEMA: String = """
-            {"type":"object","properties":{"food":{"type":"string"},
-            "amount":{"type":"number"},"unit":{"type":"string",
-            "enum":["g","ml","tsp","tbsp","cup","piece","slice","bowl"]}},
-            "required":["food","amount","unit"],"additionalProperties":false}
-        """.trimIndent().replace("\n", "")
-
         fun forFoodDefaults(source: FoodDefaultsSource): MealToolRegistry = MealToolRegistry(
             tools = listOf(
                 RegisteredTool(
                     definition = LlmToolDefinition(
                         name = "lookup_food_defaults",
                         description = "Look up sourced reference nutrition macros per canonical unit.",
-                        parametersJsonSchema = LOOKUP_SCHEMA,
+                        parametersJsonSchema = MealToolSchemas.LOOKUP_SCHEMA,
                     ),
                     executor = { argsJson -> executeLookupFoodDefaults(source, argsJson) },
                 ),
@@ -123,7 +111,7 @@ class MealToolRegistry(
                     definition = LlmToolDefinition(
                         name = "convert_portion",
                         description = "Convert a food portion in canonical units to grams using sourced data.",
-                        parametersJsonSchema = CONVERT_SCHEMA,
+                        parametersJsonSchema = MealToolSchemas.CONVERT_SCHEMA,
                     ),
                     executor = { argsJson -> executeConvertPortion(source, argsJson) },
                 ),
