@@ -54,6 +54,11 @@ flowchart TD
         DOMAIN[":core:domain (KMP)"]
     end
 
+    subgraph Dev["Dev — Developer Tools & Verification (not shipped in apps)"]
+        MEAL_AI_CLI[":tools:meal-ai-cli (JVM)"]
+        ARCH_TEST[":arch-test (JVM)"]
+    end
+
     APP_STORE --> LevelA
     APP_FULL --> LevelA
     APP_FULL --> LevelB
@@ -64,7 +69,6 @@ flowchart TD
     UI_CORE --> DOMAIN
     DIARY --> DATA
     DIARY --> DOMAIN
-    MEAL_AI --> DATA
     MEAL_AI --> DOMAIN
     MEAL_AI_OAI --> MEAL_AI
     MEAL_AI_OAI --> DOMAIN
@@ -74,6 +78,7 @@ flowchart TD
     XDRIP --> DOMAIN
     P_NFC --> DOMAIN
     P_KS --> DOMAIN
+    P_WDG --> UI_CORE
     P_WDG --> DATA
     P_WDG --> DOMAIN
     P_WCH --> DATA
@@ -87,52 +92,54 @@ flowchart TD
     CAL --> DATA_F
     CAL --> DATA
     CAL --> DOMAIN
-    CGM --> CAL
-    CGM --> DATA_F
     CGM --> DOMAIN
     MODEL --> DATA_F
     MODEL --> DATA
     MODEL --> DOMAIN
     FORECAST --> MODEL
-    FORECAST --> DATA_F
-    FORECAST --> DATA
     FORECAST --> DOMAIN
+
+    MEAL_AI_CLI --> MEAL_AI_OAI
+    MEAL_AI_CLI --> MEAL_AI
+    MEAL_AI_CLI --> DOMAIN
 ```
 
 ### 2.2. Module Catalog (KMP vs Android)
 
-Feature specifications live in [docs/spec.md](spec.md); this catalog defines module ownership only.
+Feature specifications live in [docs/spec.md](spec.md); this catalog is the single machine-readable module graph enforced by the Gradle check (`T02.2`), `:arch-test` (`T02.24`), and `scripts/arch-map.js` (`T02.25`).
 
-| Module | Level | Target | Responsibility |
-| :--- | :---: | :---: | :--- |
-| `:core:domain` | A | **KMP** | Explicit domain types, plausibility rules, deterministic kcal math, and core ports |
-| `:core:data` | A | **KMP** | Level A SQLDelight database, repositories, single ingestion write path, and reactive change streams |
-| `:ingest:local-events` | A | **KMP** | Local companion loopback HTTP `PullSource` adapter (Ktor) for glucose, insulin, and meals ([ADR 0005](adr/0005-local-companion-loopback-ingestion.md)) |
-| `:ingest:healthconnect` | A | **Android** | Google Health Connect `PullSource` adapter for glucose and activity |
-| `:ingest:nightscout` | A | **KMP** | Nightscout HTTP `PullSource` adapter (Ktor) |
-| `:ingest:xdrip` | A | **Android** | xDrip+ broadcast `PushSource` adapter |
-| `:diary` | A | **KMP** | Diary use-cases, history/search, air-shot detection (data hygiene), and basal reminder logic |
-| `:meal-ai` | A | **KMP** | Provider-neutral `LlmClient` transport port, `MealVisionAnalyzer` guardrails, allowlist read-only nutrition tools, and `BarcodeFoodLookup` (no HTTP/provider SDKs) |
-| `:meal-ai:openai-compat` | A | **KMP** | OpenAI-compatible Ktor `LlmClient` adapter for cloud providers (OpenAI, Claude, Gemini) and local Ollama; takes an injected `HttpClient`/engine ([ADR 0006](adr/0006-openai-compat-llm-adapter.md)) |
-| `:tools:meal-ai-cli` | Dev | **JVM** | Developer CLI for live meal-analysis runs against cloud providers or Ollama (not part of `:app-store` or `:app-full`; uses `ktor-client-cio`) |
-| `:ui-core` | A | **Android** | Shared Level A Compose theme, accessibility, multilingual string resources & locale resolution, unit formatting, 3-day chart canvas, and shared Level A screens ([ADR 0004](adr/0004-shared-level-a-ui-and-localization.md); reads/writes only via `:diary` and `:meal-ai`, never `:core:data`) |
-| `:platform:nfc-pen` | A | **Android** | Android NFC smart pen `PushSource` adapter |
-| `:platform:keystore` | A | **Android** | Android Keystore implementation of `SecureSecretStore` |
-| `:platform:widget` | A | **Android** | Jetpack Glance home-screen widget adapter |
-| `:platform:watch-server` | A | **Android** | On-device local HTTP server adapter for smartwatches |
-| `:insights` | B | **KMP** | Glycemic metrics (TIR/TBR/GMI, AGP), app-computed delta/trend, threshold alerts, and "no glucose data" alert (`full` only) |
-| `:data-f` | F | **KMP** | Level F SQLDelight database (sensor sessions, calibration points, unexplained rises, model snapshots) |
-| `:model` | F | **KMP** | Physiological parameters (ISF, $K_{\text{carb}}$, personal timings, IOB/COB) and rise detector |
-| `:forecast` | F | **KMP** | Versioned `GlucoseForecastEngine`, What-if simulation, predictive alerts, and backtesting |
-| `:cgm-direct` | F | **Android** | Direct BLE/NFC CGM sensor communication and session lifecycle |
-| `:calibration` | F | **KMP** | Sensor calibration math (WLS, flat-trend and interstitial lag handling) |
-| `:app-store` | App (A) | **Android** | Composition root wiring Level A modules only |
-| `:app-full` | App (A+B+F) | **Android** | Composition root wiring Levels A, B, and F |
+| Module | Level | Target | Component | Runtime role | Allowed project dependencies | Responsibility |
+| :--- | :---: | :---: | :---: | :---: | :--- | :--- |
+| `:core:domain` | A | **KMP** | `C01` | `domain` | `none` | Explicit domain types, plausibility rules, deterministic kcal math, and core ports |
+| `:core:data` | A | **KMP** | `C03` | `storage` | `:core:domain` | Level A SQLDelight database, repositories, single ingestion write path, and reactive change streams |
+| `:ingest:local-events` | A | **KMP** | `C06` | `source-pull` | `:core:domain` | Local companion loopback HTTP `PullSource` adapter (Ktor) for glucose, insulin, and meals ([ADR 0005](adr/0005-local-companion-loopback-ingestion.md)) |
+| `:ingest:healthconnect` | A | **Android** | `C06` | `source-pull` | `:core:domain` | Google Health Connect `PullSource` adapter for glucose and activity |
+| `:ingest:nightscout` | A | **KMP** | `C06` | `source-pull` | `:core:domain` | Nightscout HTTP `PullSource` adapter (Ktor) |
+| `:ingest:xdrip` | A | **Android** | `C06` | `source-push` | `:core:domain` | xDrip+ broadcast `PushSource` adapter |
+| `:diary` | A | **KMP** | `C04` | `use-case` | `:core:data`, `:core:domain` | Diary use-cases, history/search, air-shot detection (data hygiene), and basal reminder logic |
+| `:meal-ai` | A | **KMP** | `C05` | `meal-ai` | `:core:domain` | Provider-neutral `LlmClient` transport port, `MealVisionAnalyzer` guardrails, allowlist read-only nutrition tools, `MealAnalysisCache` port, and `BarcodeFoodLookup` (no HTTP/provider SDKs) |
+| `:meal-ai:openai-compat` | A | **KMP** | `C05` | `llm-adapter` | `:meal-ai`, `:core:domain` | OpenAI-compatible Ktor `LlmClient` adapter for cloud providers (OpenAI, Claude, Gemini) and local Ollama; takes an injected `HttpClient`/engine ([ADR 0006](adr/0006-openai-compat-llm-adapter.md)) |
+| `:ui-core` | A | **Android** | `C10` | `ui` | `:diary`, `:meal-ai`, `:core:domain` | Shared Level A Compose theme, accessibility, multilingual string resources & locale resolution, unit formatting, 3-day chart canvas, and shared Level A screens ([ADR 0004](adr/0004-shared-level-a-ui-and-localization.md); reads/writes only via `:diary` and `:meal-ai`, never `:core:data`) |
+| `:platform:nfc-pen` | A | **Android** | `C06` | `source-push` | `:core:domain` | Android NFC smart pen `PushSource` adapter |
+| `:platform:keystore` | A | **Android** | `C06` | `platform-adapter` | `:core:domain` | Android Keystore implementation of `SecureSecretStore` |
+| `:platform:widget` | A | **Android** | `C11` | `widget` | `:ui-core`, `:core:data`, `:core:domain` | Jetpack Glance home-screen widget adapter (repository interfaces & change streams only; no SQLDelight/driver imports) |
+| `:platform:watch-server` | A | **Android** | `C11` | `watch` | `:core:data`, `:core:domain` | On-device local HTTP server adapter for smartwatches (repository interfaces & change streams only; no SQLDelight/driver imports) |
+| `:insights` | B | **KMP** | `C07` | `use-case` | `:core:data`, `:core:domain` | Glycemic metrics (TIR/TBR/GMI, AGP), app-computed delta/trend, threshold alerts, and "no glucose data" alert (`full` only) |
+| `:data-f` | F | **KMP** | `C08` | `storage` | `:core:domain` | Level F SQLDelight database (sensor sessions, calibration points, unexplained rises, model snapshots) |
+| `:model` | F | **KMP** | `C08` | `model` | `:data-f`, `:core:data`, `:core:domain` | Physiological parameters (ISF, $K_{\text{carb}}$, personal timings, IOB/COB) and rise detector |
+| `:forecast` | F | **KMP** | `C09` | `model` | `:model`, `:core:domain` | Versioned `GlucoseForecastEngine`, What-if simulation, predictive alerts, and backtesting |
+| `:cgm-direct` | F | **Android** | `C11` | `source-push` | `:core:domain` | Direct BLE/NFC CGM sensor communication and session lifecycle (raw -> `:data-f` -> calibration -> `:core:data` pipeline owned by `:calibration`) |
+| `:calibration` | F | **KMP** | `C08` | `model` | `:data-f`, `:core:data`, `:core:domain` | Sensor calibration math (WLS, flat-trend and interstitial lag handling) and raw-to-calibrated CGM pipeline |
+| `:app-store` | App (A) | **Android** | `C11` | `app` | `Level A` | Composition root wiring Level A modules only |
+| `:app-full` | App (A+B+F) | **Android** | `C11` | `app` | `Level A, Level B, Level F` | Composition root wiring Levels A, B, and F |
+| `:tools:meal-ai-cli` | Dev | **JVM** | `C05` | `dev` | `:core:domain`, `:meal-ai`, `:meal-ai:openai-compat` | Developer CLI for live meal-analysis runs against cloud providers or Ollama (not part of `:app-store` or `:app-full`; uses `ktor-client-cio`) |
+| `:arch-test` | Dev | **JVM** | `C02` | `dev` | `none` | Konsist architectural boundary, domain-concept ownership, and library placement tests (dev-only) |
 
 ### 2.3. Edition Dependency Rule and Fitness Check
 - **Allowed dependency directions:** `A -> A`; `B -> A, B`; `F -> A, B, F`; `:app-store -> A` only; `:app-full -> A, B, F`.
-- **Verification scope:** `:app-store` and **all Level A modules** are checked against direct and **transitive** dependencies on Level B or Level F modules, and `:app-store` must carry zero Level B/F permissions.
-- **Automated enforcement:** a Gradle dependency fitness check (`T02.2`) **must** be active before adding any Level B (`C07`) or Level F (`C08`) module.
+- **`Dev` level rule:** no `App`, `A`, `B`, or `F` module may depend on a `Dev` module; `Dev` modules may depend on Level A modules as declared in the Section 2.2 catalog.
+- **Verification scope:** every included Gradle subproject must appear in the Section 2.2 Module Catalog (closed by default), every declared `project(...)` dependency must be permitted by its `Allowed project dependencies` entry, `:app-store` and **all Level A modules** are checked against direct and **transitive** dependencies on Level B or Level F modules, and `:app-store` must carry zero Level B/F permissions.
+- **Automated enforcement:** the catalog-driven Gradle dependency fitness check (`T02.2`, `checkModuleDependencies`) **must** be active before adding any Level B (`C07`) or Level F (`C08`) module.
 - **No runtime hiding in `store`:** runtime flags (`FeatureCapabilities`) are never used to hide B/F features in `:app-store`; they exist only for user settings inside `:app-full`.
 
 ### 2.4. Components and Module Mapping
@@ -181,7 +188,7 @@ Work is organized into permanent architectural **components** (`C01`–`C11`, li
 
 ### 3.4. Two-Layer LLM Boundary (`:meal-ai`)
 1. **`LlmClient` port (`:meal-ai`, [spec](specs/0002-meal-ai.md)):** provider-neutral transport contract supporting conversation messages, optional bounded `LlmImage` (`MAX_BYTES = 3.5 MiB`), strict JSON Schema output, tool definitions/calls, `LlmFinishReason`, token `LlmUsage`, mandatory `maxTokens` (default `4096`), and streaming `Flow<LlmStreamEvent>`. Implemented by `:meal-ai:openai-compat` (Ktor client with injected HTTP engine, supporting OpenAI, Anthropic's OpenAI-compatible endpoint, Gemini OpenAI-compat, and local Ollama; [ADR 0006](adr/0006-openai-compat-llm-adapter.md)) and backed in offline tests by `FakeLlmClient` and `MockEngine`.
-2. **`MealVisionAnalyzer` service (`:meal-ai`):** owns localized prompts (`en`/`ru` via resolved language tag with English fallback), allowlist read-only nutrition tools (`lookup_food_defaults`, `convert_portion`, `max_tool_rounds = 4`), bounded validation retries (`<= 2`, feeding validation error text back to the model), and the **guardrail** (strict JSON Schema conformance; non-negative/bounded macros; macros-not-exceeding-grams invariant; deterministic dosing-advice rejection over all free-text fields in English and Russian; discarding model `kcal` in favor of deterministic `:core:domain` math). Request caching in `:core:data` is wired in `T05.4`.
+2. **`MealVisionAnalyzer` service (`:meal-ai`):** owns localized prompts (`en`/`ru` via resolved language tag with English fallback), allowlist read-only nutrition tools (`lookup_food_defaults`, `convert_portion`, `max_tool_rounds = 4`), bounded validation retries (`<= 2`, feeding validation error text back to the model), and the **guardrail** (strict JSON Schema conformance; non-negative/bounded macros; macros-not-exceeding-grams invariant; deterministic dosing-advice rejection over all free-text fields in English and Russian; discarding model `kcal` in favor of deterministic `:core:domain` math). Meal-analysis caching uses a `MealAnalysisCache` port owned by `:meal-ai` (never depending on `:core:data`), backed by a generic LLM-agnostic `RequestCacheRepository` in `:core:data` and wired by an adapter in the composition roots (`:app-store`, `:app-full`) in `T05.4`.
 
 ### 3.5. Forecast Engine (`:forecast`, Level F)
 - `GlucoseForecastEngine` is a versioned interface (`modelId`, `modelVersion`) decoupling chart/alerts from model math and allowing alternative models and backtesting.
@@ -213,7 +220,19 @@ Concrete SQL tables will be designed test-first during implementation.
 ## 6. UI and Verification Strategy
 
 - **UI:** Jetpack Compose with Unidirectional Data Flow (`StateFlow` / immutable `UiState`), custom Compose `Canvas` chart, and Jetpack Glance in `:platform:widget`.
-- **Verification:** fast JVM unit tests across all KMP modules (including in-memory SQLite for `:core:data`/`:data-f` and `FakeLlmClient` safety tests for `:meal-ai`), Konsist architectural boundary tests in `:arch-test`, Kotlin static analysis via `detekt`, the planned Gradle edition dependency fitness check, and unified local verification via `node scripts/check.js`.
+- **UI data-access rule:** UI modules (Compose screens and ViewModels) reach data only through use-case or repository interfaces from `:diary`, `:core:data`, or `:insights` — never SQLDelight, database drivers, or source/LLM/platform adapters directly. Composition roots (`:app-store`, `:app-full`) are the only place that wires concrete adapters.
+- **Verification:** fast JVM unit tests across all KMP modules (including in-memory SQLite for `:core:data`/`:data-f` and `FakeLlmClient` safety tests for `:meal-ai`), Konsist architectural boundary tests in `:arch-test`, Kotlin static analysis via `detekt`, the catalog-driven Gradle module dependency fitness check (`checkModuleDependencies`), and unified local verification via `node scripts/check.js`.
+
+### Library Placement Rules
+
+Machine-readable library placement rules enforced by `:arch-test` (`T02.24`):
+
+| Rule | Package prefixes | Allowed modules / selector |
+| :--- | :--- | :--- |
+| SQLDelight & SQLite drivers | `app.cash.sqldelight.`, `org.sqlite.`, `android.database.sqlite.` | `:core:data`, `:data-f` |
+| Ktor HTTP | `io.ktor.` | `:meal-ai:openai-compat`, `:ingest:local-events`, `:ingest:nightscout`, `:platform:watch-server`, `:tools:meal-ai-cli` |
+| Android & Compose SDK | `android.`, `androidx.compose.` | `Target = Android` |
+| UI database, driver & adapter isolation | `app.cash.sqldelight.`, `org.sqlite.`, `android.database.sqlite.`, `com.ddiary.ingest.`, `com.ddiary.mealai.openaicompat.`, `com.ddiary.platform.`, `com.ddiary.cgm.` | `Role != ui` |
 
 ---
 

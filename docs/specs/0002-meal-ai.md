@@ -1,6 +1,6 @@
 # Module Spec: `:meal-ai` — LLM Transport Port, `MealVisionAnalyzer`, & Barcode Food Lookup
 
-Level A KMP module (`com.ddiary.mealai`) depending only on `:core:domain` (and `:core:data` when request caching / food defaults are wired). Concrete OpenAI-compatible HTTP transport lives in the sibling Level A KMP module `:meal-ai:openai-compat` ([ADR 0006](../adr/0006-openai-compat-llm-adapter.md)). See [docs/spec.md Sections 3.2 & 7](../spec.md#32-meals-level-a), [docs/architecture.md Sections 2.2 & 3.4](../architecture.md#34-two-layer-llm-boundary-meal-ai), and [ADR 0001](../adr/0001-architecture-and-ai-boundary.md).
+Level A KMP module (`com.ddiary.mealai`) depending only on `:core:domain`. Concrete OpenAI-compatible HTTP transport lives in the sibling Level A KMP module `:meal-ai:openai-compat` ([ADR 0006](../adr/0006-openai-compat-llm-adapter.md)). See [docs/spec.md Sections 3.2 & 7](../spec.md#32-meals-level-a), [docs/architecture.md Sections 2.2 & 3.4](../architecture.md#34-two-layer-llm-boundary-meal-ai), and [ADR 0001](../adr/0001-architecture-and-ai-boundary.md).
 
 ## Why
 - Decouple AI meal estimation from external multimodal LLM providers (OpenAI, Claude, Gemini, Ollama) behind a provider-neutral transport port (`LlmClient`) testable offline via `FakeLlmClient` and Ktor `MockEngine`.
@@ -69,9 +69,10 @@ Level A KMP module (`com.ddiary.mealai`) depending only on `:core:domain` (and `
 - **Fallback chain:** `CompositeBarcodeFoodLookup(providers: List<BarcodeFoodLookup>)` queries providers in order (primary: Open Food Facts via Ktor; future fallbacks: FoodRepo, OpenNutrition, USDA FoodData Central), returning the first `Found` result and degrading gracefully on network/provider errors.
 - Test double in `commonTest`: deterministic `FakeBarcodeFoodLookup` for offline unit tests.
 
-### Meal Draft Composer Controller *(T05.4)*
+### Meal Draft Composer Controller & `MealAnalysisCache` Port *(T05.4)*
 - Pure KMP state holder / use-case managing an editable meal draft (`List<MealComponent>`, portion scale factor, total `Macronutrients` / `kcal`).
 - Supports adding components manually, from `BarcodeFoodLookup` (by entered weight in grams), or from embedded `FoodDefault` records (natural units like 1 egg, 1 slice of bread, 100 g staples).
+- Defines the `MealAnalysisCache` port in `:meal-ai` (so `:meal-ai` never depends on `:core:data`); composition roots (`:app-store`, `:app-full`) wire it to `:core:data`'s generic `RequestCacheRepository`.
 - Never auto-saves drafts; recalculates `kcal` deterministically on every edit or portion-slider adjustment.
 
 ## Constraints
@@ -101,6 +102,6 @@ Level A KMP module (`com.ddiary.mealai`) depending only on `:core:domain` (and `
 
 ## Out of Scope
 - **Known follow-up:** [T05.9](../tasks/C05/T05.9-refactor-meal-ai-onto-core-domain-meal-types.md) refactors `MealDraft` onto `:core:domain` `MealComponent` and `NaturalUnit` (once `T01.6` lands) and [T03.12](../tasks/C03/T03.12-food-defaults-library.md) moves `FoodDefaultsSource` into `:core:domain` with a `:core:data` local store.
-- Request history persistence/caching in `:core:data` and UI composer wiring (covered by `T05.4`).
+- `MealAnalysisCache` composition-root adapter to `:core:data` `RequestCacheRepository` and UI composer wiring (covered by `T05.4`).
 - Android HTTP engine wiring for `:meal-ai:openai-compat` (separate dependency approval in `D48`).
 - Native Anthropic Messages API adapter (`:meal-ai:anthropic`) for prompt caching (tracked as `[idea]` in [journal D61](../journal.md)).
