@@ -1,9 +1,9 @@
 # Current Status
 
-- **Branch:** `feature/llm-api-integration` (from `main`)
-- **Active task:** `T05.5` (BYO-key LLM meal analysis adapter)
+- **Branch:** `feature/domain-concept-registry` (stacked on `feature/llm-api-integration`)
+- **Active task:** `T02.23` (Domain concept ownership registry and checks)
 - **Phase:** Owner hand-off
-- **Waiting on owner:** live CLI run (Russian text-only & photo + text), review, and push `feature/llm-api-integration` to open PR
+- **Waiting on owner:** review and push `feature/domain-concept-registry` (after `feature/llm-api-integration` / `T05.5`)
 - **Open PRs:** none
 
 ## References
@@ -11,6 +11,6 @@
 - [docs/architecture.md](architecture.md#24-components-and-module-mapping) — permanent architectural components (`C01`–`C11`) and module mapping
 - [docs/tasks/](tasks/) — individual task files and status under `docs/tasks/<component>/`
 - [docs/specs/ui/](specs/ui/README.md) — per-screen UI specifications and 8-section template
-- [docs/journal.md](journal.md) — project decision log and inbox (D1–D72)
+- [docs/journal.md](journal.md) — project decision log and inbox (D1–D79)
 - [docs/research/](research/) — technical and regulatory research notes
 - [docs/adr/](adr/) — architectural decision records

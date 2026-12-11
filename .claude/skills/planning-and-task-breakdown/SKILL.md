@@ -29,7 +29,7 @@ Before writing any code, operate in read-only mode:
 
 - Read the spec, relevant codebase sections, and any nested `AGENTS.md` in every component folder the task touches (`docs/architecture.md` Section 2.4).
 - Check `docs/journal.md` (`grep "\[idea\]\|\[decided\]" docs/journal.md`) for `[idea]` and `[decided]` entries matching the task's tags; if any entry could change the task, raise it with the owner instead of planning around it. Never apply an `[idea]` entry to specs, architecture, ADRs, epics, or tasks, and never set `[decided]` (only the owner sets `[decided]`).
-- **Check backlog before introducing new domain concepts:** before proposing any new public type or domain concept, search `docs/tasks/`, `docs/specs/`, and `:core:domain` for an existing type or task covering the same concept (e.g., by noun: `Meal`, `Component`, `Unit`, `Food`). Reuse the existing type, place the new type where the existing task specifies, or raise the conflict with the owner rather than introducing a duplicate.
+- **Check registry and backlog before introducing new domain concepts:** consult the `## Domain Concepts` registry in `docs/specs/0001-core-domain.md` and search `docs/tasks/`, `docs/specs/`, and `:core:domain` for an existing type or task covering the same concept (e.g., by noun: `Meal`, `Component`, `Unit`, `Food`). A vertical slice may touch several components, but it adds to each component only what that component owns per the registry; concepts owned by another task are reused, waited for (listed in `Uses concepts:`), or raised with the owner rather than duplicated.
 - For epic decomposition: design the epic first (goal, components touched, phone acceptance scenario in `docs/epics.md`), then slice it into tasks using the vertical slicing rule in `docs/tasks/README.md` (thinnest verifiable slice fitting one PR; split per component only when large/self-contained or heavy component-specific checks; no code "for later"). Tasks of an epic become `ready` only after the owner approves the breakdown.
 - Evaluate every proposed task against the Definition of Ready in `docs/tasks/README.md` (including owner approval of any new external dependencies) and mark tasks `ready` or `blocked` with explicit blocker links.
 - Identify existing patterns and conventions
@@ -243,7 +243,7 @@ Before starting implementation, confirm:
 - [ ] Nested `AGENTS.md` files for every touched component (`docs/architecture.md` Section 2.4) have been read and applied
 - [ ] Module/feature design lives in `docs/specs/NNNN-<module>.md`
 - [ ] Any architectural decision has a `Proposed` ADR in `docs/adr/`
-- [ ] Every proposed new public type/concept has been checked against `docs/tasks/`, `docs/specs/`, and `:core:domain` for existing types or planned tasks (no unreported duplicates)
+- [ ] Every proposed new public type/concept has been checked against the `## Domain Concepts` registry in `docs/specs/0001-core-domain.md`, `docs/tasks/`, `docs/specs/`, and `:core:domain` (vertical slices add to each component only what it owns per the registry; concepts owned by another task are reused, listed in `Uses concepts:`, or raised with the owner)
 - [ ] Every task has a verification step (`node scripts/check.js`)
 - [ ] Task dependencies are identified and ordered correctly
 - [ ] No task touches more than ~5 files

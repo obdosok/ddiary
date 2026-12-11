@@ -136,6 +136,15 @@ Every change needs a description that stands alone in version control history.
 
 **Anti-patterns:** "Fix bug," "Fix build," "Add patch," "Moving code from A to B," "Phase 1," "Add convenience functions."
 
+## ddiary Deterministic Reports
+
+Start every ddiary review from the repository's deterministic reports before reading the full diff:
+
+- **`node scripts/decision-surface.js`:** inspect hot files and verify every listed decision candidate is annotated with a spec/ADR/task link or `"implicit"`.
+- **`node scripts/pr-size.js`:** inspect per-commit sizes and flag any commit over 400 lines without a one-line reason in its commit body.
+- **Domain-concept registry check:** verify `:arch-test` (`DomainConceptRegistryTest`) and `scripts/docs-check.js` pass against `docs/specs/0001-core-domain.md` (no public type or module spec duplicating a concept owned by another module/task).
+- **Evidence levels on domain claims:** verify every physiological or glucose-impact claim in changed specs, ADRs, or `docs/journal.md` carries an evidence level (`research`, `observation`, or `hypothesis`) per [docs/research/README.md](../../../docs/research/README.md#evidence-levels-for-domain-claims).
+
 ## Review Process
 
 ### Step 1: Understand the Context
