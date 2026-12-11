@@ -23,7 +23,9 @@ Machine-readable ownership registry for canonical domain types (enforced by `:ar
 | `NaturalUnit` | `:core:domain` | [T01.6](../tasks/C01/T01.6-composite-meal-and-portion-scaling.md) | `*Unit` (enum) |
 | `MealComponent` | `:core:domain` | [T01.6](../tasks/C01/T01.6-composite-meal-and-portion-scaling.md) | `*Component` (holds `Macronutrients`) |
 | `MealDraft` | `:core:domain` | [T01.6](../tasks/C01/T01.6-composite-meal-and-portion-scaling.md) | `MealDraft` |
-| `FoodDefaultsSource` | `:core:domain` | [T03.12](../tasks/C03/T03.12-food-defaults-library.md) | `FoodDefaultsSource` |
+| `FoodDefaultsSource` | `:core:domain` | [T05.9](../tasks/C05/T05.9-refactor-meal-ai-onto-core-domain-meal-types.md) | `FoodDefaultsSource`, `EmptyFoodDefaultsSource` |
+| `FoodDefaultItem` | `:core:domain` | [T05.9](../tasks/C05/T05.9-refactor-meal-ai-onto-core-domain-meal-types.md) | `FoodDefaultItem` |
+| `PortionConversion` | `:core:domain` | [T05.9](../tasks/C05/T05.9-refactor-meal-ai-onto-core-domain-meal-types.md) | `PortionConversion` |
 | `PullSource` | `:core:domain` | [T01.7](../tasks/C01/T01.7-core-port-interfaces.md) | `PullSource`, `PullBatch` |
 | `PushSource` | `:core:domain` | [T01.7](../tasks/C01/T01.7-core-port-interfaces.md) | `PushSource` |
 | `SecureSecretStore` | `:core:common` | [T01.7](../tasks/C01/T01.7-core-port-interfaces.md) | `SecureSecretStore` |
