@@ -38,6 +38,8 @@ Machine-readable ownership registry for canonical domain types (enforced by `:ar
 
 > **Code-move ownership updates ([ADR 0007](../adr/0007-layered-adapters-and-per-entity-entry-services.md), Accepted):** technical utilities (`ApiKey`, `AppLocale`, `SecureSecretStore`, `Clock`, `LocalOffsetResolver`, `IdGenerator`) are now registered under `:core:common` (`T01.13`, `T01.7`, `T01.12`), generic LLM types (`LlmClient`, `Llm*`, `LlmTransportException`, `DosingAdviceGuardrail`) are now registered under `:llm` (`T05.10`), `DomainError` stays in `:core:domain` root package (`com.ddiary.domain`), and meal-domain types (`MealDraft`, `FoodDefaultItem`, `PortionConversion`, alongside already-registered `NaturalUnit`, `MealComponent`, `FoodDefaultsSource`) are owned by `:core:domain` (`com.ddiary.domain.meal`; `T01.6`, `T03.12`, `T05.9`). All of these code moves have landed.
 
+**Subpackage isolation (T02.27).** `:core:domain` is organized by subpackage (`com.ddiary.domain.glucose`, `.insulin`, `.meal`, and any future one). A subpackage must not import another subpackage; a type used by two subpackages lives in the `com.ddiary.domain` root package (enforced by `:arch-test` `DomainSubpackageIsolationTest`, which discovers subpackages from the sources). Subpackages stay in one module until a consumer must not see one of them (for example an edition or adapter that may not see meal types); that, not size, is the trigger to split a subpackage into its own Gradle module.
+
 ## Public Types & Entrypoints (`com.ddiary.domain.*`, `com.ddiary.common`)
 
 ### Glucose & Plausibility (`com.ddiary.domain.glucose`) *(implemented in T01.2, T01.3; moved in T01.13)*
