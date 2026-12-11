@@ -8,6 +8,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
+const { checkArchitectureMap } = require("./arch-map");
 
 const DEFAULT_ROOT = path.resolve(__dirname, "..");
 const DEFAULT_BASE_REF = "origin/main";
@@ -645,6 +646,9 @@ function checkDocs({
   errors.push(...checkCourseworkTerms({ rootDir, trackedFiles, allowlist: courseworkAllowlist }));
   errors.push(...checkSpecConceptOwnership({ rootDir, files }));
   errors.push(...checkTaskConceptDependencies({ rootDir, files }));
+  if (files.some((f) => f.replace(/\\/g, "/") === "docs/architecture.md")) {
+    errors.push(...checkArchitectureMap({ rootDir }));
+  }
 
   const archWarning = checkArchitectureWithoutAdr(changedFiles);
   if (archWarning) {

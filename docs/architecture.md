@@ -18,91 +18,148 @@
 
 ### 2.1. Module Dependency Graph
 
+<!-- BEGIN GENERATED: arch-map -->
+*Generated from Section 2.2 Module Catalog and `settings.gradle.kts` (`node scripts/arch-map.js --write`). Solid green nodes are implemented; dashed gray nodes are planned.*
+
+#### Module Dependency Graph
+
 ```mermaid
 flowchart TD
-    subgraph App["Composition Roots (Android Applications)"]
-        APP_STORE[":app-store"]
-        APP_FULL[":app-full"]
+    subgraph App["App — Composition Roots"]
+        APP_STORE[":app-store [C11, Android]"]
+        APP_FULL[":app-full [C11, Android]"]
     end
 
     subgraph LevelF["Level F — Modeling & Direct CGM (full only)"]
-        CGM[":cgm-direct (Android)"]
-        FORECAST[":forecast (KMP)"]
-        MODEL[":model (KMP)"]
-        CAL[":calibration (KMP)"]
-        DATA_F[":data-f (KMP + SQLDelight)"]
+        DATA_F[":data-f [C08, KMP]"]
+        MODEL[":model [C08, KMP]"]
+        FORECAST[":forecast [C09, KMP]"]
+        CGM_DIRECT[":cgm-direct [C11, Android]"]
+        CALIBRATION[":calibration [C08, KMP]"]
     end
 
     subgraph LevelB["Level B — Analytics & Thresholds (full only)"]
-        INSIGHTS[":insights (KMP)"]
+        INSIGHTS[":insights [C07, KMP]"]
     end
 
     subgraph LevelA["Level A — Core, Diary, UI & Platform Adapters (store + full)"]
-        UI_CORE[":ui-core (Android)"]
-        DIARY[":diary (KMP)"]
-        MEAL_AI[":meal-ai (KMP)"]
-        MEAL_AI_OAI[":meal-ai:openai-compat (KMP)"]
-        LOCAL_EV[":ingest:local-events (KMP)"]
-        HC[":ingest:healthconnect (Android)"]
-        NS[":ingest:nightscout (KMP)"]
-        XDRIP[":ingest:xdrip (Android)"]
-        P_NFC[":platform:nfc-pen (Android)"]
-        P_KS[":platform:keystore (Android)"]
-        P_WDG[":platform:widget (Android)"]
-        P_WCH[":platform:watch-server (Android)"]
-        DATA[":core:data (KMP + SQLDelight)"]
-        DOMAIN[":core:domain (KMP)"]
+        CORE_DOMAIN[":core:domain [C01, KMP]"]
+        CORE_DATA[":core:data [C03, KMP]"]
+        INGEST_LOCAL_EVENTS[":ingest:local-events [C06, KMP]"]
+        INGEST_HEALTHCONNECT[":ingest:healthconnect [C06, Android]"]
+        INGEST_NIGHTSCOUT[":ingest:nightscout [C06, KMP]"]
+        INGEST_XDRIP[":ingest:xdrip [C06, Android]"]
+        DIARY[":diary [C04, KMP]"]
+        MEAL_AI[":meal-ai [C05, KMP]"]
+        MEAL_AI_OPENAI_COMPAT[":meal-ai:openai-compat [C05, KMP]"]
+        UI_CORE[":ui-core [C10, Android]"]
+        PLATFORM_NFC_PEN[":platform:nfc-pen [C06, Android]"]
+        PLATFORM_KEYSTORE[":platform:keystore [C06, Android]"]
+        PLATFORM_WIDGET[":platform:widget [C11, Android]"]
+        PLATFORM_WATCH_SERVER[":platform:watch-server [C11, Android]"]
     end
 
-    subgraph Dev["Dev — Developer Tools & Verification (not shipped in apps)"]
-        MEAL_AI_CLI[":tools:meal-ai-cli (JVM)"]
-        ARCH_TEST[":arch-test (JVM)"]
+    subgraph Dev["Dev — Developer Tools & Verification (not shipped)"]
+        TOOLS_MEAL_AI_CLI[":tools:meal-ai-cli [C05, JVM]"]
+        ARCH_TEST[":arch-test [C02, JVM]"]
     end
 
+    CORE_DATA --> CORE_DOMAIN
+    INGEST_LOCAL_EVENTS --> CORE_DOMAIN
+    INGEST_HEALTHCONNECT --> CORE_DOMAIN
+    INGEST_NIGHTSCOUT --> CORE_DOMAIN
+    INGEST_XDRIP --> CORE_DOMAIN
+    DIARY --> CORE_DATA
+    DIARY --> CORE_DOMAIN
+    MEAL_AI --> CORE_DOMAIN
+    MEAL_AI_OPENAI_COMPAT --> MEAL_AI
+    MEAL_AI_OPENAI_COMPAT --> CORE_DOMAIN
+    UI_CORE --> DIARY
+    UI_CORE --> MEAL_AI
+    UI_CORE --> CORE_DOMAIN
+    PLATFORM_NFC_PEN --> CORE_DOMAIN
+    PLATFORM_KEYSTORE --> CORE_DOMAIN
+    PLATFORM_WIDGET --> UI_CORE
+    PLATFORM_WIDGET --> CORE_DATA
+    PLATFORM_WIDGET --> CORE_DOMAIN
+    PLATFORM_WATCH_SERVER --> CORE_DATA
+    PLATFORM_WATCH_SERVER --> CORE_DOMAIN
+    INSIGHTS --> CORE_DATA
+    INSIGHTS --> CORE_DOMAIN
+    DATA_F --> CORE_DOMAIN
+    MODEL --> DATA_F
+    MODEL --> CORE_DATA
+    MODEL --> CORE_DOMAIN
+    FORECAST --> MODEL
+    FORECAST --> CORE_DOMAIN
+    CGM_DIRECT --> CORE_DOMAIN
+    CALIBRATION --> DATA_F
+    CALIBRATION --> CORE_DATA
+    CALIBRATION --> CORE_DOMAIN
     APP_STORE --> LevelA
     APP_FULL --> LevelA
     APP_FULL --> LevelB
     APP_FULL --> LevelF
+    TOOLS_MEAL_AI_CLI --> CORE_DOMAIN
+    TOOLS_MEAL_AI_CLI --> MEAL_AI
+    TOOLS_MEAL_AI_CLI --> MEAL_AI_OPENAI_COMPAT
 
-    UI_CORE --> DIARY
-    UI_CORE --> MEAL_AI
-    UI_CORE --> DOMAIN
-    DIARY --> DATA
-    DIARY --> DOMAIN
-    MEAL_AI --> DOMAIN
-    MEAL_AI_OAI --> MEAL_AI
-    MEAL_AI_OAI --> DOMAIN
-    LOCAL_EV --> DOMAIN
-    HC --> DOMAIN
-    NS --> DOMAIN
-    XDRIP --> DOMAIN
-    P_NFC --> DOMAIN
-    P_KS --> DOMAIN
-    P_WDG --> UI_CORE
-    P_WDG --> DATA
-    P_WDG --> DOMAIN
-    P_WCH --> DATA
-    P_WCH --> DOMAIN
-    DATA --> DOMAIN
-
-    INSIGHTS --> DATA
-    INSIGHTS --> DOMAIN
-
-    DATA_F --> DOMAIN
-    CAL --> DATA_F
-    CAL --> DATA
-    CAL --> DOMAIN
-    CGM --> DOMAIN
-    MODEL --> DATA_F
-    MODEL --> DATA
-    MODEL --> DOMAIN
-    FORECAST --> MODEL
-    FORECAST --> DOMAIN
-
-    MEAL_AI_CLI --> MEAL_AI_OAI
-    MEAL_AI_CLI --> MEAL_AI
-    MEAL_AI_CLI --> DOMAIN
+    classDef implemented fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#1b5e20
+    classDef planned fill:#f5f5f5,stroke:#757575,stroke-dasharray:5 5,color:#424242
+    class CORE_DOMAIN,MEAL_AI,MEAL_AI_OPENAI_COMPAT,TOOLS_MEAL_AI_CLI,ARCH_TEST implemented
+    class CORE_DATA,INGEST_LOCAL_EVENTS,INGEST_HEALTHCONNECT,INGEST_NIGHTSCOUT,INGEST_XDRIP,DIARY,UI_CORE,PLATFORM_NFC_PEN,PLATFORM_KEYSTORE,PLATFORM_WIDGET,PLATFORM_WATCH_SERVER,INSIGHTS,DATA_F,MODEL,FORECAST,CGM_DIRECT,CALIBRATION,APP_STORE,APP_FULL planned
 ```
+
+#### Runtime Data Flow
+
+```mermaid
+flowchart LR
+    subgraph Sources["Data Sources"]
+        INGEST_LOCAL_EVENTS[":ingest:local-events (source-pull)"]
+        INGEST_HEALTHCONNECT[":ingest:healthconnect (source-pull)"]
+        INGEST_NIGHTSCOUT[":ingest:nightscout (source-pull)"]
+        INGEST_XDRIP[":ingest:xdrip (source-push)"]
+        PLATFORM_NFC_PEN[":platform:nfc-pen (source-push)"]
+    end
+    subgraph Storage["Single Write Path & Storage"]
+        CORE_DATA[":core:data (single write path)"]
+        SQLITE_DB["SQLite Database"]
+    end
+    subgraph UseCases["Use Cases & Analytics"]
+        DIARY[":diary (use-case)"]
+        INSIGHTS[":insights (use-case)"]
+    end
+    subgraph Surfaces["UI, Widget & Watch"]
+        UI_CORE[":ui-core (ui)"]
+        PLATFORM_WIDGET[":platform:widget (widget)"]
+        PLATFORM_WATCH_SERVER[":platform:watch-server (watch)"]
+    end
+    subgraph MealAi["Meal AI Path"]
+        MEAL_AI[":meal-ai (meal-ai)"]
+        MEAL_AI_OPENAI_COMPAT[":meal-ai:openai-compat (llm-adapter)"]
+    end
+
+    INGEST_LOCAL_EVENTS --> CORE_DATA
+    INGEST_HEALTHCONNECT --> CORE_DATA
+    INGEST_NIGHTSCOUT --> CORE_DATA
+    INGEST_XDRIP --> CORE_DATA
+    PLATFORM_NFC_PEN --> CORE_DATA
+    CORE_DATA --> SQLITE_DB
+    SQLITE_DB --> DIARY
+    SQLITE_DB --> INSIGHTS
+    SQLITE_DB -->|"repo / change stream"| PLATFORM_WIDGET
+    SQLITE_DB -->|"repo / change stream"| PLATFORM_WATCH_SERVER
+    DIARY --> UI_CORE
+    INSIGHTS --> UI_CORE
+    UI_CORE -->|"MealVisionAnalyzer"| MEAL_AI
+    MEAL_AI -->|"LlmClient port"| MEAL_AI_OPENAI_COMPAT
+
+    classDef implemented fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#1b5e20
+    classDef planned fill:#f5f5f5,stroke:#757575,stroke-dasharray:5 5,color:#424242
+    class MEAL_AI,MEAL_AI_OPENAI_COMPAT implemented
+    class INGEST_LOCAL_EVENTS,INGEST_HEALTHCONNECT,INGEST_NIGHTSCOUT,INGEST_XDRIP,PLATFORM_NFC_PEN,CORE_DATA,DIARY,INSIGHTS,UI_CORE,PLATFORM_WIDGET,PLATFORM_WATCH_SERVER planned
+```
+<!-- END GENERATED: arch-map -->
 
 ### 2.2. Module Catalog (KMP vs Android)
 

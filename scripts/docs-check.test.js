@@ -588,3 +588,46 @@ describe("task Uses concepts dependency check (T02.23)", () => {
     );
   });
 });
+
+describe("generated architecture map staleness check (T02.25)", () => {
+  const {
+    MARKER_START,
+    MARKER_END,
+    parseModuleCatalog,
+    parseIncludedModules,
+    renderArchitectureMap,
+  } = require("./arch-map");
+
+  const settingsKts = 'include(":core:domain")\n';
+  const catalogSection = [
+    "### 2.2. Module Catalog (KMP vs Android)",
+    "",
+    "| Module | Level | Target | Component | Runtime role | Allowed project dependencies | Responsibility |",
+    "| :--- | :---: | :---: | :---: | :---: | :--- | :--- |",
+    "| `:core:domain` | A | **KMP** | `C01` | `domain` | `none` | Domain types |",
+    "| `:core:data` | A | **KMP** | `C03` | `storage` | `:core:domain` | Storage |",
+  ].join("\n");
+
+  it("fails when markers are missing or generated block is stale, and passes when up to date", () => {
+    const missingMarkersMd = `# Arch\n\n### 2.1. Module Dependency Graph\n\n${catalogSection}\n`;
+    withTempRepo({ "docs/architecture.md": missingMarkersMd, "settings.gradle.kts": settingsKts }, (rootDir) => {
+      const result = checkDocs({ rootDir, files: ["docs/architecture.md"], changedFiles: [] });
+      assert.equal(result.errors.length, 1);
+      assert.match(result.errors[0], /marker/i);
+    });
+
+    const staleMd = `# Arch\n\n### 2.1. Module Dependency Graph\n\n${MARKER_START}\nstale\n${MARKER_END}\n\n${catalogSection}\n`;
+    withTempRepo({ "docs/architecture.md": staleMd, "settings.gradle.kts": settingsKts }, (rootDir) => {
+      const result = checkDocs({ rootDir, files: ["docs/architecture.md"], changedFiles: [] });
+      assert.equal(result.errors.length, 1);
+      assert.match(result.errors[0], /stale/i);
+    });
+
+    const generated = renderArchitectureMap(parseModuleCatalog(staleMd), parseIncludedModules(settingsKts));
+    const freshMd = `# Arch\n\n### 2.1. Module Dependency Graph\n\n${MARKER_START}\n${generated}\n${MARKER_END}\n\n${catalogSection}\n`;
+    withTempRepo({ "docs/architecture.md": freshMd, "settings.gradle.kts": settingsKts }, (rootDir) => {
+      const result = checkDocs({ rootDir, files: ["docs/architecture.md"], changedFiles: [] });
+      assert.deepEqual(result.errors, []);
+    });
+  });
+});
