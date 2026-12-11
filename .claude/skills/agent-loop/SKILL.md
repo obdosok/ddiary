@@ -40,7 +40,7 @@ Spawn `planning` via `invoke_subagent` with raw user request and selected task I
 
 ```text
 You are the Planning Subagent for agent-loop.
-MANDATORY: First read and execute `.claude/skills/planning-and-task-breakdown/SKILL.md` (plus `AGENTS.md` and `docs/tasks/README.md`).
+MANDATORY: First read and execute `.claude/skills/planning-and-task-breakdown/SKILL.md` (plus the targeted reading set in `AGENTS.md` and `docs/tasks/README.md`).
 Return the proposed edits (`docs/tasks/`, `docs/epics.md`, `docs/specs/`, `docs/adr/`) and mandatory Placement table for owner approval. Do not write code.
 
 <USER_REQUEST>
@@ -59,7 +59,9 @@ MANDATORY: First read and execute in order:
 Follow `AGENTS.md` and `docs/tasks/README.md` strictly.
 
 Task: {CURRENT_TASK_ID_AND_DESCRIPTION}
-References: `docs/epics.md`, `docs/tasks/<component>/<task-id>-<slug>.md`, `{SPEC_PATH_IN_DOCS_SPECS}`.
+References (targeted reading set per `AGENTS.md`):
+- Task file: `docs/tasks/<component>/<task-id>-<slug>.md` (read its `Related:` links for spec/architecture/ADR sections)
+- Its epic section in `docs/epics.md`, `docs/architecture.md` 2.2 Module Catalog, `docs/specs/0001-core-domain.md` `## Domain Concepts`, and `{SPEC_PATH_IN_DOCS_SPECS}`
 
 Loop-specific git & reporting rules:
 - One run = one feature branch from `main` (first dev creates `feature/<task-id>-<slug>`; later tasks stay on it). Never push.
@@ -76,8 +78,8 @@ Spawn a **fresh** `review` subagent to audit the git diff.
 
 ```text
 You are the Review Subagent for agent-loop (fresh context).
-MANDATORY: First read and execute `.claude/skills/code-review/SKILL.md` (plus `AGENTS.md` and any nested `AGENTS.md` for every component in the task's `Components:`).
-Audit the git diff against `docs/spec.md`, `docs/architecture.md`, `docs/adr/`, `{SPEC_PATH_IN_DOCS_SPECS}`, `docs/epics.md`, the task file, `docs/journal.md`, and the owner-approved Placement table — NOT against the development plan.
+MANDATORY: First read and execute `.claude/skills/code-review/SKILL.md` (plus the targeted reading set in `AGENTS.md` and any nested `AGENTS.md` for every component in the task's `Components:`).
+Audit the git diff against the task file, its epic section, `{SPEC_PATH_IN_DOCS_SPECS}`, the `Related:` spec/architecture/ADR sections, tag-filtered `docs/journal.md` inbox entries, and the owner-approved Placement table — NOT against the development plan.
 Output findings under `## Standards` and `## Spec` headers; report 0 findings to pass or actionable findings to remediate.
 ```
 

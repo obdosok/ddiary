@@ -24,8 +24,7 @@ Guidance and hard rules for AI agents and contributors working on **ddiary** (T1
 
 ## Workflow
 
-- New session: read [docs/STATUS.md](docs/STATUS.md), then [docs/epics.md](docs/epics.md).
-- Decisions & inbox: [docs/journal.md](docs/journal.md) (one-line pointers; details live in specs, ADRs, or epics).
+- **Targeted reading set (mandatory per task):** `AGENTS.md`, [docs/STATUS.md](docs/STATUS.md), the task file (`docs/tasks/<component>/`), its epic section in [docs/epics.md](docs/epics.md), [docs/architecture.md 2.2](docs/architecture.md#22-module-catalog-kmp-vs-android), and [docs/specs/0001-core-domain.md `## Domain Concepts`](docs/specs/0001-core-domain.md#domain-concepts). Read [docs/spec.md](docs/spec.md), the rest of [docs/architecture.md](docs/architecture.md), [docs/adr/](docs/adr/), and [docs/journal.md](docs/journal.md) **only by the sections linked in the task's `Related:` field**, plus the journal inbox grep (`grep "\[idea\]\|\[decided\]" docs/journal.md`) filtered to the task's tags (`D84`).
 - Top-down hierarchy ([README.md](README.md#documentation)): higher level wins; fix contradictions in the higher level first (with a journal entry), never work around them in code.
 - Feature work: [agent-loop](.claude/skills/agent-loop/SKILL.md) (`planning` -> `development` -> `review` -> owner hand-off).
 - Work map: components (`C01`–`C11`) in [docs/architecture.md](docs/architecture.md#24-components-and-module-mapping), epics in [docs/epics.md](docs/epics.md), tasks in [docs/tasks/README.md](docs/tasks/README.md), module specs in `docs/specs/`, ADRs in [docs/adr/](docs/adr/).
