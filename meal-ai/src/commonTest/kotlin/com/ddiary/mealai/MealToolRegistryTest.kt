@@ -1,6 +1,9 @@
 package com.ddiary.mealai
 
+import com.ddiary.domain.meal.FoodDefaultItem
+import com.ddiary.domain.meal.FoodDefaultsSource
 import com.ddiary.domain.meal.NaturalUnit
+import com.ddiary.domain.meal.PortionConversion
 import com.ddiary.llm.LlmToolCall
 import com.ddiary.llm.LlmToolDefinition
 import kotlin.test.Test

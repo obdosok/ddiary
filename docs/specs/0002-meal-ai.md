@@ -44,10 +44,10 @@ Level A KMP module (`com.ddiary.mealai`) depending on `:llm` and `:core:domain` 
   4. Recompute component totals and meal `kcal` deterministically via `:core:domain` `Macronutrients` (`carbs * 4 + protein * 4 + fat * 9`).
   5. On validation failure (malformed JSON, schema/invariant violation, or dosing-advice hit), retry up to **2 times**, appending the validation error feedback to the conversation; on exhaustion return `MealAiError.ContractViolation` (or `MealAiError.DosingAdviceRejected` when exhausted due to dosing advice).
   6. **Per-analysis call budget (`MAX_CALL_BUDGET = 8`):** `MealVisionAnalyzer` enforces a hard cap of **8 provider attempts per analysis** counted across all turns (tool rounds, validation retries, and adapter transport retries combined). Before each turn it passes `maxAttempts = maxCallBudget - attemptsUsed` on `LlmRequest` and adds `LlmResponse.attempts` (or `LlmTransportException.attempts`) to `attemptsUsed`. Existing per-phase limits (`max_tool_rounds = 4`, `max_validation_retries = 2`, adapter `maxRetries = 3`) remain active; whichever limit is reached first terminates the analysis. Reaching the 8-attempt cap with no valid draft ends immediately with `MealAiError.CallBudgetExceeded` and sends zero further requests.
-- **Allowlist read-only tool registry (`MealToolRegistry`) & `FoodDefaultsSource` port:**
-  - Zero food names, aliases, or gram conversions live in Kotlin main code. Both tools query a read-only `FoodDefaultsSource` port in `:meal-ai` (zero diary/health data access):
+- **Allowlist read-only tool registry (`MealToolRegistry`) & `FoodDefaultsSource` port (`:core:domain`, [T03.12](../tasks/C03/T03.12-food-defaults-library.md)):**
+  - Zero food names, aliases, or gram conversions live in Kotlin main code. Both tools query the read-only `FoodDefaultsSource` port of `:core:domain` (zero diary/health data access):
     - `lookup_food_defaults(query: String)` — queries `FoodDefaultsSource.lookup(query)` for reference nutrition macros per canonical unit (each numeric value in backing data carries a source reference).
-    - `convert_portion(food: String, amount: Double, unit: String)` — queries `FoodDefaultsSource.gramsPerUnit(food, unit)` for exact sourced conversions only; unknown `(food, unit)` pairs return a structured tool error (`isError = true`, no generic guesses).
+    - `convert_portion(food: String, amount: Double, unit: String)` — queries `FoodDefaultsSource.findPortionConversion(food, unit)` for exact sourced conversions only; unknown `(food, unit)` pairs return a structured tool error (`isError = true`, no generic guesses).
   - Backing implementations: unit tests inject an in-memory fixture; `:tools:meal-ai-cli` loads a small JSON data file shipped with the CLI where every numeric value cites its source (e.g., USDA FoodData Central); production app wiring to a future food library in `:core:data` is out of scope for `T05.5` (wired in `T05.4`).
   - Each tool defines a serializable argument schema validated locally before execution.
   - Unknown tool names return a structured error tool result to the model (never crash).
@@ -101,7 +101,7 @@ Level A KMP module (`com.ddiary.mealai`) depending on `:llm` and `:core:domain` 
 - Whether to bound per-unit macros for `natural_unit = ml` (liquid density varies, e.g., honey/syrups exceed `1.0 g/ml`, so no per-`ml` mass cap is enforced yet).
 
 ## Out of Scope
-- **Known follow-up:** [T05.9](../tasks/C05/T05.9-refactor-meal-ai-onto-core-domain-meal-types.md) refactors `MealDraft` onto `:core:domain` `MealComponent` and `NaturalUnit` (once `T01.6` lands) and [T03.12](../tasks/C03/T03.12-food-defaults-library.md) moves `FoodDefaultsSource` into `:core:domain` with a `:core:data` local store.
+- **Known follow-up:** [T03.12](../tasks/C03/T03.12-food-defaults-library.md) adds the `:core:data` local food-defaults store implementing `FoodDefaultsSource`.
 - `MealAnalysisCache` composition-root adapter to `:core:data` `RequestCacheRepository` and UI composer wiring (covered by `T05.4`).
 - Android HTTP engine wiring for `:llm:openai-compat` (separate dependency approval in `D48`).
 - Native Anthropic Messages API adapter (`:meal-ai:anthropic`) for prompt caching (tracked as `[idea]` in [journal D61](../journal.md)).

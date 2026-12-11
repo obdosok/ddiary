@@ -64,7 +64,7 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
   2. [T01.10](tasks/C01/T01.10-add-insulin-units.md) — Add `InsulinUnits` value type
   3. [T01.6](tasks/C01/T01.6-composite-meal-and-portion-scaling.md) — Add `NaturalUnit`, `MealComponent`, physical invariants, and portion-scaling math
   4. [T05.9](tasks/C05/T05.9-refactor-meal-ai-onto-core-domain-meal-types.md) — Refactor `:meal-ai` onto `:core:domain` meal types
-  5. [T03.12](tasks/C03/T03.12-food-defaults-library.md) — Food defaults library (`FoodDefaultsSource` port in `:core:domain` + local `:core:data` store)
+  5. [T03.12](tasks/C03/T03.12-food-defaults-library.md) — Food defaults library (local `:core:data` store behind `FoodDefaultsSource`)
   6. [T10.8](tasks/C10/T10.8-screen-spec-manual-insulin-logging.md) — Write screen spec for Manual Insulin Logging (`docs/specs/ui/0002-manual-insulin-logging.md`)
   7. [T04.9](tasks/C04/T04.9-log-manual-insulin-with-site.md) — Log manual insulin dose with optional `InjectionSite` end-to-end
   8. [T10.9](tasks/C10/T10.9-screen-spec-manual-meal-logging.md) — Write screen spec for Manual & Composite Meal Logging (`docs/specs/ui/0003-manual-meal-logging.md`)

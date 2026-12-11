@@ -1,5 +1,6 @@
 package com.ddiary.mealai
 
+import com.ddiary.domain.meal.EmptyFoodDefaultsSource
 import com.ddiary.llm.LlmClient
 import com.ddiary.llm.LlmFinishReason
 import com.ddiary.llm.LlmMessage

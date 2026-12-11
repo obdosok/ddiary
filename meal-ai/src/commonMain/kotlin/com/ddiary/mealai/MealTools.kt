@@ -1,5 +1,7 @@
 package com.ddiary.mealai
 
+import com.ddiary.domain.meal.FoodDefaultItem
+import com.ddiary.domain.meal.FoodDefaultsSource
 import com.ddiary.domain.meal.NaturalUnit
 import com.ddiary.llm.LlmToolCall
 import com.ddiary.llm.LlmToolDefinition
@@ -9,37 +11,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-
-data class FoodDefaultItem(
-    val name: String,
-    val naturalUnit: NaturalUnit,
-    val unitGrams: Double,
-    val carbsPerUnitGrams: Double,
-    val proteinPerUnitGrams: Double,
-    val fatPerUnitGrams: Double,
-    val source: String,
-)
-
-data class PortionConversion(
-    val food: String,
-    val unit: NaturalUnit,
-    val gramsPerUnit: Double,
-    val source: String,
-)
-
-/**
- * Read-only port supplying sourced food defaults and portion conversions (see docs/specs/0002-meal-ai.md).
- * Exposes zero diary, glucose, or PII data; no hardcoded food tables live in Kotlin main code.
- */
-interface FoodDefaultsSource {
-    fun lookup(query: String): List<FoodDefaultItem>
-    fun findPortionConversion(food: String, unit: NaturalUnit): PortionConversion?
-}
-
-object EmptyFoodDefaultsSource : FoodDefaultsSource {
-    override fun lookup(query: String): List<FoodDefaultItem> = emptyList()
-    override fun findPortionConversion(food: String, unit: NaturalUnit): PortionConversion? = null
-}
 
 data class ToolExecutionResult(
     val output: String,

@@ -1,9 +1,9 @@
 package com.ddiary.mealai.cli
 
+import com.ddiary.domain.meal.FoodDefaultItem
+import com.ddiary.domain.meal.FoodDefaultsSource
 import com.ddiary.domain.meal.NaturalUnit
-import com.ddiary.mealai.FoodDefaultItem
-import com.ddiary.mealai.FoodDefaultsSource
-import com.ddiary.mealai.PortionConversion
+import com.ddiary.domain.meal.PortionConversion
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
