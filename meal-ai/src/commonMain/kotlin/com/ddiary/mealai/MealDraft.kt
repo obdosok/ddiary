@@ -149,6 +149,7 @@ internal object MealDraftValidator {
     private const val MAX_COMPONENTS = 25
     private const val MAX_UNIT_COUNT = 100.0
     private const val MAX_MACRO_PER_UNIT_G = 500.0
+    private const val MAX_MACROS_PER_GRAM = 1.0
     private const val MAX_TOTAL_GRAMS = 5000.0
     private const val GRAMS_TOLERANCE = 1e-6
 
@@ -261,7 +262,7 @@ internal object MealDraftValidator {
                 "Component[$index] name must be non-blank and at most $MAX_NAME_LENGTH characters"
             unit == null ->
                 "Component[$index] natural_unit '${item.naturalUnit}' is not a valid canonical unit code"
-            else -> validateComponentNumbers(index, item) ?: validateMacrosAgainstGrams(index, name, item)
+            else -> validateComponentNumbers(index, item) ?: validateMacrosAgainstGrams(index, name, unit, item)
         }
 
         return if (error != null) {
@@ -297,13 +298,21 @@ internal object MealDraftValidator {
         }
     }
 
-    private fun validateMacrosAgainstGrams(index: Int, name: String, item: MealComponentDto): String? {
-        val totalGrams = item.totalGrams ?: return null
-        val totalMacroGrams = (item.carbsPerUnitG + item.proteinPerUnitG + item.fatPerUnitG) * item.unitCount
-        return if (totalMacroGrams > totalGrams + GRAMS_TOLERANCE) {
-            "Component[$index] '$name' total macros ($totalMacroGrams g) exceed total_grams ($totalGrams g)"
-        } else {
-            null
+    private fun validateMacrosAgainstGrams(
+        index: Int,
+        name: String,
+        unit: NaturalUnit,
+        item: MealComponentDto,
+    ): String? {
+        val macrosPerUnit = item.carbsPerUnitG + item.proteinPerUnitG + item.fatPerUnitG
+        val totalGrams = item.totalGrams
+        val totalMacroGrams = macrosPerUnit * item.unitCount
+        return when {
+            unit == NaturalUnit.G && macrosPerUnit > MAX_MACROS_PER_GRAM + GRAMS_TOLERANCE ->
+                "Component[$index] '$name' per-gram macros ($macrosPerUnit g) exceed $MAX_MACROS_PER_GRAM g per gram"
+            totalGrams != null && totalMacroGrams > totalGrams + GRAMS_TOLERANCE ->
+                "Component[$index] '$name' total macros ($totalMacroGrams g) exceed total_grams ($totalGrams g)"
+            else -> null
         }
     }
 
