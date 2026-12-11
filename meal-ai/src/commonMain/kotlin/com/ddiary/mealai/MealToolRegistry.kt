@@ -12,16 +12,6 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-data class ToolExecutionResult(
-    val output: String,
-    val isError: Boolean,
-)
-
-class RegisteredTool(
-    val definition: LlmToolDefinition,
-    val executor: (argumentsJson: String) -> ToolExecutionResult,
-)
-
 /**
  * Allowlist-only, read-only tool registry for `MealVisionAnalyzer` (see docs/specs/0002-meal-ai.md).
  * Exposes zero diary, glucose, or PII data and validates all tool arguments locally before execution.
