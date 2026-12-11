@@ -1,9 +1,9 @@
 # Current Status
 
 - **Branch:** `feature/domain-concept-registry` (stacked on `feature/llm-api-integration`)
-- **Active task:** `T02.23`, `T02.2`, `T02.24`, `T02.14`, `T02.25`, `T02.26` + Accepted `ADR 0007` (layered adapters & per-entity entry services, top-down spec/architecture/task updates, `arch-map.js` runtime flow, process skills, instruction budget & docs diet)
+- **Active task:** ADR 0007 code refactor (`T01.13`, `T05.10`, `T01.6`, `T05.9`) implemented on this branch; follows `T02.23`, `T02.2`, `T02.24`, `T02.14`, `T02.25`, `T02.26`
 - **Phase:** Owner hand-off
-- **Waiting on owner:** review `ADR 0007` top-down updates and `T02.26` (items 0–6), set `[decided]` on `D84` as appropriate, and push `feature/domain-concept-registry` (after `feature/llm-api-integration` / `T05.5`)
+- **Waiting on owner:** review `ADR 0007` docs, `T02.26` and the refactor, rerun the live `:tools:meal-ai-cli`, set `[decided]` on `D84` as appropriate, push `feature/domain-concept-registry` (after `feature/llm-api-integration` / `T05.5`), then set task statuses to `done` with the PR link
 - **Open PRs:** none
 
 ## References
