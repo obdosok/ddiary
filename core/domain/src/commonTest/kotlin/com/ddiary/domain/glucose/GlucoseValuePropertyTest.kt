@@ -1,4 +1,4 @@
-package com.ddiary.domain
+package com.ddiary.domain.glucose
 
 import io.kotest.property.Arb
 import io.kotest.property.arbitrary.double

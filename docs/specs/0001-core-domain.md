@@ -35,9 +35,9 @@ Machine-readable ownership registry for canonical domain types (enforced by `:ar
 
 > **Pending code-move ownership updates ([ADR 0007](../adr/0007-layered-adapters-and-per-entity-entry-services.md), Accepted):** technical utilities (`ApiKey`, `AppLocale`, `SecureSecretStore`, `Clock`, `LocalOffsetResolver`, `IdGenerator`) are now registered under `:core:common` (`T01.13`, `T01.7`, `T01.12`), `DomainError` stays in `:core:domain` root package (`com.ddiary.domain`), meal-domain types (`MealDraft`, `FoodDefaultItem`, `PortionConversion`, alongside already-registered `NaturalUnit`, `MealComponent`, `FoodDefaultsSource`) are owned by `:core:domain` (`com.ddiary.domain.meal`; `T01.6`, `T03.12`, `T05.9`), and generic LLM types (`LlmClient`, `Llm*`, `LlmTransportException`, `DosingAdviceGuardrail`) move to `:llm` (`T05.10`). Registry rows for currently-implemented types stay aligned with existing Kotlin modules until those code-move tasks land so `:arch-test` stays green.
 
-## Public Types & Entrypoints (`com.ddiary.domain`)
+## Public Types & Entrypoints (`com.ddiary.domain.*`, `com.ddiary.common`)
 
-### Glucose & Plausibility *(implemented in T01.2, T01.3)*
+### Glucose & Plausibility (`com.ddiary.domain.glucose`) *(implemented in T01.2, T01.3; moved in T01.13)*
 - `GlucoseValue` — canonical `mg/dL` stored without rounding: `GlucoseValue.fromMmolL(value)` stores the exact product `value * MG_DL_PER_MMOL_L` (`18.0182`). `mmolL` is a display value derived from canonical `mg/dL` and rounded to `0.1` using `kotlin.math.round` (half-to-even).
   - **Display-roundtrip invariant:** for any finite `mmol/L` value `x` in `1.6..27.8`, `GlucoseValue.fromMmolL(x).mmolL == round(x * 10.0) / 10.0`.
 - `enum class GlucoseSourceFlag { LO, HI }` — optional out-of-range flag reported by a source.
@@ -48,7 +48,7 @@ Machine-readable ownership registry for canonical domain types (enforced by `:ar
   2. Otherwise, if `reading.mgDl` is finite and within `30.0..500.0` mg/dL inclusive → `OK`.
   3. Anything else (`< 30.0`, `> 500.0`, `0.0`, negative, `NaN`, `±Infinity`) → `IMPLAUSIBLE`.
 
-### Secrets (`ApiKey`) *(implemented in T01.8)*
+### Secrets (`ApiKey`, `com.ddiary.common`) *(implemented in T01.8; moved in T01.13)*
 - Plain `class ApiKey(val value: String)` representing a user-supplied BYO provider API key.
 - Validation in `init`: rejects blank strings, any whitespace character (`c.isWhitespace()`), or any ASCII control character (`c.code < 0x20 || c.code == 0x7F`) by throwing `IllegalArgumentException` with a static message that **never** includes `value`.
 - `toString()` always returns `"ApiKey(***)"` so accidental logging or string interpolation never leaks the secret.
@@ -66,7 +66,7 @@ Machine-readable ownership registry for canonical domain types (enforced by `:ar
 - `Macronutrients` (existing contract preserved): deterministic calorie formula `kcal = carbs * 4 + protein * 4 + fat * 9`; rejects negative or non-finite values.
 - `MealComponent` & composite meal math: supports natural units (e.g., pieces, slices) and per-100 g weights, computes deterministic meal totals (`carbs`, `protein`, `fat`, `kcal`) from `>= 1` components, and provides proportional portion scaling (`scaleFactor > 0`, finite) with automatic deterministic `kcal` recalculation.
 
-### Cross-Cutting KMP Foundations *(T01.11, T01.12; `AppLocale` implemented in T05.5)*
+### Cross-Cutting KMP Foundations (`com.ddiary.common` / `com.ddiary.domain`) *(T01.11, T01.12; `AppLocale` implemented in T05.5, moved in T01.13)*
 - `enum class DisplayUnit { MG_DL, MMOL_L }` — global display unit preference ([spec 5.1](../spec.md#51-global-units-target-range-and-language-mixed-levels-a-b)).
 - `AppLocale` — sealed hierarchy (`SystemDefault`, `Explicit(val languageTag: String)` with non-blank validation) for UI and `:meal-ai` prompt localization ([spec 8.3](../spec.md#83-multilingual-localization-level-a)).
 - `DomainError` — sealed error hierarchy for typed domain/port failures (validation, not-found, duplicate, storage, network, unauthorized, unavailable) with static/safe messages that never embed health data or secrets.

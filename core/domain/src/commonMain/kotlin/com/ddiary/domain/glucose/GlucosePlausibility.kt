@@ -1,4 +1,4 @@
-package com.ddiary.domain
+package com.ddiary.domain.glucose
 
 enum class GlucoseSourceFlag {
     LO,
