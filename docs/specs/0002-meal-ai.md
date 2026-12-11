@@ -1,6 +1,6 @@
 # Module Spec: `:meal-ai` — LLM Transport Port, `MealVisionAnalyzer`, & Barcode Food Lookup
 
-Level A KMP module (`com.ddiary.mealai`) depending on `:llm` and `:core:domain` (and `:core:common` when needed). Generic LLM transport port (`LlmClient`) and app-wide `DosingAdviceGuardrail` live in `:llm` (`com.ddiary.llm`; [T05.10](../tasks/C05/T05.10-extract-llm-module-and-rename-openai-compat.md), [ADR 0007](../adr/0007-layered-adapters-and-per-entity-entry-services.md)). Concrete OpenAI-compatible HTTP transport lives in the sibling Level A KMP module `:meal-ai:openai-compat` ([ADR 0006](../adr/0006-openai-compat-llm-adapter.md)). See [docs/spec.md Sections 3.2 & 7](../spec.md#32-meals-level-a), [docs/architecture.md Sections 2.2 & 3.4](../architecture.md#34-two-layer-llm-boundary-meal-ai), and [ADR 0001](../adr/0001-architecture-and-ai-boundary.md).
+Level A KMP module (`com.ddiary.mealai`) depending on `:llm` and `:core:domain` (and `:core:common` when needed). Generic LLM transport port (`LlmClient`) and app-wide `DosingAdviceGuardrail` live in `:llm` (`com.ddiary.llm`; [T05.10](../tasks/C05/T05.10-extract-llm-module-and-rename-openai-compat.md), [ADR 0007](../adr/0007-layered-adapters-and-per-entity-entry-services.md)). Concrete OpenAI-compatible HTTP transport lives in the sibling Level A KMP module `:llm:openai-compat` ([ADR 0006](../adr/0006-openai-compat-llm-adapter.md)). See [docs/spec.md Sections 3.2 & 7](../spec.md#32-meals-level-a), [docs/architecture.md Sections 2.2 & 3.4](../architecture.md#34-two-layer-llm-boundary-meal-ai), and [ADR 0001](../adr/0001-architecture-and-ai-boundary.md).
 
 ## Why
 - Decouple AI meal estimation from external multimodal LLM providers (OpenAI, Claude, Gemini, Ollama) behind a provider-neutral transport port (`LlmClient`) testable offline via `FakeLlmClient` and Ktor `MockEngine`.
@@ -54,8 +54,8 @@ Level A KMP module (`com.ddiary.mealai`) depending on `:llm` and `:core:domain` 
   - `max_tool_rounds = 4` (exceeding returns `MealAiError.ToolLoopLimitExceeded`); tool outputs are truncated to a fixed character limit (`1024` chars).
 - **Streaming:** `analyzeStream(input): Flow<MealAnalysisEvent>` emits `ToolStart`, `ToolResult`, `Delta`, `ValidationRetry(attempt, reason)` (emitted whenever a draft is rejected and retried; `reason` carries only the validator message, never user input text), and final `Completed(result: MealAnalysisResult)`.
 
-### Concrete Adapter (`:meal-ai:openai-compat`) & Dev CLI (`:tools:meal-ai-cli`) *(T05.5)*
-- **`:meal-ai:openai-compat`:** Level A KMP module implementing `LlmClient` over OpenAI-compatible `/chat/completions` (supporting OpenAI, Anthropic's OpenAI-compatible endpoint `https://api.anthropic.com/v1/`, Gemini OpenAI-compat, and local Ollama `http://localhost:11434/v1`).
+### Concrete Adapter (`:llm:openai-compat`) & Dev CLI (`:tools:meal-ai-cli`) *(T05.5)*
+- **`:llm:openai-compat`:** Level A KMP module implementing `LlmClient` over OpenAI-compatible `/chat/completions` (supporting OpenAI, Anthropic's OpenAI-compatible endpoint `https://api.anthropic.com/v1/`, Gemini OpenAI-compat, and local Ollama `http://localhost:11434/v1`).
   - Does **not** bundle an HTTP engine; accepts an injected Ktor `HttpClient` (or `HttpClientEngine`).
   - Cross-provider defaults: strict `response_format` `json_schema`, omits `temperature`/`top_p`, sends `tool_choice: "auto"` when tools are provided, always sends `max_tokens` (default `4096`), detects refusal from `finish_reason` (never `message.refusal`).
   - Explicit connect/request timeouts; bounded exponential-backoff retries only for HTTP `429`, `5xx`, and network errors (`400`/`401`/`403` fail immediately).
@@ -84,10 +84,10 @@ Level A KMP module (`com.ddiary.mealai`) depending on `:llm` and `:core:domain` 
 
 | Constant | Value | Scope |
 | :--- | :--- | :--- |
-| `DEFAULT_CONNECT_TIMEOUT_MS` | `15_000L` (15 s) | `:meal-ai:openai-compat` default HTTP connect timeout |
-| `DEFAULT_REQUEST_TIMEOUT_MS` | `60_000L` (60 s) | `:meal-ai:openai-compat` default HTTP request timeout |
-| `DEFAULT_INITIAL_RETRY_DELAY_MS` | `500L` (0.5 s) | `:meal-ai:openai-compat` exponential-backoff base delay |
-| `MAX_BACKOFF_SHIFT` | `10` | `:meal-ai:openai-compat` bit-shift overflow cap for retry backoff |
+| `DEFAULT_CONNECT_TIMEOUT_MS` | `15_000L` (15 s) | `:llm:openai-compat` default HTTP connect timeout |
+| `DEFAULT_REQUEST_TIMEOUT_MS` | `60_000L` (60 s) | `:llm:openai-compat` default HTTP request timeout |
+| `DEFAULT_INITIAL_RETRY_DELAY_MS` | `500L` (0.5 s) | `:llm:openai-compat` exponential-backoff base delay |
+| `MAX_BACKOFF_SHIFT` | `10` | `:llm:openai-compat` bit-shift overflow cap for retry backoff |
 | `MAX_NAME_LENGTH` | `120` chars | `MealDraftValidator` max length for `dish_name` and component `name` |
 | `MAX_COMPONENTS` | `25` | `MealDraftValidator` max components per meal draft |
 | `MAX_UNIT_COUNT` | `100.0` | `MealDraftValidator` max `unit_count` for count units only (`tsp`, `tbsp`, `cup`, `piece`, `slice`, `bowl`); `g` and `ml` `unit_count` are bounded by `MAX_TOTAL_GRAMS` (`5000.0`) |
@@ -103,5 +103,5 @@ Level A KMP module (`com.ddiary.mealai`) depending on `:llm` and `:core:domain` 
 ## Out of Scope
 - **Known follow-up:** [T05.9](../tasks/C05/T05.9-refactor-meal-ai-onto-core-domain-meal-types.md) refactors `MealDraft` onto `:core:domain` `MealComponent` and `NaturalUnit` (once `T01.6` lands) and [T03.12](../tasks/C03/T03.12-food-defaults-library.md) moves `FoodDefaultsSource` into `:core:domain` with a `:core:data` local store.
 - `MealAnalysisCache` composition-root adapter to `:core:data` `RequestCacheRepository` and UI composer wiring (covered by `T05.4`).
-- Android HTTP engine wiring for `:meal-ai:openai-compat` (separate dependency approval in `D48`).
+- Android HTTP engine wiring for `:llm:openai-compat` (separate dependency approval in `D48`).
 - Native Anthropic Messages API adapter (`:meal-ai:anthropic`) for prompt caching (tracked as `[idea]` in [journal D61](../journal.md)).

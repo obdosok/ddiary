@@ -10,7 +10,7 @@ import com.ddiary.mealai.MealAnalysisResult
 import com.ddiary.mealai.MealDraft
 import com.ddiary.mealai.MealToolRegistry
 import com.ddiary.mealai.MealVisionAnalyzer
-import com.ddiary.mealai.openaicompat.OpenAiCompatLlmClient
+import com.ddiary.llm.openaicompat.OpenAiCompatLlmClient
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
 import kotlinx.coroutines.runBlocking

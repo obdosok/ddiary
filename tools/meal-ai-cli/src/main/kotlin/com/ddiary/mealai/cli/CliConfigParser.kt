@@ -3,7 +3,7 @@ package com.ddiary.mealai.cli
 import com.ddiary.common.ApiKey
 import com.ddiary.llm.LlmImage
 import com.ddiary.llm.LlmRequest
-import com.ddiary.mealai.openaicompat.OpenAiCompatConfig
+import com.ddiary.llm.openaicompat.OpenAiCompatConfig
 import java.nio.file.Files
 import java.nio.file.Path
 

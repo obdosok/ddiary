@@ -1,4 +1,4 @@
-package com.ddiary.mealai.openaicompat
+package com.ddiary.llm.openaicompat
 
 import com.ddiary.llm.LlmFinishReason
 import com.ddiary.llm.LlmMessage
