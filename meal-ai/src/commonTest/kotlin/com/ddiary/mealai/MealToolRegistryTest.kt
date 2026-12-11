@@ -1,5 +1,7 @@
 package com.ddiary.mealai
 
+import com.ddiary.llm.LlmToolCall
+import com.ddiary.llm.LlmToolDefinition
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

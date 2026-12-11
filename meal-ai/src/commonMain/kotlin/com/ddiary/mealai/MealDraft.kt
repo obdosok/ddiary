@@ -1,6 +1,9 @@
 package com.ddiary.mealai
 
 import com.ddiary.domain.Macronutrients
+import com.ddiary.llm.DosingAdviceGuardrail
+import com.ddiary.llm.LlmImage
+import com.ddiary.llm.LlmResponseSchema
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -129,18 +132,6 @@ sealed interface MealAnalysisEvent {
     ) : MealAnalysisEvent
 
     data class Completed(val result: MealAnalysisResult) : MealAnalysisEvent
-}
-
-/** Transport-level exception thrown by `LlmClient` adapters without leaking secrets or health data. */
-class LlmTransportException(
-    val statusCode: Int?,
-    message: String,
-    cause: Throwable? = null,
-    val attempts: Int = 1,
-) : Exception(message, cause) {
-    init {
-        require(attempts >= 1) { "LlmTransportException attempts must be at least 1, got $attempts" }
-    }
 }
 
 internal sealed interface DraftValidationOutcome {

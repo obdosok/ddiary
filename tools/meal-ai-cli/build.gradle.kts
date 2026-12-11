@@ -7,6 +7,7 @@ plugins {
 dependencies {
     implementation(project(":core:common"))
     implementation(project(":core:domain"))
+    implementation(project(":llm"))
     implementation(project(":meal-ai"))
     implementation(project(":meal-ai:openai-compat"))
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")

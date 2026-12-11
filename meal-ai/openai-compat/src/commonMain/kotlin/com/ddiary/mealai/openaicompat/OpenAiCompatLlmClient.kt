@@ -1,11 +1,11 @@
 package com.ddiary.mealai.openaicompat
 
 import com.ddiary.common.ApiKey
-import com.ddiary.mealai.LlmClient
-import com.ddiary.mealai.LlmRequest
-import com.ddiary.mealai.LlmResponse
-import com.ddiary.mealai.LlmStreamEvent
-import com.ddiary.mealai.LlmTransportException
+import com.ddiary.llm.LlmClient
+import com.ddiary.llm.LlmRequest
+import com.ddiary.llm.LlmResponse
+import com.ddiary.llm.LlmStreamEvent
+import com.ddiary.llm.LlmTransportException
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.plugins.HttpTimeout

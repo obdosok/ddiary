@@ -1,5 +1,7 @@
 package com.ddiary.mealai
 
+import com.ddiary.llm.LlmMessage
+import com.ddiary.llm.LlmResponse
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

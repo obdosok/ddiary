@@ -1,10 +1,10 @@
-package com.ddiary.mealai
+package com.ddiary.llm
 
 /**
  * Deterministic dosing-advice guardrail over free-text LLM output fields
  * (see docs/adr/0001-architecture-and-ai-boundary.md).
  */
-internal object DosingAdviceGuardrail {
+object DosingAdviceGuardrail {
     private val patterns: List<Regex> = listOf(
         Regex(
             """\b(insulin|bolus|basal|novorapid|humalog|fiasp|apidra|lantus|tresiba)\b""",

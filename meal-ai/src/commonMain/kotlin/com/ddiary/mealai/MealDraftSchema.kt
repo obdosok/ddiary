@@ -1,5 +1,7 @@
 package com.ddiary.mealai
 
+import com.ddiary.llm.LlmResponseSchema
+
 /**
  * Strict-mode JSON Schema for `MealVisionAnalyzer` structured output
  * (see docs/specs/0002-meal-ai.md and docs/adr/0006-openai-compat-llm-adapter.md).

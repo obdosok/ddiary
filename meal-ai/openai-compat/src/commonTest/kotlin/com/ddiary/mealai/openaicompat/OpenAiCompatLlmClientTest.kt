@@ -1,14 +1,14 @@
 package com.ddiary.mealai.openaicompat
 
 import com.ddiary.common.ApiKey
-import com.ddiary.mealai.LlmFinishReason
-import com.ddiary.mealai.LlmImage
-import com.ddiary.mealai.LlmMessage
-import com.ddiary.mealai.LlmRequest
-import com.ddiary.mealai.LlmResponseSchema
-import com.ddiary.mealai.LlmStreamEvent
-import com.ddiary.mealai.LlmToolDefinition
-import com.ddiary.mealai.LlmTransportException
+import com.ddiary.llm.LlmFinishReason
+import com.ddiary.llm.LlmImage
+import com.ddiary.llm.LlmMessage
+import com.ddiary.llm.LlmRequest
+import com.ddiary.llm.LlmResponseSchema
+import com.ddiary.llm.LlmStreamEvent
+import com.ddiary.llm.LlmToolDefinition
+import com.ddiary.llm.LlmTransportException
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond

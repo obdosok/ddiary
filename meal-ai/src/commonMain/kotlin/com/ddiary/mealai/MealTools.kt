@@ -1,5 +1,7 @@
 package com.ddiary.mealai
 
+import com.ddiary.llm.LlmToolCall
+import com.ddiary.llm.LlmToolDefinition
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json

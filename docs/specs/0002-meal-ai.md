@@ -1,6 +1,6 @@
 # Module Spec: `:meal-ai` — LLM Transport Port, `MealVisionAnalyzer`, & Barcode Food Lookup
 
-Level A KMP module (`com.ddiary.mealai`) depending only on `:core:domain`. Concrete OpenAI-compatible HTTP transport lives in the sibling Level A KMP module `:meal-ai:openai-compat` ([ADR 0006](../adr/0006-openai-compat-llm-adapter.md)). See [docs/spec.md Sections 3.2 & 7](../spec.md#32-meals-level-a), [docs/architecture.md Sections 2.2 & 3.4](../architecture.md#34-two-layer-llm-boundary-meal-ai), and [ADR 0001](../adr/0001-architecture-and-ai-boundary.md).
+Level A KMP module (`com.ddiary.mealai`) depending on `:llm` and `:core:domain` (and `:core:common` when needed). Generic LLM transport port (`LlmClient`) and app-wide `DosingAdviceGuardrail` live in `:llm` (`com.ddiary.llm`; [T05.10](../tasks/C05/T05.10-extract-llm-module-and-rename-openai-compat.md), [ADR 0007](../adr/0007-layered-adapters-and-per-entity-entry-services.md)). Concrete OpenAI-compatible HTTP transport lives in the sibling Level A KMP module `:meal-ai:openai-compat` ([ADR 0006](../adr/0006-openai-compat-llm-adapter.md)). See [docs/spec.md Sections 3.2 & 7](../spec.md#32-meals-level-a), [docs/architecture.md Sections 2.2 & 3.4](../architecture.md#34-two-layer-llm-boundary-meal-ai), and [ADR 0001](../adr/0001-architecture-and-ai-boundary.md).
 
 ## Why
 - Decouple AI meal estimation from external multimodal LLM providers (OpenAI, Claude, Gemini, Ollama) behind a provider-neutral transport port (`LlmClient`) testable offline via `FakeLlmClient` and Ktor `MockEngine`.
@@ -9,8 +9,8 @@ Level A KMP module (`com.ddiary.mealai`) depending only on `:core:domain`. Concr
 
 ## Public Types & Ports (`com.ddiary.mealai`)
 
-### Layer 1: `LlmClient` Transport Port *(T05.1, extended in T05.5)*
-- `class LlmImage(val bytes: ByteArray, val mimeType: String)`
+### Layer 1: `LlmClient` Transport Port (`:llm`, `com.ddiary.llm`) *(T05.1, extended in T05.5, extracted in [T05.10](../tasks/C05/T05.10-extract-llm-module-and-rename-openai-compat.md))*
+- `class LlmImage(val bytes: ByteArray, val mimeType: String)` *(owned by `:llm`, [T05.10](../tasks/C05/T05.10-extract-llm-module-and-rename-openai-compat.md))*
   - Validates `bytes.isNotEmpty()`, `bytes.size <= MAX_BYTES`, and `mimeType.isNotBlank()` (throws `IllegalArgumentException` on violation).
   - **`MAX_BYTES = 3_670_016` (3.5 MiB):** chosen so the base64-encoded payload (`~4.67 MiB`, `+33%` overhead) fits strictly below the smallest per-image limit across in-scope providers:
     - Anthropic Vision docs (`https://platform.claude.com/docs/en/build-with-claude/vision`): **5 MB** per base64-encoded image on Amazon Bedrock / legacy gateways (10 MB on first-party Claude API / Vertex AI).
@@ -18,15 +18,15 @@ Level A KMP module (`com.ddiary.mealai`) depending only on `:core:domain`. Concr
   - Explicit value-based `equals`/`hashCode` (`contentEquals`/`contentHashCode` on `bytes`, equality on `mimeType`).
   - `toString()` reports byte size and `mimeType` and **never** includes raw byte contents.
 - Provider-neutral conversation & tool types (zero Ktor or provider SDK types):
-  - `LlmMessage` sealed hierarchy: `System(content)`, `User(text, photo: LlmImage?)`, `Assistant(content, toolCalls: List<LlmToolCall>)`, `ToolResult(toolCallId, toolName, content)`.
+  - `LlmMessage` sealed hierarchy *(owned by `:llm`, [T05.10](../tasks/C05/T05.10-extract-llm-module-and-rename-openai-compat.md))*: `System(content)`, `User(text, photo: LlmImage?)`, `Assistant(content, toolCalls: List<LlmToolCall>)`, `ToolResult(toolCallId, toolName, content)`.
   - `LlmToolDefinition(name, description, parametersJsonSchema)` and `LlmToolCall(id, name, argumentsJson)`.
-  - `LlmResponseSchema(name, jsonSchema)` — strict-mode JSON Schema definition.
-  - `LlmFinishReason` enum: `STOP`, `LENGTH`, `TOOL_CALLS`, `REFUSAL`.
+  - `LlmResponseSchema(name, jsonSchema)` — strict-mode JSON Schema definition *(owned by `:llm`, [T05.10](../tasks/C05/T05.10-extract-llm-module-and-rename-openai-compat.md))*.
+  - `LlmFinishReason` enum *(owned by `:llm`, [T05.10](../tasks/C05/T05.10-extract-llm-module-and-rename-openai-compat.md))*: `STOP`, `LENGTH`, `TOOL_CALLS`, `REFUSAL`.
   - `LlmUsage(inputTokens: Int, outputTokens: Int)`.
   - `LlmRequest(messages, responseSchema, tools = emptyList(), maxTokens = DEFAULT_MAX_TOKENS, maxAttempts = null)` with `DEFAULT_MAX_TOKENS = 4096` (prevents `LENGTH` truncation on Claude 5 models where thinking tokens count toward `max_tokens`; [ADR 0006](../adr/0006-openai-compat-llm-adapter.md)). `maxAttempts` is an optional provider-neutral cap on attempts for a single call so adapters respect the analyzer's remaining per-analysis budget without leaking HTTP details into `:meal-ai`.
   - `LlmResponse(rawOutput, finishReason, toolCalls = emptyList(), usage = null, model = null, latencyMs = 0L, attempts = 1)` — `attempts` reports how many provider attempts were consumed (default `1`; `LlmTransportException` also carries `attempts >= 1`).
-  - `LlmStreamEvent` sealed hierarchy: `ToolStart(callId, toolName, argumentsJson)`, `ToolResult(callId, toolName, output, isError)`, `Delta(text)`, `Done(response: LlmResponse)`.
-- `interface LlmClient`:
+  - `LlmStreamEvent` sealed hierarchy *(owned by `:llm`, [T05.10](../tasks/C05/T05.10-extract-llm-module-and-rename-openai-compat.md))*: `ToolStart(callId, toolName, argumentsJson)`, `ToolResult(callId, toolName, output, isError)`, `Delta(text)`, `Done(response: LlmResponse)`.
+- `interface LlmClient` *(owned by `:llm`, [T05.10](../tasks/C05/T05.10-extract-llm-module-and-rename-openai-compat.md))*:
   - `suspend fun complete(request: LlmRequest): LlmResponse`
   - `fun stream(request: LlmRequest): Flow<LlmStreamEvent>`
 - Test double in `commonTest`: deterministic `FakeLlmClient` recording requests and returning scripted responses, stream events, or failures.
@@ -40,7 +40,7 @@ Level A KMP module (`com.ddiary.mealai`) depending only on `:core:domain`. Concr
 - **Guardrails & validation retry loop:**
   1. Handle `LlmFinishReason.REFUSAL` → `MealAiError.Refusal`, `LlmFinishReason.LENGTH` → `MealAiError.Truncated`.
   2. Parse JSON strictly into the internal kotlinx-serialization DTO; validate field lengths, non-empty components, positive `unitCount`, non-negative bounded macros, the per-gram mass invariant (when `natural_unit == g`, `carbs_per_unit_g + protein_per_unit_g + fat_per_unit_g <= 1.0 + GRAMS_TOLERANCE`, `MAX_MACROS_PER_GRAM = 1.0`, whether `total_grams` is set or `null`), and when `total_grams != null`, verify `unit_count * (carbs + protein + fat) <= total_grams + GRAMS_TOLERANCE`. Failure on either mass invariant routes through the existing validation-retry path.
-  3. **Dosing-advice guardrail ([ADR 0001](../adr/0001-architecture-and-ai-boundary.md)):** deterministically scan all free-text output fields (`dishName`, every component `name`, and `notes`) for insulin dosing advice patterns in English and Russian (insulin brand/type terms, bolus/basal/injection phrasing, numeric unit-dose instructions, and equivalent Russian dosing terms; see [DosingAdviceGuardrail.kt](../../meal-ai/src/commonMain/kotlin/com/ddiary/mealai/DosingAdviceGuardrail.kt)). Any hit is treated as a validation failure.
+  3. **Dosing-advice guardrail ([ADR 0001](../adr/0001-architecture-and-ai-boundary.md), [T05.10](../tasks/C05/T05.10-extract-llm-module-and-rename-openai-compat.md)):** deterministically scan all free-text output fields (`dishName`, every component `name`, and `notes`) for insulin dosing advice patterns in English and Russian (insulin brand/type terms, bolus/basal/injection phrasing, numeric unit-dose instructions, and equivalent Russian dosing terms; see [DosingAdviceGuardrail.kt](../../llm/src/commonMain/kotlin/com/ddiary/llm/DosingAdviceGuardrail.kt)). Any hit is treated as a validation failure.
   4. Recompute component totals and meal `kcal` deterministically via `:core:domain` `Macronutrients` (`carbs * 4 + protein * 4 + fat * 9`).
   5. On validation failure (malformed JSON, schema/invariant violation, or dosing-advice hit), retry up to **2 times**, appending the validation error feedback to the conversation; on exhaustion return `MealAiError.ContractViolation` (or `MealAiError.DosingAdviceRejected` when exhausted due to dosing advice).
   6. **Per-analysis call budget (`MAX_CALL_BUDGET = 8`):** `MealVisionAnalyzer` enforces a hard cap of **8 provider attempts per analysis** counted across all turns (tool rounds, validation retries, and adapter transport retries combined). Before each turn it passes `maxAttempts = maxCallBudget - attemptsUsed` on `LlmRequest` and adds `LlmResponse.attempts` (or `LlmTransportException.attempts`) to `attemptsUsed`. Existing per-phase limits (`max_tool_rounds = 4`, `max_validation_retries = 2`, adapter `maxRetries = 3`) remain active; whichever limit is reached first terminates the analysis. Reaching the 8-attempt cap with no valid draft ends immediately with `MealAiError.CallBudgetExceeded` and sends zero further requests.

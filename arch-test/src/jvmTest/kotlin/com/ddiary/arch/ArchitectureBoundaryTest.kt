@@ -59,6 +59,28 @@ class ArchitectureBoundaryTest {
     }
 
     @Test
+    fun llmImportsNoProviderSdksOrHttpClients() {
+        val scope = requireNonEmptyMainScope("llm")
+
+        scope.files.assertKonsistTrue(
+            additionalMessage = ":llm port code must not import LLM provider SDKs or HTTP clients",
+        ) { file ->
+            file.hasNoForbiddenReferences(FORBIDDEN_MEAL_AI_PORT_PREFIXES)
+        }
+    }
+
+    @Test
+    fun llmImportsNoCoreDomainTypes() {
+        val scope = requireNonEmptyMainScope("llm")
+
+        scope.files.assertKonsistTrue(
+            additionalMessage = ":llm main code must not import com.ddiary.domain.* (see ADR 0007)",
+        ) { file ->
+            file.hasNoForbiddenReferences(listOf("com.ddiary.domain."))
+        }
+    }
+
+    @Test
     fun mealAiPortImportsNoProviderSdksOrHttpClients() {
         val scope = requireNonEmptyMainScope("meal-ai")
 

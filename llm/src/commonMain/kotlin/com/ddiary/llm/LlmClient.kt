@@ -1,4 +1,4 @@
-package com.ddiary.mealai
+package com.ddiary.llm
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -178,7 +178,22 @@ sealed interface LlmStreamEvent {
     data class Done(val response: LlmResponse) : LlmStreamEvent
 }
 
-/** Transport-only LLM port; provider adapters live outside `:meal-ai` (see docs/specs/0002-meal-ai.md). */
+/** Transport-level exception thrown by `LlmClient` adapters without leaking secrets or health data. */
+class LlmTransportException(
+    val statusCode: Int?,
+    message: String,
+    cause: Throwable? = null,
+    val attempts: Int = 1,
+) : Exception(message, cause) {
+    init {
+        require(attempts >= 1) { "LlmTransportException attempts must be at least 1, got $attempts" }
+    }
+}
+
+/**
+ * Transport-only LLM port; provider adapters live outside `:llm`
+ * (see docs/adr/0007-layered-adapters-and-per-entity-entry-services.md).
+ */
 interface LlmClient {
     suspend fun complete(request: LlmRequest): LlmResponse
 

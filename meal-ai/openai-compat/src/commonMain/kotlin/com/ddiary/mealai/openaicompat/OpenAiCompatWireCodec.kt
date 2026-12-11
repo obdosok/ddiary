@@ -1,13 +1,13 @@
 package com.ddiary.mealai.openaicompat
 
-import com.ddiary.mealai.LlmFinishReason
-import com.ddiary.mealai.LlmMessage
-import com.ddiary.mealai.LlmRequest
-import com.ddiary.mealai.LlmResponse
-import com.ddiary.mealai.LlmStreamEvent
-import com.ddiary.mealai.LlmToolCall
-import com.ddiary.mealai.LlmTransportException
-import com.ddiary.mealai.LlmUsage
+import com.ddiary.llm.LlmFinishReason
+import com.ddiary.llm.LlmMessage
+import com.ddiary.llm.LlmRequest
+import com.ddiary.llm.LlmResponse
+import com.ddiary.llm.LlmStreamEvent
+import com.ddiary.llm.LlmToolCall
+import com.ddiary.llm.LlmTransportException
+import com.ddiary.llm.LlmUsage
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException

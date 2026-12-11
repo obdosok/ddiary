@@ -1,6 +1,7 @@
 package com.ddiary.mealai.cli
 
 import com.ddiary.common.AppLocale
+import com.ddiary.llm.LlmImage
 import com.ddiary.mealai.MealAiError
 import com.ddiary.mealai.MealAnalysisEvent
 import com.ddiary.mealai.MealAnalysisInput
@@ -84,7 +85,7 @@ object MealAiCli {
     private suspend fun runConfigured(
         parsedArgs: ParsedCliArgs,
         envConfig: CliEnvConfig,
-        photo: com.ddiary.mealai.LlmImage?,
+        photo: LlmImage?,
         httpClientFactory: () -> HttpClient,
         out: (String) -> Unit,
     ): Int {

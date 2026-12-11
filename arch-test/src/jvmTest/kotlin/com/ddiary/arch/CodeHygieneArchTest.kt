@@ -22,7 +22,7 @@ class CodeHygieneArchTest {
         assertTrue(findCyrillicLines("val greeting = \"Hello\"").isEmpty())
         assertTrue(
             isAllowlisted(
-                "meal-ai/src/commonMain/kotlin/com/ddiary/mealai/DosingAdviceGuardrail.kt",
+                "llm/src/commonMain/kotlin/com/ddiary/llm/DosingAdviceGuardrail.kt",
                 CYRILLIC_ALLOWLIST,
             ),
         )
@@ -141,7 +141,7 @@ class CodeHygieneArchTest {
 
         // Allowlist of main Kotlin files permitted to contain Cyrillic (path suffix -> spec-linked reason).
         val CYRILLIC_ALLOWLIST: Map<String, String> = mapOf(
-            "meal-ai/src/commonMain/kotlin/com/ddiary/mealai/DosingAdviceGuardrail.kt" to
+            "llm/src/commonMain/kotlin/com/ddiary/llm/DosingAdviceGuardrail.kt" to
                 "RU dosing-advice patterns, spec 7.4",
         )
 
