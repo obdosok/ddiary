@@ -1,11 +1,8 @@
 package com.ddiary.common
 
 /**
- * Exception data a log record may carry: the fully qualified [typeName] and the pre-redacted
- * [stackTrace] produced by [redactCauseChain] (ADR 0008 Decisions 4 and 5, journal D94). The
- * constructor is private — not even a `data class` `copy()` can forge one — so [from] is the only
- * way to build an instance, and it applies redaction itself: no caller can put a raw message or
- * trace string into a record.
+ * Buildable only from a `Throwable` via [from], which redacts on construction, so no caller can
+ * put a raw message or trace string into a record (ADR 0008 Decision 5, journal D94).
  */
 class RedactedError private constructor(
     val typeName: String,

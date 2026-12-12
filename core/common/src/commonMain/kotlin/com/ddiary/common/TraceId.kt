@@ -1,10 +1,8 @@
 package com.ddiary.common
 
 /**
- * Correlation id for one operation, created once per entry point via [IdGenerator] and carried
- * through every layer of that operation (ADR 0008 Decision 2). Documented format: lowercase
- * alphanumeric segments joined by single hyphens (e.g. `id-1`, a lowercase UUID), so
- * [IdGenerator.nextId] implementations must produce ids of this shape.
+ * Created once per entry point via [IdGenerator] and carried through every layer of that
+ * operation, so one id reconstructs an operation's full stack trace (ADR 0008 Decision 2).
  */
 data class TraceId(val value: String) {
     init {

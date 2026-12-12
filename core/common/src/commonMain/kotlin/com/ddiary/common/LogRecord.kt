@@ -1,11 +1,8 @@
 package com.ddiary.common
 
 /**
- * Fixed redaction-safe log fields — there is no free-text message slot, so a record cannot hold
- * health data, payloads, or secrets by construction (ADR 0008 Decision 4). [error] can only be
- * built from a `Throwable` via [RedactedError.from], which redacts on construction (ADR 0008
- * Decision 5, journal D94); it is null for expected states logged without an attached exception
- * (ADR 0008 Decision 7); [repeatCount] collapses repeats in the adapter (ADR 0008 Decision 8).
+ * No free-text message field: a message slot is a leak vector by construction (ADR 0008
+ * Decision 4, journal D94).
  */
 data class LogRecord(
     val traceId: TraceId,

@@ -1,10 +1,8 @@
 package com.ddiary.common
 
 /**
- * The single port all logging goes through (ADR 0008 Decisions 1 and 3). Every call passes a
- * [LogRecord] that cannot be constructed without an explicit [TraceId]: ids are threaded as
- * plain parameters from entry points, never read from ambient context (Option A), and nothing
- * writes to stdout, stderr, or platform loggers directly.
+ * Raw logging is banned in production sources, so every log path goes through this port and the
+ * ban keeps holding (ADR 0008 Decision 1).
  */
 interface Logger {
     fun log(record: LogRecord)
