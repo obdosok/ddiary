@@ -76,7 +76,8 @@ To execute `agent-loop` in this repository:
 | :--- | :--- |
 | **Git** | Branching, commits, and diff tracking |
 | **Node.js** | Running `node scripts/check.js` and `node scripts/pr-size.js` |
-| **JDK / Gradle wrapper** | Running `detektAll` and `jvmTest` via `scripts/check.js` |
+| **JDK / Gradle wrapper** | Running `detektAll`, `jvmTest`, and `:app-store:assembleDebug` via `scripts/check.js` |
+| **Android SDK (platform 36)** | Building the `:app-store` debug APK; discovered via `ANDROID_HOME`, `local.properties`, or the platform default |
 | **gitleaks** | Secret scanning via `scripts/check.js` |
 
 ---

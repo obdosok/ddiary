@@ -22,7 +22,7 @@ subprojects {
     plugins.withId("org.jetbrains.kotlin.android") {
         apply(plugin = "io.gitlab.arturbosch.detekt")
     }
-    // AGP 9 built-in Kotlin replaces the kotlin-android plugin id (architecture 2.2, T11.7).
+    // AGP 9 built-in Kotlin replaces the kotlin-android plugin id (journal D54, T11.7).
     plugins.withId("com.android.application") {
         apply(plugin = "io.gitlab.arturbosch.detekt")
     }

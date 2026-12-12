@@ -22,7 +22,7 @@ Component-specific guidance for the `store` edition Android app. It adds to [AGE
 - No cleartext traffic (`android:usesCleartextTraffic` must be absent or `false`); no app-declared exported components except the single launcher activity. Merged AndroidX plumbing (e.g. `ProfileInstallReceiver`) is not app code and is reviewed rather than owned here.
 - No app-declared `INTERNET` or other permission "for later": add it only in the task that first needs it.
 - Health data, doses, glucose values, pen reads, API keys, and tokens are never logged; all logging goes through the `Logger` port ([ADR 0008](../docs/adr/0008-error-logging-foundation.md)).
-- Keep `android:allowBackup="false"` until the diary backup/export decision (journal D95) lands.
+- Keep `android:allowBackup="false"` until the diary backup/export decision ([journal D95](../docs/journal.md)) lands.
 - Code comments: follow the root rule — only a non-obvious "why" with a spec/ADR link; never restate code. Reviewers check this explicitly.
 
 ## Build and phone acceptance
