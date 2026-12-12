@@ -36,7 +36,7 @@ To implement real multimodal meal analysis (`T05.5`) across cloud providers (Ope
 
 4. **Cross-provider OpenAI-compatible defaults in `:meal-ai:openai-compat`:**
    - Send strict-mode JSON Schema (`response_format` with `type: "json_schema"`, `strict: true`, every property in `required`, `additionalProperties: false`, optional fields typed as nullable); never use `json_object` or `text`.
-   - Omit `temperature` and `top_p`.
+   - `temperature` and `top_p` are omitted so one request body stays valid across every in-scope provider and model.
    - Send `tool_choice: "auto"` when tools are present (never force a specific tool).
    - Always validate tool-call arguments locally against each tool's schema (Anthropic's OpenAI-compatible endpoint ignores tool `strict`).
    - Detect refusal from `finish_reason` (never rely on `message.refusal`, which is empty on Anthropic's OpenAI-compatible endpoint).
