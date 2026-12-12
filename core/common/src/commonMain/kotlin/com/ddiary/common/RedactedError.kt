@@ -17,6 +17,9 @@ class RedactedError private constructor(
 
     companion object {
         fun from(throwable: Throwable): RedactedError =
-            RedactedError(throwable.javaClass.name, redactCauseChain(throwable))
+            RedactedError(
+                throwable::class.qualifiedName ?: throwable::class.simpleName ?: "Throwable",
+                redactCauseChain(throwable),
+            )
     }
 }

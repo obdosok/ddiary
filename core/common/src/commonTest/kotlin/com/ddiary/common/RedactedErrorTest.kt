@@ -37,4 +37,14 @@ class RedactedErrorTest {
 
         assertEquals(RedactedError.from(throwable), RedactedError.from(throwable))
     }
+
+    @Test
+    fun fromFallsBackToAFixedTypeNameWhenTheClassHasNoQualifiedName() {
+        val anonymous = object : RuntimeException("secret glucose 11.1 mmol/L") {}
+
+        val error = RedactedError.from(anonymous)
+
+        assertEquals("Throwable", error.typeName)
+        assertFalse(error.stackTrace.contains("11.1"), "Message leaked: ${error.stackTrace}")
+    }
 }
