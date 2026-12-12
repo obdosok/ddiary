@@ -8,6 +8,7 @@ import com.ddiary.llm.LlmRequest
 import com.ddiary.llm.LlmResponse
 import com.ddiary.llm.LlmStreamEvent
 import com.ddiary.llm.LlmTransportException
+import com.ddiary.llm.UntrustedText
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
@@ -45,7 +46,7 @@ class MealVisionAnalyzer(
     fun analyzeStream(input: MealAnalysisInput): Flow<MealAnalysisEvent> = flow {
         val messages = mutableListOf<LlmMessage>(
             LlmMessage.System(MealPrompts.buildSystemPrompt(input.languageTag)),
-            LlmMessage.User(text = input.text, photo = input.photo),
+            LlmMessage.User(text = input.text?.let(UntrustedText::wrap), photo = input.photo),
         )
         val telemetry = TelemetryAccumulator()
         var toolRounds = 0
@@ -160,7 +161,13 @@ class MealVisionAnalyzer(
         for (call in response.toolCalls) {
             val result = toolRegistry.execute(call)
             emit(MealAnalysisEvent.ToolResult(call.id, call.name, result.output, result.isError))
-            messages.add(LlmMessage.ToolResult(toolCallId = call.id, toolName = call.name, content = result.output))
+            messages.add(
+                LlmMessage.ToolResult(
+                    toolCallId = call.id,
+                    toolName = call.name,
+                    content = UntrustedText.wrap(result.output),
+                ),
+            )
         }
     }
 
