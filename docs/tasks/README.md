@@ -47,7 +47,7 @@ What this task delivers and any scope boundaries.
 - **`blocked`** — waiting on blockers; `Related` must link every blocker explicitly (journal entry, spec Section 10 / architecture Section 7 open question, `docs/research/`, Proposed ADR, or upstream task).
 - **`open`** — untriaged legacy task.
 - **`in progress`** — active on a branch; stays `in progress` at agent hand-off until a PR exists.
-- **`done`** — set by owner after PR exists with a PR reference in `## History` (enforced by `scripts/docs-check.js`).
+- **`done`** — set by owner after PR exists with a PR reference in `## History`.
 - **`won't fix`** — closed without implementing; reason in `## History`.
 
 ## Task Slicing and Component Rules
@@ -57,4 +57,3 @@ What this task delivers and any scope boundaries.
 - **Sizing & multi-component:** follow the one-task-per-PR sizing rule in [planning-and-task-breakdown](../../.claude/skills/planning-and-task-breakdown/SKILL.md) and `node scripts/pr-size.js`. List every touched component in `Components:` (primary first); apply every listed component's nested `AGENTS.md`.
 - **Follow-ups:** never reopen a `done` task or epic; file a new task linked in `Related`.
 - **Commits:** every commit message must include the task ID (e.g., `(T02.12)`).
-- **`Uses concepts:`** ordering against `docs/specs/0001-core-domain.md`: enforced by `scripts/docs-check.js` (requires owning task `done` or an `owner-approved exception` line in `## History`).

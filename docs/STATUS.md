@@ -1,10 +1,10 @@
 # Current Status
 
-- **Branch:** `feature/design-checks` (from `feature/domain-concept-registry` at `cf08adc`)
-- **Active task:** `T02.27` (domain subpackage isolation) and `T02.28` (design principles as checks) implemented except the two skill edits (Design check in `planning-and-task-breakdown`, review clause in `code-review`)
+- **Branch:** `feature/hardening-and-tooling-diet` (from `feature/design-checks` at `9491392`)
+- **Active task:** `T05.11` (meal analysis hardening) and `T02.29` (tooling diet and dependency scan) implemented except the two skill edits under `.claude/` (`agent-loop`, `code-review`)
 - **Phase:** Owner hand-off
-- **Waiting on owner:** apply the two skill edits (this session cannot write under `.claude/`), review the branch, push (the owner performs pushes)
-- **Open PRs:** none
+- **Waiting on owner:** apply the skill edits (this session cannot write under `.claude/`), run the live CLI checks, review and push this branch after `feature/design-checks`
+- **Open PRs:** `feature/design-checks`
 
 ## References
 - [docs/epics.md](epics.md) — vertical feature epics and delivery order (`EP01`–`EP05`+)

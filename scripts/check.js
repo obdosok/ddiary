@@ -29,8 +29,6 @@ const SCRIPT_TEST_FILES = [
   path.join("scripts", "pr-size.test.js"),
   path.join("scripts", "docs-check.test.js"),
   path.join("scripts", "arch-map.test.js"),
-  path.join("scripts", "decision-surface.test.js"),
-  path.join("scripts", "instruction-budget.test.js"),
 ];
 
 function parseArgs(argv) {
@@ -88,18 +86,6 @@ function buildCheckPlan({ fast, env = process.env, stagedFiles = [], gitleaksBin
       cmd: gradlewBin,
       args: buildGradleArgs(env),
       useJavaEnv: true,
-    });
-    steps.push({
-      label: "Decision surface report",
-      cmd: nodeBin,
-      args: [path.join("scripts", "decision-surface.js")],
-      printOutput: true,
-    });
-    steps.push({
-      label: "Instruction budget report",
-      cmd: nodeBin,
-      args: [path.join("scripts", "instruction-budget.js")],
-      printOutput: true,
     });
   }
 
@@ -219,7 +205,7 @@ function formatTail(stdout, stderr) {
   return combined.slice(-MAX_FAILURE_LINES).join("\n");
 }
 
-function runStep(label, cmd, args, env = process.env, printOutput = false) {
+function runStep(label, cmd, args, env = process.env) {
   process.stdout.write(`==> ${label} ... `);
   const res = spawnSync(cmd, args, {
     cwd: ROOT,
@@ -245,9 +231,6 @@ function runStep(label, cmd, args, env = process.env, printOutput = false) {
   }
 
   console.log("OK");
-  if (printOutput && res.stdout && res.stdout.trim()) {
-    console.log(res.stdout.trimEnd());
-  }
   const warnLines = (res.stderr || "")
     .split(/\r?\n/)
     .map((line) => line.trimEnd())
@@ -287,7 +270,7 @@ function main(argv = process.argv.slice(2)) {
   const javaEnv = javaHome ? { ...process.env, JAVA_HOME: javaHome } : process.env;
 
   for (const step of steps) {
-    runStep(step.label, step.cmd, step.args, step.useJavaEnv ? javaEnv : process.env, Boolean(step.printOutput));
+    runStep(step.label, step.cmd, step.args, step.useJavaEnv ? javaEnv : process.env);
   }
 
   if (fast) {

@@ -10,6 +10,9 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.JsonTransformingSerializer
 
 internal sealed interface DraftValidationOutcome {
     data class Valid(val draft: MealDraft, val confidence: MealConfidence) : DraftValidationOutcome
@@ -36,46 +39,22 @@ internal object MealDraftValidator {
     } catch (e: SerializationException) {
         DraftValidationOutcome.Invalid("Invalid JSON structure: ${e.message}")
     } catch (e: IllegalArgumentException) {
-        DraftValidationOutcome.Invalid("Invalid JSON payload: ${e.message}")
+        DraftValidationOutcome.Invalid(e.message.orEmpty())
     }
 
     private fun validateDto(dto: MealDraftDto): DraftValidationOutcome {
         val dishName = dto.dishName.trim()
         val notes = dto.notes.trim()
-        val headerError = validateHeader(dishName, notes, dto.components.size)
-        val confidence = parseConfidence(dto.confidence)
-        val componentResults = if (headerError == null && confidence != null) {
-            validateComponents(dto.components)
-        } else {
-            null
+        ensure(dishName.isNotEmpty() && dishName.length <= MAX_NAME_LENGTH) {
+            "dish_name must be non-blank and at most $MAX_NAME_LENGTH characters"
         }
+        ensure(notes.length <= MAX_NOTES_LENGTH) { "notes must be at most $MAX_NOTES_LENGTH characters" }
+        ensure(dto.components.size in 1..MAX_COMPONENTS) {
+            "components must contain between 1 and $MAX_COMPONENTS items"
+        }
+        val components = dto.components.mapIndexed(::toComponent)
 
-        return when {
-            headerError != null -> DraftValidationOutcome.Invalid(headerError)
-            confidence == null -> DraftValidationOutcome.Invalid(
-                "Invalid confidence '${dto.confidence}'; expected high, medium, or low",
-            )
-            componentResults is ComponentsCheck.Invalid -> DraftValidationOutcome.Invalid(componentResults.reason)
-            else -> buildValidatedDraft(
-                dishName = dishName,
-                notes = notes,
-                confidence = confidence,
-                components = (componentResults as ComponentsCheck.Valid).components,
-            )
-        }
-    }
-
-    private fun buildValidatedDraft(
-        dishName: String,
-        notes: String,
-        confidence: MealConfidence,
-        components: List<MealComponent>,
-    ): DraftValidationOutcome {
-        val allTexts = buildList {
-            add(dishName)
-            add(notes)
-            components.forEach { add(it.name) }
-        }
+        val allTexts = listOf(dishName, notes) + components.map { it.name }
         return if (DosingAdviceGuardrail.containsDosingAdvice(allTexts)) {
             DraftValidationOutcome.Invalid(
                 reason = "Response contains prohibited insulin dosing or medical advice",
@@ -84,68 +63,21 @@ internal object MealDraftValidator {
         } else {
             DraftValidationOutcome.Valid(
                 draft = MealDraft(name = dishName, components = components, notes = notes),
-                confidence = confidence,
+                confidence = dto.confidence,
             )
         }
     }
 
-    private fun validateComponents(items: List<MealComponentDto>): ComponentsCheck {
-        val valid = mutableListOf<MealComponent>()
-        var failure: String? = null
-        for ((index, item) in items.withIndex()) {
-            when (val check = validateComponent(index, item)) {
-                is ComponentCheck.Valid -> valid.add(check.component)
-                is ComponentCheck.Invalid -> {
-                    failure = check.reason
-                    break
-                }
-            }
-        }
-        return if (failure != null) ComponentsCheck.Invalid(failure) else ComponentsCheck.Valid(valid)
-    }
-
-    private fun validateHeader(dishName: String, notes: String, componentCount: Int): String? = when {
-        dishName.isEmpty() || dishName.length > MAX_NAME_LENGTH ->
-            "dish_name must be non-blank and at most $MAX_NAME_LENGTH characters"
-        notes.length > MAX_NOTES_LENGTH ->
-            "notes must be at most $MAX_NOTES_LENGTH characters"
-        componentCount == 0 || componentCount > MAX_COMPONENTS ->
-            "components must contain between 1 and $MAX_COMPONENTS items"
-        else -> null
-    }
-
-    private fun parseConfidence(raw: String): MealConfidence? = when (raw.trim().lowercase()) {
-        "high" -> MealConfidence.HIGH
-        "medium" -> MealConfidence.MEDIUM
-        "low" -> MealConfidence.LOW
-        else -> null
-    }
-
-    private fun validateComponent(index: Int, item: MealComponentDto): ComponentCheck {
+    private fun toComponent(index: Int, item: MealComponentDto): MealComponent {
         val name = item.name.trim()
-        val unit = NaturalUnit.fromCode(item.naturalUnit)
-        val error = when {
-            name.isEmpty() || name.length > MAX_NAME_LENGTH ->
-                "Component[$index] name must be non-blank and at most $MAX_NAME_LENGTH characters"
-            unit == null ->
-                "Component[$index] natural_unit '${item.naturalUnit}' is not a valid canonical unit code"
-            else -> validateComponentNumbers(index, unit, item)
+        ensure(name.isNotEmpty() && name.length <= MAX_NAME_LENGTH) {
+            "Component[$index] name must be non-blank and at most $MAX_NAME_LENGTH characters"
         }
-
-        return if (error != null) {
-            ComponentCheck.Invalid(error)
-        } else {
-            buildComponent(index, name, requireNotNull(unit), item)
-        }
-    }
-
-    private fun buildComponent(
-        index: Int,
-        name: String,
-        unit: NaturalUnit,
-        item: MealComponentDto,
-    ): ComponentCheck = try {
-        ComponentCheck.Valid(
+        val unit = NaturalUnit.fromCode(item.naturalUnit) ?: throw DraftRejected(
+            "Component[$index] natural_unit '${item.naturalUnit}' is not a valid canonical unit code",
+        )
+        checkNumbers(index, unit, item)
+        return try {
             MealComponent(
                 name = name,
                 naturalUnit = unit,
@@ -156,50 +88,54 @@ internal object MealDraftValidator {
                     fatGrams = item.fatPerUnitG,
                 ),
                 totalGrams = item.totalGrams,
-            ),
-        )
-    } catch (e: IllegalArgumentException) {
-        ComponentCheck.Invalid("Component[$index] '$name': ${e.message}")
+            )
+        } catch (e: IllegalArgumentException) {
+            throw DraftRejected("Component[$index] '$name': ${e.message}", e)
+        }
     }
 
-    private fun validateComponentNumbers(
-        index: Int,
-        unit: NaturalUnit,
-        item: MealComponentDto,
-    ): String? {
-        val macros = listOf(item.carbsPerUnitG, item.proteinPerUnitG, item.fatPerUnitG)
+    private fun checkNumbers(index: Int, unit: NaturalUnit, item: MealComponentDto) {
         val maxUnitCount = if (unit == NaturalUnit.G || unit == NaturalUnit.ML) {
             MAX_TOTAL_GRAMS
         } else {
             MAX_UNIT_COUNT
         }
-        return when {
-            !item.unitCount.isFinite() || item.unitCount <= 0.0 || item.unitCount > maxUnitCount ->
-                "Component[$index] unit_count must be finite in (0, $maxUnitCount]"
-            macros.any { it > MAX_MACRO_PER_UNIT_G } ->
-                "Component[$index] macros per unit must be at most $MAX_MACRO_PER_UNIT_G"
-            item.totalGrams != null &&
-                (!item.totalGrams.isFinite() || item.totalGrams <= 0.0 || item.totalGrams > MAX_TOTAL_GRAMS) ->
-                "Component[$index] total_grams must be null or finite in (0, $MAX_TOTAL_GRAMS]"
-            else -> null
+        ensure(item.unitCount.isFinite() && item.unitCount > 0.0 && item.unitCount <= maxUnitCount) {
+            "Component[$index] unit_count must be finite in (0, $maxUnitCount]"
+        }
+        val macros = listOf(item.carbsPerUnitG, item.proteinPerUnitG, item.fatPerUnitG)
+        ensure(macros.none { it > MAX_MACRO_PER_UNIT_G }) {
+            "Component[$index] macros per unit must be at most $MAX_MACRO_PER_UNIT_G"
+        }
+        val total = item.totalGrams
+        ensure(total == null || (total.isFinite() && total > 0.0 && total <= MAX_TOTAL_GRAMS)) {
+            "Component[$index] total_grams must be null or finite in (0, $MAX_TOTAL_GRAMS]"
         }
     }
 
-    private sealed interface ComponentCheck {
-        data class Valid(val component: MealComponent) : ComponentCheck
-        data class Invalid(val reason: String) : ComponentCheck
+    private inline fun ensure(condition: Boolean, reason: () -> String) {
+        if (!condition) throw DraftRejected(reason())
     }
 
-    private sealed interface ComponentsCheck {
-        data class Valid(val components: List<MealComponent>) : ComponentsCheck
-        data class Invalid(val reason: String) : ComponentsCheck
+    private class DraftRejected(message: String, cause: Throwable? = null) :
+        IllegalArgumentException(message, cause)
+
+    private object ConfidenceSerializer :
+        JsonTransformingSerializer<MealConfidence>(MealConfidence.serializer()) {
+        override fun transformDeserialize(element: JsonElement): JsonElement {
+            // The tree decoder would otherwise accept an unquoted literal as an enum name.
+            if (element !is JsonPrimitive || !element.isString) {
+                throw SerializationException("confidence must be a JSON string")
+            }
+            return JsonPrimitive(element.content.trim().lowercase())
+        }
     }
 
     @Serializable
     private data class MealDraftDto(
         @SerialName("dish_name") val dishName: String,
         val components: List<MealComponentDto>,
-        val confidence: String,
+        @Serializable(with = ConfidenceSerializer::class) val confidence: MealConfidence,
         val notes: String,
     )
 
