@@ -45,16 +45,14 @@ class PortFakesTest {
             utcEpochMs = 1_000L,
             severity = Severity.WARN,
             eventCode = LogEventCode("ble.connection_lost"),
-            errorType = null,
-            stackTrace = null,
+            error = null,
         )
         val second = LogRecord(
             traceId = TraceId("id-1"),
             utcEpochMs = 2_000L,
             severity = Severity.ERROR,
             eventCode = LogEventCode("storage.write_failed"),
-            errorType = "java.io.IOException",
-            stackTrace = "java.io.IOException: [redacted]",
+            error = RedactedError.from(IllegalStateException("write failed")),
             repeatCount = 3,
         )
 

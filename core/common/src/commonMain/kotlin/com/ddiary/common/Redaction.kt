@@ -24,17 +24,18 @@ private val headerPattern = Regex(
     """^(\s*(?:Caused by|Suppressed):\s*)?([A-Za-z_$][A-Za-z0-9_$]*(?:\.[A-Za-z_$][A-Za-z0-9_$]*)+)((?::\s.*)?)$""",
 )
 
+private fun redactLine(line: String, isFirstLine: Boolean): String? = when {
+    framePattern.matches(line) -> line
+    else -> acceptedHeader(line, isFirstLine)
+}
+
 // Only the first trace line or a "Caused by:"/"Suppressed:"-prefixed line may be accepted as a
 // header: any other header-shaped line is message continuation text (e.g. a JWT-shaped token)
 // and would leak verbatim, so it is dropped (ADR 0008 Decision 5, journal D93).
-private fun redactLine(line: String, isFirstLine: Boolean): String? = when {
-    framePattern.matches(line) -> line
-    else -> headerPattern.matchEntire(line)?.let { match ->
-        val (prefix, typeName, message) = match.destructured
-        if (isFirstLine || prefix.isNotEmpty()) {
-            prefix + typeName + if (message.isEmpty()) "" else ": [redacted]"
-        } else {
-            null
-        }
-    }
+private fun acceptedHeader(line: String, isFirstLine: Boolean): String? {
+    val match = headerPattern.matchEntire(line) ?: return null
+    val (prefix, typeName, message) = match.destructured
+    return if (isFirstLine || prefix.isNotEmpty()) prefix + typeName + redactedSuffix(message) else null
 }
+
+private fun redactedSuffix(message: String): String = if (message.isEmpty()) "" else ": [redacted]"

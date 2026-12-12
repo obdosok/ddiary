@@ -8,21 +8,21 @@ class LogRecordTest {
 
     @Test
     fun keepsTheFixedRedactionSafeFieldsItWasBuiltWith() {
+        val error = RedactedError.from(IllegalStateException("write failed"))
         val record = LogRecord(
             traceId = TraceId("id-1"),
             utcEpochMs = 1_700_000_000_000L,
             severity = Severity.ERROR,
             eventCode = LogEventCode("storage.write_failed"),
-            errorType = "java.io.IOException",
-            stackTrace = "java.io.IOException: [redacted]",
+            error = error,
         )
 
         assertEquals(TraceId("id-1"), record.traceId)
         assertEquals(1_700_000_000_000L, record.utcEpochMs)
         assertEquals(Severity.ERROR, record.severity)
         assertEquals(LogEventCode("storage.write_failed"), record.eventCode)
-        assertEquals("java.io.IOException", record.errorType)
-        assertEquals("java.io.IOException: [redacted]", record.stackTrace)
+        assertEquals(error, record.error)
+        assertEquals("java.lang.IllegalStateException", record.error?.typeName)
     }
 
     @Test
@@ -32,8 +32,7 @@ class LogRecordTest {
             utcEpochMs = 1_700_000_000_000L,
             severity = Severity.WARN,
             eventCode = LogEventCode("ble.connection_lost"),
-            errorType = null,
-            stackTrace = null,
+            error = null,
         )
 
         assertEquals(1, record.repeatCount)
@@ -55,8 +54,7 @@ class LogRecordTest {
         utcEpochMs = 1_700_000_000_000L,
         severity = Severity.ERROR,
         eventCode = LogEventCode("storage.write_failed"),
-        errorType = "java.io.IOException",
-        stackTrace = "java.io.IOException: [redacted]",
+        error = RedactedError.from(IllegalStateException("write failed")),
         repeatCount = repeatCount,
     )
 }

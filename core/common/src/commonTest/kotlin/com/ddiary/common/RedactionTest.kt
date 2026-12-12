@@ -73,8 +73,8 @@ class RedactionTest {
     private companion object {
         // JWT-shaped fixtures for ADR 0008 Decision 5 (lead review): literal header plus
         // U+2022 bullets, and a dotted header.payload.signature shape, not real secrets.
-        val TOKEN =
+        const val TOKEN =
             "eyJhbGci•••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••"
-        val DOTTED_TOKEN = "header.payload.signature"
+        const val DOTTED_TOKEN = "header.payload.signature"
     }
 }
