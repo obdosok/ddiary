@@ -2,7 +2,7 @@
 
 - **Branch:** `feature/error-logging-foundation` (from `main` at the PR #15 merge commit — 886386b9c86f396ff658aee6d6b88aeee3bd8fcf)
 - **Active task:** EP01 error-logging foundation: `T01.15` (ADR 0008), `T01.16` (logger port)
-- **Phase:** Development — planning docs committed, starting `T01.16`
+- **Phase:** Implementation complete (T01.15, T01.16) — awaiting owner review
 - **Waiting on owner:** review, push, and open the PR
 - **Open PRs:** none
 
