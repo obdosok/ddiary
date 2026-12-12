@@ -1,8 +1,8 @@
 # Current Status
 
-- **Branch:** `feature/ep01-domain-foundations` (from `main` at `2a58c75`)
-- **Active task:** EP01 PR1: `T01.4`, `T01.5`, `T01.14`, `T01.11`, `T01.12`
-- **Phase:** Owner hand-off
+- **Branch:** `feature/error-logging-foundation` (from `main` at the PR #15 merge commit — 886386b9c86f396ff658aee6d6b88aeee3bd8fcf)
+- **Active task:** EP01 error-logging foundation: `T01.15` (ADR 0008), `T01.16` (logger port)
+- **Phase:** Development — planning docs committed, starting `T01.16`
 - **Waiting on owner:** review, push, and open the PR
 - **Open PRs:** none
 
