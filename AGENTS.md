@@ -41,7 +41,7 @@ Guidance and hard rules for AI agents and contributors working on **ddiary** (T1
 # One-time local setup: enable tracked git hooks (fast pre-commit, full pre-push)
 git config core.hooksPath .githooks
 
-# Full verification (gitleaks + script tests + docs-check + Gradle checkModuleDependencies/detektAll/jvmTest + decision-surface + instruction-budget)
+# Full verification (gitleaks + script tests + docs-check + Gradle checkModuleDependencies/detektAll/jvmTest)
 node scripts/check.js
 
 # Fast verification (staged gitleaks + docs-check + script tests when scripts/ or .githooks/ are staged; pre-commit)
@@ -49,9 +49,6 @@ node scripts/check.js --fast
 
 # Advisory PR size check (400-line per-commit, 800-line whole-branch; never fails)
 node scripts/pr-size.js
-
-# Advisory instruction-budget report (mandatory reading set vs 25k-token budget; never fails)
-node scripts/instruction-budget.js
 ```
 
 ---
@@ -62,7 +59,7 @@ node scripts/instruction-budget.js
 - No hardcoded secrets: `gitleaks`.
 - No `ProcessBuilder`, `Runtime.exec`, or `ObjectInputStream` in main code: `detekt` (`config/detekt/detekt.yml`).
 - No `@Suppress`/`@SuppressWarnings`, no raw logging (`println`/`android.util.Log`), module/edition & library-placement boundaries, domain-concept ownership, English-only Kotlin main sources: `:arch-test` (Konsist) + Gradle `checkModuleDependencies`.
-- Valid Markdown links/anchors, ADR status format, unique journal IDs, `done` task PR links, English-only Markdown, no coursework terms, spec concept ownership, `Uses concepts:` task ordering, synced architecture map: `scripts/docs-check.js`.
+- Valid Markdown links/anchors, ADR status format, English-only Markdown, spec concept ownership, synced architecture map: `scripts/docs-check.js`.
 
 **Manual rules (not mechanically checked):**
 - **Test-First:** follow [test-driven-development](.claude/skills/test-driven-development/SKILL.md); commit test and implementation together once green.

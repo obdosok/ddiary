@@ -31,12 +31,12 @@ To implement real multimodal meal analysis (`T05.5`) across cloud providers (Ope
    - Reads `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, `LLM_TIMEOUT_SECONDS`, and `LLM_MAX_TOKENS` from environment variables, wraps the key in `:core:domain` `ApiKey` (masked in all output), never reads/writes/prints `.env`, and streams tool/delta/done events plus draft, model, latency, and token usage to stdout.
 
 3. **Provider-neutral `LlmClient` port extensions in `:meal-ai`:**
-   - Extend `LlmClient` with provider-neutral conversation messages (system, user with optional `LlmImage`, assistant with optional tool calls, tool results), tool definitions and tool calls, typed `LlmFinishReason` (`STOP`, `LENGTH`, `TOOL_CALLS`, `REFUSAL`), `LlmUsage` (`inputTokens`, `outputTokens`), mandatory `maxTokens` (default `4096`), optional `maxAttempts` request cap paired with `attempts` reporting on `LlmResponse` and `LlmTransportException`, and a streaming method returning `Flow<LlmStreamEvent>` (`ToolStart`, `ToolResult`, `Delta`, `Done`).
+   - Extend `LlmClient` with provider-neutral conversation messages (system, user with optional `LlmImage`, assistant with optional tool calls, tool results), tool definitions and tool calls, typed `LlmFinishReason` (`STOP`, `LENGTH`, `TOOL_CALLS`, `REFUSAL`), `LlmUsage` (`inputTokens`, `outputTokens`), mandatory `maxTokens` (default `4096`), optional `maxAttempts` request cap paired with `attempts` reporting on `LlmResponse` and `LlmTransportException`, and a streaming method returning `Flow<LlmStreamEvent>` (`ToolStart`, `Delta`, `Done`).
    - Enforce `LlmImage.MAX_BYTES = 3_670_016` (3.5 MiB) at construction so base64-encoded payloads stay under the smallest per-image limit across in-scope providers (5 MB base64 ceiling on Anthropic Bedrock / 10 MB direct Anthropic API; 20 MB on OpenAI), and `MealAnalysisInput.MAX_TEXT_LENGTH = 2000`.
 
 4. **Cross-provider OpenAI-compatible defaults in `:meal-ai:openai-compat`:**
    - Send strict-mode JSON Schema (`response_format` with `type: "json_schema"`, `strict: true`, every property in `required`, `additionalProperties: false`, optional fields typed as nullable); never use `json_object` or `text`.
-   - Omit `temperature` and `top_p`.
+   - `temperature` and `top_p` are omitted so one request body stays valid across every in-scope provider and model.
    - Send `tool_choice: "auto"` when tools are present (never force a specific tool).
    - Always validate tool-call arguments locally against each tool's schema (Anthropic's OpenAI-compatible endpoint ignores tool `strict`).
    - Detect refusal from `finish_reason` (never rely on `message.refusal`, which is empty on Anthropic's OpenAI-compatible endpoint).

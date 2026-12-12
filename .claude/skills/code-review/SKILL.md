@@ -15,11 +15,8 @@ Multi-axis review of the git diff against specs, architecture, ADRs, task files,
 
 Run or verify these outputs before reading the full diff:
 
-- **`node scripts/check.js`:** must pass (covers `gitleaks`, script tests, `docs-check.js`, Gradle `checkModuleDependencies`, `detektAll`, `jvmTest` incl. Konsist `:arch-test`, `decision-surface.js`, `instruction-budget.js`).
-- **`node scripts/decision-surface.js`:**
-  - **FAIL** if any listed decision candidate lacks a developer annotation (spec/ADR/task link or `"implicit"`).
-  - **FAIL** if any public type is missing from or placed differently than the owner-approved **Placement table** (until owner approves).
-  - **FAIL** on any unreported duplicate or out-of-owner placement of a concept in `docs/specs/0001-core-domain.md` or `docs/tasks/`.
+- **`node scripts/check.js`:** must pass (covers `gitleaks`, script tests, `docs-check.js`, Gradle `checkModuleDependencies`, `detektAll`, `jvmTest` incl. Konsist `:arch-test`).
+- **Placement and ownership:** **FAIL** if any public type in the diff is missing from, or placed differently than, the owner-approved **Placement table**, or if a concept from `docs/specs/0001-core-domain.md` or `docs/tasks/` is duplicated or out of its owner.
 - **`node scripts/pr-size.js`:** flag any commit over **400 lines** without a one-line reason in its commit body, and check the whole-branch total against the advisory **~800-line** one-task-per-PR target (excluding `gradle/verification-metadata.xml` and lockfiles).
 - **Journal & domain evidence:** verify run decisions follow `docs/journal.md` rules (no agent-set `[decided]`, no applied `[idea]`, no unaddressed contradiction) and physiological/glucose-impact claims carry an evidence level (`research` | `observation` | `hypothesis`).
 
@@ -37,7 +34,7 @@ Label every finding and group output under `## Standards` and `## Spec` headers:
 
 | Prefix | Meaning |
 | :--- | :--- |
-| **`Critical:`** | Blocks merge (security, data loss, broken core behavior, Placement-table / decision-surface / concept-registry failure). |
+| **`Critical:`** | Blocks merge (security, data loss, broken core behavior, Placement-table / concept-registry failure). |
 | *(no prefix)* | Required change before merge (including presumptive blockers: missed structural simplification, file >1,000 lines, ad-hoc spaghetti branching, boundary leaks, thin wrappers). |
 | **`Nit:`** / **`Optional:`** / **`FYI:`** | Non-blocking polish, suggestion, or note. |
 
