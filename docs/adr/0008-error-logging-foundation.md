@@ -35,7 +35,8 @@ none
 
 ### 4. Record fields (no free-text message)
 
-- Fixed, redaction-safe fields only: `trace_id`, timestamp, severity, event code, error type (fully-qualified class name), full stack trace with causes (redacted per Decision 5), plus `repeatCount` (default 1).
+- Fixed, redaction-safe fields only: `trace_id`, timestamp, severity, event code, an optional `RedactedError`, plus `repeatCount` (default 1).
+- `RedactedError` holds the exception type name (fully-qualified) and the redacted stack trace with causes (per Decision 5) instead of two raw strings; its constructor is private and the only factory is `RedactedError.from(throwable)`, which applies redaction internally, so no caller can build one from a raw string (journal D94). `null` means an expected state logged without an attached exception.
 - There is **no free-text message field** — a message slot is a leak vector by construction.
 - Never present in any record: glucose values, doses, pen reads, sensor values, meal text, LLM request/response bodies, API keys, tokens.
 
@@ -43,7 +44,7 @@ none
 
 - A pure function in `:core:common` renders the cause chain as **exception type names + stack frames only**: every cause message is replaced by a fixed `[redacted]` token.
 - A line is kept as an exception header only when it is the first line of the trace or carries a `Caused by:`/`Suppressed:` prefix; every other non-frame line is dropped, so a multi-line message continuation (e.g. a JWT-shaped token) can never pass through as a header-shaped line.
-- Adapters only ever receive the pre-redacted string; no adapter can re-materialize a cause message.
+- Redacted error data is constructible only via `RedactedError.from(throwable)` (Decision 4), which runs this redaction itself; adapters only ever receive the pre-redacted string, and no adapter can re-materialize a cause message.
 
 ### 6. Event-code taxonomy
 
@@ -57,7 +58,7 @@ none
 
 ### 8. Aggregation / rate-limiting in the adapter
 
-- The file logger adapter collapses repeats: the same `(eventCode, errorType)` repeated inside a time window becomes one record with `repeatCount`, so repeats cannot fill the size cap.
+- The file logger adapter collapses repeats: the same `(eventCode, error.typeName)` repeated inside a time window becomes one record with `repeatCount`, so repeats cannot fill the size cap.
 
 ### 9. Logging is not user-facing alerting
 
