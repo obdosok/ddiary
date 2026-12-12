@@ -2,8 +2,8 @@
 
 - **Branch:** `feature/ep01-android-skeleton` (from `main` at the PR #16 merge commit — b650ff2684960615262d05b0dd893d722dc81ef9)
 - **Active task:** EP01 Android skeleton: `T11.6` (component rules), `T11.7` (`:app-store` skeleton), `T02.18` (APK step in check/CI)
-- **Phase:** Development
-- **Waiting on owner:** none (plan approved 2026-12-12)
+- **Phase:** Owner hand-off
+- **Waiting on owner:** review, push, and open the PR
 - **Open PRs:** none
 
 ## References
