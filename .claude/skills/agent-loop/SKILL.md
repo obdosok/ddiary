@@ -68,9 +68,9 @@ Loop-specific git & reporting rules:
 - If there are approved planning edits, commit them alone in a `docs(...)` commit before the first TDD commit.
 - Every commit message includes the task ID (e.g., `(T01.4)`), is buildable (test + impl together), and stays <= 400 lines (or includes a one-line reason in the commit body).
 - Keep task files at `Status: in progress` with updated `History` (owner sets `done` after PR exists).
-- Run `node scripts/check.js` and `node scripts/decision-surface.js`; annotate every decision candidate with a spec/ADR/task link or `"implicit"`.
+- Run `node scripts/check.js`.
 
-Report: concise change summary, commit hash(es), `node scripts/check.js` output, and annotated `decision-surface.js` candidates.
+Report: concise change summary, commit hash(es), and `node scripts/check.js` output.
 ```
 
 ### 3. Review Phase
@@ -91,9 +91,8 @@ Output findings under `## Standards` and `## Spec` headers; report 0 findings to
 2. Confirm `node scripts/check.js` passed after the final commit (never push).
 3. Present hand-off summary:
    - Feature branch name & commit list
-   - Final `node scripts/check.js` output (includes `decision-surface.js` and `instruction-budget.js`)
+   - Final `node scripts/check.js` output
    - `node scripts/pr-size.js` output (whole-branch and per-commit sizes)
-   - Developer-annotated `decision-surface.js` candidates
    - Short English PR description draft
    - If completing an epic: built APK path and phone acceptance scenario from `docs/epics.md`
 
