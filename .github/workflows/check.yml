@@ -51,6 +51,23 @@ jobs:
         shell: bash
         run: node scripts/pr-size.js --base "${{ github.event.pull_request.base.sha }}"
 
+      - name: Ensure Android SDK 36
+        shell: bash
+        run: |
+          if [ -z "${ANDROID_HOME:-}" ]; then
+            echo "::error::ANDROID_HOME is not set on the runner"
+            exit 1
+          fi
+          SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "${SDKMANAGER}" ]; then
+            echo "::error::sdkmanager not found at ${SDKMANAGER}"
+            exit 1
+          fi
+          if [ ! -d "${ANDROID_HOME}/platforms/android-36" ]; then
+            yes | "${SDKMANAGER}" --licenses > /dev/null
+            "${SDKMANAGER}" "platforms;android-36" "build-tools;36.0.0"
+          fi
+
       - name: Run project checks
         shell: bash
         run: node scripts/check.js

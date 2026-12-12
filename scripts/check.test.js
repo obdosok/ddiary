@@ -8,6 +8,7 @@ const {
   SCRIPT_TEST_FILES,
   parseArgs,
   buildGradleArgs,
+  resolveAndroidSdk,
   shouldRunScriptTests,
   buildCheckPlan,
   getStagedSizeWarning,
@@ -24,15 +25,73 @@ describe("parseArgs", () => {
 });
 
 describe("buildGradleArgs", () => {
-  it("runs checkModuleDependencies, detektAll, and jvmTest in a single invocation without --no-daemon locally", () => {
-    assert.deepEqual(buildGradleArgs({}), ["checkModuleDependencies", "detektAll", "jvmTest"]);
-    assert.deepEqual(buildGradleArgs({ CI: "" }), ["checkModuleDependencies", "detektAll", "jvmTest"]);
-    assert.deepEqual(buildGradleArgs({ CI: "false" }), ["checkModuleDependencies", "detektAll", "jvmTest"]);
+  const tasks = ["checkModuleDependencies", "detektAll", "jvmTest", ":app-store:assembleDebug"];
+
+  it("runs all checks and builds the app-store APK in a single invocation without --no-daemon locally", () => {
+    assert.deepEqual(buildGradleArgs({}), tasks);
+    assert.deepEqual(buildGradleArgs({ CI: "" }), tasks);
+    assert.deepEqual(buildGradleArgs({ CI: "false" }), tasks);
   });
 
   it("adds --no-daemon when CI is set", () => {
-    assert.deepEqual(buildGradleArgs({ CI: "true" }), ["checkModuleDependencies", "detektAll", "jvmTest", "--no-daemon"]);
-    assert.deepEqual(buildGradleArgs({ CI: "1" }), ["checkModuleDependencies", "detektAll", "jvmTest", "--no-daemon"]);
+    assert.deepEqual(buildGradleArgs({ CI: "true" }), [...tasks, "--no-daemon"]);
+    assert.deepEqual(buildGradleArgs({ CI: "1" }), [...tasks, "--no-daemon"]);
+  });
+});
+
+describe("resolveAndroidSdk", () => {
+  function fakeFs(paths, contents = {}) {
+    const normalized = new Set(paths.map((entry) => path.normalize(entry)));
+    return {
+      existsSync: (candidate) => normalized.has(path.normalize(candidate)),
+      readFileSync: (candidate) => contents[path.normalize(candidate)] || "",
+    };
+  }
+
+  function sdkWithPlatform(sdkDir) {
+    return [sdkDir, path.join(sdkDir, "platforms", "android-36")];
+  }
+
+  it("prefers ANDROID_HOME when it contains the required platform", () => {
+    const sdk = path.join("sdk", "android-home");
+    const fs = fakeFs(sdkWithPlatform(sdk));
+
+    assert.equal(
+      resolveAndroidSdk({ env: { ANDROID_HOME: sdk }, platform: "linux", fs, root: path.join("repo") }),
+      sdk,
+    );
+  });
+
+  it("falls back to the Windows default SDK path when ANDROID_HOME is unset", () => {
+    const localAppData = path.join("Users", "me", "AppData", "Local");
+    const sdk = path.join(localAppData, "Android", "Sdk");
+    const fs = fakeFs(sdkWithPlatform(sdk));
+
+    assert.equal(
+      resolveAndroidSdk({ env: { LOCALAPPDATA: localAppData }, platform: "win32", fs, root: path.join("repo") }),
+      sdk,
+    );
+  });
+
+  it("reads an escaped sdk.dir from local.properties", () => {
+    const sdk = "C:\\Android\\Sdk";
+    const root = path.join("repo");
+    const localProperties = path.join(root, "local.properties");
+    const fs = fakeFs([...sdkWithPlatform(sdk), localProperties], {
+      [path.normalize(localProperties)]: "sdk.dir=C\\:\\\\Android\\\\Sdk\n",
+    });
+
+    assert.equal(resolveAndroidSdk({ env: {}, platform: "win32", fs, root }), sdk);
+  });
+
+  it("returns null when no candidate contains platforms/android-36", () => {
+    const sdk = path.join("sdk", "without-platform");
+    const fs = fakeFs([sdk]);
+
+    assert.equal(
+      resolveAndroidSdk({ env: { ANDROID_HOME: sdk }, platform: "linux", fs, root: path.join("repo") }),
+      null,
+    );
   });
 });
 
@@ -73,7 +132,7 @@ describe("buildCheckPlan", () => {
     assert.equal(steps[3].cmd, "node");
     assert.deepEqual(steps[3].args, [path.join("scripts", "docs-check.js")]);
     assert.equal(steps[4].cmd, "./gradlew");
-    assert.deepEqual(steps[4].args, ["checkModuleDependencies", "detektAll", "jvmTest"]);
+    assert.deepEqual(steps[4].args, ["checkModuleDependencies", "detektAll", "jvmTest", ":app-store:assembleDebug"]);
   });
 
   it("passes --no-daemon to Gradle in full mode when CI is set", () => {
@@ -81,7 +140,13 @@ describe("buildCheckPlan", () => {
     const gradleSteps = steps.filter((s) => s.cmd === "./gradlew");
 
     assert.equal(gradleSteps.length, 1);
-    assert.deepEqual(gradleSteps[0].args, ["checkModuleDependencies", "detektAll", "jvmTest", "--no-daemon"]);
+    assert.deepEqual(gradleSteps[0].args, [
+      "checkModuleDependencies",
+      "detektAll",
+      "jvmTest",
+      ":app-store:assembleDebug",
+      "--no-daemon",
+    ]);
   });
 
   it("runs only staged gitleaks and docs-check in fast mode when no script or hook files are staged", () => {

@@ -7,7 +7,7 @@
  *   1. Secret scan of staged changes and working tree diff (gitleaks)
  *   2. Agent hook and harness script regression tests (node:test)
  *   3. Docs consistency check (scripts/docs-check.js)
- *   4. Module graph check, Kotlin static analysis, and KMP JVM tests in one Gradle invocation (checkModuleDependencies detektAll jvmTest)
+ *   4. Module graph check, Kotlin static analysis, KMP JVM tests, and the :app-store debug APK in one Gradle invocation
  * Fast mode (--fast; pre-commit):
  *   1. Secret scan of staged changes (gitleaks --staged)
  *   2. Agent hook and harness script tests only when scripts/ or .githooks/ are staged
@@ -21,6 +21,7 @@ const { formatStagedSizeWarning } = require("./pr-size");
 
 const ROOT = path.resolve(__dirname, "..");
 const MAX_FAILURE_LINES = 25;
+const REQUIRED_ANDROID_PLATFORM = "android-36";
 const GITLEAKS_COMMON_ARGS = ["git", "--pre-commit", "--redact", "--no-banner", "--no-color", "-v"];
 const SCRIPT_TEST_FILES = [
   path.join(".agents", "hooks", "check-destructive-command.test.js"),
@@ -38,8 +39,59 @@ function parseArgs(argv) {
 function buildGradleArgs(env = process.env) {
   const isCi = Boolean(env && env.CI && env.CI !== "0" && env.CI !== "false");
   return isCi
-    ? ["checkModuleDependencies", "detektAll", "jvmTest", "--no-daemon"]
-    : ["checkModuleDependencies", "detektAll", "jvmTest"];
+    ? ["checkModuleDependencies", "detektAll", "jvmTest", ":app-store:assembleDebug", "--no-daemon"]
+    : ["checkModuleDependencies", "detektAll", "jvmTest", ":app-store:assembleDebug"];
+}
+
+function readSdkDirFromLocalProperties(file, fs) {
+  if (typeof fs.readFileSync !== "function" || !fs.existsSync(file)) {
+    return null;
+  }
+  const line = fs
+    .readFileSync(file, "utf8")
+    .split(/\r?\n/)
+    .map((entry) => entry.trim())
+    .find((entry) => entry.startsWith("sdk.dir="));
+  if (!line) {
+    return null;
+  }
+  return line.slice("sdk.dir=".length).replace(/\\(.)/g, "$1");
+}
+
+function resolveAndroidSdk({ env = process.env, platform = process.platform, fs = require("node:fs"), root = ROOT } = {}) {
+  const candidates = [];
+  if (env.ANDROID_HOME) candidates.push(env.ANDROID_HOME);
+  if (env.ANDROID_SDK_ROOT) candidates.push(env.ANDROID_SDK_ROOT);
+  candidates.push(readSdkDirFromLocalProperties(path.join(root, "local.properties"), fs));
+  if (platform === "win32") {
+    if (env.LOCALAPPDATA) candidates.push(path.join(env.LOCALAPPDATA, "Android", "Sdk"));
+  } else if (platform === "darwin") {
+    candidates.push(path.join(env.HOME || "", "Library", "Android", "sdk"));
+  } else {
+    candidates.push(path.join(env.HOME || "", "Android", "Sdk"));
+  }
+  return (
+    candidates.find(
+      (candidate) =>
+        Boolean(candidate) &&
+        fs.existsSync(candidate) &&
+        fs.existsSync(path.join(candidate, "platforms", REQUIRED_ANDROID_PLATFORM)),
+    ) || null
+  );
+}
+
+function requireAndroidSdk(options = {}) {
+  const sdk = resolveAndroidSdk(options);
+  if (sdk) {
+    return sdk;
+  }
+  console.error(
+    "FAIL [Android SDK]: no Android SDK with platform " +
+      `${REQUIRED_ANDROID_PLATFORM} was found. The APK step (:app-store:assembleDebug) is never skipped.\n` +
+      "Set ANDROID_HOME, or add sdk.dir=<path> to the (untracked) local.properties.\n" +
+      "Defaults: Windows %LOCALAPPDATA%\\Android\\Sdk; macOS ~/Library/Android/sdk; Linux ~/Android/Sdk.",
+  );
+  process.exit(1);
 }
 
 function shouldRunScriptTests(stagedFiles) {
@@ -82,7 +134,7 @@ function buildCheckPlan({ fast, env = process.env, stagedFiles = [], gitleaksBin
 
   if (!fast) {
     steps.push({
-      label: "Module graph check, Kotlin static analysis (detekt), and KMP JVM tests",
+      label: "Module graph check, Kotlin static analysis (detekt), KMP JVM tests, and :app-store debug APK",
       cmd: gradlewBin,
       args: buildGradleArgs(env),
       useJavaEnv: true,
@@ -266,8 +318,13 @@ function main(argv = process.argv.slice(2)) {
     gradlewBin,
   });
 
+  const androidSdk = fast ? null : requireAndroidSdk();
   const javaHome = fast ? null : resolveJavaHome();
-  const javaEnv = javaHome ? { ...process.env, JAVA_HOME: javaHome } : process.env;
+  const javaEnv = {
+    ...process.env,
+    ...(javaHome ? { JAVA_HOME: javaHome } : {}),
+    ...(androidSdk ? { ANDROID_HOME: androidSdk, ANDROID_SDK_ROOT: androidSdk } : {}),
+  };
 
   for (const step of steps) {
     runStep(step.label, step.cmd, step.args, step.useJavaEnv ? javaEnv : process.env);
@@ -287,6 +344,7 @@ module.exports = {
   SCRIPT_TEST_FILES,
   parseArgs,
   buildGradleArgs,
+  resolveAndroidSdk,
   shouldRunScriptTests,
   buildCheckPlan,
   getStagedSizeWarning,
