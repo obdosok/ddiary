@@ -6,7 +6,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Enforces the ban on raw console/Android logging in production Kotlin sources (T02.14).
+ * Enforces the ban on raw console/Android logging in production Kotlin sources (T02.14),
+ * extended to `printStackTrace()` and `java.util.logging` so every log path goes through the
+ * `Logger` port (ADR 0008 Decision 1, T01.16).
  *
  * See AGENTS.md ("Local-First & Secure Storage") and docs/security/threat-model.md.
  */
@@ -23,6 +25,9 @@ class RawLoggingBanTest {
             "System.err" to "fun f() { System.err.write(1) }",
             "qualified System.out" to "fun f() { java.lang.System.out.flush() }",
             "android.util.Log qualified" to "fun f() { android.util.Log.d(\"tag\", \"msg\") }",
+            "printStackTrace call" to "fun f(e: Throwable) { e.printStackTrace() }",
+            "printStackTrace ref" to "val sink: (Throwable) -> Unit = Throwable::printStackTrace",
+            "java.util.logging qualified" to "fun f() { java.util.logging.Logger.getLogger(\"x\") }",
         )
         for ((label, source) in cases) {
             val hits = RawLoggingBan.findViolations(imports = emptyList(), sourceText = source)
@@ -37,6 +42,8 @@ class RawLoggingBanTest {
             listOf("android.util.Log.d"),
             listOf("kotlin.io.println"),
             listOf("kotlin.io.print"),
+            listOf("java.util.logging.Logger"),
+            listOf("java.util.logging.Level"),
         )
         for (imports in importCases) {
             val hits = RawLoggingBan.findViolations(imports = imports, sourceText = "fun f() = Unit")
@@ -48,9 +55,9 @@ class RawLoggingBanTest {
     fun ignoresSafeIdentifiersCommentsAndStringLiterals() {
         val safeSource = """
             package com.ddiary.sample
-            // Never call println("secret") or System.out or android.util.Log.d("t", "m")
-            /* print("x"), ::println, ::print, System.err */
-            val doc = "println(x) print(x) ::println System.out System.err android.util.Log"
+            // Never call println("secret"), e.printStackTrace(), or java.util.logging.Logger
+            /* print("x"), ::println, ::print, System.err, ::printStackTrace */
+            val doc = "println(x) ::println System.out android.util.Log printStackTrace() java.util.logging"
             val raw = ""${'"'}
                 println("multiline")
                 System.err.println("multiline")
@@ -58,7 +65,7 @@ class RawLoggingBanTest {
             fun fingerprint(x: String): String = x
             fun blueprint(x: String): String = fingerprint(x)
             fun callMember(writer: Any) = writer.toString()
-            fun ok(e: Throwable) { e.printStackTrace() }
+            fun ok(e: Throwable) = e.message
         """.trimIndent()
 
         val hits = RawLoggingBan.findViolations(imports = listOf("kotlin.math.roundToInt"), sourceText = safeSource)
@@ -175,6 +182,9 @@ internal object RawLoggingBan {
         "System.out" to Regex("""(?<![A-Za-z0-9_.])(?:java\.lang\.)?System\s*\.\s*out\b"""),
         "System.err" to Regex("""(?<![A-Za-z0-9_.])(?:java\.lang\.)?System\s*\.\s*err\b"""),
         "android.util.Log" to Regex("""(?<![A-Za-z0-9_.])android\.util\.Log\b"""),
+        "printStackTrace(...)" to Regex("""(?<![A-Za-z0-9_])printStackTrace\s*\("""),
+        "::printStackTrace" to Regex("""::\s*printStackTrace\b"""),
+        "java.util.logging" to Regex("""(?<![A-Za-z0-9_.])java\.util\.logging\b"""),
     )
 
     fun evaluate(
@@ -226,7 +236,8 @@ internal object RawLoggingBan {
         imp == "android.util.Log" ||
             imp.startsWith("android.util.Log.") ||
             imp == "kotlin.io.println" ||
-            imp == "kotlin.io.print"
+            imp == "kotlin.io.print" ||
+            imp.startsWith("java.util.logging")
 
     private fun stripNonCode(source: String): String =
         COMMENTS_AND_STRINGS.replace(source, " ")
