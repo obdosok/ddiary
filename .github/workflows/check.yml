@@ -63,7 +63,7 @@ jobs:
             echo "::error::sdkmanager not found at ${SDKMANAGER}"
             exit 1
           fi
-          if [ ! -d "${ANDROID_HOME}/platforms/android-36" ]; then
+          if [ ! -d "${ANDROID_HOME}/platforms/android-36" ] || [ ! -d "${ANDROID_HOME}/build-tools/36.0.0" ]; then
             yes | "${SDKMANAGER}" --licenses > /dev/null
             "${SDKMANAGER}" "platforms;android-36" "build-tools;36.0.0"
           fi

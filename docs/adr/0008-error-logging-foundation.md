@@ -36,7 +36,7 @@ none
 ### 4. Record fields (no free-text message)
 
 - Fixed, redaction-safe fields only: `trace_id`, timestamp, severity, event code, an optional `RedactedError`, plus `repeatCount` (default 1).
-- `RedactedError` holds the exception type name (fully-qualified) and the redacted stack trace with causes (per Decision 5) instead of two raw strings; its constructor is private and the only factory is `RedactedError.from(throwable)`, which applies redaction internally, so no caller can build one from a raw string (journal D94). `null` means an expected state logged without an attached exception.
+- `RedactedError` holds the exception type name (fully-qualified where the class exposes one; `simpleName` for local classes, and the fixed literal `Throwable` for anonymous classes) and the redacted stack trace with causes (per Decision 5) instead of two raw strings; its constructor is private and the only factory is `RedactedError.from(throwable)`, which applies redaction internally, so no caller can build one from a raw string (journal D94). `null` means an expected state logged without an attached exception.
 - There is **no free-text message field** — a message slot is a leak vector by construction.
 - Never present in any record: glucose values, doses, pen reads, sensor values, meal text, LLM request/response bodies, API keys, tokens.
 

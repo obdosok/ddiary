@@ -7,10 +7,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.w3c.dom.Element
 
-/**
- * Enforces `app-store/AGENTS.md` manifest rules (T11.7): zero permissions, only the launcher
- * activity exported, and no cleartext traffic.
- */
+/** Enforces the manifest rules of `app-store/AGENTS.md` and ADR 0002 (T11.7). */
 class AppStoreManifestTest {
     @Test
     fun shippedManifestPassesAllRules() {
@@ -31,6 +28,32 @@ class AppStoreManifestTest {
             validManifest(extraExported = """<service android:name=".SyncService" android:exported="true" />"""),
         )
         assertTrue(violations.any { "SyncService" in it && "exported" in it }, "Got: $violations")
+    }
+
+    @Test
+    fun flagsASecondExportedLauncherOrAlias() {
+        val secondLauncher = AppStoreManifestCheck.violations(
+            validManifest(
+                extraExported = """<activity android:name=".OtherLauncher" android:exported="true">""" +
+                    """<intent-filter>""" +
+                    """<action android:name="android.intent.action.MAIN" />""" +
+                    """<category android:name="android.intent.category.LAUNCHER" />""" +
+                    """</intent-filter></activity>""",
+            ),
+        )
+        assertTrue(secondLauncher.any { "Exactly one launcher" in it }, "Got: $secondLauncher")
+
+        val exportedAlias = AppStoreManifestCheck.violations(
+            validManifest(
+                extraExported = """<activity-alias android:name=".Alias" android:exported="true" """ +
+                    """android:targetActivity=".MainActivity">""" +
+                    """<intent-filter>""" +
+                    """<action android:name="android.intent.action.MAIN" />""" +
+                    """<category android:name="android.intent.category.LAUNCHER" />""" +
+                    """</intent-filter></activity-alias>""",
+            ),
+        )
+        assertTrue(exportedAlias.any { "Alias" in it }, "Got: $exportedAlias")
     }
 
     @Test
@@ -99,20 +122,28 @@ internal object AppStoreManifestCheck {
         }
 
     private fun exportViolations(root: Element): List<String> {
-        val exported = listOf("activity", "service", "receiver", "provider").flatMap { tag ->
+        val componentTags = listOf("activity", "activity-alias", "service", "receiver", "provider")
+        val exported = componentTags.flatMap { tag ->
             root.getElementsByTagName(tag).asElements().filter { element ->
                 element.getAttributeNS(ANDROID_NS, "exported") == "true"
             }
         }
+        val launcherTags = listOf("activity", "activity-alias")
+        val exportedLaunchers = exported.filter { it.tagName in launcherTags && it.isLauncher() }
         return buildList {
-            exported.filterNot { it.tagName == "activity" && it.isLauncher() }.forEach { element ->
+            exported.filterNot { it in exportedLaunchers }.forEach { element ->
                 add(
                     "Component '${element.getAttributeNS(ANDROID_NS, "name")}' (${element.tagName}) is exported " +
                         "but is not the launcher activity.",
                 )
             }
-            if (exported.none { it.tagName == "activity" && it.isLauncher() }) {
-                add("The launcher activity must be exported.")
+            when (exportedLaunchers.size) {
+                0 -> add("The launcher activity must be exported.")
+                1 -> Unit
+                else -> add(
+                    "Exactly one launcher activity may be exported; found ${exportedLaunchers.size}: " +
+                        exportedLaunchers.joinToString { it.getAttributeNS(ANDROID_NS, "name") } + ".",
+                )
             }
         }
     }
