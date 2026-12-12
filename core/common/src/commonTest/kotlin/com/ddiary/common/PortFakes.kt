@@ -21,3 +21,11 @@ internal class SequentialIdGenerator : IdGenerator {
 
     override fun nextId(): String = "id-${++issued}"
 }
+
+internal class FakeLogger : Logger {
+    val records = mutableListOf<LogRecord>()
+
+    override fun log(record: LogRecord) {
+        records += record
+    }
+}
