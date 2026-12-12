@@ -20,4 +20,8 @@ tasks.named<Test>("jvmTest") {
             .filter { it.path != project.path }
             .map { subproject -> subproject.fileTree("src") { include("**/*.kt") } },
     ).withPropertyName("inspectedModuleKotlinSources")
+    inputs.file(rootProject.file("docs/specs/0001-core-domain.md"))
+        .withPropertyName("domainConceptRegistrySpec")
+    inputs.file(rootProject.file("docs/architecture.md"))
+        .withPropertyName("architectureModuleCatalog")
 }

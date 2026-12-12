@@ -7,9 +7,40 @@ Level A KMP domain module (`com.ddiary.domain`). See [docs/spec.md Sections 2.2,
 - Keep readings outside the physiological range auditable while preventing corrupted sensor values from distorting charts, analytics, or models.
 - Define platform-agnostic core ports (`PullSource`, `PushSource`, `SecureSecretStore`, `Clock`, `LocalOffsetResolver`, `IdGenerator`) so downstream KMP and Android adapters stay decoupled.
 
-## Public Types & Entrypoints (`com.ddiary.domain`)
+## Domain Concepts
 
-### Glucose & Plausibility *(implemented in T01.2, T01.3)*
+Machine-readable ownership registry for canonical domain types (enforced by `:arch-test` Konsist and `scripts/docs-check.js`). A public type matching a concept's pattern may only live in the owning module; module specs under `docs/specs/` outside the owning module must link the owning task when referencing a concept's type definition.
+
+| Concept | Owning module | Owning task | Type-name patterns |
+| :--- | :--- | :--- | :--- |
+| `GlucoseValue` | `:core:domain` | [T01.3](../tasks/C01/T01.3-fix-glucose-value-mmol-rounding.md) | `GlucoseValue` |
+| `GlucosePlausibility` | `:core:domain` | [T01.2](../tasks/C01/T01.2-glucose-plausibility-classification.md) | `GlucoseSourceFlag`, `RawGlucoseReading`, `GlucosePlausibilityStatus` |
+| `Macronutrients` | `:core:domain` | [T01.1](../tasks/C01/T01.1-rename-shared-to-core-domain.md) | `Macronutrients` |
+| `ApiKey` | `:core:common` | [T01.8](../tasks/C01/T01.8-api-key-value-type.md) | `ApiKey` |
+| `AppLocale` | `:core:common` | [T05.5](../tasks/C05/T05.5-llm-meal-analysis-adapter.md) | `AppLocale` |
+| `EventTime` | `:core:domain` | [T01.4](../tasks/C01/T01.4-add-event-time.md) | `EventTime` |
+| `SourceId` | `:core:domain` | [T01.5](../tasks/C01/T01.5-add-source-id.md) | `SourceId` |
+| `NaturalUnit` | `:core:domain` | [T01.6](../tasks/C01/T01.6-composite-meal-and-portion-scaling.md) | `*Unit` (enum) |
+| `MealComponent` | `:core:domain` | [T01.6](../tasks/C01/T01.6-composite-meal-and-portion-scaling.md) | `*Component` (holds `Macronutrients`) |
+| `MealDraft` | `:core:domain` | [T01.6](../tasks/C01/T01.6-composite-meal-and-portion-scaling.md) | `MealDraft` |
+| `FoodDefaultsSource` | `:core:domain` | [T03.12](../tasks/C03/T03.12-food-defaults-library.md) | `FoodDefaultsSource` |
+| `PullSource` | `:core:domain` | [T01.7](../tasks/C01/T01.7-core-port-interfaces.md) | `PullSource`, `PullBatch` |
+| `PushSource` | `:core:domain` | [T01.7](../tasks/C01/T01.7-core-port-interfaces.md) | `PushSource` |
+| `SecureSecretStore` | `:core:common` | [T01.7](../tasks/C01/T01.7-core-port-interfaces.md) | `SecureSecretStore` |
+| `InjectionSite` | `:core:domain` | [T01.9](../tasks/C01/T01.9-add-injection-site.md) | `InjectionSite` |
+| `InsulinUnits` | `:core:domain` | [T01.10](../tasks/C01/T01.10-add-insulin-units.md) | `InsulinUnits` |
+| `DisplayUnit` | `:core:domain` | [T01.11](../tasks/C01/T01.11-add-display-unit-locale-and-domain-error.md) | `DisplayUnit` |
+| `DomainError` | `:core:domain` | [T01.11](../tasks/C01/T01.11-add-display-unit-locale-and-domain-error.md) | `DomainError` |
+| `Clock` | `:core:common` | [T01.12](../tasks/C01/T01.12-add-clock-and-id-generator-ports.md) | `Clock`, `LocalOffsetResolver` |
+| `IdGenerator` | `:core:common` | [T01.12](../tasks/C01/T01.12-add-clock-and-id-generator-ports.md) | `IdGenerator` |
+| `LlmClient` | `:llm` | [T05.10](../tasks/C05/T05.10-extract-llm-module-and-rename-openai-compat.md) | `LlmClient`, `Llm*`, `LlmTransportException` |
+| `DosingAdviceGuardrail` | `:llm` | [T05.10](../tasks/C05/T05.10-extract-llm-module-and-rename-openai-compat.md) | `DosingAdviceGuardrail` |
+
+> **Code-move ownership updates ([ADR 0007](../adr/0007-layered-adapters-and-per-entity-entry-services.md), Accepted):** technical utilities (`ApiKey`, `AppLocale`, `SecureSecretStore`, `Clock`, `LocalOffsetResolver`, `IdGenerator`) are now registered under `:core:common` (`T01.13`, `T01.7`, `T01.12`), generic LLM types (`LlmClient`, `Llm*`, `LlmTransportException`, `DosingAdviceGuardrail`) are now registered under `:llm` (`T05.10`), `DomainError` stays in `:core:domain` root package (`com.ddiary.domain`), and meal-domain types (`MealDraft`, `FoodDefaultItem`, `PortionConversion`, alongside already-registered `NaturalUnit`, `MealComponent`, `FoodDefaultsSource`) are owned by `:core:domain` (`com.ddiary.domain.meal`; `T01.6`, `T03.12`, `T05.9`). All of these code moves have landed.
+
+## Public Types & Entrypoints (`com.ddiary.domain.*`, `com.ddiary.common`)
+
+### Glucose & Plausibility (`com.ddiary.domain.glucose`) *(implemented in T01.2, T01.3; moved in T01.13)*
 - `GlucoseValue` — canonical `mg/dL` stored without rounding: `GlucoseValue.fromMmolL(value)` stores the exact product `value * MG_DL_PER_MMOL_L` (`18.0182`). `mmolL` is a display value derived from canonical `mg/dL` and rounded to `0.1` using `kotlin.math.round` (half-to-even).
   - **Display-roundtrip invariant:** for any finite `mmol/L` value `x` in `1.6..27.8`, `GlucoseValue.fromMmolL(x).mmolL == round(x * 10.0) / 10.0`.
 - `enum class GlucoseSourceFlag { LO, HI }` — optional out-of-range flag reported by a source.
@@ -20,7 +51,7 @@ Level A KMP domain module (`com.ddiary.domain`). See [docs/spec.md Sections 2.2,
   2. Otherwise, if `reading.mgDl` is finite and within `30.0..500.0` mg/dL inclusive → `OK`.
   3. Anything else (`< 30.0`, `> 500.0`, `0.0`, negative, `NaN`, `±Infinity`) → `IMPLAUSIBLE`.
 
-### Secrets (`ApiKey`) *(implemented in T01.8)*
+### Secrets (`ApiKey`, `com.ddiary.common`) *(implemented in T01.8; moved in T01.13)*
 - Plain `class ApiKey(val value: String)` representing a user-supplied BYO provider API key.
 - Validation in `init`: rejects blank strings, any whitespace character (`c.isWhitespace()`), or any ASCII control character (`c.code < 0x20 || c.code == 0x7F`) by throwing `IllegalArgumentException` with a static message that **never** includes `value`.
 - `toString()` always returns `"ApiKey(***)"` so accidental logging or string interpolation never leaks the secret.
@@ -34,11 +65,16 @@ Level A KMP domain module (`com.ddiary.domain`). See [docs/spec.md Sections 2.2,
 - `InjectionSite(val value: String)` — non-blank extensible value type (not a closed `enum`, patterned after `SourceId`) with built-in constants `ABDOMEN` (`"abdomen"`), `ARM` (`"arm"`), `THIGH` (`"thigh"`), allowing custom sites and lipodystrophy zones without editing `:core:domain`. Optional (`InjectionSite?`) on insulin records.
 - `InsulinUnits(val units: Double)` — finite, non-negative insulin dose in units (`units.isFinite() && units >= 0.0`); rejects negative, `NaN`, or `±Infinity`.
 
-### Nutrition & Composite Meals (`Macronutrients`, `MealComponent`) *(T01.6)*
-- `Macronutrients` (existing contract preserved): deterministic calorie formula `kcal = carbs * 4 + protein * 4 + fat * 9`; rejects negative or non-finite values.
-- `MealComponent` & composite meal math: supports natural units (e.g., pieces, slices) and per-100 g weights, computes deterministic meal totals (`carbs`, `protein`, `fat`, `kcal`) from `>= 1` components, and provides proportional portion scaling (`scaleFactor > 0`, finite) with automatic deterministic `kcal` recalculation.
+### Nutrition & Composite Meals (`com.ddiary.domain.meal`) *(implemented in T01.6)*
+- `Macronutrients(val carbsGrams: Double, val proteinGrams: Double, val fatGrams: Double)` (moved from `com.ddiary.domain` in T01.6): deterministic calorie formula `kcal = carbs * 4 + protein * 4 + fat * 9`; rejects negative or non-finite values.
+- `const val GRAMS_TOLERANCE: Double = 1e-6` — shared floating-point tolerance (grams) for macronutrient-vs-weight physical invariant checks.
+- `enum class NaturalUnit(val code: String)` — canonical English unit codes (`g`, `ml`, `tsp`, `tbsp`, `cup`, `piece`, `slice`, `bowl`) with case-insensitive, trimmed `fromCode(code: String): NaturalUnit?`.
+- `MealComponent(val name: String, val naturalUnit: NaturalUnit, val unitCount: Double, val macrosPerUnit: Macronutrients, val totalGrams: Double? = null)` — enforces construction-time physical invariants: non-blank `name`, finite positive `unitCount`, null or finite positive `totalGrams`, `unitCount * (carbs + protein + fat) <= totalGrams + GRAMS_TOLERANCE` when `totalGrams != null`, and `carbs + protein + fat <= 1.0 + GRAMS_TOLERANCE` when `naturalUnit == NaturalUnit.G` (both with and without `totalGrams`; `ML` allows `> 1.0 g/ml`). Exposes `totalMacros: Macronutrients` (with deterministic `kcal`) and `scale(factor: Double): MealComponent` (`factor` finite and `> 0`, scaling `unitCount` and `totalGrams` proportionally while keeping `macrosPerUnit`).
+- `MealDraft(val name: String? = null, val components: List<MealComponent>, val notes: String = "")` — editable meal draft shared by manual entry and AI. Allows an empty `components` list while a draft is under construction (LLM-output non-empty check stays in `:meal-ai`; save-time validation belongs to `MealEntryService`). Exposes `totalMacros: Macronutrients` (zero macros when empty; sum of component `totalMacros` otherwise, deterministic `kcal`) and `scale(factor: Double): MealDraft` (`factor` finite and `> 0`, scaling each component proportionally).
+- `interface FoodDefaultsSource` — read-only port with `lookup(query: String): List<FoodDefaultItem>` and `findPortionConversion(food: String, unit: NaturalUnit): PortionConversion?`; exposes zero diary, glucose, or PII data. `object EmptyFoodDefaultsSource` is the no-data implementation.
+- `FoodDefaultItem(name, naturalUnit, unitGrams, carbsPerUnitGrams, proteinPerUnitGrams, fatPerUnitGrams, source)` and `PortionConversion(food, unit, gramsPerUnit, source)` — sourced food-default and conversion records returned by the port.
 
-### Cross-Cutting KMP Foundations *(T01.11, T01.12)*
+### Cross-Cutting KMP Foundations (`com.ddiary.common` / `com.ddiary.domain`) *(T01.11, T01.12; `AppLocale` implemented in T05.5, moved in T01.13)*
 - `enum class DisplayUnit { MG_DL, MMOL_L }` — global display unit preference ([spec 5.1](../spec.md#51-global-units-target-range-and-language-mixed-levels-a-b)).
 - `AppLocale` — sealed hierarchy (`SystemDefault`, `Explicit(val languageTag: String)` with non-blank validation) for UI and `:meal-ai` prompt localization ([spec 8.3](../spec.md#83-multilingual-localization-level-a)).
 - `DomainError` — sealed error hierarchy for typed domain/port failures (validation, not-found, duplicate, storage, network, unauthorized, unavailable) with static/safe messages that never embed health data or secrets.

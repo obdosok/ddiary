@@ -4,7 +4,8 @@
 /**
  * Advisory PR size check for ddiary.
  * Counts added + deleted lines against the base branch (default: origin/main),
- * excluding generated/lock files. Prints a warning above 400 lines and never fails.
+ * excluding generated/lock files. Warns per commit above 400 lines and for
+ * whole-branch total above 800 lines (both advisory; never fails).
  *
  * Usage:
  *   node scripts/pr-size.js
@@ -18,7 +19,9 @@ const { spawnSync } = require("node:child_process");
 
 const ROOT = path.resolve(__dirname, "..");
 const DEFAULT_BASE_REF = "origin/main";
-const SIZE_WARNING_THRESHOLD = 400;
+const COMMIT_SIZE_WARNING_THRESHOLD = 400;
+const BRANCH_SIZE_WARNING_THRESHOLD = 800;
+const SIZE_WARNING_THRESHOLD = COMMIT_SIZE_WARNING_THRESHOLD;
 const EXCLUDED_FILES = ["gradle/verification-metadata.xml"];
 const EXCLUDED_FILE_PATTERNS = [
   /(?:^|\/)(?:package-lock\.json|yarn\.lock|pnpm-lock\.yaml|Cargo\.lock|Gemfile\.lock|poetry\.lock|composer\.lock|Podfile\.lock|Package\.resolved|gradle\.lockfile)$/,
@@ -116,7 +119,7 @@ function formatReport({
   deleted,
   total,
   excludedFiles = [],
-  threshold = SIZE_WARNING_THRESHOLD,
+  threshold = BRANCH_SIZE_WARNING_THRESHOLD,
 }) {
   const excludedNote =
     excludedFiles.length > 0
@@ -128,17 +131,17 @@ function formatReport({
   if (isOverLimit) {
     return {
       isOverLimit: true,
-      message: `WARN: ${summary} exceeds advisory limit of ${threshold} lines. Consider splitting the PR.`,
+      message: `WARN: ${summary} exceeds whole-branch advisory limit of ${threshold} lines. Consider splitting the PR.`,
     };
   }
 
   return {
     isOverLimit: false,
-    message: `${summary} — OK (advisory limit: ${threshold} lines).`,
+    message: `${summary} — OK (whole-branch advisory limit: ${threshold} lines).`,
   };
 }
 
-function formatCommitSizes(commits, threshold = SIZE_WARNING_THRESHOLD) {
+function formatCommitSizes(commits, threshold = COMMIT_SIZE_WARNING_THRESHOLD) {
   if (!commits || commits.length === 0) {
     return [];
   }
@@ -155,7 +158,7 @@ function formatCommitSizes(commits, threshold = SIZE_WARNING_THRESHOLD) {
   return lines;
 }
 
-function formatStagedSizeWarning(numstatOutput, threshold = SIZE_WARNING_THRESHOLD) {
+function formatStagedSizeWarning(numstatOutput, threshold = COMMIT_SIZE_WARNING_THRESHOLD) {
   const stats = parseNumstat(numstatOutput);
   if (stats.total <= threshold) {
     return null;
@@ -181,7 +184,7 @@ function collectCommitSizes(diffBase, cwd = ROOT) {
       continue;
     }
     const [hash, shortHash, subject] = line.split("\x1f");
-    const numstatRes = runGit(["diff-tree", "--no-commit-id", "--numstat", "-r", "--root", hash], cwd);
+    const numstatRes = runGit(["diff-tree", "--no-commit-id", "--numstat", "-r", "-M", "--root", hash], cwd);
     const stats = numstatRes.status === 0 ? parseNumstat(numstatRes.stdout) : { added: 0, deleted: 0, total: 0, excludedFiles: [] };
     commits.push({
       hash,
@@ -209,7 +212,7 @@ function main() {
       ? mergeBaseRes.stdout.trim()
       : baseRef;
 
-  const diffRes = runGit(["diff", "--numstat", diffBase], rootDir);
+  const diffRes = runGit(["diff", "-M", "--numstat", diffBase], rootDir);
   if (diffRes.status !== 0) {
     const detail = (diffRes.stderr || diffRes.stdout || "").trim();
     console.warn(`WARN: Could not compute PR size vs ${baseRef}: ${detail || "git diff failed"}`);
@@ -236,6 +239,8 @@ if (require.main === module) {
 
 module.exports = {
   DEFAULT_BASE_REF,
+  COMMIT_SIZE_WARNING_THRESHOLD,
+  BRANCH_SIZE_WARNING_THRESHOLD,
   SIZE_WARNING_THRESHOLD,
   EXCLUDED_FILES,
   EXCLUDED_FILE_PATTERNS,

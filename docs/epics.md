@@ -33,8 +33,9 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
   1. [T02.2](tasks/C02/T02.2-gradle-edition-boundary-fitness-check.md) — Add Gradle edition-boundary fitness check
   2. [T01.4](tasks/C01/T01.4-add-event-time.md) — Add `EventTime` (UTC epoch ms + UTC offset seconds)
   3. [T01.5](tasks/C01/T01.5-add-source-id.md) — Add `SourceId` value type with known-source constants
-  4. [T01.11](tasks/C01/T01.11-add-display-unit-locale-and-domain-error.md) — Add `DisplayUnit`, `AppLocale`, and `DomainError` KMP foundations
-  5. [T01.12](tasks/C01/T01.12-add-clock-and-id-generator-ports.md) — Add pure `Clock` and `IdGenerator` port interfaces
+  4. [T01.13](tasks/C01/T01.13-extract-core-common-module.md) — Create `:core:common` KMP module and move technical cross-cutting types
+  5. [T01.11](tasks/C01/T01.11-add-display-unit-locale-and-domain-error.md) — Add `DisplayUnit` and `DomainError` KMP foundations
+  6. [T01.12](tasks/C01/T01.12-add-clock-and-id-generator-ports.md) — Add pure `Clock` and `IdGenerator` port interfaces in `:core:common`
   6. [T03.8](tasks/C03/T03.8-core-data-agents-rules.md) — Add component rules in `core/data/AGENTS.md`
   7. [T03.1](tasks/C03/T03.1-sqldelight-kotlin-compatibility-spike.md) — Verify SQLDelight 2.x compatibility with Kotlin 2.3.0 (spike)
   8. [T03.9](tasks/C03/T03.9-glucose-reading-schema-and-migrations.md) — Create `:core:data` `glucose_reading` v1 schema, SQLDelight migrations, and `verifyMigrations`
@@ -56,24 +57,26 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
 
 - **Status:** open
 - **Goal:** Complete manual Level A diary workflows on `:app-store`: manual insulin logging (with optional `InjectionSite` and insulin catalog), manual/composite meal logging with deterministic `kcal`, 7-day paginated history and search, record editing (including quick time shifts, repeat meal, site edit/clear, and manual air-shot toggle), Level A settings, and pinned basal reminder.
-- **Components touched:** `C01`, `C03`, `C04`, `C10`, `C11`
+- **Components touched:** `C01`, `C03`, `C04`, `C05`, `C10`, `C11`
 - **Acceptance scenario:** Install `:app-store` on the phone; log a bolus dose with an injection site, a basal dose, and a multi-component meal; verify all entries appear in the 7-day history list, search finds the meal, editing a meal component recalculates `kcal` deterministically, editing/clearing the injection site and toggling air-shot persists across restart, Repeat Meal creates a fresh entry, and the pinned basal reminder reflects logged basal doses.
 - **Tasks (delivery order):**
   1. [T01.9](tasks/C01/T01.9-add-injection-site.md) — Add extensible `InjectionSite` value type
   2. [T01.10](tasks/C01/T01.10-add-insulin-units.md) — Add `InsulinUnits` value type
-  3. [T01.6](tasks/C01/T01.6-composite-meal-and-portion-scaling.md) — Add composite meal and portion-scaling math
-  4. [T10.8](tasks/C10/T10.8-screen-spec-manual-insulin-logging.md) — Write screen spec for Manual Insulin Logging (`docs/specs/ui/0002-manual-insulin-logging.md`)
-  5. [T04.9](tasks/C04/T04.9-log-manual-insulin-with-site.md) — Log manual insulin dose with optional `InjectionSite` end-to-end
-  6. [T10.9](tasks/C10/T10.9-screen-spec-manual-meal-logging.md) — Write screen spec for Manual & Composite Meal Logging (`docs/specs/ui/0003-manual-meal-logging.md`)
-  7. [T04.10](tasks/C04/T04.10-log-manual-composite-meal.md) — Log manual and composite meal with deterministic `kcal` end-to-end
-  8. [T10.10](tasks/C10/T10.10-screen-spec-history-and-edit.md) — Write screen spec for 7-Day History, Search & Record Edit (`docs/specs/ui/0004-history-and-edit.md`)
-  9. [T04.11](tasks/C04/T04.11-history-list-7-day-pagination.md) — Implement 7-day paginated history list end-to-end
-  10. [T04.13](tasks/C04/T04.13-level-a-history-search.md) — Implement Level A history search end-to-end
-  11. [T04.14](tasks/C04/T04.14-record-edit-time-shifts-and-air-shot-toggle.md) — Implement record edit with ±10/±30 min time shifts, site edit/clear, and air-shot toggle end-to-end
-  12. [T04.15](tasks/C04/T04.15-repeat-meal-end-to-end.md) — Implement Repeat Meal end-to-end
-  13. [T10.11](tasks/C10/T10.11-screen-spec-settings-and-basal-reminder.md) — Write screen spec for Level A Settings & Pinned Basal Reminder (`docs/specs/ui/0005-settings-and-basal-reminder.md`)
-  14. [T04.12](tasks/C04/T04.12-level-a-settings-and-insulin-catalog.md) — Implement Level A settings, insulin catalog, and custom/default injection sites end-to-end
-  15. [T04.16](tasks/C04/T04.16-pinned-basal-reminder-end-to-end.md) — Implement pinned basal reminder end-to-end
+  3. [T01.6](tasks/C01/T01.6-composite-meal-and-portion-scaling.md) — Add `NaturalUnit`, `MealComponent`, physical invariants, and portion-scaling math
+  4. [T05.9](tasks/C05/T05.9-refactor-meal-ai-onto-core-domain-meal-types.md) — Refactor `:meal-ai` onto `:core:domain` meal types
+  5. [T03.12](tasks/C03/T03.12-food-defaults-library.md) — Food defaults library (local `:core:data` store behind `FoodDefaultsSource`)
+  6. [T10.8](tasks/C10/T10.8-screen-spec-manual-insulin-logging.md) — Write screen spec for Manual Insulin Logging (`docs/specs/ui/0002-manual-insulin-logging.md`)
+  7. [T04.9](tasks/C04/T04.9-log-manual-insulin-with-site.md) — Log manual insulin dose with optional `InjectionSite` end-to-end
+  8. [T10.9](tasks/C10/T10.9-screen-spec-manual-meal-logging.md) — Write screen spec for Manual & Composite Meal Logging (`docs/specs/ui/0003-manual-meal-logging.md`)
+  9. [T04.10](tasks/C04/T04.10-log-manual-composite-meal.md) — Log manual and composite meal with deterministic `kcal` end-to-end
+  10. [T10.10](tasks/C10/T10.10-screen-spec-history-and-edit.md) — Write screen spec for 7-Day History, Search & Record Edit (`docs/specs/ui/0004-history-and-edit.md`)
+  11. [T04.11](tasks/C04/T04.11-history-list-7-day-pagination.md) — Implement 7-day paginated history list end-to-end
+  12. [T04.13](tasks/C04/T04.13-level-a-history-search.md) — Implement Level A history search end-to-end
+  13. [T04.14](tasks/C04/T04.14-record-edit-time-shifts-and-air-shot-toggle.md) — Implement record edit with ±10/±30 min time shifts, site edit/clear, and air-shot toggle end-to-end
+  14. [T04.15](tasks/C04/T04.15-repeat-meal-end-to-end.md) — Implement Repeat Meal end-to-end
+  15. [T10.11](tasks/C10/T10.11-screen-spec-settings-and-basal-reminder.md) — Write screen spec for Level A Settings & Pinned Basal Reminder (`docs/specs/ui/0005-settings-and-basal-reminder.md`)
+  16. [T04.12](tasks/C04/T04.12-level-a-settings-and-insulin-catalog.md) — Implement Level A settings, insulin catalog, and custom/default injection sites end-to-end
+  17. [T04.16](tasks/C04/T04.16-pinned-basal-reminder-end-to-end.md) — Implement pinned basal reminder end-to-end
 
 ---
 
@@ -101,15 +104,16 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
 ## EP04 — Meal AI
 
 - **Status:** open
-- **Goal:** Deliver photo/text meal estimation via the HW5 BYO-key LLM adapter (`LlmClient` + `MealVisionAnalyzer` with Structured Output guardrails, deterministic `kcal` recomputation, zero glucose/PII transmission, and request cache) plus the editable meal draft composer screen (AI draft, barcode lookup, food defaults, and manual edits).
+- **Goal:** Deliver photo/text meal estimation via the BYO-key LLM adapter (`LlmClient` + `MealVisionAnalyzer` with Structured Output guardrails, deterministic `kcal` recomputation, zero glucose/PII transmission, and request cache) plus the editable meal draft composer screen (AI draft, barcode lookup, food defaults, and manual edits).
 - **Components touched:** `C03`, `C05`, `C06`, `C10`, `C11`
 - **Acceptance scenario:** Install `:app-store` on the phone; store a BYO LLM API key in Android Keystore, submit a meal photo or description, receive an editable draft (never auto-saved, no dosing advice, `kcal` recomputed deterministically), adjust a component or portion scale, save it into the diary, and confirm it appears in history.
 - **Tasks (delivery order):**
   1. [T06.2](tasks/C06/T06.2-platform-keystore-adapter.md) — Implement `:platform:keystore` Android `SecureSecretStore` adapter
-  2. [T05.5](tasks/C05/T05.5-llm-meal-analysis-adapter-hw5.md) — LLM meal analysis adapter — scope defined by HW5
-  3. [T05.3](tasks/C05/T05.3-open-food-facts-ktor-adapter.md) — Implement `BarcodeFoodLookup` port, fake, and Open Food Facts Ktor adapter
-  4. [T10.13](tasks/C10/T10.13-screen-spec-meal-composer.md) — Write screen spec for Meal Composer (`docs/specs/ui/0007-meal-composer.md`)
-  5. [T05.4](tasks/C05/T05.4-meal-draft-composer-controller.md) — Meal Composer vertical slice (storage, draft controller, UI screen, and `:app-store` wiring)
+  2. [T05.5](tasks/C05/T05.5-llm-meal-analysis-adapter.md) — Implement BYO-key OpenAI-compatible LLM meal analysis adapter, guardrails, tools, streaming, and dev CLI
+  3. [T05.10](tasks/C05/T05.10-extract-llm-module-and-rename-openai-compat.md) — Extract generic `:llm` module and rename `:meal-ai:openai-compat` to `:llm:openai-compat`
+  4. [T05.3](tasks/C05/T05.3-open-food-facts-ktor-adapter.md) — Implement `BarcodeFoodLookup` port, fake, and Open Food Facts Ktor adapter
+  5. [T10.13](tasks/C10/T10.13-screen-spec-meal-composer.md) — Write screen spec for Meal Composer (`docs/specs/ui/0007-meal-composer.md`)
+  6. [T05.4](tasks/C05/T05.4-meal-draft-composer-controller.md) — Meal Composer vertical slice (storage, draft controller, UI screen, and `:app-store` wiring)
 
 ---
 
@@ -129,92 +133,77 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
 
 ---
 
-## Later Epics (Coarse — Blocked on Research / Open Questions)
+## Later Epics (Coarse — Detailed Tasks Cut Just in Time)
 
-These vertical epics are intentionally coarse until their upstream research items ([docs/research/](research/)), spec open questions ([docs/spec.md Section 10](spec.md#10-open-questions-for-the-next-iteration)), dependency approvals (`D48`), and evidence audits (`T08.1`) are settled.
+These vertical epics stay coarse (scope bullets only) until upstream research ([docs/research/](research/)), spec open questions ([docs/spec.md Section 10](spec.md#10-open-questions-for-the-next-iteration)), dependency approvals (`D48`), and evidence audits are settled, and detailed task lists are cut just in time when an epic becomes next (`D84`).
 
 ### Later: NFC Smart Pen
 
 - **Status:** open *(coarse; Level A, `store` + `full`)*
 - **Components touched:** `C04`, `C06`, `C10`, `C11`
-- **Tasks (delivery order):**
-  1. [T06.7](tasks/C06/T06.7-research-novopen-nfc-protocol.md) — Research NovoPen 6 / Echo Plus NFC protocol and store-policy feasibility
-  2. [T06.6](tasks/C06/T06.6-platform-nfc-pen-adapter.md) — Implement `:platform:nfc-pen` Android NFC smart-pen `PushSource` adapter
-  3. [T04.2](tasks/C04/T04.2-nfc-pen-import-and-default-site.md) — Implement NFC smart-pen import use-case with optional default injection site
-  4. [T04.3](tasks/C04/T04.3-air-shot-detection-and-override.md) — Implement automatic air-shot detection and manual override
-  5. [T10.15](tasks/C10/T10.15-screen-spec-nfc-pen-scan-flow.md) — Write screen spec for NFC Smart-Pen Scan Flow (`docs/specs/ui/0009-nfc-pen-scan-flow.md`)
-  6. [T10.16](tasks/C10/T10.16-screen-nfc-pen-scan-flow.md) — Implement NFC Smart-Pen Scan Flow UI (`:ui-core` and `:app-store` wiring)
+- **Scope:**
+  - Research NovoPen 6 / Echo Plus NFC protocol and store-policy feasibility.
+  - Implement `:platform:nfc-pen` Android NFC `PushSource` adapter.
+  - Implement NFC smart-pen import use-case with optional default injection site, automatic air-shot detection, and manual override.
+  - Specify and implement the NFC scan flow UI in `:ui-core` and `:app-store` wiring.
 
 ### Later: Additional Level A Sources & Activity
 
 - **Status:** open *(coarse; Level A, `store` + `full`)*
 - **Components touched:** `C03`, `C06`, `C10`
-- **Tasks (delivery order):**
-  1. [T06.1](tasks/C06/T06.1-ingest-nightscout-adapter.md) — Implement `:ingest:nightscout` KMP `PullSource` adapter
-  2. [T06.5](tasks/C06/T06.5-ingest-xdrip-adapter.md) — Implement `:ingest:xdrip` Android broadcast `PushSource` adapter
-  3. [T06.3](tasks/C06/T06.3-ingest-healthconnect-glucose.md) — Implement `:ingest:healthconnect` glucose `PullSource` adapter
-  4. [T03.6](tasks/C03/T03.6-cross-source-glucose-deduplication.md) — Implement cross-source glucose deduplication
-  5. [T03.10](tasks/C03/T03.10-activity-sample-schema-and-repository.md) — Add `activity_sample` SQLDelight migration and `ActivityRepository`
-  6. [T06.4](tasks/C06/T06.4-ingest-healthconnect-activity.md) — Implement `:ingest:healthconnect` physical activity `PullSource` adapter
-  7. [T10.17](tasks/C10/T10.17-chart-physical-activity-overlay.md) — Add physical activity line overlay to 3-day glucose chart
+- **Scope:**
+  - Implement additional Level A glucose adapters (`:ingest:nightscout`, `:ingest:xdrip`, `:ingest:healthconnect` glucose).
+  - Implement cross-source glucose deduplication on the single write path.
+  - Add `activity_sample` SQLDelight migration, `ActivityRepository`, and `:ingest:healthconnect` physical activity adapter.
+  - Add physical activity line overlay to the 3-day glucose chart.
 
 ### Later: Widget & Watch Server
 
 - **Status:** open *(coarse; Level A, `store` + `full`)*
 - **Components touched:** `C11`
-- **Tasks (delivery order):**
-  1. [T11.2](tasks/C11/T11.2-platform-widget-glance.md) — Implement `:platform:widget` Jetpack Glance home-screen widget
-  2. [T11.3](tasks/C11/T11.3-platform-watch-server.md) — Implement `:platform:watch-server` loopback `127.0.0.1` HTTP server
+- **Scope:**
+  - Implement `:platform:widget` Jetpack Glance home-screen widget (reading Level A repo/change stream + `:ui-core`).
+  - Implement `:platform:watch-server` loopback `127.0.0.1` HTTP server for companion watch readout.
+  - Wire both into `:app-store` / `:app-full` composition roots with lifecycle and security checks.
 
 ### Later: Direct CGM (Libre 2)
 
 - **Status:** open *(coarse; Level F, `full` only — independent of glucometer calibration)*
 - **Components touched:** `C08`, `C10`, `C11`
-- **Tasks (delivery order):**
-  1. [T11.13](tasks/C11/T11.13-research-libre2-nfc-activation-and-readout.md) — Research FreeStyle Libre 2 NFC sensor activation and NFC readout
-  2. [T11.14](tasks/C11/T11.14-research-libre2-ble-and-decryption.md) — Research FreeStyle Libre 2 BLE connection and packet decryption
-  3. [T11.15](tasks/C11/T11.15-research-libre2-oop2-licensing-and-ip.md) — Research OOP2 decryption helper and its licensing/IP risk
-  4. [T11.16](tasks/C11/T11.16-research-libre2-sensor-lifecycle.md) — Research FreeStyle Libre 2 sensor lifecycle (warm-up, expiry, replacement)
-  5. [T11.17](tasks/C11/T11.17-research-libre2-official-app-coexistence.md) — Research FreeStyle Libre 2 coexistence with the official Abbott app
-  6. [T11.18](tasks/C11/T11.18-research-libre2-regional-variants.md) — Research FreeStyle Libre 2 regional sensor variants
-  7. [T11.19](tasks/C11/T11.19-spec-direct-cgm.md) — Write direct CGM spec section and `:cgm-direct` module spec
-  8. [T08.2](tasks/C08/T08.2-data-f-level-f-storage.md) — Scaffold `:data-f` isolated Level F SQLDelight database
-  9. [T11.20](tasks/C11/T11.20-cgm-direct-nfc-scan-and-activation.md) — Implement `:cgm-direct` Libre 2 NFC scan and sensor activation
-  10. [T11.21](tasks/C11/T11.21-cgm-direct-ble-streaming.md) — Implement `:cgm-direct` Libre 2 BLE streaming and packet decoding
-  11. [T11.22](tasks/C11/T11.22-cgm-direct-sensor-lifecycle.md) — Implement `:cgm-direct` Libre 2 sensor lifecycle (warm-up, expiry, replacement)
-  12. [T10.18](tasks/C10/T10.18-screen-spec-direct-cgm-sensor.md) — Write screen spec for Direct CGM Sensor Setup & Status (`docs/specs/ui/0010-direct-cgm-sensor.md`)
-  13. [T11.23](tasks/C11/T11.23-cgm-direct-raw-storage-and-wiring.md) — Persist raw Libre 2 sensor values in `:data-f` and wire `:cgm-direct` into `:app-full`
+- **Scope:**
+  - Complete Libre 2 research track (NFC activation/readout, BLE streaming & packet decryption, OOP2 licensing/IP, sensor lifecycle, official-app coexistence, regional variants).
+  - Write direct CGM spec section and `:cgm-direct` module spec; scaffold `:data-f` isolated Level F SQLDelight database.
+  - Implement `:cgm-direct` NFC scan/activation, BLE streaming/decoding, and sensor lifecycle (warm-up, expiry, replacement).
+  - Specify and implement Direct CGM Sensor Setup & Status UI and raw storage/wiring into `:app-full`.
 
 ### Later: Glucometer Calibration
 
 - **Status:** open *(coarse; Level F, `full` only)*
 - **Components touched:** `C08`, `C10`, `C11`
-- **Tasks (delivery order):**
-  1. [T08.3](tasks/C08/T08.3-calibration-wls-engine.md) — Implement `:calibration` WLS glucometer calibration engine
-  2. [T10.19](tasks/C10/T10.19-screen-spec-glucometer-calibration.md) — Write screen spec for Glucometer Calibration Flow (`docs/specs/ui/0011-glucometer-calibration.md`)
+- **Scope:**
+  - Implement `:calibration` WLS glucometer calibration engine (owning raw -> `:data-f` -> calibrated -> `:core:data` pipeline).
+  - Specify and implement Glucometer Calibration Flow UI and `:app-full` wiring.
+  - Verify calibration invariants and bounds against `:core:domain` and `docs/spec.md` evidence levels.
 
 ### Later: Physiological Model
 
 - **Status:** open *(coarse; Level F, `full` only)*
 - **Components touched:** `C04`, `C08`
-- **Tasks (delivery order):**
-  1. [T08.1](tasks/C08/T08.1-audit-spec-section-6-evidence-levels.md) — Audit `docs/spec.md` Section 6 (and related sections) for domain-claim evidence levels
-  2. [T08.4](tasks/C08/T08.4-model-kcarb-isf-and-iob-cob.md) — Implement `:model` $K_{\text{carb}}$, rolling per-site ISF, and IOB/COB
-  3. [T08.5](tasks/C08/T08.5-model-personal-insulin-timings.md) — Implement `:model` 4-phase personal insulin timing estimation (per-site)
-  4. [T04.7](tasks/C04/T04.7-level-f-history-extension-point.md) — Define Level A history/timeline extension point for Level F events
-  5. [T08.6](tasks/C08/T08.6-model-unexplained-rise-detector.md) — Implement `:model` 30-minute unexplained-rise detector
+- **Scope:**
+  - Audit `docs/spec.md` Section 6 (and related sections) for domain-claim evidence levels (`research` / `observation` / `hypothesis`).
+  - Implement `:model` $K_{\text{carb}}$, rolling per-site ISF, IOB/COB, and 4-phase per-site personal insulin timing estimation.
+  - Define Level A history/timeline extension point for Level F events.
+  - Implement `:model` 30-minute unexplained-rise detector.
 
 ### Later: Forecast, What-if & Predictive Alerts
 
 - **Status:** open *(coarse; Level F, `full` only)*
 - **Components touched:** `C09`, `C10`, `C11`
-- **Tasks (delivery order):**
-  1. [T09.1](tasks/C09/T09.1-forecast-engine-contract-and-backtesting.md) — Define versioned `GlucoseForecastEngine` contract and backtesting harness
-  2. [T09.2](tasks/C09/T09.2-forecast-baseline-engine-and-inertia.md) — Implement baseline 3–4 h physiological forecast engine with inertia
-  3. [T09.3](tasks/C09/T09.3-forecast-what-if-simulator.md) — Implement non-dosing What-if simulation controller
-  4. [T09.4](tasks/C09/T09.4-forecast-predictive-hypo-alerts.md) — Implement 20–30 min predictive hypoglycemia alert evaluator
-  5. [T10.20](tasks/C10/T10.20-screen-spec-forecast-and-what-if.md) — Write screen spec for Forecast & What-if Simulator Overlay (`docs/specs/ui/0012-forecast-and-what-if.md`)
-  6. [T11.5](tasks/C11/T11.5-app-full-composition-root.md) — Wire Level F live loop, What-if overlay, and predictive alerts in `:app-full`
+- **Scope:**
+  - Define versioned `GlucoseForecastEngine` contract and backtesting harness.
+  - Implement baseline 3–4 h physiological forecast engine with inertia and 20–30 min predictive hypoglycemia alert evaluator.
+  - Implement non-dosing What-if simulation controller (slider at `0`, band only, never copies into diary).
+  - Specify and implement Forecast & What-if Simulator Overlay UI and `:app-full` live-loop wiring.
 
 ---
 

@@ -17,6 +17,9 @@ const {
   checkMarkdownCyrillic,
   checkDoneTaskPrReference,
   checkUniqueJournalIds,
+  parseDomainConceptRegistry,
+  checkSpecConceptOwnership,
+  checkTaskConceptDependencies,
   checkDocs,
 } = require("./docs-check");
 
@@ -436,5 +439,195 @@ describe("journal unique D-number check (3d)", () => {
     assert.equal(errors.length, 1);
     assert.match(errors[0], /D65/);
     assert.match(errors[0], /docs\/journal\.md:3/);
+  });
+});
+
+describe("domain concept registry spec check (T02.23)", () => {
+  const sampleRegistrySpec = [
+    "# Module Spec: `:core:domain`",
+    "",
+    "## Domain Concepts",
+    "",
+    "| Concept | Owning module | Owning task | Type-name patterns |",
+    "| :--- | :--- | :--- | :--- |",
+    "| `GlucoseValue` | `:core:domain` | [T01.3](../tasks/C01/T01.3.md) | `GlucoseValue` |",
+    "| `NaturalUnit` | `:core:domain` | [T01.6](../tasks/C01/T01.6.md) | `*Unit` (enum) |",
+    "| `MealComponent` | `:core:domain` | [T01.6](../tasks/C01/T01.6.md) | `*Component` (holds `Macronutrients`) |",
+    "",
+    "## Public Types",
+  ].join("\n");
+
+  it("parses the Domain Concepts table from 0001-core-domain.md", () => {
+    const entries = parseDomainConceptRegistry(sampleRegistrySpec);
+    assert.equal(entries.length, 3);
+    assert.equal(entries[0].concept, "GlucoseValue");
+    assert.equal(entries[0].owningModule, ":core:domain");
+    assert.equal(entries[0].owningTask, "T01.3");
+    assert.equal(entries[1].patterns[0].enumOnly, true);
+    assert.equal(entries[2].patterns[0].requiresTypeRef, "Macronutrients");
+  });
+
+  it("fails when another module spec defines a type matching a registry pattern without linking the owning task", () => {
+    withTempRepo(
+      {
+        "docs/specs/0001-core-domain.md": sampleRegistrySpec,
+        "docs/specs/0002-meal-ai.md": [
+          "# Module Spec: `:meal-ai` — Meal AI",
+          "",
+          "- `enum class PortionUnit { G, ML }`",
+          "- `data class MealDraftComponent(val macros: Macronutrients)`",
+          "- Uses `GlucoseValue` from `:core:domain`.",
+        ].join("\n"),
+      },
+      (rootDir) => {
+        const errors = checkSpecConceptOwnership({
+          rootDir,
+          files: ["docs/specs/0001-core-domain.md", "docs/specs/0002-meal-ai.md"],
+        });
+        assert.equal(errors.length, 2);
+        assert.match(errors[0], /docs\/specs\/0002-meal-ai\.md:3.*PortionUnit.*T01\.6/);
+        assert.match(errors[1], /docs\/specs\/0002-meal-ai\.md:4.*MealDraftComponent.*T01\.6/);
+      }
+    );
+  });
+
+  it("passes when the defining line links the owning task", () => {
+    withTempRepo(
+      {
+        "docs/specs/0001-core-domain.md": sampleRegistrySpec,
+        "docs/specs/0002-meal-ai.md": [
+          "# Module Spec: `:meal-ai` — Meal AI",
+          "",
+          "- `enum class PortionUnit { G, ML }` (temporary until [T01.6](../tasks/C01/T01.6.md) lands)",
+          "- `data class MealDraftComponent(val macros: Macronutrients)` (moved in [T01.6](../tasks/C01/T01.6.md))",
+        ].join("\n"),
+      },
+      (rootDir) => {
+        const errors = checkSpecConceptOwnership({
+          rootDir,
+          files: ["docs/specs/0001-core-domain.md", "docs/specs/0002-meal-ai.md"],
+        });
+        assert.deepEqual(errors, []);
+      }
+    );
+  });
+});
+
+describe("task Uses concepts dependency check (T02.23)", () => {
+  it("fails when an in-progress or done task uses a concept whose owning task is not done", () => {
+    withTempRepo(
+      {
+        "docs/tasks/C01/T01.6-meal.md": "# T01.6: Meal\n\n- **Status:** ready\n\n## History\n- 2026-12-11: created\n",
+        "docs/tasks/C05/T05.9-refactor.md": [
+          "# T05.9: Refactor",
+          "",
+          "- **Status:** in progress",
+          "- **Uses concepts:** [T01.6](../C01/T01.6-meal.md)",
+          "",
+          "## History",
+          "- 2026-12-11: started",
+        ].join("\n"),
+      },
+      (rootDir) => {
+        const errors = checkTaskConceptDependencies({
+          rootDir,
+          files: ["docs/tasks/C01/T01.6-meal.md", "docs/tasks/C05/T05.9-refactor.md"],
+        });
+        assert.equal(errors.length, 1);
+        assert.match(errors[0], /T05\.9-refactor\.md.*T01\.6.*ready/);
+      }
+    );
+  });
+
+  it("passes when owning task is done, when dependent task is blocked/ready, or when History has an owner-approved exception", () => {
+    withTempRepo(
+      {
+        "docs/tasks/C01/T01.3-glucose.md": "# T01.3: Glucose\n\n- **Status:** done\n\n## History\n- 2026-12-10: done (#1)\n",
+        "docs/tasks/C01/T01.6-meal.md": "# T01.6: Meal\n\n- **Status:** ready\n\n## History\n- 2026-12-11: created\n",
+        "docs/tasks/C04/T04.1-log.md": [
+          "# T04.1: Log",
+          "",
+          "- **Status:** in progress",
+          "- **Uses concepts:** [T01.3](../C01/T01.3-glucose.md)",
+          "",
+          "## History",
+          "- 2026-12-11: started",
+        ].join("\n"),
+        "docs/tasks/C05/T05.9-refactor.md": [
+          "# T05.9: Refactor",
+          "",
+          "- **Status:** blocked",
+          "- **Uses concepts:** [T01.6](../C01/T01.6-meal.md)",
+          "",
+          "## History",
+          "- 2026-12-11: blocked on T01.6",
+        ].join("\n"),
+        "docs/tasks/C05/T05.5-adapter.md": [
+          "# T05.5: Adapter",
+          "",
+          "- **Status:** in progress",
+          "- **Uses concepts:** [T01.6](../C01/T01.6-meal.md)",
+          "",
+          "## History",
+          "- 2026-12-11: owner-approved exception to land before T01.6 (D71)",
+        ].join("\n"),
+      },
+      (rootDir) => {
+        const errors = checkTaskConceptDependencies({
+          rootDir,
+          files: [
+            "docs/tasks/C01/T01.3-glucose.md",
+            "docs/tasks/C01/T01.6-meal.md",
+            "docs/tasks/C04/T04.1-log.md",
+            "docs/tasks/C05/T05.9-refactor.md",
+            "docs/tasks/C05/T05.5-adapter.md",
+          ],
+        });
+        assert.deepEqual(errors, []);
+      }
+    );
+  });
+});
+
+describe("generated architecture map staleness check (T02.25)", () => {
+  const {
+    MARKER_START,
+    MARKER_END,
+    parseModuleCatalog,
+    parseIncludedModules,
+    renderArchitectureMap,
+  } = require("./arch-map");
+
+  const settingsKts = 'include(":core:domain")\n';
+  const catalogSection = [
+    "### 2.2. Module Catalog (KMP vs Android)",
+    "",
+    "| Module | Level | Target | Component | Runtime role | Allowed project dependencies | Responsibility |",
+    "| :--- | :---: | :---: | :---: | :---: | :--- | :--- |",
+    "| `:core:domain` | A | **KMP** | `C01` | `domain` | `none` | Domain types |",
+    "| `:core:data` | A | **KMP** | `C03` | `storage` | `:core:domain` | Storage |",
+  ].join("\n");
+
+  it("fails when markers are missing or generated block is stale, and passes when up to date", () => {
+    const missingMarkersMd = `# Arch\n\n### 2.1. Module Dependency Graph\n\n${catalogSection}\n`;
+    withTempRepo({ "docs/architecture.md": missingMarkersMd, "settings.gradle.kts": settingsKts }, (rootDir) => {
+      const result = checkDocs({ rootDir, files: ["docs/architecture.md"], changedFiles: [] });
+      assert.equal(result.errors.length, 1);
+      assert.match(result.errors[0], /marker/i);
+    });
+
+    const staleMd = `# Arch\n\n### 2.1. Module Dependency Graph\n\n${MARKER_START}\nstale\n${MARKER_END}\n\n${catalogSection}\n`;
+    withTempRepo({ "docs/architecture.md": staleMd, "settings.gradle.kts": settingsKts }, (rootDir) => {
+      const result = checkDocs({ rootDir, files: ["docs/architecture.md"], changedFiles: [] });
+      assert.equal(result.errors.length, 1);
+      assert.match(result.errors[0], /stale/i);
+    });
+
+    const generated = renderArchitectureMap(parseModuleCatalog(staleMd), parseIncludedModules(settingsKts));
+    const freshMd = `# Arch\n\n### 2.1. Module Dependency Graph\n\n${MARKER_START}\n${generated}\n${MARKER_END}\n\n${catalogSection}\n`;
+    withTempRepo({ "docs/architecture.md": freshMd, "settings.gradle.kts": settingsKts }, (rootDir) => {
+      const result = checkDocs({ rootDir, files: ["docs/architecture.md"], changedFiles: [] });
+      assert.deepEqual(result.errors, []);
+    });
   });
 });

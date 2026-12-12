@@ -8,6 +8,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
+const { checkArchitectureMap } = require("./arch-map");
 
 const DEFAULT_ROOT = path.resolve(__dirname, "..");
 const DEFAULT_BASE_REF = "origin/main";
@@ -127,7 +128,13 @@ const ADR_FILE_RE = /^docs\/adr\/\d{4}-.+\.md$/;
 const ADR_STATUS_RE =
   /^(?:(?:Proposed|Accepted|Deprecated)|Superseded by \[ADR \d{4}\]\([^)\s]+\)) \(\d{4}-\d{2}-\d{2}\)$/;
 const TASK_FILE_RE = /^docs\/tasks\/(?!README\.md$).+\.md$/;
+const TASK_STATUS_RE = /^\s*-\s*\*\*Status:\*\*\s*(.+?)\s*$/im;
 const TASK_STATUS_DONE_RE = /^\s*-\s*\*\*Status:\*\*\s*done\s*$/im;
+const TASK_USES_CONCEPTS_RE = /^\s*-\s*\*\*Uses concepts:\*\*\s*(.+?)\s*$/im;
+const TASK_ID_RE = /\bT\d+\.\d+\b/g;
+const OWNER_APPROVED_EXCEPTION_RE = /owner[- ]approved\s+exception/i;
+const MODULE_SPEC_RE = /^docs\/specs\/(?!0001-core-domain\.md$).+\.md$/;
+const REGISTRY_SPEC_PATH = "docs/specs/0001-core-domain.md";
 const PR_REF_RE = /(?:^|[\s(])#\d+\b|https?:\/\/\S+\/pull\/\d+/i;
 const COURSEWORK_TERM_RE = /\bhw ?[0-9]\b|\bhomework\b/i;
 const CYRILLIC_RE = /[\u0400-\u04FF]/;
@@ -298,6 +305,256 @@ function checkUniqueJournalIds(markdown) {
   return errors;
 }
 
+function escapeRegex(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function globToRegex(glob) {
+  const escaped = glob.split("*").map(escapeRegex).join(".*");
+  return new RegExp(`^${escaped}$`);
+}
+
+function parseDomainConceptRegistry(markdown) {
+  const lines = (markdown || "").split(/\r?\n/);
+  const startIdx = lines.findIndex((line) => /^##\s+Domain\s+Concepts\s*$/i.test(line.trim()));
+  if (startIdx === -1) {
+    return [];
+  }
+
+  const tableLines = [];
+  for (let i = startIdx + 1; i < lines.length; i++) {
+    const trimmed = lines[i].trim();
+    if (/^##\s+/.test(trimmed)) {
+      break;
+    }
+    if (trimmed.startsWith("|")) {
+      tableLines.push(trimmed);
+    }
+  }
+  if (tableLines.length < 3) {
+    return [];
+  }
+
+  const entries = [];
+  const patternRe = /`([^`]+)`(?:\s*\(\s*(enum|holds\s+`([^`]+)`)\s*\))?/g;
+  for (const row of tableLines.slice(1)) {
+    const cells = row
+      .replace(/^\|/, "")
+      .replace(/\|$/, "")
+      .split("|")
+      .map((cell) => cell.trim());
+    if (cells.length < 4 || cells.every((cell) => /^:?-{3,}:?$/.test(cell))) {
+      continue;
+    }
+    const concept = cells[0].replace(/^`|`$/g, "").trim();
+    const owningModule = cells[1].replace(/^`|`$/g, "").trim();
+    const taskMatch = cells[2].match(/\bT\d+\.\d+\b/);
+    const owningTask = taskMatch ? taskMatch[0] : cells[2].replace(/^`|`$/g, "").trim();
+
+    const patterns = [];
+    patternRe.lastIndex = 0;
+    let m;
+    while ((m = patternRe.exec(cells[3])) !== null) {
+      const glob = m[1].trim();
+      const qualifier = (m[2] || "").trim();
+      const requiresTypeRef = (m[3] || "").trim() || null;
+      patterns.push({
+        glob,
+        enumOnly: qualifier === "enum",
+        requiresTypeRef,
+        nameRegex: globToRegex(glob),
+      });
+    }
+
+    if (concept && owningModule && patterns.length > 0) {
+      entries.push({ concept, owningModule, owningTask, patterns });
+    }
+  }
+  return entries;
+}
+
+function detectSpecOwningModules(markdown) {
+  const modules = new Set();
+  const firstHeading = (markdown || "").split(/\r?\n/).find((line) => /^#\s+/.test(line.trim()));
+  if (!firstHeading) {
+    return modules;
+  }
+  const modRe = /`(:[a-z0-9:*_-]+)`/gi;
+  let m;
+  while ((m = modRe.exec(firstHeading)) !== null) {
+    modules.add(m[1]);
+  }
+  return modules;
+}
+
+function extractDefinedTypeNames(line) {
+  const names = new Set();
+  const declRe = /(?:(?:data|sealed|enum|value|abstract|open|inline)\s+)*(?:class|interface|object|typealias)\s+([A-Z][A-Za-z0-9_]*)\b/g;
+  let m;
+  while ((m = declRe.exec(line)) !== null) {
+    names.add(m[1]);
+  }
+  const bulletMatch = line.match(
+    /^\s*-\s+(?:\*\*)?`([A-Z][A-Za-z0-9_]*)(?:\s*\([^)]*\))?`(?:\*\*)?\s*(?:—|-|:|\s+(?:sealed|enum|closed\s+enum|value\s+type|data\s+class|class|interface|object))/
+  );
+  if (bulletMatch) {
+    names.add(bulletMatch[1]);
+  }
+  const inlineKindRe = /`(?:[^`]*:\s*)?([A-Z][A-Za-z0-9_]*)`\s+(?:(?:closed\s+)?enum|sealed\s+(?:hierarchy|interface|class)|data\s+class|value\s+type)\b/g;
+  while ((m = inlineKindRe.exec(line)) !== null) {
+    names.add(m[1]);
+  }
+  return [...names];
+}
+
+function lineLinksTask(line, taskId) {
+  if (!taskId) {
+    return false;
+  }
+  const escaped = escapeRegex(taskId);
+  const linkByLabel = new RegExp(`\\[[^\\]]*\\b${escaped}\\b[^\\]]*\\]\\([^)]+\\)`);
+  const linkByTarget = new RegExp(`\\[[^\\]]+\\]\\([^)]*\\b${escaped}\\b[^)]*\\)`);
+  return linkByLabel.test(line) || linkByTarget.test(line);
+}
+
+function checkSpecConceptOwnership({ rootDir, files }) {
+  const registryPath = path.resolve(rootDir, REGISTRY_SPEC_PATH);
+  if (!fs.existsSync(registryPath)) {
+    return [];
+  }
+  const entries = parseDomainConceptRegistry(fs.readFileSync(registryPath, "utf8"));
+  if (entries.length === 0) {
+    return [];
+  }
+
+  const errors = [];
+  for (const relFile of files || []) {
+    const normalizedRel = relFile.replace(/\\/g, "/");
+    if (!MODULE_SPEC_RE.test(normalizedRel)) {
+      continue;
+    }
+    const fullPath = path.resolve(rootDir, relFile);
+    if (!fs.existsSync(fullPath) || !fs.statSync(fullPath).isFile()) {
+      continue;
+    }
+    const content = fs.readFileSync(fullPath, "utf8");
+    const specModules = detectSpecOwningModules(content);
+    const lines = content.split(/\r?\n/);
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      const definedNames = extractDefinedTypeNames(line);
+      if (definedNames.length === 0) {
+        continue;
+      }
+      for (const typeName of definedNames) {
+        for (const entry of entries) {
+          if (specModules.has(entry.owningModule)) {
+            continue;
+          }
+          const matched = entry.patterns.some((pattern) => {
+            if (!pattern.nameRegex.test(typeName)) {
+              return false;
+            }
+            if (pattern.enumOnly && !/\benum\b/i.test(line)) {
+              return false;
+            }
+            if (pattern.requiresTypeRef && !new RegExp(`\\b${escapeRegex(pattern.requiresTypeRef)}\\b`).test(line)) {
+              return false;
+            }
+            return true;
+          });
+          if (matched && !lineLinksTask(line, entry.owningTask)) {
+            errors.push(
+              `${normalizedRel}:${i + 1}: defines type "${typeName}" matching concept "${entry.concept}" ` +
+                `owned by ${entry.owningModule} (${entry.owningTask}); link ${entry.owningTask} on this line or reuse the owning module's type`
+            );
+          }
+        }
+      }
+    }
+  }
+  return errors;
+}
+
+function hasOwnerApprovedExceptionInHistory(markdown) {
+  const lines = (markdown || "").split(/\r?\n/);
+  let inHistory = false;
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (/^##\s+History\s*$/.test(trimmed)) {
+      inHistory = true;
+      continue;
+    }
+    if (inHistory && /^##\s+/.test(trimmed)) {
+      break;
+    }
+    if (inHistory && OWNER_APPROVED_EXCEPTION_RE.test(trimmed)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function checkTaskConceptDependencies({ rootDir, files }) {
+  const tasks = [];
+  const statusByTaskId = new Map();
+
+  for (const relFile of files || []) {
+    const normalizedRel = relFile.replace(/\\/g, "/");
+    if (!TASK_FILE_RE.test(normalizedRel)) {
+      continue;
+    }
+    const fullPath = path.resolve(rootDir, relFile);
+    if (!fs.existsSync(fullPath) || !fs.statSync(fullPath).isFile()) {
+      continue;
+    }
+    const content = fs.readFileSync(fullPath, "utf8");
+    const idMatch = content.match(/^#\s+(T\d+\.\d+)\b/m) || normalizedRel.match(/\b(T\d+\.\d+)\b/);
+    const statusMatch = content.match(TASK_STATUS_RE);
+    const taskId = idMatch ? idMatch[1] : null;
+    const status = statusMatch ? statusMatch[1].trim().toLowerCase() : "";
+    if (taskId) {
+      statusByTaskId.set(taskId, status);
+    }
+
+    const usesMatch = content.match(TASK_USES_CONCEPTS_RE);
+    const usesLine = usesMatch ? usesMatch[1].trim() : "";
+    const usesConcepts =
+      usesLine && !/^none$/i.test(usesLine) ? [...new Set(usesLine.match(TASK_ID_RE) || [])] : [];
+    tasks.push({
+      normalizedRel,
+      status,
+      usesConcepts,
+      hasException: hasOwnerApprovedExceptionInHistory(content),
+    });
+  }
+
+  const errors = [];
+  for (const task of tasks) {
+    if ((task.status !== "in progress" && task.status !== "done") || task.usesConcepts.length === 0) {
+      continue;
+    }
+    if (task.hasException) {
+      continue;
+    }
+    for (const depId of task.usesConcepts) {
+      if (!statusByTaskId.has(depId)) {
+        errors.push(`${task.normalizedRel}: Uses concepts lists unknown owning task ${depId}`);
+      } else {
+        const depStatus = statusByTaskId.get(depId);
+        if (depStatus !== "done") {
+          errors.push(
+            `${task.normalizedRel}: task is "${task.status}" while concept-owning task ${depId} is "${depStatus}" ` +
+              `(expected "done", or record an owner-approved exception in ## History)`
+          );
+        }
+      }
+    }
+  }
+  return errors;
+}
+
 function isExternalLink(target) {
   return /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(target);
 }
@@ -387,6 +644,11 @@ function checkDocs({
 
   errors.push(...checkMarkdownCyrillic({ rootDir, files, allowlist: cyrillicAllowlist }));
   errors.push(...checkCourseworkTerms({ rootDir, trackedFiles, allowlist: courseworkAllowlist }));
+  errors.push(...checkSpecConceptOwnership({ rootDir, files }));
+  errors.push(...checkTaskConceptDependencies({ rootDir, files }));
+  if (files.some((f) => f.replace(/\\/g, "/") === "docs/architecture.md")) {
+    errors.push(...checkArchitectureMap({ rootDir }));
+  }
 
   const archWarning = checkArchitectureWithoutAdr(changedFiles);
   if (archWarning) {
@@ -504,5 +766,8 @@ module.exports = {
   checkMarkdownCyrillic,
   checkDoneTaskPrReference,
   checkUniqueJournalIds,
+  parseDomainConceptRegistry,
+  checkSpecConceptOwnership,
+  checkTaskConceptDependencies,
   checkDocs,
 };

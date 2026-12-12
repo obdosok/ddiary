@@ -1,0 +1,64 @@
+{
+  "entries": [
+    {
+      "name": "Egg, whole, raw, fresh (large)",
+      "aliases": ["egg", "eggs"],
+      "natural_unit": "piece",
+      "unit_grams": 50.0,
+      "carbs_per_unit_g": 0.36,
+      "protein_per_unit_g": 6.3,
+      "fat_per_unit_g": 4.8,
+      "source": "USDA FoodData Central SR Legacy, FDC ID 171287"
+    },
+    {
+      "name": "Bread, rye (regular slice)",
+      "aliases": ["bread", "rye bread"],
+      "natural_unit": "slice",
+      "unit_grams": 32.0,
+      "carbs_per_unit_g": 15.5,
+      "protein_per_unit_g": 2.7,
+      "fat_per_unit_g": 1.1,
+      "source": "USDA FoodData Central SR Legacy, FDC ID 172684"
+    },
+    {
+      "name": "Banana, raw (medium)",
+      "aliases": ["banana", "bananas"],
+      "natural_unit": "piece",
+      "unit_grams": 118.0,
+      "carbs_per_unit_g": 26.9,
+      "protein_per_unit_g": 1.3,
+      "fat_per_unit_g": 0.4,
+      "source": "USDA FoodData Central SR Legacy, FDC ID 173944"
+    },
+    {
+      "name": "Apple, raw, with skin (medium)",
+      "aliases": ["apple", "apples"],
+      "natural_unit": "piece",
+      "unit_grams": 182.0,
+      "carbs_per_unit_g": 25.1,
+      "protein_per_unit_g": 0.5,
+      "fat_per_unit_g": 0.3,
+      "source": "USDA FoodData Central SR Legacy, FDC ID 171688"
+    },
+    {
+      "name": "Chicken breast, boneless, skinless, cooked, roasted",
+      "aliases": ["chicken", "chicken breast"],
+      "natural_unit": "g",
+      "unit_grams": 1.0,
+      "carbs_per_unit_g": 0.0,
+      "protein_per_unit_g": 0.3102,
+      "fat_per_unit_g": 0.0357,
+      "source": "USDA FoodData Central SR Legacy, FDC ID 171477"
+    },
+    {
+      "name": "Rice, white, long-grain, regular, cooked",
+      "aliases": ["rice", "white rice"],
+      "natural_unit": "g",
+      "unit_grams": 1.0,
+      "carbs_per_unit_g": 0.2817,
+      "protein_per_unit_g": 0.0269,
+      "fat_per_unit_g": 0.0028,
+      "source": "USDA FoodData Central SR Legacy, FDC ID 169756"
+    }
+  ]
+}

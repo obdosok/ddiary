@@ -80,7 +80,7 @@ The single source of truth for vertical feature delivery order, epic acceptance 
 - **`EP01` Walking skeleton:** `:app-store` installs on the phone with manual glucose entry through every layer, edition fitness check, and APK build in CI.
 - **`EP02` Manual diary:** insulin (with injection site), meals, 7-day history, search, and editing.
 - **`EP03` Real data & 3-day chart:** first local companion source (glucose, insulin, meals), 3-day chart, and localization.
-- **`EP04` Meal AI:** BYO-key LLM meal estimator (HW5) and meal draft composer screen.
+- **`EP04` Meal AI:** BYO-key LLM meal estimator and meal draft composer screen.
 - **`EP05` Full edition:** `:app-full` with Level B TIR/AGP analytics and alerts.
 - **Later epics (blocked on research):** direct CGM, glucometer calibration, physiological model, and forecast / What-if / predictive alerts.
 
@@ -98,10 +98,12 @@ One-time setup to enable the tracked pre-commit hook:
 git config core.hooksPath .githooks
 ```
 
-Run all checks (see [AGENTS.md — Commands](AGENTS.md#commands) for what `check.js` runs):
+Run all checks offline with no API key (see [AGENTS.md — Commands](AGENTS.md#commands)):
 
 ```bash
 node scripts/check.js
 # or on Unix / Git Bash:
 ./scripts/check.sh
 ```
+
+For live LLM runs against OpenAI, Anthropic Claude, or local Ollama, see [tools/meal-ai-cli/README.md](tools/meal-ai-cli/README.md).

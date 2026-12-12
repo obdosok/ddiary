@@ -3,8 +3,12 @@ import io.gitlab.arturbosch.detekt.extensions.DetektExtension
 
 plugins {
     kotlin("multiplatform") version "2.3.0" apply false
+    kotlin("jvm") version "2.3.0" apply false
+    kotlin("plugin.serialization") version "2.3.0" apply false
     id("io.gitlab.arturbosch.detekt") version "1.23.8" apply false
 }
+
+apply(from = "gradle/module-graph-check.gradle.kts")
 
 subprojects {
     plugins.withId("org.jetbrains.kotlin.multiplatform") {
