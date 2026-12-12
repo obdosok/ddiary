@@ -63,6 +63,12 @@ class AppStoreManifestTest {
     }
 
     @Test
+    fun flagsEnabledAutoBackup() {
+        val violations = AppStoreManifestCheck.violations(validManifest(allowBackup = true))
+        assertTrue(violations.any { "allowBackup" in it }, "Got: $violations")
+    }
+
+    @Test
     fun allowsCleartextFalseAndOneExportedLauncher() {
         assertEquals(emptyList(), AppStoreManifestCheck.violations(validManifest(cleartext = false)))
     }
@@ -80,12 +86,13 @@ class AppStoreManifestTest {
         permission: String? = null,
         extraExported: String? = null,
         cleartext: Boolean = false,
+        allowBackup: Boolean = false,
     ): String = buildString {
         append("""<manifest xmlns:android="http://schemas.android.com/apk/res/android">""")
         if (permission != null) {
             append("""<uses-permission android:name="$permission" />""")
         }
-        append("""<application android:usesCleartextTraffic="$cleartext">""")
+        append("""<application android:allowBackup="$allowBackup" android:usesCleartextTraffic="$cleartext">""")
         append("""<activity android:name=".MainActivity" android:exported="true">""")
         append("""<intent-filter>""")
         append("""<action android:name="android.intent.action.MAIN" />""")
@@ -111,6 +118,7 @@ internal object AppStoreManifestCheck {
             addAll(permissionViolations(root))
             addAll(exportViolations(root))
             addAll(cleartextViolations(root))
+            addAll(backupViolations(root))
         }
     }
 
@@ -152,6 +160,15 @@ internal object AppStoreManifestCheck {
         val application = root.getElementsByTagName("application").item(0) as? Element ?: return emptyList()
         return if (application.getAttributeNS(ANDROID_NS, "usesCleartextTraffic") == "true") {
             listOf("Manifest enables cleartext traffic (android:usesCleartextTraffic=\"true\").")
+        } else {
+            emptyList()
+        }
+    }
+
+    private fun backupViolations(root: Element): List<String> {
+        val application = root.getElementsByTagName("application").item(0) as? Element ?: return emptyList()
+        return if (application.getAttributeNS(ANDROID_NS, "allowBackup") == "true") {
+            listOf("Manifest enables auto-backup (android:allowBackup=\"true\"); journal D95 is still open.")
         } else {
             emptyList()
         }
