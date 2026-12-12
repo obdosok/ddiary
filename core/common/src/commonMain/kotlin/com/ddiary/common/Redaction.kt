@@ -13,11 +13,12 @@ fun redactCauseChain(throwable: Throwable): String =
         .joinToString("\n")
 
 // Frame: "at pkg.Class.method(File.kt:12)" — the dotted method part keeps message lines
-// that merely start with "at " out of the output.
+// that merely start with "at " out of the output (ADR 0008 Decision 5).
 private val framePattern = Regex("""^\s*at\s+[^\s(]+\.[^\s(]+\(.*\)$""")
 
 // Header: an exception class line, optionally preceded by "Caused by:"/"Suppressed:", with an
-// optional message that is replaced by the redaction token; any other line is dropped.
+// optional message that is replaced by the redaction token; any other line is dropped because
+// it can only be message continuation text (ADR 0008 Decision 5).
 private val headerPattern = Regex(
     """^(\s*(?:Caused by|Suppressed):\s*)?([A-Za-z_$][A-Za-z0-9_$]*(?:\.[A-Za-z_$][A-Za-z0-9_$]*)+)((?::\s.*)?)$""",
 )
@@ -25,7 +26,7 @@ private val headerPattern = Regex(
 private fun redactLine(line: String): String? = when {
     framePattern.matches(line) -> line
     else -> headerPattern.matchEntire(line)?.let { match ->
-        val message = match.groupValues[3]
-        match.groupValues[1] + match.groupValues[2] + if (message.isEmpty()) "" else ": [redacted]"
+        val (prefix, typeName, message) = match.destructured
+        prefix + typeName + if (message.isEmpty()) "" else ": [redacted]"
     }
 }
