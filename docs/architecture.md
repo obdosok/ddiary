@@ -57,6 +57,7 @@ flowchart TD
         UI_CORE[":ui-core [C10, Android]"]
         PLATFORM_NFC_PEN[":platform:nfc-pen [C06, Android]"]
         PLATFORM_KEYSTORE[":platform:keystore [C06, Android]"]
+        PLATFORM_LOGGING[":platform:logging [C06, Android]"]
         PLATFORM_WIDGET[":platform:widget [C11, Android]"]
         PLATFORM_WATCH_SERVER[":platform:watch-server [C11, Android]"]
     end
@@ -93,6 +94,7 @@ flowchart TD
     PLATFORM_NFC_PEN --> CORE_DOMAIN
     PLATFORM_NFC_PEN --> CORE_COMMON
     PLATFORM_KEYSTORE --> CORE_COMMON
+    PLATFORM_LOGGING --> CORE_COMMON
     PLATFORM_WIDGET --> UI_CORE
     PLATFORM_WIDGET --> DIARY
     PLATFORM_WIDGET --> CORE_DOMAIN
@@ -131,7 +133,7 @@ flowchart TD
     classDef implemented fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#1b5e20
     classDef planned fill:#f5f5f5,stroke:#757575,stroke-dasharray:5 5,color:#424242
     class CORE_COMMON,CORE_DOMAIN,LLM,LLM_OPENAI_COMPAT,MEAL_AI,TOOLS_MEAL_AI_CLI,ARCH_TEST implemented
-    class CORE_DATA,INGEST_LOCAL_EVENTS,INGEST_HEALTHCONNECT,INGEST_NIGHTSCOUT,INGEST_XDRIP,DIARY,UI_CORE,PLATFORM_NFC_PEN,PLATFORM_KEYSTORE,PLATFORM_WIDGET,PLATFORM_WATCH_SERVER,INSIGHTS,DATA_F,MODEL,FORECAST,CGM_DIRECT,CALIBRATION,APP_STORE,APP_FULL planned
+    class CORE_DATA,INGEST_LOCAL_EVENTS,INGEST_HEALTHCONNECT,INGEST_NIGHTSCOUT,INGEST_XDRIP,DIARY,UI_CORE,PLATFORM_NFC_PEN,PLATFORM_KEYSTORE,PLATFORM_LOGGING,PLATFORM_WIDGET,PLATFORM_WATCH_SERVER,INSIGHTS,DATA_F,MODEL,FORECAST,CGM_DIRECT,CALIBRATION,APP_STORE,APP_FULL planned
 ```
 
 #### Runtime Data Flow
@@ -197,7 +199,7 @@ Feature specifications live in [docs/spec.md](spec.md); this catalog is the sing
 
 | Module | Level | Target | Component | Runtime role | Allowed project dependencies | Responsibility |
 | :--- | :---: | :---: | :---: | :---: | :--- | :--- |
-| `:core:common` | A | **KMP** | `C01` | `common` | `none` | Technical cross-cutting types and ports: redacted secret (`ApiKey`), `SecureSecretStore`, `Clock`, `LocalOffsetResolver`, `IdGenerator`, `AppLocale` ([ADR 0007](adr/0007-layered-adapters-and-per-entity-entry-services.md)) |
+| `:core:common` | A | **KMP** | `C01` | `common` | `none` | Technical cross-cutting types and ports: redacted secret (`ApiKey`), `SecureSecretStore`, `Clock`, `LocalOffsetResolver`, `IdGenerator`, `AppLocale`, logging foundation (`Logger`, `LogRecord`, `TraceId`, `LogEventCode`, `Severity`) ([ADR 0007](adr/0007-layered-adapters-and-per-entity-entry-services.md), [ADR 0008](adr/0008-error-logging-foundation.md)) |
 | `:core:domain` | A | **KMP** | `C01` | `domain` | `:core:common` | T1D domain concepts with subdomain packages (`glucose`, `insulin`, `meal`) plus shared root types (`EventTime`, `SourceId`, `DomainError`, source ports): explicit value types, pure plausibility & air-shot rules, deterministic `kcal`/portion math, `MealDraft`, and `FoodDefaultsSource` ([ADR 0007](adr/0007-layered-adapters-and-per-entity-entry-services.md)) |
 | `:core:data` | A | **KMP** | `C03` | `storage` | `:diary`, `:core:domain`, `:core:common` | Level A SQLDelight database, SQLDelight implementations of `:diary` repository and change-stream ports, `(source, external_id)` dedup/revision-aware upsert, and reactive change streams; wired only by composition roots ([ADR 0007](adr/0007-layered-adapters-and-per-entity-entry-services.md)) |
 | `:ingest:local-events` | A | **KMP** | `C06` | `source-pull` | `:core:domain`, `:core:common` | Local companion loopback HTTP `PullSource` adapter (Ktor) emitting typed per-entity glucose, insulin, and meal events for `:diary`'s router ([ADR 0005](adr/0005-local-companion-loopback-ingestion.md), [ADR 0007](adr/0007-layered-adapters-and-per-entity-entry-services.md)) |
@@ -211,6 +213,7 @@ Feature specifications live in [docs/spec.md](spec.md); this catalog is the sing
 | `:ui-core` | A | **Android** | `C10` | `ui` | `:diary`, `:meal-ai`, `:core:domain`, `:core:common` | Shared Level A Compose theme, accessibility, multilingual string resources & locale resolution, unit formatting, 3-day chart canvas, and shared Level A screens ([ADR 0004](adr/0004-shared-level-a-ui-and-localization.md); reads/writes only via `:diary` and `:meal-ai`, never `:core:data`) |
 | `:platform:nfc-pen` | A | **Android** | `C06` | `source-push` | `:core:domain`, `:core:common` | Android NFC smart pen `PushSource` adapter decoding pen protocol into source-neutral insulin dose inputs only |
 | `:platform:keystore` | A | **Android** | `C06` | `platform-adapter` | `:core:common` | Android Keystore implementation of `SecureSecretStore` |
+| `:platform:logging` | A | **Android** | `C06` | `platform-adapter` | `:core:common` | Android rotating-file `Logger` implementation (private storage, 14-day/5 MB retention, repeat aggregation, uncaught-crash handler; wired by both apps; [ADR 0008](adr/0008-error-logging-foundation.md)) |
 | `:platform:widget` | A | **Android** | `C11` | `widget` | `:ui-core`, `:diary`, `:core:domain`, `:core:common` | Jetpack Glance home-screen widget adapter (reads `:diary` repository & change-stream ports only; never depends on `:core:data`) |
 | `:platform:watch-server` | A | **Android** | `C11` | `watch` | `:diary`, `:core:domain`, `:core:common` | On-device local HTTP server adapter for smartwatches (reads `:diary` repository & change-stream ports only; never depends on `:core:data`) |
 | `:insights` | B | **KMP** | `C07` | `use-case` | `:diary`, `:core:domain`, `:core:common` | Glycemic metrics (TIR/TBR/GMI, AGP), app-computed delta/trend, threshold alerts, and "no glucose data" alert (`full` only; reads `:diary` ports & change streams) |
@@ -237,17 +240,17 @@ Work is organized into permanent architectural **components** (`C01`–`C11`, li
 
 | Component | Name | Modules / Paths | Level / Edition | Specs & ADRs |
 | :--- | :--- | :--- | :--- | :--- |
-| `C01` | Core Domain Foundations | `:core:common`, `:core:domain` | Level A (`store` + `full`) | [0001-core-domain.md](specs/0001-core-domain.md), [ADR 0007](adr/0007-layered-adapters-and-per-entity-entry-services.md) |
+| `C01` | Core Domain Foundations | `:core:common`, `:core:domain` | Level A (`store` + `full`) | [0001-core-domain.md](specs/0001-core-domain.md), [ADR 0007](adr/0007-layered-adapters-and-per-entity-entry-services.md), [ADR 0008](adr/0008-error-logging-foundation.md) |
 | `C02` | Engineering Harness & Process | `build.gradle.kts`, `:arch-test`, `scripts/`, `.github/workflows/`, `AGENTS.md`, `.claude/skills/` | Cross-cutting (`store` + `full`) | [ADR 0002](adr/0002-store-and-full-editions.md), [AGENTS.md](../AGENTS.md) |
 | `C03` | Level A Storage Adapter | `:core:data` | Level A (`store` + `full`) | [0003-core-data.md](specs/0003-core-data.md), [ADR 0003](adr/0003-storage.md), [ADR 0007](adr/0007-layered-adapters-and-per-entity-entry-services.md) |
 | `C04` | Diary Entry Services, History & Data Hygiene | `:diary` | Level A (`store` + `full`) | [0004-diary.md](specs/0004-diary.md), [ADR 0007](adr/0007-layered-adapters-and-per-entity-entry-services.md) |
 | `C05` | Generic LLM Layer, AI Meal Analysis & Barcode Lookup | `:llm`, `:llm:openai-compat`, `:meal-ai`, `:tools:meal-ai-cli` | Level A (`store` + `full`; CLI is dev-only) | [0002-meal-ai.md](specs/0002-meal-ai.md), [ADR 0001](adr/0001-architecture-and-ai-boundary.md), [ADR 0006](adr/0006-openai-compat-llm-adapter.md), [ADR 0007](adr/0007-layered-adapters-and-per-entity-entry-services.md), [threat-model.md](security/threat-model.md) |
-| `C06` | Level A Ingestion & Platform Adapters | `:ingest:local-events`, `:ingest:healthconnect`, `:ingest:nightscout`, `:ingest:xdrip`, `:platform:nfc-pen`, `:platform:keystore` | Level A (`store` + `full`) | [0005-ingestion-and-platform.md](specs/0005-ingestion-and-platform.md), [local-events-api-v1.md](specs/local-events-api-v1.md), [ADR 0005](adr/0005-local-companion-loopback-ingestion.md), [threat-model.md](security/threat-model.md) |
+| `C06` | Level A Ingestion & Platform Adapters | `:ingest:local-events`, `:ingest:healthconnect`, `:ingest:nightscout`, `:ingest:xdrip`, `:platform:nfc-pen`, `:platform:keystore`, `:platform:logging` | Level A (`store` + `full`) | [0005-ingestion-and-platform.md](specs/0005-ingestion-and-platform.md), [local-events-api-v1.md](specs/local-events-api-v1.md), [ADR 0005](adr/0005-local-companion-loopback-ingestion.md), [ADR 0008](adr/0008-error-logging-foundation.md), [threat-model.md](security/threat-model.md) |
 | `C07` | Level B Glycemic Analytics & Alerts | `:insights` | Level B (`full` only) | [ADR 0002](adr/0002-store-and-full-editions.md), [spec 6.9](spec.md#69-mandatory-glycemic-analytics-tir--tbr--gmi-and-agp-level-b-full-only) |
 | `C08` | Level F Data, Calibration & Physiological Model | `:data-f`, `:calibration`, `:model` | Level F (`full` only) | [ADR 0003](adr/0003-storage.md), [spec 2.4](spec.md#24-calibrating-a-new-sensor-with-a-glucometer-level-f-full-only), [spec 6.1–6.5](spec.md#61-model-goal-and-concept-level-f-full-only) |
 | `C09` | Level F Forecast Engine, What-if & Live Alerts | `:forecast` | Level F (`full` only) | [spec 6.6–6.8](spec.md#66-forecast-curve-and-what-if-mode-insulin-injection-simulator-level-f-full-only) |
 | `C10` | Shared UI Foundations & Chart | `:ui-core` | Level A (`store` + `full`) | [ADR 0004](adr/0004-shared-level-a-ui-and-localization.md), [spec 2.3](spec.md#23-chart-display-current-trend-and-navigation-mixed-levels-a-b-f), [spec 8.3](spec.md#83-multilingual-localization-level-a) |
-| `C11` | Android Apps, Widget, Watch Server & Direct CGM | `:app-store`, `:app-full`, `:platform:widget`, `:platform:watch-server`, `:cgm-direct` | Mixed (Level A for `:app-store`, `:platform:widget`, `:platform:watch-server`; A + B + F for `:app-full`; Level F, `full` only for `:cgm-direct`) | [ADR 0001](adr/0001-architecture-and-ai-boundary.md), [ADR 0002](adr/0002-store-and-full-editions.md), [spec 8](spec.md#8-widget-smartwatch-integration-and-localization-mixed-levels-a-b-f), [spec 9](spec.md#9-editions-store-and-full) |
+| `C11` | Android Apps, Widget, Watch Server & Direct CGM | `:app-store`, `:app-full`, `:platform:widget`, `:platform:watch-server`, `:cgm-direct` | Mixed (Level A for `:app-store`, `:platform:widget`, `:platform:watch-server`; A + B + F for `:app-full`; Level F, `full` only for `:cgm-direct`) | [ADR 0001](adr/0001-architecture-and-ai-boundary.md), [ADR 0002](adr/0002-store-and-full-editions.md), [spec 8](spec.md#8-widget-smartwatch-integration-and-localization-mixed-levels-a-b-f), [spec 9](spec.md#9-editions-store-and-full), [ADR 0008](adr/0008-error-logging-foundation.md) |
 
 **Nested `AGENTS.md` convention:** Each component may optionally place a nested `AGENTS.md` inside its module folder (for example, `core/data/AGENTS.md`). A nested `AGENTS.md` adds only component-specific workflow guidance (checks, test approach, review checklist) and **never** contradicts the root [AGENTS.md](../AGENTS.md) — the root file stays the law. Planners read the nested `AGENTS.md` of every component a task touches before planning, and reviewers check compliance with each of them.
 
@@ -298,6 +301,7 @@ Concrete SQL tables will be designed test-first during implementation.
 3. **Stream-ready columns on every table:** client UUID (`id`), UTC timestamp (ms) + UTC offset (seconds), provenance `(source, external_id)` with uniqueness on `(source, external_id)`, optional `source_revision` for revision-aware upserts, `updated_at_ms`, soft delete (`deleted_at_ms`), and glucose in canonical `mg/dL`. Sync cursors (e.g., `next_after` and pinned `source_id` for `:ingest:local-events`, [ADR 0005](adr/0005-local-companion-loopback-ingestion.md)) are persisted in `:core:data`.
 4. **No stored derived values for meals:** manual and AI-created meals always have `>= 1` component; totals and `kcal` are computed in `:core:domain`; a meal and its components sync as a whole. Imported meals without `carbs_g` from the local companion API may store 0 components with verbatim text and optional opaque analysis ([0003-core-data.md](specs/0003-core-data.md)).
 5. **Injection site storage:** insulin records store an optional `injection_site` (`TEXT NULL`, mapped to `InjectionSite?`), and user settings store an optional `default_injection_site` (`TEXT NULL`, unset by default; applied on NFC smart-pen imports when configured, editable/clearable later in History; see [spec 3.1.1](spec.md#311-record-fields-level-a) and [spec 5.2](spec.md#52-insulin-catalog-and-basal-schedule-mixed-levels-a-f)).
+6. **Log files, not a database:** error logs are rotating files in the app's private storage — never SQLite — written by `:platform:logging` and excluded from device and cloud backup ([ADR 0008](adr/0008-error-logging-foundation.md)).
 
 ---
 

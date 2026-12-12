@@ -35,6 +35,8 @@ Machine-readable ownership registry for canonical domain types (enforced by `:ar
 | `DomainError` | `:core:domain` | [T01.11](../tasks/C01/T01.11-add-display-unit-locale-and-domain-error.md) | `DomainError` |
 | `Clock` | `:core:common` | [T01.12](../tasks/C01/T01.12-add-clock-and-id-generator-ports.md) | `Clock`, `LocalOffsetResolver` |
 | `IdGenerator` | `:core:common` | [T01.12](../tasks/C01/T01.12-add-clock-and-id-generator-ports.md) | `IdGenerator` |
+| `Logger` | `:core:common` | [T01.16](../tasks/C01/T01.16-logger-port-and-log-record.md) | `Logger`, `LogRecord`, `LogEventCode`, `Severity` |
+| `TraceId` | `:core:common` | [T01.16](../tasks/C01/T01.16-logger-port-and-log-record.md) | `TraceId` |
 | `LlmClient` | `:llm` | [T05.10](../tasks/C05/T05.10-extract-llm-module-and-rename-openai-compat.md) | `LlmClient`, `Llm*`, `LlmTransportException` |
 | `DosingAdviceGuardrail` | `:llm` | [T05.10](../tasks/C05/T05.10-extract-llm-module-and-rename-openai-compat.md) | `DosingAdviceGuardrail` |
 | `UntrustedText` | `:llm` | [T05.11](../tasks/C05/T05.11-meal-analysis-hardening.md) | `UntrustedText` |
@@ -94,6 +96,14 @@ Machine-readable ownership registry for canonical domain types (enforced by `:ar
 - `interface PullSource<T, C>` — `suspend fun fetchSince(cursor: C?): PullBatch<T, C>` where `PullBatch(val items: List<T>, val nextCursor: C?)`.
 - `interface PushSource<T>` — exposes a reactive stream (`Flow<T>`) of incoming readings/events (requires owner-approved `kotlinx-coroutines-core` in `commonMain`).
 - `interface SecureSecretStore` — `suspend fun get(key: String): ApiKey?`, `suspend fun put(key: String, secret: ApiKey)`, `suspend fun delete(key: String)`.
+
+### Logging Foundation (`com.ddiary.common`) *(T01.16; [ADR 0008](../adr/0008-error-logging-foundation.md))*
+- `interface Logger` — the single logging port all logging goes through; takes a `LogRecord` and requires an explicit `TraceId` (Option A propagation; [ADR 0008 Decision 3](../adr/0008-error-logging-foundation.md)). No free-text message field exists by construction.
+- `TraceId` — value type created once per entry point (user action, source batch/sync, LLM call) via `IdGenerator` and carried through every layer of that operation.
+- `LogRecord` — fixed redaction-safe fields only: `trace_id`, timestamp, severity, event code, error type (fully-qualified class name), full stack trace with causes after redaction, and `repeatCount` (default 1); never glucose values, doses, pen reads, sensor values, meal text, LLM request/response bodies, API keys, or tokens.
+- `LogEventCode` — extensible lowercase dotted `component.event` value type (the `SourceId` pattern, no central enum; taxonomy in [ADR 0008 Decision 6](../adr/0008-error-logging-foundation.md)).
+- `enum class Severity { DEBUG, INFO, WARN, ERROR }` — separates expected states (`INFO`/`WARN`, e.g. sensor signal loss) from real failures (`ERROR`).
+- Redaction helper — pure function in `:core:common` rendering the cause chain as exception type names + stack frames only, replacing every cause message with a fixed `[redacted]` token ([journal D93](../journal.md); adapters only ever receive the pre-redacted string).
 
 ## Constraints
 - Level A KMP module (`commonMain` / `jvm()` target) with zero Android dependencies and zero dependencies on Level B or Level F modules.
