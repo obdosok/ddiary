@@ -49,7 +49,11 @@ class OpenAiCompatLlmClient(
     override suspend fun complete(request: LlmRequest): LlmResponse {
         val body = OpenAiCompatWireCodec.encodeRequest(config.model, request, streaming = false)
         val mark = TimeSource.Monotonic.markNow()
-        val result = executePostWithRetries(body, resolveMaxRetries(request.maxAttempts))
+        val result = withRetries(resolveMaxRetries(request.maxAttempts)) { attempts ->
+            val response = client.post(completionsUrl) { applyHeadersAndBody(body) }
+            ensureSuccessStatus(response, attempts)
+            PostAttemptResult(body = response.bodyAsText(), attempts = attempts)
+        }
         val latencyMs = mark.elapsedNow().inWholeMilliseconds
         return OpenAiCompatWireCodec.decodeCompletion(result.body, config.model, latencyMs, result.attempts)
     }
@@ -57,40 +61,12 @@ class OpenAiCompatLlmClient(
     override fun stream(request: LlmRequest): Flow<LlmStreamEvent> = channelFlow {
         val body = OpenAiCompatWireCodec.encodeRequest(config.model, request, streaming = true)
         val mark = TimeSource.Monotonic.markNow()
-        streamWithRetries(body, mark, resolveMaxRetries(request.maxAttempts))
-    }
-
-    private suspend fun ProducerScope<LlmStreamEvent>.streamWithRetries(
-        body: String,
-        mark: TimeSource.Monotonic.ValueTimeMark,
-        effectiveMaxRetries: Int,
-    ) {
-        var attempt = 0
-        var done = false
-        while (!done) {
-            val attemptsSoFar = attempt + 1
-            var streamingStarted = false
-            val failure = try {
-                client.preparePost(completionsUrl) { applyHeadersAndBody(body) }.execute { response ->
-                    ensureSuccessStatus(response, attemptsSoFar)
-                    streamingStarted = true
-                    emitSseChannel(response, mark, attemptsSoFar)
-                }
-                done = true
-                null
-            } catch (e: RetryableTransportException) {
-                LlmTransportException(e.statusCode, e.message ?: "Retryable LLM transport failure", e, attemptsSoFar)
-            } catch (e: HttpRequestTimeoutException) {
-                LlmTransportException(null, "LLM request timed out", e, attemptsSoFar)
-            } catch (e: IOException) {
-                LlmTransportException(null, "Network failure communicating with LLM provider", e, attemptsSoFar)
-            }
-            if (failure != null) {
-                if (streamingStarted || attempt >= effectiveMaxRetries) {
-                    throw failure
-                }
-                delayFn(backoffDelayMs(attempt))
-                attempt++
+        var streamingStarted = false
+        withRetries(resolveMaxRetries(request.maxAttempts), mayRetry = { !streamingStarted }) { attempts ->
+            client.preparePost(completionsUrl) { applyHeadersAndBody(body) }.execute { response ->
+                ensureSuccessStatus(response, attempts)
+                streamingStarted = true
+                emitSseChannel(response, mark, attempts)
             }
         }
     }
@@ -125,14 +101,16 @@ class OpenAiCompatLlmClient(
         setBody(body)
     }
 
-    private suspend fun executePostWithRetries(body: String, effectiveMaxRetries: Int): PostAttemptResult {
+    private suspend fun <T> withRetries(
+        maxRetries: Int,
+        mayRetry: () -> Boolean = { true },
+        block: suspend (attempts: Int) -> T,
+    ): T {
         var attempt = 0
         while (true) {
             val attemptsSoFar = attempt + 1
             val failure = try {
-                val response = client.post(completionsUrl) { applyHeadersAndBody(body) }
-                ensureSuccessStatus(response, attemptsSoFar)
-                return PostAttemptResult(body = response.bodyAsText(), attempts = attemptsSoFar)
+                return block(attemptsSoFar)
             } catch (e: RetryableTransportException) {
                 LlmTransportException(e.statusCode, e.message ?: "Retryable LLM transport failure", e, attemptsSoFar)
             } catch (e: HttpRequestTimeoutException) {
@@ -140,7 +118,7 @@ class OpenAiCompatLlmClient(
             } catch (e: IOException) {
                 LlmTransportException(null, "Network failure communicating with LLM provider", e, attemptsSoFar)
             }
-            if (attempt >= effectiveMaxRetries) {
+            if (!mayRetry() || attempt >= maxRetries) {
                 throw failure
             }
             delayFn(backoffDelayMs(attempt))
