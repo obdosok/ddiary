@@ -147,12 +147,6 @@ class LlmClientContractTest {
                 toolName = "lookup_food_defaults",
                 argumentsJson = """{"query":"egg"}""",
             ),
-            LlmStreamEvent.ToolResult(
-                callId = "call_1",
-                toolName = "lookup_food_defaults",
-                output = "egg: 6g protein",
-                isError = false,
-            ),
             LlmStreamEvent.Delta("""{"dish_name":"""),
             LlmStreamEvent.Delta(""""egg"}"""),
             LlmStreamEvent.Done(finalResponse),

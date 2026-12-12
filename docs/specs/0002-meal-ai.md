@@ -25,7 +25,7 @@ Level A KMP module (`com.ddiary.mealai`) depending on `:llm` and `:core:domain` 
   - `LlmUsage(inputTokens: Int, outputTokens: Int)`.
   - `LlmRequest(messages, responseSchema, tools = emptyList(), maxTokens = DEFAULT_MAX_TOKENS, maxAttempts = null)` with `DEFAULT_MAX_TOKENS = 4096` (prevents `LENGTH` truncation on Claude 5 models where thinking tokens count toward `max_tokens`; [ADR 0006](../adr/0006-openai-compat-llm-adapter.md)). `maxAttempts` is an optional provider-neutral cap on attempts for a single call so adapters respect the analyzer's remaining per-analysis budget without leaking HTTP details into `:meal-ai`.
   - `LlmResponse(rawOutput, finishReason, toolCalls = emptyList(), usage = null, model = null, latencyMs = 0L, attempts = 1)` — `attempts` reports how many provider attempts were consumed (default `1`; `LlmTransportException` also carries `attempts >= 1`).
-  - `LlmStreamEvent` sealed hierarchy *(owned by `:llm`, [T05.10](../tasks/C05/T05.10-extract-llm-module-and-rename-openai-compat.md))*: `ToolStart(callId, toolName, argumentsJson)`, `ToolResult(callId, toolName, output, isError)`, `Delta(text)`, `Done(response: LlmResponse)`.
+  - `LlmStreamEvent` sealed hierarchy *(owned by `:llm`, [T05.10](../tasks/C05/T05.10-extract-llm-module-and-rename-openai-compat.md))*: `ToolStart(callId, toolName, argumentsJson)`, `Delta(text)`, `Done(response: LlmResponse)`.
 - `interface LlmClient` *(owned by `:llm`, [T05.10](../tasks/C05/T05.10-extract-llm-module-and-rename-openai-compat.md))*:
   - `suspend fun complete(request: LlmRequest): LlmResponse`
   - `fun stream(request: LlmRequest): Flow<LlmStreamEvent>`

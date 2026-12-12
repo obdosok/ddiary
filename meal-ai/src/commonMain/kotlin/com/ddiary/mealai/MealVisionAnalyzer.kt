@@ -125,8 +125,6 @@ class MealVisionAnalyzer(
             when (event) {
                 is LlmStreamEvent.ToolStart ->
                     emit(MealAnalysisEvent.ToolStart(event.callId, event.toolName, event.argumentsJson))
-                is LlmStreamEvent.ToolResult ->
-                    emit(MealAnalysisEvent.ToolResult(event.callId, event.toolName, event.output, event.isError))
                 is LlmStreamEvent.Delta ->
                     emit(MealAnalysisEvent.Delta(event.text))
                 is LlmStreamEvent.Done ->
