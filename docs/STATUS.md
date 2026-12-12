@@ -1,9 +1,9 @@
 # Current Status
 
-- **Branch:** `feature/error-logging-foundation` (from `main` at the PR #15 merge commit — 886386b9c86f396ff658aee6d6b88aeee3bd8fcf)
-- **Active task:** EP01 error-logging foundation: `T01.15` (ADR 0008), `T01.16` (logger port)
-- **Phase:** Owner hand-off
-- **Waiting on owner:** review, push, and open the PR
+- **Branch:** `feature/ep01-android-skeleton` (from `main` at the PR #16 merge commit — b650ff2684960615262d05b0dd893d722dc81ef9)
+- **Active task:** EP01 Android skeleton: `T11.6` (component rules), `T11.7` (`:app-store` skeleton), `T02.18` (APK step in check/CI)
+- **Phase:** Development
+- **Waiting on owner:** none (plan approved 2026-12-12)
 - **Open PRs:** none
 
 ## References
