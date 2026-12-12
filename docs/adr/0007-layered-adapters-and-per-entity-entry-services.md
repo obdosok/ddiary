@@ -27,6 +27,7 @@ This ADR supersedes the `:meal-ai` ownership of `LlmClient` in [ADR 0001](0001-a
 Every Level A diary entity has **one entry service (use-case)** in `:diary` that **all** inputs go through — manual UI entry and automatic sources alike:
 
 - `GlucoseEntryService` *(proposed name)* — validates input, applies glucose plausibility classification (`classifyGlucosePlausibility` from `:core:domain`, flagging `OK | IMPLAUSIBLE | LO | HI`), and writes via `GlucoseRepository`.
+  - *Amendment (2026-12-12, owner-approved):* the statuses also include `OUT_OF_RANGE`, for a manual reading outside the plausible range, written only after explicit confirmation ([journal D87](../journal.md), [spec 2.2](../spec.md#22-storage-plausibility-and-refresh-frequency-level-a)).
 - `InsulinEntryService` *(proposed name)* — validates input, applies Level A data hygiene (automatic air-shot marking, optional default `InjectionSite` for NFC imports), and writes via `InsulinRepository`.
 - `MealEntryService` *(proposed name)* — validates input, computes deterministic `kcal = carbs * 4 + protein * 4 + fat * 9` via `:core:domain`, and writes via `MealRepository`. `MealEntryInput` supports both composite meals (`>= 1` `MealComponent`, used by manual UI entry and AI drafts) and imported meals from `:ingest:local-events` with `0` components when `carbs_g` is omitted (never fabricating `0 g`; [spec 3.2](../spec.md#32-meals-level-a)).
 

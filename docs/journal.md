@@ -113,7 +113,7 @@ The journal is both the project log and the inbox.
 
 ## 2026-12-12
 
-- D87 2026-12-12 [→ spec 2.2, architecture 3.2, spec 0001, spec 0003, spec 0004, T01.14, T03.4, T03.9, T03.11, T04.8, T10.2, T10.6, T10.7] [domain] Manual readings are never hidden: a value outside the plausible range needs explicit confirmation, is stored and marked; `IMPLAUSIBLE` hiding applies to automatic sensor sources only, supersedes D12 for manual readings — [spec 2.2](spec.md#22-storage-plausibility-and-refresh-frequency-level-a)
+- D87 2026-12-12 [→ spec 2.2, architecture 3.2, ADR 0007, spec 0001, spec 0003, spec 0004, T01.14, T03.4, T03.9, T03.11, T04.8, T10.2, T10.6, T10.7] [domain] Manual readings are never hidden: a value outside the plausible range needs explicit confirmation, is stored and marked; `IMPLAUSIBLE` hiding applies to automatic sensor sources only, supersedes D12 for manual readings — [spec 2.2](spec.md#22-storage-plausibility-and-refresh-frequency-level-a)
 - D88 2026-12-12 [→ docs/epics.md, T03.11, T03.13, T04.8] [process] Deliver EP01 as five PRs (foundations; Android skeleton; write and storage; UI specs; screen and wiring), to keep each PR reviewable — [EP01](epics.md#ep01--walking-skeleton)
 - D89 2026-12-12 [→ T03.1, T03.9, T03.13, T10.1, T11.7] [process] The D52/D54 family approvals stay valid for Kotlin 2.4.21 and `app.cash.sqldelight:android-driver` joins the SQLDelight family; exact versions are approved per PR plan — [T03.13](tasks/C03/T03.13-core-data-android-driver.md)
 - D90 2026-12-12 [→ T10.6] [domain] Manual glucose screen defaults as recorded in the screen-spec task — [T10.6](tasks/C10/T10.6-screen-spec-manual-glucose.md)

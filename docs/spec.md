@@ -45,7 +45,7 @@ The system must support connecting multiple data sources with the ability to ext
 - **Timestamps:** each reading stores the exact UTC timestamp and the local timezone offset at recording time (essential for accurate time-of-day analysis across travel and DST changes).
 - **Glucose plausibility *(Level A)*:** the plausible blood glucose range is **30–500 mg/dL**.
   - **Automatic sensor sources:** out-of-range readings are stored with status `IMPLAUSIBLE` and hidden from the chart, analytics, and forecast.
-  - **Manual entry:** readings are never hidden. A value outside the range requires explicit confirmation at entry, is stored with status `OUT_OF_RANGE`, is included like any other reading, and is shown with a distinct neutral marker that does not interpret the value.
+  - **Manual entry:** readings are never hidden. A positive finite value outside the range requires explicit confirmation at entry, is stored with status `OUT_OF_RANGE`, is included like any other reading, and is shown with a distinct neutral marker that does not interpret the value.
   - Sensor `LO` / `HI` readings are stored and shown on the chart as distinct markers.
 
 ### 2.3. Chart Display, Current Trend, and Navigation *(Mixed: Levels A, B, F)*
