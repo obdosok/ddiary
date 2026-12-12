@@ -5,89 +5,11 @@ import com.ddiary.domain.meal.MealComponent
 import com.ddiary.domain.meal.MealDraft
 import com.ddiary.domain.meal.NaturalUnit
 import com.ddiary.llm.DosingAdviceGuardrail
-import com.ddiary.llm.LlmImage
 import com.ddiary.llm.LlmResponseSchema
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
-
-data class MealAnalysisInput(
-    val text: String? = null,
-    val photo: LlmImage? = null,
-    val languageTag: String = "en",
-) {
-    init {
-        require(!text.isNullOrBlank() || photo != null) {
-            "MealAnalysisInput must include non-blank text or a photo"
-        }
-        require(text == null || text.length <= MAX_TEXT_LENGTH) {
-            "MealAnalysisInput text length (${text?.length}) exceeds maximum of $MAX_TEXT_LENGTH characters"
-        }
-    }
-
-    companion object {
-        const val MAX_TEXT_LENGTH: Int = 2000
-    }
-}
-
-enum class MealConfidence {
-    HIGH,
-    MEDIUM,
-    LOW,
-}
-
-/** Telemetry metadata containing zero prompt/response text, health data, or secrets. */
-data class MealAnalysisMetadata(
-    val model: String?,
-    val latencyMs: Long,
-    val inputTokens: Int?,
-    val outputTokens: Int?,
-)
-
-sealed interface MealAiError {
-    data class ContractViolation(val reason: String) : MealAiError
-    data class DosingAdviceRejected(val reason: String) : MealAiError
-    data object Refusal : MealAiError
-    data object Truncated : MealAiError
-    data object ToolLoopLimitExceeded : MealAiError
-    data object CallBudgetExceeded : MealAiError
-    data class TransportFailure(val statusCode: Int?, val reason: String) : MealAiError
-}
-
-sealed interface MealAnalysisResult {
-    data class Success(
-        val draft: MealDraft,
-        val confidence: MealConfidence,
-        val metadata: MealAnalysisMetadata,
-    ) : MealAnalysisResult
-
-    data class Failure(val error: MealAiError) : MealAnalysisResult
-}
-
-sealed interface MealAnalysisEvent {
-    data class ToolStart(
-        val callId: String,
-        val toolName: String,
-        val argumentsJson: String,
-    ) : MealAnalysisEvent
-
-    data class ToolResult(
-        val callId: String,
-        val toolName: String,
-        val output: String,
-        val isError: Boolean,
-    ) : MealAnalysisEvent
-
-    data class Delta(val text: String) : MealAnalysisEvent
-
-    data class ValidationRetry(
-        val attempt: Int,
-        val reason: String,
-    ) : MealAnalysisEvent
-
-    data class Completed(val result: MealAnalysisResult) : MealAnalysisEvent
-}
 
 internal sealed interface DraftValidationOutcome {
     data class Valid(val draft: MealDraft, val confidence: MealConfidence) : DraftValidationOutcome

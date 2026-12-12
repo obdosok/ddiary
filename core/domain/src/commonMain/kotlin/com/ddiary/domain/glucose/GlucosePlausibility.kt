@@ -1,23 +1,5 @@
 package com.ddiary.domain.glucose
 
-enum class GlucoseSourceFlag {
-    LO,
-    HI,
-}
-
-/** Unvalidated raw reading; accepts any Double unlike [GlucoseValue] (docs/specs/0001-core-domain.md). */
-data class RawGlucoseReading(
-    val mgDl: Double,
-    val sourceFlag: GlucoseSourceFlag? = null,
-)
-
-enum class GlucosePlausibilityStatus {
-    OK,
-    IMPLAUSIBLE,
-    LO,
-    HI,
-}
-
 private const val MIN_PLAUSIBLE_MG_DL: Double = 30.0
 private const val MAX_PLAUSIBLE_MG_DL: Double = 500.0
 

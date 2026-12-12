@@ -83,6 +83,19 @@ class MealDraftValidationTest {
         assertTrue(systemPrompt.contains("1.0"))
     }
 
+    @Test
+    fun rejectsNegativeMacroAndSendsValidationFeedbackOnRetry() = runTest {
+        val fake = FakeLlmClient { LlmResponse(rawOutput = singleComponentJson("g", 150.0, -0.28)) }
+
+        val result = MealVisionAnalyzer(client = fake).analyze(MealAnalysisInput(text = "150 g cooked rice"))
+
+        assertIs<MealAiError.ContractViolation>(assertIs<MealAnalysisResult.Failure>(result).error)
+        assertEquals(3, fake.requests.size)
+        val feedback = (fake.requests[1].messages.last() as LlmMessage.User).text.orEmpty()
+        assertTrue(feedback.contains("failed validation"), feedback)
+        assertTrue(feedback.contains("Cooked rice"), feedback)
+    }
+
     private fun singleComponentJson(unit: String, count: Double, carbsPerUnit: Double): String = """
         {
           "dish_name": "Rice",

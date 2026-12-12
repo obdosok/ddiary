@@ -27,7 +27,7 @@ Run or verify these outputs before reading the full diff:
 
 1. **Correctness:** matches `docs/spec.md`, module spec, ADRs, and task `Done when`; edge cases and error paths covered; tests verify public-seam behavior rather than mocks or tautologies.
 2. **Readability & Simplicity:** clear names, straightforward flow, no dead code or thin pass-through wrappers, complexity deleted rather than rearranged ("code judo"), comments follow [AGENTS.md](../../../AGENTS.md#development--security-rules).
-3. **Architecture:** complies with root `AGENTS.md` and every nested `AGENTS.md` for components in the task's `Components:`; no ad-hoc spaghetti branching/flags; canonical helpers reused; external data parsed at boundaries; state updates atomic/idempotent; no file pushed from <1,000 to >1,000 lines without decomposition.
+3. **Architecture:** complies with root `AGENTS.md` and every nested `AGENTS.md` for components in the task's `Components:`; matches the approved Placement table and Design check (second consumer, layer, domain vs technical, names, pattern), and a deviation is a required finding; no ad-hoc spaghetti branching/flags; canonical helpers reused; external data parsed at boundaries; state updates atomic/idempotent; no file pushed from <1,000 to >1,000 lines without decomposition.
 4. **Security:** complies with [AGENTS.md](../../../AGENTS.md#development--security-rules) and `docs/security/threat-model.md` (untrusted external input validated, no unapproved dependencies, no secret/health-data/token logging, no dynamic eval or weakened TLS).
 5. **Performance:** no N+1 queries, unbounded loops/fetches, missing pagination, or unnecessary sequential async work.
 
