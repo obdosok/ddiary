@@ -1,5 +1,7 @@
 package com.ddiary.domain.glucose
 
+import com.ddiary.domain.SourceId
+
 private const val MIN_PLAUSIBLE_MG_DL: Double = 30.0
 private const val MAX_PLAUSIBLE_MG_DL: Double = 500.0
 
@@ -8,10 +10,12 @@ fun classifyGlucosePlausibility(reading: RawGlucoseReading): GlucosePlausibility
     when (reading.sourceFlag) {
         GlucoseSourceFlag.LO -> GlucosePlausibilityStatus.LO
         GlucoseSourceFlag.HI -> GlucosePlausibilityStatus.HI
-        null ->
-            if (reading.mgDl.isFinite() && reading.mgDl in MIN_PLAUSIBLE_MG_DL..MAX_PLAUSIBLE_MG_DL) {
-                GlucosePlausibilityStatus.OK
-            } else {
-                GlucosePlausibilityStatus.IMPLAUSIBLE
-            }
+        null -> classifyUnflagged(reading.mgDl, reading.source)
+    }
+
+private fun classifyUnflagged(mgDl: Double, source: SourceId): GlucosePlausibilityStatus =
+    when {
+        mgDl in MIN_PLAUSIBLE_MG_DL..MAX_PLAUSIBLE_MG_DL -> GlucosePlausibilityStatus.OK
+        source == SourceId.MANUAL && mgDl.isFinite() && mgDl > 0.0 -> GlucosePlausibilityStatus.OUT_OF_RANGE
+        else -> GlucosePlausibilityStatus.IMPLAUSIBLE
     }
