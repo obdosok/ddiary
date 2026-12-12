@@ -122,12 +122,13 @@ internal object MealDraftValidator {
 
     private object ConfidenceSerializer :
         JsonTransformingSerializer<MealConfidence>(MealConfidence.serializer()) {
-        override fun transformDeserialize(element: JsonElement): JsonElement =
-            if (element is JsonPrimitive && element.isString) {
-                JsonPrimitive(element.content.trim().lowercase())
-            } else {
-                element
+        override fun transformDeserialize(element: JsonElement): JsonElement {
+            // The tree decoder would otherwise accept an unquoted literal as an enum name.
+            if (element !is JsonPrimitive || !element.isString) {
+                throw SerializationException("confidence must be a JSON string")
             }
+            return JsonPrimitive(element.content.trim().lowercase())
+        }
     }
 
     @Serializable

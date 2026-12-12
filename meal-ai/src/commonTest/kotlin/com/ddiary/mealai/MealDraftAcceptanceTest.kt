@@ -25,7 +25,7 @@ class MealDraftAcceptanceTest {
 
     @Test
     fun rejectsUnknownOrNonStringConfidence() = runTest {
-        for (raw in listOf("\"sure\"", "\"\"", "\"very high\"", "1", "null")) {
+        for (raw in listOf("\"sure\"", "\"\"", "\"very high\"", "high", "1", "null")) {
             assertContractViolation(draftJson(confidence = raw))
         }
     }
