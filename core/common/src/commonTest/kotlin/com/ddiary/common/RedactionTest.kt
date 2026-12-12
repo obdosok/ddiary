@@ -34,4 +34,47 @@ class RedactionTest {
         assertFalse(rendered.contains("3.9"), "Continuation line leaked: $rendered")
         assertFalse(rendered.contains("mmol"), "Message text leaked: $rendered")
     }
+
+    @Test
+    fun dropsTokenLineAfterTheFirstLineEvenWhenItLooksLikeAnExceptionHeader() {
+        val error: Throwable = IllegalStateException("request failed\n$TOKEN")
+
+        val rendered = redactCauseChain(error)
+
+        assertFalse(rendered.contains(TOKEN), "Token leaked: $rendered")
+        assertTrue(rendered.contains("java.lang.IllegalStateException"), "Missing type: $rendered")
+        assertTrue(rendered.contains("[redacted]"), "Missing redaction token: $rendered")
+        assertTrue(rendered.contains("RedactionTest.kt"), "Missing stack frame: $rendered")
+    }
+
+    @Test
+    fun dropsDotSeparatedTokenLineThatMatchesTheHeaderShape() {
+        val error: Throwable = IllegalStateException("request failed\n$DOTTED_TOKEN")
+
+        val rendered = redactCauseChain(error)
+
+        assertFalse(rendered.contains(DOTTED_TOKEN), "Dot-separated token leaked: $rendered")
+        assertTrue(rendered.contains("java.lang.IllegalStateException"), "Missing type: $rendered")
+        assertTrue(rendered.contains("[redacted]"), "Missing redaction token: $rendered")
+    }
+
+    @Test
+    fun dropsTokenLineOnACauseMessageContinuation() {
+        val cause = IllegalStateException("\n$TOKEN")
+        val error: Throwable = RuntimeException("outer", cause)
+
+        val rendered = redactCauseChain(error)
+
+        assertFalse(rendered.contains(TOKEN), "Cause token leaked: $rendered")
+        assertTrue(rendered.contains("java.lang.IllegalStateException"), "Missing cause type: $rendered")
+        assertTrue(rendered.contains("[redacted]"), "Missing redaction token: $rendered")
+    }
+
+    private companion object {
+        // JWT-shaped fixtures for ADR 0008 Decision 5 (lead review): literal header plus
+        // U+2022 bullets, and a dotted header.payload.signature shape, not real secrets.
+        val TOKEN =
+            "eyJhbGci•••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••"
+        val DOTTED_TOKEN = "header.payload.signature"
+    }
 }

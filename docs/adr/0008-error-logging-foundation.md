@@ -42,6 +42,7 @@ none
 ### 5. Redaction (D93)
 
 - A pure function in `:core:common` renders the cause chain as **exception type names + stack frames only**: every cause message is replaced by a fixed `[redacted]` token.
+- A line is kept as an exception header only when it is the first line of the trace or carries a `Caused by:`/`Suppressed:` prefix; every other non-frame line is dropped, so a multi-line message continuation (e.g. a JWT-shaped token) can never pass through as a header-shaped line.
 - Adapters only ever receive the pre-redacted string; no adapter can re-materialize a cause message.
 
 ### 6. Event-code taxonomy
