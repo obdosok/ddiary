@@ -74,6 +74,7 @@ Split the current `:meal-ai` stack into two cleanly separated Level A KMP layers
   - `com.ddiary.domain.meal`: `Macronutrients`, `NaturalUnit`, `MealComponent`, `MealDraft` (editable draft shared by manual entry and AI), `FoodDefaultItem`, `PortionConversion`, portion conversion/scaling math, `FoodDefaultsSource` port.
   - `com.ddiary.domain` (root): `DomainError` (shared typed domain/port failures).
   - `com.ddiary.domain.time` / provenance: `EventTime`, `SourceId`, `PullSource`, `PushSource`.
+  - *Amendment (2026-12-12, owner-approved):* `EventTime`, `SourceId`, `PullSource`, and `PushSource` live in the root package `com.ddiary.domain`, not in `com.ddiary.domain.time`, because subpackages must not import each other ([journal D85](../journal.md)).
 - **`:core:common` *(proposed module name, Component `C01`, `Allowed deps: none`)*:** holds technical cross-cutting types and ports with zero T1D semantics:
   - `ApiKey` (generalized as a redacted secret value, also used for Nightscout tokens), `SecureSecretStore`, `Clock`, `LocalOffsetResolver`, `IdGenerator`, `AppLocale` (user setting consumed by UI and LLM language selection).
 

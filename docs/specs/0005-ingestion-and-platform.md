@@ -1,10 +1,10 @@
 # Module Spec: Level A Ingestion & Platform Adapters (`:ingest:*`, `:platform:*`)
 
-Level A adapter modules implementing `:core:domain` ports (`PullSource`, `PushSource`, `SecureSecretStore`) and routing all ingested data through `:core:data`'s single write path. See [docs/spec.md Sections 2.1, 3.1.2, 3.5 & 5.3](../spec.md#21-glucose-data-sources-mixed-levels-a-f), [docs/architecture.md Sections 2.2 & 3.3](../architecture.md#33-data-sources-pullsource--pushsource-and-single-write-path), [ADR 0005](../adr/0005-local-companion-loopback-ingestion.md), [local-events-api-v1.md](local-events-api-v1.md), and [docs/security/threat-model.md](../security/threat-model.md).
+Level A adapter modules implementing `:core:domain` ports (`PullSource`, `PushSource`) and the `:core:common` `SecureSecretStore` and routing all ingested data through `:diary`'s entry services. See [docs/spec.md Sections 2.1, 3.1.2, 3.5 & 5.3](../spec.md#21-glucose-data-sources-mixed-levels-a-f), [docs/architecture.md Sections 2.2 & 3.3](../architecture.md#33-data-sources-pullsource--pushsource-and-single-write-path), [ADR 0005](../adr/0005-local-companion-loopback-ingestion.md), [local-events-api-v1.md](local-events-api-v1.md), and [docs/security/threat-model.md](../security/threat-model.md).
 
 ## Why
 - Isolate third-party protocols and Android system APIs behind `:core:domain` ports so core storage, diary, and future iOS adapters remain unaffected by platform or vendor changes.
-- Enforce strict boundary validation on untrusted external payloads (Nightscout HTTP JSON, xDrip+ Android broadcasts, NFC tags) before data enters `:core:data`.
+- Enforce strict boundary validation on untrusted external payloads (Nightscout HTTP JSON, xDrip+ Android broadcasts, NFC tags) before data enters `:diary`.
 - Protect BYO LLM API keys and integration tokens exclusively in Android Keystore.
 
 ## Modules & Responsibilities
@@ -16,11 +16,11 @@ Level A adapter modules implementing `:core:domain` ports (`PullSource`, `PushSo
   - Pins `source_id` on the first successful sync. If `source_id` changes on a later sync, **stops syncing immediately** and surfaces a `"new source installation"` state requiring explicit user confirmation before resetting the cursor to `0` and importing (never resets silently).
   - Because HTTP `410` error bodies do not include `source_id`, on `410` the adapter probes `after=0` and verifies `response.source_id == pinned_source_id` **before** resetting the persisted cursor or writing any events: if `source_id` matches, it restarts automatically from `after=0` (idempotent via `(source, external_id)` and `higher revision wins`); if `source_id` differs, it halts and surfaces `"new source installation"` without mutating cursor state.
   - On `400`, `500`, `503`, unreachable endpoint, or malformed JSON, returns a typed `DomainError`, never mutates the persisted cursor or pinned `source_id`, and never fabricates `glucose = 0`.
-- **Provenance & revisions:** tags every event with `SourceId.LOCAL_COMPANION`, `externalId = event.id`, and `sourceRevision = event.revision`. Revisions (`higher revision wins`) and deletions (`deleted: true` -> soft delete) are applied through `:core:data`'s single write path (`IngestionWritePipeline`).
+- **Provenance & revisions:** tags every event with `SourceId.LOCAL_COMPANION`, `externalId = event.id`, and `sourceRevision = event.revision`. Revisions (`higher revision wins`) and deletions (`deleted: true` -> soft delete) are applied through `:diary`'s entry services.
 - **Glucose:** reads `unit` (`mmol/L` or `mg/dL`, never assumes), converts to canonical `mg/dL` without extra rounding, and preserves the per-channel `sourceChannel` (`libre_ble`, `xdrip_sgv`, `xdrip_broadcast`, `libre_nfc`, `xdrip_import`).
 - **Insulin:** maps `kind` (`bolus` -> `BOLUS`, `basal` -> `BASAL`, `prime` -> `PRIME`). Stores `prime` records with `category = PRIME` and `is_air_shot = true`; all downstream calculations exclude priming shots solely by `is_air_shot` (`PRIME` is informational).
 - **Meals:** stores verbatim `text`, optional `carbs_g` together with `carbs_source` (`manual | preset | llm | anchor` or absent — never fabricates `0 g`), and optional `analysis` as opaque text (`null` when absent vs `""` when empty; never treated as a structured contract).
-- **Timestamps & ordering:** API timestamps are UTC without offset. Fills `EventTime.utcOffsetSeconds` via `:core:domain`'s separate `LocalOffsetResolver` port (not a method on `Clock`), backed on Android by the device timezone's historical offset at `occurred_at` and by a deterministic fake in JVM tests. Orders time series by `occurred_at` (`seq` is cursor-only) and allows a 60 s tolerance for `occurred_at` ahead of `received_at` (`libre_ble` minute-rounding up to 30 s ahead).
+- **Timestamps & ordering:** API timestamps are UTC without offset. Fills `EventTime.utcOffsetSeconds` via `:core:common`'s separate `LocalOffsetResolver` port (not a method on `Clock`), backed on Android by the device timezone's historical offset at `occurred_at` and by a deterministic fake in JVM tests. Orders time series by `occurred_at` (`seq` is cursor-only) and allows a 60 s tolerance for `occurred_at` ahead of `received_at` (`libre_ble` minute-rounding up to 30 s ahead).
 - **Sync trigger & Android network config:** `EP03` triggers sync on app resume and manual refresh (background polling policy remains open in `T02.19` / [architecture 7.2](../architecture.md#7-open-questions)). `:app-store` (and `:app-full`) allow cleartext HTTP **only** for `127.0.0.1` and `::1` via Android Network Security Config (`cleartextTrafficPermitted="false"` globally).
 - **Tests:** JVM contract tests using `ktor-client-mock` against the examples in [local-events-api-v1.md](local-events-api-v1.md), including glucose/insulin/meal mapping, revisions & deletions, `prime` -> `is_air_shot = true`, absent vs empty `analysis`, `occurred_at` up to 30 s ahead of `received_at`, `source_id` mismatch halting sync for explicit user confirmation, and HTTP `410` with matching `source_id` restarting from `after=0`.
 
@@ -45,12 +45,12 @@ Level A adapter modules implementing `:core:domain` ports (`PullSource`, `PushSo
 - Emits parsed pen dose records via `PushSource` with `SourceId.NFC_PEN` and deterministic `externalId` (pen identifier + timestamp + dose), to be wired in `:app-store` into `:diary`'s `ImportNfcInsulinUseCase` (`T04.2`), which applies the optional default `InjectionSite` and deduplication.
 
 ### 6. `:platform:keystore` (Level A, **Android**)
-- Implements `SecureSecretStore` (`:core:domain`) backed by Android Keystore (AES-GCM key wrapping).
+- Implements `SecureSecretStore` (`:core:common`) backed by Android Keystore (AES-GCM key wrapping).
 - Stores and retrieves `ApiKey` (BYO LLM keys) and integration tokens securely; never writes plaintext secrets to `SharedPreferences`, SQLite, or logs.
 
 ## Constraints
 - All modules are **Level A**: zero dependencies on Level B (`:insights`) or Level F (`:data-f`, `:calibration`, `:model`, `:forecast`, `:cgm-direct`).
-- Adapters **never write directly to SQLite**; all readings pass through `:core:data`'s single write path (`raw -> plausibility -> dedup -> write`).
+- Adapters **never write directly to SQLite**; all readings pass through `:diary`'s entry services (`raw -> plausibility -> dedup -> write`).
 - Zero logging of health data, raw payloads, or secrets.
 - Every new external dependency (Ktor, `kotlinx-serialization`, Health Connect SDK, AndroidX Security/NFC) requires explicit owner approval before implementation.
 

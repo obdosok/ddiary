@@ -45,16 +45,18 @@ Machine-readable ownership registry for canonical domain types (enforced by `:ar
 
 ## Public Types & Entrypoints (`com.ddiary.domain.*`, `com.ddiary.common`)
 
-### Glucose & Plausibility (`com.ddiary.domain.glucose`) *(implemented in T01.2, T01.3; moved in T01.13)*
+### Glucose & Plausibility (`com.ddiary.domain.glucose`) *(implemented in T01.2, T01.3; moved in T01.13; manual-reading rule in T01.14)*
 - `GlucoseValue` — canonical `mg/dL` stored without rounding: `GlucoseValue.fromMmolL(value)` stores the exact product `value * MG_DL_PER_MMOL_L` (`18.0182`). `mmolL` is a display value derived from canonical `mg/dL` and rounded to `0.1` using `kotlin.math.round` (half-to-even).
   - **Display-roundtrip invariant:** for any finite `mmol/L` value `x` in `1.6..27.8`, `GlucoseValue.fromMmolL(x).mmolL == round(x * 10.0) / 10.0`.
 - `enum class GlucoseSourceFlag { LO, HI }` — optional out-of-range flag reported by a source.
-- `data class RawGlucoseReading(val mgDl: Double, val sourceFlag: GlucoseSourceFlag? = null)` — represents any raw source value in `mg/dL`, including values that `GlucoseValue` rejects (`<= 0`, `NaN`, `±Infinity`, or absurd numbers like `900.0`).
-- `enum class GlucosePlausibilityStatus { OK, IMPLAUSIBLE, LO, HI }` — classification result.
+- `data class RawGlucoseReading(val mgDl: Double, val source: SourceId, val sourceFlag: GlucoseSourceFlag? = null)` (`source` has no default) — represents any raw source value in `mg/dL`, including values that `GlucoseValue` rejects (`<= 0`, `NaN`, `±Infinity`, or absurd numbers like `900.0`).
+- `enum class GlucosePlausibilityStatus { OK, OUT_OF_RANGE, IMPLAUSIBLE, LO, HI }` — classification result.
 - `fun classifyGlucosePlausibility(reading: RawGlucoseReading): GlucosePlausibilityStatus` — pure, deterministic, never throws:
   1. If `reading.sourceFlag == LO` → `LO`; if `reading.sourceFlag == HI` → `HI` (takes precedence regardless of raw `mgDl`).
   2. Otherwise, if `reading.mgDl` is finite and within `30.0..500.0` mg/dL inclusive → `OK`.
-  3. Anything else (`< 30.0`, `> 500.0`, `0.0`, negative, `NaN`, `±Infinity`) → `IMPLAUSIBLE`.
+  3. Otherwise, if `reading.source == SourceId.MANUAL` and `reading.mgDl` is finite and `> 0` → `OUT_OF_RANGE` ([spec 2.2](../spec.md#22-storage-plausibility-and-refresh-frequency-level-a)).
+  4. Anything else → `IMPLAUSIBLE`.
+- A manual `NaN`, `±Infinity`, or non-positive value is invalid input: `GlucoseEntryService` rejects it and never stores it.
 
 ### Secrets (`ApiKey`, `com.ddiary.common`) *(implemented in T01.8; moved in T01.13)*
 - Plain `class ApiKey(val value: String)` representing a user-supplied BYO provider API key.
@@ -62,9 +64,9 @@ Machine-readable ownership registry for canonical domain types (enforced by `:ar
 - `toString()` always returns `"ApiKey(***)"` so accidental logging or string interpolation never leaks the secret.
 - Value-based `equals` and `hashCode` on `value` (not a `data class`, to prevent generated `toString()`/`componentN()` leakage).
 
-### Time & Provenance (`EventTime`, `SourceId`) *(T01.4, T01.5)*
-- `EventTime(val utcEpochMs: Long, val utcOffsetSeconds: Int)` — exact UTC epoch milliseconds plus local UTC offset in seconds (valid range `-64800..64800`, i.e., `±18h`; rejects out-of-range offsets). Derives local time-of-day (hour, minute, second, local date) deterministically from `utcEpochMs + utcOffsetSeconds * 1000L` without consulting the device system timezone.
-- `SourceId(val value: String)` — non-blank, trimmed extensible value type (not an `enum`) with companion constants for known sources (`MANUAL`, `LOCAL_COMPANION`, `HEALTH_CONNECT`, `NIGHTSCOUT`, `XDRIP`, `NFC_PEN`, `CGM_DIRECT`). New sources can be represented without editing `:core:domain`.
+### Time & Provenance (`EventTime`, `SourceId`, `com.ddiary.domain`) *(T01.4, T01.5)*
+- `EventTime(val utcEpochMs: Long, val utcOffsetSeconds: Int)` — exact UTC epoch milliseconds plus local UTC offset in seconds (valid range `-64800..64800`, i.e., `±18h`; rejects out-of-range offsets). Derives local time-of-day (hour, minute, second, local date) deterministically from `utcEpochMs + utcOffsetSeconds * 1000L` without consulting the device system timezone, exposed as `localEpochDay`, `localSecondOfDay`, `hour`, `minute`, and `second`.
+- `SourceId(val value: String)` — extensible value type (not an `enum`) that rejects blank or untrimmed values, with companion constants for known sources and fixed persisted values: `MANUAL` (`"manual"`), `LOCAL_COMPANION` (`"local_companion"`), `HEALTH_CONNECT` (`"health_connect"`), `NIGHTSCOUT` (`"nightscout"`), `XDRIP` (`"xdrip"`), `NFC_PEN` (`"nfc"`), `CGM_DIRECT` (`"cgm_direct"`). New sources can be represented without editing `:core:domain`.
 
 ### Insulin (`InjectionSite`, `InsulinUnits`) *(T01.9, T01.10)*
 - `InjectionSite(val value: String)` — non-blank extensible value type (not a closed `enum`, patterned after `SourceId`) with built-in constants `ABDOMEN` (`"abdomen"`), `ARM` (`"arm"`), `THIGH` (`"thigh"`), allowing custom sites and lipodystrophy zones without editing `:core:domain`. Optional (`InjectionSite?`) on insulin records.
@@ -82,10 +84,13 @@ Machine-readable ownership registry for canonical domain types (enforced by `:ar
 ### Cross-Cutting KMP Foundations (`com.ddiary.common` / `com.ddiary.domain`) *(T01.11, T01.12; `AppLocale` implemented in T05.5, moved in T01.13)*
 - `enum class DisplayUnit { MG_DL, MMOL_L }` — global display unit preference ([spec 5.1](../spec.md#51-global-units-target-range-and-language-mixed-levels-a-b)).
 - `AppLocale` — sealed hierarchy (`SystemDefault`, `Explicit(val languageTag: String)` with non-blank validation) for UI and `:meal-ai` prompt localization ([spec 8.3](../spec.md#83-multilingual-localization-level-a)).
-- `DomainError` — sealed error hierarchy for typed domain/port failures (validation, not-found, duplicate, storage, network, unauthorized, unavailable) with static/safe messages that never embed health data or secrets.
-- `interface Clock { fun nowUtcEpochMs(): Long; fun currentUtcOffsetSeconds(): Int }`, `interface LocalOffsetResolver { fun offsetSecondsAt(utcEpochMs: Long): Int }`, and `interface IdGenerator { fun nextId(): String }` — **pure interfaces only** in `:core:domain`. `LocalOffsetResolver` is intentionally separate from `Clock` so UTC-only external sources (such as `:ingest:local-events`, [ADR 0005](../adr/0005-local-companion-loopback-ingestion.md)) can resolve historical local offsets for `occurred_at` without mixing timezone-database lookup into `Clock`. No system clock (`System.currentTimeMillis()`, `Clock.System`), system timezone lookup, or platform UUID implementation may live in `:core:domain` (enforced by `:arch-test` Konsist rules).
+- `DomainError` (root package) — sealed class extending `Exception` for typed domain/port failures with seven subtypes (validation, not-found, duplicate, storage, network, unauthorized, unavailable) and static messages:
+  - validation carries a field identifier (an enum or constant name, never the value), so the UI can tell bad value, bad time, and unconfirmed out-of-range apart;
+  - storage, network, and unavailable keep the original exception as `cause`, so the stack trace is preserved;
+  - `message` and `toString()` never include the cause's message, any value, health data, or secrets.
+- `interface Clock { fun nowUtcEpochMs(): Long; fun currentUtcOffsetSeconds(): Int }`, `interface LocalOffsetResolver { fun offsetSecondsAt(utcEpochMs: Long): Int }`, and `interface IdGenerator { fun nextId(): String }` — **pure interfaces only** in `:core:common`. `LocalOffsetResolver` is intentionally separate from `Clock` so UTC-only external sources (such as `:ingest:local-events`, [ADR 0005](../adr/0005-local-companion-loopback-ingestion.md)) can resolve historical local offsets for `occurred_at` without mixing timezone-database lookup into `Clock`. No system clock (`System.currentTimeMillis()`, `Clock.System`), system timezone lookup, or platform UUID implementation may live in `:core:common` or `:core:domain` (enforced by `:arch-test` Konsist rules).
 
-### Core Port Interfaces *(T01.7)*
+### Core Port Interfaces *(T01.7; `PullSource` / `PushSource` in `com.ddiary.domain`, `SecureSecretStore` in `com.ddiary.common`)*
 - `interface PullSource<T, C>` — `suspend fun fetchSince(cursor: C?): PullBatch<T, C>` where `PullBatch(val items: List<T>, val nextCursor: C?)`.
 - `interface PushSource<T>` — exposes a reactive stream (`Flow<T>`) of incoming readings/events (requires owner-approved `kotlinx-coroutines-core` in `commonMain`).
 - `interface SecureSecretStore` — `suspend fun get(key: String): ApiKey?`, `suspend fun put(key: String, secret: ApiKey)`, `suspend fun delete(key: String)`.

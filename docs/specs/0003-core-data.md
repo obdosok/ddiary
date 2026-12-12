@@ -1,10 +1,10 @@
-# Module Spec: `:core:data` — Level A Storage & Single Write Path
+# Module Spec: `:core:data` — Level A Storage Adapter
 
-Level A KMP + SQLDelight module (`com.ddiary.data`) depending only on `:core:domain`. See [docs/spec.md Sections 2.2, 3.1–3.3, 3.5, 5.1–5.2, 7.3](../spec.md#22-storage-plausibility-and-refresh-frequency-level-a), [docs/architecture.md Sections 3.3, 4 & 5](../architecture.md#4-storage-principles-sqldelight--sqlite), and [ADR 0003](../adr/0003-storage.md).
+Level A KMP + SQLDelight module (`com.ddiary.data`) depending on `:diary`, `:core:domain`, and `:core:common`. See [docs/spec.md Sections 2.2, 3.1–3.3, 3.5, 5.1–5.2, 7.3](../spec.md#22-storage-plausibility-and-refresh-frequency-level-a), [docs/architecture.md Sections 3.3, 4 & 5](../architecture.md#4-storage-principles-sqldelight--sqlite), and [ADR 0003](../adr/0003-storage.md).
 
 ## Why
 - Provide local-first, offline-autonomous SQLite persistence via SQLDelight 2.x with fast in-memory JVM SQLite tests (`JdbcSqliteDriver`).
-- Route all glucose, insulin, and activity ingestion through a single validation and deduplication write path so sources never write to the database directly.
+- Persist glucose, insulin, and activity data behind `:diary` repository ports, so the `:diary` entry services stay the single write path and sources never write to the database directly.
 - Expose a reactive DB change stream so UI, `:platform:widget`, `:platform:watch-server`, and (`full`-only) `:insights`, `:model`, and `:forecast` react uniformly to writes.
 
 ## Schema & Tables (Level A SQLite File Only)
@@ -19,7 +19,7 @@ Every event table carries stream-ready columns:
 - `deleted_at_ms INTEGER` (soft delete; `NULL` when active)
 
 Planned Level A tables:
-1. **`glucose_reading`**: canonical `mg_dl REAL NOT NULL`, `plausibility_status TEXT NOT NULL` (`OK | IMPLAUSIBLE | LO | HI`), optional `source_channel TEXT` (per-channel identifier from multi-channel sources, e.g. `libre_ble`, `xdrip_sgv`, `xdrip_broadcast`, `libre_nfc`, `xdrip_import`), optional source-provided `source_delta_mg_dl REAL` and `source_trend TEXT`.
+1. **`glucose_reading`**: canonical `mg_dl REAL NOT NULL`, `plausibility_status TEXT NOT NULL` (`OK | OUT_OF_RANGE | IMPLAUSIBLE | LO | HI`), optional `source_channel TEXT` (per-channel identifier from multi-channel sources, e.g. `libre_ble`, `xdrip_sgv`, `xdrip_broadcast`, `libre_nfc`, `xdrip_import`), optional source-provided `source_delta_mg_dl REAL` and `source_trend TEXT`.
 2. **`insulin_record`**: `insulin_type_id TEXT NOT NULL`, `category TEXT NOT NULL` (`BOLUS | BASAL | PRIME`), `dose_units REAL NOT NULL`, `injection_site TEXT` (nullable, mapped to `InjectionSite?`), `is_air_shot INTEGER NOT NULL DEFAULT 0`. Imported `prime` records are stored with `category = PRIME` and `is_air_shot = 1`; all calculations exclude priming shots by `is_air_shot` only (`PRIME` is informational).
 3. **`meal`** and **`meal_component`**: `meal` holds stream-ready metadata, title/notes (`text`), portion scale, optional `carbs_source TEXT` (`manual | preset | llm | anchor` or `NULL`), and optional `analysis_text TEXT` (opaque text; `NULL` when absent vs `""` when empty); `meal_component` references `meal_id` and stores name, unit kind (natural unit or per-100 g), quantity, and per-unit `carbs_g`, `protein_g`, `fat_g`. **No stored `kcal` or meal totals** — totals and `kcal` are always computed in `:core:domain`. Manual and AI-created meals always have `>= 1` component and save/delete atomically; imported meals from `:ingest:local-events` without `carbs_g` may have `0` components (never fabricating `0 g`).
 4. **`food_default`**: embedded default macros per standard unit (e.g., 1 egg, 1 slice of bread, 100 g of staple foods), extensible by user/external lookups.
@@ -30,19 +30,18 @@ Planned Level A tables:
 9. **`sync_cursor`**: per-source persisted sync state (`source TEXT PRIMARY KEY`, `cursor_value TEXT NOT NULL` e.g. `next_after`, `pinned_source_id TEXT` for source pinning in [ADR 0005](../adr/0005-local-companion-loopback-ingestion.md), `updated_at_ms INTEGER NOT NULL`).
 
 ## Public Entrypoints & Behavior
-- **Repositories:** `GlucoseRepository`, `InsulinRepository`, `MealRepository`, `ActivityRepository`, `SettingsRepository`, `FoodDefaultRepository`, `RequestCacheRepository`.
-- **Single write path (`IngestionWritePipeline`):**
-  1. Accepts raw readings from `PullSource` / `PushSource` adapters or manual entry.
-  2. Classifies glucose readings via `classifyGlucosePlausibility` (`:core:domain`).
-  3. Deduplicates and applies revisions by `(source, external_id)` when `external_id != null`: when `source_revision` is present, **higher revision wins** (updates existing row in place; stale/equal revisions are ignored) and `deleted: true` applies a soft delete (`deleted_at_ms`) while retaining `source_revision`; otherwise performs idempotent insert/ignore.
-  4. Writes inside a transaction and emits a change notification on the reactive stream.
-- **Plausibility query contract:** standard chart/analytics queries return `OK`, `LO`, and `HI` readings and **exclude** `IMPLAUSIBLE` (and soft-deleted rows); audit queries can still read `IMPLAUSIBLE`.
+- **Repository adapters** (implementing `:diary` ports, [ADR 0007](../adr/0007-layered-adapters-and-per-entity-entry-services.md)): `GlucoseRepository`, `InsulinRepository`, `MealRepository`, `ActivityRepository`, `SettingsRepository`, `FoodDefaultRepository`, `RequestCacheRepository`.
+- **Write behavior** (classification and validation live in `:diary`'s entry services):
+  1. Persists the plausibility status it is given.
+  2. Deduplicates and applies revisions by `(source, external_id)` when `external_id != null`: when `source_revision` is present, **higher revision wins** (updates existing row in place; stale/equal revisions are ignored) and `deleted: true` applies a soft delete (`deleted_at_ms`) while retaining `source_revision`; otherwise performs idempotent insert/ignore.
+  3. Writes inside a transaction and emits a change notification on the reactive stream.
+- **Plausibility query contract:** standard chart/analytics queries return `OK`, `OUT_OF_RANGE`, `LO`, and `HI` readings and **exclude** `IMPLAUSIBLE` (and soft-deleted rows); audit queries can still read `IMPLAUSIBLE`.
 - **Reactive DB change stream:** `Flow<DataChangeEvent>` emitting typed change notifications (glucose, insulin, meal, activity, settings) after committed writes.
 
 ## Constraints
 - **Zero Level B or Level F tables or columns:** calibration points, sensor sessions, unexplained rises, target thresholds, and model snapshots never live in `:core:data` ([ADR 0003](../adr/0003-storage.md)).
-- **SQLDelight 2.x compatibility:** verified first in the `T03.1` spike against Kotlin `2.3.0`; `verifyMigrations` wired once migrations exist.
-- **No health data logging** and no direct system clock calls (uses injected `Clock` and `IdGenerator` from `:core:domain`).
+- **SQLDelight 2.x compatibility:** verified first in the `T03.1` spike against Kotlin `2.4.21`; `verifyMigrations` wired once migrations exist.
+- **No health data logging** and no direct system clock calls (uses injected `Clock` and `IdGenerator` from `:core:common`).
 
 ## Out of Scope
 - Cross-source glucose deduplication priority/time window (blocked on [architecture 7.1](../architecture.md#7-open-questions), tracked in `T03.6`).
