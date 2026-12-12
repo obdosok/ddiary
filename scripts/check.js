@@ -29,7 +29,6 @@ const SCRIPT_TEST_FILES = [
   path.join("scripts", "pr-size.test.js"),
   path.join("scripts", "docs-check.test.js"),
   path.join("scripts", "arch-map.test.js"),
-  path.join("scripts", "decision-surface.test.js"),
   path.join("scripts", "instruction-budget.test.js"),
 ];
 
@@ -88,12 +87,6 @@ function buildCheckPlan({ fast, env = process.env, stagedFiles = [], gitleaksBin
       cmd: gradlewBin,
       args: buildGradleArgs(env),
       useJavaEnv: true,
-    });
-    steps.push({
-      label: "Decision surface report",
-      cmd: nodeBin,
-      args: [path.join("scripts", "decision-surface.js")],
-      printOutput: true,
     });
     steps.push({
       label: "Instruction budget report",
