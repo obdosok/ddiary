@@ -1,73 +1,69 @@
 package com.ddiary.domain.glucose
 
+import com.ddiary.domain.SourceId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class GlucosePlausibilityTest {
 
-    @Test
-    fun classifiesNormalReadingAsOk() {
-        assertEquals(
-            GlucosePlausibilityStatus.OK,
-            classifyGlucosePlausibility(RawGlucoseReading(mgDl = 120.0)),
-        )
-    }
-
-    @Test
-    fun classifiesPlausibleBoundaryValuesAsOk() {
-        assertEquals(
-            GlucosePlausibilityStatus.OK,
-            classifyGlucosePlausibility(RawGlucoseReading(mgDl = 30.0)),
-        )
-        assertEquals(
-            GlucosePlausibilityStatus.OK,
-            classifyGlucosePlausibility(RawGlucoseReading(mgDl = 500.0)),
-        )
-    }
-
-    @Test
-    fun classifiesJustOutsideBoundariesAsImplausible() {
-        assertEquals(
-            GlucosePlausibilityStatus.IMPLAUSIBLE,
-            classifyGlucosePlausibility(RawGlucoseReading(mgDl = 29.9)),
-        )
-        assertEquals(
-            GlucosePlausibilityStatus.IMPLAUSIBLE,
-            classifyGlucosePlausibility(RawGlucoseReading(mgDl = 500.1)),
-        )
-    }
-
-    @Test
-    fun classifiesInvalidValuesAsImplausibleWithoutThrowing() {
-        val invalidReadings = listOf(-10.0, 0.0, Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, 900.0)
-        for (raw in invalidReadings) {
+    private fun assertClassifies(
+        expected: GlucosePlausibilityStatus,
+        source: SourceId,
+        vararg values: Double,
+        sourceFlag: GlucoseSourceFlag? = null,
+    ) {
+        for (raw in values) {
             assertEquals(
-                GlucosePlausibilityStatus.IMPLAUSIBLE,
-                classifyGlucosePlausibility(RawGlucoseReading(mgDl = raw)),
-                "Expected IMPLAUSIBLE for raw value $raw",
+                expected,
+                classifyGlucosePlausibility(RawGlucoseReading(mgDl = raw, source = source, sourceFlag = sourceFlag)),
+                "Expected $expected for raw value $raw from ${source.value}",
             )
         }
     }
 
     @Test
-    fun classifiesSourceFlagsLoAndHi() {
-        assertEquals(
-            GlucosePlausibilityStatus.LO,
-            classifyGlucosePlausibility(RawGlucoseReading(mgDl = 20.0, sourceFlag = GlucoseSourceFlag.LO)),
-        )
-        assertEquals(
-            GlucosePlausibilityStatus.LO,
-            classifyGlucosePlausibility(RawGlucoseReading(mgDl = Double.NaN, sourceFlag = GlucoseSourceFlag.LO)),
-        )
-        assertEquals(
-            GlucosePlausibilityStatus.HI,
-            classifyGlucosePlausibility(RawGlucoseReading(mgDl = 520.0, sourceFlag = GlucoseSourceFlag.HI)),
-        )
-        assertEquals(
-            GlucosePlausibilityStatus.HI,
-            classifyGlucosePlausibility(
-                RawGlucoseReading(mgDl = Double.POSITIVE_INFINITY, sourceFlag = GlucoseSourceFlag.HI),
-            ),
-        )
+    fun classifiesReadingsWithinPlausibleBoundariesAsOk() {
+        assertClassifies(GlucosePlausibilityStatus.OK, SourceId.CGM_DIRECT, 30.0, 120.0, 500.0)
+        assertClassifies(GlucosePlausibilityStatus.OK, SourceId.MANUAL, 30.0, 120.0, 500.0)
+    }
+
+    @Test
+    fun classifiesAutomaticReadingsOutsideBoundariesAsImplausible() {
+        assertClassifies(GlucosePlausibilityStatus.IMPLAUSIBLE, SourceId.CGM_DIRECT, 29.9, 500.1, 900.0)
+        assertClassifies(GlucosePlausibilityStatus.IMPLAUSIBLE, SourceId.NIGHTSCOUT, 29.9, 500.1)
+    }
+
+    @Test
+    fun classifiesPositiveManualReadingsOutsideBoundariesAsOutOfRange() {
+        assertClassifies(GlucosePlausibilityStatus.OUT_OF_RANGE, SourceId.MANUAL, 0.1, 29.9, 500.1, 900.0)
+    }
+
+    @Test
+    fun classifiesInvalidValuesAsImplausibleWithoutThrowingForAnySource() {
+        val invalid = doubleArrayOf(-10.0, 0.0, Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY)
+        assertClassifies(GlucosePlausibilityStatus.IMPLAUSIBLE, SourceId.CGM_DIRECT, *invalid)
+        assertClassifies(GlucosePlausibilityStatus.IMPLAUSIBLE, SourceId.MANUAL, *invalid)
+    }
+
+    @Test
+    fun sensorFlagsTakePrecedenceOverValueAndSource() {
+        for (source in listOf(SourceId.CGM_DIRECT, SourceId.MANUAL)) {
+            assertClassifies(
+                GlucosePlausibilityStatus.LO,
+                source,
+                20.0,
+                120.0,
+                Double.NaN,
+                sourceFlag = GlucoseSourceFlag.LO,
+            )
+            assertClassifies(
+                GlucosePlausibilityStatus.HI,
+                source,
+                520.0,
+                120.0,
+                Double.POSITIVE_INFINITY,
+                sourceFlag = GlucoseSourceFlag.HI,
+            )
+        }
     }
 }

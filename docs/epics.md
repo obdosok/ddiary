@@ -25,31 +25,51 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
 
 ## EP01 — Walking Skeleton
 
-- **Status:** open
+- **Status:** in progress
 - **Goal:** Build and install `:app-store` on the owner's phone with one end-to-end vertical slice: manually enter a glucose value and see it in the list, passing through every layer (`:core:domain` → glucose table in `:core:data` → `:diary` use-case → `:ui-core` screen → `:app-store`). Includes the Gradle edition fitness check (`T02.2`) and an APK build step in `node scripts/check.js` and CI.
 - **Components touched:** `C01`, `C02`, `C03`, `C04`, `C10`, `C11`
 - **Acceptance scenario:** Build `:app-store` APK via `node scripts/check.js` / Gradle, install on the owner's phone (`adb install` or copying the APK), launch the app, enter a manual glucose value, verify it appears in the list, restart the app, and confirm the reading persists from local SQLite.
 - **Tasks (delivery order):**
+
+  **Delivered**
+
   1. [T02.2](tasks/C02/T02.2-gradle-edition-boundary-fitness-check.md) — Add Gradle edition-boundary fitness check
-  2. [T01.4](tasks/C01/T01.4-add-event-time.md) — Add `EventTime` (UTC epoch ms + UTC offset seconds)
-  3. [T01.5](tasks/C01/T01.5-add-source-id.md) — Add `SourceId` value type with known-source constants
-  4. [T01.13](tasks/C01/T01.13-extract-core-common-module.md) — Create `:core:common` KMP module and move technical cross-cutting types
-  5. [T01.11](tasks/C01/T01.11-add-display-unit-locale-and-domain-error.md) — Add `DisplayUnit` and `DomainError` KMP foundations
-  6. [T01.12](tasks/C01/T01.12-add-clock-and-id-generator-ports.md) — Add pure `Clock` and `IdGenerator` port interfaces in `:core:common`
-  6. [T03.8](tasks/C03/T03.8-core-data-agents-rules.md) — Add component rules in `core/data/AGENTS.md`
-  7. [T03.1](tasks/C03/T03.1-sqldelight-kotlin-compatibility-spike.md) — Verify SQLDelight 2.x compatibility with Kotlin 2.3.0 (spike)
-  8. [T03.9](tasks/C03/T03.9-glucose-reading-schema-and-migrations.md) — Create `:core:data` `glucose_reading` v1 schema, SQLDelight migrations, and `verifyMigrations`
-  9. [T03.11](tasks/C03/T03.11-glucose-repository-and-minimal-write-path.md) — Implement `GlucoseRepository` and minimal single write path for manual glucose
-  10. [T04.8](tasks/C04/T04.8-diary-scaffold-and-manual-glucose-use-cases.md) — Scaffold `:diary` KMP module with `LogGlucoseUseCase` and `ObserveGlucoseReadingsUseCase`
-  11. [T10.4](tasks/C10/T10.4-ui-core-agents-rules.md) — Add component rules in `ui-core/AGENTS.md`
-  12. [T10.5](tasks/C10/T10.5-spec-ui-core-module.md) — Write `:ui-core` module spec (`docs/specs/0006-ui-core.md`)
-  13. [T10.1](tasks/C10/T10.1-ui-core-theme-localization-and-formatting.md) — Scaffold `:ui-core` with theme, accessibility, localization, and unit formatting
-  14. [T10.6](tasks/C10/T10.6-screen-spec-manual-glucose.md) — Write screen spec for Manual Glucose Entry & List (`docs/specs/ui/0001-manual-glucose.md`)
-  15. [T10.7](tasks/C10/T10.7-screen-manual-glucose-entry-and-list.md) — Implement Manual Glucose Entry & List screen in `:ui-core`
-  16. [T11.6](tasks/C11/T11.6-app-store-agents-rules.md) — Add component rules in `app-store/AGENTS.md`
-  17. [T11.7](tasks/C11/T11.7-app-store-skeleton.md) — Create `:app-store` Android application skeleton
-  18. [T02.18](tasks/C02/T02.18-apk-build-in-check-and-ci.md) — Add `:app-store` debug APK build step to `scripts/check.js` and CI
-  19. [T11.8](tasks/C11/T11.8-wire-ep01-manual-glucose-slice.md) — Wire EP01 manual glucose vertical slice in `:app-store`
+  2. [T01.13](tasks/C01/T01.13-extract-core-common-module.md) — Create `:core:common` KMP module and move technical cross-cutting types
+
+  **PR1 (foundations)**
+
+  3. [T01.4](tasks/C01/T01.4-add-event-time.md) — Add `EventTime` (UTC epoch ms + UTC offset seconds)
+  4. [T01.5](tasks/C01/T01.5-add-source-id.md) — Add `SourceId` value type with known-source constants
+  5. [T01.14](tasks/C01/T01.14-manual-glucose-plausibility.md) — Classify out-of-range manual glucose readings as `OUT_OF_RANGE`
+  6. [T01.11](tasks/C01/T01.11-add-display-unit-locale-and-domain-error.md) — Add `DisplayUnit` and `DomainError` KMP foundations
+  7. [T01.12](tasks/C01/T01.12-add-clock-and-id-generator-ports.md) — Add pure `Clock` and `IdGenerator` port interfaces in `:core:common`
+
+  **PR2 (Android skeleton)**
+
+  8. [T11.6](tasks/C11/T11.6-app-store-agents-rules.md) — Add component rules in `app-store/AGENTS.md`
+  9. [T11.7](tasks/C11/T11.7-app-store-skeleton.md) — Create `:app-store` Android application skeleton
+  10. [T02.18](tasks/C02/T02.18-apk-build-in-check-and-ci.md) — Add `:app-store` debug APK build step to `scripts/check.js` and CI
+
+  **PR3 (write and storage)**
+
+  11. [T04.8](tasks/C04/T04.8-diary-scaffold-and-manual-glucose-use-cases.md) — Scaffold `:diary` KMP module with `GlucoseEntryService` and `ObserveGlucoseReadingsUseCase`
+  12. [T03.8](tasks/C03/T03.8-core-data-agents-rules.md) — Add component rules in `core/data/AGENTS.md`
+  13. [T03.1](tasks/C03/T03.1-sqldelight-kotlin-compatibility-spike.md) — Verify SQLDelight 2.x compatibility with Kotlin 2.4.21 (spike)
+  14. [T03.9](tasks/C03/T03.9-glucose-reading-schema-and-migrations.md) — Create `:core:data` `glucose_reading` v1 schema, SQLDelight migrations, and `verifyMigrations`
+  15. [T03.11](tasks/C03/T03.11-glucose-repository-and-minimal-write-path.md) — Implement `GlucoseRepository` and minimal single write path for manual glucose
+  16. [T03.13](tasks/C03/T03.13-core-data-android-driver.md) — Add the Android target and SQLite driver factory to `:core:data`
+
+  **PR4 (UI specs)**
+
+  17. [T10.4](tasks/C10/T10.4-ui-core-agents-rules.md) — Add component rules in `ui-core/AGENTS.md`
+  18. [T10.5](tasks/C10/T10.5-spec-ui-core-module.md) — Write `:ui-core` module spec (`docs/specs/0006-ui-core.md`)
+  19. [T10.6](tasks/C10/T10.6-screen-spec-manual-glucose.md) — Write screen spec for Manual Glucose Entry & List (`docs/specs/ui/0001-manual-glucose.md`)
+
+  **PR5 (screen and wiring), then phone acceptance**
+
+  20. [T10.1](tasks/C10/T10.1-ui-core-theme-localization-and-formatting.md) — Scaffold `:ui-core` with theme, accessibility, localization, and unit formatting
+  21. [T10.7](tasks/C10/T10.7-screen-manual-glucose-entry-and-list.md) — Implement Manual Glucose Entry & List screen in `:ui-core`
+  22. [T11.8](tasks/C11/T11.8-wire-ep01-manual-glucose-slice.md) — Wire EP01 manual glucose vertical slice in `:app-store`
 
 ---
 

@@ -144,6 +144,8 @@ class ArchitectureBoundaryTest {
             "System.nanoTime",
             "kotlin.time.Clock",
             "kotlinx.datetime.Clock",
+            "java.util.UUID",
+            "kotlin.uuid.",
         )
 
         val FORBIDDEN_MEAL_AI_PORT_PREFIXES = listOf(
