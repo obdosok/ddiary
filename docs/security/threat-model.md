@@ -12,6 +12,8 @@ Scope: meal photo/text LLM analysis and external data boundaries. See [docs/spec
 
 ## Trust Boundaries & Untrusted Inputs
 All external data crosses a trust boundary and must be validated/sanitized before storage or display (see [docs/architecture.md](../architecture.md) for ports and [ADR 0003](../adr/0003-storage.md) for storage):
+- **Prompt input:** Every external text source that reaches a prompt (Open Food Facts names, RAG chunks) must go through `UntrustedText.wrap`.
+- **Residual risk:** injected data can still produce wrong numbers in a draft; this is mitigated by plausibility bounds and human confirmation.
 - **LLM responses & tool calls:** Untrusted JSON/text and tool-call arguments from external providers; validated locally in `:meal-ai` (schema, bounds, macros ≤ grams, dosing-advice guardrail, allowlisted tool schemas), never auto-saved.
 - **Meal photos & user text:** Untrusted multimodal payloads; bounded by `LlmImage.MAX_BYTES` (`3.5 MiB`), resized/compressed before upload, and never combined with health history.
 - **Dev CLI (`:tools:meal-ai-cli`):** Developer-only JVM entrypoint reading `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, `LLM_TIMEOUT_SECONDS`, and `LLM_MAX_TOKENS` from environment variables; wraps the API key in `ApiKey` (masked in all output) and never reads, creates, or prints `.env`.
