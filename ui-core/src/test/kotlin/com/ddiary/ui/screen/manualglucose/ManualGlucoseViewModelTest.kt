@@ -335,6 +335,7 @@ class ManualGlucoseViewModelTest {
         viewModel.onValueChanged("124")
         viewModel.onDateSelected(LocalDate.of(2026, 1, 2))
         viewModel.onTimeSelected(LocalTime.of(7, 5))
+        viewModel.onRetryLoad()
         advanceUntilIdle()
         assertEquals(ManualGlucoseListState.Error, viewModel.state.value.readings)
         assertEquals("124", viewModel.state.value.valueText)
