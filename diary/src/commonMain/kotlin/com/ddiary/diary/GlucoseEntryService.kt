@@ -16,9 +16,9 @@ import com.ddiary.domain.glucose.classifyGlucosePlausibility
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
- * Sole glucose write path for manual entry and automatic sources (ADR 0007): validates, classifies,
- * stamps `Clock`/`IdGenerator`, and logs storage failures redacted with the caller's `TraceId`
- * (ADR 0008; docs/specs/0004-diary.md).
+ * Sole glucose write path for manual entry and automatic sources, so validation, classification and
+ * provenance cannot diverge between them (ADR 0007; docs/specs/0004-diary.md). Storage failures are
+ * logged redacted with the caller's `TraceId` (ADR 0008).
  */
 class GlucoseEntryService(
     private val repository: GlucoseRepository,
@@ -30,8 +30,7 @@ class GlucoseEntryService(
         val reading = buildReading(input)
         val failure = runCatching { repository.save(reading) }.exceptionOrNull()
         if (failure != null) {
-            // Cancellation and JVM errors are not storage failures, so they never reach the logger.
-            if (failure is CancellationException || failure is Error) throw failure
+            if (!isLoggableFailure(failure)) throw failure
             throw storageFailure(failure, traceId)
         }
         return reading
@@ -51,6 +50,8 @@ class GlucoseEntryService(
     }
 
     private fun classify(input: GlucoseInput): GlucosePlausibilityStatus {
+        // A canonical GlucoseValue cannot represent these raw values for any source
+        // (docs/specs/0001-core-domain.md), so rejection precedes LO/HI classification.
         if (!input.mgDl.isFinite() || input.mgDl <= 0.0) {
             throw DomainError.Validation(DomainError.Field.GLUCOSE_VALUE)
         }
@@ -75,6 +76,12 @@ class GlucoseEntryService(
         )
         return DomainError.Storage(failure)
     }
+
+    /**
+     * Cancellation and fatal [Error] are control flow, not failures, so they are never logged as one
+     * (ADR 0008 Decision 7).
+     */
+    private fun isLoggableFailure(cause: Throwable): Boolean = cause !is CancellationException && cause !is Error
 
     private companion object {
         val GLUCOSE_WRITE_FAILED = LogEventCode("diary.glucose_write_failed")

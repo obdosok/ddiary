@@ -89,6 +89,16 @@ class GlucoseEntryServiceTest {
     }
 
     @Test
+    fun rejectsInvalidRawValueForAutomaticSourcesToo() = runTest {
+        val error = assertFailsWith<DomainError.Validation> {
+            service.record(automatic(Double.NaN, GlucoseSourceFlag.LO), traceId)
+        }
+
+        assertEquals(DomainError.Field.GLUCOSE_VALUE, error.field)
+        assertTrue(repository.saved.isEmpty())
+    }
+
+    @Test
     fun mapsLoAndHiSourceFlags() = runTest {
         val lo = service.record(automatic(45.0, GlucoseSourceFlag.LO), traceId)
         val hi = service.record(automatic(45.0, GlucoseSourceFlag.HI), traceId)
@@ -147,12 +157,13 @@ class GlucoseEntryServiceTest {
 
     @Test
     fun logRecordNeverContainsTheGlucoseValue() = runTest {
-        repository.failure = IllegalStateException("storage failed")
+        repository.failure = IllegalStateException("row 126.5 out of bounds")
 
         assertFailsWith<DomainError.Storage> { service.record(manual(126.5), traceId) }
 
         val rendered = logger.records.single().toString()
         assertFalse(rendered.contains("126.5"), rendered)
+        assertFalse(rendered.contains("out of bounds"), rendered)
     }
 
     @Test
@@ -160,6 +171,16 @@ class GlucoseEntryServiceTest {
         repository.failure = CancellationException("collector cancelled")
 
         assertFailsWith<CancellationException> { service.record(manual(126.0), traceId) }
+
+        assertTrue(logger.records.isEmpty())
+        assertTrue(repository.saved.isEmpty())
+    }
+
+    @Test
+    fun rethrowsFatalErrorWithoutLoggingOrWrapping() = runTest {
+        repository.failure = AssertionError("fatal")
+
+        assertFailsWith<AssertionError> { service.record(manual(126.0), traceId) }
 
         assertTrue(logger.records.isEmpty())
         assertTrue(repository.saved.isEmpty())

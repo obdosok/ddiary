@@ -19,12 +19,12 @@ class ObserveGlucoseReadingsUseCaseTest {
     }
 
     @Test
-    fun keepsRepositoryOrder() = runTest {
-        val first = reading(id = "a", utcEpochMs = 1_000)
-        val second = reading(id = "b", utcEpochMs = 2_000)
-        val useCase = ObserveGlucoseReadingsUseCase(FixedGlucoseRepository(listOf(first, second)))
+    fun passesRepositoryOrderThroughUnchanged() = runTest {
+        val later = reading(id = "b", utcEpochMs = 2_000)
+        val earlier = reading(id = "a", utcEpochMs = 1_000)
+        val useCase = ObserveGlucoseReadingsUseCase(FixedGlucoseRepository(listOf(later, earlier)))
 
-        assertEquals(listOf("a", "b"), useCase().first().map { it.id })
+        assertEquals(listOf("b", "a"), useCase().first().map { it.id })
     }
 
     private fun reading(id: String, utcEpochMs: Long = 1_000): GlucoseReading = GlucoseReading(

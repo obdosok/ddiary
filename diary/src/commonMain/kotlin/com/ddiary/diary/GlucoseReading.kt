@@ -6,8 +6,8 @@ import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.glucose.GlucoseValue
 
 /**
- * A validated glucose reading carrying its classification and provenance, as persisted behind
- * [GlucoseRepository] (docs/specs/0004-diary.md, docs/specs/0003-core-data.md).
+ * Glucose reading as handed to persistence by [GlucoseEntryService], carrying the classification and
+ * provenance that storage cannot recompute (ADR 0007; docs/specs/0004-diary.md).
  */
 data class GlucoseReading(
     val id: String,
