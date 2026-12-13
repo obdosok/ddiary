@@ -116,7 +116,7 @@ class LibraryPlacementTest {
     }
 
     @Test
-    fun androidAndComposeAllowedOnlyInAndroidTargetModules() {
+    fun androidAndComposeAllowedOnlyInAndroidTargetsOrAndroidMainSourceSets() {
         val allowed = listOf(sourceFile(":ui-core", "android.content.Context", "androidx.compose.runtime.Composable"))
         assertEquals(emptyList(), LibraryPlacement.evaluate(sampleRules, sampleCatalog, allowed))
 
