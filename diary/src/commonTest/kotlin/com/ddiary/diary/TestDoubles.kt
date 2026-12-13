@@ -27,12 +27,15 @@ internal class FakeGlucoseRepository : GlucoseRepository {
     override fun observeAuditReadings(): Flow<List<GlucoseReading>> = auditReadings.asStateFlow()
 }
 
-internal class FixedGlucoseRepository(private val readings: List<GlucoseReading>) : GlucoseRepository {
+internal class FixedGlucoseRepository(
+    private val readings: List<GlucoseReading>,
+    private val auditReadings: List<GlucoseReading> = readings,
+) : GlucoseRepository {
     override suspend fun save(reading: GlucoseReading) = Unit
 
     override fun observeReadings(): Flow<List<GlucoseReading>> = flowOf(readings)
 
-    override fun observeAuditReadings(): Flow<List<GlucoseReading>> = flowOf(readings)
+    override fun observeAuditReadings(): Flow<List<GlucoseReading>> = flowOf(auditReadings)
 }
 
 internal class FakeClock(var epochMs: Long, var offsetSeconds: Int = 0) : Clock {

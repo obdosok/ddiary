@@ -27,6 +27,17 @@ class ObserveGlucoseReadingsUseCaseTest {
         assertEquals(listOf("b", "a"), useCase().first().map { it.id })
     }
 
+    @Test
+    fun forwardsOnlyTheStandardObservation() = runTest {
+        val visible = reading(id = "visible")
+        val auditOnly = reading(id = "audit")
+        val useCase = ObserveGlucoseReadingsUseCase(
+            FixedGlucoseRepository(readings = listOf(visible), auditReadings = listOf(auditOnly)),
+        )
+
+        assertEquals(listOf("visible"), useCase().first().map { it.id })
+    }
+
     private fun reading(id: String, utcEpochMs: Long = 1_000): GlucoseReading = GlucoseReading(
         id = id,
         value = GlucoseValue.fromMgDl(126.0),
