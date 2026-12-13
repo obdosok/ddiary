@@ -92,6 +92,7 @@ internal class FileLogStore(
         val active = activeFile
         val now = clock.nowUtcEpochMs()
         val retentionMs = config.retentionDays.toLong() * MILLIS_PER_DAY
+        // File-date granularity: a file dated exactly 14 days back expires at its 00:00 UTC start (ADR 0008).
         matchingFiles()
             .filter { entry ->
                 entry.file != active &&

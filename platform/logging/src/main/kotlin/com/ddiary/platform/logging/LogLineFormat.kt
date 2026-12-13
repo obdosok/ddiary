@@ -19,7 +19,16 @@ internal object LogLineFormat {
     private fun traceField(stackTrace: String?, maxTraceChars: Int): String {
         if (stackTrace == null) return NULL_FIELD
         val escaped = escape(stackTrace)
-        return if (escaped.length <= maxTraceChars) escaped else escaped.take(maxTraceChars) + TRUNCATED_MARKER
+        return if (escaped.length <= maxTraceChars) escaped else truncated(escaped, maxTraceChars)
+    }
+
+    // A cut must stay one decodable escape sequence stream: a split escape or surrogate pair would
+    // corrupt the field, so back off to the nearest safe boundary (T06.10, ADR 0008 Decision 10).
+    private fun truncated(escaped: String, maxTraceChars: Int): String {
+        var end = maxTraceChars
+        while (end > 0 && escaped[end - 1] == '\\') end--
+        if (end > 0 && escaped[end - 1].isHighSurrogate()) end--
+        return escaped.take(end) + TRUNCATED_MARKER
     }
 
     private fun escape(value: String): String = value

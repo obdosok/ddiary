@@ -55,8 +55,11 @@ class FileLoggerTest {
         withLogger { it.log(record(error = RedactedError.from(ManyFramesFailure()))) }
 
         val trace = singleLine().split("\t")[7]
-        assertEquals(FileLoggerConfig.DEFAULT_MAX_TRACE_CHARS + TRUNCATED_MARKER.length, trace.length)
+        val retained = trace.removeSuffix(TRUNCATED_MARKER)
         assertTrue(trace.endsWith(TRUNCATED_MARKER))
+        assertTrue(retained.length <= FileLoggerConfig.DEFAULT_MAX_TRACE_CHARS)
+        assertTrue(retained.length >= FileLoggerConfig.DEFAULT_MAX_TRACE_CHARS - 1)
+        assertFalse(retained.endsWith("\\"))
     }
 
     @Test
@@ -78,6 +81,19 @@ class FileLoggerTest {
         }
 
         assertEquals(listOf("1", "1"), logLines().map { line -> line.split("\t")[5] })
+    }
+
+    @Test
+    fun flushesThePendingAggregateOnlyAfterTheWindowExpires() {
+        val store = FileLogStore(directory, clock, FileLoggerConfig())
+        store.append(record())
+        clock.epochMs = DAY_ONE_NOON + FileLoggerConfig.DEFAULT_AGGREGATION_WINDOW_MS - 1
+        store.flushExpired()
+        assertTrue(logFiles().isEmpty())
+
+        clock.epochMs = DAY_ONE_NOON + FileLoggerConfig.DEFAULT_AGGREGATION_WINDOW_MS
+        store.flushExpired()
+        assertEquals(1, logLines().size)
     }
 
     @Test
@@ -136,10 +152,19 @@ class FileLoggerTest {
     @Test
     fun containsLogIoFailuresInsteadOfThrowing() {
         val blocker = File(directory, "blocker").apply { writeText("x") }
-        val logger = FileLogger(File(blocker, "nested"), clock)
+        val nested = File(blocker, "nested")
+        val logger = FileLogger(nested, clock)
         try {
             logger.log(record())
             logger.flushBlocking()
+
+            assertTrue(blocker.delete())
+            assertTrue(nested.mkdirs())
+            logger.log(record(eventCode = "ui.manual_glucose_save_failed"))
+            logger.flushBlocking()
+
+            val logs = nested.listFiles().orEmpty().filter { it.name.endsWith(".log") }
+            assertEquals(1, logs.single().readLines().size)
         } finally {
             logger.close()
         }
@@ -172,7 +197,7 @@ class FileLoggerTest {
 
     @Test
     fun rotatesToASecondFileWhenTheCurrentFileWouldOverflow() {
-        withLogger(FileLoggerConfig(maxFileBytes = ROTATION_FILE_BYTES)) {
+        withLogger(FileLoggerConfig(maxFileBytes = 100, maxTraceChars = 50)) {
             repeat(ROTATION_RECORDS) { index -> it.log(record(eventCode = "ui.event_$index")) }
         }
 
@@ -251,7 +276,6 @@ class FileLoggerTest {
         const val SECRET_MESSAGE = "glucose 180 secret"
         const val FRAME_LINE = 7
         const val MANY_FRAMES = 2_000
-        const val ROTATION_FILE_BYTES = 100L
         const val ROTATION_RECORDS = 4
         const val PRUNED_FILE_BYTES = 2 * 1024 * 1024
     }
