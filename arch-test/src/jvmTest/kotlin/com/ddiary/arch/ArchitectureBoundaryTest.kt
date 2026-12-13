@@ -128,6 +128,30 @@ class ArchitectureBoundaryTest {
     }
 
     @Test
+    fun uiCoreImportsOnlyAllowedPackages() {
+        val scope = requireNonEmptyMainScope("ui-core")
+
+        scope.files.assertKonsistTrue(
+            additionalMessage = ":ui-core main code may only import kotlin.*, java.*, android.*, androidx.*, " +
+                "com.ddiary.common.*, com.ddiary.domain.*, and com.ddiary.ui.*",
+        ) { file ->
+            hasOnlyAllowedImports(file.text, ALLOWED_UI_CORE_IMPORT_PREFIXES)
+        }
+    }
+
+    @Test
+    fun uiCoreUsesNoStorageLevelBFOrSystemZone() {
+        val scope = requireNonEmptyMainScope("ui-core")
+
+        scope.files.assertKonsistTrue(
+            additionalMessage = ":ui-core main code must not reach storage or Level B/F modules, " +
+                "SQLDelight/SQLite, platform or ingestion adapters, or the system zone/clock",
+        ) { file ->
+            file.hasNoForbiddenReferences(FORBIDDEN_UI_CORE_REFERENCES)
+        }
+    }
+
+    @Test
     fun noKotlinFileUsesSuppressAnnotations() {
         val scope = Konsist.scopeFromProject()
         assertTrue(
@@ -185,6 +209,38 @@ class ArchitectureBoundaryTest {
             "com.ddiary.common.",
             "com.ddiary.domain.",
             "com.ddiary.diary.",
+        )
+
+        val ALLOWED_UI_CORE_IMPORT_PREFIXES = listOf(
+            "kotlin.",
+            "java.",
+            "android.",
+            "androidx.",
+            "com.ddiary.common.",
+            "com.ddiary.domain.",
+            "com.ddiary.ui.",
+        )
+
+        val FORBIDDEN_UI_CORE_REFERENCES = listOf(
+            "com.ddiary.data.",
+            "com.ddiary.insights.",
+            "com.ddiary.model.",
+            "com.ddiary.forecast.",
+            "com.ddiary.dataf.",
+            "com.ddiary.calibration.",
+            "com.ddiary.cgm.",
+            "com.ddiary.platform.",
+            "com.ddiary.ingest.",
+            "app.cash.sqldelight.",
+            "org.sqlite.",
+            "TimeZone.getDefault",
+            "ZoneId.systemDefault",
+            "System.currentTimeMillis",
+            "System.nanoTime",
+            "Instant.now",
+            "LocalDateTime.now",
+            "LocalDate.now",
+            "Clock.system",
         )
 
         val FORBIDDEN_CORE_TIME_OR_RANDOM = listOf(

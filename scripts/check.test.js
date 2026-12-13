@@ -33,6 +33,7 @@ describe("buildGradleArgs", () => {
     "jvmTest",
     "testDebugUnitTest",
     ":core:data:assemble",
+    ":ui-core:assembleDebug",
     ":app-store:assembleDebug",
   ];
 
@@ -188,6 +189,7 @@ describe("buildCheckPlan", () => {
       "jvmTest",
       "testDebugUnitTest",
       ":core:data:assemble",
+      ":ui-core:assembleDebug",
       ":app-store:assembleDebug",
     ]);
   });
@@ -204,6 +206,7 @@ describe("buildCheckPlan", () => {
       "jvmTest",
       "testDebugUnitTest",
       ":core:data:assemble",
+      ":ui-core:assembleDebug",
       ":app-store:assembleDebug",
       "--no-daemon",
     ]);

@@ -84,12 +84,22 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
 
   23. [T06.10](tasks/C06/T06.10-platform-file-logger-adapter-and-retention.md) — Uncaught-crash handler and `:app-store` wiring
 
-  **PR5 (screen and wiring), then phone acceptance**
+  **PR5a (`:ui-core` foundation — branch `feature/ep01-ui-core`, from main after 4.5b merges)**
 
   24. [T01.17](tasks/C01/T01.17-expose-glucose-plausible-range.md) — Expose the glucose plausible-range bounds for display
   25. [T10.1](tasks/C10/T10.1-ui-core-theme-localization-and-formatting.md) — Scaffold `:ui-core` with theme, accessibility, localization, and unit formatting
-  26. [T10.7](tasks/C10/T10.7-screen-manual-glucose-entry-and-list.md) — Implement Manual Glucose Entry & List screen in `:ui-core`
-  27. [T11.8](tasks/C11/T11.8-wire-ep01-manual-glucose-slice.md) — Wire EP01 manual glucose vertical slice in `:app-store`
+
+  **PR5b-1 (manual glucose state holder and copy — branch `feature/ep01-manual-glucose-state`, from main after 5a merges)**
+
+  26. [T10.7](tasks/C10/T10.7-screen-manual-glucose-entry-and-list.md) — Manual Glucose state holder, `UiState`/effects, and `en`/`ru` copy (JVM tests)
+
+  **PR5b-2 (manual glucose screen — branch `feature/ep01-manual-glucose-screen`, from main after 5b-1 merges)**
+
+  27. [T10.7](tasks/C10/T10.7-screen-manual-glucose-entry-and-list.md) — Manual Glucose Compose screen and `manualGlucoseViewModelFactory`
+
+  **PR5c (wiring — branch `feature/ep01-wiring`, from main after 5b-2 merges), then phone acceptance**
+
+  28. [T11.8](tasks/C11/T11.8-wire-ep01-manual-glucose-slice.md) — Wire EP01 manual glucose vertical slice in `:app-store`
 
 ---
 
