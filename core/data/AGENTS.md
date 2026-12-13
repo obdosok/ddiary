@@ -35,6 +35,6 @@ Every event table carries, without exception:
 ## Tests and operating rules
 
 - JVM tests use an in-memory `JdbcSqliteDriver` (`JdbcSqliteDriver.IN_MEMORY`) and never touch device storage, the network, or the system clock.
-- A `Flow` built from queries takes its dispatcher as a constructor parameter (tests inject a test dispatcher); never hard-code `Dispatchers.*`.
+- The repository adapter takes its I/O dispatcher as a constructor parameter and uses it for both writes and observations (tests inject a test dispatcher); never hard-code `Dispatchers.*`.
 - No health-data logging and no raw logging: failures surface as exceptions or typed domain errors from `:diary`, and logs go through the `Logger` port ([ADR 0008](../../docs/adr/0008-error-logging-foundation.md)).
 - No Android imports in `commonMain`/`jvmMain`; the Android driver factory is `T03.13` work and lives in `androidMain` only.

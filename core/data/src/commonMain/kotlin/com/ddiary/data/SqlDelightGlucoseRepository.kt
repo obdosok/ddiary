@@ -13,19 +13,20 @@ import com.ddiary.domain.glucose.GlucoseValue
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 
 /**
- * SQLDelight adapter for [GlucoseRepository]; the observation dispatcher is injected so tests and the
- * composition root choose the context instead of the adapter hard-coding one (docs/specs/0003-core-data.md;
- * ADR 0007).
+ * SQLDelight adapter for [GlucoseRepository]; the injected I/O dispatcher runs both writes and
+ * observations, so composition roots keep SQLite off the main thread and never hard-code one
+ * (docs/specs/0003-core-data.md; ADR 0007).
  */
 class SqlDelightGlucoseRepository(
     private val database: LevelADatabase,
-    private val observationDispatcher: CoroutineDispatcher,
+    private val ioDispatcher: CoroutineDispatcher,
 ) : GlucoseRepository {
     private val queries = database.glucoseReadingQueries
 
-    override suspend fun save(reading: GlucoseReading) {
+    override suspend fun save(reading: GlucoseReading): Unit = withContext(ioDispatcher) {
         database.transaction {
             queries.insert(
                 id = reading.id,
@@ -43,10 +44,10 @@ class SqlDelightGlucoseRepository(
     }
 
     override fun observeReadings(): Flow<List<GlucoseReading>> =
-        queries.selectVisible().asFlow().mapToList(observationDispatcher).map { rows -> rows.map(::toReading) }
+        queries.selectVisible().asFlow().mapToList(ioDispatcher).map { rows -> rows.map(::toReading) }
 
     override fun observeAuditReadings(): Flow<List<GlucoseReading>> =
-        queries.selectAllForAudit().asFlow().mapToList(observationDispatcher).map { rows -> rows.map(::toReading) }
+        queries.selectAllForAudit().asFlow().mapToList(ioDispatcher).map { rows -> rows.map(::toReading) }
 
     private fun toReading(row: Glucose_reading): GlucoseReading = GlucoseReading(
         id = row.id,
