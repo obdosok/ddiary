@@ -2,7 +2,7 @@
 name: code-review
 description: Conducts multi-axis code review. Use before merging any change. Use when reviewing code written by yourself, another agent, or a human. Use when you need to assess code quality across multiple dimensions before it enters the main branch.
 metadata:
-   version: 1.3.0
+   version: 1.4.0
 ---
 
 # Code Review (ddiary)
@@ -17,7 +17,7 @@ Run or verify these outputs before reading the full diff:
 
 - **`node scripts/check.js`:** must pass (covers `gitleaks`, script tests, `docs-check.js`, Gradle `checkModuleDependencies`, `verifySqlDelightMigration`, `detektAll`, `jvmTest` incl. Konsist `:arch-test`, `:core:data:assemble`, and `:app-store:assembleDebug`).
 - **Placement and ownership:** **FAIL** if any public type in the diff is missing from, or placed differently than, the owner-approved **Placement table**, or if a concept from `docs/specs/0001-core-domain.md` or `docs/tasks/` is duplicated or out of its owner.
-- **`node scripts/pr-size.js`:** flag any commit over **400 lines** without a one-line reason in its commit body, and check the whole-branch total against the advisory **~800-line** one-task-per-PR target (excluding `gradle/verification-metadata.xml` and lockfiles).
+- **`node scripts/pr-size.js`:** flag any commit over **400 lines** without a one-line reason in its commit body; check the whole-branch total against the D107 **~500-line** planning target, and treat anything over the **1000-line** hard limit as a required change — the author must stop and propose a split instead of growing the PR (excluding `gradle/verification-metadata.xml` and lockfiles).
 - **Journal & domain evidence:** verify run decisions follow `docs/journal.md` rules (no agent-set `[decided]`, no applied `[idea]`, no unaddressed contradiction) and physiological/glucose-impact claims carry an evidence level (`research` | `observation` | `hypothesis`).
 
 ## 2. Five-Axis Audit (Tests First, Then Implementation)

@@ -2,7 +2,7 @@
 name: planning-and-task-breakdown
 description: Breaks work into ordered tasks. Use when you have a spec or clear requirements and need to break work into implementable tasks. Use when a task feels too large to start, when you need to estimate scope, or when parallel work is possible.
 metadata:
-   version: 1.2.0
+   version: 1.3.0
 ---
 
 # Planning and Task Breakdown (ddiary)
@@ -19,7 +19,7 @@ Decompose specs and epics into small, vertically sliced, verifiable tasks in rea
 4. **Slice & size (one task per PR):**
    - Follow vertical slicing and Definition of Ready in [docs/tasks/README.md](../../../docs/tasks/README.md#task-slicing-and-component-rules).
    - **One task per PR** (multiple small tasks share a PR only when explicitly selected together by the owner).
-   - **~800-line planning split gate:** if the estimated whole-branch diff exceeds **~800 changed lines** (excluding `gradle/verification-metadata.xml` and lockfiles), split the plan at planning time unless the owner approves an oversize exception in the task's `History`. Individual commits keep the **400-line** advisory warning (`node scripts/pr-size.js`).
+   - **D107 size gates (~500 target, 1000 hard limit):** plan each PR at about **500 changed lines** (excluding `gradle/verification-metadata.xml` and lockfiles) and split the plan at planning time when the estimate clearly exceeds that. **1000 changed lines** is the hard whole-branch limit — above it stop and propose a split, and below it no owner oversize exception is needed or offered. Individual commits keep the **400-line** advisory warning (`node scripts/pr-size.js`).
    - Prefer S/M tasks (~1–5 files, verifiable in one session); order bottom-up along dependencies, high-risk items first.
 5. **Top-down doc impact:** when a task changes `docs/spec.md`, `docs/architecture.md`, or an ADR, explicitly list every lower-level doc (`docs/specs/`, `docs/epics.md`, `docs/tasks/`) that must be updated.
 6. **Mandatory Placement table:** every plan **must** include a Placement table (a plan without it is not ready):
