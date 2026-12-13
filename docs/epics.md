@@ -27,7 +27,7 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
 
 - **Status:** in progress
 - **Goal:** Build and install `:app-store` on the owner's phone with one end-to-end vertical slice: manually enter a glucose value and see it in the list, passing through every layer (`:core:domain` → glucose table in `:core:data` → `:diary` use-case → `:ui-core` screen → `:app-store`). Includes the Gradle edition fitness check (`T02.2`) and an APK build step in `node scripts/check.js` and CI.
-- **Components touched:** `C01`, `C02`, `C03`, `C04`, `C10`, `C11`
+- **Components touched:** `C01`, `C02`, `C03`, `C04`, `C06`, `C10`, `C11`
 - **Acceptance scenario:** Build `:app-store` APK via `node scripts/check.js` / Gradle, install on the owner's phone (`adb install` or copying the APK), launch the app, enter a manual glucose value, verify it appears in the list, restart the app, and confirm the reading persists from local SQLite.
 - **Tasks (delivery order):**
 
@@ -55,24 +55,30 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
   11. [T11.7](tasks/C11/T11.7-app-store-skeleton.md) — Create `:app-store` Android application skeleton
   12. [T02.18](tasks/C02/T02.18-apk-build-in-check-and-ci.md) — Add `:app-store` debug APK build step to `scripts/check.js` and CI
 
-  **PR2.5 (file logger adapter — separate PR, needs Android build)**
+  **PR3a (diary use-cases)**
 
-  13. [T06.10](tasks/C06/T06.10-platform-file-logger-adapter-and-retention.md) — Platform file logger adapter (rotating files, retention, repeat aggregation, crash handler) and wiring in both apps
+  13. [T04.8](tasks/C04/T04.8-diary-scaffold-and-manual-glucose-use-cases.md) — Scaffold `:diary` KMP module with `GlucoseEntryService` and `ObserveGlucoseReadingsUseCase`
 
-  **PR3 (write and storage)**
+  **PR3b (write and storage, JVM only)**
 
-  14. [T04.8](tasks/C04/T04.8-diary-scaffold-and-manual-glucose-use-cases.md) — Scaffold `:diary` KMP module with `GlucoseEntryService` and `ObserveGlucoseReadingsUseCase`
-  15. [T03.8](tasks/C03/T03.8-core-data-agents-rules.md) — Add component rules in `core/data/AGENTS.md`
-  16. [T03.1](tasks/C03/T03.1-sqldelight-kotlin-compatibility-spike.md) — Verify SQLDelight 2.x compatibility with Kotlin 2.4.21 (spike)
-  17. [T03.9](tasks/C03/T03.9-glucose-reading-schema-and-migrations.md) — Create `:core:data` `glucose_reading` v1 schema, SQLDelight migrations, and `verifyMigrations`
-  18. [T03.11](tasks/C03/T03.11-glucose-repository-and-minimal-write-path.md) — Implement `GlucoseRepository` and minimal single write path for manual glucose
-  19. [T03.13](tasks/C03/T03.13-core-data-android-driver.md) — Add the Android target and SQLite driver factory to `:core:data`
+  14. [T03.8](tasks/C03/T03.8-core-data-agents-rules.md) — Add component rules in `core/data/AGENTS.md`
+  15. [T03.1](tasks/C03/T03.1-sqldelight-kotlin-compatibility-spike.md) — Verify SQLDelight 2.x compatibility with Kotlin 2.4.21 (spike)
+  16. [T03.9](tasks/C03/T03.9-glucose-reading-schema-and-migrations.md) — Create `:core:data` `glucose_reading` v1 schema, SQLDelight migrations, and `verifyMigrations`
+  17. [T03.11](tasks/C03/T03.11-glucose-repository-and-minimal-write-path.md) — Implement `GlucoseRepository` and minimal single write path for manual glucose
+
+  **PR3c (Android driver and JVM alignment)**
+
+  18. [T03.13](tasks/C03/T03.13-core-data-android-driver.md) — Add the Android target and SQLite driver factory to `:core:data` and align KMP JVM targets
 
   **PR4 (UI specs)**
 
-  20. [T10.4](tasks/C10/T10.4-ui-core-agents-rules.md) — Add component rules in `ui-core/AGENTS.md`
-  21. [T10.5](tasks/C10/T10.5-spec-ui-core-module.md) — Write `:ui-core` module spec (`docs/specs/0006-ui-core.md`)
-  22. [T10.6](tasks/C10/T10.6-screen-spec-manual-glucose.md) — Write screen spec for Manual Glucose Entry & List (`docs/specs/ui/0001-manual-glucose.md`)
+  19. [T10.4](tasks/C10/T10.4-ui-core-agents-rules.md) — Add component rules in `ui-core/AGENTS.md`
+  20. [T10.5](tasks/C10/T10.5-spec-ui-core-module.md) — Write `:ui-core` module spec (`docs/specs/0006-ui-core.md`)
+  21. [T10.6](tasks/C10/T10.6-screen-spec-manual-glucose.md) — Write screen spec for Manual Glucose Entry & List (`docs/specs/ui/0001-manual-glucose.md`)
+
+  **PR4.5 (file logger adapter — directly before PR5 wiring)**
+
+  22. [T06.10](tasks/C06/T06.10-platform-file-logger-adapter-and-retention.md) — Platform file logger adapter (rotating files, retention, repeat aggregation, crash handler) and `:app-store` wiring
 
   **PR5 (screen and wiring), then phone acceptance**
 

@@ -48,6 +48,10 @@ Level A adapter modules implementing `:core:domain` ports (`PullSource`, `PushSo
 - Implements `SecureSecretStore` (`:core:common`) backed by Android Keystore (AES-GCM key wrapping).
 - Stores and retrieves `ApiKey` (BYO LLM keys) and integration tokens securely; never writes plaintext secrets to `SharedPreferences`, SQLite, or logs.
 
+### 7. `:platform:logging` (Level A, **Android**)
+- Implements the `:core:common` `Logger` port as rotating private-storage log files — never SQLite, never an external crash service, excluded from device and cloud backup — with 14-day/5 MB retention, repeat aggregation by `(eventCode, error.typeName)`, and an uncaught-crash handler through the same redaction path ([ADR 0008](../adr/0008-error-logging-foundation.md)).
+- Wired in `:app-store` by [T06.10](../tasks/C06/T06.10-platform-file-logger-adapter-and-retention.md) and in `:app-full` by [T11.12](../tasks/C11/T11.12-app-full-scaffold-and-level-b-wiring.md); records never contain health values, tokens, or free-text messages.
+
 ## Constraints
 - All modules are **Level A**: zero dependencies on Level B (`:insights`) or Level F (`:data-f`, `:calibration`, `:model`, `:forecast`, `:cgm-direct`).
 - Adapters **never write directly to SQLite**; all readings pass through `:diary`'s entry services (`raw -> plausibility -> dedup -> write`).

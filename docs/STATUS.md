@@ -1,7 +1,7 @@
 # Current Status
 
-- **Branch:** `feature/ep01-android-skeleton` (from `main` at the PR #16 merge commit — b650ff2684960615262d05b0dd893d722dc81ef9)
-- **Active task:** EP01 Android skeleton: `T11.6` (component rules), `T11.7` (`:app-store` skeleton), `T02.18` (APK step in check/CI)
+- **Branch:** `feature/ep01-diary-glucose` (from `main` at the PR #17 merge commit — b3e8c17b96dcc3441f956eb586d8c627514a8f77)
+- **Active task:** EP01 diary use-cases: `T04.8` (`:diary` scaffold, `GlucoseEntryService`, `ObserveGlucoseReadingsUseCase`)
 - **Phase:** Owner hand-off
 - **Waiting on owner:** review, push, and open the PR
 - **Open PRs:** none
@@ -11,6 +11,6 @@
 - [docs/architecture.md](architecture.md#24-components-and-module-mapping) — permanent architectural components (`C01`–`C11`) and module mapping
 - [docs/tasks/](tasks/) — individual task files and status under `docs/tasks/<component>/`
 - [docs/specs/ui/](specs/ui/README.md) — per-screen UI specifications and 8-section template
-- [docs/journal.md](journal.md) — project decision log and inbox (D1–D95)
+- [docs/journal.md](journal.md) — project decision log and inbox (D1–D98)
 - [docs/research/](research/) — technical and regulatory research notes
 - [docs/adr/](adr/) — architectural decision records
