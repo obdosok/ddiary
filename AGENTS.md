@@ -41,7 +41,7 @@ Guidance and hard rules for AI agents and contributors working on **ddiary** (T1
 # One-time local setup: enable tracked git hooks (fast pre-commit, full pre-push)
 git config core.hooksPath .githooks
 
-# Full verification (gitleaks + script tests + docs-check + Gradle checkModuleDependencies/detektAll/jvmTest/:app-store:assembleDebug)
+# Full verification (gitleaks + script tests + docs-check + Gradle checkModuleDependencies/verifySqlDelightMigration/detektAll/jvmTest/:app-store:assembleDebug)
 node scripts/check.js
 
 # Fast verification (staged gitleaks + docs-check + script tests when scripts/ or .githooks/ are staged; pre-commit)

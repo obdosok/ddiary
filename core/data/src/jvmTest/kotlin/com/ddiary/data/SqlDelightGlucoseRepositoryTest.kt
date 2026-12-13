@@ -78,6 +78,16 @@ class SqlDelightGlucoseRepositoryTest {
     }
 
     @Test
+    fun observeReadingsKeepsLoAndHiVisible() = runTest {
+        val repository = repository()
+        repository.save(TestReading(id = "hi", status = GlucosePlausibilityStatus.HI).toReading())
+        repository.save(TestReading(id = "lo", status = GlucosePlausibilityStatus.LO).toReading())
+        repository.save(TestReading(id = "implausible", status = GlucosePlausibilityStatus.IMPLAUSIBLE).toReading())
+
+        assertEquals(listOf("hi", "lo"), repository.observeReadings().first().map { it.id })
+    }
+
+    @Test
     fun observeReadingsExcludesSoftDeletedButAuditKeepsIt() = runTest {
         val repository = repository()
         insertRaw(id = "active", status = GlucosePlausibilityStatus.OK)
