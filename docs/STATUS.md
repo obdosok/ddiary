@@ -2,7 +2,8 @@
 
 - **Branch:** `feature/ep01-platform-logging` (from `main` at the PR #21 merge commit — 9e95dff)
 - **Active task:** EP01 PR4.5a: `T06.10` — shared `com.android.library` harness and the `:platform:logging` file logger adapter
-- **Phase:** Development
+- **Phase:** Owner hand-off
+- **Waiting on owner:** push `feature/ep01-platform-logging`, open the PR4.5a PR, and merge
 - **Next:** PR4.5b from main after 4.5a merges (uncaught-crash handler and `:app-store` wiring)
 - **Open PRs:** none
 
