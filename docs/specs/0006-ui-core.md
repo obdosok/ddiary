@@ -1,0 +1,205 @@
+# Module Spec: `:ui-core` — Shared Level A UI Foundation
+
+- **Status:** Approved (2026-12-13)
+
+Level A Android/Compose library (`com.ddiary.ui`) consumed by `:app-store` and `:app-full`. See [docs/spec.md Sections 5.1 & 8.3](../spec.md#51-global-units-target-range-and-language-mixed-levels-a-b), [docs/architecture.md Sections 2.2 & 6](../architecture.md#22-module-catalog-kmp-vs-android), [ADR 0004](../adr/0004-shared-level-a-ui-and-localization.md), [ADR 0007](../adr/0007-layered-adapters-and-per-entity-entry-services.md), and [ADR 0008](../adr/0008-error-logging-foundation.md). Per-screen behavior and copy live in [docs/specs/ui/](ui/README.md).
+
+## Why
+
+- Put the Material 3 theme, accessibility baseline, `en`/`ru` string tables, locale resolution, unit formatting, and the unidirectional-data-flow (UDF) contract in one Level A module instead of duplicating them in `:app-store` and `:app-full` ([ADR 0004](../adr/0004-shared-level-a-ui-and-localization.md)).
+- Keep every write behind `:diary`'s entry services and every saved or displayed glucose number behind `:core:domain`, so UI code cannot bypass the single write path or reimplement plausibility, rounding, or unit conversion ([ADR 0007](../adr/0007-layered-adapters-and-per-entity-entry-services.md)).
+- Give `:app-full` pure Level A extension points for Level B/F chart overlays and headers without shipping or linking any Level B/F code in `:ui-core` or `:app-store`.
+
+## Module Layout
+
+| Package / path | Responsibility |
+| :--- | :--- |
+| `com.ddiary.ui.theme` | `DdiaryTheme`, Material 3 color/typography/shape tokens, spacing and touch-target dimensions. |
+| `com.ddiary.ui.locale` | `AppLocale` resolution to a `Locale` for formatting; supported-language checks. |
+| `com.ddiary.ui.format` | `DisplayUnit` glucose formatting, input parsing, plausible-range formatting, and `EventTime` display formatting. |
+| `com.ddiary.ui.time` | `LocalDateTimeConverter` port and `DeviceZoneLocalDateTimeConverter` (java.time zone rules, fixed `ZoneId` in tests); built by T10.1. |
+| `com.ddiary.ui.udf` | Base UDF contracts: immutable `UiState`, one-shot `UiEffect`, and the state-holder conventions. |
+| `com.ddiary.ui.component` | Shared accessible composables and modifiers (labels, error text, minimum touch target, list row). |
+| `com.ddiary.ui.screen.<screen>` | One package per screen: composable plus its `ViewModel`/state holder and screen-specific `UiState`/`UiEffect` types. |
+| `com.ddiary.ui.extension` | Pure Level A extension-slot data and composable slot parameters for `:app-full`. |
+| `src/main/res/values/strings.xml` | English copy (default resource set). |
+| `src/main/res/values-ru/strings.xml` | Russian copy. |
+
+The 3-day Compose `Canvas` chart will live in `com.ddiary.ui.chart` when [T10.2](../tasks/C10/T10.2-ui-core-glucose-chart-canvas.md) lands; it is out of scope here.
+
+## Build, Module, and Exact Dependencies
+
+The module is an **Android library**, not a KMP module: plugin `com.android.library` with the built-in Kotlin of Android Gradle Plugin **9.2.1** and `org.jetbrains.kotlin.plugin.compose` **2.4.21**; `namespace = "com.ddiary.ui"`, `compileSdk = 36`, `minSdk = 26`, `buildFeatures { compose = true }`, and Java **17** source/target compatibility (matching `:app-store` and the JVM 17 KMP targets, [journal D103](../journal.md)). The [architecture 2.2](../architecture.md#22-module-catalog-kmp-vs-android) catalog row is `:ui-core`, level `A`, target `Android`, component `C10`, role `ui`; `:arch-test` library-placement and import rules must cover the new package.
+
+### Dependencies declared by T10.1
+
+Only the approved D54 family and the project modules are used by T10.1; the T10.7 additions reuse the already-approved coroutine version from D52/D101. No new library is introduced by this spec.
+
+| Coordinate | Version | Why T10.1 needs it | Approval |
+| :--- | :--- | :--- | :--- |
+| `androidx.compose:compose-bom` | `2026.02.01` | Aligns all Compose artifacts | D54, D89 |
+| `androidx.compose.ui:ui` | via BOM (`1.10.4`) | `Color`, `Dp`, and base UI types used by the theme | D54 |
+| `androidx.compose.foundation:foundation` | via BOM (`1.10.4`) | `isSystemInDarkTheme` and base UI primitives | D54 |
+| `androidx.compose.material3:material3` | via BOM (`1.4.0`) | Theme, text fields, buttons, dialogs, pickers | D54 |
+| `project(":core:common")` | workspace | `AppLocale` for locale resolution (the other technical ports arrive with T10.7) | Architecture 2.2; ADR 0007 |
+| `project(":core:domain")` | workspace | `DisplayUnit`, `GlucoseValue`, and `EventTime` for the formatting API | Architecture 2.2; ADR 0007 |
+| `kotlin("test")` | Kotlin 2.4.21 | JVM unit tests for formatters and locale resolution | Kotlin toolchain |
+
+### Additions in T10.7 (screen implementation)
+
+| Coordinate | Version | Why T10.7 needs it | Approval |
+| :--- | :--- | :--- | :--- |
+| `project(":diary")` | workspace | `GlucoseEntryService`, `ObserveGlucoseReadingsUseCase`, `GlucoseInput`, `GlucoseReading` | Architecture 2.2; ADR 0007 |
+| `org.jetbrains.kotlinx:kotlinx-coroutines-core` | `1.11.0` | `StateFlow`, `viewModelScope`, one-shot effects | D52, D101 |
+| `androidx.lifecycle:lifecycle-viewmodel-compose` | `2.9.4` | `viewModel()` and screen-scoped state holder | D54 |
+| `androidx.lifecycle:lifecycle-runtime-compose` | `2.9.4` | `collectAsStateWithLifecycle()` in the composable | D54 |
+| `org.jetbrains.kotlinx:kotlinx-coroutines-test` | `1.11.0` | State-holder JVM tests with `runTest`/`TestDispatcher` | D52, D101 |
+
+`:meal-ai` is in the catalog's allowed set but is added only by the first task that needs meal analysis; EP01 does not, so it is not declared "for later".
+
+**Do not add** without a new owner approval: `navigation-compose`, `material-icons-*`, a dependency-injection framework, an image loader, Compose UI test/Robolectric, or `appcompat` (the EP02 locale-switch mechanism is not chosen here).
+
+### Verification wiring (part of T10.1)
+
+`com.android.library` is not a KMP module, so the existing KMP `jvmTest`/detekt wiring does not see it and `node scripts/check.js` would pass without compiling or testing the new module. T10.1 must wire it in the same change:
+
+- add `:ui-core:testDebugUnitTest` and `:ui-core:assembleDebug` to `scripts/check.js`;
+- apply detekt for `com.android.library` in the root build (the same handler as `com.android.application`) and include the resulting main/test detekt tasks in `detektAll`;
+- add `com.ddiary.ui` to the `:arch-test` import/placement coverage and ensure `checkModuleDependencies` sees the new include.
+
+Until that wiring exists, T10.1's Done when is not met even if the module compiles locally.
+
+## Material 3 Theme Tokens
+
+`DdiaryTheme` wraps `MaterialTheme` and selects the Material 3 **baseline** `lightColorScheme()` or `darkColorScheme()` from `isSystemInDarkTheme()`. Dynamic color is **not** used in EP01, so the neutral out-of-range marker and contrast are predictable; a brand palette or dynamic-color opt-in is a later design decision.
+
+| Token | Value / mapping | Use |
+| :--- | :--- | :--- |
+| `glucoseValue` | `onSurface` | Primary glucose number in the list |
+| `glucoseUnit` | `onSurfaceVariant` | Unit label and secondary metadata |
+| `outOfRangeContainer` | `surfaceVariant` | Neutral out-of-range marker background |
+| `outOfRangeContent` | `onSurfaceVariant` | Neutral out-of-range marker text |
+| `validationError` | `error` | Inline field error text and border |
+| `validationErrorContainer` / `validationErrorOnContainer` | `errorContainer` / `onErrorContainer` | Error banner background and text |
+| `screenBackground` | `background` | Screen surface |
+| `divider` | `outlineVariant` | List separators |
+
+The out-of-range marker is **never** styled with `error` or any alarm/red treatment ([docs/spec.md 2.2](../spec.md#22-storage-plausibility-and-refresh-frequency-level-a)).
+
+| Typography role | Token | Use |
+| :--- | :--- | :--- |
+| Screen title | `headlineSmall` | Top app bar / screen heading |
+| Section title | `titleMedium` | "Saved readings" and dialog titles |
+| Glucose value | `headlineMedium` | Value in a reading row |
+| Body | `bodyLarge` | Instructions, dialog message |
+| Label | `labelLarge` | Buttons and field labels |
+| Marker | `labelMedium` | Neutral out-of-range label |
+| Supporting | `bodySmall` | Inline validation error and timestamp |
+
+| Dimension | Value | Use |
+| :--- | :--- | :--- |
+| `minTouchTarget` | `48.dp` | Every interactive element |
+| `screenPadding` | `16.dp` | Screen content inset |
+| `sectionSpacing` | `24.dp` | Between input and list sections |
+| `fieldSpacing` | `16.dp` | Between fields |
+| `listRowMinHeight` | `56.dp` | Reading row |
+| `markerCorner` | `8.dp` | Out-of-range marker container |
+| `markerPadding` | `8.dp` horizontal, `4.dp` vertical | Marker content inset |
+
+Text and essential icons meet WCAG AA contrast (4.5:1 for normal text) in both schemes. Shapes use the Material 3 defaults; fields and list containers use `small`, dialogs use `extraLarge`.
+
+## Localization (`en` / `ru`) and `AppLocale`
+
+- **Resource structure:** English is the default in `res/values/strings.xml`; Russian is `res/values-ru/strings.xml`. Any future locale adds another `values-<tag>` set. Android's resource fallback shows English when a translation is missing; reviewers treat a missing `ru` key as a defect, not a fallback.
+- **Key convention:** `common_*` for shared actions (`common_save`, `common_cancel`, `common_retry`), `<screen>_*` for a screen, and `*_content_description` for accessibility-only copy. Keys and both texts are listed in the screen spec ([0001-manual-glucose.md](ui/0001-manual-glucose.md)); the module spec does not duplicate the copy table.
+- **No hardcoded copy:** no user-facing literal in Kotlin, including errors, dialog buttons, empty states, progress labels, and content descriptions. Sentences are complete resources with positional placeholders (`%1$s`), never concatenated in code. Counts use `<plurals>`.
+- **`AppLocale` resolution:** `com.ddiary.ui.locale` exposes a pure function equivalent to `resolveLocale(appLocale: AppLocale, systemLocale: Locale): Locale`:
+  - `AppLocale.SystemDefault` -> `systemLocale` (the Android system locale in EP01).
+  - `AppLocale.Explicit(tag)` -> `Locale.forLanguageTag(tag)`; if the tag is malformed or unsupported, fall back to `systemLocale`, then to `Locale.ENGLISH`.
+  - Supported translations in EP01 are `en` and `ru`; `resolveLocale` is unit-tested for `SystemDefault`, `Explicit("ru")`, `Explicit("en")`, and an unsupported tag.
+- **EP01 wiring:** the composition root passes `AppLocale.SystemDefault`; there is no settings UI and no runtime language switch. `AppLocale.Explicit` is already accepted by the resolver, but overriding Android resources for it is an EP02 settings concern; no `appcompat` or locale-API dependency is added now.
+- **Formatting locale:** all number, date, and time formatting uses the resolved `Locale`. The UI never hardcodes `.`/`,` or a date pattern.
+
+## `DisplayUnit` Formatting API
+
+`com.ddiary.ui.format` owns presentation only. It never classifies plausibility, stores values, or writes readings; classification and validation stay in `:diary`/`:core:domain`.
+
+```text
+GlucoseFormatter(locale: Locale, unitLabels: UnitLabels)
+  format(value: GlucoseValue, unit: DisplayUnit): String
+  formatRange(minMgDl: Double, maxMgDl: Double, unit: DisplayUnit): String
+  parse(text: String, unit: DisplayUnit): GlucoseInputParseResult
+  formatEventTime(eventTime: EventTime): String
+```
+
+- **`mg/dL`:** display the nearest whole number using `kotlin.math.round` (half-to-even, the rounding used by `:core:domain`), with no decimal places and no grouping separators. The stored value is not rounded: a value entered as `5.5 mmol/L` stays the exact `mg/dL` product.
+- **`mmol/L`:** display `GlucoseValue.mmolL` with exactly one decimal place. Do not re-round in the UI; `:core:domain` already rounds the derived value to `0.1` with `kotlin.math.round` (half-to-even, [docs/specs/0001-core-domain.md](0001-core-domain.md)).
+- **Examples:** `124 mg/dL`; `6.9 mmol/L` (in `ru`, `6,9` with the localized unit label); a stored `500 mg/dL` bound formats as `27.7 mmol/L` because `500 / 18.0182 = 27.7497` rounds to `27.7`. The displayed range therefore comes from the same formatter as a reading, never from a hand-written second number.
+- **Unit labels** (`mg/dL`, `mmol/L` and their `ru` equivalents) are string resources supplied to the formatter as `UnitLabels`; the formatter itself contains no copy. The number is separated from the unit by a non-breaking space.
+- **Input parsing** (`parse`) is UI-owned text parsing:
+  - trims surrounding whitespace; empty/blank -> `Empty`;
+  - accepts an optional leading `-` or `+`, `.` or `,` as the single decimal separator, and rejects grouping separators, exponent notation, whitespace inside the number, letters, or more than one separator;
+  - unparseable or non-finite -> `NotANumber`; parsed value `<= 0` -> `NotPositive`;
+  - valid input -> `Valid(GlucoseValue.fromMgDl(...))` for `mg/dL`, or `Valid(GlucoseValue.fromMmolL(...))` for `mmol/L`. The conversion is a `:core:domain` call, never arithmetic in UI code.
+- **Range formatting:** formats the two domain bounds through the same numeric rule and joins them with an en dash: `30–500 mg/dL`; in `mmol/L` the bound values format as `1.7–27.7`. The bounds are supplied by the caller from the plausible-range definition in `:core:domain`; the UI must not hardcode `30`, `500`, or `18.0182`. Those bounds are currently `private` in `:core:domain`, so [T01.17](../tasks/C01/T01.17-expose-glucose-plausible-range.md) exposes them as `MIN_PLAUSIBLE_MG_DL`/`MAX_PLAUSIBLE_MG_DL` before T10.7 displays the dialog range.
+- **Time formatting:** derive a local time from `EventTime(utcEpochMs, utcOffsetSeconds)` only (`Instant.ofEpochMilli(utcEpochMs).atOffset(ZoneOffset.ofTotalSeconds(utcOffsetSeconds))`) and format with a locale-aware date/time formatter. Never use `TimeZone.getDefault()` or the system clock for a stored instant.
+- **Local date/time conversion (`com.ddiary.ui.time`):** the state holder receives a `LocalDateTimeConverter` and calls `toEventTime(localDateTime)` for an edited local date and time. The interface lives in `:ui-core` (`com.ddiary.ui.time`, built by T10.1); the Android implementation `DeviceZoneLocalDateTimeConverter` also lives in `:ui-core` and takes a `ZoneId`. It resolves the offset with the zone rules in effect at that local time and returns `EventTime(localDateTime.toInstant(offset).toEpochMilli(), offset.totalSeconds)`. The composition root passes `ZoneId.systemDefault()`; the state holder never calls `ZoneId.systemDefault()` or `TimeZone.getDefault()`. The implementation and its tests use java.time's current zone rules; tests use a fixed `ZoneId` (for example `Europe/Warsaw`). A local time in a DST gap or overlap is resolved by the zone rules; the UI does not invent an offset.
+- **Tests:** both units, rounding boundaries (`x.5`), `ru` decimal comma, `en` decimal point, empty/not-a-number/non-positive parsing, valid mmol/L round-trip (`6.9` in -> `6.9` out), range text, `EventTime` formatting across a positive and a negative offset, and local date-time conversion where a local time just before and just after a DST change yields different offsets (for example `Europe/Warsaw` 2026-03-29 01:59 -> +01:00 and 03:00 -> +02:00).
+
+## UDF Screen and ViewModel Contract
+
+**State**
+
+- Each screen has one immutable `UiState` type. It contains only Kotlin/domain values (no Android `Context`, `Resources`, `Drawable`, or `Uri`), so the state holder is JVM-testable.
+- The state holder exposes `val state: StateFlow<UiState>`, backed by a private `MutableStateFlow` updated atomically. No second mutable source of truth, no mutable objects inside `UiState`.
+- Dialog visibility and a pending out-of-range confirmation live in `UiState`, so a configuration change does not silently dismiss them.
+- One-shot effects (snackbar, focus request, navigation) use a private `Channel<UiEffect>` exposed as `Flow<UiEffect>`; they are not replayed on recomposition. Effects contain no user health values.
+
+**State holder**
+
+- The screen `ViewModel` extends `androidx.lifecycle.ViewModel`, takes all dependencies through its constructor (including `LocalDateTimeConverter`), and uses `viewModelScope`; it never imports Compose UI, reads Android resources, or constructs `:core:data` types. JVM tests set the main dispatcher with `Dispatchers.setMain` and use `runTest`.
+- The state holder receives the current `DisplayUnit` through its constructor. EP01's composition root passes `DisplayUnit.MG_DL`, the default of the (not-yet-built) display-unit setting; EP02 reads the stored setting. The screen never chooses or persists the unit itself.
+- The state holder converts an edited local date and time only through the injected `LocalDateTimeConverter`; "now" uses `Clock.nowUtcEpochMs()` and `Clock.currentUtcOffsetSeconds()`. It never reads the system zone directly.
+- User actions are explicit methods (`onValueChanged`, `onDateSelected`, `onTimeSelected`, `onSaveClicked`, `onOutOfRangeConfirmed`, `onOutOfRangeDismissed`, `onRetryLoad`). Composables forward events; they do not contain business logic.
+- The state holder calls `:diary` services and pure `:core:domain` functions for **every saved or analytic number**. The UI owns only text parsing, transient state, and formatting. It never reimplements a plausibility boundary, unit conversion, rounding rule, or storage rule.
+
+**Save action**
+
+1. Parse the field (local validation; no I/O). Invalid input sets an inline error and stops.
+2. Build the `EventTime` from the selected local date/time through the injected `LocalDateTimeConverter`, which returns the instant plus the UTC offset in effect at that local date and time (so a backdated reading across a DST change stores the correct offset). Default "now" uses `Clock.nowUtcEpochMs()` and `Clock.currentUtcOffsetSeconds()`; the state holder never calls the system zone.
+3. Create **one** `TraceId` for this Save action: `TraceId(idGenerator.nextId())`. The composition root supplies an `IdGenerator` whose output satisfies `TraceId`'s lowercase, hyphen-separated format (for example a lowercase UUID). A new tap on Save creates a new `TraceId`; the confirming retry of the same Save action reuses the same one.
+4. Call `GlucoseEntryService.record(GlucoseInput(...), traceId)` with the parsed value's canonical `mgDl`, `SourceId.MANUAL`, no `externalId`, no `sourceFlag`, and `outOfRangeConfirmed = false`. The canonical value comes from the parsed `GlucoseValue`; the UI never converts again.
+5. On `DomainError.Validation(OUT_OF_RANGE_CONFIRMATION)`, show the neutral confirmation dialog (no write has happened). Confirm calls the service again with `outOfRangeConfirmed = true` and the same `TraceId`; dismiss clears the pending state and keeps the input, with no write.
+6. On success, clear the value field, reset the time to now, emit a one-shot saved effect, and let the reactive list update. On `DomainError.Storage` (or any other failure), keep the entered value and time and show the generic save-error message. Do not log a `DomainError.Storage` that `GlucoseEntryService` already logged; log `ui.manual_glucose_save_failed` only for an unexpected save failure that the service did not log.
+
+**Errors and logging**
+
+- `DomainError.Validation(GLUCOSE_VALUE)` -> inline value error; `EVENT_TIME` cannot arise from the pickers but, if it does, falls back to the generic save error; `OUT_OF_RANGE_CONFIRMATION` -> the dialog above.
+- `DomainError.Storage` -> generic save error; no partial row exists because the write is atomic in `:diary`/`:core:data`. `GlucoseEntryService` already logs this failure as `diary.glucose_write_failed` with the same `TraceId`; the ViewModel must not log it a second time.
+- List-observation failure -> generic load-error state with a retry action; the entered input is untouched. A load/retry attempt is an entry point too: create one `TraceId` per attempt before starting the collection and log `ui.manual_glucose_list_failed` with it on failure.
+- All logging goes through the `Logger` port only. Event codes in EP01: `diary.glucose_write_failed` (service-owned, already logged), `ui.manual_glucose_list_failed` (UI read failure), and `ui.manual_glucose_save_failed` only for an unexpected save failure that the service did not log. Records carry severity `ERROR`, a timestamp from `Clock`, `RedactedError.from(throwable)`, and the operation's `TraceId`. Never log the glucose value, the event time, the meal text, or any other health data. Cancellation and fatal `Error` are rethrown, not logged ([ADR 0008 Decision 7](../adr/0008-error-logging-foundation.md)).
+- The state holder maps failures to typed state (an error enum/key), not to already-localized strings; the composable resolves resources.
+
+## Level A Extension Slots for `:app-full`
+
+- `:ui-core` exposes **pure Level A** slots: a screen header/footer composable slot and, for the chart, a list of immutable Level A overlay descriptions (points in canonical `mg/dL`, a label, and a theme/style token). Defaults are empty/no-op.
+- `:app-store` passes the defaults. `:app-full` maps Level B target lines/delta and Level F forecast/What-if data into the generic overlay descriptions and composes the extra header content. `:ui-core` never imports a Level B/F type, never reads B/F data, and never branches on edition or a runtime feature flag.
+- Slots receive render data from the caller; they never query repositories or services. A slot that needs B/F computation belongs in `:app-full`, not here.
+- A Level F history-event slot is **out of scope** until [architecture 7.4](../architecture.md#7-open-questions) is resolved.
+
+## Constraints and Invariants
+
+- Level A only: zero dependencies on `:core:data`, SQLDelight/database drivers, Level B (`:insights`), or Level F (`:data-f`, `:calibration`, `:model`, `:forecast`, `:cgm-direct`) modules. `:app-store` must remain free of B/F code and permissions transitively.
+- All data access goes through `:diary` use-cases/ports (or `:meal-ai` for meal analysis); composition roots wire implementations.
+- No raw logging, no health-data logging, no system clock calls for stored instants, and no direct system-zone calls in a state holder (the injected converter isolates them); no network access.
+- The module is presentation + accessibility + localization + formatting only. It never interprets glucose values, recommends doses, or gives clinical advice; out-of-range readings are neutral and explicitly marked.
+- Every screen has an owner-approved spec under `docs/specs/ui/` before implementation; the spec, not this module spec, owns its copy and states.
+- `node scripts/check.js` must pass, including `checkModuleDependencies`, `:arch-test`, `detektAll`, and JVM tests.
+
+## Out of Scope
+
+- The 3-day chart canvas and its zoom/markers ([T10.2](../tasks/C10/T10.2-ui-core-glucose-chart-canvas.md)).
+- The Manual Glucose Entry & List screen itself ([0001-manual-glucose.md](ui/0001-manual-glucose.md), [T10.7](../tasks/C10/T10.7-screen-manual-glucose-entry-and-list.md)).
+- Other Level A screens (insulin, meals, history, settings) and the EP02 settings UI, including the unit toggle and explicit locale selection.
+- Brand palette, dynamic color, dark-theme manual selection, notifications, widget, and watch surfaces.
+- Level B/F screens, overlays, alerts, and notification copy in `:app-full`.

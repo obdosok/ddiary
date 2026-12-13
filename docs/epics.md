@@ -82,9 +82,10 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
 
   **PR5 (screen and wiring), then phone acceptance**
 
-  23. [T10.1](tasks/C10/T10.1-ui-core-theme-localization-and-formatting.md) — Scaffold `:ui-core` with theme, accessibility, localization, and unit formatting
-  24. [T10.7](tasks/C10/T10.7-screen-manual-glucose-entry-and-list.md) — Implement Manual Glucose Entry & List screen in `:ui-core`
-  25. [T11.8](tasks/C11/T11.8-wire-ep01-manual-glucose-slice.md) — Wire EP01 manual glucose vertical slice in `:app-store`
+  23. [T01.17](tasks/C01/T01.17-expose-glucose-plausible-range.md) — Expose the glucose plausible-range bounds for display
+  24. [T10.1](tasks/C10/T10.1-ui-core-theme-localization-and-formatting.md) — Scaffold `:ui-core` with theme, accessibility, localization, and unit formatting
+  25. [T10.7](tasks/C10/T10.7-screen-manual-glucose-entry-and-list.md) — Implement Manual Glucose Entry & List screen in `:ui-core`
+  26. [T11.8](tasks/C11/T11.8-wire-ep01-manual-glucose-slice.md) — Wire EP01 manual glucose vertical slice in `:app-store`
 
 ---
 

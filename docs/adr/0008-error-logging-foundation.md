@@ -49,6 +49,7 @@ none
 ### 6. Event-code taxonomy
 
 - Per component and source, lowercase dotted `component.event` codes, e.g. `ble.connection_lost`, `nfc.pen_read_failed`, `llm.timeout`, `watch.request_failed`, `storage.write_failed`.
+- UI-owned codes follow the same pattern: `ui.manual_glucose_list_failed` for a UI read failure, and `ui.manual_glucose_save_failed` only for an unexpected save failure that a `:diary` entry service has not already logged (`diary.glucose_write_failed` remains the service's storage code).
 - `LogEventCode` is an extensible value type (the `SourceId` pattern — no central enum), so new sources and components add codes without editing a shared list.
 - The taxonomy lives in this ADR (Decision 6) and grows with new sources/components.
 

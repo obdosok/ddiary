@@ -131,7 +131,10 @@ const MODULE_SPEC_RE = /^docs\/specs\/(?!0001-core-domain\.md$).+\.md$/;
 const REGISTRY_SPEC_PATH = "docs/specs/0001-core-domain.md";
 const CYRILLIC_RE = /[\u0400-\u04FF]/;
 // Allowlist of tracked Markdown files permitted to contain Cyrillic characters (each entry needs a reason).
-const MARKDOWN_CYRILLIC_ALLOWLIST = {};
+const MARKDOWN_CYRILLIC_ALLOWLIST = {
+  "docs/specs/ui/0001-manual-glucose.md":
+    "Screen specs must list the owner-reviewable `ru` copy for every string key (docs/specs/ui/TEMPLATE.md section 6, spec 8.3); this is localization data, not Markdown prose.",
+};
 
 function checkAdrStatus(markdown) {
   const lines = (markdown || "").split(/\r?\n/);
