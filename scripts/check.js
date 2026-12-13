@@ -20,6 +20,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { formatStagedSizeWarning } = require("./pr-size");
+const { cleanGitEnv } = require("./pre-push");
 
 const ROOT = path.resolve(__dirname, "..");
 const MAX_FAILURE_LINES = 25;
@@ -205,6 +206,9 @@ function buildCheckPlan({ fast, env = process.env, stagedFiles = [], gitleaksBin
       label: "Agent hook and script tests",
       cmd: nodeBin,
       args: ["--test", ...SCRIPT_TEST_FILES],
+      // Script tests create throwaway repositories; git exports GIT_DIR/GIT_INDEX_FILE to hooks,
+      // which would redirect those temp-repo commands into this worktree.
+      cleanGitEnv: true,
     });
   }
 
@@ -374,6 +378,10 @@ function runStep(label, cmd, args, env = process.env) {
   }
 }
 
+function resolveStepEnv(step, env = process.env) {
+  return step.cleanGitEnv ? cleanGitEnv(env) : env;
+}
+
 function main(argv = process.argv.slice(2)) {
   checkHooksPath();
 
@@ -410,7 +418,7 @@ function main(argv = process.argv.slice(2)) {
   };
 
   for (const step of steps) {
-    runStep(step.label, step.cmd, step.args, step.useJavaEnv ? javaEnv : process.env);
+    runStep(step.label, step.cmd, step.args, resolveStepEnv(step, step.useJavaEnv ? javaEnv : process.env));
   }
 
   if (fast) {
@@ -431,6 +439,7 @@ module.exports = {
   getTrackedFiles,
   runBomCheck,
   resolveAndroidSdk,
+  resolveStepEnv,
   shouldRunScriptTests,
   buildCheckPlan,
   getStagedSizeWarning,
