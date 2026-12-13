@@ -1,6 +1,6 @@
 # Multi-Agent Iteration Loop (`agent-loop`)
 
-A multi-agent coordination skill for **ddiary** that orchestrates three dedicated AI subagents—**Planning**, **Development**, and **Review**—in a continuous, test-driven iteration loop and hands off a verified feature branch to the owner. Never pushes or opens a PR automatically.
+A multi-agent coordination skill for **ddiary** that orchestrates three dedicated AI subagents—**Planning**, **Development**, and **Review**—in a continuous, test-driven iteration loop and hands a verified feature branch to the lead, who pushes it and opens the PR (D108). The development subagent never pushes, opens a PR, or merges.
 
 ---
 
@@ -41,8 +41,8 @@ graph TD
     Check -- "Yes (Fix with same dev context via send_message)" --> Dev
     Check -- "No (0 Findings)" --> CheckMore{"More Owner-Selected<br/>Tasks Remaining?"}
     CheckMore -- "Yes (Spawn new dev agent with fresh context)" --> Dev
-    CheckMore -- "No" --> Handoff["4. Owner Hand-off<br/>(branch, commits, check.js, pr-size.js, PR draft)"]
-    Handoff --> Done["Complete: Ready for Owner Push"]
+    CheckMore -- "No" --> Handoff["4. Lead Hand-off<br/>(integrity check, check.js, pr-size.js, push, PR)"]
+    Handoff --> Done["Complete: PR open"]
 ```
 
 ### The 4 Phases
@@ -62,9 +62,9 @@ graph TD
    - Coordinator triggers the subagent without inspecting diffs itself.
    - Subagent loads `code-review/SKILL.md` and inspects `git diff` across the five review axes plus conformance to `docs/specs/`, `docs/epics.md`, the task file under `docs/tasks/<component>/`, and any nested `AGENTS.md` for every listed component.
    - Findings are routed directly back to the **same** development subagent instance via `send_message` for remediation within the same working context.
-4. **Owner Hand-off**
-   - Once all owner-selected tasks for the run are `Status: done` and approved by review, the loop ends with a hand-off to the owner: branch name, commit list, `node scripts/check.js` output, `node scripts/pr-size.js` output (advisory), an English PR description draft, and — when a task completes an epic — the APK path and the epic's manual acceptance scenario for the owner to run on their phone and record in `docs/epics.md` and `docs/journal.md`.
-   - Never pushes or opens a PR; `pull-request/SKILL.md` is used only when the owner explicitly asks for it.
+4. **Lead Hand-off (D108)**
+   - Once all owner-selected tasks for the run are `Status: done` and approved by review, the loop ends with a hand-off to the lead, who verifies repository integrity, pushes the branch and opens the PR: branch name, commit list, `node scripts/check.js` output, `node scripts/pr-size.js` output (advisory), an English PR description draft, and — when a task completes an epic — the APK path and the epic's manual acceptance scenario for the owner to run on their phone and record in `docs/epics.md` and `docs/journal.md`.
+   - The development subagent never pushes or opens a PR; the lead uses `pull-request/SKILL.md` for that step.
 
 ---
 
@@ -105,8 +105,8 @@ Use the agent-loop skill to implement task T01.4 from docs/epics.md.
    - Coordinator invokes `review` subagent (`code-review/SKILL.md`) to audit the diff against the 5 axes, `docs/specs/`, `docs/epics.md`, the task file, and nested component `AGENTS.md` files.
    - Findings go back to the **same** `development` subagent via `send_message`.
    - With 0 findings, the loop advances to the next owner-selected task ID in the run (or Step 4 if none remain).
-4. **Step 4: Owner Hand-off**
-   - Coordinator delivers branch name, commit list, `node scripts/check.js` output, `node scripts/pr-size.js` output, an English PR description draft, and (when a task completes an epic) the APK path and manual acceptance scenario. No push.
+4. **Step 4: Lead Hand-off (D108)**
+   - Coordinator delivers branch name, commit list, `node scripts/check.js` output, `node scripts/pr-size.js` output, an English PR description draft, and (when a task completes an epic) the APK path and manual acceptance scenario; the lead pushes and opens the PR.
 
 ---
 

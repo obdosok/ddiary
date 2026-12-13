@@ -1,13 +1,13 @@
 ---
 name: agent-loop
-description: Orchestrates a multi-agent loop involving planning, development, and review sub-agents to implement features test-first with high standards compliance and hand off a verified branch to the owner.
+description: Orchestrates a multi-agent loop involving planning, development, and review sub-agents to implement features test-first with high standards compliance and hand a verified branch to the lead, who pushes it and opens the PR.
 metadata:
-   version: 1.4.0
+   version: 1.5.0
 ---
 
 # Multi-Agent Iteration Loop
 
-Coordinates three independent subagents (`planning`, `development`, `review`) to deliver spec-compliant features and hand off a verified feature branch to the owner. Never push or open a PR (`pull-request` skill is opt-in only).
+Coordinates three independent subagents (`planning`, `development`, `review`) to deliver spec-compliant features and hands a verified feature branch to the lead, who pushes it and opens the PR (D108). The `development` subagent never pushes or opens a PR; `pull-request` is the lead's step, not the loop's.
 
 ```mermaid
 graph TD
@@ -20,13 +20,13 @@ graph TD
     Check -- "Yes (send_message same dev)" --> Dev
     Check -- "No" --> More{"More Tasks?"}
     More -- "Yes (new dev)" --> Dev
-    More -- No --> Handoff["4. Owner Hand-off<br/>(no push)"]
+    More -- No --> Handoff["4. Lead Hand-off<br/>(integrity check, push, open PR)"]
 ```
 
 ## Coordinator Constraints (Strict Pure Orchestration)
 
-1. **Zero Task-Related Inspection:** never read codebase files, search/grep code, explore architecture, or inspect git diffs.
-2. **Zero Code Changes:** never edit source files or run build/test commands *(bookkeeping exception: update `docs/STATUS.md` at each phase transition and `docs/journal.md` at owner hand-off)*.
+1. **Zero Task-Related Inspection During the Loop:** never read codebase files, search/grep code, explore architecture, or inspect git diffs while planning and developing; the lead's own review of the finished branch (step 4) is the exception (D108).
+2. **Zero Code Changes:** never edit source files or run build/test commands *(bookkeeping exception: update `docs/STATUS.md` at each phase transition and `docs/journal.md` at lead hand-off; the lead runs `node scripts/check.js` on the finished branch as part of the step 4 review)*.
 3. **Pass Raw Context:** pass user requests, task IDs, and file paths verbatim without summarizing.
 4. **Force Skill Loading (No Inlining):** never restate skill rules in subagent prompts; instruct each subagent to read and execute its `SKILL.md`.
 5. **Context Lifecycle:**
@@ -64,7 +64,7 @@ References (targeted reading set per `AGENTS.md`):
 - Its epic section in `docs/epics.md`, `docs/architecture.md` 2.2 Module Catalog, `docs/specs/0001-core-domain.md` `## Domain Concepts`, and `{SPEC_PATH_IN_DOCS_SPECS}`
 
 Loop-specific git & reporting rules:
-- One run = one feature branch from `main` (first dev creates `feature/<task-id>-<slug>`; later tasks stay on it). Never push.
+- Work only in your own clone of the repository, never in the owner's checkout or a git worktree (D108). One run = one feature branch from `main` (first dev creates `feature/<task-id>-<slug>`; later tasks stay on it). Never push, open a PR, or merge.
 - If there are approved planning edits, commit them alone in a `docs(...)` commit before the first TDD commit.
 - Every commit message includes the task ID (e.g., `(T01.4)`), is buildable (test + impl together), and stays <= 400 lines (or includes a one-line reason in the commit body).
 - Keep task files at `Status: in progress` with updated `History` (owner sets `done` after PR exists).
@@ -86,10 +86,11 @@ Output findings under `## Standards` and `## Spec` headers; report 0 findings to
 - **Findings > 0:** `send_message` findings to the same `development` `conversationId`, then run a fresh `review`.
 - **Findings = 0:** advance to the next selected task (Step 2, fresh `development` subagent) or proceed to Step 4.
 
-### 4. Owner Hand-off
-1. Update `docs/STATUS.md` and append owner-approved outcomes (`[→ ...]`) / new `[idea]` entries to `docs/journal.md` (never set `[decided]`).
-2. Confirm `node scripts/check.js` passed after the final commit (never push).
-3. Present hand-off summary:
+### 4. Lead Hand-off (D108)
+1. Verify repository integrity after the development run: no leaked `core.bare`/`user`/other local config, expected commit authors, and one feature branch; treat the developer report as a claim, not proof.
+2. Update `docs/STATUS.md` and append owner-approved outcomes (`[→ ...]`) / new `[idea]` entries to `docs/journal.md` (never set `[decided]`).
+3. Confirm `node scripts/check.js` passed after the final commit, then push the branch and open the PR with `gh` (D108).
+4. Present hand-off summary:
    - Feature branch name & commit list
    - Final `node scripts/check.js` output
    - `node scripts/pr-size.js` output (whole-branch and per-commit sizes)
