@@ -48,6 +48,7 @@ function buildGradleArgs(env = process.env) {
         "verifySqlDelightMigration",
         "detektAll",
         "jvmTest",
+        "testDebugUnitTest",
         ":core:data:assemble",
         ":app-store:assembleDebug",
         "--no-daemon",
@@ -57,6 +58,7 @@ function buildGradleArgs(env = process.env) {
         "verifySqlDelightMigration",
         "detektAll",
         "jvmTest",
+        "testDebugUnitTest",
         ":core:data:assemble",
         ":app-store:assembleDebug",
       ];

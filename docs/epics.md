@@ -76,16 +76,20 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
   20. [T10.5](tasks/C10/T10.5-spec-ui-core-module.md) — Write `:ui-core` module spec (`docs/specs/0006-ui-core.md`)
   21. [T10.6](tasks/C10/T10.6-screen-spec-manual-glucose.md) — Write screen spec for Manual Glucose Entry & List (`docs/specs/ui/0001-manual-glucose.md`)
 
-  **PR4.5 (file logger adapter — directly before PR5 wiring)**
+  **PR4.5a (shared Android library harness and file logger adapter — directly before PR5 wiring)**
 
-  22. [T06.10](tasks/C06/T06.10-platform-file-logger-adapter-and-retention.md) — Platform file logger adapter (rotating files, retention, repeat aggregation, crash handler) and `:app-store` wiring
+  22. [T06.10](tasks/C06/T06.10-platform-file-logger-adapter-and-retention.md) — Shared `com.android.library` harness and `:platform:logging` adapter (rotating files, retention, repeat aggregation)
+
+  **PR4.5b (crash handler and app wiring, from main after 4.5a merges)**
+
+  23. [T06.10](tasks/C06/T06.10-platform-file-logger-adapter-and-retention.md) — Uncaught-crash handler and `:app-store` wiring
 
   **PR5 (screen and wiring), then phone acceptance**
 
-  23. [T01.17](tasks/C01/T01.17-expose-glucose-plausible-range.md) — Expose the glucose plausible-range bounds for display
-  24. [T10.1](tasks/C10/T10.1-ui-core-theme-localization-and-formatting.md) — Scaffold `:ui-core` with theme, accessibility, localization, and unit formatting
-  25. [T10.7](tasks/C10/T10.7-screen-manual-glucose-entry-and-list.md) — Implement Manual Glucose Entry & List screen in `:ui-core`
-  26. [T11.8](tasks/C11/T11.8-wire-ep01-manual-glucose-slice.md) — Wire EP01 manual glucose vertical slice in `:app-store`
+  24. [T01.17](tasks/C01/T01.17-expose-glucose-plausible-range.md) — Expose the glucose plausible-range bounds for display
+  25. [T10.1](tasks/C10/T10.1-ui-core-theme-localization-and-formatting.md) — Scaffold `:ui-core` with theme, accessibility, localization, and unit formatting
+  26. [T10.7](tasks/C10/T10.7-screen-manual-glucose-entry-and-list.md) — Implement Manual Glucose Entry & List screen in `:ui-core`
+  27. [T11.8](tasks/C11/T11.8-wire-ep01-manual-glucose-slice.md) — Wire EP01 manual glucose vertical slice in `:app-store`
 
 ---
 

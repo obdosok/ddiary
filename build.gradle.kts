@@ -6,6 +6,7 @@ plugins {
     kotlin("jvm") version "2.4.21" apply false
     kotlin("plugin.serialization") version "2.4.21" apply false
     id("com.android.application") version "9.2.1" apply false
+    id("com.android.library") version "9.2.1" apply false
     id("com.android.kotlin.multiplatform.library") version "9.2.1" apply false
     id("org.jetbrains.kotlin.plugin.compose") version "2.4.21" apply false
     id("app.cash.sqldelight") version "2.4.1" apply false
@@ -26,6 +27,9 @@ subprojects {
     }
     // AGP 9 built-in Kotlin replaces the kotlin-android plugin id (journal D54, T11.7).
     plugins.withId("com.android.application") {
+        apply(plugin = "io.gitlab.arturbosch.detekt")
+    }
+    plugins.withId("com.android.library") {
         apply(plugin = "io.gitlab.arturbosch.detekt")
     }
 
