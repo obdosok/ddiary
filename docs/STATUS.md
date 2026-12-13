@@ -2,9 +2,9 @@
 
 - **Branch:** `feature/ep01-wiring` (from `main` at the PR #27 merge commit — 3a2b9fd)
 - **Active task:** EP01 PR5c: `T11.8` `:app-store` manual glucose vertical-slice wiring
-- **Phase:** Development
-- **Waiting on owner:** none
-- **Next:** phone acceptance for EP01 (`T11.8`) after the PR
+- **Phase:** Owner hand-off
+- **Waiting on owner:** push `feature/ep01-wiring`, open the PR5c PR, and run the phone acceptance checklist
+- **Next:** EP01 phone acceptance (`T11.8`); EP01 stays in progress until the owner accepts it
 - **Open PRs:** none
 
 ## References
