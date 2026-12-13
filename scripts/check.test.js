@@ -8,6 +8,7 @@ const {
   SCRIPT_TEST_FILES,
   parseArgs,
   buildGradleArgs,
+  findBomFiles,
   resolveAndroidSdk,
   shouldRunScriptTests,
   buildCheckPlan,
@@ -25,7 +26,14 @@ describe("parseArgs", () => {
 });
 
 describe("buildGradleArgs", () => {
-  const tasks = ["checkModuleDependencies", "verifySqlDelightMigration", "detektAll", "jvmTest", ":app-store:assembleDebug"];
+  const tasks = [
+    "checkModuleDependencies",
+    "verifySqlDelightMigration",
+    "detektAll",
+    "jvmTest",
+    ":core:data:assemble",
+    ":app-store:assembleDebug",
+  ];
 
   it("runs all checks and builds the app-store APK in a single invocation without --no-daemon locally", () => {
     assert.deepEqual(buildGradleArgs({}), tasks);
@@ -112,6 +120,46 @@ describe("shouldRunScriptTests", () => {
   });
 });
 
+describe("findBomFiles", () => {
+  const readFirstFrom = (map) => (filePath) => {
+    const name = path.basename(filePath);
+    return Buffer.from(map[name] || [0x70]);
+  };
+
+  it("names every tracked file that starts with a UTF-8 BOM", () => {
+    const files = ["a.kt", "b.md", "c.js"];
+    const readFirst = readFirstFrom({
+      "a.kt": [0xef, 0xbb, 0xbf, 0x70],
+      "b.md": [0x23],
+      "c.js": [0xef, 0xbb, 0xbf, 0x70],
+    });
+
+    assert.deepEqual(findBomFiles({ root: path.join("repo"), files, readFirst }), ["a.kt", "c.js"]);
+  });
+
+  it("ignores binary artifacts even when their first bytes match", () => {
+    const files = ["schema.db", "app.aar", "gradle/wrapper/gradle-wrapper.jar"];
+    const readFirst = () => Buffer.from([0xef, 0xbb, 0xbf]);
+
+    assert.deepEqual(findBomFiles({ root: path.join("repo"), files, readFirst }), []);
+  });
+
+  it("returns an empty list for BOM-free files and for an empty file list", () => {
+    const readFirst = readFirstFrom({});
+
+    assert.deepEqual(findBomFiles({ root: path.join("repo"), files: ["a.kt"], readFirst }), []);
+    assert.deepEqual(findBomFiles({ root: path.join("repo"), files: [], readFirst }), []);
+  });
+
+  it("skips files that cannot be read instead of crashing", () => {
+    const readFirst = () => {
+      throw new Error("ENOENT: no such file or directory");
+    };
+
+    assert.deepEqual(findBomFiles({ root: path.join("repo"), files: ["deleted.kt"], readFirst }), []);
+  });
+});
+
 describe("buildCheckPlan", () => {
   const baseOpts = {
     gitleaksBin: "gitleaks",
@@ -137,6 +185,7 @@ describe("buildCheckPlan", () => {
       "verifySqlDelightMigration",
       "detektAll",
       "jvmTest",
+      ":core:data:assemble",
       ":app-store:assembleDebug",
     ]);
   });
@@ -151,6 +200,7 @@ describe("buildCheckPlan", () => {
       "verifySqlDelightMigration",
       "detektAll",
       "jvmTest",
+      ":core:data:assemble",
       ":app-store:assembleDebug",
       "--no-daemon",
     ]);

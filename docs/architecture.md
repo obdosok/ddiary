@@ -328,7 +328,7 @@ Machine-readable library placement rules enforced by `:arch-test` (`T02.24`):
 | :--- | :--- | :--- |
 | SQLDelight & SQLite drivers | `app.cash.sqldelight.`, `org.sqlite.`, `android.database.sqlite.` | `:core:data`, `:data-f` |
 | Ktor HTTP | `io.ktor.` | `:llm:openai-compat`, `:ingest:local-events`, `:ingest:nightscout`, `:platform:watch-server`, `:tools:meal-ai-cli` |
-| Android & Compose SDK | `android.`, `androidx.compose.` | `Target = Android` |
+| Android & Compose SDK | `android.`, `androidx.compose.` | `Target = Android or SourceSet = androidMain` |
 | UI database, driver & adapter isolation | `app.cash.sqldelight.`, `org.sqlite.`, `android.database.sqlite.`, `com.ddiary.ingest.`, `com.ddiary.llm.openaicompat.`, `com.ddiary.platform.`, `com.ddiary.cgm.` | `Role != ui` |
 
 ---

@@ -8,15 +8,19 @@ import com.ddiary.domain.SourceId
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.glucose.GlucoseValue
 import java.util.Properties
+import kotlin.coroutines.CoroutineContext
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 
 class SqlDelightGlucoseRepositoryTest {
@@ -110,6 +114,25 @@ class SqlDelightGlucoseRepositoryTest {
 
         assertEquals(2, emissions.size)
         assertEquals(listOf("id-1"), emissions.last().map { it.id })
+    }
+
+    @Test
+    fun saveRunsOnTheInjectedDispatcher() = runTest {
+        val dispatcher = RecordingDispatcher(StandardTestDispatcher(testScheduler))
+        val repository = SqlDelightGlucoseRepository(database, dispatcher)
+
+        repository.save(TestReading(id = "id-1").toReading())
+
+        assertTrue(dispatcher.dispatchCount > 0, "save() must run on the injected I/O dispatcher")
+    }
+
+    private class RecordingDispatcher(private val delegate: CoroutineDispatcher) : CoroutineDispatcher() {
+        var dispatchCount = 0
+
+        override fun dispatch(context: CoroutineContext, block: Runnable) {
+            dispatchCount++
+            delegate.dispatch(context, block)
+        }
     }
 
     private fun TestScope.repository(): SqlDelightGlucoseRepository =

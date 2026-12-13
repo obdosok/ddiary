@@ -16,9 +16,7 @@ class ArchitectureBoundaryTest {
         scope.files.assertKonsistTrue(
             additionalMessage = ":core:common main code may only import kotlin.* and com.ddiary.common.*",
         ) { file ->
-            file.imports.all { import ->
-                ALLOWED_CORE_COMMON_IMPORT_PREFIXES.any { prefix -> import.name.startsWith(prefix) }
-            }
+            hasOnlyAllowedImports(file.text, ALLOWED_CORE_COMMON_IMPORT_PREFIXES)
         }
     }
 
@@ -41,9 +39,7 @@ class ArchitectureBoundaryTest {
             additionalMessage = ":core:domain main code may only import " +
                 "kotlin.*, com.ddiary.common.*, and com.ddiary.domain.*",
         ) { file ->
-            file.imports.all { import ->
-                ALLOWED_CORE_DOMAIN_IMPORT_PREFIXES.any { prefix -> import.name.startsWith(prefix) }
-            }
+            hasOnlyAllowedImports(file.text, ALLOWED_CORE_DOMAIN_IMPORT_PREFIXES)
         }
     }
 
@@ -66,9 +62,7 @@ class ArchitectureBoundaryTest {
             additionalMessage = ":diary main code may only import kotlin.*, kotlinx.coroutines.*, " +
                 "com.ddiary.common.*, com.ddiary.domain.*, and com.ddiary.diary.*",
         ) { file ->
-            file.imports.all { import ->
-                ALLOWED_DIARY_IMPORT_PREFIXES.any { prefix -> import.name.startsWith(prefix) }
-            }
+            hasOnlyAllowedImports(file.text, ALLOWED_DIARY_IMPORT_PREFIXES)
         }
     }
 
@@ -81,6 +75,23 @@ class ArchitectureBoundaryTest {
         ) { file ->
             file.hasNoForbiddenReferences(FORBIDDEN_CORE_TIME_OR_RANDOM)
         }
+    }
+
+    @Test
+    fun bomPrefixedFileCannotHideADisallowedImport() {
+        val bom = "\uFEFF"
+        val disallowed = bom + "import android.content.Context\n"
+        val allowed = bom + "import kotlin.coroutines.cancellation.CancellationException\n"
+
+        assertTrue(!hasOnlyAllowedImports(disallowed, ALLOWED_DIARY_IMPORT_PREFIXES))
+        assertTrue(hasOnlyAllowedImports(allowed, ALLOWED_DIARY_IMPORT_PREFIXES))
+    }
+
+    @Test
+    fun bomPrefixedImportCannotHideTheSuppressBan() {
+        val bomPrefixed = "\uFEFFimport kotlin.Suppress\n"
+
+        assertTrue(hasForbiddenSuppressImport(bomPrefixed))
     }
 
     @Test
@@ -128,7 +139,7 @@ class ArchitectureBoundaryTest {
             additionalMessage = "Kotlin files must not use Suppress or SuppressWarnings annotations (see AGENTS.md)",
         ) { file ->
             !FORBIDDEN_SUPPRESS_ANNOTATION_PATTERN.containsMatchIn(file.text) &&
-                file.imports.none { import -> import.name in FORBIDDEN_SUPPRESS_IMPORTS }
+                !hasForbiddenSuppressImport(file.text)
         }
     }
 
@@ -142,12 +153,19 @@ class ArchitectureBoundaryTest {
     }
 
     private fun KoFileDeclaration.hasNoForbiddenReferences(forbiddenPrefixes: List<String>): Boolean {
-        val hasForbiddenImport = imports.any { import ->
-            forbiddenPrefixes.any { prefix -> import.name.startsWith(prefix) }
+        val normalized = SourceText.normalized(text)
+        val hasForbiddenImport = SourceText.imports(normalized).any { import ->
+            forbiddenPrefixes.any { prefix -> import.startsWith(prefix) }
         }
-        val hasForbiddenText = forbiddenPrefixes.any { prefix -> text.contains(prefix) }
+        val hasForbiddenText = forbiddenPrefixes.any { prefix -> normalized.contains(prefix) }
         return !hasForbiddenImport && !hasForbiddenText
     }
+
+    internal fun hasOnlyAllowedImports(source: String, allowedPrefixes: List<String>): Boolean =
+        SourceText.imports(source).all { import -> allowedPrefixes.any { prefix -> import.startsWith(prefix) } }
+
+    internal fun hasForbiddenSuppressImport(source: String): Boolean =
+        SourceText.imports(source).any { import -> import in FORBIDDEN_SUPPRESS_IMPORTS }
 
     private companion object {
         val ALLOWED_CORE_COMMON_IMPORT_PREFIXES = listOf(

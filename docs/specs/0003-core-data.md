@@ -31,6 +31,7 @@ Planned Level A tables:
 
 ## Public Entrypoints & Behavior
 - **Repository adapters** (implementing `:diary` ports, [ADR 0007](../adr/0007-layered-adapters-and-per-entity-entry-services.md)): `GlucoseRepository`, `InsulinRepository`, `MealRepository`, `ActivityRepository`, `SettingsRepository`, `FoodDefaultRepository`, `RequestCacheRepository`.
+- **Android entrypoint (`androidMain`):** `AndroidDatabaseFactory` builds the Level A database on `AndroidSqliteDriver` for composition roots (`T03.13`); `commonMain`/`jvmMain` stay Android-free.
 - **Write behavior** (classification and validation live in `:diary`'s entry services):
   1. Persists the plausibility status it is given.
   2. Deduplicates and applies revisions by `(source, external_id)` when `external_id != null`: when `source_revision` is present, **higher revision wins** (updates existing row in place; stale/equal revisions are ignored) and `deleted: true` applies a soft delete (`deleted_at_ms`) while retaining `source_revision`; otherwise performs idempotent insert/ignore.
