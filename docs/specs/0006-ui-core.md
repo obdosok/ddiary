@@ -61,11 +61,11 @@ Only the approved D54 family and the project modules are used by T10.1; the T10.
 
 ### Verification wiring (part of T10.1)
 
-`com.android.library` is not a KMP module, so the existing KMP `jvmTest`/detekt wiring does not see it and `node scripts/check.js` would pass without compiling or testing the new module. T10.1 must wire it in the same change:
+`com.android.library` is not a KMP module, so the KMP `jvmTest`/detekt wiring does not see it. `:ui-core` reuses the shared harness delivered by T06.10 (PR4.5a): the bare `testDebugUnitTest` task in `scripts/check.js` and the `com.android.library` detekt hook in the root build already cover every Android library module. T10.1 only wires what is specific to `:ui-core`:
 
-- add `:ui-core:testDebugUnitTest` and `:ui-core:assembleDebug` to `scripts/check.js`;
-- apply detekt for `com.android.library` in the root build (the same handler as `com.android.application`) and include the resulting main/test detekt tasks in `detektAll`;
-- add `com.ddiary.ui` to the `:arch-test` import/placement coverage and ensure `checkModuleDependencies` sees the new include.
+- add `:ui-core:assembleDebug` to `scripts/check.js`;
+- add `:ui-core` to `settings.gradle.kts` and ensure `checkModuleDependencies` sees the new include;
+- add `com.ddiary.ui` to the `:arch-test` import/placement coverage.
 
 Until that wiring exists, T10.1's Done when is not met even if the module compiles locally.
 

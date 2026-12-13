@@ -31,6 +31,7 @@ describe("buildGradleArgs", () => {
     "verifySqlDelightMigration",
     "detektAll",
     "jvmTest",
+    "testDebugUnitTest",
     ":core:data:assemble",
     ":app-store:assembleDebug",
   ];
@@ -185,6 +186,7 @@ describe("buildCheckPlan", () => {
       "verifySqlDelightMigration",
       "detektAll",
       "jvmTest",
+      "testDebugUnitTest",
       ":core:data:assemble",
       ":app-store:assembleDebug",
     ]);
@@ -200,6 +202,7 @@ describe("buildCheckPlan", () => {
       "verifySqlDelightMigration",
       "detektAll",
       "jvmTest",
+      "testDebugUnitTest",
       ":core:data:assemble",
       ":app-store:assembleDebug",
       "--no-daemon",
