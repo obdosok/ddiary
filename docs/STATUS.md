@@ -2,8 +2,8 @@
 
 - **Branch:** `feature/ep01-diary-glucose` (from `main` at the PR #17 merge commit — b3e8c17b96dcc3441f956eb586d8c627514a8f77)
 - **Active task:** EP01 diary use-cases: `T04.8` (`:diary` scaffold, `GlucoseEntryService`, `ObserveGlucoseReadingsUseCase`)
-- **Phase:** Development
-- **Waiting on owner:** none (development in progress)
+- **Phase:** Owner hand-off
+- **Waiting on owner:** review, push, and open the PR
 - **Open PRs:** none
 
 ## References

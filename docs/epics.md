@@ -27,7 +27,7 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
 
 - **Status:** in progress
 - **Goal:** Build and install `:app-store` on the owner's phone with one end-to-end vertical slice: manually enter a glucose value and see it in the list, passing through every layer (`:core:domain` → glucose table in `:core:data` → `:diary` use-case → `:ui-core` screen → `:app-store`). Includes the Gradle edition fitness check (`T02.2`) and an APK build step in `node scripts/check.js` and CI.
-- **Components touched:** `C01`, `C02`, `C03`, `C04`, `C10`, `C11`
+- **Components touched:** `C01`, `C02`, `C03`, `C04`, `C06`, `C10`, `C11`
 - **Acceptance scenario:** Build `:app-store` APK via `node scripts/check.js` / Gradle, install on the owner's phone (`adb install` or copying the APK), launch the app, enter a manual glucose value, verify it appears in the list, restart the app, and confirm the reading persists from local SQLite.
 - **Tasks (delivery order):**
 

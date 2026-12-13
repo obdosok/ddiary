@@ -83,6 +83,7 @@ none
 - The file logger adapter (rotating files, 14-day/5 MB retention, repeat aggregation, uncaught-crash handler) lives in a new Level A Android module **`:platform:logging`** (component `C06`, role `platform-adapter`, allowed dependency `:core:common` — the same pattern as `:platform:keystore`), wired by **both** `:app-store` and `:app-full`.
 - It does **not** live in `:app-store`: `:app-full` needs the same logging and `:app-store` stays a thin composition root.
 - The module is created by the C06 adapter task ([T06.10](../tasks/C06/T06.10-platform-file-logger-adapter-and-retention.md)), not by [T01.15](../tasks/C01/T01.15-write-adr-0008-error-logging-foundation.md) or [T01.16](../tasks/C01/T01.16-logger-port-and-log-record.md); this PR only adds the catalog row in [architecture 2.2/2.4](../architecture.md#22-module-catalog-kmp-vs-android).
+- *Amendment (2026-12-13, owner-approved):* wiring is sequenced — [T06.10](../tasks/C06/T06.10-platform-file-logger-adapter-and-retention.md) wires `:app-store` in EP01 PR4.5, and [T11.12](../tasks/C11/T11.12-app-full-scaffold-and-level-b-wiring.md) wires `:app-full` when that app exists ([journal D97](../journal.md)).
 
 ### Trace-id propagation options table (Decision 3)
 

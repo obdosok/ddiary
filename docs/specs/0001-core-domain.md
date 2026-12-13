@@ -51,7 +51,7 @@ Machine-readable ownership registry for canonical domain types (enforced by `:ar
 - `GlucoseValue` — canonical `mg/dL` stored without rounding: `GlucoseValue.fromMmolL(value)` stores the exact product `value * MG_DL_PER_MMOL_L` (`18.0182`). `mmolL` is a display value derived from canonical `mg/dL` and rounded to `0.1` using `kotlin.math.round` (half-to-even).
   - **Display-roundtrip invariant:** for any finite `mmol/L` value `x` in `1.6..27.8`, `GlucoseValue.fromMmolL(x).mmolL == round(x * 10.0) / 10.0`.
 - `enum class GlucoseSourceFlag { LO, HI }` — optional out-of-range flag reported by a source.
-- `data class RawGlucoseReading(val mgDl: Double, val source: SourceId, val sourceFlag: GlucoseSourceFlag? = null)` (`source` has no default) — represents any raw source value in `mg/dL`, including values that `GlucoseValue` rejects (`<= 0`, `NaN`, `±Infinity`, or absurd numbers like `900.0`).
+- `data class RawGlucoseReading(val mgDl: Double, val source: SourceId, val sourceFlag: GlucoseSourceFlag? = null)` (`source` has no default) — represents any raw source value in `mg/dL`, including values that `GlucoseValue` rejects (`<= 0`, `NaN`, `±Infinity`).
 - `enum class GlucosePlausibilityStatus { OK, OUT_OF_RANGE, IMPLAUSIBLE, LO, HI }` — classification result.
 - `fun classifyGlucosePlausibility(reading: RawGlucoseReading): GlucosePlausibilityStatus` — pure, deterministic, never throws:
   1. If `reading.sourceFlag == LO` → `LO`; if `reading.sourceFlag == HI` → `HI` (takes precedence regardless of raw `mgDl`).
