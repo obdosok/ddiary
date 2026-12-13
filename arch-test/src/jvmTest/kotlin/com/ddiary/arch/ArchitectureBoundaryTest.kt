@@ -59,6 +59,31 @@ class ArchitectureBoundaryTest {
     }
 
     @Test
+    fun diaryImportsOnlyKotlinCoroutinesAndCorePackages() {
+        val scope = requireNonEmptyMainScope("diary")
+
+        scope.files.assertKonsistTrue(
+            additionalMessage = ":diary main code may only import kotlin.*, kotlinx.coroutines.*, " +
+                "com.ddiary.common.*, com.ddiary.domain.*, and com.ddiary.diary.*",
+        ) { file ->
+            file.imports.all { import ->
+                ALLOWED_DIARY_IMPORT_PREFIXES.any { prefix -> import.name.startsWith(prefix) }
+            }
+        }
+    }
+
+    @Test
+    fun diaryUsesNoRandomOrSystemClock() {
+        val scope = requireNonEmptyMainScope("diary")
+
+        scope.files.assertKonsistTrue(
+            additionalMessage = ":diary main code must not use kotlin.random.* or system clock APIs",
+        ) { file ->
+            file.hasNoForbiddenReferences(FORBIDDEN_CORE_TIME_OR_RANDOM)
+        }
+    }
+
+    @Test
     fun llmImportsNoProviderSdksOrHttpClients() {
         val scope = requireNonEmptyMainScope("llm")
 
@@ -134,6 +159,14 @@ class ArchitectureBoundaryTest {
             "kotlin.",
             "com.ddiary.common.",
             "com.ddiary.domain.",
+        )
+
+        val ALLOWED_DIARY_IMPORT_PREFIXES = listOf(
+            "kotlin.",
+            "kotlinx.coroutines.",
+            "com.ddiary.common.",
+            "com.ddiary.domain.",
+            "com.ddiary.diary.",
         )
 
         val FORBIDDEN_CORE_TIME_OR_RANDOM = listOf(
