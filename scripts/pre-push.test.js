@@ -7,7 +7,15 @@ const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
-const { parsePushedShas, makeWorktreePath, cleanGitEnv, verifyShas } = require("./pre-push");
+const {
+  parsePushedShas,
+  parsePushedRefs,
+  getChangedFilesForRef,
+  isDocsOnlyPush,
+  makeWorktreePath,
+  cleanGitEnv,
+  verifyShas,
+} = require("./pre-push");
 
 function git(cwd, args) {
   const res = spawnSync("git", args, {
@@ -45,6 +53,34 @@ function createTempRepo() {
   return { dir, sha1, sha2 };
 }
 
+function createDocsRepo() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dd-pp-docs-"));
+  git(dir, ["init"]);
+  git(dir, ["config", "user.email", "test@example.com"]);
+  git(dir, ["config", "user.name", "Test User"]);
+
+  fs.mkdirSync(path.join(dir, "docs"));
+  fs.writeFileSync(path.join(dir, "docs", "a.md"), "# A\n");
+  git(dir, ["add", "."]);
+  git(dir, ["commit", "-m", "base"]);
+  const base = git(dir, ["rev-parse", "HEAD"]);
+  // Stands in for the fetched origin/main ref that a real clone has.
+  git(dir, ["update-ref", "refs/remotes/origin/main", base]);
+
+  fs.writeFileSync(path.join(dir, "docs", "a.md"), "# A\n\nDocs-only change.\n");
+  git(dir, ["add", "."]);
+  git(dir, ["commit", "-m", "docs"]);
+  const docsSha = git(dir, ["rev-parse", "HEAD"]);
+
+  fs.mkdirSync(path.join(dir, "scripts"));
+  fs.writeFileSync(path.join(dir, "scripts", "tool.js"), "module.exports = 1;\n");
+  git(dir, ["add", "."]);
+  git(dir, ["commit", "-m", "code"]);
+  const codeSha = git(dir, ["rev-parse", "HEAD"]);
+
+  return { dir, base, docsSha, codeSha };
+}
+
 describe("parsePushedShas", () => {
   const zeroSha = "0".repeat(40);
   const shaA = "a".repeat(40);
@@ -65,6 +101,134 @@ describe("parsePushedShas", () => {
   it("returns empty array for empty or deletion-only input", () => {
     assert.deepEqual(parsePushedShas(""), []);
     assert.deepEqual(parsePushedShas(`(delete) ${zeroSha} refs/heads/old ${shaA}\n`), []);
+  });
+});
+
+describe("parsePushedRefs", () => {
+  const zeroSha = "0".repeat(40);
+  const shaA = "a".repeat(40);
+  const shaB = "b".repeat(40);
+
+  it("keeps the local and remote SHA of every ref and drops deletions", () => {
+    const stdin = [
+      `refs/heads/feature-a ${shaA} refs/heads/feature-a ${shaB}`,
+      `(delete) ${zeroSha} refs/heads/old ${shaB}`,
+      `refs/heads/new ${shaA} refs/heads/new ${zeroSha}`,
+      `refs/heads/feature-a ${shaA} refs/heads/feature-a ${shaB}`,
+      "",
+    ].join("\n");
+
+    assert.deepEqual(parsePushedRefs(stdin), [
+      { localSha: shaA, remoteSha: shaB },
+      { localSha: shaA, remoteSha: zeroSha },
+      { localSha: shaA, remoteSha: shaB },
+    ]);
+    assert.deepEqual(parsePushedShas(stdin), [shaA]);
+  });
+
+  it("returns no refs for a deletion-only push", () => {
+    assert.deepEqual(parsePushedRefs(`(delete) ${zeroSha} refs/heads/old ${shaB}\n`), []);
+  });
+});
+
+describe("getChangedFilesForRef", () => {
+  it("diffs an existing branch against the remote SHA", () => {
+    const { dir, base, docsSha, codeSha } = createDocsRepo();
+
+    try {
+      assert.deepEqual(getChangedFilesForRef(dir, docsSha, base), ["docs/a.md"]);
+      assert.deepEqual(getChangedFilesForRef(dir, codeSha, docsSha), ["scripts/tool.js"]);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("diffs a new branch against the merge base with origin/main", () => {
+    const { dir, codeSha } = createDocsRepo();
+    const zeroSha = "0".repeat(40);
+
+    try {
+      assert.deepEqual(getChangedFilesForRef(dir, codeSha, zeroSha), ["docs/a.md", "scripts/tool.js"]);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("returns null when the range cannot be resolved", () => {
+    const { dir, docsSha } = createDocsRepo();
+
+    try {
+      assert.equal(getChangedFilesForRef(dir, docsSha, "c".repeat(40)), null);
+      assert.equal(getChangedFilesForRef(dir, docsSha, ""), null);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("isDocsOnlyPush", () => {
+  it("is true when every changed file in every pushed ref is Markdown", () => {
+    const { dir, base, docsSha } = createDocsRepo();
+    const zeroSha = "0".repeat(40);
+
+    try {
+      assert.equal(
+        isDocsOnlyPush(
+          [
+            { localSha: docsSha, remoteSha: base },
+            { localSha: docsSha, remoteSha: zeroSha },
+          ],
+          { repoRoot: dir },
+        ),
+        true,
+      );
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("is false when a single changed file is not Markdown", () => {
+    const { dir, base, codeSha } = createDocsRepo();
+
+    try {
+      assert.equal(isDocsOnlyPush([{ localSha: codeSha, remoteSha: base }], { repoRoot: dir }), false);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("is false when any of several pushed refs is not docs-only", () => {
+    const { dir, base, docsSha, codeSha } = createDocsRepo();
+
+    try {
+      const refs = [
+        { localSha: docsSha, remoteSha: base },
+        { localSha: codeSha, remoteSha: docsSha },
+      ];
+      assert.equal(isDocsOnlyPush(refs, { repoRoot: dir }), false);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("is false for an empty changed-file set, an unknown range, or no refs", () => {
+    const { dir, docsSha } = createDocsRepo();
+
+    try {
+      assert.equal(isDocsOnlyPush([{ localSha: docsSha, remoteSha: docsSha }], { repoRoot: dir }), false);
+      assert.equal(isDocsOnlyPush([{ localSha: docsSha, remoteSha: "c".repeat(40) }], { repoRoot: dir }), false);
+      assert.equal(isDocsOnlyPush([], { repoRoot: dir }), false);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("returns no work for a branch-deletion push", () => {
+    const zeroSha = "0".repeat(40);
+    const refs = parsePushedRefs(`(delete) ${zeroSha} refs/heads/old ${"b".repeat(40)}\n`);
+
+    assert.deepEqual(refs, []);
+    assert.equal(isDocsOnlyPush(refs), false);
   });
 });
 
@@ -109,6 +273,31 @@ describe("verifyShas", () => {
       assert.equal(fs.existsSync(observed[0].wtDir), false);
       assert.equal(fs.readdirSync(wtBase).length, 0);
       assert.equal(git(dir, ["worktree", "list", "--porcelain"]).split("\n\n").length, 1);
+    } finally {
+      fs.rmSync(wtBase, { recursive: true, force: true });
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("hands the docs-only Gradle skip to the check runner", () => {
+    const { dir, base, docsSha } = createDocsRepo();
+    const wtBase = fs.mkdtempSync(path.join(os.tmpdir(), "dd-pp-wt-"));
+    const observed = [];
+
+    try {
+      const skipGradle = isDocsOnlyPush([{ localSha: docsSha, remoteSha: base }], { repoRoot: dir });
+      const code = verifyShas([docsSha], {
+        repoRoot: dir,
+        baseDir: wtBase,
+        skipGradle,
+        runCheck: (wtDir, sha, checkOptions) => {
+          observed.push(checkOptions);
+          return 0;
+        },
+      });
+
+      assert.equal(code, 0);
+      assert.deepEqual(observed, [{ skipGradle: true }]);
     } finally {
       fs.rmSync(wtBase, { recursive: true, force: true });
       fs.rmSync(dir, { recursive: true, force: true });
