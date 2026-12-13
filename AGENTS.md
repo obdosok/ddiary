@@ -47,7 +47,7 @@ node scripts/check.js
 # Fast verification (staged gitleaks + docs-check + script tests when scripts/ or .githooks/ are staged; pre-commit)
 node scripts/check.js --fast
 
-# Advisory PR size check (400-line per-commit, 800-line whole-branch; never fails)
+# Advisory PR size check (400-line per-commit, ~500-line planning target, 1000-line hard limit; never fails)
 node scripts/pr-size.js
 ```
 
@@ -66,6 +66,7 @@ node scripts/pr-size.js
 - **No Unapproved Dependencies:** never add or upgrade dependencies, plugins, or `gradle/verification-metadata.xml` without explicit owner approval in the task.
 - **No Secret File Access:** never read, print, or commit `.env`, keystores, or other secrets.
 - **No Bypassing Checks:** never use `--no-verify` or weaken checks; never set `large-pr` or raise PR size limits.
+- **PR Size (D107):** plan each PR at ~500 changed lines; above the **1000-line** whole-branch hard limit, stop and propose a split, and never compress formatting or defer tests or review fixes to fit a size limit ([docs/journal.md](docs/journal.md)).
 - **No Dynamic Eval or Weakened TLS:** never use `ScriptEngine`/dynamic code execution or disable TLS certificate/hostname verification.
 - **No Swallowing Exceptions:** never swallow exceptions to hide failures.
 - **Code Comments:** comment only a non-obvious "why" with a spec/ADR link; never restate code, tests, or spec.

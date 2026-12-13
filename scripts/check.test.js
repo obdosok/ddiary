@@ -10,6 +10,7 @@ const {
   buildGradleArgs,
   findBomFiles,
   resolveAndroidSdk,
+  resolveStepEnv,
   shouldRunScriptTests,
   buildCheckPlan,
   getStagedSizeWarning,
@@ -241,6 +242,36 @@ describe("buildCheckPlan", () => {
     assert.deepEqual(steps[1].args, ["--test", ...SCRIPT_TEST_FILES]);
     assert.equal(steps[2].cmd, "node");
     assert.deepEqual(steps[2].args, [path.join("scripts", "docs-check.js")]);
+  });
+});
+
+describe("resolveStepEnv", () => {
+  it("strips inherited GIT_* variables for steps that create temporary repositories", () => {
+    const env = { GIT_DIR: "C:/repo/.git", GIT_INDEX_FILE: "C:/repo/.git/index", PATH: "/bin", HOME: "/home/me" };
+
+    const cleaned = resolveStepEnv({ cleanGitEnv: true }, env);
+    assert.equal(cleaned.GIT_DIR, undefined);
+    assert.equal(cleaned.GIT_INDEX_FILE, undefined);
+    assert.equal(cleaned.PATH, "/bin");
+    assert.equal(cleaned.HOME, "/home/me");
+
+    const untouched = resolveStepEnv({}, env);
+    assert.equal(untouched.GIT_DIR, "C:/repo/.git");
+  });
+
+  it("marks only the script-test step as needing a clean git environment", () => {
+    const steps = buildCheckPlan({
+      fast: true,
+      env: {},
+      stagedFiles: ["scripts/pr-size.js"],
+      gitleaksBin: "gitleaks",
+      nodeBin: "node",
+      gradlewBin: "./gradlew",
+    });
+
+    assert.equal(steps[1].label, "Agent hook and script tests");
+    assert.equal(steps[1].cleanGitEnv, true);
+    assert.equal(steps[2].cleanGitEnv, undefined);
   });
 });
 

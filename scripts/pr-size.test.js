@@ -10,7 +10,8 @@ const { spawnSync } = require("node:child_process");
 const {
   DEFAULT_BASE_REF,
   COMMIT_SIZE_WARNING_THRESHOLD,
-  BRANCH_SIZE_WARNING_THRESHOLD,
+  BRANCH_TARGET_THRESHOLD,
+  BRANCH_HARD_LIMIT_THRESHOLD,
   SIZE_WARNING_THRESHOLD,
   EXCLUDED_FILES,
   isExcludedFile,
@@ -24,10 +25,11 @@ const {
 const PR_SIZE_SCRIPT = path.join(__dirname, "pr-size.js");
 
 describe("pr-size defaults", () => {
-  it("uses origin/main, 400-line per-commit and 800-line whole-branch thresholds, and excludes gradle/verification-metadata.xml", () => {
+  it("uses origin/main, 400-line per-commit, ~500-line target and 1000-line hard limit, and excludes gradle/verification-metadata.xml", () => {
     assert.equal(DEFAULT_BASE_REF, "origin/main");
     assert.equal(COMMIT_SIZE_WARNING_THRESHOLD, 400);
-    assert.equal(BRANCH_SIZE_WARNING_THRESHOLD, 800);
+    assert.equal(BRANCH_TARGET_THRESHOLD, 500);
+    assert.equal(BRANCH_HARD_LIMIT_THRESHOLD, 1000);
     assert.equal(SIZE_WARNING_THRESHOLD, 400);
     assert.ok(EXCLUDED_FILES.includes("gradle/verification-metadata.xml"));
   });
@@ -77,31 +79,64 @@ describe("parseNumstat", () => {
 });
 
 describe("formatReport", () => {
-  it("does not warn at or below the 800-line whole-branch threshold", () => {
+  it("does not warn at the 500-line planning target", () => {
     const report = formatReport({
       baseRef: "origin/main",
-      added: 600,
-      deleted: 200,
-      total: 800,
+      added: 400,
+      deleted: 100,
+      total: 500,
       excludedFiles: [],
     });
+    assert.equal(report.level, "ok");
     assert.equal(report.isOverLimit, false);
     assert.doesNotMatch(report.message, /WARN/i);
-    assert.match(report.message, /800/);
+    assert.match(report.message, /~500 lines/);
+    assert.match(report.message, /1000/);
   });
 
-  it("warns above the 800-line whole-branch threshold", () => {
+  it("warns above the 500-line planning target but below the 1000-line hard limit", () => {
     const report = formatReport({
       baseRef: "origin/main",
-      added: 601,
-      deleted: 200,
-      total: 801,
+      added: 401,
+      deleted: 100,
+      total: 501,
       excludedFiles: ["gradle/verification-metadata.xml"],
     });
+    assert.equal(report.level, "target");
     assert.equal(report.isOverLimit, true);
-    assert.match(report.message, /WARN/i);
-    assert.match(report.message, /801/);
-    assert.match(report.message, /800/);
+    assert.match(report.message, /^WARN:/);
+    assert.match(report.message, /501/);
+    assert.match(report.message, /~500-line planning target \(D107\)/);
+    assert.doesNotMatch(report.message, /hard limit \(D107\)/);
+  });
+
+  it("still warns at the planning target level at the 1000-line hard limit", () => {
+    const report = formatReport({
+      baseRef: "origin/main",
+      added: 800,
+      deleted: 200,
+      total: 1000,
+      excludedFiles: [],
+    });
+    assert.equal(report.level, "target");
+    assert.equal(report.isOverLimit, true);
+    assert.match(report.message, /~500-line planning target \(D107\)/);
+    assert.doesNotMatch(report.message, /stop and propose a split/);
+  });
+
+  it("warns over the 1000-line hard limit and tells the agent to split", () => {
+    const report = formatReport({
+      baseRef: "origin/main",
+      added: 801,
+      deleted: 200,
+      total: 1001,
+      excludedFiles: [],
+    });
+    assert.equal(report.level, "hard");
+    assert.equal(report.isOverLimit, true);
+    assert.match(report.message, /^WARN:/);
+    assert.match(report.message, /1001/);
+    assert.match(report.message, /over the 1000-line hard limit \(D107\): stop and propose a split/);
   });
 });
 
@@ -171,7 +206,7 @@ describe("pr-size CLI", () => {
     }
   });
 
-  it("applies separate 400-line per-commit and 800-line whole-branch thresholds", () => {
+  it("applies separate 400-line per-commit, 500-line target and 1000-line hard-limit levels", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ddiary-pr-size-dual-"));
     try {
       const git = (args) => spawnSync("git", args, { cwd: dir, encoding: "utf8" });
@@ -184,7 +219,7 @@ describe("pr-size CLI", () => {
       git(["branch", "-M", "main"]);
       git(["checkout", "-b", "feat/dual"]);
 
-      // Commit 1: 450 lines (> 400 per-commit WARN, <= 800 whole-branch OK)
+      // Commit 1: 450 lines (> 400 per-commit WARN, <= 500 whole-branch target OK)
       fs.writeFileSync(path.join(dir, "a.txt"), "a\n".repeat(450), "utf8");
       git(["add", "."]);
       git(["commit", "-m", "feat: commit one"]);
@@ -193,10 +228,10 @@ describe("pr-size CLI", () => {
         encoding: "utf8",
       });
       assert.equal(midRes.status, 0);
-      assert.match(midRes.stdout, /PR size vs main: \+450 \/ -0 \(450 lines\) — OK \(whole-branch advisory limit: 800 lines\)/);
+      assert.match(midRes.stdout, /PR size vs main: \+450 \/ -0 \(450 lines\) — OK \(planning target: ~500 lines, hard limit: 1000; D107\)/);
       assert.match(midRes.stdout, /\[WARN > 400\].*feat: commit one/);
 
-      // Commit 2: +400 lines (<= 400 per-commit OK, 850 whole-branch WARN > 800)
+      // Commit 2: +400 lines (<= 400 per-commit OK, 850 whole-branch > 500 target, <= 1000 hard limit)
       fs.writeFileSync(path.join(dir, "b.txt"), "b\n".repeat(400), "utf8");
       git(["add", "."]);
       git(["commit", "-m", "feat: commit two"]);
@@ -205,13 +240,47 @@ describe("pr-size CLI", () => {
         encoding: "utf8",
       });
       assert.equal(endRes.status, 0);
-      assert.match(endRes.stdout, /WARN: PR size vs main: \+850 \/ -0 \(850 lines\) exceeds whole-branch advisory limit of 800 lines/);
+      assert.match(endRes.stdout, /WARN: PR size vs main: \+850 \/ -0 \(850 lines\) is above the ~500-line planning target \(D107\)/);
+      assert.doesNotMatch(endRes.stdout, /hard limit \(D107\): stop/);
       assert.match(endRes.stdout, /\[WARN > 400\].*feat: commit one/);
       assert.doesNotMatch(endRes.stdout, /\[WARN > 400\].*feat: commit two/);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });
+  it("exits 0 above the 1000-line hard limit and tells the agent to propose a split", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ddiary-pr-size-hard-"));
+    try {
+      const git = (args) => spawnSync("git", args, { cwd: dir, encoding: "utf8" });
+      git(["init"]);
+      git(["config", "user.email", "test@example.com"]);
+      git(["config", "user.name", "Test"]);
+      fs.writeFileSync(path.join(dir, "base.txt"), "one\n", "utf8");
+      git(["add", "."]);
+      git(["commit", "-m", "base"]);
+      git(["branch", "-M", "main"]);
+      git(["checkout", "-b", "feat/hard"]);
+
+      for (const [name, count] of [
+        ["a.txt", 400],
+        ["b.txt", 400],
+        ["c.txt", 250],
+      ]) {
+        fs.writeFileSync(path.join(dir, name), "x\n".repeat(count), "utf8");
+        git(["add", "."]);
+        git(["commit", "-m", `feat: add ${name}`]);
+      }
+
+      const res = spawnSync(process.execPath, [PR_SIZE_SCRIPT, "--root", dir, "--base", "main"], {
+        encoding: "utf8",
+      });
+      assert.equal(res.status, 0);
+      assert.match(res.stdout, /WARN: PR size vs main: \+1050 \/ -0 \(1050 lines\) is over the 1000-line hard limit \(D107\): stop and propose a split/);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it("counts renamed files with -M rename detection so pure moves only count real edits", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ddiary-pr-size-rename-"));
     try {

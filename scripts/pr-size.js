@@ -4,8 +4,11 @@
 /**
  * Advisory PR size check for ddiary.
  * Counts added + deleted lines against the base branch (default: origin/main),
- * excluding generated/lock files. Warns per commit above 400 lines and for
- * whole-branch total above 800 lines (both advisory; never fails).
+ * excluding generated/lock files. Warns per commit above 400 lines, for the
+ * whole-branch total above the ~500-line planning target, and above the
+ * 1000-line hard limit (D107). All levels are advisory: the script exits 0
+ * locally and in CI, and the 1000-line limit is enforced by the agents stopping
+ * to propose a split (docs/journal.md D107).
  *
  * Usage:
  *   node scripts/pr-size.js
@@ -20,7 +23,8 @@ const { spawnSync } = require("node:child_process");
 const ROOT = path.resolve(__dirname, "..");
 const DEFAULT_BASE_REF = "origin/main";
 const COMMIT_SIZE_WARNING_THRESHOLD = 400;
-const BRANCH_SIZE_WARNING_THRESHOLD = 800;
+const BRANCH_TARGET_THRESHOLD = 500;
+const BRANCH_HARD_LIMIT_THRESHOLD = 1000;
 const SIZE_WARNING_THRESHOLD = COMMIT_SIZE_WARNING_THRESHOLD;
 const EXCLUDED_FILES = ["gradle/verification-metadata.xml"];
 const EXCLUDED_FILE_PATTERNS = [
@@ -119,25 +123,37 @@ function formatReport({
   deleted,
   total,
   excludedFiles = [],
-  threshold = BRANCH_SIZE_WARNING_THRESHOLD,
+  targetThreshold = BRANCH_TARGET_THRESHOLD,
+  hardLimitThreshold = BRANCH_HARD_LIMIT_THRESHOLD,
 }) {
   const excludedNote =
     excludedFiles.length > 0
       ? `; excluded ${excludedFiles.length} file${excludedFiles.length === 1 ? "" : "s"}: ${excludedFiles.join(", ")}`
       : "";
   const summary = `PR size vs ${baseRef}: +${added} / -${deleted} (${total} lines${excludedNote})`;
-  const isOverLimit = total > threshold;
 
-  if (isOverLimit) {
+  if (total > hardLimitThreshold) {
     return {
+      level: "hard",
       isOverLimit: true,
-      message: `WARN: ${summary} exceeds whole-branch advisory limit of ${threshold} lines. Consider splitting the PR.`,
+      message:
+        `WARN: ${summary} is over the ${hardLimitThreshold}-line hard limit (D107): ` +
+        `stop and propose a split.`,
+    };
+  }
+
+  if (total > targetThreshold) {
+    return {
+      level: "target",
+      isOverLimit: true,
+      message: `WARN: ${summary} is above the ~${targetThreshold}-line planning target (D107).`,
     };
   }
 
   return {
+    level: "ok",
     isOverLimit: false,
-    message: `${summary} — OK (whole-branch advisory limit: ${threshold} lines).`,
+    message: `${summary} — OK (planning target: ~${targetThreshold} lines, hard limit: ${hardLimitThreshold}; D107).`,
   };
 }
 
@@ -240,7 +256,8 @@ if (require.main === module) {
 module.exports = {
   DEFAULT_BASE_REF,
   COMMIT_SIZE_WARNING_THRESHOLD,
-  BRANCH_SIZE_WARNING_THRESHOLD,
+  BRANCH_TARGET_THRESHOLD,
+  BRANCH_HARD_LIMIT_THRESHOLD,
   SIZE_WARNING_THRESHOLD,
   EXCLUDED_FILES,
   EXCLUDED_FILE_PATTERNS,

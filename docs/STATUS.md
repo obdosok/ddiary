@@ -1,10 +1,10 @@
 # Current Status
 
-- **Branch:** `feature/ep01-wiring` (from `main` at the PR #27 merge commit — 3a2b9fd)
-- **Active task:** EP01 PR5c: `T11.8` `:app-store` manual glucose vertical-slice wiring
+- **Branch:** `chore/pr-size-rule` (process PR from `main` at the PR #28 merge commit — a023239)
+- **Active task:** `T02.32` D107 PR size rule in the harness (`pr-size.js` thresholds and tests, `AGENTS.md`, `code-review` and `planning-and-task-breakdown` skills)
 - **Phase:** Owner hand-off
-- **Waiting on owner:** push `feature/ep01-wiring`, open the PR5c PR, and run the phone acceptance checklist
-- **Next:** EP01 phone acceptance (`T11.8`); EP01 stays in progress until the owner accepts it
+- **Waiting on owner:** push `chore/pr-size-rule` and open the process PR
+- **Next:** merge the process PR; the EP01 phone acceptance (`T11.8`) from PR #28 is still outstanding and EP01 stays in progress until the owner accepts it
 - **Open PRs:** none
 
 ## References
