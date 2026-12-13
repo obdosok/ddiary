@@ -24,4 +24,6 @@ tasks.named<Test>("jvmTest") {
         .withPropertyName("domainConceptRegistrySpec")
     inputs.file(rootProject.file("docs/architecture.md"))
         .withPropertyName("architectureModuleCatalog")
+    inputs.file(rootProject.file("app-store/src/main/AndroidManifest.xml"))
+        .withPropertyName("appStoreManifest")
 }

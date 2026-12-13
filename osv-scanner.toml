@@ -1,0 +1,162 @@
+# Build-time-only overrides for the AGP 9.2.1 toolchain (journal D96); removed by T02.30.
+# Exact package+version matches, so any other version is still reported.
+
+[[PackageOverrides]]
+name = "io.netty:netty-codec"
+version = "4.1.93.Final"
+ecosystem = "Maven"
+ignore = true
+effectiveUntil = 2027-03-31
+reason = "Build-time only (AGP 9.2.1 UTP tooling), not on the :app-store runtime classpath; revisit on the next AGP upgrade (journal D96)"
+
+[[PackageOverrides]]
+name = "io.netty:netty-codec"
+version = "4.1.110.Final"
+ecosystem = "Maven"
+ignore = true
+effectiveUntil = 2027-03-31
+reason = "Build-time only (AGP 9.2.1 UTP tooling), not on the :app-store runtime classpath; revisit on the next AGP upgrade (journal D96)"
+
+[[PackageOverrides]]
+name = "io.netty:netty-codec-http"
+version = "4.1.93.Final"
+ecosystem = "Maven"
+ignore = true
+effectiveUntil = 2027-03-31
+reason = "Build-time only (AGP 9.2.1 UTP tooling), not on the :app-store runtime classpath; revisit on the next AGP upgrade (journal D96)"
+
+[[PackageOverrides]]
+name = "io.netty:netty-codec-http"
+version = "4.1.110.Final"
+ecosystem = "Maven"
+ignore = true
+effectiveUntil = 2027-03-31
+reason = "Build-time only (AGP 9.2.1 UTP tooling), not on the :app-store runtime classpath; revisit on the next AGP upgrade (journal D96)"
+
+[[PackageOverrides]]
+name = "io.netty:netty-codec-http2"
+version = "4.1.93.Final"
+ecosystem = "Maven"
+ignore = true
+effectiveUntil = 2027-03-31
+reason = "Build-time only (AGP 9.2.1 UTP tooling), not on the :app-store runtime classpath; revisit on the next AGP upgrade (journal D96)"
+
+[[PackageOverrides]]
+name = "io.netty:netty-codec-http2"
+version = "4.1.110.Final"
+ecosystem = "Maven"
+ignore = true
+effectiveUntil = 2027-03-31
+reason = "Build-time only (AGP 9.2.1 UTP tooling), not on the :app-store runtime classpath; revisit on the next AGP upgrade (journal D96)"
+
+[[PackageOverrides]]
+name = "io.netty:netty-common"
+version = "4.1.93.Final"
+ecosystem = "Maven"
+ignore = true
+effectiveUntil = 2027-03-31
+reason = "Build-time only (AGP 9.2.1 UTP tooling), not on the :app-store runtime classpath; revisit on the next AGP upgrade (journal D96)"
+
+[[PackageOverrides]]
+name = "io.netty:netty-common"
+version = "4.1.110.Final"
+ecosystem = "Maven"
+ignore = true
+effectiveUntil = 2027-03-31
+reason = "Build-time only (AGP 9.2.1 UTP tooling), not on the :app-store runtime classpath; revisit on the next AGP upgrade (journal D96)"
+
+[[PackageOverrides]]
+name = "io.netty:netty-handler"
+version = "4.1.93.Final"
+ecosystem = "Maven"
+ignore = true
+effectiveUntil = 2027-03-31
+reason = "Build-time only (AGP 9.2.1 UTP tooling), not on the :app-store runtime classpath; revisit on the next AGP upgrade (journal D96)"
+
+[[PackageOverrides]]
+name = "io.netty:netty-handler"
+version = "4.1.110.Final"
+ecosystem = "Maven"
+ignore = true
+effectiveUntil = 2027-03-31
+reason = "Build-time only (AGP 9.2.1 UTP tooling), not on the :app-store runtime classpath; revisit on the next AGP upgrade (journal D96)"
+
+[[PackageOverrides]]
+name = "io.netty:netty-handler-proxy"
+version = "4.1.93.Final"
+ecosystem = "Maven"
+ignore = true
+effectiveUntil = 2027-03-31
+reason = "Build-time only (AGP 9.2.1 UTP tooling), not on the :app-store runtime classpath; revisit on the next AGP upgrade (journal D96)"
+
+[[PackageOverrides]]
+name = "io.netty:netty-handler-proxy"
+version = "4.1.110.Final"
+ecosystem = "Maven"
+ignore = true
+effectiveUntil = 2027-03-31
+reason = "Build-time only (AGP 9.2.1 UTP tooling), not on the :app-store runtime classpath; revisit on the next AGP upgrade (journal D96)"
+
+[[PackageOverrides]]
+name = "org.bouncycastle:bcprov-jdk18on"
+version = "1.79"
+ecosystem = "Maven"
+ignore = true
+effectiveUntil = 2027-03-31
+reason = "Build-time only (AGP 9.2.1 toolchain), not on the :app-store runtime classpath; revisit on the next AGP upgrade (journal D96)"
+
+[[PackageOverrides]]
+name = "org.bouncycastle:bcpkix-jdk18on"
+version = "1.79"
+ecosystem = "Maven"
+ignore = true
+effectiveUntil = 2027-03-31
+reason = "Build-time only (AGP 9.2.1 toolchain), not on the :app-store runtime classpath; revisit on the next AGP upgrade (journal D96)"
+
+[[PackageOverrides]]
+name = "com.google.guava:guava"
+version = "32.0.1-jre"
+ecosystem = "Maven"
+ignore = true
+effectiveUntil = 2027-03-31
+reason = "Build-time only (AGP 9.2.1 toolchain), not on the :app-store runtime classpath; revisit on the next AGP upgrade (journal D96)"
+
+[[PackageOverrides]]
+name = "com.google.guava:guava"
+version = "33.3.1-jre"
+ecosystem = "Maven"
+ignore = true
+effectiveUntil = 2027-03-31
+reason = "Build-time only (AGP 9.2.1 toolchain), not on the :app-store runtime classpath; revisit on the next AGP upgrade (journal D96)"
+
+[[PackageOverrides]]
+name = "org.bitbucket.b_c:jose4j"
+version = "0.9.5"
+ecosystem = "Maven"
+ignore = true
+effectiveUntil = 2027-03-31
+reason = "Build-time only (AGP 9.2.1 toolchain), not on the :app-store runtime classpath; revisit on the next AGP upgrade (journal D96)"
+
+[[PackageOverrides]]
+name = "org.jdom:jdom2"
+version = "2.0.6"
+ecosystem = "Maven"
+ignore = true
+effectiveUntil = 2027-03-31
+reason = "Build-time only (AGP 9.2.1 toolchain), not on the :app-store runtime classpath; revisit on the next AGP upgrade (journal D96)"
+
+[[PackageOverrides]]
+name = "org.apache.httpcomponents:httpclient"
+version = "4.5.6"
+ecosystem = "Maven"
+ignore = true
+effectiveUntil = 2027-03-31
+reason = "Build-time only (AGP 9.2.1 toolchain), not on the :app-store runtime classpath; revisit on the next AGP upgrade (journal D96)"
+
+[[PackageOverrides]]
+name = "org.apache.commons:commons-lang3"
+version = "3.16.0"
+ecosystem = "Maven"
+ignore = true
+effectiveUntil = 2027-03-31
+reason = "Build-time only (AGP 9.2.1 toolchain), not on the :app-store runtime classpath; revisit on the next AGP upgrade (journal D96)"

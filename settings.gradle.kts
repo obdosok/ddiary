@@ -16,6 +16,7 @@ dependencyResolutionManagement {
 rootProject.name = "ddiary"
 include(":core:common")
 include(":core:domain")
+include(":app-store")
 include(":llm")
 include(":llm:openai-compat")
 include(":meal-ai")
