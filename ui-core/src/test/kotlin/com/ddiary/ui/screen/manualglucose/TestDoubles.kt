@@ -29,7 +29,9 @@ internal class FakeIdGenerator(
     override fun nextId(): String {
         calls += 1
         if (calls == failureOnCall) error(failureMessage)
-        return "00000000-0000-4000-8000-" + calls.toString().padStart(12, '0').also { issued += it }
+        val id = "00000000-0000-4000-8000-" + calls.toString().padStart(12, '0')
+        issued += id
+        return id
     }
 }
 
