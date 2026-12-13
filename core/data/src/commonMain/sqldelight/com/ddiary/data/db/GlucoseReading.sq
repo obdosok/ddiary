@@ -1,0 +1,19 @@
+insert:
+INSERT INTO glucose_reading(
+    id,
+    timestamp_utc_ms,
+    utc_offset_sec,
+    mg_dl,
+    plausibility_status,
+    source,
+    external_id,
+    source_revision,
+    updated_at_ms,
+    deleted_at_ms
+)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+selectAll:
+SELECT *
+FROM glucose_reading
+ORDER BY timestamp_utc_ms ASC, id ASC;

@@ -16,6 +16,7 @@ dependencyResolutionManagement {
 rootProject.name = "ddiary"
 include(":core:common")
 include(":core:domain")
+include(":core:data")
 include(":diary")
 include(":app-store")
 include(":llm")

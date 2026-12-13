@@ -1,0 +1,16 @@
+CREATE TABLE glucose_reading (
+    id TEXT PRIMARY KEY NOT NULL,
+    timestamp_utc_ms INTEGER NOT NULL,
+    utc_offset_sec INTEGER NOT NULL,
+    mg_dl REAL NOT NULL,
+    plausibility_status TEXT NOT NULL,
+    source TEXT NOT NULL,
+    external_id TEXT,
+    source_revision INTEGER,
+    updated_at_ms INTEGER NOT NULL,
+    deleted_at_ms INTEGER
+);
+
+CREATE UNIQUE INDEX glucose_reading_source_external_id
+ON glucose_reading(source, external_id)
+WHERE external_id IS NOT NULL;
