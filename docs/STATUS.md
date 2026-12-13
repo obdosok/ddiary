@@ -1,9 +1,10 @@
 # Current Status
 
 - **Branch:** `feature/ep01-ui-specs` (from `main` at the PR #20 merge commit — 9df218e2eb9f2f096cefc87f1a33507a07e68ee3)
-- **Active task:** EP01 PR4 UI specs: `T10.4`, `T10.5`, `T10.6`
+- **Active task:** EP01 PR4 UI specs: `T10.4`, `T10.5`, `T10.6` (`T10.5` and `T10.6` owner-approved)
 - **Phase:** Owner hand-off
-- **Waiting on owner:** approve the `:ui-core` module spec (`T10.5`) and the Manual Glucose screen spec (`T10.6`), review the small ADR 0004/0008 alignment, then push and open the PR; approval unblocks `T10.1`/`T10.7`
+- **Waiting on owner:** push and open the PR, then set `T10.4`–`T10.6` to done with the PR reference
+- **Next:** `T01.17` (ready) is the first task of EP01 PR5; `T10.1`/`T10.7` remain blocked until this PR merges
 - **Open PRs:** none
 
 ## References
