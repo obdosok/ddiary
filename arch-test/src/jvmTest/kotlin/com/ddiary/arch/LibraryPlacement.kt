@@ -45,6 +45,14 @@ internal data class SourceFileImports(
     val sourceText: String = "",
 )
 
+internal fun toSourceFileImports(relativeFilePath: String, text: String): SourceFileImports = SourceFileImports(
+    relativeFilePath = relativeFilePath,
+    moduleName = DomainConceptRegistry.moduleFromRelativePath(relativeFilePath),
+    imports = SourceText.imports(text),
+    sourceSet = LibraryPlacement.sourceSetFromRelativePath(relativeFilePath),
+    sourceText = SourceText.normalized(text),
+)
+
 internal object LibraryPlacement {
     private const val MIN_TABLE_LINES = 3
     private const val EXPECTED_COLUMNS = 3

@@ -4,15 +4,16 @@
 /**
  * Unified deterministic verification entrypoint for ddiary.
  * Full mode (default; pre-push and CI):
- *   1. Secret scan of staged changes and working tree diff (gitleaks)
- *   2. Agent hook and harness script regression tests (node:test)
- *   3. Docs consistency check (scripts/docs-check.js)
- *   4. Module graph check, SQLDelight migration check, Kotlin static analysis, KMP JVM tests, and both Android artifacts (:core:data AAR, :app-store APK) in one Gradle invocation
- *   5. UTF-8 BOM check of tracked files (a BOM makes some tooling skip a file silently)
+ *   1. UTF-8 BOM check of tracked files (a BOM makes some tooling skip a file silently)
+ *   2. Secret scan of staged changes and working tree diff (gitleaks)
+ *   3. Agent hook and harness script regression tests (node:test)
+ *   4. Docs consistency check (scripts/docs-check.js)
+ *   5. Module graph check, SQLDelight migration check, Kotlin static analysis, KMP JVM tests, and both Android artifacts (:core:data AAR, :app-store APK) in one Gradle invocation
  * Fast mode (--fast; pre-commit):
- *   1. Secret scan of staged changes (gitleaks --staged)
- *   2. Agent hook and harness script tests only when scripts/ or .githooks/ are staged
- *   3. Docs consistency check (scripts/docs-check.js)
+ *   1. UTF-8 BOM check of tracked files
+ *   2. Secret scan of staged changes (gitleaks --staged)
+ *   3. Agent hook and harness script tests only when scripts/ or .githooks/ are staged
+ *   4. Docs consistency check (scripts/docs-check.js)
  */
 
 const fs = require("node:fs");
@@ -122,7 +123,7 @@ function shouldRunScriptTests(stagedFiles) {
 function getTrackedFiles(root = ROOT) {
   const res = spawnSync("git", ["ls-files"], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
   if (res.status !== 0) {
-    return [];
+    throw new Error(`git ls-files failed: ${(res.stderr || res.stdout || "").trim()}`);
   }
   return (res.stdout || "")
     .split(/\r?\n/)
@@ -146,13 +147,25 @@ function findBomFiles({ root = ROOT, files = [], readFirst = readFirstBytes } = 
     if (BINARY_EXTENSIONS.has(path.extname(file).toLowerCase())) {
       return false;
     }
-    const bytes = readFirst(path.resolve(root, file), BOM_BYTES.length);
+    let bytes;
+    try {
+      bytes = readFirst(path.resolve(root, file), BOM_BYTES.length);
+    } catch {
+      return false;
+    }
     return bytes.length >= BOM_BYTES.length && BOM_BYTES.every((byte, index) => bytes[index] === byte);
   });
 }
 
 function runBomCheck(options = {}) {
-  const bomFiles = findBomFiles({ root: ROOT, files: getTrackedFiles(ROOT), ...options });
+  let bomFiles;
+  try {
+    bomFiles = findBomFiles({ root: ROOT, files: getTrackedFiles(ROOT), ...options });
+  } catch (error) {
+    console.log("==> UTF-8 BOM check (tracked files) ... FAIL");
+    console.error(`FAIL [UTF-8 BOM]: cannot enumerate tracked files: ${error.message}`);
+    process.exit(1);
+  }
   process.stdout.write("==> UTF-8 BOM check (tracked files) ... ");
   if (bomFiles.length === 0) {
     console.log("OK");

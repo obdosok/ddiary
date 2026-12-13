@@ -80,8 +80,8 @@ class ArchitectureBoundaryTest {
     @Test
     fun bomPrefixedFileCannotHideADisallowedImport() {
         val bom = "\uFEFF"
-        val disallowed = bom + "package com.ddiary.diary\n\nimport android.content.Context\n"
-        val allowed = bom + "package com.ddiary.diary\n\nimport kotlin.coroutines.cancellation.CancellationException\n"
+        val disallowed = bom + "import android.content.Context\n"
+        val allowed = bom + "import kotlin.coroutines.cancellation.CancellationException\n"
 
         assertTrue(!hasOnlyAllowedImports(disallowed, ALLOWED_DIARY_IMPORT_PREFIXES))
         assertTrue(hasOnlyAllowedImports(allowed, ALLOWED_DIARY_IMPORT_PREFIXES))

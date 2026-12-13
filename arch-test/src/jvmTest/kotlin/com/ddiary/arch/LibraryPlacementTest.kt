@@ -141,13 +141,9 @@ class LibraryPlacementTest {
 
     @Test
     fun bomPrefixedFileCannotHideAPlacementViolation() {
-        val bomPrefixed = "\uFEFFpackage com.ddiary.data\n\nimport android.content.Context\n"
-        val file = SourceFileImports(
-            relativeFilePath = "core/data/src/commonMain/kotlin/Foo.kt",
-            moduleName = ":core:data",
-            imports = SourceText.imports(bomPrefixed),
-            sourceSet = "commonMain",
-            sourceText = SourceText.normalized(bomPrefixed),
+        val file = toSourceFileImports(
+            "core/data/src/commonMain/kotlin/Foo.kt",
+            "\uFEFFimport android.content.Context\n",
         )
 
         val violations = LibraryPlacement.evaluate(sampleRules, sampleCatalog, listOf(file))
@@ -250,13 +246,7 @@ class LibraryPlacementTest {
         val rootNormalized = repoRoot.canonicalPath.replace('\\', '/').trimEnd('/') + "/"
         val files = scope.files.map { file ->
             val relPath = File(file.path).canonicalPath.replace('\\', '/').removePrefix(rootNormalized)
-            SourceFileImports(
-                relativeFilePath = relPath,
-                moduleName = DomainConceptRegistry.moduleFromRelativePath(relPath),
-                imports = SourceText.imports(file.text),
-                sourceSet = LibraryPlacement.sourceSetFromRelativePath(relPath),
-                sourceText = SourceText.normalized(file.text),
-            )
+            toSourceFileImports(relPath, file.text)
         }
 
         val violations = LibraryPlacement.evaluate(rules, catalog, files)

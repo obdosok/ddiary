@@ -2,7 +2,8 @@ package com.ddiary.arch
 
 /**
  * Reads Kotlin source text independently of a leading UTF-8 BOM: Konsist yields no imports and no
- * package for BOM-prefixed files, which would silently exempt them from the boundary rules (T03.13).
+ * package for BOM-prefixed files, which would silently exempt them from the boundary rules
+ * (docs/architecture.md Section 6; T03.13).
  */
 internal object SourceText {
     private const val BOM = '\uFEFF'

@@ -35,11 +35,7 @@ class DomainSubpackageIsolationTest {
         val files = Konsist.scopeFromProduction().files
             .filter { it.path.replace('\\', '/').contains("core/domain/src/") }
             .map { file ->
-                DomainFile(
-                    path = file.path.replace('\\', '/').substringAfter("core/domain/src/"),
-                    packageName = SourceText.packageName(file.text) ?: file.packagee?.name.orEmpty(),
-                    imports = SourceText.imports(file.text),
-                )
+                domainFile(file.path.replace('\\', '/').substringAfter("core/domain/src/"), file.text)
             }
         assertTrue(files.isNotEmpty(), "Expected non-empty :core:domain production scope")
 
@@ -56,14 +52,21 @@ class DomainSubpackageIsolationTest {
     fun bomPrefixedImportStillCountsAsCrossSubpackageImport() {
         val bomPrefixed = "\uFEFFpackage com.ddiary.domain.meal\n\nimport com.ddiary.domain.glucose.GlucoseValue\n"
         val files = listOf(
-            DomainFile("glucose/GlucoseValue.kt", "com.ddiary.domain.glucose", emptyList()),
-            DomainFile("meal/MealDraft.kt", "com.ddiary.domain.meal", SourceText.imports(bomPrefixed)),
+            domainFile("glucose/GlucoseValue.kt", "package com.ddiary.domain.glucose\n"),
+            domainFile("meal/MealDraft.kt", bomPrefixed),
         )
 
         val violations = findCrossSubpackageImports(files)
 
         assertEquals(1, violations.size, "Got: $violations")
     }
+
+    private fun domainFile(path: String, text: String): DomainFile =
+        DomainFile(
+            path = path,
+            packageName = SourceText.packageName(text).orEmpty(),
+            imports = SourceText.imports(text),
+        )
 
     internal data class DomainFile(val path: String, val packageName: String, val imports: List<String>)
 

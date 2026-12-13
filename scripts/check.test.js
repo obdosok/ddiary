@@ -128,9 +128,13 @@ describe("findBomFiles", () => {
 
   it("names every tracked file that starts with a UTF-8 BOM", () => {
     const files = ["a.kt", "b.md", "c.js"];
-    const readFirst = readFirstFrom({ "a.kt": [0xef, 0xbb, 0xbf, 0x70], "b.md": [0x23] });
+    const readFirst = readFirstFrom({
+      "a.kt": [0xef, 0xbb, 0xbf, 0x70],
+      "b.md": [0x23],
+      "c.js": [0xef, 0xbb, 0xbf, 0x70],
+    });
 
-    assert.deepEqual(findBomFiles({ root: path.join("repo"), files, readFirst }), ["a.kt"]);
+    assert.deepEqual(findBomFiles({ root: path.join("repo"), files, readFirst }), ["a.kt", "c.js"]);
   });
 
   it("ignores binary artifacts even when their first bytes match", () => {
@@ -145,6 +149,14 @@ describe("findBomFiles", () => {
 
     assert.deepEqual(findBomFiles({ root: path.join("repo"), files: ["a.kt"], readFirst }), []);
     assert.deepEqual(findBomFiles({ root: path.join("repo"), files: [], readFirst }), []);
+  });
+
+  it("skips files that cannot be read instead of crashing", () => {
+    const readFirst = () => {
+      throw new Error("ENOENT: no such file or directory");
+    };
+
+    assert.deepEqual(findBomFiles({ root: path.join("repo"), files: ["deleted.kt"], readFirst }), []);
   });
 });
 

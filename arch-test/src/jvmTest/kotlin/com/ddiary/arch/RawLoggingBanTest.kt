@@ -141,8 +141,8 @@ class RawLoggingBanTest {
         val files = scope.files.map { file ->
             ProductionSourceFile(
                 path = file.path,
-                imports = file.imports.map { it.name },
-                sourceText = file.text,
+                imports = SourceText.imports(file.text),
+                sourceText = SourceText.normalized(file.text),
             )
         }
 
@@ -152,6 +152,20 @@ class RawLoggingBanTest {
             violations,
             "Raw logging ban failed (${violations.size} violation(s)):\n${violations.joinToString("\n")}",
         )
+    }
+
+    @Test
+    fun bomPrefixedImportCannotHideRawLogging() {
+        val bomPrefixed = "\uFEFFpackage a.b\n\nimport android.util.Log\n\nfun f() { Log.d(\"tag\", \"message\") }\n"
+        val file = ProductionSourceFile(
+            path = "a/B.kt",
+            imports = SourceText.imports(bomPrefixed),
+            sourceText = SourceText.normalized(bomPrefixed),
+        )
+
+        val violations = RawLoggingBan.evaluate(listOf(file), emptyMap())
+
+        assertEquals(1, violations.size, "Got: $violations")
     }
 
     private companion object {

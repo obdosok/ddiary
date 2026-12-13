@@ -31,11 +31,11 @@ class AndroidSqliteDriverPlacementTest {
         val bom = "\uFEFF"
         val commonMainLeak = KotlinSourceFile(
             "core/data/src/commonMain/kotlin/Foo.kt",
-            bom + "package com.ddiary.data\n\nimport android.content.Context\n",
+            bom + "import android.content.Context\n",
         )
         val factory = KotlinSourceFile(
             "core/data/src/androidMain/kotlin/Foo.kt",
-            bom + "package com.ddiary.data\n\nimport app.cash.sqldelight.driver.android.AndroidSqliteDriver\n",
+            bom + "import app.cash.sqldelight.driver.android.AndroidSqliteDriver\n",
         )
 
         assertEquals(listOf(commonMainLeak.path), coreDataAndroidImportLeaks(listOf(commonMainLeak)))
