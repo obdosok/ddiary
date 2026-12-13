@@ -133,7 +133,7 @@ const CYRILLIC_RE = /[\u0400-\u04FF]/;
 // Allowlist of tracked Markdown files permitted to contain Cyrillic characters (each entry needs a reason).
 const MARKDOWN_CYRILLIC_ALLOWLIST = {
   "docs/specs/ui/0001-manual-glucose.md":
-    "Screen specs must list the owner-reviewed `ru` copy for every string key (docs/specs/ui/TEMPLATE.md section 6, spec 8.3); this is localization data, not Markdown prose.",
+    "Screen specs must list the owner-reviewable `ru` copy for every string key (docs/specs/ui/TEMPLATE.md section 6, spec 8.3); this is localization data, not Markdown prose.",
 };
 
 function checkAdrStatus(markdown) {

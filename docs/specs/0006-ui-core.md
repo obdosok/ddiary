@@ -30,16 +30,16 @@ The module is an **Android library**, not a KMP module: plugin `com.android.libr
 
 ### Dependencies declared by T10.1
 
-Only the approved D54 family (with the already-approved coroutine version from D52/D101) is used; no new library is introduced by this spec.
+Only the approved D54 family and the project modules are used by T10.1; the T10.7 additions reuse the already-approved coroutine version from D52/D101. No new library is introduced by this spec.
 
 | Coordinate | Version | Why T10.1 needs it | Approval |
 | :--- | :--- | :--- | :--- |
 | `androidx.compose:compose-bom` | `2026.02.01` | Aligns all Compose artifacts | D54, D89 |
-| `androidx.compose.ui:ui` | via BOM (`1.10.4`) | Compose UI primitives | D54 |
-| `androidx.compose.foundation:foundation` | via BOM (`1.10.4`) | Layout, lazy list, interaction | D54 |
+| `androidx.compose.ui:ui` | via BOM (`1.10.4`) | `Color`, `Dp`, and base UI types used by the theme | D54 |
+| `androidx.compose.foundation:foundation` | via BOM (`1.10.4`) | `isSystemInDarkTheme` and base UI primitives | D54 |
 | `androidx.compose.material3:material3` | via BOM (`1.4.0`) | Theme, text fields, buttons, dialogs, pickers | D54 |
-| `project(":core:common")` | workspace | `AppLocale`, `Clock`, `IdGenerator`, `Logger`, `TraceId` | Architecture 2.2; ADR 0007 |
-| `project(":core:domain")` | workspace | `DisplayUnit`, `GlucoseValue`, `EventTime`, `SourceId`, `DomainError` | Architecture 2.2; ADR 0007 |
+| `project(":core:common")` | workspace | `AppLocale` for locale resolution (the other technical ports arrive with T10.7) | Architecture 2.2; ADR 0007 |
+| `project(":core:domain")` | workspace | `DisplayUnit`, `GlucoseValue`, and `EventTime` for the formatting API | Architecture 2.2; ADR 0007 |
 | `kotlin("test")` | Kotlin 2.4.21 | JVM unit tests for formatters and locale resolution | Kotlin toolchain |
 
 ### Additions in T10.7 (screen implementation)
@@ -56,6 +56,16 @@ Only the approved D54 family (with the already-approved coroutine version from D
 
 **Do not add** without a new owner approval: `navigation-compose`, `material-icons-*`, a dependency-injection framework, an image loader, Compose UI test/Robolectric, or `appcompat` (the EP02 locale-switch mechanism is not chosen here).
 
+### Verification wiring (part of T10.1)
+
+`com.android.library` is not a KMP module, so the existing KMP `jvmTest`/detekt wiring does not see it and `node scripts/check.js` would pass without compiling or testing the new module. T10.1 must wire it in the same change:
+
+- add `:ui-core:testDebugUnitTest` and `:ui-core:assembleDebug` to `scripts/check.js`;
+- apply detekt for `com.android.library` in the root build (the same handler as `com.android.application`) and include the resulting main/test detekt tasks in `detektAll`;
+- add `com.ddiary.ui` to the `:arch-test` import/placement coverage and ensure `checkModuleDependencies` sees the new include.
+
+Until that wiring exists, T10.1's Done when is not met even if the module compiles locally.
+
 ## Material 3 Theme Tokens
 
 `DdiaryTheme` wraps `MaterialTheme` and selects the Material 3 **baseline** `lightColorScheme()` or `darkColorScheme()` from `isSystemInDarkTheme()`. Dynamic color is **not** used in EP01, so the neutral out-of-range marker and contrast are predictable; a brand palette or dynamic-color opt-in is a later design decision.
@@ -67,7 +77,7 @@ Only the approved D54 family (with the already-approved coroutine version from D
 | `outOfRangeContainer` | `surfaceVariant` | Neutral out-of-range marker background |
 | `outOfRangeContent` | `onSurfaceVariant` | Neutral out-of-range marker text |
 | `validationError` | `error` | Inline field error text and border |
-| `validationErrorContainer` | `errorContainer` | Error banner background |
+| `validationErrorContainer` / `validationErrorOnContainer` | `errorContainer` / `onErrorContainer` | Error banner background and text |
 | `screenBackground` | `background` | Screen surface |
 | `divider` | `outlineVariant` | List separators |
 
@@ -76,7 +86,7 @@ The out-of-range marker is **never** styled with `error` or any alarm/red treatm
 | Typography role | Token | Use |
 | :--- | :--- | :--- |
 | Screen title | `headlineSmall` | Top app bar / screen heading |
-| Section title | `titleMedium` | "Recent readings" and dialog titles |
+| Section title | `titleMedium` | "Saved readings" and dialog titles |
 | Glucose value | `headlineMedium` | Value in a reading row |
 | Body | `bodyLarge` | Instructions, dialog message |
 | Label | `labelLarge` | Buttons and field labels |
@@ -125,10 +135,10 @@ GlucoseFormatter(locale: Locale, unitLabels: UnitLabels)
 - **Unit labels** (`mg/dL`, `mmol/L` and their `ru` equivalents) are string resources supplied to the formatter as `UnitLabels`; the formatter itself contains no copy. The number is separated from the unit by a non-breaking space.
 - **Input parsing** (`parse`) is UI-owned text parsing:
   - trims surrounding whitespace; empty/blank -> `Empty`;
-  - accepts `.` or `,` as the single decimal separator and rejects grouping separators, signs, exponent notation, whitespace inside the number, letters, or more than one separator;
+  - accepts an optional leading `-` or `+`, `.` or `,` as the single decimal separator, and rejects grouping separators, exponent notation, whitespace inside the number, letters, or more than one separator;
   - unparseable or non-finite -> `NotANumber`; parsed value `<= 0` -> `NotPositive`;
   - valid input -> `Valid(GlucoseValue.fromMgDl(...))` for `mg/dL`, or `Valid(GlucoseValue.fromMmolL(...))` for `mmol/L`. The conversion is a `:core:domain` call, never arithmetic in UI code.
-- **Range formatting:** formats the two domain bounds through the same numeric rule and joins them with an en dash: `30–500 mg/dL`; in `mmol/L` the bound values format as `1.7–27.7`. The bounds are supplied by the caller from the plausible-range definition in `:core:domain`; the UI must not hardcode `30`, `500`, or `18.0182`.
+- **Range formatting:** formats the two domain bounds through the same numeric rule and joins them with an en dash: `30–500 mg/dL`; in `mmol/L` the bound values format as `1.7–27.7`. The bounds are supplied by the caller from the plausible-range definition in `:core:domain`; the UI must not hardcode `30`, `500`, or `18.0182`. Those bounds are currently `private` in `:core:domain`, so a small C01 follow-up must expose them before T10.7 can display the dialog range without duplicating the rule.
 - **Time formatting:** derive a local time from `EventTime(utcEpochMs, utcOffsetSeconds)` only (`Instant.ofEpochMilli(utcEpochMs).atOffset(ZoneOffset.ofTotalSeconds(utcOffsetSeconds))`) and format with a locale-aware date/time formatter. Never use `TimeZone.getDefault()` or the system clock for a stored instant.
 - **Tests:** both units, rounding boundaries (`x.5`), `ru` decimal comma, `en` decimal point, empty/not-a-number/non-positive parsing, valid mmol/L round-trip (`6.9` in -> `6.9` out), range text, and `EventTime` formatting across a positive and a negative offset.
 
@@ -144,24 +154,25 @@ GlucoseFormatter(locale: Locale, unitLabels: UnitLabels)
 **State holder**
 
 - The screen `ViewModel` extends `androidx.lifecycle.ViewModel`, takes all dependencies through its constructor, and uses `viewModelScope`; it never imports Compose UI, reads Android resources, or constructs `:core:data` types. JVM tests set the main dispatcher with `Dispatchers.setMain` and use `runTest`.
+- The state holder receives the current `DisplayUnit` through its constructor. EP01's composition root passes `DisplayUnit.MG_DL`, the default of the (not-yet-built) display-unit setting; EP02 reads the stored setting. The screen never chooses or persists the unit itself.
 - User actions are explicit methods (`onValueChanged`, `onDateSelected`, `onTimeSelected`, `onSaveClicked`, `onOutOfRangeConfirmed`, `onOutOfRangeDismissed`, `onRetryLoad`). Composables forward events; they do not contain business logic.
 - The state holder calls `:diary` services and pure `:core:domain` functions for **every saved or analytic number**. The UI owns only text parsing, transient state, and formatting. It never reimplements a plausibility boundary, unit conversion, rounding rule, or storage rule.
 
 **Save action**
 
 1. Parse the field (local validation; no I/O). Invalid input sets an inline error and stops.
-2. Build the `EventTime` from the selected date/time using the device's current UTC offset from `Clock.currentUtcOffsetSeconds()`; default "now" uses `Clock.nowUtcEpochMs()`.
+2. Build the `EventTime` from the selected date/time using the device's current UTC offset from `Clock.currentUtcOffsetSeconds()`; default "now" uses `Clock.nowUtcEpochMs()`. EP01 deliberately uses the current offset for edited times too, so a backdated reading that crosses a DST change stores the current offset, not the historical one; `LocalOffsetResolver` is not used in EP01.
 3. Create **one** `TraceId` for this Save action: `TraceId(idGenerator.nextId())`. The composition root supplies an `IdGenerator` whose output satisfies `TraceId`'s lowercase, hyphen-separated format (for example a lowercase UUID). A new tap on Save creates a new `TraceId`; the confirming retry of the same Save action reuses the same one.
-4. Call `GlucoseEntryService.record(GlucoseInput(...), traceId)` with `SourceId.MANUAL`, no `externalId`, no `sourceFlag`, and `outOfRangeConfirmed = false`.
+4. Call `GlucoseEntryService.record(GlucoseInput(...), traceId)` with the parsed value's canonical `mgDl`, `SourceId.MANUAL`, no `externalId`, no `sourceFlag`, and `outOfRangeConfirmed = false`. The canonical value comes from the parsed `GlucoseValue`; the UI never converts again.
 5. On `DomainError.Validation(OUT_OF_RANGE_CONFIRMATION)`, show the neutral confirmation dialog (no write has happened). Confirm calls the service again with `outOfRangeConfirmed = true` and the same `TraceId`; dismiss clears the pending state and keeps the input, with no write.
-6. On success, clear the value field, reset the time to now, emit a one-shot saved effect, and let the reactive list update. On `DomainError.Storage` (or any other failure), keep the entered value and time, show the generic save-error message, and log only the event code with `RedactedError.from(throwable)` and the `TraceId`.
+6. On success, clear the value field, reset the time to now, emit a one-shot saved effect, and let the reactive list update. On `DomainError.Storage` (or any other failure), keep the entered value and time, show the generic save-error message, and log a redaction-safe record with the fixed event code, `RedactedError.from(throwable)`, and the `TraceId`.
 
 **Errors and logging**
 
-- `DomainError.Validation(GLUCOSE_VALUE)` -> inline value error; `EVENT_TIME` -> inline time error; `OUT_OF_RANGE_CONFIRMATION` -> the dialog above.
-- `DomainError.Storage` -> generic save error; no partial row exists because the write is atomic in `:diary`/`:core:data`.
-- List-observation failure -> generic load-error state with a retry action; the entered input is untouched.
-- All logging goes through the `Logger` port only. Fixed event codes in EP01: `ui.manual_glucose_save_failed` and `ui.manual_glucose_list_failed`, severity `ERROR`, timestamp from `Clock`, `RedactedError.from(throwable)`, and the operation's `TraceId`. Never log the glucose value, the event time, the meal text, or any other health data. Cancellation and fatal `Error` are rethrown, not logged ([ADR 0008 Decision 7](../adr/0008-error-logging-foundation.md)).
+- `DomainError.Validation(GLUCOSE_VALUE)` -> inline value error; `EVENT_TIME` cannot arise from the pickers but, if it does, falls back to the generic save error; `OUT_OF_RANGE_CONFIRMATION` -> the dialog above.
+- `DomainError.Storage` -> generic save error; no partial row exists because the write is atomic in `:diary`/`:core:data`. `GlucoseEntryService` already logs this failure as `diary.glucose_write_failed` with the same `TraceId`; the ViewModel must not log it a second time.
+- List-observation failure -> generic load-error state with a retry action; the entered input is untouched. A load/retry attempt is an entry point too: create one `TraceId` per attempt before starting the collection and log `ui.manual_glucose_list_failed` with it on failure.
+- All logging goes through the `Logger` port only. Event codes in EP01: `diary.glucose_write_failed` (service-owned, already logged), `ui.manual_glucose_list_failed` (UI read failure), and `ui.manual_glucose_save_failed` only for an unexpected save failure that the service did not log. Records carry severity `ERROR`, a timestamp from `Clock`, `RedactedError.from(throwable)`, and the operation's `TraceId`. Never log the glucose value, the event time, the meal text, or any other health data. Cancellation and fatal `Error` are rethrown, not logged ([ADR 0008 Decision 7](../adr/0008-error-logging-foundation.md)).
 - The state holder maps failures to typed state (an error enum/key), not to already-localized strings; the composable resolves resources.
 
 ## Level A Extension Slots for `:app-full`

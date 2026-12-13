@@ -4,7 +4,7 @@ Component-specific guidance for the shared Level A Android/Compose UI module. It
 
 ## 1. Strict dependency boundary
 
-- `:ui-core` is a Level A module consumed by both `:app-store` and `:app-full`. Its project dependencies are exactly the allowed set in the [architecture 2.2 catalog row](../docs/architecture.md#22-module-catalog-kmp-vs-android): `:core:common`, `:core:domain`, `:diary`, and `:meal-ai`. `:core:common` supplies the technical ports and `AppLocale` that ADR 0004 places in the UI after the ADR 0007 split.
+- `:ui-core` is a Level A module consumed by both `:app-store` and `:app-full`. It depends only on the Level A domain/use-case modules named by ADR 0004 (`:core:domain`, `:diary`, `:meal-ai`) plus the `:core:common` technical kernel that ADR 0007 split out; the enforced [architecture 2.2 catalog row](../docs/architecture.md#22-module-catalog-kmp-vs-android) lists exactly these four.
 - Never depend on `:core:data`, SQLDelight or any database driver, a Level B module (`:insights`), a Level F module (`:data-f`, `:calibration`, `:model`, `:forecast`, `:cgm-direct`), or an ingestion/platform adapter. `:app-store` must stay free of Level B/F code and permissions transitively.
 - Reach data only through `:diary` use-cases and repository ports (and `:meal-ai` for meal analysis). Composition roots construct `:core:data` adapters and platform ports and pass only `:diary`/`:meal-ai` interfaces into this module.
 - No runtime flags (`FeatureCapabilities`) hide Level B/F features here. An absent feature is a build-time absence. Level B/F screens, notifications, and chart overlays live in `:app-full`.
@@ -44,6 +44,6 @@ Component-specific guidance for the shared Level A Android/Compose UI module. It
 
 ## Verification and review
 
-- `node scripts/check.js` must pass, including `checkModuleDependencies`, `:arch-test` import/placement rules, `detektAll`, and JVM tests.
-- Screen logic is tested through the state holder on the JVM with fake `:diary` ports and a test `CoroutineScope`/dispatcher; no Compose UI test library is approved for EP01 ([journal D54](../docs/journal.md)).
+- `node scripts/check.js` must pass, including `checkModuleDependencies`, `:arch-test` import/placement rules, `detektAll`, and JVM tests. Because this is an Android library, the relevant tasks are `:ui-core:testDebugUnitTest` and `:ui-core:assembleDebug`; T10.1 wires both into `scripts/check.js` and applies detekt for `com.android.library` (see [docs/specs/0006-ui-core.md](../docs/specs/0006-ui-core.md)).
+- Screen logic is tested through the state holder on the JVM with fake `:diary` ports and a test `CoroutineScope`/dispatcher; no Compose UI test library is approved for EP01 ([journal D55](../docs/journal.md)).
 - For each screen, review: approved spec, every state and string key, `DisplayUnit` formatting, 48 dp/content descriptions/font scaling, neutral out-of-range treatment, one `TraceId` per save, and zero Level B/F or `:core:data` dependencies.

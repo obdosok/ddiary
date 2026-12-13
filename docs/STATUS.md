@@ -2,7 +2,7 @@
 
 - **Branch:** `feature/ep01-ui-specs` (from `main` at the PR #20 merge commit — 9df218e2eb9f2f096cefc87f1a33507a07e68ee3)
 - **Active task:** EP01 PR4 UI specs: `T10.4`, `T10.5`, `T10.6`
-- **Phase:** Development (T10.4–T10.6 docs)
+- **Phase:** Review (findings resolved)
 - **Waiting on owner:** review and approval of the UI specs; push and open the PR
 - **Open PRs:** none
 
