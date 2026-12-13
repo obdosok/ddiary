@@ -215,6 +215,7 @@ class ManualGlucoseViewModelTest {
         runCurrent()
         assertTrue(viewModel.state.value.isSaving)
         assertEquals("124", viewModel.state.value.valueText)
+        viewModel.onSaveClicked()
         gate.complete(Unit)
         advanceUntilIdle()
         assertFalse(viewModel.state.value.isSaving)
