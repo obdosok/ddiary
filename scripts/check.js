@@ -121,7 +121,7 @@ function shouldRunScriptTests(stagedFiles) {
 }
 
 function getTrackedFiles(root = ROOT) {
-  const res = spawnSync("git", ["ls-files"], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+  const res = spawnSync("git", ["ls-files"], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
   if (res.status !== 0) {
     throw new Error(`git ls-files failed: ${(res.stderr || res.stdout || "").trim()}`);
   }

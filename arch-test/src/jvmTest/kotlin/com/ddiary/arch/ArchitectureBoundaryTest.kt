@@ -88,6 +88,13 @@ class ArchitectureBoundaryTest {
     }
 
     @Test
+    fun bomPrefixedImportCannotHideTheSuppressBan() {
+        val bomPrefixed = "\uFEFFimport kotlin.Suppress\n"
+
+        assertTrue(hasForbiddenSuppressImport(bomPrefixed))
+    }
+
+    @Test
     fun llmImportsNoProviderSdksOrHttpClients() {
         val scope = requireNonEmptyMainScope("llm")
 
@@ -132,7 +139,7 @@ class ArchitectureBoundaryTest {
             additionalMessage = "Kotlin files must not use Suppress or SuppressWarnings annotations (see AGENTS.md)",
         ) { file ->
             !FORBIDDEN_SUPPRESS_ANNOTATION_PATTERN.containsMatchIn(file.text) &&
-                SourceText.imports(file.text).none { import -> import in FORBIDDEN_SUPPRESS_IMPORTS }
+                !hasForbiddenSuppressImport(file.text)
         }
     }
 
@@ -156,6 +163,9 @@ class ArchitectureBoundaryTest {
 
     internal fun hasOnlyAllowedImports(source: String, allowedPrefixes: List<String>): Boolean =
         SourceText.imports(source).all { import -> allowedPrefixes.any { prefix -> import.startsWith(prefix) } }
+
+    internal fun hasForbiddenSuppressImport(source: String): Boolean =
+        SourceText.imports(source).any { import -> import in FORBIDDEN_SUPPRESS_IMPORTS }
 
     private companion object {
         val ALLOWED_CORE_COMMON_IMPORT_PREFIXES = listOf(

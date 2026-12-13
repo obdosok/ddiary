@@ -139,11 +139,7 @@ class RawLoggingBanTest {
         assertTrue(scope.files.isNotEmpty(), "Expected non-empty production Kotlin scope")
 
         val files = scope.files.map { file ->
-            ProductionSourceFile(
-                path = file.path,
-                imports = SourceText.imports(file.text),
-                sourceText = SourceText.normalized(file.text),
-            )
+            toProductionSourceFile(file.path, file.text)
         }
 
         val violations = RawLoggingBan.evaluate(files, RAW_LOGGING_ALLOWLIST)
@@ -156,12 +152,8 @@ class RawLoggingBanTest {
 
     @Test
     fun bomPrefixedImportCannotHideRawLogging() {
-        val bomPrefixed = "\uFEFFpackage a.b\n\nimport android.util.Log\n\nfun f() { Log.d(\"tag\", \"message\") }\n"
-        val file = ProductionSourceFile(
-            path = "a/B.kt",
-            imports = SourceText.imports(bomPrefixed),
-            sourceText = SourceText.normalized(bomPrefixed),
-        )
+        // Banned only as an import, so text scanning cannot mask a broken import mapping.
+        val file = toProductionSourceFile("a/B.kt", "\uFEFFimport kotlin.io.println\n\nfun f() = Unit\n")
 
         val violations = RawLoggingBan.evaluate(listOf(file), emptyMap())
 
@@ -181,6 +173,12 @@ internal data class ProductionSourceFile(
     val path: String,
     val imports: List<String>,
     val sourceText: String,
+)
+
+internal fun toProductionSourceFile(path: String, text: String): ProductionSourceFile = ProductionSourceFile(
+    path = path,
+    imports = SourceText.imports(text),
+    sourceText = SourceText.normalized(text),
 )
 
 internal object RawLoggingBan {
