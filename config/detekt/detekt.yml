@@ -31,3 +31,9 @@ style:
         reason: "Process execution via ProcessBuilder is forbidden in main code (AGENTS.md security rule)."
       - value: "java.io.ObjectInputStream.readObject"
         reason: "Java deserialization via ObjectInputStream is forbidden in main code (AGENTS.md security rule)."
+
+potential-bugs:
+  UnreachableCode:
+    excludes:
+      # False positive after the coroutines 1.11.0 alignment; see journal D102 and T02.31.
+      - "**/meal-ai/**/MealVisionAnalyzer.kt"

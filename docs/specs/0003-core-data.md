@@ -40,7 +40,7 @@ Planned Level A tables:
 
 ## Constraints
 - **Zero Level B or Level F tables or columns:** calibration points, sensor sessions, unexplained rises, target thresholds, and model snapshots never live in `:core:data` ([ADR 0003](../adr/0003-storage.md)).
-- **SQLDelight 2.x compatibility:** verified first in the `T03.1` spike against Kotlin `2.4.21`; `verifyMigrations` wired once migrations exist.
+- **SQLDelight 2.x compatibility:** verified first in the `T03.1` spike against Kotlin `2.4.21`; `verifyMigrations` compares the v1 `.sq` schema against the committed `databases/1.db` snapshot (derive-from-migrations mode registers no verification task; [journal D100](../journal.md)).
 - **No health data logging** and no direct system clock calls (uses injected `Clock` and `IdGenerator` from `:core:common`).
 
 ## Out of Scope

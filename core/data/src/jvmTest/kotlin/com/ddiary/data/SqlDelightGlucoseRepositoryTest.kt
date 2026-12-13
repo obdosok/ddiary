@@ -1,0 +1,154 @@
+package com.ddiary.data
+
+import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import com.ddiary.data.db.LevelADatabase
+import com.ddiary.diary.GlucoseReading
+import com.ddiary.domain.EventTime
+import com.ddiary.domain.SourceId
+import com.ddiary.domain.glucose.GlucosePlausibilityStatus
+import com.ddiary.domain.glucose.GlucoseValue
+import java.util.Properties
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+
+class SqlDelightGlucoseRepositoryTest {
+    private val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, Properties(), LevelADatabase.Schema)
+    private val database = LevelADatabase(driver)
+
+    @AfterTest
+    fun closeDriver() {
+        driver.close()
+    }
+
+    @Test
+    fun savesAndReadsBackAllFields() = runTest {
+        val repository = repository()
+
+        repository.save(
+            TestReading(
+                id = "id-1",
+                status = GlucosePlausibilityStatus.OUT_OF_RANGE,
+                source = SourceId.XDRIP,
+                externalId = "ext-1",
+            ).toReading(),
+        )
+
+        val stored = repository.observeReadings().first().single()
+        assertEquals("id-1", stored.id)
+        assertEquals(126.0, stored.value.mgDl)
+        assertEquals(GlucosePlausibilityStatus.OUT_OF_RANGE, stored.status)
+        assertEquals(1_700_000_000_000, stored.eventTime.utcEpochMs)
+        assertEquals(7200, stored.eventTime.utcOffsetSeconds)
+        assertEquals(SourceId.XDRIP, stored.source)
+        assertEquals("ext-1", stored.externalId)
+        assertEquals(1_700_000_001_000, stored.updatedAtMs)
+    }
+
+    @Test
+    fun observeReadingsOrdersByEventTimeThenId() = runTest {
+        val repository = repository()
+        repository.save(TestReading(id = "c", utcEpochMs = 3_000).toReading())
+        repository.save(TestReading(id = "b", utcEpochMs = 1_000).toReading())
+        repository.save(TestReading(id = "a", utcEpochMs = 1_000).toReading())
+
+        val ordered = repository.observeReadings().first().map { it.id to it.eventTime.utcEpochMs }
+
+        assertEquals(listOf("a" to 1_000L, "b" to 1_000L, "c" to 3_000L), ordered)
+    }
+
+    @Test
+    fun observeReadingsExcludesImplausibleButAuditKeepsIt() = runTest {
+        val repository = repository()
+        insertRaw(id = "ok", status = GlucosePlausibilityStatus.OK)
+        insertRaw(id = "implausible", status = GlucosePlausibilityStatus.IMPLAUSIBLE)
+
+        assertEquals(listOf("ok"), repository.observeReadings().first().map { it.id })
+        assertEquals(
+            listOf("implausible", "ok"),
+            repository.observeAuditReadings().first().map { it.id },
+        )
+    }
+
+    @Test
+    fun observeReadingsKeepsLoAndHiVisible() = runTest {
+        val repository = repository()
+        repository.save(TestReading(id = "hi", status = GlucosePlausibilityStatus.HI).toReading())
+        repository.save(TestReading(id = "lo", status = GlucosePlausibilityStatus.LO).toReading())
+        repository.save(TestReading(id = "implausible", status = GlucosePlausibilityStatus.IMPLAUSIBLE).toReading())
+
+        assertEquals(listOf("hi", "lo"), repository.observeReadings().first().map { it.id })
+    }
+
+    @Test
+    fun observeReadingsExcludesSoftDeletedButAuditKeepsIt() = runTest {
+        val repository = repository()
+        insertRaw(id = "active", status = GlucosePlausibilityStatus.OK)
+        insertRaw(id = "deleted", status = GlucosePlausibilityStatus.OK, deletedAtMs = 5_000)
+
+        assertEquals(listOf("active"), repository.observeReadings().first().map { it.id })
+        assertEquals(listOf("active", "deleted"), repository.observeAuditReadings().first().map { it.id })
+    }
+
+    @Test
+    fun observeReadingsEmitsTheSavedReadingAfterAWrite() = runTest {
+        val repository = repository()
+        val emissions = mutableListOf<List<GlucoseReading>>()
+        val collector = launch(UnconfinedTestDispatcher(testScheduler)) {
+            repository.observeReadings().take(2).toList(emissions)
+        }
+
+        repository.save(TestReading(id = "id-1").toReading())
+        collector.join()
+
+        assertEquals(2, emissions.size)
+        assertEquals(listOf("id-1"), emissions.last().map { it.id })
+    }
+
+    private fun TestScope.repository(): SqlDelightGlucoseRepository =
+        SqlDelightGlucoseRepository(database, UnconfinedTestDispatcher(testScheduler))
+
+    private data class TestReading(
+        val id: String = "id-1",
+        val status: GlucosePlausibilityStatus = GlucosePlausibilityStatus.OK,
+        val utcEpochMs: Long = 1_700_000_000_000,
+        val source: SourceId = SourceId.MANUAL,
+        val externalId: String? = null,
+    ) {
+        fun toReading(): GlucoseReading = GlucoseReading(
+            id = id,
+            value = GlucoseValue.fromMgDl(126.0),
+            status = status,
+            eventTime = EventTime(utcEpochMs = utcEpochMs, utcOffsetSeconds = 7200),
+            source = source,
+            externalId = externalId,
+            updatedAtMs = 1_700_000_001_000,
+        )
+    }
+
+    private fun insertRaw(
+        id: String,
+        status: GlucosePlausibilityStatus,
+        deletedAtMs: Long? = null,
+    ) {
+        database.glucoseReadingQueries.insert(
+            id = id,
+            timestamp_utc_ms = 1_700_000_000_000,
+            utc_offset_sec = 7200,
+            mg_dl = 126.0,
+            plausibility_status = status.name,
+            source = "manual",
+            external_id = null,
+            source_revision = null,
+            updated_at_ms = 1_700_000_001_000,
+            deleted_at_ms = deletedAtMs,
+        )
+    }
+}
