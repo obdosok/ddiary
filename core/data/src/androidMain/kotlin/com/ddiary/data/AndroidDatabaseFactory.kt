@@ -1,4 +1,4 @@
-﻿package com.ddiary.data
+package com.ddiary.data
 
 import android.content.Context
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver

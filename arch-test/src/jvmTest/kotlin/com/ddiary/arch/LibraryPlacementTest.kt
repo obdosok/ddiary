@@ -1,4 +1,4 @@
-﻿package com.ddiary.arch
+package com.ddiary.arch
 
 import com.lemonappdev.konsist.api.Konsist
 import java.io.File
