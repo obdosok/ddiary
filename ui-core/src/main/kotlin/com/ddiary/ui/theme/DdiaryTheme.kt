@@ -7,11 +7,11 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 
 /**
- * Root Level A theme: the Material 3 baseline schemes selected by the system setting.
+ * Root Level A theme: the Material 3 baseline schemes selected by the system setting, exposed as
+ * the `DdiaryTheme { }` wrapper over `MaterialTheme` (docs/specs/0006-ui-core.md).
  *
  * Dynamic color is deliberately absent in EP01 so the neutral out-of-range marker keeps a
- * predictable contrast (docs/specs/0006-ui-core.md). It is a callable object so `DdiaryTheme { }`
- * keeps the Compose theme name while detekt's no-type-resolution `FunctionNaming` rule stays green.
+ * predictable contrast.
  */
 object DdiaryTheme {
     @Composable

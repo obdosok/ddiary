@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="unit_mg_dl">mg/dL</string>
-    <string name="unit_mmol_l">mmol/L</string>
+    <string name="manual_glucose_unit_mg_dl">mg/dL</string>
+    <string name="manual_glucose_unit_mmol_l">mmol/L</string>
 </resources>

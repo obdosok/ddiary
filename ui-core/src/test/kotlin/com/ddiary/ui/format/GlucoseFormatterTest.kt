@@ -107,6 +107,13 @@ class GlucoseFormatterTest {
     }
 
     @Test
+    fun reportsAFinitelyParsedValueThatOverflowsTheCanonicalUnitAsNotANumber() {
+        val hugeFiniteInput = "1" + "0".repeat(307)
+
+        assertEquals(GlucoseInputParseResult.NotANumber, formatter.parse(hugeFiniteInput, DisplayUnit.MMOL_L))
+    }
+
+    @Test
     fun formatsTheLocalTimeFromTheStoredOffsetAcrossPositiveAndNegativeOffsets() {
         val locale = Locale.UK
         val localeFormatter = GlucoseFormatter(locale, labels)

@@ -236,6 +236,11 @@ class ArchitectureBoundaryTest {
             "TimeZone.getDefault",
             "ZoneId.systemDefault",
             "System.currentTimeMillis",
+            "System.nanoTime",
+            "Instant.now",
+            "LocalDateTime.now",
+            "LocalDate.now",
+            "Clock.system",
         )
 
         val FORBIDDEN_CORE_TIME_OR_RANDOM = listOf(

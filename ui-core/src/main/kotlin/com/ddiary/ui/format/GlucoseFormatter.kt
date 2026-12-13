@@ -41,11 +41,16 @@ class GlucoseFormatter(
     fun parse(text: String, unit: DisplayUnit): GlucoseInputParseResult {
         val trimmed = text.trim()
         val value = if (NUMERIC_INPUT.matches(trimmed)) trimmed.replace(',', '.').toDoubleOrNull() else null
+        // A finite input can overflow the canonical value; the domain `require` rejects it (spec 0006:142).
         return when {
             trimmed.isEmpty() -> GlucoseInputParseResult.Empty
             value == null || !value.isFinite() -> GlucoseInputParseResult.NotANumber
             value <= 0.0 -> GlucoseInputParseResult.NotPositive
-            else -> GlucoseInputParseResult.Valid(toGlucoseValue(value, unit))
+            else -> try {
+                GlucoseInputParseResult.Valid(toGlucoseValue(value, unit))
+            } catch (ignored: IllegalArgumentException) {
+                GlucoseInputParseResult.NotANumber
+            }
         }
     }
 
