@@ -44,6 +44,6 @@ Component-specific guidance for the shared Level A Android/Compose UI module. It
 
 ## Verification and review
 
-- `node scripts/check.js` must pass, including `checkModuleDependencies`, `:arch-test` import/placement rules, `detektAll`, and JVM tests. Because this is an Android library, the relevant tasks are `:ui-core:testDebugUnitTest` and `:ui-core:assembleDebug`; T10.1 wires both into `scripts/check.js` and applies detekt for `com.android.library` (see [docs/specs/0006-ui-core.md](../docs/specs/0006-ui-core.md)).
+- `node scripts/check.js` must pass, including `checkModuleDependencies`, `:arch-test` import/placement rules, `detektAll`, and JVM tests. Because this is an Android library, the relevant tasks are `:ui-core:testDebugUnitTest` and `:ui-core:assembleDebug`; `testDebugUnitTest` and the `com.android.library` detekt hook became global in T06.10, so T10.1 added only `:ui-core:assembleDebug` to `scripts/check.js` (see [docs/specs/0006-ui-core.md](../docs/specs/0006-ui-core.md)).
 - Screen logic is tested through the state holder on the JVM with fake `:diary` ports and a test `CoroutineScope`/dispatcher; no Compose UI test library is approved for EP01 ([journal D55](../docs/journal.md)).
 - For each screen, review: approved spec, every state and string key, `DisplayUnit` formatting, 48 dp/content descriptions/font scaling, neutral out-of-range treatment, one `TraceId` per save, and zero Level B/F or `:core:data` dependencies.
