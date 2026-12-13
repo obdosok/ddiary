@@ -60,16 +60,21 @@ class ManualGlucoseViewModel(
     private var pendingSave: PendingSave? = null
     private var observationJob: Job? = null
 
-    init { onRetryLoad() }
     val state: StateFlow<ManualGlucoseUiState> = mutableState.asStateFlow()
     val effects: Flow<ManualGlucoseUiEffect> = effectChannel.receiveAsFlow()
+
+    init {
+        onRetryLoad()
+    }
 
     fun onValueChanged(valueText: String) {
         mutableState.update { it.copy(valueText = valueText, validationError = null) }
     }
+
     fun onDateSelected(date: LocalDate) {
         mutableState.update { it.copy(selectedDate = date) }
     }
+
     fun onTimeSelected(time: LocalTime) {
         mutableState.update { it.copy(selectedTime = time) }
     }
@@ -114,6 +119,7 @@ class ManualGlucoseViewModel(
         mutableState.update { it.copy(pendingOutOfRange = null) }
         save(pending.input.copy(outOfRangeConfirmed = true), pending.traceId)
     }
+
     fun onOutOfRangeDismissed() {
         pendingSave = null
         mutableState.update { it.copy(pendingOutOfRange = null) }

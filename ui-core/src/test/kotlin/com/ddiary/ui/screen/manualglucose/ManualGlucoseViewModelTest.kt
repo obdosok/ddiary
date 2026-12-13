@@ -22,6 +22,7 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -303,6 +304,38 @@ class ManualGlucoseViewModelTest {
         assertEquals(idGenerator.issued[1], logger.records[1].traceId.value)
         assertNotEquals(first.traceId, logger.records[1].traceId)
         assertEquals(ManualGlucoseListState.Error, viewModel.state.value.readings)
+    }
+
+    @Test
+    fun aListLoadFailureLeavesTheEnteredValueDateAndTimeUntouched() = runViewModelTest {
+        val repository = FakeGlucoseRepository()
+        repository.observationFailure = IllegalStateException("read failed")
+        val viewModel = createViewModel(repository = repository)
+        viewModel.onValueChanged("124")
+        viewModel.onDateSelected(LocalDate.of(2026, 1, 2))
+        viewModel.onTimeSelected(LocalTime.of(7, 5))
+        advanceUntilIdle()
+        assertEquals(ManualGlucoseListState.Error, viewModel.state.value.readings)
+        assertEquals("124", viewModel.state.value.valueText)
+        assertEquals(LocalDate.of(2026, 1, 2), viewModel.state.value.selectedDate)
+        assertEquals(LocalTime.of(7, 5), viewModel.state.value.selectedTime)
+        assertNull(viewModel.state.value.validationError)
+        assertFalse(viewModel.state.value.saveErrorVisible)
+    }
+
+    @Test
+    fun aCancelledSaveResetsTheSavingFlagAndLogsNothing() = runViewModelTest {
+        val repository = FakeGlucoseRepository()
+        repository.saveFailure = CancellationException("cancelled during the save")
+        val logger = FakeLogger()
+        val viewModel = createViewModel(repository = repository, logger = logger)
+        viewModel.onValueChanged("124")
+        viewModel.onSaveClicked()
+        advanceUntilIdle()
+        assertFalse(viewModel.state.value.isSaving)
+        assertFalse(viewModel.state.value.saveErrorVisible)
+        assertEquals("124", viewModel.state.value.valueText)
+        assertTrue(logger.records.isEmpty())
     }
 
     private fun reading(id: String, epochMs: Long, status: GlucosePlausibilityStatus): GlucoseReading =
