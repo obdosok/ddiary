@@ -1,9 +1,9 @@
 # Current Status
 
-- **Branch:** `feature/ep01-core-data` (from `main` at the PR #18 merge commit — 3977ef9)
-- **Active task:** EP01 storage (JVM only): `T03.8` (component rules), `T03.1` (spike), `T03.9` (schema/migrations), `T03.11` (repository adapter)
-- **Phase:** Owner hand-off
-- **Waiting on owner:** review, push, and open the PR
+- **Branch:** `feature/ep01-core-data-android` (from `main` at the PR #19 merge commit — 2ea7b839fe36d2b0c574063711b276223500b9cd)
+- **Active task:** EP01 storage Android target: `T03.13` (Android KMP target, driver factory, JVM 17 alignment)
+- **Phase:** Development
+- **Waiting on owner:** none (development in progress)
 - **Open PRs:** none
 
 ## References
