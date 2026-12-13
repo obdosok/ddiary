@@ -40,7 +40,7 @@ Guidance and hard rules for AI agents and contributors working on **ddiary** (T1
 ## Commands
 
 ```bash
-# One-time local setup: enable tracked git hooks (fast pre-commit, full pre-push)
+# One-time local setup: enable tracked git hooks (fast pre-commit, full pre-push; docs-only pushes skip Gradle)
 git config core.hooksPath .githooks
 
 # Full verification (gitleaks + script tests + docs-check + Gradle checkModuleDependencies/verifySqlDelightMigration/detektAll/jvmTest/:core:data:assemble/:ui-core:assembleDebug/:app-store:assembleDebug)
