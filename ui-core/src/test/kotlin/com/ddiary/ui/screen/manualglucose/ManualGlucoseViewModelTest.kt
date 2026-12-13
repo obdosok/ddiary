@@ -58,6 +58,7 @@ class ManualGlucoseViewModelTest {
         assertFalse(state.isSaving)
         assertFalse(state.saveErrorVisible)
         assertNull(state.pendingOutOfRange)
+        assertEquals(DisplayUnit.MG_DL, state.displayUnit)
     }
 
     @Test

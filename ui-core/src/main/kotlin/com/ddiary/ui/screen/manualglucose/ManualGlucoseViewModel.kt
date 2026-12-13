@@ -54,6 +54,7 @@ class ManualGlucoseViewModel(
             isSaving = false,
             saveErrorVisible = false,
             pendingOutOfRange = null,
+            displayUnit = display.unit,
         ),
     )
     private var pendingSave: PendingSave? = null
