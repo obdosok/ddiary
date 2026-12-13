@@ -15,14 +15,14 @@ Component-specific guidance for the shared Level A Android/Compose UI module. It
 - Each screen has one immutable `UiState` exposed as `StateFlow<UiState>` and updated atomically. Mutable state stays private to the state holder. Dialog visibility and pending confirmations are state, not ad-hoc composable flags.
 - One-shot effects (snackbar, focus request, navigation event) use a `Channel`/`Flow` of a sealed `UiEffect` type, not state that can replay after a configuration change.
 - **The ViewModel/state holder calls `:diary` services and pure `:core:domain` functions for every saved or analytic number.** The UI owns only parsing of text input, transient state, and formatting. No calculator, plausibility range, unit conversion, or storage rule is reimplemented in a composable or state holder.
-- Constructor-inject use-cases and ports (`GlucoseEntryService`, `ObserveGlucoseReadingsUseCase`, `Clock`, `IdGenerator`, `Logger`, `DisplayUnit`). No service locator, no `GlobalScope`, no `System.currentTimeMillis()`, no `TimeZone.getDefault()`, and no Android `Context`/`Resources` in a state holder.
+- Constructor-inject use-cases and ports (`GlucoseEntryService`, `ObserveGlucoseReadingsUseCase`, `Clock`, `IdGenerator`, `Logger`, `DisplayUnit`, `LocalDateTimeConverter`). No service locator, no `GlobalScope`, no `System.currentTimeMillis()`, no `TimeZone.getDefault()`, and no Android `Context`/`Resources` in a state holder.
 - Create one `TraceId` per user action via `IdGenerator` before entering the use-case; carry it through the operation. Log failures only through the `Logger` port with a fixed event code and `RedactedError.from(throwable)`. Never log glucose values, doses, meal text, times, or other health data.
 
 ## 3. Localization and unit-formatting checklist
 
 - All user-facing copy lives in `en` (`res/values/strings.xml`) and `ru` (`res/values-ru/strings.xml`) string resources, including accessibility labels, dialog buttons, errors, and empty/loading states. Zero hardcoded user-facing strings, zero string concatenation for sentences, and `<plurals>` for counts.
 - All glucose values, ranges, and limits are rendered through the `DisplayUnit` formatter defined by the `:ui-core` module spec ([T10.5](../docs/tasks/C10/T10.5-spec-ui-core-module.md)); never hardcode `18.0182`, `30`, `500`, or a rounding rule in UI code.
-- Dates and times are formatted from `EventTime` and its stored UTC offset with a locale-aware formatter. Never use the device's current timezone to render a stored instant.
+- Dates and times are formatted from `EventTime` and its stored UTC offset with a locale-aware formatter. Never use the device's current timezone to render a stored instant. An edited local date and time is converted to `EventTime` only through the injected `LocalDateTimeConverter` (interface and `DeviceZoneLocalDateTimeConverter` implementation in `com.ddiary.ui.time`, built by T10.1); the state holder never calls `ZoneId.systemDefault()`.
 - `AppLocale.SystemDefault` follows the Android system locale in EP01; `AppLocale.Explicit` is resolved by the platform locale layer in EP02. Do not hardcode `en`, `ru`, a decimal separator, or a date pattern.
 - A new key is added to both locales in the same change. Reviewers reject a screen whose spec string table and resources disagree.
 

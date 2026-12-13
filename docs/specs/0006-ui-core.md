@@ -1,5 +1,7 @@
 # Module Spec: `:ui-core` — Shared Level A UI Foundation
 
+- **Status:** Approved (2026-12-13)
+
 Level A Android/Compose library (`com.ddiary.ui`) consumed by `:app-store` and `:app-full`. See [docs/spec.md Sections 5.1 & 8.3](../spec.md#51-global-units-target-range-and-language-mixed-levels-a-b), [docs/architecture.md Sections 2.2 & 6](../architecture.md#22-module-catalog-kmp-vs-android), [ADR 0004](../adr/0004-shared-level-a-ui-and-localization.md), [ADR 0007](../adr/0007-layered-adapters-and-per-entity-entry-services.md), and [ADR 0008](../adr/0008-error-logging-foundation.md). Per-screen behavior and copy live in [docs/specs/ui/](ui/README.md).
 
 ## Why
@@ -15,6 +17,7 @@ Level A Android/Compose library (`com.ddiary.ui`) consumed by `:app-store` and `
 | `com.ddiary.ui.theme` | `DdiaryTheme`, Material 3 color/typography/shape tokens, spacing and touch-target dimensions. |
 | `com.ddiary.ui.locale` | `AppLocale` resolution to a `Locale` for formatting; supported-language checks. |
 | `com.ddiary.ui.format` | `DisplayUnit` glucose formatting, input parsing, plausible-range formatting, and `EventTime` display formatting. |
+| `com.ddiary.ui.time` | `LocalDateTimeConverter` port and `DeviceZoneLocalDateTimeConverter` (java.time zone rules, fixed `ZoneId` in tests); built by T10.1. |
 | `com.ddiary.ui.udf` | Base UDF contracts: immutable `UiState`, one-shot `UiEffect`, and the state-holder conventions. |
 | `com.ddiary.ui.component` | Shared accessible composables and modifiers (labels, error text, minimum touch target, list row). |
 | `com.ddiary.ui.screen.<screen>` | One package per screen: composable plus its `ViewModel`/state holder and screen-specific `UiState`/`UiEffect` types. |
@@ -138,9 +141,10 @@ GlucoseFormatter(locale: Locale, unitLabels: UnitLabels)
   - accepts an optional leading `-` or `+`, `.` or `,` as the single decimal separator, and rejects grouping separators, exponent notation, whitespace inside the number, letters, or more than one separator;
   - unparseable or non-finite -> `NotANumber`; parsed value `<= 0` -> `NotPositive`;
   - valid input -> `Valid(GlucoseValue.fromMgDl(...))` for `mg/dL`, or `Valid(GlucoseValue.fromMmolL(...))` for `mmol/L`. The conversion is a `:core:domain` call, never arithmetic in UI code.
-- **Range formatting:** formats the two domain bounds through the same numeric rule and joins them with an en dash: `30–500 mg/dL`; in `mmol/L` the bound values format as `1.7–27.7`. The bounds are supplied by the caller from the plausible-range definition in `:core:domain`; the UI must not hardcode `30`, `500`, or `18.0182`. Those bounds are currently `private` in `:core:domain`, so a small C01 follow-up must expose them before T10.7 can display the dialog range without duplicating the rule.
+- **Range formatting:** formats the two domain bounds through the same numeric rule and joins them with an en dash: `30–500 mg/dL`; in `mmol/L` the bound values format as `1.7–27.7`. The bounds are supplied by the caller from the plausible-range definition in `:core:domain`; the UI must not hardcode `30`, `500`, or `18.0182`. Those bounds are currently `private` in `:core:domain`, so [T01.17](../tasks/C01/T01.17-expose-glucose-plausible-range.md) exposes them as `MIN_PLAUSIBLE_MG_DL`/`MAX_PLAUSIBLE_MG_DL` before T10.7 displays the dialog range.
 - **Time formatting:** derive a local time from `EventTime(utcEpochMs, utcOffsetSeconds)` only (`Instant.ofEpochMilli(utcEpochMs).atOffset(ZoneOffset.ofTotalSeconds(utcOffsetSeconds))`) and format with a locale-aware date/time formatter. Never use `TimeZone.getDefault()` or the system clock for a stored instant.
-- **Tests:** both units, rounding boundaries (`x.5`), `ru` decimal comma, `en` decimal point, empty/not-a-number/non-positive parsing, valid mmol/L round-trip (`6.9` in -> `6.9` out), range text, and `EventTime` formatting across a positive and a negative offset.
+- **Local date/time conversion (`com.ddiary.ui.time`):** the state holder receives a `LocalDateTimeConverter` and calls `toEventTime(localDateTime)` for an edited local date and time. The interface lives in `:ui-core` (`com.ddiary.ui.time`, built by T10.1); the Android implementation `DeviceZoneLocalDateTimeConverter` also lives in `:ui-core` and takes a `ZoneId`. It resolves the offset with the zone rules in effect at that local time and returns `EventTime(localDateTime.toInstant(offset).toEpochMilli(), offset.totalSeconds)`. The composition root passes `ZoneId.systemDefault()`; the state holder never calls `ZoneId.systemDefault()` or `TimeZone.getDefault()`. The implementation and its tests use java.time's current zone rules; tests use a fixed `ZoneId` (for example `Europe/Warsaw`). A local time in a DST gap or overlap is resolved by the zone rules; the UI does not invent an offset.
+- **Tests:** both units, rounding boundaries (`x.5`), `ru` decimal comma, `en` decimal point, empty/not-a-number/non-positive parsing, valid mmol/L round-trip (`6.9` in -> `6.9` out), range text, `EventTime` formatting across a positive and a negative offset, and local date-time conversion where a local time just before and just after a DST change yields different offsets (for example `Europe/Warsaw` 2026-03-29 01:59 -> +01:00 and 03:00 -> +02:00).
 
 ## UDF Screen and ViewModel Contract
 
@@ -153,15 +157,16 @@ GlucoseFormatter(locale: Locale, unitLabels: UnitLabels)
 
 **State holder**
 
-- The screen `ViewModel` extends `androidx.lifecycle.ViewModel`, takes all dependencies through its constructor, and uses `viewModelScope`; it never imports Compose UI, reads Android resources, or constructs `:core:data` types. JVM tests set the main dispatcher with `Dispatchers.setMain` and use `runTest`.
+- The screen `ViewModel` extends `androidx.lifecycle.ViewModel`, takes all dependencies through its constructor (including `LocalDateTimeConverter`), and uses `viewModelScope`; it never imports Compose UI, reads Android resources, or constructs `:core:data` types. JVM tests set the main dispatcher with `Dispatchers.setMain` and use `runTest`.
 - The state holder receives the current `DisplayUnit` through its constructor. EP01's composition root passes `DisplayUnit.MG_DL`, the default of the (not-yet-built) display-unit setting; EP02 reads the stored setting. The screen never chooses or persists the unit itself.
+- The state holder converts an edited local date and time only through the injected `LocalDateTimeConverter`; "now" uses `Clock.nowUtcEpochMs()` and `Clock.currentUtcOffsetSeconds()`. It never reads the system zone directly.
 - User actions are explicit methods (`onValueChanged`, `onDateSelected`, `onTimeSelected`, `onSaveClicked`, `onOutOfRangeConfirmed`, `onOutOfRangeDismissed`, `onRetryLoad`). Composables forward events; they do not contain business logic.
 - The state holder calls `:diary` services and pure `:core:domain` functions for **every saved or analytic number**. The UI owns only text parsing, transient state, and formatting. It never reimplements a plausibility boundary, unit conversion, rounding rule, or storage rule.
 
 **Save action**
 
 1. Parse the field (local validation; no I/O). Invalid input sets an inline error and stops.
-2. Build the `EventTime` from the selected date/time using the device's current UTC offset from `Clock.currentUtcOffsetSeconds()`; default "now" uses `Clock.nowUtcEpochMs()`. EP01 deliberately uses the current offset for edited times too, so a backdated reading that crosses a DST change stores the current offset, not the historical one; `LocalOffsetResolver` is not used in EP01.
+2. Build the `EventTime` from the selected local date/time through the injected `LocalDateTimeConverter`, which returns the instant plus the UTC offset in effect at that local date and time (so a backdated reading across a DST change stores the correct offset). Default "now" uses `Clock.nowUtcEpochMs()` and `Clock.currentUtcOffsetSeconds()`; the state holder never calls the system zone.
 3. Create **one** `TraceId` for this Save action: `TraceId(idGenerator.nextId())`. The composition root supplies an `IdGenerator` whose output satisfies `TraceId`'s lowercase, hyphen-separated format (for example a lowercase UUID). A new tap on Save creates a new `TraceId`; the confirming retry of the same Save action reuses the same one.
 4. Call `GlucoseEntryService.record(GlucoseInput(...), traceId)` with the parsed value's canonical `mgDl`, `SourceId.MANUAL`, no `externalId`, no `sourceFlag`, and `outOfRangeConfirmed = false`. The canonical value comes from the parsed `GlucoseValue`; the UI never converts again.
 5. On `DomainError.Validation(OUT_OF_RANGE_CONFIRMATION)`, show the neutral confirmation dialog (no write has happened). Confirm calls the service again with `outOfRangeConfirmed = true` and the same `TraceId`; dismiss clears the pending state and keeps the input, with no write.
@@ -186,7 +191,7 @@ GlucoseFormatter(locale: Locale, unitLabels: UnitLabels)
 
 - Level A only: zero dependencies on `:core:data`, SQLDelight/database drivers, Level B (`:insights`), or Level F (`:data-f`, `:calibration`, `:model`, `:forecast`, `:cgm-direct`) modules. `:app-store` must remain free of B/F code and permissions transitively.
 - All data access goes through `:diary` use-cases/ports (or `:meal-ai` for meal analysis); composition roots wire implementations.
-- No raw logging, no health-data logging, no system clock or system timezone calls for stored values, and no network access.
+- No raw logging, no health-data logging, no system clock calls for stored instants, and no direct system-zone calls in a state holder (the injected converter isolates them); no network access.
 - The module is presentation + accessibility + localization + formatting only. It never interprets glucose values, recommends doses, or gives clinical advice; out-of-range readings are neutral and explicitly marked.
 - Every screen has an owner-approved spec under `docs/specs/ui/` before implementation; the spec, not this module spec, owns its copy and states.
 - `node scripts/check.js` must pass, including `checkModuleDependencies`, `:arch-test`, `detektAll`, and JVM tests.

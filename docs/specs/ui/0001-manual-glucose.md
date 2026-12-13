@@ -1,6 +1,6 @@
 # UI Spec 0001: Manual Glucose Entry & List
 
-- **Status:** Draft (2026-12-13) — owner approval pending
+- **Status:** Approved (2026-12-13)
 - **Epic:** [EP01](../../epics.md#ep01--walking-skeleton)
 - **Functional spec:** [docs/spec.md 2.1–2.2](../../spec.md#21-glucose-data-sources-mixed-levels-a-f), [5.1](../../spec.md#51-global-units-target-range-and-language-mixed-levels-a-b), [8.3](../../spec.md#83-multilingual-localization-level-a)
 - **Module spec:** [docs/specs/0006-ui-core.md](../0006-ui-core.md)
@@ -23,10 +23,10 @@ The default display unit is **mg/dL**. The input is always in the current displa
 | Glucose value | Single-line text field with a numeric keyboard; hint "e.g. 124" in mg/dL or "e.g. 6.9" in mmol/L | Empty | Required. Must be a positive, finite number in the current unit; empty, text that is not a number, and zero or negative values are rejected inline. A decimal point or a decimal comma is accepted. The value is not rounded on input. | A glucose value from the core domain, constructed from the current unit by the shared unit layer. The UI never multiplies or divides by 18.0182 itself. |
 | Date | Date picker opened from a labelled "Date" button | Today, in the device's current local date, captured when the screen opens | Required. The picker always yields a valid date; there is no free-text date entry. | Part of `EventTime`. |
 | Time | Time picker opened from a labelled "Time" button | Now, captured when the screen opens | Required. The picker always yields a valid time; there is no free-text time entry. | Part of `EventTime`. |
-| Date and time together | Derived from the two pickers; not a separate visible field | Now | The local date and time are stored as the exact UTC instant plus the device's **current** UTC offset in seconds. Changing the date or time does not change the offset in EP01. | `EventTime`: the exact UTC instant plus offset seconds. The state holder uses the injected clock for "now" and the current offset; it never calls the system clock or the system timezone for a stored value. |
+| Date and time together | Derived from the two pickers; not a separate visible field | Now | The local date and time are stored as the exact UTC instant plus the UTC offset in effect at that local date and time. Editing a date or time across a daylight-saving change stores the offset that applied then. | `EventTime` through the injected time-zone converter; the state holder never reads the phone's time zone directly. |
 | Save | Primary button, full width below the fields | Enabled whenever a save is not in progress | Validation runs when Save is tapped. Save stays enabled with an empty field so the "enter a value" message can be shown; it is disabled while a save is in progress. | Calls the diary glucose entry service with a manual source and an explicit out-of-range confirmation flag. |
 
-*EP01 offset simplification:* an edited date and time use the device's current UTC offset, not the offset that was in effect on that historical date. A backdated reading that crosses a daylight-saving change therefore stores the current offset. This is the owner decision for EP01; the stored `EventTime` always keeps the offset that was used, and EP02 can switch to the historical offset resolver.
+*Time-zone conversion:* an edited local date and time become an exact UTC instant plus the offset in effect at that local time, so a backdated reading across a daylight-saving change keeps the correct local time. The screen asks a time-zone converter built in T10.1 (it uses the phone's current zone rules) and never reads the phone's time zone directly. The "now" default uses the current instant and offset. A test checks a local time just before and just after a DST change and expects different offsets (for example Europe/Warsaw 2026-03-29 01:59 -> +01:00 and 03:00 -> +02:00).
 
 **Derived values**
 
@@ -149,7 +149,7 @@ No sentence is assembled by concatenating resources: the out-of-range sentence i
 | Save action, trace reference, logger event codes | A | `store + full` | `:ui-core` / `:core:common` / `:diary` | One trace reference per save; the diary service logs `diary.glucose_write_failed`, the screen logs `ui.manual_glucose_list_failed`; never health data. |
 | `en` and `ru` string resources | A | `store + full` | `:ui-core` | All copy in both locales; no hardcoded user-facing string. |
 | Display-unit formatting and locale resolution | A | `store + full` | `:ui-core` / `:core:domain` | mg/dL default; mmol/L formatting through the domain display unit; no unit switch on this screen in EP01. |
-| Date/time storage as an exact UTC instant plus UTC offset | A | `store + full` | `:core:domain` | Time defaults to now and is editable; device's current offset in EP01. |
+| Date/time storage as an exact UTC instant plus UTC offset | A | `store + full` | `:core:domain` / `:ui-core` | Time defaults to now and is editable; edited values use the offset in effect at the selected local date/time, converted by the T10.1 time-zone converter. |
 | Level B target lines, delta, alerts | B | `full` only | `:app-full` | Not present on this screen and not linked into `:ui-core`. |
 | Level F forecast, calibration, unexplained rises | F | `full` only | `:app-full` / Level F modules | Not present on this screen; pure Level A extension slots exist elsewhere for the chart. |
 
