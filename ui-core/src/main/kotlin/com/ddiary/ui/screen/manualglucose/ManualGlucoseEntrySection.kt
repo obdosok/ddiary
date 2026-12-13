@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -60,7 +61,9 @@ private fun glucoseValueField(state: ManualGlucoseUiState, onValueChange: (Strin
         OutlinedTextField(
             value = state.valueText,
             onValueChange = onValueChange,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics { if (errorText.isNotEmpty()) error(errorText) },
             enabled = !state.isSaving,
             label = { Text(text = stringResource(R.string.manual_glucose_value_label)) },
             placeholder = { Text(text = stringResource(state.displayUnit.hintRes)) },
