@@ -1,5 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="manual_glucose_title">Глюкоза</string>
+    <string name="manual_glucose_value_label">Значение глюкозы</string>
+    <string name="manual_glucose_value_hint_mg_dl">например 124</string>
+    <string name="manual_glucose_value_hint_mmol_l">например 6,9</string>
     <string name="manual_glucose_unit_mg_dl">мг/дл</string>
     <string name="manual_glucose_unit_mmol_l">ммоль/л</string>
+    <string name="manual_glucose_date_label">Дата</string>
+    <string name="manual_glucose_time_label">Время</string>
+    <string name="common_save">Сохранить</string>
+    <string name="common_cancel">Отмена</string>
+    <string name="common_ok">ОК</string>
+    <string name="common_retry">Повторить</string>
+    <string name="manual_glucose_error_required">Введите значение глюкозы.</string>
+    <string name="manual_glucose_error_not_a_number">Введите число.</string>
+    <string name="manual_glucose_error_not_positive">Введите значение больше 0.</string>
+    <string name="manual_glucose_out_of_range_title">Вне обычного диапазона</string>
+    <string name="manual_glucose_out_of_range_message">Значение вне обычного диапазона %1$s. Всё равно сохранить?</string>
+    <string name="manual_glucose_out_of_range_confirm">Всё равно сохранить</string>
+    <string name="manual_glucose_out_of_range_marker">Вне обычного диапазона</string>
+    <string name="manual_glucose_out_of_range_marker_content_description">Это измерение вне обычного диапазона.</string>
+    <string name="manual_glucose_empty_title">Пока нет измерений</string>
+    <string name="manual_glucose_empty_body">Введите первое значение глюкозы выше.</string>
+    <string name="manual_glucose_list_heading">Сохранённые измерения</string>
+    <string name="manual_glucose_loading">Загрузка измерений…</string>
+    <string name="manual_glucose_list_error">Не удалось загрузить измерения.</string>
+    <string name="manual_glucose_save_error">Не удалось сохранить. Значение осталось в поле.</string>
+    <string name="manual_glucose_saved">Измерение сохранено</string>
+    <string name="manual_glucose_saving">Сохранение…</string>
+    <string name="manual_glucose_date_picker_title">Выберите дату</string>
+    <string name="manual_glucose_time_picker_title">Выберите время</string>
 </resources>
