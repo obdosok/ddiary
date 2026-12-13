@@ -10,6 +10,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -38,7 +39,8 @@ object ManualGlucoseScreen {
     @Composable
     operator fun invoke(viewModel: ManualGlucoseViewModel) {
         val state by viewModel.state.collectAsStateWithLifecycle()
-        val savedVisible = savedAnnouncementVisible(viewModel.effects)
+        val savedAnnounces = savedAnnouncementCount(viewModel.effects)
+        val savedVisible = savedConfirmationVisible(savedAnnounces)
         val colors = DdiaryColors.from(MaterialTheme.colorScheme)
         Surface(modifier = Modifier.fillMaxSize(), color = colors.screenBackground) {
             LazyColumn(
@@ -56,7 +58,9 @@ object ManualGlucoseScreen {
                         onOpenTimePicker = { viewModel.onTimePickerVisibilityChanged(true) },
                     )
                 }
-                item { savedConfirmation(visible = savedVisible) }
+                if (savedVisible) {
+                    item(key = savedAnnounces) { savedConfirmation() }
+                }
                 item { listHeading() }
                 readings(state = state, onRetryLoad = viewModel::onRetryLoad)
             }
@@ -96,26 +100,33 @@ private fun screenTitle() {
 }
 
 @Composable
-private fun savedConfirmation(visible: Boolean) {
-    Text(
-        text = if (visible) stringResource(R.string.manual_glucose_saved) else "",
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-    )
+private fun savedAnnouncementCount(effects: Flow<ManualGlucoseUiEffect>): Int {
+    var announces by remember { mutableIntStateOf(0) }
+    LaunchedEffect(effects) {
+        effects.collect { effect ->
+            if (effect is ManualGlucoseUiEffect.Saved) announces += 1
+        }
+    }
+    return announces
 }
 
 @Composable
-private fun savedAnnouncementVisible(effects: Flow<ManualGlucoseUiEffect>): Boolean {
+private fun savedConfirmationVisible(announces: Int): Boolean {
     var visible by remember { mutableStateOf(false) }
-    LaunchedEffect(effects) {
-        effects.collect { effect ->
-            if (effect is ManualGlucoseUiEffect.Saved) visible = true
-        }
-    }
-    LaunchedEffect(visible) {
-        if (visible) {
+    LaunchedEffect(announces) {
+        if (announces > 0) {
+            visible = true
             delay(SAVED_ANNOUNCEMENT_VISIBLE_MS)
             visible = false
         }
     }
     return visible
+}
+
+@Composable
+private fun savedConfirmation() {
+    Text(
+        text = stringResource(R.string.manual_glucose_saved),
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+    )
 }

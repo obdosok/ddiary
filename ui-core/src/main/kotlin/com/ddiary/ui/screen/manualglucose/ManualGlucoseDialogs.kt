@@ -5,6 +5,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -14,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.ddiary.ui.R
+import com.ddiary.ui.theme.DdiaryTypography
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -25,9 +27,15 @@ internal fun outOfRangeDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val typography = DdiaryTypography.from(MaterialTheme.typography)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(text = stringResource(R.string.manual_glucose_out_of_range_title)) },
+        title = {
+            Text(
+                text = stringResource(R.string.manual_glucose_out_of_range_title),
+                style = typography.sectionTitle,
+            )
+        },
         text = {
             Text(text = stringResource(R.string.manual_glucose_out_of_range_message, confirmation.rangeText))
         },
@@ -89,6 +97,7 @@ internal fun timePickerDialog(
     onTimeSelected: (LocalTime) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val typography = DdiaryTypography.from(MaterialTheme.typography)
     val timePickerState = rememberTimePickerState(
         initialHour = initialTime.hour,
         initialMinute = initialTime.minute,
@@ -96,7 +105,12 @@ internal fun timePickerDialog(
     )
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(text = stringResource(R.string.manual_glucose_time_picker_title)) },
+        title = {
+            Text(
+                text = stringResource(R.string.manual_glucose_time_picker_title),
+                style = typography.sectionTitle,
+            )
+        },
         text = { TimePicker(state = timePickerState) },
         confirmButton = {
             TextButton(onClick = { onTimeSelected(LocalTime.of(timePickerState.hour, timePickerState.minute)) }) {

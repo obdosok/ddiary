@@ -1,5 +1,6 @@
 package com.ddiary.ui.screen.manualglucose
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,6 +25,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import com.ddiary.ui.R
 import com.ddiary.ui.theme.DdiaryColors
 import com.ddiary.ui.theme.DdiaryDimensions
@@ -51,7 +53,9 @@ internal fun listHeading() {
     Text(
         text = stringResource(R.string.manual_glucose_list_heading),
         style = typography.sectionTitle,
-        modifier = Modifier.semantics { heading() },
+        modifier = Modifier
+            .padding(top = DdiaryDimensions.sectionSpacing - DdiaryDimensions.fieldSpacing)
+            .semantics { heading() },
     )
 }
 
@@ -126,6 +130,7 @@ private fun outOfRangeMarker() {
     Surface(
         color = colors.outOfRangeContainer,
         shape = RoundedCornerShape(DdiaryDimensions.markerCorner),
+        border = BorderStroke(1.dp, colors.divider),
     ) {
         Text(
             text = stringResource(R.string.manual_glucose_out_of_range_marker),
