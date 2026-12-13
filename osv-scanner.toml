@@ -1,4 +1,4 @@
-# Build-time-only overrides for the AGP 9.2.1 toolchain (journal D96); removed by T02.29.
+# Build-time-only overrides for the AGP 9.2.1 toolchain (journal D96); removed by T02.30.
 # Exact package+version matches, so any other version is still reported.
 
 [[PackageOverrides]]
