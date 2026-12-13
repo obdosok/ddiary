@@ -2,7 +2,8 @@
 
 - **Branch:** `feature/ep01-manual-glucose-screen` (from `main` at the PR #26 merge commit — a449f5d)
 - **Active task:** EP01 PR5b-2: `T10.7` Manual Glucose Compose screen, factory, and deferred tests
-- **Phase:** Development
+- **Phase:** Owner hand-off
+- **Waiting on owner:** push `feature/ep01-manual-glucose-screen` and open the PR5b-2 PR
 - **Next:** EP01 PR5c (`T11.8` — `:app-store` wiring)
 - **Open PRs:** none
 
