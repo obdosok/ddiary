@@ -12,7 +12,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -33,16 +32,13 @@ private const val SAVED_ANNOUNCEMENT_VISIBLE_MS = 4_000L
 /**
  * Manual Glucose Entry & List screen (docs/specs/ui/0001-manual-glucose.md).
  *
- * The entry is an object with an `invoke` operator so call sites read `ManualGlucoseScreen(viewModel)`
- * while detekt 1.23.8 keeps its lowercase function-name rule.
+ * The entry is an object with an `invoke` operator so call sites read `ManualGlucoseScreen(viewModel)`.
  */
 object ManualGlucoseScreen {
     @Composable
     operator fun invoke(viewModel: ManualGlucoseViewModel) {
         val state by viewModel.state.collectAsStateWithLifecycle()
         val savedVisible = savedAnnouncementVisible(viewModel.effects)
-        var datePickerVisible by rememberSaveable { mutableStateOf(false) }
-        var timePickerVisible by rememberSaveable { mutableStateOf(false) }
         val colors = DdiaryColors.from(MaterialTheme.colorScheme)
         Surface(modifier = Modifier.fillMaxSize(), color = colors.screenBackground) {
             LazyColumn(
@@ -56,8 +52,8 @@ object ManualGlucoseScreen {
                         state = state,
                         onValueChange = viewModel::onValueChanged,
                         onSave = viewModel::onSaveClicked,
-                        onOpenDatePicker = { datePickerVisible = true },
-                        onOpenTimePicker = { timePickerVisible = true },
+                        onOpenDatePicker = { viewModel.onDatePickerVisibilityChanged(true) },
+                        onOpenTimePicker = { viewModel.onTimePickerVisibilityChanged(true) },
                     )
                 }
                 item { savedConfirmation(visible = savedVisible) }
@@ -72,24 +68,18 @@ object ManualGlucoseScreen {
                 onDismiss = viewModel::onOutOfRangeDismissed,
             )
         }
-        if (datePickerVisible) {
+        if (state.datePickerVisible) {
             datePickerDialog(
                 initialDate = state.selectedDate,
-                onDateSelected = { date ->
-                    viewModel.onDateSelected(date)
-                    datePickerVisible = false
-                },
-                onDismiss = { datePickerVisible = false },
+                onDateSelected = viewModel::onDateSelected,
+                onDismiss = { viewModel.onDatePickerVisibilityChanged(false) },
             )
         }
-        if (timePickerVisible) {
+        if (state.timePickerVisible) {
             timePickerDialog(
                 initialTime = state.selectedTime,
-                onTimeSelected = { time ->
-                    viewModel.onTimeSelected(time)
-                    timePickerVisible = false
-                },
-                onDismiss = { timePickerVisible = false },
+                onTimeSelected = viewModel::onTimeSelected,
+                onDismiss = { viewModel.onTimePickerVisibilityChanged(false) },
             )
         }
     }

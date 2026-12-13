@@ -4,10 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ddiary.common.IdGenerator
 import com.ddiary.common.LogEventCode
-import com.ddiary.common.LogRecord
 import com.ddiary.common.Logger
-import com.ddiary.common.RedactedError
-import com.ddiary.common.Severity
 import com.ddiary.common.TraceId
 import com.ddiary.diary.GlucoseEntryService
 import com.ddiary.diary.GlucoseInput
@@ -54,6 +51,8 @@ class ManualGlucoseViewModel(
             isSaving = false,
             saveErrorVisible = false,
             pendingOutOfRange = null,
+            datePickerVisible = false,
+            timePickerVisible = false,
             displayUnit = display.unit,
         ),
     )
@@ -72,11 +71,19 @@ class ManualGlucoseViewModel(
     }
 
     fun onDateSelected(date: LocalDate) {
-        mutableState.update { it.copy(selectedDate = date) }
+        mutableState.update { it.copy(selectedDate = date, datePickerVisible = false) }
     }
 
     fun onTimeSelected(time: LocalTime) {
-        mutableState.update { it.copy(selectedTime = time) }
+        mutableState.update { it.copy(selectedTime = time, timePickerVisible = false) }
+    }
+
+    fun onDatePickerVisibilityChanged(visible: Boolean) {
+        mutableState.update { it.copy(datePickerVisible = visible) }
+    }
+
+    fun onTimePickerVisibilityChanged(visible: Boolean) {
+        mutableState.update { it.copy(timePickerVisible = visible) }
     }
 
     fun onSaveClicked() {
@@ -150,7 +157,13 @@ class ManualGlucoseViewModel(
             }.exceptionOrNull()
             if (failure is CancellationException || failure is Error) throw failure
             if (failure != null) {
-                logFailure(MANUAL_GLUCOSE_LIST_FAILED, failure, traceId)
+                logManualGlucoseFailure(
+                    logger = logger,
+                    utcEpochMs = time.nowUtcEpochMs(),
+                    eventCode = MANUAL_GLUCOSE_LIST_FAILED,
+                    traceId = traceId,
+                    failure = failure,
+                )
                 mutableState.update { it.copy(readings = ManualGlucoseListState.Error) }
             }
         }
@@ -162,9 +175,7 @@ class ManualGlucoseViewModel(
             val failure = runCatching { entryService.record(input, traceId) }.exceptionOrNull()
             mutableState.update { it.copy(isSaving = false) }
             if (failure is CancellationException || failure is Error) throw failure
-            if (failure != null) {
-                handleSaveFailure(failure, input, traceId)
-            } else {
+            if (failure == null) {
                 val now = time.nowLocalDateTime()
                 mutableState.update {
                     it.copy(
@@ -175,49 +186,45 @@ class ManualGlucoseViewModel(
                     )
                 }
                 effectChannel.send(ManualGlucoseUiEffect.Saved)
-            }
-        }
-    }
+            } else {
+                // The parser already rejects non-finite and non-positive text, so a service-side
+                // rejection stays inline instead of turning into a storage banner (docs/specs/0006-ui-core.md).
+                when (failure) {
+                    is DomainError.Validation -> when (failure.field) {
+                        DomainError.Field.OUT_OF_RANGE_CONFIRMATION -> {
+                            pendingSave = PendingSave(input, traceId)
+                            val rangeText = display.formatter.formatRange(
+                                MIN_PLAUSIBLE_MG_DL,
+                                MAX_PLAUSIBLE_MG_DL,
+                                display.unit,
+                            )
+                            mutableState.update {
+                                it.copy(pendingOutOfRange = ManualGlucoseOutOfRangeConfirmation(rangeText))
+                            }
+                        }
 
-    // The parser already rejects non-finite and non-positive text, so a service-side rejection
-    // stays inline instead of turning into a storage banner (docs/specs/0006-ui-core.md).
-    private fun handleSaveFailure(failure: Throwable, input: GlucoseInput, traceId: TraceId) {
-        when (failure) {
-            is DomainError.Validation -> when (failure.field) {
-                DomainError.Field.OUT_OF_RANGE_CONFIRMATION -> {
-                    pendingSave = PendingSave(input, traceId)
-                    val rangeText = display.formatter.formatRange(
-                        MIN_PLAUSIBLE_MG_DL,
-                        MAX_PLAUSIBLE_MG_DL,
-                        display.unit,
-                    )
-                    mutableState.update {
-                        it.copy(pendingOutOfRange = ManualGlucoseOutOfRangeConfirmation(rangeText))
+                        DomainError.Field.GLUCOSE_VALUE -> mutableState.update {
+                            it.copy(validationError = ManualGlucoseValidationError.NOT_A_NUMBER)
+                        }
+
+                        DomainError.Field.EVENT_TIME -> mutableState.update { it.copy(saveErrorVisible = true) }
+                    }
+
+                    is DomainError.Storage -> mutableState.update { it.copy(saveErrorVisible = true) }
+
+                    else -> {
+                        logManualGlucoseFailure(
+                            logger = logger,
+                            utcEpochMs = time.nowUtcEpochMs(),
+                            eventCode = MANUAL_GLUCOSE_SAVE_FAILED,
+                            traceId = traceId,
+                            failure = failure,
+                        )
+                        mutableState.update { it.copy(saveErrorVisible = true) }
                     }
                 }
-                DomainError.Field.GLUCOSE_VALUE -> mutableState.update {
-                    it.copy(validationError = ManualGlucoseValidationError.NOT_A_NUMBER)
-                }
-                DomainError.Field.EVENT_TIME -> mutableState.update { it.copy(saveErrorVisible = true) }
-            }
-            is DomainError.Storage -> mutableState.update { it.copy(saveErrorVisible = true) }
-            else -> {
-                logFailure(MANUAL_GLUCOSE_SAVE_FAILED, failure, traceId)
-                mutableState.update { it.copy(saveErrorVisible = true) }
             }
         }
-    }
-
-    private fun logFailure(eventCode: LogEventCode, failure: Throwable, traceId: TraceId) {
-        logger.log(
-            LogRecord(
-                traceId = traceId,
-                utcEpochMs = time.nowUtcEpochMs(),
-                severity = Severity.ERROR,
-                eventCode = eventCode,
-                error = RedactedError.from(failure),
-            ),
-        )
     }
 
     private data class PendingSave(val input: GlucoseInput, val traceId: TraceId)

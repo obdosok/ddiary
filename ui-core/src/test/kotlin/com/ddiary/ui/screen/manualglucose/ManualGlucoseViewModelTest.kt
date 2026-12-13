@@ -59,6 +59,8 @@ class ManualGlucoseViewModelTest {
         assertFalse(state.isSaving)
         assertFalse(state.saveErrorVisible)
         assertNull(state.pendingOutOfRange)
+        assertFalse(state.datePickerVisible)
+        assertFalse(state.timePickerVisible)
         assertEquals(DisplayUnit.MG_DL, state.displayUnit)
     }
 
@@ -73,6 +75,25 @@ class ManualGlucoseViewModelTest {
         assertEquals(LocalDate.of(2026, 1, 2), state.selectedDate)
         assertEquals(LocalTime.of(7, 5), state.selectedTime)
         assertNull(state.validationError)
+    }
+
+    @Test
+    fun pickerVisibilityIsScreenStateAndASelectionClosesItsPicker() = runViewModelTest {
+        val viewModel = createViewModel()
+        viewModel.onDatePickerVisibilityChanged(true)
+        assertTrue(viewModel.state.value.datePickerVisible)
+        assertFalse(viewModel.state.value.timePickerVisible)
+        viewModel.onDatePickerVisibilityChanged(false)
+        assertFalse(viewModel.state.value.datePickerVisible)
+        viewModel.onDatePickerVisibilityChanged(true)
+        viewModel.onDateSelected(LocalDate.of(2026, 1, 2))
+        assertEquals(LocalDate.of(2026, 1, 2), viewModel.state.value.selectedDate)
+        assertFalse(viewModel.state.value.datePickerVisible)
+        viewModel.onTimePickerVisibilityChanged(true)
+        assertTrue(viewModel.state.value.timePickerVisible)
+        viewModel.onTimeSelected(LocalTime.of(7, 5))
+        assertEquals(LocalTime.of(7, 5), viewModel.state.value.selectedTime)
+        assertFalse(viewModel.state.value.timePickerVisible)
     }
 
     @Test
