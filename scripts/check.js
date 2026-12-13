@@ -8,7 +8,7 @@
  *   2. Secret scan of staged changes and working tree diff (gitleaks)
  *   3. Agent hook and harness script regression tests (node:test)
  *   4. Docs consistency check (scripts/docs-check.js)
- *   5. Module graph check, SQLDelight migration check, Kotlin static analysis, KMP JVM tests, and both Android artifacts (:core:data AAR, :app-store APK) in one Gradle invocation
+ *   5. Module graph check, SQLDelight migration check, Kotlin static analysis, KMP JVM tests, Android library unit tests (testDebugUnitTest), and both Android artifacts (:core:data AAR, :app-store APK) in one Gradle invocation
  * Fast mode (--fast; pre-commit):
  *   1. UTF-8 BOM check of tracked files
  *   2. Secret scan of staged changes (gitleaks --staged)
@@ -214,7 +214,7 @@ function buildCheckPlan({ fast, env = process.env, stagedFiles = [], gitleaksBin
 
   if (!fast) {
     steps.push({
-      label: "Module graph check, SQLDelight migration check, Kotlin static analysis (detekt), KMP JVM tests, :core:data AAR, and :app-store debug APK",
+      label: "Module graph check, SQLDelight migration check, Kotlin static analysis (detekt), KMP JVM tests, Android unit tests, :core:data AAR, and :app-store debug APK",
       cmd: gradlewBin,
       args: buildGradleArgs(env),
       useJavaEnv: true,

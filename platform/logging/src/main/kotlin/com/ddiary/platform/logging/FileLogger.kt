@@ -15,6 +15,8 @@ class FileLogger(
     private val config: FileLoggerConfig = FileLoggerConfig(),
 ) : Logger, AutoCloseable {
     private val store = FileLogStore(directory, clock, config)
+    // Deliberately unbounded: log() must never block the caller, and repeat aggregation bounds the
+    // actual write volume (ADR 0008 Decision 8, T06.10).
     private val commands = LinkedBlockingQueue<Command>()
 
     @Volatile

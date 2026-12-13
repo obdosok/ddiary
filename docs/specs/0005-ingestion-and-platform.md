@@ -51,6 +51,7 @@ Level A adapter modules implementing `:core:domain` ports (`PullSource`, `PushSo
 ### 7. `:platform:logging` (Level A, **Android**)
 - Implements the `:core:common` `Logger` port as rotating private-storage log files — never SQLite, never an external crash service, excluded from device and cloud backup — with 14-day/5 MB retention, repeat aggregation by `(eventCode, error.typeName)`, and an uncaught-crash handler through the same redaction path ([ADR 0008](../adr/0008-error-logging-foundation.md)).
 - Wired in `:app-store` by [T06.10](../tasks/C06/T06.10-platform-file-logger-adapter-and-retention.md) and in `:app-full` by [T11.12](../tasks/C11/T11.12-app-full-scaffold-and-level-b-wiring.md); records never contain health values, tokens, or free-text messages.
+- The system `Clock`/`IdGenerator` implementations are not owned by this module: `:app-store` owns them for [T11.8](../tasks/C11/T11.8-wire-ep01-manual-glucose-slice.md) and passes them to `Logging.create(context, clock, idGenerator)`; [T11.12](../tasks/C11/T11.12-app-full-scaffold-and-level-b-wiring.md) decides whether `:app-full` extracts a shared module.
 
 ## Constraints
 - All modules are **Level A**: zero dependencies on Level B (`:insights`) or Level F (`:data-f`, `:calibration`, `:model`, `:forecast`, `:cgm-direct`).

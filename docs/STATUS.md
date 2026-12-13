@@ -1,10 +1,10 @@
 # Current Status
 
-- **Branch:** `feature/ep01-platform-logging` (from `main` at the PR #21 merge commit — 9e95dff)
-- **Active task:** EP01 PR4.5a: `T06.10` — shared `com.android.library` harness and the `:platform:logging` file logger adapter
+- **Branch:** `feature/ep01-platform-logging` (remediation follow-up on the merged PR #22 head `8ad3146`)
+- **Active task:** EP01 PR4.5a review follow-up: `T06.10` remediation (PR4.5a merged as PR #22, `18ae0d3`)
 - **Phase:** Owner hand-off
-- **Waiting on owner:** push `feature/ep01-platform-logging`, open the PR4.5a PR, and merge
-- **Next:** PR4.5b from main after 4.5a merges (uncaught-crash handler and `:app-store` wiring)
+- **Waiting on owner:** push `feature/ep01-platform-logging` and open the follow-up PR
+- **Next:** PR4.5b from main after the follow-up merges (uncaught-crash handler and `:app-store` wiring; system `Clock`/`IdGenerator` implementations live in the `:app-store` composition root and are injected into `Logging.create`)
 - **Open PRs:** none
 
 ## References
