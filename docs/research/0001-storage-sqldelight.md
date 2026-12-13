@@ -40,12 +40,14 @@ Choose **SQLDelight 2.x**:
 4. Avoids Room 3's early-major maturity risk and Room 2 vs. Room 3 API confusion for AI agents.
 
 ### Spike verification (2026-12-13, `T03.1`)
-- **SQLDelight `2.4.1`** (Gradle plugin `app.cash.sqldelight`) compiles and runs against Kotlin `2.4.21`, Gradle `9.4.1`, detekt `1.23.8`, and JDK `21`. Verified: code generation from a `1.sqm` migration with `deriveSchemaFromMigrations = true`, an in-memory `JdbcSqliteDriver` JVM test, and the `verifySqlDelightMigration` Gradle task.
+- **SQLDelight `2.4.1`** (Gradle plugin `app.cash.sqldelight`) compiles and runs against Kotlin `2.4.21`, Gradle `9.4.1`, detekt `1.23.8`, and JDK `21`, verified with code generation and an in-memory `JdbcSqliteDriver` JVM test.
+- **Migration verification needs the non-derived mode:** in SQLDelight 2.4.1, `deriveSchemaFromMigrations = true` registers no migration-verification task, so `verifySqlDelightMigration` would be an empty aggregate that always passes. `:core:data` therefore keeps the schema in `.sq` files with a committed `databases/1.db` snapshot and `verifyMigrations = true`, which makes `verifySqlDelightMigration` depend on a real verification task ([journal D100](../journal.md)).
+- **Coroutines version:** `app.cash.sqldelight:coroutines-extensions:2.4.1` requires `kotlinx-coroutines-core` `1.11.0`, so all coroutine-using modules are aligned to `1.11.0` instead of the earlier `1.10.2` ([journal D101](../journal.md)).
 - Artifacts used: `app.cash.sqldelight:runtime` and `app.cash.sqldelight:coroutines-extensions` in `commonMain`, `app.cash.sqldelight:sqlite-driver` in `jvmTest`. The Android driver (`app.cash.sqldelight:android-driver`) is added by `T03.13`.
-- Caveats: none observed for the JVM-only module; the Android target is verified separately in `T03.13`.
+- Caveats: the Android target is verified separately in `T03.13`.
 
 ## Confidence and caveats
-- **Manual migrations:** SQLDelight requires writing `.sqm` files by hand; mitigate by wiring `verifyMigrations` into the verification script.
+- **Manual migrations:** SQLDelight requires writing `.sqm` files by hand; mitigate by wiring `verifyMigrations` into the verification script (done in `T03.9`).
 - **Version verification:** resolved by the `T03.1` spike above; SQLDelight `2.4.1` is the owner-approved version for Kotlin `2.4.21`.
 - **Alternative viability:** Room 3 has no blocking defect if official Android tooling and auto-migrations were prioritized instead.
 

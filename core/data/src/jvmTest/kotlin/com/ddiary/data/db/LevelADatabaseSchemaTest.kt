@@ -8,7 +8,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** Schema-level tests for the v1 `glucose_reading` table and its constraints (T03.9). */
 class LevelADatabaseSchemaTest {
     private val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, Properties(), LevelADatabase.Schema)
     private val database = LevelADatabase(driver)
@@ -20,8 +19,8 @@ class LevelADatabaseSchemaTest {
     }
 
     @Test
-    fun initialMigrationRunsAsSchemaVersionTwo() {
-        assertEquals(2, LevelADatabase.Schema.version)
+    fun initialSchemaIsVersionOne() {
+        assertEquals(1, LevelADatabase.Schema.version)
     }
 
     @Test
