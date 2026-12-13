@@ -1,10 +1,9 @@
 # Current Status
 
-- **Branch:** `feature/ep01-ui-core` (from `main` at the PR4.5b merge commit — b47c41b)
-- **Active task:** EP01 PR5a: `T01.17` plausible-range bounds and `T10.1` `:ui-core` theme, locale, formatting, and time port
-- **Phase:** Owner hand-off
-- **Waiting on owner:** push `feature/ep01-ui-core` and open the PR5a PR
-- **Next:** EP01 PR5b-1 (`T10.7` state holder and copy), PR5b-2 (`T10.7` Compose screen), PR5c (`T11.8` wiring)
+- **Branch:** `feature/ep01-manual-glucose-state` (from `main` at the PR #25 merge commit — 0e6c083)
+- **Active task:** EP01 PR5b-1: `T10.7` Manual Glucose state holder, effects, and copy
+- **Phase:** Development
+- **Next:** EP01 PR5b-2 (`T10.7` Compose screen and ViewModel factory), then PR5c (`T11.8` wiring)
 - **Open PRs:** none
 
 ## References
