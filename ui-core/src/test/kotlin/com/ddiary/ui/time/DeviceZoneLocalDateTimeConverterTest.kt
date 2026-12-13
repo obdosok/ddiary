@@ -44,4 +44,20 @@ class DeviceZoneLocalDateTimeConverterTest {
         assertEquals(7, eventTime.hour)
         assertEquals(0, eventTime.minute)
     }
+
+    @Test
+    fun shiftsALocalTimeInsideTheSpringForwardGapForward() {
+        val eventTime = warsaw.toEventTime(LocalDateTime.of(2026, 3, 29, 2, 30))
+
+        assertEquals(3, eventTime.hour)
+        assertEquals(30, eventTime.minute)
+        assertEquals(2 * 3_600, eventTime.utcOffsetSeconds)
+    }
+
+    @Test
+    fun keepsTheEarlierOffsetForALocalTimeInTheAutumnOverlap() {
+        val eventTime = warsaw.toEventTime(LocalDateTime.of(2026, 10, 25, 2, 30))
+
+        assertEquals(2 * 3_600, eventTime.utcOffsetSeconds)
+    }
 }
