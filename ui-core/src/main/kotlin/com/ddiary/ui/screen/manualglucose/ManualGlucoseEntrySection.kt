@@ -79,12 +79,14 @@ private fun glucoseValueField(state: ManualGlucoseUiState, onValueChange: (Strin
             keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
             singleLine = true,
         )
-        Text(
-            text = errorText,
-            color = colors.validationError,
-            style = typography.supporting,
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        )
+        if (errorText.isNotEmpty()) {
+            Text(
+                text = errorText,
+                color = colors.validationError,
+                style = typography.supporting,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
     }
 }
 
@@ -149,7 +151,8 @@ private fun saveButton(isSaving: Boolean, onSave: () -> Unit) {
         enabled = !isSaving,
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = DdiaryDimensions.minTouchTarget),
+            .heightIn(min = DdiaryDimensions.minTouchTarget)
+            .semantics { if (isSaving) liveRegion = LiveRegionMode.Polite },
     ) {
         Text(
             text = stringResource(if (isSaving) R.string.manual_glucose_saving else R.string.common_save),

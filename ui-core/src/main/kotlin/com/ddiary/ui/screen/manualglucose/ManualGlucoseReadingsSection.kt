@@ -31,6 +31,8 @@ import com.ddiary.ui.theme.DdiaryColors
 import com.ddiary.ui.theme.DdiaryDimensions
 import com.ddiary.ui.theme.DdiaryTypography
 
+private const val MARKER_BORDER_WIDTH_DP = 1
+
 internal fun LazyListScope.readings(state: ManualGlucoseUiState, onRetryLoad: () -> Unit) {
     when (val readings = state.readings) {
         ManualGlucoseListState.Loading -> item { loadingState() }
@@ -53,6 +55,7 @@ internal fun listHeading() {
     Text(
         text = stringResource(R.string.manual_glucose_list_heading),
         style = typography.sectionTitle,
+        // sectionSpacing (24 dp) = this 8 dp + the LazyColumn's 16 dp fieldSpacing (spec 0006 sectionSpacing).
         modifier = Modifier
             .padding(top = DdiaryDimensions.sectionSpacing - DdiaryDimensions.fieldSpacing)
             .semantics { heading() },
@@ -130,7 +133,7 @@ private fun outOfRangeMarker() {
     Surface(
         color = colors.outOfRangeContainer,
         shape = RoundedCornerShape(DdiaryDimensions.markerCorner),
-        border = BorderStroke(1.dp, colors.divider),
+        border = BorderStroke(MARKER_BORDER_WIDTH_DP.dp, colors.divider),
     ) {
         Text(
             text = stringResource(R.string.manual_glucose_out_of_range_marker),
