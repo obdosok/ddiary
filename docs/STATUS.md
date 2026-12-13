@@ -1,10 +1,9 @@
 # Current Status
 
-- **Branch:** `feature/ep01-ui-specs` (from `main` at the PR #20 merge commit — 9df218e2eb9f2f096cefc87f1a33507a07e68ee3)
-- **Active task:** EP01 PR4 UI specs: `T10.4`, `T10.5`, `T10.6` (`T10.5` and `T10.6` owner-approved)
-- **Phase:** Owner hand-off
-- **Waiting on owner:** push and open the PR, then set `T10.4`–`T10.6` to done with the PR reference
-- **Next:** `T01.17` (ready) is the first task of EP01 PR5; `T10.1`/`T10.7` remain blocked until this PR merges
+- **Branch:** `feature/ep01-platform-logging` (from `main` at the PR #21 merge commit — 9e95dff)
+- **Active task:** EP01 PR4.5a: `T06.10` — shared `com.android.library` harness and the `:platform:logging` file logger adapter
+- **Phase:** Development
+- **Next:** PR4.5b from main after 4.5a merges (uncaught-crash handler and `:app-store` wiring)
 - **Open PRs:** none
 
 ## References
@@ -12,6 +11,6 @@
 - [docs/architecture.md](architecture.md#24-components-and-module-mapping) — permanent architectural components (`C01`–`C11`) and module mapping
 - [docs/tasks/](tasks/) — individual task files and status under `docs/tasks/<component>/`
 - [docs/specs/ui/](specs/ui/README.md) — per-screen UI specifications and 8-section template
-- [docs/journal.md](journal.md) — project decision log and inbox (D1–D104)
+- [docs/journal.md](journal.md) — project decision log and inbox (D1–D105)
 - [docs/research/](research/) — technical and regulatory research notes
 - [docs/adr/](adr/) — architectural decision records
