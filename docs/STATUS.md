@@ -1,9 +1,9 @@
 # Current Status
 
-- **Branch:** `feature/ep01-core-data-android` (from `main` at the PR #19 merge commit — 2ea7b839fe36d2b0c574063711b276223500b9cd)
-- **Active task:** EP01 storage Android target: `T03.13` (Android KMP target, driver factory, JVM 17 alignment)
-- **Phase:** Owner hand-off
-- **Waiting on owner:** review, push, and open the PR
+- **Branch:** `feature/ep01-ui-specs` (from `main` at the PR #20 merge commit — 9df218e2eb9f2f096cefc87f1a33507a07e68ee3)
+- **Active task:** EP01 PR4 UI specs: `T10.4`, `T10.5`, `T10.6`
+- **Phase:** Planned (development starts next)
+- **Waiting on owner:** review and approval of the UI specs; push and open the PR
 - **Open PRs:** none
 
 ## References
