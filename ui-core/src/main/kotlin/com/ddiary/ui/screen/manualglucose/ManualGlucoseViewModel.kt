@@ -153,6 +153,7 @@ class ManualGlucoseViewModel(
         mutableState.update { it.copy(isSaving = true, validationError = null, saveErrorVisible = false) }
         viewModelScope.launch {
             val failure = runCatching { entryService.record(input, traceId) }.exceptionOrNull()
+            mutableState.update { it.copy(isSaving = false) }
             if (failure is CancellationException || failure is Error) throw failure
             if (failure != null) {
                 handleSaveFailure(failure, input, traceId)
@@ -168,7 +169,6 @@ class ManualGlucoseViewModel(
                 }
                 effectChannel.send(ManualGlucoseUiEffect.Saved)
             }
-            mutableState.update { it.copy(isSaving = false) }
         }
     }
 

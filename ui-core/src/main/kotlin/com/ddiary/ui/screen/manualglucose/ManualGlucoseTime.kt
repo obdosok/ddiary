@@ -7,7 +7,6 @@ import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 
-/** Screen-local clock and local-time converter, keeping the constructor small (docs/specs/0006-ui-core.md). */
 class ManualGlucoseTime(
     private val clock: Clock,
     private val localDateTimeConverter: LocalDateTimeConverter,
