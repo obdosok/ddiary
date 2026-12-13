@@ -1,0 +1,39 @@
+package com.ddiary.diary
+
+import com.ddiary.domain.EventTime
+import com.ddiary.domain.SourceId
+import com.ddiary.domain.glucose.GlucosePlausibilityStatus
+import com.ddiary.domain.glucose.GlucoseValue
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+
+class ObserveGlucoseReadingsUseCaseTest {
+    @Test
+    fun forwardsRepositoryReadingsUnchanged() = runTest {
+        val reading = reading(id = "a")
+        val useCase = ObserveGlucoseReadingsUseCase(FixedGlucoseRepository(listOf(reading)))
+
+        assertEquals(listOf(reading), useCase().first())
+    }
+
+    @Test
+    fun keepsRepositoryOrder() = runTest {
+        val first = reading(id = "a", utcEpochMs = 1_000)
+        val second = reading(id = "b", utcEpochMs = 2_000)
+        val useCase = ObserveGlucoseReadingsUseCase(FixedGlucoseRepository(listOf(first, second)))
+
+        assertEquals(listOf("a", "b"), useCase().first().map { it.id })
+    }
+
+    private fun reading(id: String, utcEpochMs: Long = 1_000): GlucoseReading = GlucoseReading(
+        id = id,
+        value = GlucoseValue.fromMgDl(126.0),
+        status = GlucosePlausibilityStatus.OK,
+        eventTime = EventTime(utcEpochMs = utcEpochMs, utcOffsetSeconds = 0),
+        source = SourceId.MANUAL,
+        externalId = null,
+        updatedAtMs = 1_000,
+    )
+}
