@@ -5,8 +5,7 @@ import com.ddiary.diary.GlucoseRepository
 import com.ddiary.diary.ObserveGlucoseReadingsUseCase
 import com.ddiary.platform.logging.LoggingComponents
 import com.ddiary.ui.screen.manualglucose.ManualGlucoseDependencies
-import com.ddiary.ui.time.DeviceZoneLocalDateTimeConverter
-import java.time.ZoneId
+import com.ddiary.ui.time.LocalDateTimeConverter
 
 /**
  * Assembles the EP01 manual glucose slice around one repository and the process logging ports, so
@@ -16,7 +15,7 @@ import java.time.ZoneId
 internal fun manualGlucoseDependencies(
     repository: GlucoseRepository,
     logging: LoggingComponents,
-    zoneId: ZoneId,
+    localDateTimeConverter: LocalDateTimeConverter,
 ): ManualGlucoseDependencies = ManualGlucoseDependencies(
     entryService = GlucoseEntryService(
         repository = repository,
@@ -28,5 +27,5 @@ internal fun manualGlucoseDependencies(
     idGenerator = logging.idGenerator,
     logger = logging.logger,
     clock = logging.clock,
-    localDateTimeConverter = DeviceZoneLocalDateTimeConverter(zoneId),
+    localDateTimeConverter = localDateTimeConverter,
 )

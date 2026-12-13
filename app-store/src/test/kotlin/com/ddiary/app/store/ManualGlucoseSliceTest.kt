@@ -33,7 +33,7 @@ class ManualGlucoseSliceTest {
         val dependencies = manualGlucoseDependencies(
             repository = RecordingGlucoseRepository(),
             logging = logging,
-            zoneId = WARSAW,
+            localDateTimeConverter = warsawConverter(),
         )
 
         assertSame(logging.clock, dependencies.clock)
@@ -46,7 +46,7 @@ class ManualGlucoseSliceTest {
         val dependencies = manualGlucoseDependencies(
             repository = RecordingGlucoseRepository(),
             logging = testLogging(),
-            zoneId = WARSAW,
+            localDateTimeConverter = warsawConverter(),
         )
 
         val eventTime = dependencies.localDateTimeConverter.toEventTime(
@@ -60,7 +60,7 @@ class ManualGlucoseSliceTest {
     fun writesAndObservesThroughOneRepository() = runBlocking {
         val repository = RecordingGlucoseRepository()
         val logging = testLogging()
-        val dependencies = manualGlucoseDependencies(repository, logging, WARSAW)
+        val dependencies = manualGlucoseDependencies(repository, logging, warsawConverter())
 
         val reading = dependencies.entryService.record(
             GlucoseInput(
@@ -82,7 +82,7 @@ class ManualGlucoseSliceTest {
     fun logsStorageFailuresThroughTheProcessLogger() = runBlocking {
         val repository = RecordingGlucoseRepository().apply { failure = IllegalStateException("disk full") }
         val logger = RecordingLogger()
-        val dependencies = manualGlucoseDependencies(repository, testLogging(logger), WARSAW)
+        val dependencies = manualGlucoseDependencies(repository, testLogging(logger), warsawConverter())
 
         val failure = runCatching {
             dependencies.entryService.record(
@@ -107,6 +107,9 @@ class ManualGlucoseSliceTest {
         clock = FixedClock(),
         idGenerator = SequentialIdGenerator(),
     )
+
+    private fun warsawConverter(): SystemZoneLocalDateTimeConverter =
+        SystemZoneLocalDateTimeConverter { WARSAW }
 
     private companion object {
         val WARSAW: ZoneId = ZoneId.of("Europe/Warsaw")

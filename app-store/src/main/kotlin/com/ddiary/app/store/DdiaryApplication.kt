@@ -31,7 +31,7 @@ class DdiaryApplication : Application() {
         manualGlucoseSlice = manualGlucoseDependencies(
             repository = SqlDelightGlucoseRepository(database, Dispatchers.IO),
             logging = logging,
-            zoneId = ZoneId.systemDefault(),
+            localDateTimeConverter = SystemZoneLocalDateTimeConverter(ZoneId::systemDefault),
         )
     }
 }
