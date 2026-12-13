@@ -18,6 +18,7 @@ internal class FakeClock(var epochMs: Long, var offsetSeconds: Int = 0) : Clock 
 
     override fun currentUtcOffsetSeconds(): Int = offsetSeconds
 }
+
 internal class FakeIdGenerator(
     private val failureOnCall: Int? = null,
     private val failureMessage: String = "id generator failed",
@@ -32,6 +33,7 @@ internal class FakeIdGenerator(
         return id
     }
 }
+
 internal class FakeLogger : Logger {
     val records = mutableListOf<LogRecord>()
 
@@ -39,6 +41,7 @@ internal class FakeLogger : Logger {
         records += record
     }
 }
+
 internal class FakeGlucoseRepository : GlucoseRepository {
     val saved = mutableListOf<GlucoseReading>()
     var saveFailure: Throwable? = null

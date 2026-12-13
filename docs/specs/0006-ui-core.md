@@ -160,7 +160,7 @@ GlucoseFormatter(locale: Locale, unitLabels: UnitLabels)
 - The screen `ViewModel` extends `androidx.lifecycle.ViewModel`, takes all dependencies through its constructor (including `LocalDateTimeConverter`), and uses `viewModelScope`; it never imports Compose UI, reads Android resources, or constructs `:core:data` types. JVM tests set the main dispatcher with `Dispatchers.setMain` and use `runTest`.
 - The state holder receives the current `DisplayUnit` through its constructor. EP01's composition root passes `DisplayUnit.MG_DL`, the default of the (not-yet-built) display-unit setting; EP02 reads the stored setting. The screen never chooses or persists the unit itself.
 - The state holder converts an edited local date and time only through the injected `LocalDateTimeConverter`; "now" uses `Clock.nowUtcEpochMs()` and `Clock.currentUtcOffsetSeconds()`. It never reads the system zone directly.
-- User actions are explicit methods (`onValueChanged`, `onDateSelected`, `onTimeSelected`, `onSaveClicked`, `onOutOfRangeConfirmed`, `onOutOfRangeDismissed`, `onRetryLoad`). Composables forward events; they do not contain business logic.
+- User actions are explicit methods (`onValueChanged`, `onDateSelected`, `onTimeSelected`, `onDatePickerVisibilityChanged`, `onTimePickerVisibilityChanged`, `onSaveClicked`, `onOutOfRangeConfirmed`, `onOutOfRangeDismissed`, `onRetryLoad`). Composables forward events; they do not contain business logic.
 - The state holder calls `:diary` services and pure `:core:domain` functions for **every saved or analytic number**. The UI owns only text parsing, transient state, and formatting. It never reimplements a plausibility boundary, unit conversion, rounding rule, or storage rule.
 
 **Save action**

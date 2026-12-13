@@ -1,5 +1,6 @@
 package com.ddiary.ui.screen.manualglucose
 
+import com.ddiary.domain.glucose.DisplayUnit
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -16,4 +17,7 @@ data class ManualGlucoseUiState(
     val isSaving: Boolean,
     val saveErrorVisible: Boolean,
     val pendingOutOfRange: ManualGlucoseOutOfRangeConfirmation?,
+    val datePickerVisible: Boolean,
+    val timePickerVisible: Boolean,
+    val displayUnit: DisplayUnit,
 )
