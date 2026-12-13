@@ -9,11 +9,18 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 
-class FileLogger(
+class FileLogger internal constructor(
     directory: File,
     clock: Clock,
-    private val config: FileLoggerConfig = FileLoggerConfig(),
+    private val config: FileLoggerConfig,
+    startWriter: Boolean,
 ) : Logger, AutoCloseable {
+    constructor(
+        directory: File,
+        clock: Clock,
+        config: FileLoggerConfig = FileLoggerConfig(),
+    ) : this(directory, clock, config, startWriter = true)
+
     private val store = FileLogStore(directory, clock, config)
     // Deliberately unbounded: log() must never block the caller, and repeat aggregation bounds the
     // actual write volume (ADR 0008 Decision 8, T06.10).
@@ -24,8 +31,9 @@ class FileLogger(
 
     private val writer = Thread(::runWriter, WRITER_THREAD_NAME).apply {
         isDaemon = true
-        start()
+        if (startWriter) start()
     }
+    private val writerStarted = startWriter
 
     override fun log(record: LogRecord) {
         if (closed) return
@@ -39,9 +47,18 @@ class FileLogger(
         await(latch)
     }
 
-    // The crash path cannot wait for the writer thread: the record is appended and flushed on the
-    // crashing thread through the same synchronized store (ADR 0008 Decision 10, T06.10).
+    // The crash path cannot wait for the writer thread: records already queued for it are appended
+    // on the crashing thread before the crash record, then the pending aggregate is flushed
+    // (ADR 0008 Decision 10, T06.10).
     internal fun logCrash(record: LogRecord) {
+        val drained = mutableListOf<Command>()
+        commands.drainTo(drained)
+        for (command in drained) {
+            when (command) {
+                is Command.Write -> contained { store.append(command.record) }
+                else -> commands.offer(command)
+            }
+        }
         contained { store.append(record) }
         contained { store.flush() }
     }
@@ -49,7 +66,7 @@ class FileLogger(
     // Test seam: waits until the writer processed every queued record without flushing the pending
     // aggregate, proving the crash write and the writer share one store lock (T06.10 PR4.5b).
     internal fun awaitWriterIdle() {
-        if (closed) return
+        if (closed || !writerStarted) return
         val latch = CountDownLatch(1)
         commands.offer(Command.Barrier(latch))
         await(latch)
@@ -58,6 +75,7 @@ class FileLogger(
     override fun close() {
         if (closed) return
         closed = true
+        if (!writerStarted) return
         val latch = CountDownLatch(1)
         commands.offer(Command.Close(latch))
         await(latch)

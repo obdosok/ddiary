@@ -90,11 +90,40 @@ class CrashLoggingHandlerTest {
         }
     }
 
+    @Test
+    fun drainsQueuedRecordsBeforeTheCrashRecordAfterUncaughtException() {
+        val logger = FileLogger(directory, clock, FileLoggerConfig(), startWriter = false)
+        val delegate = Thread.UncaughtExceptionHandler { _, _ -> }
+        val handler = CrashLoggingHandler(logger, clock, idGenerator, delegate)
+        try {
+            logger.log(queuedRecord(FIRST_QUEUED_TRACE_ID, FIRST_QUEUED_EVENT_CODE))
+            logger.log(queuedRecord(SECOND_QUEUED_TRACE_ID, SECOND_QUEUED_EVENT_CODE))
+            handler.uncaughtException(Thread.currentThread(), IllegalStateException(SECRET_MESSAGE))
+        } finally {
+            logger.close()
+        }
+
+        val fields = logLines().map { line -> line.split("\t") }
+        assertEquals(3, fields.size)
+        fields.forEach { fieldsOfLine -> assertEquals(8, fieldsOfLine.size) }
+        assertEquals(FIRST_QUEUED_EVENT_CODE, fields[0][4])
+        assertEquals(SECOND_QUEUED_EVENT_CODE, fields[1][4])
+        assertEquals(CRASH_EVENT_CODE, fields[2][4])
+    }
+
     private fun normalRecord(): LogRecord = LogRecord(
         traceId = TraceId(NORMAL_TRACE_ID),
         utcEpochMs = DAY_ONE_NOON,
         severity = Severity.ERROR,
         eventCode = LogEventCode(NORMAL_EVENT_CODE),
+        error = null,
+    )
+
+    private fun queuedRecord(traceId: String, eventCode: String): LogRecord = LogRecord(
+        traceId = TraceId(traceId),
+        utcEpochMs = DAY_ONE_NOON,
+        severity = Severity.ERROR,
+        eventCode = LogEventCode(eventCode),
         error = null,
     )
 
@@ -119,6 +148,10 @@ class CrashLoggingHandlerTest {
         const val CRASH_TRACE_ID = "trace-crash"
         const val NORMAL_EVENT_CODE = "ui.manual_glucose_list_failed"
         const val CRASH_EVENT_CODE = "app.uncaught_crash"
+        const val FIRST_QUEUED_TRACE_ID = "trace-queued-1"
+        const val SECOND_QUEUED_TRACE_ID = "trace-queued-2"
+        const val FIRST_QUEUED_EVENT_CODE = "ui.manual_glucose_list_failed"
+        const val SECOND_QUEUED_EVENT_CODE = "ui.manual_glucose_save_failed"
         const val SECRET_MESSAGE = "glucose 180 secret"
     }
 }
