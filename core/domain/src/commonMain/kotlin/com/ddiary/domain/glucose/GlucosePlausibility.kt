@@ -2,8 +2,8 @@ package com.ddiary.domain.glucose
 
 import com.ddiary.domain.SourceId
 
-private const val MIN_PLAUSIBLE_MG_DL: Double = 30.0
-private const val MAX_PLAUSIBLE_MG_DL: Double = 500.0
+public const val MIN_PLAUSIBLE_MG_DL: Double = 30.0
+public const val MAX_PLAUSIBLE_MG_DL: Double = 500.0
 
 /** Classifies raw readings without throwing so implausible values stay auditable (docs/specs/0001-core-domain.md). */
 fun classifyGlucosePlausibility(reading: RawGlucoseReading): GlucosePlausibilityStatus =

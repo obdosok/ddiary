@@ -66,4 +66,22 @@ class GlucosePlausibilityTest {
             )
         }
     }
+
+    @Test
+    fun exposesThePlausibleRangeBoundsAsPublicConstants() {
+        assertEquals(30.0, MIN_PLAUSIBLE_MG_DL)
+        assertEquals(500.0, MAX_PLAUSIBLE_MG_DL)
+    }
+
+    @Test
+    fun classifiesTheExactPlausibleRangeBoundariesAsOk() {
+        assertClassifies(GlucosePlausibilityStatus.OK, SourceId.MANUAL, 30.0, 500.0)
+        assertClassifies(GlucosePlausibilityStatus.OK, SourceId.NIGHTSCOUT, 30.0, 500.0)
+    }
+
+    @Test
+    fun classifiesValuesJustOutsideThePlausibleRangeBySource() {
+        assertClassifies(GlucosePlausibilityStatus.OUT_OF_RANGE, SourceId.MANUAL, 29.9, 500.1)
+        assertClassifies(GlucosePlausibilityStatus.IMPLAUSIBLE, SourceId.NIGHTSCOUT, 29.9, 500.1)
+    }
 }
