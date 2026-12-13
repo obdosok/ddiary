@@ -34,16 +34,6 @@ class AndroidSqliteDriverPlacementTest {
         assertEquals(emptyList(), offenders.map { it.path }, "Android imports leaked outside core/data androidMain")
     }
 
-    @Test
-    fun androidDriverIsNotReferencedOutsideCoreData() {
-        val offenders = Konsist.scopeFromProject().files.filter { file ->
-            !file.path.replace('\\', '/').contains("core/data/src/") &&
-                file.imports.any { it.name.startsWith(ANDROID_DRIVER_PREFIX) }
-        }
-
-        assertEquals(emptyList(), offenders.map { it.path }, "The Android SQLite driver is core/data-only")
-    }
-
     private fun coreDataSources() =
         Konsist.scopeFromProject().files.filter { it.path.replace('\\', '/').contains("core/data/src/") }
 

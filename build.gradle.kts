@@ -48,6 +48,15 @@ subprojects {
 
         afterEvaluate {
             tasks.withType<Detekt>().configureEach {
+                // detektJvmMain and detektAndroidMain share the "main" compilation name, so report
+                // files would otherwise overwrite each other (T03.13).
+                reports {
+                    html.outputLocation.set(layout.buildDirectory.file("reports/detekt/$name.html"))
+                    xml.outputLocation.set(layout.buildDirectory.file("reports/detekt/$name.xml"))
+                    txt.outputLocation.set(layout.buildDirectory.file("reports/detekt/$name.txt"))
+                    sarif.outputLocation.set(layout.buildDirectory.file("reports/detekt/$name.sarif"))
+                    md.outputLocation.set(layout.buildDirectory.file("reports/detekt/$name.md"))
+                }
                 if (name == "detektJvmMain") {
                     source(files("src/commonMain/kotlin", "src/jvmMain/kotlin"))
                 } else if (name == "detektJvmTest") {
