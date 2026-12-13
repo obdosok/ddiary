@@ -25,7 +25,7 @@ describe("parseArgs", () => {
 });
 
 describe("buildGradleArgs", () => {
-  const tasks = ["checkModuleDependencies", "detektAll", "jvmTest", ":app-store:assembleDebug"];
+  const tasks = ["checkModuleDependencies", "verifySqlDelightMigration", "detektAll", "jvmTest", ":app-store:assembleDebug"];
 
   it("runs all checks and builds the app-store APK in a single invocation without --no-daemon locally", () => {
     assert.deepEqual(buildGradleArgs({}), tasks);
@@ -132,7 +132,13 @@ describe("buildCheckPlan", () => {
     assert.equal(steps[3].cmd, "node");
     assert.deepEqual(steps[3].args, [path.join("scripts", "docs-check.js")]);
     assert.equal(steps[4].cmd, "./gradlew");
-    assert.deepEqual(steps[4].args, ["checkModuleDependencies", "detektAll", "jvmTest", ":app-store:assembleDebug"]);
+    assert.deepEqual(steps[4].args, [
+      "checkModuleDependencies",
+      "verifySqlDelightMigration",
+      "detektAll",
+      "jvmTest",
+      ":app-store:assembleDebug",
+    ]);
   });
 
   it("passes --no-daemon to Gradle in full mode when CI is set", () => {
@@ -142,6 +148,7 @@ describe("buildCheckPlan", () => {
     assert.equal(gradleSteps.length, 1);
     assert.deepEqual(gradleSteps[0].args, [
       "checkModuleDependencies",
+      "verifySqlDelightMigration",
       "detektAll",
       "jvmTest",
       ":app-store:assembleDebug",

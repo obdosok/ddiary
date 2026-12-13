@@ -1,4 +1,4 @@
-﻿# core/data/AGENTS.md — `:core:data` component rules
+# core/data/AGENTS.md — `:core:data` component rules
 
 Component-specific guidance for the Level A SQLDelight persistence adapter. It adds to [AGENTS.md](../../AGENTS.md) and never contradicts it; the root file stays the law. See [docs/specs/0003-core-data.md](../../docs/specs/0003-core-data.md), [ADR 0003](../../docs/adr/0003-storage.md), and [ADR 0007](../../docs/adr/0007-layered-adapters-and-per-entity-entry-services.md).
 
@@ -21,6 +21,7 @@ Every event table carries, without exception:
 ## Schema versioning and migrations
 
 - Schema changes are incremental `.sqm` migrations with `deriveSchemaFromMigrations = true`; `.sq` files hold queries only.
+- SQLDelight names a migration by the version it upgrades from, so the initial `1.sqm` makes a fresh database schema version 2; a later change adds the next numbered file (never edit `1.sqm`).
 - Every schema change adds the next migration and must pass `verifyMigrations`; `node scripts/check.js` runs `verifySqlDelightMigration`.
 - Never edit a released migration and never weaken or skip the migration check.
 

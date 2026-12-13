@@ -13,7 +13,13 @@ INSERT INTO glucose_reading(
 )
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
-selectAll:
+selectVisible:
+SELECT *
+FROM glucose_reading
+WHERE plausibility_status != 'IMPLAUSIBLE' AND deleted_at_ms IS NULL
+ORDER BY timestamp_utc_ms ASC, id ASC;
+
+selectAllForAudit:
 SELECT *
 FROM glucose_reading
 ORDER BY timestamp_utc_ms ASC, id ASC;

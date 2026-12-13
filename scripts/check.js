@@ -7,7 +7,7 @@
  *   1. Secret scan of staged changes and working tree diff (gitleaks)
  *   2. Agent hook and harness script regression tests (node:test)
  *   3. Docs consistency check (scripts/docs-check.js)
- *   4. Module graph check, Kotlin static analysis, KMP JVM tests, and the :app-store debug APK in one Gradle invocation
+ *   4. Module graph check, SQLDelight migration check, Kotlin static analysis, KMP JVM tests, and the :app-store debug APK in one Gradle invocation
  * Fast mode (--fast; pre-commit):
  *   1. Secret scan of staged changes (gitleaks --staged)
  *   2. Agent hook and harness script tests only when scripts/ or .githooks/ are staged
@@ -39,8 +39,15 @@ function parseArgs(argv) {
 function buildGradleArgs(env = process.env) {
   const isCi = Boolean(env && env.CI && env.CI !== "0" && env.CI !== "false");
   return isCi
-    ? ["checkModuleDependencies", "detektAll", "jvmTest", ":app-store:assembleDebug", "--no-daemon"]
-    : ["checkModuleDependencies", "detektAll", "jvmTest", ":app-store:assembleDebug"];
+    ? [
+        "checkModuleDependencies",
+        "verifySqlDelightMigration",
+        "detektAll",
+        "jvmTest",
+        ":app-store:assembleDebug",
+        "--no-daemon",
+      ]
+    : ["checkModuleDependencies", "verifySqlDelightMigration", "detektAll", "jvmTest", ":app-store:assembleDebug"];
 }
 
 function readSdkDirFromLocalProperties(file, fs) {
@@ -134,7 +141,7 @@ function buildCheckPlan({ fast, env = process.env, stagedFiles = [], gitleaksBin
 
   if (!fast) {
     steps.push({
-      label: "Module graph check, Kotlin static analysis (detekt), KMP JVM tests, and :app-store debug APK",
+      label: "Module graph check, SQLDelight migration check, Kotlin static analysis (detekt), KMP JVM tests, and :app-store debug APK",
       cmd: gradlewBin,
       args: buildGradleArgs(env),
       useJavaEnv: true,
