@@ -5,7 +5,7 @@ Component-specific guidance for the Level A SQLDelight persistence adapter. It a
 ## Persistence adapter only
 
 - `:core:data` implements `:diary` repository ports behind SQLDelight: schema, migrations, dedup/upsert, and query mapping. Validation, plausibility classification, and provenance stamping stay in `:diary` entry services ([ADR 0007](../../docs/adr/0007-layered-adapters-and-per-entity-entry-services.md)).
-- Only composition roots (`:app-store`, `:app-full`) construct this module's types ([architecture 6](../../docs/architecture.md#6-ui-and-verification-strategy)). Never expose generated query or row types outside this module; the generated database handle is the only SQLDelight type a composition root may construct (a dedicated factory arrives in `T03.13`).
+- Only composition roots (`:app-store`, `:app-full`) construct this module's types ([architecture 6](../../docs/architecture.md#6-ui-and-verification-strategy)). Never expose generated query or row types outside this module; composition roots use `AndroidDatabaseFactory` and the database handle, nothing else.
 - Level A tables only. Level F data (sensor sessions, calibration points, model snapshots) belongs to `:data-f` ([ADR 0003](../../docs/adr/0003-storage.md)).
 
 ## Stream-ready columns on every table
@@ -37,4 +37,4 @@ Every event table carries, without exception:
 - JVM tests use an in-memory `JdbcSqliteDriver` (`JdbcSqliteDriver.IN_MEMORY`) and never touch device storage, the network, or the system clock.
 - The repository adapter takes its I/O dispatcher as a constructor parameter and uses it for both writes and observations (tests inject a test dispatcher); never hard-code `Dispatchers.*`.
 - No health-data logging and no raw logging: failures surface as exceptions or typed domain errors from `:diary`, and logs go through the `Logger` port ([ADR 0008](../../docs/adr/0008-error-logging-foundation.md)).
-- No Android imports in `commonMain`/`jvmMain`; the Android driver factory is `T03.13` work and lives in `androidMain` only.
+- No Android imports in `commonMain`/`jvmMain`; the Android driver factory lives in `androidMain` and is the only Android code here (`T03.13`).

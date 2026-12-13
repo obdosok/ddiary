@@ -1,12 +1,12 @@
 package com.ddiary.arch
 
-internal enum class CatalogProperty { TARGET, ROLE }
+internal enum class CatalogProperty { TARGET, ROLE, SOURCE_SET }
 
 internal sealed interface ModuleSelector {
-    fun isAllowed(entry: ModuleCatalogEntry): Boolean
+    fun isAllowed(entry: ModuleCatalogEntry, sourceSet: String): Boolean
 
     data class ExplicitModules(val modules: Set<String>) : ModuleSelector {
-        override fun isAllowed(entry: ModuleCatalogEntry): Boolean = entry.module in modules
+        override fun isAllowed(entry: ModuleCatalogEntry, sourceSet: String): Boolean = entry.module in modules
     }
 
     data class CatalogPredicate(
@@ -14,11 +14,20 @@ internal sealed interface ModuleSelector {
         val negated: Boolean,
         val expectedValue: String,
     ) : ModuleSelector {
-        override fun isAllowed(entry: ModuleCatalogEntry): Boolean {
-            val actual = if (property == CatalogProperty.TARGET) entry.target else entry.runtimeRole
+        override fun isAllowed(entry: ModuleCatalogEntry, sourceSet: String): Boolean {
+            val actual = when (property) {
+                CatalogProperty.TARGET -> entry.target
+                CatalogProperty.ROLE -> entry.runtimeRole
+                CatalogProperty.SOURCE_SET -> sourceSet
+            }
             val matches = actual.equals(expectedValue, ignoreCase = true)
             return if (negated) !matches else matches
         }
+    }
+
+    data class AnyOf(val selectors: List<ModuleSelector>) : ModuleSelector {
+        override fun isAllowed(entry: ModuleCatalogEntry, sourceSet: String): Boolean =
+            selectors.any { it.isAllowed(entry, sourceSet) }
     }
 }
 
@@ -32,6 +41,7 @@ internal data class SourceFileImports(
     val relativeFilePath: String,
     val moduleName: String,
     val imports: List<String>,
+    val sourceSet: String = "",
     val sourceText: String = "",
 )
 
@@ -41,7 +51,12 @@ internal object LibraryPlacement {
     private val SECTION_HEADING = Regex("""^###\s+Library\s+Placement\s+Rules\b""", RegexOption.IGNORE_CASE)
     private val ANY_HEADING = Regex("""^#{1,6}\s+""")
     private val SEPARATOR_CELL = Regex("""^:?-{3,}:?$""")
-    private val PREDICATE_PATTERN = Regex("""^(Target|Role)\s*(=|!=)\s*([A-Za-z0-9_-]+)$""", RegexOption.IGNORE_CASE)
+    private val SELECTOR_OR = Regex("""\s+or\s+""", RegexOption.IGNORE_CASE)
+    private val PREDICATE_PATTERN = Regex(
+        """^(Target|Role|SourceSet)\s*(=|!=)\s*([A-Za-z0-9_-]+)$""",
+        RegexOption.IGNORE_CASE,
+    )
+    private val SOURCE_SET_PATTERN = Regex("""(?:^|/)src/([^/]+)/""")
     private val COMMENTS_AND_STRINGS = Regex(
         """/\*[\s\S]*?\*/|//[^\r\n]*|\x22{3}[\s\S]*?\x22{3}|\x22(?:\\.|[^\x22\\])*\x22""",
     )
@@ -63,8 +78,7 @@ internal object LibraryPlacement {
         rules: List<LibraryPlacementRule>,
         catalog: Map<String, ModuleCatalogEntry>,
     ): List<String> = rules.flatMap { rule ->
-        val explicit = rule.selector as? ModuleSelector.ExplicitModules ?: return@flatMap emptyList()
-        explicit.modules.filter { it !in catalog }.map { module ->
+        explicitModules(rule.selector).filter { it !in catalog }.map { module ->
             "Library placement rule '${rule.name}' references unknown module '$module' (missing from Section 2.2)."
         }
     }
@@ -79,7 +93,7 @@ internal object LibraryPlacement {
             listOf("File '${file.relativeFilePath}' module '${file.moduleName}' is missing from Section 2.2 Catalog.")
         } else {
             val strippedCode = if (file.sourceText.isEmpty()) "" else stripNonCode(file.sourceText)
-            rules.filterNot { it.selector.isAllowed(entry) }
+            rules.filterNot { it.selector.isAllowed(entry, file.sourceSet) }
                 .flatMap { rule -> evaluateDisallowedRule(file, rule, strippedCode) }
         }
     }
@@ -119,13 +133,22 @@ internal object LibraryPlacement {
     }
 
     private fun parseSelector(cell: String): ModuleSelector {
+        val parts = cell.split(SELECTOR_OR).filter { it.isNotBlank() }
+        return if (parts.size <= 1) {
+            parseSingleSelector(cell)
+        } else {
+            ModuleSelector.AnyOf(parts.map(::parseSingleSelector))
+        }
+    }
+
+    private fun parseSingleSelector(cell: String): ModuleSelector {
         val raw = cell.replace("`", "").trim()
         val predicateMatch = PREDICATE_PATTERN.matchEntire(raw)
         if (predicateMatch != null) {
-            val property = if (predicateMatch.groupValues[1].equals("target", ignoreCase = true)) {
-                CatalogProperty.TARGET
-            } else {
-                CatalogProperty.ROLE
+            val property = when (predicateMatch.groupValues[1].lowercase()) {
+                "target" -> CatalogProperty.TARGET
+                "role" -> CatalogProperty.ROLE
+                else -> CatalogProperty.SOURCE_SET
             }
             return ModuleSelector.CatalogPredicate(
                 property = property,
@@ -142,4 +165,13 @@ internal object LibraryPlacement {
 
     private fun parseTokens(cell: String): List<String> =
         cell.replace("`", "").split(',').map { it.trim() }.filter { it.isNotEmpty() }
+
+    private fun explicitModules(selector: ModuleSelector): Set<String> = when (selector) {
+        is ModuleSelector.ExplicitModules -> selector.modules
+        is ModuleSelector.AnyOf -> selector.selectors.flatMap(::explicitModules).toSet()
+        is ModuleSelector.CatalogPredicate -> emptySet()
+    }
+
+    fun sourceSetFromRelativePath(relativeFilePath: String): String =
+        SOURCE_SET_PATTERN.find(relativeFilePath)?.groupValues?.get(1).orEmpty()
 }

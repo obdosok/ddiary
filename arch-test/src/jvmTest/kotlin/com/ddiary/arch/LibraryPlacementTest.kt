@@ -1,4 +1,4 @@
-package com.ddiary.arch
+﻿package com.ddiary.arch
 
 import com.lemonappdev.konsist.api.Konsist
 import java.io.File
@@ -30,7 +30,7 @@ class LibraryPlacementTest {
         | :--- | :--- | :--- |
         | SQLDelight & SQLite drivers | `app.cash.sqldelight.`, `org.sqlite.`, `android.database.sqlite.` | `:core:data`, `:data-f` |
         | Ktor HTTP | `io.ktor.` | `:meal-ai:openai-compat`, `:tools:meal-ai-cli` |
-        | Android & Compose SDK | `android.`, `androidx.compose.` | `Target = Android` |
+        | Android & Compose SDK | `android.`, `androidx.compose.` | `Target = Android or SourceSet = androidMain` |
         | UI database, driver & adapter isolation | `app.cash.sqldelight.`, `org.sqlite.`, `android.database.sqlite.`, `com.ddiary.ingest.`, `com.ddiary.mealai.openaicompat.`, `com.ddiary.platform.`, `com.ddiary.cgm.` | `Role != ui` |
         ## 7. Open Questions
     """.trimIndent()
@@ -51,7 +51,16 @@ class LibraryPlacementTest {
             sampleRules[1].selector,
         )
         assertEquals(
-            ModuleSelector.CatalogPredicate(CatalogProperty.TARGET, negated = false, expectedValue = "Android"),
+            ModuleSelector.AnyOf(
+                listOf(
+                    ModuleSelector.CatalogPredicate(CatalogProperty.TARGET, negated = false, expectedValue = "Android"),
+                    ModuleSelector.CatalogPredicate(
+                        CatalogProperty.SOURCE_SET,
+                        negated = false,
+                        expectedValue = "androidMain",
+                    ),
+                ),
+            ),
             sampleRules[2].selector,
         )
         assertEquals(
@@ -118,6 +127,16 @@ class LibraryPlacementTest {
         val violations = LibraryPlacement.evaluate(sampleRules, sampleCatalog, disallowed)
         assertTrue(violations.any { ":core:domain" in it && "android." in it }, "Got: $violations")
         assertTrue(violations.any { ":tools:meal-ai-cli" in it && "androidx.compose." in it }, "Got: $violations")
+    }
+
+    @Test
+    fun androidImportsAllowedInAndroidMainOfKmpModules() {
+        val allowedAndroidMain = sourceFile(":core:data", "android.content.Context", sourceSet = "androidMain")
+        assertEquals(emptyList(), LibraryPlacement.evaluate(sampleRules, sampleCatalog, listOf(allowedAndroidMain)))
+
+        val commonMainLeak = sourceFile(":core:data", "android.content.Context")
+        val violations = LibraryPlacement.evaluate(sampleRules, sampleCatalog, listOf(commonMainLeak))
+        assertTrue(violations.any { ":core:data" in it && "android." in it }, "Got: $violations")
     }
 
     @Test
@@ -219,6 +238,7 @@ class LibraryPlacementTest {
                 relativeFilePath = relPath,
                 moduleName = DomainConceptRegistry.moduleFromRelativePath(relPath),
                 imports = file.imports.map { it.name },
+                sourceSet = LibraryPlacement.sourceSetFromRelativePath(relPath),
                 sourceText = file.text,
             )
         }
@@ -227,11 +247,17 @@ class LibraryPlacementTest {
         assertEquals(emptyList(), violations, "Library placement violations:\n${violations.joinToString("\n")}")
     }
 
-    private fun sourceFile(module: String, vararg imports: String, source: String = ""): SourceFileImports =
+    private fun sourceFile(
+        module: String,
+        vararg imports: String,
+        source: String = "",
+        sourceSet: String = "commonMain",
+    ): SourceFileImports =
         SourceFileImports(
-            relativeFilePath = "${module.trimStart(':').replace(':', '/')}/src/commonMain/kotlin/Sample.kt",
+            relativeFilePath = "${module.trimStart(':').replace(':', '/')}/src/$sourceSet/kotlin/Sample.kt",
             moduleName = module,
             imports = imports.toList(),
+            sourceSet = sourceSet,
             sourceText = source,
         )
 }

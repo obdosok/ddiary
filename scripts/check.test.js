@@ -25,7 +25,14 @@ describe("parseArgs", () => {
 });
 
 describe("buildGradleArgs", () => {
-  const tasks = ["checkModuleDependencies", "verifySqlDelightMigration", "detektAll", "jvmTest", ":app-store:assembleDebug"];
+  const tasks = [
+    "checkModuleDependencies",
+    "verifySqlDelightMigration",
+    "detektAll",
+    "jvmTest",
+    ":core:data:assemble",
+    ":app-store:assembleDebug",
+  ];
 
   it("runs all checks and builds the app-store APK in a single invocation without --no-daemon locally", () => {
     assert.deepEqual(buildGradleArgs({}), tasks);
@@ -137,6 +144,7 @@ describe("buildCheckPlan", () => {
       "verifySqlDelightMigration",
       "detektAll",
       "jvmTest",
+      ":core:data:assemble",
       ":app-store:assembleDebug",
     ]);
   });
@@ -151,6 +159,7 @@ describe("buildCheckPlan", () => {
       "verifySqlDelightMigration",
       "detektAll",
       "jvmTest",
+      ":core:data:assemble",
       ":app-store:assembleDebug",
       "--no-daemon",
     ]);

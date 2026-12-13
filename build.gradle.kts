@@ -6,6 +6,7 @@ plugins {
     kotlin("jvm") version "2.4.21" apply false
     kotlin("plugin.serialization") version "2.4.21" apply false
     id("com.android.application") version "9.2.1" apply false
+    id("com.android.kotlin.multiplatform.library") version "9.2.1" apply false
     id("org.jetbrains.kotlin.plugin.compose") version "2.4.21" apply false
     id("app.cash.sqldelight") version "2.4.1" apply false
     id("io.gitlab.arturbosch.detekt") version "1.23.8" apply false
@@ -51,13 +52,21 @@ subprojects {
                     source(files("src/commonMain/kotlin", "src/jvmMain/kotlin"))
                 } else if (name == "detektJvmTest") {
                     source(files("src/commonTest/kotlin", "src/jvmTest/kotlin"))
+                } else if (name == "detektAndroidMain") {
+                    source(files("src/androidMain/kotlin"))
                 }
             }
 
             tasks.register("detektAll") {
                 group = "verification"
                 description = "Runs detekt static analysis (with type resolution where available) on all source sets."
-                val typeResolvedTasks = listOf("detektJvmMain", "detektJvmTest", "detektMain", "detektTest")
+                val typeResolvedTasks = listOf(
+                    "detektJvmMain",
+                    "detektJvmTest",
+                    "detektAndroidMain",
+                    "detektMain",
+                    "detektTest",
+                )
                     .mapNotNull { tasks.findByName(it) }
                 if (typeResolvedTasks.isNotEmpty()) {
                     dependsOn(typeResolvedTasks)

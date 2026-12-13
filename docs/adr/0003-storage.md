@@ -19,6 +19,7 @@ Accepted (2026-12-09)
 ## Consequences
 - **Positive:** Level A and `:app-store` contain zero Level F calibration or modeling tables; SQL-first queries fit time-series windowing and aggregations cleanly and run fast on in-memory JVM SQLite without code-generation annotation processors.
 - **Negative:** Cross-level queries cannot use SQL joins and must compose through repositories; backup and restore in `full` must coordinate two database files.
+- *Amendment (2026-12-13, owner-approved):* the Level A KMP storage adapter targets Android through the Android-KMP library plugin (`com.android.kotlin.multiplatform.library`) and keeps the SQLite driver factory in `androidMain` only; the [architecture 2.2](../architecture.md#22-module-catalog-kmp-vs-android) catalog stays `KMP` and the [library placement rule](../architecture.md#library-placement-rules) allows `android.*` in `androidMain` of this module alone (T03.13).
 
 ## Rejected Alternatives
 - **One combined database:** Leaks Level F calibration and modeling tables into `:core:data` and `:app-store`, undermining Level A autonomy and clean extraction of the `store` edition.
