@@ -165,7 +165,7 @@ GlucoseFormatter(locale: Locale, unitLabels: UnitLabels)
 3. Create **one** `TraceId` for this Save action: `TraceId(idGenerator.nextId())`. The composition root supplies an `IdGenerator` whose output satisfies `TraceId`'s lowercase, hyphen-separated format (for example a lowercase UUID). A new tap on Save creates a new `TraceId`; the confirming retry of the same Save action reuses the same one.
 4. Call `GlucoseEntryService.record(GlucoseInput(...), traceId)` with the parsed value's canonical `mgDl`, `SourceId.MANUAL`, no `externalId`, no `sourceFlag`, and `outOfRangeConfirmed = false`. The canonical value comes from the parsed `GlucoseValue`; the UI never converts again.
 5. On `DomainError.Validation(OUT_OF_RANGE_CONFIRMATION)`, show the neutral confirmation dialog (no write has happened). Confirm calls the service again with `outOfRangeConfirmed = true` and the same `TraceId`; dismiss clears the pending state and keeps the input, with no write.
-6. On success, clear the value field, reset the time to now, emit a one-shot saved effect, and let the reactive list update. On `DomainError.Storage` (or any other failure), keep the entered value and time, show the generic save-error message, and log a redaction-safe record with the fixed event code, `RedactedError.from(throwable)`, and the `TraceId`.
+6. On success, clear the value field, reset the time to now, emit a one-shot saved effect, and let the reactive list update. On `DomainError.Storage` (or any other failure), keep the entered value and time and show the generic save-error message. Do not log a `DomainError.Storage` that `GlucoseEntryService` already logged; log `ui.manual_glucose_save_failed` only for an unexpected save failure that the service did not log.
 
 **Errors and logging**
 
