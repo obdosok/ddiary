@@ -1,0 +1,65 @@
+package com.ddiary.ui.screen.manualglucose
+
+import com.ddiary.common.Clock
+import com.ddiary.common.IdGenerator
+import com.ddiary.common.LogRecord
+import com.ddiary.common.Logger
+import com.ddiary.diary.GlucoseReading
+import com.ddiary.diary.GlucoseRepository
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.update
+
+internal class FakeClock(var epochMs: Long, var offsetSeconds: Int = 0) : Clock {
+    override fun nowUtcEpochMs(): Long = epochMs
+
+    override fun currentUtcOffsetSeconds(): Int = offsetSeconds
+}
+internal class FakeIdGenerator(
+    private val failureOnCall: Int? = null,
+    private val failureMessage: String = "id generator failed",
+) : IdGenerator {
+    val issued = mutableListOf<String>()
+    private var calls = 0
+    override fun nextId(): String {
+        calls += 1
+        if (calls == failureOnCall) error(failureMessage)
+        val id = "00000000-0000-4000-8000-" + calls.toString().padStart(12, '0')
+        issued += id
+        return id
+    }
+}
+internal class FakeLogger : Logger {
+    val records = mutableListOf<LogRecord>()
+
+    override fun log(record: LogRecord) {
+        records += record
+    }
+}
+internal class FakeGlucoseRepository : GlucoseRepository {
+    val saved = mutableListOf<GlucoseReading>()
+    var saveFailure: Throwable? = null
+    var saveGate: CompletableDeferred<Unit>? = null
+    var observationFailure: Throwable? = null
+    private val readings = MutableStateFlow<List<GlucoseReading>>(emptyList())
+
+    override suspend fun save(reading: GlucoseReading) {
+        saveGate?.await()
+        saveFailure?.let { throw it }
+        saved += reading
+        readings.update { it + reading }
+    }
+
+    override fun observeReadings(): Flow<List<GlucoseReading>> =
+        observationFailure?.let { failure -> flow<List<GlucoseReading>> { throw failure } }
+            ?: readings.asStateFlow()
+
+    override fun observeAuditReadings(): Flow<List<GlucoseReading>> = readings.asStateFlow()
+
+    fun emit(readingsToEmit: List<GlucoseReading>) {
+        readings.value = readingsToEmit
+    }
+}

@@ -1,5 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="manual_glucose_title">Glucose</string>
+    <string name="manual_glucose_value_label">Glucose value</string>
+    <string name="manual_glucose_value_hint_mg_dl">e.g. 124</string>
+    <string name="manual_glucose_value_hint_mmol_l">e.g. 6.9</string>
     <string name="manual_glucose_unit_mg_dl">mg/dL</string>
     <string name="manual_glucose_unit_mmol_l">mmol/L</string>
+    <string name="manual_glucose_date_label">Date</string>
+    <string name="manual_glucose_time_label">Time</string>
+    <string name="common_save">Save</string>
+    <string name="common_cancel">Cancel</string>
+    <string name="common_ok">OK</string>
+    <string name="common_retry">Try again</string>
+    <string name="manual_glucose_error_required">Enter a glucose value.</string>
+    <string name="manual_glucose_error_not_a_number">Enter a number.</string>
+    <string name="manual_glucose_error_not_positive">Enter a value greater than 0.</string>
+    <string name="manual_glucose_out_of_range_title">Outside usual range</string>
+    <string name="manual_glucose_out_of_range_message">Value is outside the usual range %1$s. Save anyway?</string>
+    <string name="manual_glucose_out_of_range_confirm">Save anyway</string>
+    <string name="manual_glucose_out_of_range_marker">Outside usual range</string>
+    <string name="manual_glucose_out_of_range_marker_content_description">This reading is outside the usual range.</string>
+    <string name="manual_glucose_empty_title">No readings yet</string>
+    <string name="manual_glucose_empty_body">Enter your first glucose value above.</string>
+    <string name="manual_glucose_list_heading">Saved readings</string>
+    <string name="manual_glucose_loading">Loading readings…</string>
+    <string name="manual_glucose_list_error">Couldn\'t load readings.</string>
+    <string name="manual_glucose_save_error">Couldn\'t save. The value is still in the field.</string>
+    <string name="manual_glucose_saved">Reading saved</string>
+    <string name="manual_glucose_saving">Saving…</string>
+    <string name="manual_glucose_date_picker_title">Select date</string>
+    <string name="manual_glucose_time_picker_title">Select time</string>
 </resources>
