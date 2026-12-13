@@ -35,7 +35,7 @@ Planned Level A tables:
   1. Persists the plausibility status it is given.
   2. Deduplicates and applies revisions by `(source, external_id)` when `external_id != null`: when `source_revision` is present, **higher revision wins** (updates existing row in place; stale/equal revisions are ignored) and `deleted: true` applies a soft delete (`deleted_at_ms`) while retaining `source_revision`; otherwise performs idempotent insert/ignore.
   3. Writes inside a transaction and emits a change notification on the reactive stream.
-- **Plausibility query contract:** standard chart/analytics queries return `OK`, `OUT_OF_RANGE`, `LO`, and `HI` readings and **exclude** `IMPLAUSIBLE` (and soft-deleted rows); audit queries can still read `IMPLAUSIBLE`.
+- **Plausibility query contract:** standard chart/analytics queries return `OK`, `OUT_OF_RANGE`, `LO`, and `HI` readings and **exclude** `IMPLAUSIBLE` (and soft-deleted rows); audit queries can still read `IMPLAUSIBLE` and soft-deleted rows (`T03.11`).
 - **Reactive DB change stream:** `Flow<DataChangeEvent>` emitting typed change notifications (glucose, insulin, meal, activity, settings) after committed writes.
 
 ## Constraints

@@ -10,6 +10,7 @@ Level A KMP module (`com.ddiary.diary`) depending only on `:core:domain` and `:c
 
 ### 1. Manual Logging (`GlucoseEntryService`, `InsulinEntryService`, `MealEntryService`)
 - **Manual glucose:** validates the input and `EventTime`, classifies it, requires explicit confirmation for `OUT_OF_RANGE`, writes the caller-provided `SourceId` (manual entry passes `SourceId.MANUAL`), and writes through `GlucoseRepository`.
+- **Write-path records:** `GlucoseInput` (source-neutral input, including provenance and the confirmation flag) and `GlucoseReading` (persisted reading with classification and provenance) are declared in `:diary` behind `GlucoseRepository` (`T04.8`, [ADR 0007](../adr/0007-layered-adapters-and-per-entity-entry-services.md)).
 - **Manual insulin:** validates `InsulinUnits`, `EventTime`, insulin catalog ID, optional `InjectionSite?`, and `isAirShot` flag; writes with `SourceId.MANUAL`.
 - **Manual / composite meal:** validates `>= 1` `MealComponent`, computes deterministic `kcal` via `:core:domain`, writes meal + components atomically.
 
@@ -36,7 +37,7 @@ Level A KMP module (`com.ddiary.diary`) depending only on `:core:domain` and `:c
 - **Basal reminder state:** supports 1× or 2× daily schedules; evaluates from `Clock` whether a scheduled dose is within the 1-hour pre-window and unconfirmed (no basal record logged manually or via NFC for that window), exposing a pinned reminder state until confirmed ([spec 3.1.4](../spec.md#314-basal-insulin-and-persistent-reminder-button-level-a)).
 
 ### 6. Read Entry Point (`ObserveGlucoseReadingsUseCase`)
-- Returns `GlucoseRepository`'s standard observation ordered by event time ascending (id as tie-break) for the UI and read surfaces; `IMPLAUSIBLE` and soft-deleted rows stay hidden, while the audit observation keeps them ([0003-core-data.md](0003-core-data.md); `T03.11`).
+- Returns `GlucoseRepository`'s standard observation unchanged (never the audit one) for the UI and read surfaces. Ordering (event time ascending, id as tie-break) and visibility (`IMPLAUSIBLE` and soft-deleted rows hidden) are the repository port's contract ([0003-core-data.md](0003-core-data.md); `T03.11`).
 
 ## Constraints
 - Pure KMP Level A module: zero Android imports, zero Level B/F dependencies, zero system clock calls (uses `Clock` from `:core:common`), zero health-data logging.

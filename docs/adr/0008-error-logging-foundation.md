@@ -55,6 +55,7 @@ none
 ### 7. Severity separates expected states from failures
 
 - `DEBUG` / `INFO` / `WARN` / `ERROR`: expected states such as sensor signal loss log at `INFO`/`WARN`; real failures log at `ERROR`.
+- *Amendment (2026-12-13):* cancellation (`CancellationException`) and fatal `Error` are not failures to log: entry services rethrow them unwrapped and unlogged, so an interrupted operation never produces an `ERROR` record or a typed domain error.
 
 ### 8. Aggregation / rate-limiting in the adapter
 

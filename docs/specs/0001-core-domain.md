@@ -54,11 +54,11 @@ Machine-readable ownership registry for canonical domain types (enforced by `:ar
 - `data class RawGlucoseReading(val mgDl: Double, val source: SourceId, val sourceFlag: GlucoseSourceFlag? = null)` (`source` has no default) — represents any raw source value in `mg/dL`, including values that `GlucoseValue` rejects (`<= 0`, `NaN`, `±Infinity`).
 - `enum class GlucosePlausibilityStatus { OK, OUT_OF_RANGE, IMPLAUSIBLE, LO, HI }` — classification result.
 - `fun classifyGlucosePlausibility(reading: RawGlucoseReading): GlucosePlausibilityStatus` — pure, deterministic, never throws:
-  1. If `reading.sourceFlag == LO` → `LO`; if `reading.sourceFlag == HI` → `HI` (takes precedence regardless of raw `mgDl`).
+  1. If `reading.sourceFlag == LO` → `LO`; if `reading.sourceFlag == HI` → `HI` (takes precedence over the raw value's range whenever that value is representable as a `GlucoseValue`).
   2. Otherwise, if `reading.mgDl` is finite and within `30.0..500.0` mg/dL inclusive → `OK`.
   3. Otherwise, if `reading.source == SourceId.MANUAL` and `reading.mgDl` is finite and `> 0` → `OUT_OF_RANGE` ([spec 2.2](../spec.md#22-storage-plausibility-and-refresh-frequency-level-a)).
   4. Anything else → `IMPLAUSIBLE`.
-- A manual `NaN`, `±Infinity`, or non-positive value is invalid input: `GlucoseEntryService` rejects it and never stores it.
+- A `NaN`, `±Infinity`, or non-positive raw value is invalid input for **every** source because a canonical `GlucoseValue` cannot represent it: `GlucoseEntryService` rejects it before classification and never stores it, so a source flag never makes an unrepresentable value storable.
 
 ### Secrets (`ApiKey`, `com.ddiary.common`) *(implemented in T01.8; moved in T01.13)*
 - Plain `class ApiKey(val value: String)` representing a user-supplied BYO provider API key.

@@ -79,7 +79,7 @@ class GlucoseEntryService(
 
     /**
      * Cancellation and fatal [Error] are control flow, not failures, so they are never logged as one
-     * (ADR 0008 Decision 7).
+     * (ADR 0008 Decision 7 amendment).
      */
     private fun isLoggableFailure(cause: Throwable): Boolean = cause !is CancellationException && cause !is Error
 
