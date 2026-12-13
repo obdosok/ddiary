@@ -2,11 +2,13 @@ package com.ddiary.ui.screen.manualglucose
 
 import com.ddiary.common.Severity
 import com.ddiary.diary.GlucoseEntryService
+import com.ddiary.diary.GlucoseReading
+import com.ddiary.diary.ObserveGlucoseReadingsUseCase
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
 import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
-import com.ddiary.domain.glucose.MAX_PLAUSIBLE_MG_DL
+import com.ddiary.domain.glucose.GlucoseValue
 import com.ddiary.domain.glucose.MIN_PLAUSIBLE_MG_DL
 import com.ddiary.ui.format.GlucoseFormatter
 import com.ddiary.ui.format.UnitLabels
@@ -17,6 +19,8 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.util.Locale
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -45,9 +49,7 @@ class ManualGlucoseViewModelTest {
     fun startsEmptyWithNowSelectedAndTheListLoading() = runViewModelTest {
         val epochMs = LocalDateTime.of(2026, 12, 13, 12, 30).toInstant(ZoneOffset.UTC).toEpochMilli()
         val viewModel = createViewModel(clock = FakeClock(epochMs, offsetSeconds = 2 * 3_600))
-
         val state = viewModel.state.value
-
         assertEquals("", state.valueText)
         assertEquals(LocalDate.of(2026, 12, 13), state.selectedDate)
         assertEquals(LocalTime.of(14, 30), state.selectedTime)
@@ -61,13 +63,10 @@ class ManualGlucoseViewModelTest {
     @Test
     fun updatesTheValueAndTheSelectedDateAndTime() = runViewModelTest {
         val viewModel = createViewModel(clock = FakeClock(0L))
-
         viewModel.onValueChanged("124")
         viewModel.onDateSelected(LocalDate.of(2026, 1, 2))
         viewModel.onTimeSelected(LocalTime.of(7, 5))
-
         val state = viewModel.state.value
-
         assertEquals("124", state.valueText)
         assertEquals(LocalDate.of(2026, 1, 2), state.selectedDate)
         assertEquals(LocalTime.of(7, 5), state.selectedTime)
@@ -86,12 +85,13 @@ class ManualGlucoseViewModelTest {
             val repository = FakeGlucoseRepository()
             val idGenerator = FakeIdGenerator()
             val viewModel = createViewModel(repository = repository, idGenerator = idGenerator)
+            val issuedBefore = idGenerator.issued.size
             viewModel.onValueChanged(text)
             viewModel.onSaveClicked()
             advanceUntilIdle()
             assertEquals(expected, viewModel.state.value.validationError, "input '$text'")
             assertTrue(repository.saved.isEmpty(), "input '$text'")
-            assertTrue(idGenerator.issued.isEmpty(), "input '$text'")
+            assertEquals(issuedBefore, idGenerator.issued.size, "input '$text'")
             assertFalse(viewModel.state.value.isSaving, "input '$text'")
         }
     }
@@ -104,13 +104,15 @@ class ManualGlucoseViewModelTest {
         )
         val repository = FakeGlucoseRepository()
         val viewModel = createViewModel(clock = clock, repository = repository)
-        val effects = collectEffects(viewModel)
+        val effects = mutableListOf<ManualGlucoseUiEffect>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.effects.toList(effects)
+        }
         viewModel.onValueChanged("124")
         viewModel.onDateSelected(LocalDate.of(2026, 12, 1))
         viewModel.onTimeSelected(LocalTime.of(8, 30))
         viewModel.onSaveClicked()
         advanceUntilIdle()
-
         val saved = repository.saved.single()
         val expectedEventTime = EventTime(
             LocalDateTime.of(2026, 12, 1, 8, 30).toInstant(ZoneOffset.UTC).toEpochMilli(),
@@ -119,7 +121,7 @@ class ManualGlucoseViewModelTest {
         assertEquals(124.0, saved.value.mgDl)
         assertEquals(SourceId.MANUAL, saved.source)
         assertEquals(expectedEventTime, saved.eventTime)
-        assertEquals(listOf(ManualGlucoseUiEffect.Saved), effects)
+        assertEquals(listOf<ManualGlucoseUiEffect>(ManualGlucoseUiEffect.Saved), effects)
         assertEquals("", viewModel.state.value.valueText)
         assertEquals(LocalDate.of(2026, 12, 13), viewModel.state.value.selectedDate)
         assertEquals(LocalTime.of(14, 0), viewModel.state.value.selectedTime)
@@ -127,56 +129,36 @@ class ManualGlucoseViewModelTest {
     }
 
     @Test
-    fun showsTheNeutralRangeConfirmationWithoutWritingAndReusesTheSameTraceOnConfirm() = runViewModelTest {
+    fun confirmationShowsTheNeutralRangeDismissWritesNothingAndConfirmReusesTheTrace() = runViewModelTest {
         val repository = FakeGlucoseRepository()
         val idGenerator = FakeIdGenerator()
         val viewModel = createViewModel(repository = repository, idGenerator = idGenerator)
-        viewModel.onValueChanged((MIN_PLAUSIBLE_MG_DL - 1.0).toString())
-        viewModel.onSaveClicked()
-        advanceUntilIdle()
-
-        val confirmation = assertNotNull(viewModel.state.value.pendingOutOfRange)
-        assertEquals("30\u2013500\u00A0mg/dL", confirmation.rangeText)
-        assertTrue(repository.saved.isEmpty())
-        assertEquals(1, idGenerator.issued.size)
-        assertFalse(viewModel.state.value.isSaving)
-
-        viewModel.onOutOfRangeConfirmed()
-        advanceUntilIdle()
-
-        val saved = repository.saved.single()
-        assertEquals(GlucosePlausibilityStatus.OUT_OF_RANGE, saved.status)
-        assertEquals(MIN_PLAUSIBLE_MG_DL - 1.0, saved.value.mgDl)
-        assertEquals(2, idGenerator.issued.size)
-        assertNull(viewModel.state.value.pendingOutOfRange)
-        assertEquals("", viewModel.state.value.valueText)
-    }
-
-    @Test
-    fun dismissKeepsTheInputWritesNothingAndANewSaveTapGetsANewTrace() = runViewModelTest {
-        val repository = FakeGlucoseRepository()
-        val idGenerator = FakeIdGenerator()
-        val viewModel = createViewModel(repository = repository, idGenerator = idGenerator)
-        val text = (MAX_PLAUSIBLE_MG_DL + 1.0).toString()
+        val issuedBefore = idGenerator.issued.size
+        val text = (MIN_PLAUSIBLE_MG_DL - 1.0).toString()
         viewModel.onValueChanged(text)
         viewModel.onSaveClicked()
         advanceUntilIdle()
-        assertNotNull(viewModel.state.value.pendingOutOfRange)
-
+        val confirmation = assertNotNull(viewModel.state.value.pendingOutOfRange)
+        assertEquals("30\u2013500\u00A0mg/dL", confirmation.rangeText)
+        assertTrue(repository.saved.isEmpty())
+        assertEquals(issuedBefore + 1, idGenerator.issued.size)
+        assertFalse(viewModel.state.value.isSaving)
         viewModel.onOutOfRangeDismissed()
         assertNull(viewModel.state.value.pendingOutOfRange)
         assertEquals(text, viewModel.state.value.valueText)
         assertTrue(repository.saved.isEmpty())
-        assertEquals(1, idGenerator.issued.size)
-
         viewModel.onSaveClicked()
         advanceUntilIdle()
-        assertEquals(2, idGenerator.issued.size)
-        assertNotEquals(idGenerator.issued[0], idGenerator.issued[1])
+        assertEquals(issuedBefore + 2, idGenerator.issued.size)
+        assertNotEquals(idGenerator.issued[issuedBefore], idGenerator.issued[issuedBefore + 1])
         viewModel.onOutOfRangeConfirmed()
         advanceUntilIdle()
-        assertEquals(3, idGenerator.issued.size)
-        assertEquals(1, repository.saved.size)
+        val saved = repository.saved.single()
+        assertEquals(GlucosePlausibilityStatus.OUT_OF_RANGE, saved.status)
+        assertEquals(MIN_PLAUSIBLE_MG_DL - 1.0, saved.value.mgDl)
+        assertEquals(issuedBefore + 3, idGenerator.issued.size)
+        assertNull(viewModel.state.value.pendingOutOfRange)
+        assertEquals("", viewModel.state.value.valueText)
     }
 
     @Test
@@ -190,7 +172,6 @@ class ManualGlucoseViewModelTest {
         viewModel.onTimeSelected(LocalTime.of(7, 5))
         viewModel.onSaveClicked()
         advanceUntilIdle()
-
         assertTrue(viewModel.state.value.saveErrorVisible)
         assertEquals("124", viewModel.state.value.valueText)
         assertEquals(LocalDate.of(2026, 1, 2), viewModel.state.value.selectedDate)
@@ -202,20 +183,22 @@ class ManualGlucoseViewModelTest {
 
     @Test
     fun anUnexpectedFailureIsLoggedOnceAsARedactedErrorWithoutHealthData() = runViewModelTest {
-        val idGenerator = FakeIdGenerator(failureOnCall = 2, failureMessage = "124 mg/dL")
+        val idGenerator = FakeIdGenerator(failureOnCall = 3, failureMessage = "124 mg/dL")
         val logger = FakeLogger()
-        val repository = FakeGlucoseRepository()
-        val viewModel = createViewModel(repository = repository, idGenerator = idGenerator, logger = logger)
+        val viewModel = createViewModel(
+            repository = FakeGlucoseRepository(),
+            idGenerator = idGenerator,
+            logger = logger,
+        )
         viewModel.onValueChanged("124")
         viewModel.onSaveClicked()
         advanceUntilIdle()
-
         assertTrue(viewModel.state.value.saveErrorVisible)
         assertEquals("124", viewModel.state.value.valueText)
         val record = logger.records.single()
         assertEquals("ui.manual_glucose_save_failed", record.eventCode.value)
         assertEquals(Severity.ERROR, record.severity)
-        assertEquals(idGenerator.issued.single(), record.traceId.value)
+        assertEquals(idGenerator.issued[1], record.traceId.value)
         val error = assertNotNull(record.error)
         assertTrue(error.typeName.endsWith("IllegalStateException"))
         assertFalse(error.stackTrace.contains("124"))
@@ -230,12 +213,10 @@ class ManualGlucoseViewModelTest {
         viewModel.onValueChanged("124")
         viewModel.onSaveClicked()
         runCurrent()
-
         assertTrue(viewModel.state.value.isSaving)
         assertEquals("124", viewModel.state.value.valueText)
         gate.complete(Unit)
         advanceUntilIdle()
-
         assertFalse(viewModel.state.value.isSaving)
         assertEquals(1, repository.saved.size)
     }
@@ -259,10 +240,79 @@ class ManualGlucoseViewModelTest {
         viewModel.onValueChanged("124")
         viewModel.onSaveClicked()
         advanceUntilIdle()
-
         assertEquals(3_600, repository.saved[0].eventTime.utcOffsetSeconds)
         assertEquals(7_200, repository.saved[1].eventTime.utcOffsetSeconds)
     }
+
+    @Test
+    fun loadsReadingsNewestFirstWithFormattedValuesAndTheOutOfRangeMarker() = runViewModelTest {
+        val repository = FakeGlucoseRepository()
+        val newestEpochMs = LocalDateTime.of(2026, 12, 13, 12, 30).toInstant(ZoneOffset.UTC).toEpochMilli()
+        repository.emit(
+            listOf(
+                reading("a", 1_000L, GlucosePlausibilityStatus.OK),
+                reading("c", newestEpochMs, GlucosePlausibilityStatus.OUT_OF_RANGE),
+                reading("b", newestEpochMs, GlucosePlausibilityStatus.OK),
+            ),
+        )
+        val viewModel = createViewModel(repository = repository)
+        advanceUntilIdle()
+        val rows = (viewModel.state.value.readings as ManualGlucoseListState.Loaded).rows
+        assertEquals(listOf("c", "b", "a"), rows.map { it.id })
+        assertEquals("124\u00A0mg/dL", rows.first().valueText)
+        assertTrue(rows.first().isOutOfRange)
+        assertFalse(rows.last().isOutOfRange)
+        val parsedTime = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)
+            .withLocale(Locale.ENGLISH)
+            .parse(rows.first().eventTimeText, LocalDateTime::from)
+        assertEquals(LocalDateTime.of(2026, 12, 13, 14, 30), parsedTime)
+    }
+
+    @Test
+    fun anEmptyLoadIsShownAndASavedReadingAppearsOnceFromTheObservation() = runViewModelTest {
+        val repository = FakeGlucoseRepository()
+        val viewModel = createViewModel(repository = repository)
+        advanceUntilIdle()
+        assertEquals(ManualGlucoseListState.Loaded(emptyList()), viewModel.state.value.readings)
+        viewModel.onValueChanged("124")
+        viewModel.onSaveClicked()
+        advanceUntilIdle()
+        val rows = (viewModel.state.value.readings as ManualGlucoseListState.Loaded).rows
+        assertEquals(1, rows.size)
+        assertEquals("124\u00A0mg/dL", rows.single().valueText)
+    }
+
+    @Test
+    fun aLoadFailureIsLoggedPerAttemptWithThatTraceAndRetryUsesANewOne() = runViewModelTest {
+        val repository = FakeGlucoseRepository()
+        repository.observationFailure = IllegalStateException("read failed")
+        val logger = FakeLogger()
+        val idGenerator = FakeIdGenerator()
+        val viewModel = createViewModel(repository = repository, logger = logger, idGenerator = idGenerator)
+        advanceUntilIdle()
+        assertEquals(ManualGlucoseListState.Error, viewModel.state.value.readings)
+        val first = logger.records.single()
+        assertEquals("ui.manual_glucose_list_failed", first.eventCode.value)
+        assertEquals(Severity.ERROR, first.severity)
+        assertEquals(idGenerator.issued[0], first.traceId.value)
+        viewModel.onRetryLoad()
+        advanceUntilIdle()
+        assertEquals(2, logger.records.size)
+        assertEquals(idGenerator.issued[1], logger.records[1].traceId.value)
+        assertNotEquals(first.traceId, logger.records[1].traceId)
+        assertEquals(ManualGlucoseListState.Error, viewModel.state.value.readings)
+    }
+
+    private fun reading(id: String, epochMs: Long, status: GlucosePlausibilityStatus): GlucoseReading =
+        GlucoseReading(
+            id = id,
+            value = GlucoseValue.fromMgDl(124.0),
+            status = status,
+            eventTime = EventTime(epochMs, utcOffsetSeconds = 2 * 3_600),
+            source = SourceId.MANUAL,
+            externalId = null,
+            updatedAtMs = 0L,
+        )
 
     private fun createViewModel(
         clock: FakeClock = FakeClock(0L),
@@ -275,24 +325,18 @@ class ManualGlucoseViewModelTest {
             unit = DisplayUnit.MG_DL,
             formatter = GlucoseFormatter(Locale.ENGLISH, UnitLabels(mgDl = "mg/dL", mmolL = "mmol/L")),
         )
-        val service = GlucoseEntryService(repository, clock, idGenerator, logger)
-        return ManualGlucoseViewModel(service, clock, idGenerator, logger, converter, display)
-    }
-
-    private fun TestScope.collectEffects(viewModel: ManualGlucoseViewModel): List<ManualGlucoseUiEffect> {
-        val effects = mutableListOf<ManualGlucoseUiEffect>()
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.effects.toList(effects)
-        }
-        return effects
+        return ManualGlucoseViewModel(
+            GlucoseEntryService(repository, clock, idGenerator, logger),
+            ObserveGlucoseReadingsUseCase(repository),
+            idGenerator,
+            logger,
+            ManualGlucoseTime(clock, converter),
+            display,
+        )
     }
 
     private fun runViewModelTest(block: suspend TestScope.() -> Unit) = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
-        try {
-            block()
-        } finally {
-            Dispatchers.resetMain()
-        }
+        try { block() } finally { Dispatchers.resetMain() }
     }
 }

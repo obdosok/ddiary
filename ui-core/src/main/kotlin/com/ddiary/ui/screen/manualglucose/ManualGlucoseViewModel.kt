@@ -2,7 +2,6 @@ package com.ddiary.ui.screen.manualglucose
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.ddiary.common.Clock
 import com.ddiary.common.IdGenerator
 import com.ddiary.common.LogEventCode
 import com.ddiary.common.LogRecord
@@ -12,18 +11,19 @@ import com.ddiary.common.Severity
 import com.ddiary.common.TraceId
 import com.ddiary.diary.GlucoseEntryService
 import com.ddiary.diary.GlucoseInput
+import com.ddiary.diary.GlucoseReading
+import com.ddiary.diary.ObserveGlucoseReadingsUseCase
 import com.ddiary.domain.DomainError
 import com.ddiary.domain.SourceId
+import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.glucose.MAX_PLAUSIBLE_MG_DL
 import com.ddiary.domain.glucose.MIN_PLAUSIBLE_MG_DL
 import com.ddiary.ui.format.GlucoseInputParseResult
-import com.ddiary.ui.time.LocalDateTimeConverter
-import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
-import java.time.ZoneOffset
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,14 +36,14 @@ import kotlinx.coroutines.launch
 /** State holder for the Manual Glucose screen (docs/specs/0006-ui-core.md). */
 class ManualGlucoseViewModel(
     private val entryService: GlucoseEntryService,
-    private val clock: Clock,
+    private val observeReadings: ObserveGlucoseReadingsUseCase,
     private val idGenerator: IdGenerator,
     private val logger: Logger,
-    private val timeConverter: LocalDateTimeConverter,
+    private val time: ManualGlucoseTime,
     private val display: ManualGlucoseDisplay,
 ) : ViewModel() {
     private val effectChannel = Channel<ManualGlucoseUiEffect>(Channel.BUFFERED)
-    private val initialNow = nowLocalDateTime()
+    private val initialNow = time.nowLocalDateTime()
     private val mutableState = MutableStateFlow(
         ManualGlucoseUiState(
             valueText = "",
@@ -57,19 +57,18 @@ class ManualGlucoseViewModel(
         ),
     )
     private var pendingSave: PendingSave? = null
+    private var observationJob: Job? = null
 
+    init { onRetryLoad() }
     val state: StateFlow<ManualGlucoseUiState> = mutableState.asStateFlow()
-
     val effects: Flow<ManualGlucoseUiEffect> = effectChannel.receiveAsFlow()
 
     fun onValueChanged(valueText: String) {
         mutableState.update { it.copy(valueText = valueText, validationError = null) }
     }
-
     fun onDateSelected(date: LocalDate) {
         mutableState.update { it.copy(selectedDate = date) }
     }
-
     fun onTimeSelected(time: LocalTime) {
         mutableState.update { it.copy(selectedTime = time) }
     }
@@ -95,7 +94,7 @@ class ManualGlucoseViewModel(
                 val traceId = TraceId(idGenerator.nextId())
                 val input = GlucoseInput(
                     mgDl = parsed.value.mgDl,
-                    eventTime = timeConverter.toEventTime(
+                    eventTime = time.toEventTime(
                         LocalDateTime.of(snapshot.selectedDate, snapshot.selectedTime),
                     ),
                     source = SourceId.MANUAL,
@@ -114,10 +113,40 @@ class ManualGlucoseViewModel(
         mutableState.update { it.copy(pendingOutOfRange = null) }
         save(pending.input.copy(outOfRangeConfirmed = true), pending.traceId)
     }
-
     fun onOutOfRangeDismissed() {
         pendingSave = null
         mutableState.update { it.copy(pendingOutOfRange = null) }
+    }
+
+    fun onRetryLoad() {
+        observationJob?.cancel()
+        val traceId = TraceId(idGenerator.nextId())
+        mutableState.update { it.copy(readings = ManualGlucoseListState.Loading) }
+        observationJob = viewModelScope.launch {
+            val failure = runCatching {
+                observeReadings().collect { readings ->
+                    val rows = readings
+                        .sortedWith(
+                            compareByDescending<GlucoseReading> { it.eventTime.utcEpochMs }
+                                .thenByDescending { it.id },
+                        )
+                        .map { reading ->
+                            ManualGlucoseRow(
+                                id = reading.id,
+                                valueText = display.formatter.format(reading.value, display.unit),
+                                eventTimeText = display.formatter.formatEventTime(reading.eventTime),
+                                isOutOfRange = reading.status == GlucosePlausibilityStatus.OUT_OF_RANGE,
+                            )
+                        }
+                    mutableState.update { it.copy(readings = ManualGlucoseListState.Loaded(rows)) }
+                }
+            }.exceptionOrNull()
+            if (failure is CancellationException || failure is Error) throw failure
+            if (failure != null) {
+                logFailure(MANUAL_GLUCOSE_LIST_FAILED, failure, traceId)
+                mutableState.update { it.copy(readings = ManualGlucoseListState.Error) }
+            }
+        }
     }
 
     private fun save(input: GlucoseInput, traceId: TraceId) {
@@ -128,7 +157,7 @@ class ManualGlucoseViewModel(
             if (failure != null) {
                 handleSaveFailure(failure, input, traceId)
             } else {
-                val now = nowLocalDateTime()
+                val now = time.nowLocalDateTime()
                 mutableState.update {
                     it.copy(
                         valueText = "",
@@ -159,16 +188,12 @@ class ManualGlucoseViewModel(
                         it.copy(pendingOutOfRange = ManualGlucoseOutOfRangeConfirmation(rangeText))
                     }
                 }
-
                 DomainError.Field.GLUCOSE_VALUE -> mutableState.update {
                     it.copy(validationError = ManualGlucoseValidationError.NOT_A_NUMBER)
                 }
-
                 DomainError.Field.EVENT_TIME -> mutableState.update { it.copy(saveErrorVisible = true) }
             }
-
             is DomainError.Storage -> mutableState.update { it.copy(saveErrorVisible = true) }
-
             else -> {
                 logFailure(MANUAL_GLUCOSE_SAVE_FAILED, failure, traceId)
                 mutableState.update { it.copy(saveErrorVisible = true) }
@@ -180,7 +205,7 @@ class ManualGlucoseViewModel(
         logger.log(
             LogRecord(
                 traceId = traceId,
-                utcEpochMs = clock.nowUtcEpochMs(),
+                utcEpochMs = time.nowUtcEpochMs(),
                 severity = Severity.ERROR,
                 eventCode = eventCode,
                 error = RedactedError.from(failure),
@@ -188,14 +213,10 @@ class ManualGlucoseViewModel(
         )
     }
 
-    private fun nowLocalDateTime(): LocalDateTime =
-        Instant.ofEpochMilli(clock.nowUtcEpochMs())
-            .atOffset(ZoneOffset.ofTotalSeconds(clock.currentUtcOffsetSeconds()))
-            .toLocalDateTime()
-
     private data class PendingSave(val input: GlucoseInput, val traceId: TraceId)
 
     private companion object {
+        val MANUAL_GLUCOSE_LIST_FAILED = LogEventCode("ui.manual_glucose_list_failed")
         val MANUAL_GLUCOSE_SAVE_FAILED = LogEventCode("ui.manual_glucose_save_failed")
     }
 }
