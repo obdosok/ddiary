@@ -2,12 +2,15 @@ package com.ddiary.app.store
 
 import com.ddiary.common.Clock
 import com.ddiary.common.IdGenerator
+import com.ddiary.common.LogEventCode
 import com.ddiary.common.LogRecord
 import com.ddiary.common.Logger
+import com.ddiary.common.Severity
 import com.ddiary.common.TraceId
 import com.ddiary.diary.GlucoseInput
 import com.ddiary.diary.GlucoseReading
 import com.ddiary.diary.GlucoseRepository
+import com.ddiary.domain.DomainError
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
 import com.ddiary.platform.logging.LoggingComponents
@@ -20,6 +23,7 @@ import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 class ManualGlucoseSliceTest {
     @Test
@@ -55,7 +59,8 @@ class ManualGlucoseSliceTest {
     @Test
     fun writesAndObservesThroughOneRepository() = runBlocking {
         val repository = RecordingGlucoseRepository()
-        val dependencies = manualGlucoseDependencies(repository, testLogging(), WARSAW)
+        val logging = testLogging()
+        val dependencies = manualGlucoseDependencies(repository, logging, WARSAW)
 
         val reading = dependencies.entryService.record(
             GlucoseInput(
@@ -66,12 +71,39 @@ class ManualGlucoseSliceTest {
             TraceId("save-1"),
         )
 
+        assertEquals("id-1", reading.id)
+        assertEquals(1_000L, reading.updatedAtMs)
+        assertEquals("id-2", logging.idGenerator.nextId())
         assertEquals(listOf(reading), repository.saved)
         assertEquals(listOf(reading), dependencies.observeReadings().first())
     }
 
-    private fun testLogging(): LoggingComponents = LoggingComponents(
-        logger = SilentLogger(),
+    @Test
+    fun logsStorageFailuresThroughTheProcessLogger() = runBlocking {
+        val repository = RecordingGlucoseRepository().apply { failure = IllegalStateException("disk full") }
+        val logger = RecordingLogger()
+        val dependencies = manualGlucoseDependencies(repository, testLogging(logger), WARSAW)
+
+        val failure = runCatching {
+            dependencies.entryService.record(
+                GlucoseInput(
+                    mgDl = 124.0,
+                    eventTime = EventTime(utcEpochMs = 1_000L, utcOffsetSeconds = 3_600),
+                    source = SourceId.MANUAL,
+                ),
+                TraceId("save-1"),
+            )
+        }.exceptionOrNull()
+
+        assertTrue(failure is DomainError.Storage)
+        val record = logger.records.single()
+        assertEquals(LogEventCode("diary.glucose_write_failed"), record.eventCode)
+        assertEquals(Severity.ERROR, record.severity)
+        assertEquals(TraceId("save-1"), record.traceId)
+    }
+
+    private fun testLogging(logger: Logger = SilentLogger()): LoggingComponents = LoggingComponents(
+        logger = logger,
         clock = FixedClock(),
         idGenerator = SequentialIdGenerator(),
     )
@@ -83,9 +115,11 @@ class ManualGlucoseSliceTest {
 
 private class RecordingGlucoseRepository : GlucoseRepository {
     val saved = mutableListOf<GlucoseReading>()
+    var failure: Throwable? = null
     private val readings = MutableStateFlow<List<GlucoseReading>>(emptyList())
 
     override suspend fun save(reading: GlucoseReading) {
+        failure?.let { throw it }
         saved += reading
         readings.value = saved.toList()
     }
@@ -97,6 +131,14 @@ private class RecordingGlucoseRepository : GlucoseRepository {
 
 private class SilentLogger : Logger {
     override fun log(record: LogRecord) = Unit
+}
+
+private class RecordingLogger : Logger {
+    val records = mutableListOf<LogRecord>()
+
+    override fun log(record: LogRecord) {
+        records += record
+    }
 }
 
 private class FixedClock : Clock {
