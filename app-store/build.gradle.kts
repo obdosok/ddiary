@@ -40,4 +40,7 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.12.4")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.4")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.4")
+    implementation(project(":core:common"))
+    implementation(project(":platform:logging"))
+    testImplementation("org.jetbrains.kotlin:kotlin-test-junit:2.4.21")
 }

@@ -1,6 +1,5 @@
 package com.ddiary.platform.logging
 
-import com.ddiary.common.Clock
 import com.ddiary.common.LogEventCode
 import com.ddiary.common.LogRecord
 import com.ddiary.common.RedactedError
@@ -263,12 +262,6 @@ class FileLoggerTest {
         error = error,
         repeatCount = repeatCount,
     )
-
-    internal class FakeClock(var epochMs: Long) : Clock {
-        override fun nowUtcEpochMs(): Long = epochMs
-
-        override fun currentUtcOffsetSeconds(): Int = 0
-    }
 
     private class TabbedFailure : RuntimeException(SECRET_MESSAGE) {
         init {

@@ -1,10 +1,10 @@
 # Current Status
 
-- **Branch:** `feature/ep01-platform-logging` (remediation follow-up on the merged PR #22 head `8ad3146`)
-- **Active task:** EP01 PR4.5a review follow-up: `T06.10` remediation (PR4.5a merged as PR #22, `18ae0d3`)
+- **Branch:** `feature/ep01-logging-wiring` (from `main` at the PR #23 merge commit — 13111d6)
+- **Active task:** EP01 PR4.5b: `T06.10` — uncaught-crash handler, `Logging.create`, and `:app-store` wiring
 - **Phase:** Owner hand-off
-- **Waiting on owner:** push `feature/ep01-platform-logging` and open the follow-up PR
-- **Next:** PR4.5b from main after the follow-up merges (uncaught-crash handler and `:app-store` wiring; system `Clock`/`IdGenerator` implementations live in the `:app-store` composition root and are injected into `Logging.create`)
+- **Waiting on owner:** push `feature/ep01-logging-wiring` and open the PR4.5b PR
+- **Next:** EP01 PR5 (`T01.17`, `T10.1`, `T10.7`, `T11.8`)
 - **Open PRs:** none
 
 ## References
