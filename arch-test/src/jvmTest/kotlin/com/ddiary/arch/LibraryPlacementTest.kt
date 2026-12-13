@@ -140,6 +140,22 @@ class LibraryPlacementTest {
     }
 
     @Test
+    fun bomPrefixedFileCannotHideAPlacementViolation() {
+        val bomPrefixed = "\uFEFFpackage com.ddiary.data\n\nimport android.content.Context\n"
+        val file = SourceFileImports(
+            relativeFilePath = "core/data/src/commonMain/kotlin/Foo.kt",
+            moduleName = ":core:data",
+            imports = SourceText.imports(bomPrefixed),
+            sourceSet = "commonMain",
+            sourceText = SourceText.normalized(bomPrefixed),
+        )
+
+        val violations = LibraryPlacement.evaluate(sampleRules, sampleCatalog, listOf(file))
+
+        assertTrue(violations.any { ":core:data" in it && "android." in it }, "Got: $violations")
+    }
+
+    @Test
     fun uiModulesCannotImportDatabaseDriversOrAdapters() {
         val allowedApp = listOf(
             sourceFile(
@@ -237,9 +253,9 @@ class LibraryPlacementTest {
             SourceFileImports(
                 relativeFilePath = relPath,
                 moduleName = DomainConceptRegistry.moduleFromRelativePath(relPath),
-                imports = file.imports.map { it.name },
+                imports = SourceText.imports(file.text),
                 sourceSet = LibraryPlacement.sourceSetFromRelativePath(relPath),
-                sourceText = file.text,
+                sourceText = SourceText.normalized(file.text),
             )
         }
 

@@ -92,7 +92,8 @@ internal object LibraryPlacement {
         if (entry == null) {
             listOf("File '${file.relativeFilePath}' module '${file.moduleName}' is missing from Section 2.2 Catalog.")
         } else {
-            val strippedCode = if (file.sourceText.isEmpty()) "" else stripNonCode(file.sourceText)
+            val normalizedSource = SourceText.normalized(file.sourceText)
+            val strippedCode = if (normalizedSource.isEmpty()) "" else stripNonCode(normalizedSource)
             rules.filterNot { it.selector.isAllowed(entry, file.sourceSet) }
                 .flatMap { rule -> evaluateDisallowedRule(file, rule, strippedCode) }
         }

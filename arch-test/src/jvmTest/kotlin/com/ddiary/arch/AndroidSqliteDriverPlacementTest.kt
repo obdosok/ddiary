@@ -12,33 +12,55 @@ import kotlin.test.assertTrue
 class AndroidSqliteDriverPlacementTest {
     @Test
     fun androidDriverFactoryExistsOnlyInCoreDataAndroidMain() {
-        val users = Konsist.scopeFromProject().files.filter { file ->
-            file.imports.any { it.name.startsWith(ANDROID_DRIVER_PREFIX) }
-        }
+        val users = driverImportFiles(projectSources())
 
-        assertEquals(1, users.size, "Expected exactly one Android driver factory, found: ${users.map { it.path }}")
+        assertEquals(1, users.size, "Expected exactly one Android driver factory, found: $users")
         assertTrue(
-            users.single().path.replace('\\', '/').contains("core/data/src/androidMain/"),
-            "The Android driver factory must live in core/data/src/androidMain",
+            users.single().replace('\\', '/').contains("core/data/src/androidMain/"),
+            "The Android driver factory must live in core/data/src/androidMain, was: ${users.single()}",
         )
     }
 
     @Test
     fun coreDataAndroidImportsStayOutOfOtherSourceSets() {
-        val offenders = coreDataSources().filter { file ->
-            val path = file.path.replace('\\', '/')
-            !path.contains("core/data/src/androidMain/") &&
-                file.imports.any { import -> ANDROID_RUNTIME_PREFIXES.any { import.name.startsWith(it) } }
-        }
-
-        assertEquals(emptyList(), offenders.map { it.path }, "Android imports leaked outside core/data androidMain")
+        assertEquals(emptyList(), coreDataAndroidImportLeaks(coreDataSources()))
     }
 
-    private fun coreDataSources() =
-        Konsist.scopeFromProject().files.filter { it.path.replace('\\', '/').contains("core/data/src/") }
+    @Test
+    fun bomPrefixedAndroidImportIsStillFlagged() {
+        val bom = "\uFEFF"
+        val commonMainLeak = KotlinSourceFile(
+            "core/data/src/commonMain/kotlin/Foo.kt",
+            bom + "package com.ddiary.data\n\nimport android.content.Context\n",
+        )
+        val factory = KotlinSourceFile(
+            "core/data/src/androidMain/kotlin/Foo.kt",
+            bom + "package com.ddiary.data\n\nimport app.cash.sqldelight.driver.android.AndroidSqliteDriver\n",
+        )
 
-    private companion object {
-        const val ANDROID_DRIVER_PREFIX = "app.cash.sqldelight.driver.android."
-        val ANDROID_RUNTIME_PREFIXES = listOf("android.", "androidx.")
+        assertEquals(listOf(commonMainLeak.path), coreDataAndroidImportLeaks(listOf(commonMainLeak)))
+        assertEquals(listOf(factory.path), driverImportFiles(listOf(factory)))
     }
+
+    private fun projectSources(): List<KotlinSourceFile> =
+        Konsist.scopeFromProject().files.map { file -> KotlinSourceFile(file.path, file.text) }
+
+    private fun coreDataSources(): List<KotlinSourceFile> =
+        projectSources().filter { it.path.replace('\\', '/').contains("core/data/src/") }
 }
+
+internal data class KotlinSourceFile(val path: String, val text: String)
+
+internal fun driverImportFiles(files: List<KotlinSourceFile>): List<String> =
+    files.filter { file ->
+        SourceText.imports(file.text).any { import -> import.startsWith(ANDROID_DRIVER_PREFIX) }
+    }.map { it.path }
+
+internal fun coreDataAndroidImportLeaks(files: List<KotlinSourceFile>): List<String> =
+    files.filter { file ->
+        !file.path.replace('\\', '/').contains("core/data/src/androidMain/") &&
+            SourceText.imports(file.text).any { import -> ANDROID_RUNTIME_PREFIXES.any { import.startsWith(it) } }
+    }.map { it.path }
+
+private const val ANDROID_DRIVER_PREFIX = "app.cash.sqldelight.driver.android."
+private val ANDROID_RUNTIME_PREFIXES = listOf("android.", "androidx.")

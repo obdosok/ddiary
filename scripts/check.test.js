@@ -8,6 +8,7 @@ const {
   SCRIPT_TEST_FILES,
   parseArgs,
   buildGradleArgs,
+  findBomFiles,
   resolveAndroidSdk,
   shouldRunScriptTests,
   buildCheckPlan,
@@ -116,6 +117,34 @@ describe("shouldRunScriptTests", () => {
   it("returns true when a file under .githooks/ is staged", () => {
     assert.equal(shouldRunScriptTests([".githooks/pre-commit"]), true);
     assert.equal(shouldRunScriptTests([".githooks/pre-push"]), true);
+  });
+});
+
+describe("findBomFiles", () => {
+  const readFirstFrom = (map) => (filePath) => {
+    const name = path.basename(filePath);
+    return Buffer.from(map[name] || [0x70]);
+  };
+
+  it("names every tracked file that starts with a UTF-8 BOM", () => {
+    const files = ["a.kt", "b.md", "c.js"];
+    const readFirst = readFirstFrom({ "a.kt": [0xef, 0xbb, 0xbf, 0x70], "b.md": [0x23] });
+
+    assert.deepEqual(findBomFiles({ root: path.join("repo"), files, readFirst }), ["a.kt"]);
+  });
+
+  it("ignores binary artifacts even when their first bytes match", () => {
+    const files = ["schema.db", "app.aar", "gradle/wrapper/gradle-wrapper.jar"];
+    const readFirst = () => Buffer.from([0xef, 0xbb, 0xbf]);
+
+    assert.deepEqual(findBomFiles({ root: path.join("repo"), files, readFirst }), []);
+  });
+
+  it("returns an empty list for BOM-free files and for an empty file list", () => {
+    const readFirst = readFirstFrom({});
+
+    assert.deepEqual(findBomFiles({ root: path.join("repo"), files: ["a.kt"], readFirst }), []);
+    assert.deepEqual(findBomFiles({ root: path.join("repo"), files: [], readFirst }), []);
   });
 });
 

@@ -8,6 +8,7 @@
  *   2. Agent hook and harness script regression tests (node:test)
  *   3. Docs consistency check (scripts/docs-check.js)
  *   4. Module graph check, SQLDelight migration check, Kotlin static analysis, KMP JVM tests, and both Android artifacts (:core:data AAR, :app-store APK) in one Gradle invocation
+ *   5. UTF-8 BOM check of tracked files (a BOM makes some tooling skip a file silently)
  * Fast mode (--fast; pre-commit):
  *   1. Secret scan of staged changes (gitleaks --staged)
  *   2. Agent hook and harness script tests only when scripts/ or .githooks/ are staged
@@ -31,6 +32,8 @@ const SCRIPT_TEST_FILES = [
   path.join("scripts", "docs-check.test.js"),
   path.join("scripts", "arch-map.test.js"),
 ];
+const BOM_BYTES = [0xef, 0xbb, 0xbf];
+const BINARY_EXTENSIONS = new Set([".jar", ".db", ".png", ".webp", ".zip", ".aar", ".apk", ".jks", ".keystore"]);
 
 function parseArgs(argv) {
   return { fast: argv.includes("--fast") };
@@ -114,6 +117,53 @@ function shouldRunScriptTests(stagedFiles) {
     const normalized = file.replace(/\\/g, "/");
     return normalized.startsWith("scripts/") || normalized.startsWith(".githooks/");
   });
+}
+
+function getTrackedFiles(root = ROOT) {
+  const res = spawnSync("git", ["ls-files"], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+  if (res.status !== 0) {
+    return [];
+  }
+  return (res.stdout || "")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
+function readFirstBytes(filePath, length) {
+  const fd = fs.openSync(filePath, "r");
+  try {
+    const buffer = Buffer.alloc(length);
+    const read = fs.readSync(fd, buffer, 0, length, 0);
+    return buffer.subarray(0, read);
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+function findBomFiles({ root = ROOT, files = [], readFirst = readFirstBytes } = {}) {
+  return files.filter((file) => {
+    if (BINARY_EXTENSIONS.has(path.extname(file).toLowerCase())) {
+      return false;
+    }
+    const bytes = readFirst(path.resolve(root, file), BOM_BYTES.length);
+    return bytes.length >= BOM_BYTES.length && BOM_BYTES.every((byte, index) => bytes[index] === byte);
+  });
+}
+
+function runBomCheck(options = {}) {
+  const bomFiles = findBomFiles({ root: ROOT, files: getTrackedFiles(ROOT), ...options });
+  process.stdout.write("==> UTF-8 BOM check (tracked files) ... ");
+  if (bomFiles.length === 0) {
+    console.log("OK");
+    return;
+  }
+  console.log("FAIL");
+  console.error(
+    "FAIL [UTF-8 BOM]: tracked files must not start with a UTF-8 BOM (BOM-prefixed sources are skipped by some tooling):\n" +
+      bomFiles.map((file) => ` - ${file}`).join("\n"),
+  );
+  process.exit(1);
 }
 
 function buildCheckPlan({ fast, env = process.env, stagedFiles = [], gitleaksBin, nodeBin, gradlewBin }) {
@@ -323,6 +373,7 @@ function main(argv = process.argv.slice(2)) {
   }
 
   const stagedFiles = fast ? getStagedFiles() : [];
+  runBomCheck();
   const gradlewBin = process.platform === "win32" ? path.join(ROOT, "gradlew.bat") : "./gradlew";
   const steps = buildCheckPlan({
     fast,
@@ -359,6 +410,9 @@ module.exports = {
   SCRIPT_TEST_FILES,
   parseArgs,
   buildGradleArgs,
+  findBomFiles,
+  getTrackedFiles,
+  runBomCheck,
   resolveAndroidSdk,
   shouldRunScriptTests,
   buildCheckPlan,
