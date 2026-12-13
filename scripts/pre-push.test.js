@@ -61,6 +61,10 @@ function createDocsRepo() {
 
   fs.mkdirSync(path.join(dir, "docs"));
   fs.writeFileSync(path.join(dir, "docs", "a.md"), "# A\n");
+  fs.writeFileSync(path.join(dir, "docs", "architecture.md"), "# Architecture\n");
+  fs.mkdirSync(path.join(dir, "docs", "specs"));
+  fs.writeFileSync(path.join(dir, "docs", "specs", "0001-core-domain.md"), "# Domain\n");
+  fs.writeFileSync(path.join(dir, "docs", "spec.md"), "# Spec\n");
   git(dir, ["add", "."]);
   git(dir, ["commit", "-m", "base"]);
   const base = git(dir, ["rev-parse", "HEAD"]);
@@ -78,7 +82,22 @@ function createDocsRepo() {
   git(dir, ["commit", "-m", "code"]);
   const codeSha = git(dir, ["rev-parse", "HEAD"]);
 
-  return { dir, base, docsSha, codeSha };
+  fs.writeFileSync(path.join(dir, "docs", "architecture.md"), "# Architecture\n\nCatalog changed.\n");
+  git(dir, ["add", "."]);
+  git(dir, ["commit", "-m", "architecture docs"]);
+  const archSha = git(dir, ["rev-parse", "HEAD"]);
+
+  fs.writeFileSync(path.join(dir, "docs", "specs", "0001-core-domain.md"), "# Domain\n\nConcepts changed.\n");
+  git(dir, ["add", "."]);
+  git(dir, ["commit", "-m", "domain spec docs"]);
+  const domainSpecSha = git(dir, ["rev-parse", "HEAD"]);
+
+  fs.writeFileSync(path.join(dir, "docs", "spec.md"), "# Spec\n\nProse changed.\n");
+  git(dir, ["add", "."]);
+  git(dir, ["commit", "-m", "other docs"]);
+  const otherMdSha = git(dir, ["rev-parse", "HEAD"]);
+
+  return { dir, base, docsSha, codeSha, archSha, domainSpecSha, otherMdSha };
 }
 
 describe("parsePushedShas", () => {
@@ -182,6 +201,36 @@ describe("isDocsOnlyPush", () => {
         ),
         true,
       );
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("is false when only docs/architecture.md changes, because Gradle reads it", () => {
+    const { dir, codeSha, archSha } = createDocsRepo();
+
+    try {
+      assert.equal(isDocsOnlyPush([{ localSha: archSha, remoteSha: codeSha }], { repoRoot: dir }), false);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("is false when only docs/specs/0001-core-domain.md changes, because Gradle reads it", () => {
+    const { dir, archSha, domainSpecSha } = createDocsRepo();
+
+    try {
+      assert.equal(isDocsOnlyPush([{ localSha: domainSpecSha, remoteSha: archSha }], { repoRoot: dir }), false);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("is true for any other Markdown file", () => {
+    const { dir, domainSpecSha, otherMdSha } = createDocsRepo();
+
+    try {
+      assert.equal(isDocsOnlyPush([{ localSha: otherMdSha, remoteSha: domainSpecSha }], { repoRoot: dir }), true);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }

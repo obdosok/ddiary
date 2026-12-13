@@ -19,6 +19,8 @@ const ROOT = path.resolve(__dirname, "..");
 const ZERO_SHA_RE = /^0+$/;
 const DOCS_ONLY_EXTENSION = ".md";
 const NEW_BRANCH_BASE_REF = "origin/main";
+// Gradle reads these two files (:arch-test Konsist tests and gradle/module-graph-check.gradle.kts).
+const GRADLE_READ_MARKDOWN_FILES = new Set(["docs/architecture.md", "docs/specs/0001-core-domain.md"]);
 
 function parsePushedRefs(stdinText) {
   const refs = [];
@@ -83,7 +85,11 @@ function getChangedFilesForRef(repoRoot, localSha, remoteSha, options = {}) {
 }
 
 function isDocsOnlyChangedSet(files) {
-  return Array.isArray(files) && files.length > 0 && files.every((file) => file.endsWith(DOCS_ONLY_EXTENSION));
+  return (
+    Array.isArray(files) &&
+    files.length > 0 &&
+    files.every((file) => file.endsWith(DOCS_ONLY_EXTENSION) && !GRADLE_READ_MARKDOWN_FILES.has(file))
+  );
 }
 
 /** True only when every pushed ref is docs-only and its changed-file set is known and non-empty. */
