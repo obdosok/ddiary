@@ -3,7 +3,7 @@ package com.ddiary.platform.logging
 /**
  * Defaults follow ADR 0008 Decision 11 and the owner-approved T06.10 defaults (journal D105).
  * `maxTraceChars` caps the escaped stack-trace field in UTF-16 chars; the truncation marker is
- * appended after the cap.
+ * appended after the cap (T06.10).
  */
 data class FileLoggerConfig(
     val aggregationWindowMs: Long = DEFAULT_AGGREGATION_WINDOW_MS,
@@ -23,7 +23,7 @@ data class FileLoggerConfig(
         require(retentionDays > 0) { "Retention must be at least one day" }
         require(maxTraceChars > 0) { "Trace cap must be positive" }
         require(maxTraceChars.toLong() < maxFileBytes) {
-            "The trace cap must leave room for one record in a file"
+            "The trace cap must be smaller than the per-file cap (coarse guard)"
         }
     }
 

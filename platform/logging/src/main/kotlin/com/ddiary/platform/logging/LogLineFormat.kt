@@ -23,8 +23,8 @@ internal object LogLineFormat {
     }
 
     // A cut must stay one decodable escape sequence stream: a split escape or surrogate pair would
-    // corrupt the field, so back off to the nearest safe boundary (T06.10, ADR 0008 Decision 10).
-    private fun truncated(escaped: String, maxTraceChars: Int): String {
+    // corrupt the field, so back off to the nearest safe boundary (T06.10, D105, spec 0005 section 7).
+    internal fun truncated(escaped: String, maxTraceChars: Int): String {
         var end = maxTraceChars
         while (end > 0 && escaped[end - 1] == '\\') end--
         if (end > 0 && escaped[end - 1].isHighSurrogate()) end--

@@ -11,6 +11,7 @@ import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -55,11 +56,19 @@ class FileLoggerTest {
         withLogger { it.log(record(error = RedactedError.from(ManyFramesFailure()))) }
 
         val trace = singleLine().split("\t")[7]
-        val retained = trace.removeSuffix(TRUNCATED_MARKER)
-        assertTrue(trace.endsWith(TRUNCATED_MARKER))
-        assertTrue(retained.length <= FileLoggerConfig.DEFAULT_MAX_TRACE_CHARS)
-        assertTrue(retained.length >= FileLoggerConfig.DEFAULT_MAX_TRACE_CHARS - 1)
-        assertFalse(retained.endsWith("\\"))
+        assertEquals(FileLoggerConfig.DEFAULT_MAX_TRACE_CHARS + TRUNCATED_MARKER.length, trace.length)
+    }
+
+    @Test
+    fun truncationBacksOffSplitEscapesAndSurrogates() {
+        val cases = listOf("ab\\" to 3, "a\\nb" to 2, "a\uD83D\uDE00b" to 2)
+        for ((escaped, limit) in cases) {
+            val retained = LogLineFormat.truncated(escaped, limit).removeSuffix(TRUNCATED_MARKER)
+            assertFalse(retained.endsWith("\\"))
+        }
+        assertEquals("ab$TRUNCATED_MARKER", LogLineFormat.truncated("ab\\", 3))
+        assertEquals("a$TRUNCATED_MARKER", LogLineFormat.truncated("a\\nb", 2))
+        assertEquals("a$TRUNCATED_MARKER", LogLineFormat.truncated("a\uD83D\uDE00b", 2))
     }
 
     @Test
@@ -164,7 +173,9 @@ class FileLoggerTest {
             logger.flushBlocking()
 
             val logs = nested.listFiles().orEmpty().filter { it.name.endsWith(".log") }
-            assertEquals(1, logs.single().readLines().size)
+            val fields = logs.single().readLines().single().split("\t")
+            assertEquals(8, fields.size)
+            assertEquals("ui.manual_glucose_save_failed", fields[4])
         } finally {
             logger.close()
         }
@@ -214,6 +225,13 @@ class FileLoggerTest {
         assertEquals(5_242_880L, config.maxTotalBytes)
         assertEquals(14, config.retentionDays)
         assertEquals(65_536, config.maxTraceChars)
+    }
+
+    @Test
+    fun rejectsATraceCapThatDoesNotFitInOneFile() {
+        assertFailsWith<IllegalArgumentException> {
+            FileLoggerConfig(maxFileBytes = 100, maxTraceChars = 100)
+        }
     }
 
     private fun withLogger(config: FileLoggerConfig = FileLoggerConfig(), block: (FileLogger) -> Unit) {
