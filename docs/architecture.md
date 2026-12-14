@@ -122,7 +122,8 @@ flowchart TD
     CALIBRATION --> CORE_DOMAIN
     CALIBRATION --> CORE_COMMON
     UI_FULL --> UI_CORE
-    UI_FULL --> LEVEL_B_AND_F_MODULES
+    UI_FULL --> LevelB
+    UI_FULL --> LevelF
     UI_FULL --> CORE_DOMAIN
     UI_FULL --> CORE_COMMON
     APP_STORE --> LevelA
@@ -232,7 +233,7 @@ Feature specifications live in [docs/spec.md](spec.md); this catalog is the sing
 | `:forecast` | F | **KMP** | `C09` | `model` | `:model`, `:core:domain`, `:core:common` | Versioned `GlucoseForecastEngine`, What-if simulation, predictive alerts, and backtesting |
 | `:cgm-direct` | F | **Android** | `C11` | `source-push` | `:core:domain`, `:core:common` | Direct BLE/NFC CGM sensor communication and session lifecycle emitting glucose readings only (raw -> `:data-f` -> calibration -> `GlucoseEntryService` pipeline owned by `:calibration`) |
 | `:calibration` | F | **KMP** | `C08` | `model` | `:data-f`, `:diary`, `:core:domain`, `:core:common` | Sensor calibration math (WLS, flat-trend and interstitial lag handling) and raw-to-calibrated CGM pipeline writing calibrated glucose via `:diary`'s `GlucoseEntryService` |
-| `:ui-full` | F | **Android** | `C10` | `ui` | `:ui-core`, Level B and F modules, `:core:domain`, `:core:common` | `full`-only Compose UI: Level B/F stat tiles, range colours, What-if control, Analytics, and `full` Settings sections ([ADR 0004](adr/0004-shared-level-a-ui-and-localization.md) amendment) |
+| `:ui-full` | F | **Android** | `C10` | `ui` | `:ui-core`, Level B, Level F, `:core:domain`, `:core:common` | `full`-only Compose UI: Level B/F stat tiles, range colours, What-if control, Analytics, and `full` Settings sections ([ADR 0004](adr/0004-shared-level-a-ui-and-localization.md) amendment) |
 | `:app-store` | App (A) | **Android** | `C11` | `app` | `Level A` | Composition root wiring Level A modules only |
 | `:app-full` | App (A+B+F) | **Android** | `C11` | `app` | `Level A, Level B, Level F` | Composition root wiring Levels A, B, and F |
 | `:tools:meal-ai-cli` | Dev | **JVM** | `C05` | `dev` | `:core:common`, `:core:domain`, `:llm`, `:llm:openai-compat`, `:meal-ai` | Developer CLI for live meal-analysis runs against cloud providers or Ollama (not part of `:app-store` or `:app-full`; uses `ktor-client-cio`) |
