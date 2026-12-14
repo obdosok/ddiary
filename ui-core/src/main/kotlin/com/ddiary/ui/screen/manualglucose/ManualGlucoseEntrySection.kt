@@ -43,7 +43,7 @@ internal fun entrySection(
     onOpenDatePicker: () -> Unit,
     onOpenTimePicker: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.fieldSpacing)) {
+    Column(verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space4)) {
         glucoseValueField(state = state, onValueChange = onValueChange)
         dateTimeButtons(state = state, onOpenDatePicker = onOpenDatePicker, onOpenTimePicker = onOpenTimePicker)
         saveButton(isSaving = state.isSaving, onSave = onSave)
@@ -83,7 +83,7 @@ private fun glucoseValueField(state: ManualGlucoseUiState, onValueChange: (Strin
             Text(
                 text = errorText,
                 color = colors.validationError,
-                style = typography.supporting,
+                style = typography.meta,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
@@ -104,7 +104,7 @@ private fun dateTimeButtons(
         DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).format(state.selectedTime)
     }
     val enabled = !state.isSaving
-    Row(horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.fieldSpacing)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space4)) {
         pickerButton(
             label = stringResource(R.string.manual_glucose_date_label),
             value = dateText,

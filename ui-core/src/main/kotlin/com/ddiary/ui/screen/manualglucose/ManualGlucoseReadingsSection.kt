@@ -3,13 +3,13 @@ package com.ddiary.ui.screen.manualglucose
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -54,10 +54,10 @@ internal fun listHeading() {
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     Text(
         text = stringResource(R.string.manual_glucose_list_heading),
-        style = typography.sectionTitle,
-        // sectionSpacing (24 dp) = this 8 dp + the LazyColumn's 16 dp fieldSpacing (spec 0006 sectionSpacing).
+        style = typography.title,
+        // section gap (24 dp) = this 8 dp + the LazyColumn's 16 dp field spacing (design system 4).
         modifier = Modifier
-            .padding(top = DdiaryDimensions.sectionSpacing - DdiaryDimensions.fieldSpacing)
+            .padding(top = DdiaryDimensions.space2)
             .semantics { heading() },
     )
 }
@@ -67,7 +67,7 @@ private fun loadingState() {
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.fieldSpacing),
+        horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space4),
     ) {
         CircularProgressIndicator()
         Text(text = stringResource(R.string.manual_glucose_loading), style = typography.body)
@@ -78,7 +78,7 @@ private fun loadingState() {
 private fun emptyState() {
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     Column {
-        Text(text = stringResource(R.string.manual_glucose_empty_title), style = typography.sectionTitle)
+        Text(text = stringResource(R.string.manual_glucose_empty_title), style = typography.title)
         Text(text = stringResource(R.string.manual_glucose_empty_body), style = typography.body)
     }
 }
@@ -113,11 +113,11 @@ private fun readingRow(row: ManualGlucoseRow) {
             .heightIn(min = DdiaryDimensions.listRowMinHeight)
             .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.fieldSpacing),
+        horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space4),
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = row.valueText, style = typography.glucoseValue, color = colors.glucoseValue)
-            Text(text = row.eventTimeText, style = typography.supporting, color = colors.glucoseUnit)
+            Text(text = row.valueText, style = typography.valueLarge, color = colors.glucoseValue)
+            Text(text = row.eventTimeText, style = typography.meta, color = colors.glucoseUnit)
         }
         if (row.isOutOfRange) {
             outOfRangeMarker()
@@ -132,15 +132,15 @@ private fun outOfRangeMarker() {
     val markerDescription = stringResource(R.string.manual_glucose_out_of_range_marker_content_description)
     Surface(
         color = colors.outOfRangeContainer,
-        shape = RoundedCornerShape(DdiaryDimensions.markerCorner),
+        shape = MaterialTheme.shapes.small,
         border = BorderStroke(MARKER_BORDER_WIDTH_DP.dp, colors.divider),
     ) {
         Text(
             text = stringResource(R.string.manual_glucose_out_of_range_marker),
-            style = typography.marker,
+            style = typography.meta,
             color = colors.outOfRangeContent,
             modifier = Modifier
-                .padding(DdiaryDimensions.markerPadding)
+                .padding(PaddingValues(horizontal = DdiaryDimensions.space2, vertical = DdiaryDimensions.space1))
                 .semantics { contentDescription = markerDescription },
         )
     }

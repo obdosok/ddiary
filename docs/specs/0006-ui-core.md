@@ -71,13 +71,17 @@ Until that wiring exists, T10.1's Done when is not met even if the module compil
 
 ## Material 3 Theme Tokens
 
-`DdiaryTheme` wraps `MaterialTheme` and selects the Material 3 **baseline** `lightColorScheme()` or `darkColorScheme()` from `isSystemInDarkTheme()`. Dynamic color is **not** used in EP01, so the neutral out-of-range marker and contrast are predictable; a brand palette or dynamic-color opt-in is a later design decision.
+`DdiaryTheme` wraps `MaterialTheme` with the fixed [design system](ui/design-system.md) tokens and follows the system light/dark setting (`isSystemInDarkTheme()`). Dynamic color (Material You) is **not** used, so the neutral out-of-range marker and the data colours keep a predictable contrast. The design system owns every token value; this section names the tokens and their roles. Files follow one responsibility each ([D124](../journal.md)): colour scheme (`DdiaryColors.kt`), data colours (`DdiaryDataColors.kt`), typography (`DdiaryTypography.kt`), dimensions and shapes (`DdiaryDimensions.kt`), and the entry point (`DdiaryTheme.kt`).
+
+### Color scheme ([design system 2.1](ui/design-system.md#21-ui-scheme-level-a-ui-core))
+
+Light and dark `ColorScheme`s set `background`, `surface`, `surfaceContainer`, `onSurface`, `onSurfaceVariant`, `outline`, `outlineVariant`, `primary`, `onPrimary`, `primaryContainer`, and `onPrimaryContainer` to the design-system values. The `error` family (`error`, `onError`, `errorContainer`, `onErrorContainer`) stays at the Material 3 baseline; roles the design system does not list keep their Material 3 defaults until a screen needs them. `DdiaryColors.from(colorScheme)` maps the Level A display tokens onto these roles:
 
 | Token | Value / mapping | Use |
 | :--- | :--- | :--- |
 | `glucoseValue` | `onSurface` | Primary glucose number in the list |
 | `glucoseUnit` | `onSurfaceVariant` | Unit label and secondary metadata |
-| `outOfRangeContainer` | `surfaceVariant` | Neutral out-of-range marker background |
+| `outOfRangeContainer` | `surfaceContainer` | Neutral out-of-range marker background |
 | `outOfRangeContent` | `onSurfaceVariant` | Neutral out-of-range marker text |
 | `validationError` | `error` | Inline field error text and border |
 | `validationErrorContainer` / `validationErrorOnContainer` | `errorContainer` / `onErrorContainer` | Error banner background and text |
@@ -86,27 +90,33 @@ Until that wiring exists, T10.1's Done when is not met even if the module compil
 
 The out-of-range marker is **never** styled with `error` or any alarm/red treatment ([docs/spec.md 2.2](../spec.md#22-storage-plausibility-and-refresh-frequency-level-a)).
 
-| Typography role | Token | Use |
-| :--- | :--- | :--- |
-| Screen title | `headlineSmall` | Top app bar / screen heading |
-| Section title | `titleMedium` | "Saved readings" and dialog titles |
-| Glucose value | `headlineMedium` | Value in a reading row |
-| Body | `bodyLarge` | Instructions, dialog message |
-| Label | `labelLarge` | Buttons and field labels |
-| Marker | `labelMedium` | Neutral out-of-range label |
-| Supporting | `bodySmall` | Inline validation error and timestamp |
+### Data colours ([design system 2.2](ui/design-system.md#22-data-colours-level-a-ui-core))
 
-| Dimension | Value | Use |
+`DdiaryDataColors` is an immutable theme extension provided through the `LocalDdiaryDataColors` composition local and read only through `DdiaryTheme.dataColors`. It carries the four Level A tokens `dataGlucose`, `dataFingerstick`, `dataInsulin`, and `dataMeal` for the light and dark schemes; every one is paired with its mark shape or label. `dataActivity` stays reserved and is not part of the theme. Range colours ([design system 2.3](ui/design-system.md#23-range-colours-level-b-full-only)) are Level B and never exist in `:ui-core`.
+
+### Typography ([design system 3](ui/design-system.md#3-typography))
+
+`DdiaryTheme` installs the token styles on their Material 3 bases, and `DdiaryTypography.from(MaterialTheme.typography)` exposes them to screens: `valueHero` (`displayMedium`, 56/64 sp), `valueLarge` (`headlineMedium`, 28/36 sp), `valueTile` (`titleLarge`, 22/28 sp), `title` (`titleMedium`, 16/24 sp), `body` (`bodyLarge`, 16/24 sp), `label` (`labelLarge`, 14/20 sp), and `meta` (`bodySmall`, 12/16 sp). The numeric tokens (`valueHero`, `valueLarge`, `valueTile`, `meta`) enable tabular figures (`fontFeatureSettings = "tnum"`) so values align. Text scales with the system font size up to 200%.
+
+### Dimensions and shapes ([design system 4](ui/design-system.md#4-spacing-size-and-shape))
+
+`DdiaryDimensions` holds the 4 dp grid and the touch targets; `MaterialTheme.shapes` carries the shape tokens.
+
+| Token | Value | Use |
 | :--- | :--- | :--- |
-| `minTouchTarget` | `48.dp` | Every interactive element |
+| `space1` / `space2` / `space3` | `4.dp` / `8.dp` / `12.dp` | Grid steps |
+| `space4` / `space6` / `space8` | `16.dp` / `24.dp` / `32.dp` | Grid steps |
 | `screenPadding` | `16.dp` | Screen content inset |
-| `sectionSpacing` | `24.dp` | Between input and list sections |
-| `fieldSpacing` | `16.dp` | Between fields |
-| `listRowMinHeight` | `56.dp` | Reading row |
-| `markerCorner` | `8.dp` | Out-of-range marker container |
-| `markerPadding` | `8.dp` horizontal, `4.dp` vertical | Marker content inset |
+| `sectionGap` | `24.dp` | Between sections |
+| `tileGap` | `8.dp` | Between tiles |
+| `minTouchTarget` | `48.dp` | Every interactive element |
+| `primaryActionHeight` | `56.dp` | Primary action buttons |
+| `listRowMinHeight` | `56.dp` | Reading list row of the EP01 screen (until [T10.26](../tasks/C10/T10.26-composer-sheet-with-glucose-form.md)) |
+| `shapes.small` | `8.dp` corners | Fields, chips, marker container |
+| `shapes.medium` | `12.dp` corners | Tiles and cards |
+| `shapes.extraLarge` | `28.dp` corners | Dialogs and bottom sheet top corners |
 
-Text and essential icons meet WCAG AA contrast (4.5:1 for normal text) in both schemes. Shapes use the Material 3 defaults; fields and list containers use `small`, dialogs use `extraLarge`.
+Text and essential icons meet WCAG AA contrast (4.5:1 for normal text) in both schemes; the measured contrast record is in [design system 2.4](ui/design-system.md#24-validation-record).
 
 ## Localization (`en` / `ru`) and `AppLocale`
 
@@ -188,7 +198,7 @@ GlucoseFormatter(locale: Locale, unitLabels: UnitLabels)
 - A Level F history-event slot is **out of scope** until [architecture 7.4](../architecture.md#7-open-questions) is resolved.
 
 ### Decided for EP02 (ADR 0004 amendment, D121)
-- **Theme:** the [design system](ui/design-system.md) replaces the baseline scheme with fixed brand tokens; the theme section above changes with the EP02a theme task.
+- **Theme:** the [design system](ui/design-system.md) replaces the baseline scheme with fixed brand tokens; T10.23 landed the colours, data colours, typography, dimensions, and shapes described above.
 - **No new dependencies:** navigation is Compose state, icons are vector resources in the repository, and photo thumbnails use the platform decoder; the "Do not add" list above stays.
 - **Shell per app:** navigation and the Home layout live in `:app-store` and `:app-full`. `:ui-core` exposes building blocks whose extension points are plain Level A parameters (extra tiles, chart overlays, a header badge, extra Settings entries); Level B/F content comes from `:ui-full`.
 

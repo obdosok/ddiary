@@ -46,7 +46,7 @@ object ManualGlucoseScreen {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(DdiaryDimensions.screenPadding),
-                verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.fieldSpacing),
+                verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space4),
             ) {
                 item { screenTitle() }
                 item {
@@ -94,7 +94,7 @@ private fun screenTitle() {
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     Text(
         text = stringResource(R.string.manual_glucose_title),
-        style = typography.screenTitle,
+        style = typography.title,
         modifier = Modifier.semantics { heading() },
     )
 }
