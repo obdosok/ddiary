@@ -10,7 +10,6 @@ import com.ddiary.common.Severity
 import com.ddiary.common.TraceId
 import com.ddiary.domain.DomainError
 import com.ddiary.domain.SourceId
-import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.domain.insulin.InsulinUnits
 import kotlinx.coroutines.flow.first
 import kotlin.coroutines.cancellation.CancellationException
@@ -28,8 +27,12 @@ class InsulinEntryService(
     private val logger: Logger,
 ) {
     suspend fun record(input: InsulinInput, traceId: TraceId): InsulinRecordResult {
-        val dose = validate(input)
-        val category = catalogCategory(input.insulinId)
+        val dose = validatedDose(input)
+        validateSiteAndAirShot(input)
+        val entries = catalogRepository.observeEntries().first()
+        val catalogEntry = entries.firstOrNull { it.id == input.insulinId }
+        if (catalogEntry == null) throw DomainError.Validation(DomainError.Field.INSULIN_ID)
+        val category = catalogEntry.category
         if (input.source == SourceId.MANUAL && !input.duplicateConfirmed) {
             val duplicate = persist(traceId) {
                 repository.findDuplicateInWindow(
@@ -59,13 +62,17 @@ class InsulinEntryService(
         return InsulinRecordResult.Saved(record)
     }
 
-    private fun validate(input: InsulinInput): InsulinUnits {
+    private fun validatedDose(input: InsulinInput): InsulinUnits {
         if (!input.doseUnits.isFinite() || input.doseUnits <= 0.0) {
             throw DomainError.Validation(DomainError.Field.INSULIN_UNITS)
         }
         if (input.eventTime.utcEpochMs > clock.nowUtcEpochMs()) {
             throw DomainError.Validation(DomainError.Field.EVENT_TIME)
         }
+        return InsulinUnits(input.doseUnits)
+    }
+
+    private fun validateSiteAndAirShot(input: InsulinInput) {
         if (input.injectionSide != null && input.injectionSite == null) {
             throw DomainError.Validation(DomainError.Field.INJECTION_SIDE)
         }
@@ -73,20 +80,17 @@ class InsulinEntryService(
         if (input.source == SourceId.MANUAL && input.isAirShot) {
             throw DomainError.Validation(DomainError.Field.AIR_SHOT)
         }
-        return InsulinUnits(input.doseUnits)
     }
 
-    private suspend fun catalogCategory(insulinId: String): InsulinCategory =
-        catalogRepository.observeEntries().first().firstOrNull { it.id == insulinId }?.category
-            ?: throw DomainError.Validation(DomainError.Field.INSULIN_ID)
-
-    private suspend fun <T> persist(traceId: TraceId, action: suspend () -> T): T =
-        try {
-            action()
-        } catch (failure: Throwable) {
+    private suspend fun <T> persist(traceId: TraceId, action: suspend () -> T): T {
+        val result = runCatching { action() }
+        val failure = result.exceptionOrNull()
+        if (failure != null) {
             if (!isLoggableFailure(failure)) throw failure
             throw storageFailure(failure, traceId)
         }
+        return result.getOrThrow()
+    }
 
     private fun storageFailure(failure: Throwable, traceId: TraceId): DomainError.Storage {
         logger.log(

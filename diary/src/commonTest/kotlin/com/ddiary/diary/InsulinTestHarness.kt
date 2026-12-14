@@ -3,8 +3,6 @@ package com.ddiary.diary
 import com.ddiary.common.TraceId
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
-import com.ddiary.domain.insulin.InjectionSide
-import com.ddiary.domain.insulin.InjectionSite
 import com.ddiary.domain.insulin.InsulinCatalogEntry
 import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.domain.insulin.InsulinUnits
@@ -17,7 +15,9 @@ internal class InsulinTestHarness(
 ) {
     val service = InsulinEntryService(
         repository,
-        FixedInsulinCatalogRepository(listOf(entry(FIASP, InsulinCategory.BOLUS), entry(LANTUS, InsulinCategory.BASAL))),
+        FixedInsulinCatalogRepository(
+            listOf(entry(FIASP, InsulinCategory.BOLUS), entry(LANTUS, InsulinCategory.BASAL)),
+        ),
         clock,
         idGenerator,
         logger,
@@ -25,26 +25,11 @@ internal class InsulinTestHarness(
     val traceId = TraceId("trace-1")
     val baseEventTime = EventTime(utcEpochMs = 1_699_900_000_000L, utcOffsetSeconds = 7200)
 
-    fun input(
-        doseUnits: Double = 4.0,
-        insulinId: String = FIASP,
-        eventTime: EventTime = baseEventTime,
-        source: SourceId = SourceId.MANUAL,
-        externalId: String? = null,
-        injectionSite: InjectionSite? = null,
-        injectionSide: InjectionSide? = null,
-        isAirShot: Boolean = false,
-        duplicateConfirmed: Boolean = false,
-    ) = InsulinInput(
-        insulinId,
-        doseUnits,
-        eventTime,
-        source,
-        externalId,
-        injectionSite,
-        injectionSide,
-        isAirShot,
-        duplicateConfirmed,
+    fun input(): InsulinInput = InsulinInput(
+        insulinId = FIASP,
+        doseUnits = 4.0,
+        eventTime = baseEventTime,
+        source = SourceId.MANUAL,
     )
 
     fun existing(

@@ -116,7 +116,12 @@ class GlucoseFormController internal constructor(
                 DomainError.Field.GLUCOSE_VALUE ->
                     setValidationError(ManualGlucoseValidationError.NOT_A_NUMBER)
 
-                DomainError.Field.EVENT_TIME -> updateGlucose { it.copy(saveErrorVisible = true) }
+                DomainError.Field.EVENT_TIME,
+                DomainError.Field.INSULIN_UNITS,
+                DomainError.Field.INSULIN_ID,
+                DomainError.Field.INJECTION_SIDE,
+                DomainError.Field.AIR_SHOT,
+                -> updateGlucose { it.copy(saveErrorVisible = true) }
             }
 
             is DomainError.Storage -> updateGlucose { it.copy(saveErrorVisible = true) }

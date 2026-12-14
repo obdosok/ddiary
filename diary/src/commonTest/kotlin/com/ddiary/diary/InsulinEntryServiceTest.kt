@@ -28,7 +28,7 @@ class InsulinEntryServiceTest {
     fun savesManualRecordWithStampedIdCategoryDoseSiteAndProvenance() = runTest {
         val site = InjectionSite.ABDOMEN
         val result = service.record(
-            harness.input(injectionSite = site, injectionSide = InjectionSide.LEFT),
+            harness.input().copy(injectionSite = site, injectionSide = InjectionSide.LEFT),
             harness.traceId,
         )
 
@@ -51,7 +51,7 @@ class InsulinEntryServiceTest {
     @Test
     fun derivesBasalCategoryAndAllowsMissingSiteAndSide() = runTest {
         val result = service.record(
-            harness.input(insulinId = InsulinTestHarness.LANTUS),
+            harness.input().copy(insulinId = InsulinTestHarness.LANTUS),
             harness.traceId,
         )
 
@@ -66,7 +66,7 @@ class InsulinEntryServiceTest {
         val invalid = listOf(0.0, -1.0, Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY)
         for (dose in invalid) {
             val error = assertFailsWith<DomainError.Validation> {
-                service.record(harness.input(doseUnits = dose), harness.traceId)
+                service.record(harness.input().copy(doseUnits = dose), harness.traceId)
             }
             assertEquals(DomainError.Field.INSULIN_UNITS, error.field)
         }
@@ -77,7 +77,7 @@ class InsulinEntryServiceTest {
     @Test
     fun rejectsUnknownCatalogInsulin() = runTest {
         val error = assertFailsWith<DomainError.Validation> {
-            service.record(harness.input(insulinId = "unknown"), harness.traceId)
+            service.record(harness.input().copy(insulinId = "unknown"), harness.traceId)
         }
 
         assertEquals(DomainError.Field.INSULIN_ID, error.field)
@@ -89,7 +89,7 @@ class InsulinEntryServiceTest {
     fun rejectsEventTimeLaterThanClockNow() = runTest {
         val future = EventTime(utcEpochMs = clock.epochMs + 1, utcOffsetSeconds = 0)
         val error = assertFailsWith<DomainError.Validation> {
-            service.record(harness.input(eventTime = future), harness.traceId)
+            service.record(harness.input().copy(eventTime = future), harness.traceId)
         }
 
         assertEquals(DomainError.Field.EVENT_TIME, error.field)
@@ -100,12 +100,12 @@ class InsulinEntryServiceTest {
     @Test
     fun rejectsSideWithoutSiteAndNewManualAirShot() = runTest {
         val side = assertFailsWith<DomainError.Validation> {
-            service.record(harness.input(injectionSide = InjectionSide.RIGHT), harness.traceId)
+            service.record(harness.input().copy(injectionSide = InjectionSide.RIGHT), harness.traceId)
         }
         assertEquals(DomainError.Field.INJECTION_SIDE, side.field)
 
         val airShot = assertFailsWith<DomainError.Validation> {
-            service.record(harness.input(isAirShot = true), harness.traceId)
+            service.record(harness.input().copy(isAirShot = true), harness.traceId)
         }
         assertEquals(DomainError.Field.AIR_SHOT, airShot.field)
         assertTrue(repository.saved.isEmpty())
@@ -119,7 +119,7 @@ class InsulinEntryServiceTest {
 
         val error = assertFailsWith<DomainError.Storage> {
             service.record(
-                harness.input(doseUnits = 4.5, injectionSite = InjectionSite.ABDOMEN),
+                harness.input().copy(doseUnits = 4.5, injectionSite = InjectionSite.ABDOMEN),
                 harness.traceId,
             )
         }

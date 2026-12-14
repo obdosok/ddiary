@@ -40,7 +40,7 @@ class InsulinDuplicateCheckTest {
     fun savesSameDoseWhenCallerConfirmsDuplicate() = runTest {
         repository.existing += harness.existing()
 
-        val result = service.record(harness.input(duplicateConfirmed = true), harness.traceId)
+        val result = service.record(harness.input().copy(duplicateConfirmed = true), harness.traceId)
 
         assertIs<InsulinRecordResult.Saved>(result)
         assertEquals(1, repository.saved.size)
@@ -50,8 +50,8 @@ class InsulinDuplicateCheckTest {
     fun differentCategoryOrDoseIsNotADuplicate() = runTest {
         repository.existing += harness.existing(category = InsulinCategory.BOLUS, doseUnits = 4.0)
 
-        val otherCategory = service.record(harness.input(insulinId = InsulinTestHarness.LANTUS), harness.traceId)
-        val otherDose = service.record(harness.input(doseUnits = 4.5), harness.traceId)
+        val otherCategory = service.record(harness.input().copy(insulinId = InsulinTestHarness.LANTUS), harness.traceId)
+        val otherDose = service.record(harness.input().copy(doseUnits = 4.5), harness.traceId)
 
         assertIs<InsulinRecordResult.Saved>(otherCategory)
         assertIs<InsulinRecordResult.Saved>(otherDose)
@@ -63,8 +63,9 @@ class InsulinDuplicateCheckTest {
         val existing = harness.existing(source = SourceId.NFC_PEN)
         repository.existing += existing
 
-        val duplicate = assertIs<InsulinRecordResult.PossibleDuplicate>(service.record(harness.input(), harness.traceId))
+        val result = service.record(harness.input(), harness.traceId)
 
+        val duplicate = assertIs<InsulinRecordResult.PossibleDuplicate>(result)
         assertEquals(SourceId.NFC_PEN, duplicate.existing.source)
         assertEquals(existing, duplicate.existing)
     }
@@ -74,7 +75,7 @@ class InsulinDuplicateCheckTest {
         repository.existing += harness.existing()
 
         val result = service.record(
-            harness.input(source = SourceId.LOCAL_COMPANION, externalId = "ext-1", isAirShot = true),
+            harness.input().copy(source = SourceId.LOCAL_COMPANION, externalId = "ext-1", isAirShot = true),
             harness.traceId,
         )
 
@@ -95,6 +96,7 @@ class InsulinDuplicateCheckTest {
         assertTrue(repository.saved.isEmpty())
     }
 
-    private fun inputAt(utcEpochMs: Long): InsulinInput =
-        harness.input(eventTime = EventTime(utcEpochMs = utcEpochMs, utcOffsetSeconds = 7200))
+    private fun inputAt(utcEpochMs: Long): InsulinInput = harness.input().copy(
+        eventTime = EventTime(utcEpochMs = utcEpochMs, utcOffsetSeconds = 7200),
+    )
 }
