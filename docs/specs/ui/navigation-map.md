@@ -30,13 +30,15 @@ Home                                              EP02 (manual data) → EP03 (r
 │    ├─ marker tap → record editor
 │    ├─ ⤢ fullscreen chart (landscape allowed)
 │    └─ [full] target band (B) · forecast band + caption (F) · What-if strip (F)
-└─ Today feed (latest events) → History
+└─ no Today feed: the list of events lives in History
 
 ＋ Composer (bottom sheet; GlucoseHeader stays visible above it)
 ├─ TypeTabs: Insulin · Meal · Glucose · [Later] Activity                  A
 ├─ Insulin: dose, bolus/basal, insulin type, injection site, TimeChip      A  EP02
-├─ Meal: RepeatChips, components, portion, macros → kcal (deterministic)   A  EP02
-│    └─ [EP04] photo · gallery · barcode → editable AI draft in the same form
+├─ Meal: RepeatChips, description, components (count × unit, macros per unit),   A  EP02
+│    dish portions ×N with slider, totals → kcal (deterministic)
+│    └─ [EP04] photo · gallery · barcode · "Break down" → editable AI draft in the same form;
+│       the meal photo stays on the phone as a thumbnail (form and History)
 ├─ Glucose (fingerstick): the EP01 form moves here                         A  EP02
 └─ [Later] NFC pen scan → import confirmation (A) · [full, Later] meter calibration (F)
 
@@ -44,7 +46,7 @@ History                                                                   A  EP0
 ├─ 7 days, grouped by day, loads earlier days on scroll
 ├─ Search (meal text, event type)
 ├─ Record → editor (same form as the composer) + ±10/±30 min, injection site,
-│   air-shot toggle, Repeat meal, Show on chart (EP03)
+│   air-shot toggle, Repeat meal, Show on chart (EP03), Delete (confirmation + undo)
 └─ [full] unexplained-rise categories                                     F
 
 Analytics [full only]                                                     EP05
@@ -66,6 +68,7 @@ Outside the app: [Later] home-screen widget, watch. Notifications: basal reminde
 
 1. **One form per record type.** Creating and editing a record use the same form; the editor adds only edit actions (time shifts, air-shot, repeat, show on chart).
 2. **The EP01 screen stops being the start screen.** In EP02 the manual glucose form moves into the composer and Home becomes the start screen; EP01 stays closed, so this is EP02 work.
-3. **Before EP03** Home shows the latest manual glucose reading in the header and the Today feed in place of the chart.
+3. **Home never scrolls.** The header, tiles, basal reminder, and the whole chart fit one screen above the always-visible navigation bar; the chart takes the remaining height. Before EP03 Home shows the latest manual glucose reading in the header and the last few records in place of the chart.
 4. **Back** from any destination returns to Home; back on Home exits. The composer sheet closes on back; whether entered values survive is decided in the composer screen spec.
 5. **Deep links** (later): a notification opens Home or the prefilled insulin form; a chart marker or "Show on chart" opens Home's chart focused on that time.
+6. **Changes** follow the [prototype change rules](prototype/README.md#change-rules); the prototype version that matches this map is v2.

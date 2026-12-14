@@ -135,6 +135,7 @@ Multiple ways of entering nutritional information (macros and calories) are supp
 4. **Imported meals (local companion events API):** meals imported from the local companion app ([local-events-api-v1.md](specs/local-events-api-v1.md)) preserve verbatim `text`, optional `carbs_g` together with `carbs_source` (`manual | preset | llm | anchor` or absent — never fabricating `0 g` when absent), and optional `analysis` as opaque text (not a structured contract).
 
 - **Chart display:** distinct meal icon anchored to the event timestamp.
+- **Meal photo:** a photo taken or picked for a meal stays on the phone with the meal as a thumbnail shown in the meal form and in History; it is never sent anywhere except with the user's own LLM analysis request for that meal (Section 7).
 
 ### 3.3. Manual Glucose Entry (Glucometer) *(Level A; calibration flag is Level F, `full` only)*
 - **Record fields *(Level A)*:**
@@ -172,6 +173,7 @@ Multiple ways of entering nutritional information (macros and calories) are supp
 - **Quick meal-time shift:** when editing a record in history, quick buttons shift the timestamp **forward/backward in 10-minute and 30-minute steps** (in addition to exact date/time selection).
 - **Repeat meal:** any meal in history offers a **"Repeat meal"** action that creates a new entry at the current time with the same components and macros, allowing immediate portion adjustment (including via the **portion scaling slider** with proportional macro and kcal recalculation).
 - **Show on chart:** any event offers a command to jump to that moment on the chart. If the event is older than the current 3-day chart window, the app automatically loads glucose and event data for the required day and focuses the chart on the selected event.
+- **Delete:** any record can be deleted from History or the record editor after a confirmation dialog that names the record; a short "Undo" follows the deletion. How a deleted imported record is kept from returning on the next sync is open question 9 (Section 10).
 
 ---
 
@@ -433,3 +435,5 @@ Direct sensor communication, calibration, and physiological modeling:
    - Limits on how fast the forecast slope may change, transition duration, and how the observed CGM trend is weighted against the physiological model over time; to be settled by a dedicated research.
 8. **Injection site modeling:**
    - Per-site insulin timing and ISF differences, minimum episodes per site before leaving the all-sites fallback, and how lipodystrophy zones are handled; to be settled by research.
+9. **Deleting imported records:**
+   - A record imported from the local companion app or another source can come back on the next sync after the user deletes it; whether the app keeps a local deletion marker by source and external ID, and whether such a record can be restored, is decided before EP03 ingestion is planned.
