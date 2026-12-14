@@ -129,7 +129,8 @@ Multiple ways of entering nutritional information (macros and calories) are supp
    - a meal can consist of a single dish or **multiple components** (e.g., breakfast: fried eggs + bread + beans);
    - each component specifies a quantity in natural units (**pieces / slices** — e.g., number of eggs, slices of bread — or **grams** relative to per-100 g values for sides like beans or potatoes) and **macros per unit**;
    - default macros per standard unit (1 egg, 1 slice of bread, 100 g of staple foods) are stored in an **embedded local database** in the app and can be supplemented from external APIs;
-   - each component's unit size can be changed (small, medium, large, or grams per unit), and its macros per unit rescale proportionally;
+   - macros of a counted component can be viewed and entered either per unit or per 100 g (converted through the unit's grams), so label values can be typed as printed;
+  - each component's unit size can be changed (small, medium, large, or grams per unit), and its macros per unit rescale proportionally;
   - the meal description and the component search suggest past meals (a pick copies every component), past components, and the embedded library, so macros fill in without typing; an LLM estimate of a single component (text only, Section 7) is the fallback when nothing matches;
   - optional **eating details**, hidden by default: how long the meal lasted (at once, about 15, about 30, or 45+ minutes) and each component's texture (liquid, soft, or solid; prefilled from the library when known). Not set means unknown and is never filled with a default; imported meals have none. Both may change how fast carbohydrates raise glucose (`hypothesis`); recording them is Level A, and any use in the model is Level F (open question 10);
   - a **portion scaling slider** is provided (decreasing/increasing portion size with proportional recalculation of macros);
@@ -322,6 +323,7 @@ The user can submit any of the following to the LLM:
 - LLM requests use strict **Structured Output (JSON Schema)** and break meals down into **components** wherever appropriate:
   - **Single/mixed dish** (e.g., *"borscht with beans and sour cream"*): evaluated as a single item with description and total macros.
   - **Composite meal** (e.g., breakfast: *fried eggs, bread, beans*): returned as an array of individual components, each with a name, natural unit (e.g., *egg*, *slice of bread*, *100 g of product*), unit count, and macros per unit (backed by the app's embedded defaults database or external APIs).
+  - **Both in one meal** (e.g., *"soup with potato and cabbage with sour cream and two garlic buns"*): the mixed dish stays one component marked as a dish (unit *bowl*, its ingredients kept in its name), and separately countable items become their own components (*garlic bun × 2*). A dish is never split into ingredients; the next time, it is picked whole from past components.
   - Confidence level and brief notes/assumptions (e.g., *"assumed standard ~250 g portion, cooking oil included"*).
 - **Calories (`kcal`) are never trusted directly from the LLM** — they are always recalculated deterministically in `:core:domain` via `carbs × 4 + protein × 4 + fat × 9`, and **automatically recalculated upon any manual edit to macros**, unit counts, or the portion slider.
 - The language of LLM descriptions and notes matches the app's active locale.
