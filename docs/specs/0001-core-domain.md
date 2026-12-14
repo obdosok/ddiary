@@ -72,9 +72,9 @@ Machine-readable ownership registry for canonical domain types (enforced by `:ar
 - `EventTime(val utcEpochMs: Long, val utcOffsetSeconds: Int)` — exact UTC epoch milliseconds plus local UTC offset in seconds (valid range `-64800..64800`, i.e., `±18h`; rejects out-of-range offsets). Derives local time-of-day (hour, minute, second, local date) deterministically from `utcEpochMs + utcOffsetSeconds * 1000L` without consulting the device system timezone, exposed as `localEpochDay`, `localSecondOfDay`, `hour`, `minute`, and `second`.
 - `SourceId(val value: String)` — extensible value type (not an `enum`) that rejects blank or untrimmed values, with companion constants for known sources and fixed persisted values: `MANUAL` (`"manual"`), `LOCAL_COMPANION` (`"local_companion"`), `HEALTH_CONNECT` (`"health_connect"`), `NIGHTSCOUT` (`"nightscout"`), `XDRIP` (`"xdrip"`), `NFC_PEN` (`"nfc"`), `CGM_DIRECT` (`"cgm_direct"`). New sources can be represented without editing `:core:domain`.
 
-### Insulin (`InjectionSite`, `InsulinUnits`) *(T01.9, T01.10)*
+### Insulin (`InjectionSite`, `InjectionSide`) *(T01.9)*
 - `InjectionSite(val value: String)` — non-blank extensible value type (not a closed `enum`, patterned after `SourceId`) with built-in constants `ABDOMEN` (`"abdomen"`), `ARM` (`"arm"`), `THIGH` (`"thigh"`), allowing custom sites and lipodystrophy zones without editing `:core:domain`. Optional (`InjectionSite?`) on insulin records.
-- `InsulinUnits(val units: Double)` — finite, non-negative insulin dose in units (`units.isFinite() && units >= 0.0`); rejects negative, `NaN`, or `±Infinity`.
+- `enum class InjectionSide { LEFT, RIGHT }` — optional side stored as its own field next to the site ([spec 3.1.1](../spec.md#311-record-fields-level-a), [D118](../journal.md)); `null` when unknown.
 
 ### Nutrition & Composite Meals (`com.ddiary.domain.meal`) *(implemented in T01.6)*
 - `Macronutrients(val carbsGrams: Double, val proteinGrams: Double, val fatGrams: Double)` (moved from `com.ddiary.domain` in T01.6): deterministic calorie formula `kcal = carbs * 4 + protein * 4 + fat * 9`; rejects negative or non-finite values.
@@ -90,7 +90,6 @@ The approved UI prototype records more than the types above hold. These changes 
 - `NaturalUnit` becomes an open value with built-in codes (`g`, `ml`, `piece`, `slice`, `portion`, `cup`, …), extensible like `SourceId`, so a user unit such as "handful" is valid ([spec 3.2](../spec.md#32-meals-level-a)). The `:meal-ai` schema keeps a closed list of built-in codes for the LLM.
 - `MealComponent` gains optional `gramsPerUnit` (needed for per-100 g entry and unit size), `texture` (`LIQUID`, `SOFT`, `SOLID`; absent means unknown), `isDish` (a mixed dish such as soup kept as one component), and `macroSource` (`MANUAL`, `HISTORY`, `LIBRARY`, `BARCODE`, `LLM`).
 - `MealDraft` gains optional `duration` (at once, about 15, about 30, 45+ minutes) and a stored whole-meal `portionFactor`. `scale()` stays for component math, but the saved factor is kept separately so History and Repeat can show it; this resolves the current gap between `MealDraft.scale()` and the `meal` portion column in [0003-core-data](0003-core-data.md).
-- `InjectionSide` (`LEFT`, `RIGHT`), optional next to `InjectionSite` ([spec 3.1.1](../spec.md#311-record-fields-level-a)).
 - `FoodDefaultItem` gains optional `texture` and optional grams for small and large sizes, filled only where the source gives them ([D119](../journal.md)).
 
 ### Cross-Cutting KMP Foundations (`com.ddiary.common` / `com.ddiary.domain`) *(T01.11, T01.12; `AppLocale` implemented in T05.5, moved in T01.13)*
