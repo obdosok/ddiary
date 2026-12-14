@@ -25,6 +25,10 @@ class DomainErrorTest {
             DomainError.Field.GLUCOSE_VALUE,
             DomainError.Field.EVENT_TIME,
             DomainError.Field.OUT_OF_RANGE_CONFIRMATION,
+            DomainError.Field.INSULIN_UNITS,
+            DomainError.Field.INSULIN_ID,
+            DomainError.Field.INJECTION_SIDE,
+            DomainError.Field.AIR_SHOT,
         )
 
         assertEquals(fields, fields.map { DomainError.Validation(it).field })

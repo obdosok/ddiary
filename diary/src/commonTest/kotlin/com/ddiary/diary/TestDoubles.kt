@@ -4,7 +4,11 @@ import com.ddiary.common.Clock
 import com.ddiary.common.IdGenerator
 import com.ddiary.common.LogRecord
 import com.ddiary.common.Logger
+import com.ddiary.domain.SourceId
 import com.ddiary.domain.insulin.InsulinCatalogEntry
+import com.ddiary.domain.insulin.InsulinCategory
+import com.ddiary.domain.insulin.InsulinUnits
+import kotlin.math.abs
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -37,6 +41,38 @@ internal class FixedGlucoseRepository(
     override fun observeReadings(): Flow<List<GlucoseReading>> = flowOf(readings)
 
     override fun observeAuditReadings(): Flow<List<GlucoseReading>> = flowOf(auditReadings)
+}
+
+internal class FakeInsulinRepository : InsulinRepository {
+    val saved = mutableListOf<InsulinRecord>()
+    val existing = mutableListOf<InsulinRecord>()
+    var failure: Throwable? = null
+
+    override suspend fun save(record: InsulinRecord) {
+        failure?.let { throw it }
+        saved += record
+    }
+
+    override suspend fun findDuplicateInWindow(
+        category: InsulinCategory,
+        dose: InsulinUnits,
+        fromUtcEpochMs: Long,
+        toUtcEpochMs: Long,
+        anchorUtcEpochMs: Long,
+    ): InsulinRecord? {
+        return (existing + saved)
+            .filter { record ->
+                record.category == category &&
+                    record.dose == dose &&
+                    record.source in setOf(SourceId.MANUAL, SourceId.NFC_PEN) &&
+                    record.eventTime.utcEpochMs in fromUtcEpochMs..toUtcEpochMs
+            }
+            .minWithOrNull(
+                compareBy<InsulinRecord> { abs(it.eventTime.utcEpochMs - anchorUtcEpochMs) }
+                    .thenBy { it.eventTime.utcEpochMs }
+                    .thenBy { it.id },
+            )
+    }
 }
 
 internal class FixedInsulinCatalogRepository(
