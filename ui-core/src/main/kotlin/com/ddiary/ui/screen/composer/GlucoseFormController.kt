@@ -1,0 +1,160 @@
+package com.ddiary.ui.screen.composer
+
+import com.ddiary.common.IdGenerator
+import com.ddiary.common.LogEventCode
+import com.ddiary.common.Logger
+import com.ddiary.common.TraceId
+import com.ddiary.diary.GlucoseEntryService
+import com.ddiary.diary.GlucoseInput
+import com.ddiary.domain.DomainError
+import com.ddiary.domain.SourceId
+import com.ddiary.domain.glucose.MAX_PLAUSIBLE_MG_DL
+import com.ddiary.domain.glucose.MIN_PLAUSIBLE_MG_DL
+import com.ddiary.ui.format.GlucoseInputParseResult
+import com.ddiary.ui.screen.manualglucose.ManualGlucoseDisplay
+import com.ddiary.ui.screen.manualglucose.ManualGlucoseOutOfRangeConfirmation
+import com.ddiary.ui.screen.manualglucose.ManualGlucoseTime
+import com.ddiary.ui.screen.manualglucose.ManualGlucoseValidationError
+import com.ddiary.ui.screen.manualglucose.logManualGlucoseFailure
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.launch
+
+/**
+ * Glucose-form actions of the composer sheet: parsing, validation, the out-of-range confirmation,
+ * one trace reference per Save, and failure logging through the existing helpers
+ * (docs/specs/ui/0001-manual-glucose.md, docs/specs/0006-ui-core.md).
+ */
+class GlucoseFormController internal constructor(
+    private val store: ComposerStateStore,
+    private val environment: GlucoseFormEnvironment,
+) {
+    private val entryService = environment.entryService
+    private val idGenerator = environment.idGenerator
+    private val logger = environment.logger
+    private val time = environment.time
+    private val display = environment.display
+    private val scope = environment.scope
+    private val effectChannel = environment.effectChannel
+    private var pendingSave: PendingSave? = null
+
+    fun onValueChanged(valueText: String) {
+        updateGlucose { it.copy(valueText = valueText, validationError = null) }
+    }
+
+    fun onSaveClicked() {
+        val snapshot = store.current()
+        if (snapshot.glucose.isSaving) return
+        when (val parsed = display.formatter.parse(snapshot.glucose.valueText, display.unit)) {
+            GlucoseInputParseResult.Empty ->
+                setValidationError(ManualGlucoseValidationError.REQUIRED)
+
+            GlucoseInputParseResult.NotANumber ->
+                setValidationError(ManualGlucoseValidationError.NOT_A_NUMBER)
+
+            GlucoseInputParseResult.NotPositive ->
+                setValidationError(ManualGlucoseValidationError.NOT_POSITIVE)
+
+            is GlucoseInputParseResult.Valid -> save(
+                input = GlucoseInput(
+                    mgDl = parsed.value.mgDl,
+                    eventTime = snapshot.time.selected,
+                    source = SourceId.MANUAL,
+                ),
+                traceId = TraceId(idGenerator.nextId()),
+            )
+        }
+    }
+
+    fun onOutOfRangeConfirmed() {
+        val pending = pendingSave ?: return
+        pendingSave = null
+        updateGlucose { it.copy(pendingOutOfRange = null) }
+        save(pending.input.copy(outOfRangeConfirmed = true), pending.traceId)
+    }
+
+    fun onOutOfRangeDismissed() {
+        pendingSave = null
+        updateGlucose { it.copy(pendingOutOfRange = null) }
+    }
+
+    fun clearPendingSave() {
+        pendingSave = null
+    }
+
+    private fun setValidationError(error: ManualGlucoseValidationError) {
+        updateGlucose { it.copy(validationError = error, saveErrorVisible = false) }
+    }
+
+    private fun save(input: GlucoseInput, traceId: TraceId) {
+        updateGlucose { it.copy(isSaving = true, validationError = null, saveErrorVisible = false) }
+        scope.launch {
+            val failure = runCatching { entryService.record(input, traceId) }.exceptionOrNull()
+            updateGlucose { it.copy(isSaving = false) }
+            if (failure is CancellationException || failure is Error) throw failure
+            if (failure == null) {
+                pendingSave = null
+                updateGlucose { it.copy(pendingOutOfRange = null) }
+                store.update { it.copy(isOpen = false, discardDialogVisible = false) }
+                effectChannel.send(ComposerUiEffect.Saved)
+            } else {
+                onSaveFailure(input = input, traceId = traceId, failure = failure)
+            }
+        }
+    }
+
+    private fun onSaveFailure(input: GlucoseInput, traceId: TraceId, failure: Throwable) {
+        when (failure) {
+            is DomainError.Validation -> when (failure.field) {
+                DomainError.Field.OUT_OF_RANGE_CONFIRMATION -> {
+                    pendingSave = PendingSave(input, traceId)
+                    val confirmation = ManualGlucoseOutOfRangeConfirmation(display.rangeText())
+                    updateGlucose { it.copy(pendingOutOfRange = confirmation) }
+                }
+
+                DomainError.Field.GLUCOSE_VALUE ->
+                    setValidationError(ManualGlucoseValidationError.NOT_A_NUMBER)
+
+                DomainError.Field.EVENT_TIME -> updateGlucose { it.copy(saveErrorVisible = true) }
+            }
+
+            is DomainError.Storage -> updateGlucose { it.copy(saveErrorVisible = true) }
+
+            else -> {
+                // A failure the entry service did not log: the form logs it once, redacted (ADR 0008).
+                logManualGlucoseFailure(
+                    logger = logger,
+                    utcEpochMs = time.nowUtcEpochMs(),
+                    eventCode = SAVE_FAILED,
+                    traceId = traceId,
+                    failure = failure,
+                )
+                updateGlucose { it.copy(saveErrorVisible = true) }
+            }
+        }
+    }
+
+    private fun updateGlucose(transform: (GlucoseFormUiState) -> GlucoseFormUiState) {
+        store.update { it.copy(glucose = transform(it.glucose)) }
+    }
+
+    private data class PendingSave(val input: GlucoseInput, val traceId: TraceId)
+
+    private companion object {
+        val SAVE_FAILED = LogEventCode("ui.manual_glucose_save_failed")
+    }
+}
+
+internal data class GlucoseFormEnvironment(
+    val entryService: GlucoseEntryService,
+    val idGenerator: IdGenerator,
+    val logger: Logger,
+    val time: ManualGlucoseTime,
+    val display: ManualGlucoseDisplay,
+    val scope: CoroutineScope,
+    val effectChannel: Channel<ComposerUiEffect>,
+)
+
+internal fun ManualGlucoseDisplay.rangeText(): String =
+    formatter.formatRange(MIN_PLAUSIBLE_MG_DL, MAX_PLAUSIBLE_MG_DL, unit)

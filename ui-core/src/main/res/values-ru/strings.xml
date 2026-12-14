@@ -28,6 +28,34 @@
     <string name="manual_glucose_save_error">Не удалось сохранить. Значение осталось в поле.</string>
     <string name="manual_glucose_saved">Измерение сохранено</string>
     <string name="manual_glucose_saving">Сохранение…</string>
+    <string name="manual_glucose_range_hint">Значения вне %1$s сохраняются после нейтрального подтверждения.</string>
     <string name="manual_glucose_date_picker_title">Выберите дату</string>
     <string name="manual_glucose_time_picker_title">Выберите время</string>
+    <string name="nav_add_content_description">Новая запись</string>
+    <string name="composer_title_new">Новая запись</string>
+    <string name="composer_title_edit">Редактировать</string>
+    <string name="composer_tab_insulin">Инсулин</string>
+    <string name="composer_tab_glucose">Глюкоза</string>
+    <string name="composer_time_now">Сейчас</string>
+    <string name="composer_time_today">Сегодня %1$s</string>
+    <plurals name="composer_time_earlier_content_description">
+        <item quantity="one">на %1$d минуту раньше</item>
+        <item quantity="few">на %1$d минуты раньше</item>
+        <item quantity="many">на %1$d минут раньше</item>
+        <item quantity="other">на %1$d минуты раньше</item>
+    </plurals>
+    <plurals name="composer_time_later_content_description">
+        <item quantity="one">на %1$d минуту позже</item>
+        <item quantity="few">на %1$d минуты позже</item>
+        <item quantity="many">на %1$d минут позже</item>
+        <item quantity="other">на %1$d минуты позже</item>
+    </plurals>
+    <string name="composer_time_future_clamped">Время не может быть в будущем.</string>
+    <string name="composer_delete">Удалить</string>
+    <string name="composer_saved">Сохранено</string>
+    <string name="common_undo">Отменить</string>
+    <string name="composer_discard_title">Отменить изменения?</string>
+    <string name="composer_discard_message">Введённое не сохранится.</string>
+    <string name="composer_discard_keep">Продолжить ввод</string>
+    <string name="composer_discard_confirm">Отменить</string>
 </resources>
