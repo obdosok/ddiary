@@ -44,9 +44,9 @@ opencode-cli run --standalone --auto --title <task> -m <model> "<prompt>"
 - Wait for the background notification; never poll (D109).
 - `--standalone` starts a private server, which is what loads the project `opencode.json` with the developer guardrails; keep `--auto` so the run does not stop for approvals.
 - Never pass `-w`/`--worktree`: the run must stay in the developer clone.
-- Model ladder (D108): `opencode/deepseek-v4.1-flash-free` → `deepseek/deepseek-flash` → `deepseek/deepseek-v4-pro` → owner.
+- Model ladder (D108): `opencode/deepseek-v4.1-flash-free` → `deepseek/deepseek-flash` → `deepseek/deepseek-v4-pro` → owner. If the free model stops with a usage-limit error (its daily quota is a few tasks), rerun the same prompt on the next rung; that is not a failed round.
 - Review rounds reuse the same session: `opencode-cli session list`, then `opencode-cli run -s <session-id> ...`.
-- The developer's final message is its hand-off. Read only that and the diff, never the run log (D109).
+- The developer's final message is its hand-off. Read only that and the diff, not the run log (D109); when a run exits non-zero or ends without a hand-off, read only the last lines of the log for the error.
 
 ## 6. Developer prompt template
 
