@@ -23,7 +23,7 @@ private const val AGE_REFRESH_MS = 60_000L
  * (docs/specs/ui/0013-home-and-app-shell.md). Stat tiles arrive with T04.17.
  */
 @Composable
-internal fun homeScreen(
+fun homeScreen(
     state: HomeUiState,
     actions: HomeActions,
     contentPadding: PaddingValues,

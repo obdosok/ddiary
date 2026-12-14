@@ -1,7 +1,7 @@
 package com.ddiary.ui.screen.home
 
 /** Callbacks Home forwards to its state holder or the shell; no business logic lives here. */
-internal data class HomeActions(
+data class HomeActions(
     val onRetryLoad: () -> Unit,
     val onFullHistoryClick: () -> Unit,
     val onMinuteTick: () -> Unit,

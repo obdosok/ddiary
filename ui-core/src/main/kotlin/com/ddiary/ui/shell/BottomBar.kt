@@ -21,40 +21,41 @@ import com.ddiary.ui.R
 import com.ddiary.ui.theme.DdiaryDimensions
 
 /**
- * Bottom bar slots for EP02a: Home · History · ＋ · Settings; History and Settings are destinations,
- * ＋ opens the composer and is not a destination (docs/specs/ui/0013-home-and-app-shell.md).
+ * Bottom bar around the centre ＋ slot: the first half of [items] sits left of ＋ and the rest
+ * right of it, so `store` shows Home · History · ＋ · Settings
+ * (docs/specs/ui/0013-home-and-app-shell.md).
  */
 @Composable
-internal fun bottomBar(
-    selected: ShellDestination,
-    onDestinationSelected: (ShellDestination) -> Unit,
-    onAddClicked: () -> Unit,
-) {
+internal fun bottomBar(config: BottomBarConfig) {
     NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-        destinationItem(ShellDestination.HOME, selected, onDestinationSelected)
-        destinationItem(ShellDestination.HISTORY, selected, onDestinationSelected)
-        addButton(onAddClicked = onAddClicked)
-        destinationItem(ShellDestination.SETTINGS, selected, onDestinationSelected)
+        val splitIndex = (config.items.size + 1) / 2
+        config.items.take(splitIndex).forEach { item ->
+            destinationItem(item = item, selectedItem = config.selectedItem, onItemSelected = config.onItemSelected)
+        }
+        addButton(onAddClicked = config.onAddClicked)
+        config.items.drop(splitIndex).forEach { item ->
+            destinationItem(item = item, selectedItem = config.selectedItem, onItemSelected = config.onItemSelected)
+        }
     }
 }
 
 @Composable
 private fun RowScope.destinationItem(
-    destination: ShellDestination,
-    selected: ShellDestination,
-    onDestinationSelected: (ShellDestination) -> Unit,
+    item: BottomBarItem,
+    selectedItem: BottomBarItem,
+    onItemSelected: (BottomBarItem) -> Unit,
 ) {
     NavigationBarItem(
-        selected = selected == destination,
-        onClick = { onDestinationSelected(destination) },
+        selected = selectedItem == item,
+        onClick = { onItemSelected(item) },
         modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),
         icon = {
             Icon(
-                painter = painterResource(destination.iconRes),
+                painter = painterResource(item.iconRes),
                 contentDescription = null,
             )
         },
-        label = { barLabel(destination) },
+        label = { barLabel(item) },
         colors = barItemColors(),
     )
 }
@@ -81,9 +82,9 @@ private fun RowScope.addButton(onAddClicked: () -> Unit) {
 }
 
 @Composable
-private fun barLabel(destination: ShellDestination) {
+private fun barLabel(item: BottomBarItem) {
     Text(
-        text = stringResource(destination.labelRes),
+        text = stringResource(item.labelRes),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )

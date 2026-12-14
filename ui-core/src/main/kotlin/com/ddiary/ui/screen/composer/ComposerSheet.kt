@@ -43,7 +43,7 @@ import kotlinx.coroutines.launch
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun composerSheet(viewModel: ComposerViewModel) {
+fun composerSheet(viewModel: ComposerViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
@@ -58,6 +58,10 @@ internal fun composerSheet(viewModel: ComposerViewModel) {
     }
     composerDialogs(state = state, viewModel = viewModel)
 }
+
+/** Localized "Saved" snackbar text for the host shell; keeps the :ui-core R class out of the apps. */
+@Composable
+fun composerSavedMessage(): String = stringResource(R.string.composer_saved)
 
 @Composable
 private fun sheetContent(state: ComposerUiState, viewModel: ComposerViewModel) {
