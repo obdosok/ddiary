@@ -54,4 +54,5 @@ Ask: "What's the public interface, and which seams should we test?"
 - **Make the smallest change that makes it pass.** Don't anticipate future tests or add speculative features.
 - **Honest testing.** If an honest test is impractical, do not write a bad one.
 - **One slice at a time.** One seam, one test, one minimal implementation per cycle.
+- **Screen tasks:** write Compose UI tests (Robolectric) for the screen spec's states, dialogs, and accessibility rules alongside the state-holder tests, test first.
 - **Refactoring ("Then Make it Right").** Once green, run the [refactoring](../refactoring/SKILL.md) skill to simplify structure, eliminate duplication and ad-hoc conditionals, and prove invariance with `node scripts/check.js`.

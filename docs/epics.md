@@ -134,44 +134,48 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
 
   7. [T10.26](tasks/C10/T10.26-composer-sheet-with-glucose-form.md) — Build the composer sheet and move the glucose form into it
 
+  **PR3.5 (Compose UI tests — needs owner approval of the test dependencies)**
+
+  8. [T10.28](tasks/C10/T10.28-compose-ui-tests-in-ui-core.md) — Add Compose UI tests to `:ui-core`
+
   **PR4 (Home and navigation)**
 
-  8. [T11.28](tasks/C11/T11.28-home-and-navigation-shell-in-both-apps.md) — Add Home and the bottom-navigation shell to both apps
+  9. [T11.28](tasks/C11/T11.28-home-and-navigation-shell-in-both-apps.md) — Add Home and the bottom-navigation shell to both apps
 
   **PR5 (insulin domain types)**
 
-  9. [T01.9](tasks/C01/T01.9-add-injection-site.md) — Add extensible `InjectionSite` and optional `InjectionSide` value types
-  10. [T01.10](tasks/C01/T01.10-add-insulin-units.md) — Add `InsulinUnits` value type
+  10. [T01.9](tasks/C01/T01.9-add-injection-site.md) — Add extensible `InjectionSite` and optional `InjectionSide` value types
+  11. [T01.10](tasks/C01/T01.10-add-insulin-units.md) — Add `InsulinUnits` value type
 
   **PR6 (insulin catalog)**
 
-  11. [T04.18](tasks/C04/T04.18-insulin-catalog-storage-and-defaults.md) — Store the insulin catalog with built-in defaults
+  12. [T04.18](tasks/C04/T04.18-insulin-catalog-storage-and-defaults.md) — Store the insulin catalog with built-in defaults
 
   **PR7 (insulin write path)**
 
-  12. [T04.9](tasks/C04/T04.9-log-manual-insulin-with-site.md) — Add the manual insulin write path with site, side, and the duplicate check
+  13. [T04.9](tasks/C04/T04.9-log-manual-insulin-with-site.md) — Add the manual insulin write path with site, side, and the duplicate check
 
   **PR8 (insulin form)**
 
-  13. [T10.27](tasks/C10/T10.27-composer-insulin-form.md) — Add the Insulin form to the composer
+  14. [T10.27](tasks/C10/T10.27-composer-insulin-form.md) — Add the Insulin form to the composer
 
   **PR9 (Home tiles)**
 
-  14. [T04.17](tasks/C04/T04.17-home-read-model-and-stat-tiles.md) — Add the Home read model and stat tiles
+  15. [T04.17](tasks/C04/T04.17-home-read-model-and-stat-tiles.md) — Add the Home read model and stat tiles
 
   **Docs B (screen specs: History, Settings and basal reminder)**
 
-  15. [T10.10](tasks/C10/T10.10-screen-spec-history-and-edit.md) — Write screen spec for 7-Day History, Search & Record Edit (`docs/specs/ui/0004-history-and-edit.md`)
-  16. [T10.11](tasks/C10/T10.11-screen-spec-settings-and-basal-reminder.md) — Write screen spec for Level A Settings & Pinned Basal Reminder (`docs/specs/ui/0005-settings-and-basal-reminder.md`)
+  16. [T10.10](tasks/C10/T10.10-screen-spec-history-and-edit.md) — Write screen spec for 7-Day History, Search & Record Edit (`docs/specs/ui/0004-history-and-edit.md`)
+  17. [T10.11](tasks/C10/T10.11-screen-spec-settings-and-basal-reminder.md) — Write screen spec for Level A Settings & Pinned Basal Reminder (`docs/specs/ui/0005-settings-and-basal-reminder.md`)
 
   **PR10–PR15 (History, edit, delete, search, Settings, basal reminder — one task each)**
 
-  17. [T04.11](tasks/C04/T04.11-history-list-7-day-pagination.md) — Implement 7-day paginated history list end-to-end
-  18. [T04.14](tasks/C04/T04.14-record-edit-time-shifts-and-air-shot-toggle.md) — Edit glucose and insulin records with ±10/±30 min shifts, site and side, and the air-shot toggle
-  19. [T04.19](tasks/C04/T04.19-delete-restore-and-undo.md) — Delete records with confirmation, restore, and undo
-  20. [T04.13](tasks/C04/T04.13-level-a-history-search.md) — Implement Level A history search end-to-end
-  21. [T04.12](tasks/C04/T04.12-level-a-settings-and-insulin-catalog.md) — Implement Level A settings, insulin catalog, and custom/default injection sites end-to-end
-  22. [T04.16](tasks/C04/T04.16-pinned-basal-reminder-end-to-end.md) — Implement pinned basal reminder end-to-end
+  18. [T04.11](tasks/C04/T04.11-history-list-7-day-pagination.md) — Implement 7-day paginated history list end-to-end
+  19. [T04.14](tasks/C04/T04.14-record-edit-time-shifts-and-air-shot-toggle.md) — Edit glucose and insulin records with ±10/±30 min shifts, site and side, and the air-shot toggle
+  20. [T04.19](tasks/C04/T04.19-delete-restore-and-undo.md) — Delete records with confirmation, restore, and undo
+  21. [T04.13](tasks/C04/T04.13-level-a-history-search.md) — Implement Level A history search end-to-end
+  22. [T04.12](tasks/C04/T04.12-level-a-settings-and-insulin-catalog.md) — Implement Level A settings, insulin catalog, and custom/default injection sites end-to-end
+  23. [T04.16](tasks/C04/T04.16-pinned-basal-reminder-end-to-end.md) — Implement pinned basal reminder end-to-end
 
 ---
 

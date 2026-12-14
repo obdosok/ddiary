@@ -1,6 +1,7 @@
 package com.ddiary.ui.screen.manualglucose
 
 import android.text.format.DateFormat
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -12,9 +13,11 @@ import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.ddiary.ui.R
+import com.ddiary.ui.theme.DdiaryDimensions
 import com.ddiary.ui.theme.DdiaryTypography
 import java.time.Instant
 import java.time.LocalDate
@@ -40,12 +43,20 @@ internal fun outOfRangeDialog(
             Text(text = stringResource(R.string.manual_glucose_out_of_range_message, confirmation.rangeText))
         },
         confirmButton = {
-            TextButton(onClick = onConfirm) {
+            TextButton(
+                onClick = onConfirm,
+                modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),
+            ) {
                 Text(text = stringResource(R.string.manual_glucose_out_of_range_confirm))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(text = stringResource(R.string.common_cancel)) }
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),
+            ) {
+                Text(text = stringResource(R.string.common_cancel))
+            }
         },
     )
 }

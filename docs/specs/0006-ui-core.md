@@ -55,9 +55,17 @@ Only the approved D54 family and the project modules are used by T10.1; the T10.
 | `androidx.lifecycle:lifecycle-runtime-compose` | `2.9.4` | `collectAsStateWithLifecycle()` in the composable | D54 |
 | `org.jetbrains.kotlinx:kotlinx-coroutines-test` | `1.11.0` | State-holder JVM tests with `runTest`/`TestDispatcher` | D52, D101 |
 
+### Additions in T10.28 (Compose UI tests)
+
+| Coordinate | Version | Why T10.28 needs it | Approval |
+| :--- | :--- | :--- | :--- |
+| `androidx.compose.ui:ui-test-junit4` | via BOM (`1.10.4`) | JVM Compose UI tests with `createComposeRule` | D127 |
+| `androidx.compose.ui:ui-test-manifest` | via BOM (`1.10.4`) | `debugImplementation` test activity manifest for Compose UI tests | D127 |
+| `org.robolectric:robolectric` | `4.18.1` | Runs the UI tests on API 36 in the JVM without an emulator | D127 |
+
 `:meal-ai` is in the catalog's allowed set but is added only by the first task that needs meal analysis; EP01 does not, so it is not declared "for later".
 
-**Do not add** without a new owner approval: `navigation-compose`, `material-icons-*`, a dependency-injection framework, an image loader, Compose UI test/Robolectric, or `appcompat` (the EP02 locale-switch mechanism is not chosen here).
+**Do not add** without a new owner approval: `navigation-compose`, `material-icons-*`, a dependency-injection framework, an image loader, or `appcompat` (the EP02 locale-switch mechanism is not chosen here).
 
 ### Verification wiring (part of T10.1)
 
@@ -68,6 +76,10 @@ Only the approved D54 family and the project modules are used by T10.1; the T10.
 - add `com.ddiary.ui` to the `:arch-test` import/placement coverage.
 
 Until that wiring exists, T10.1's Done when is not met even if the module compiles locally.
+
+### Compose UI test setup (T10.28)
+
+`ui-core/build.gradle.kts` enables `testOptions.unitTests.isIncludeAndroidResources = true` and declares `ui-test-junit4` as `testImplementation`, `ui-test-manifest` as `debugImplementation`, and `robolectric` `4.18.1` as `testImplementation`; the verification metadata records their resolved artifacts (D127). Screen UI tests live in `src/test/kotlin` with `createComposeRule` and `RobolectricTestRunner` on API 36, use fakes of the `:diary`/`:common` ports, and run in `:ui-core:testDebugUnitTest` in `node scripts/check.js` and CI without an emulator. They cover the screen spec's states, dialogs, and accessibility rules alongside the state-holder tests.
 
 ## Material 3 Theme Tokens
 
