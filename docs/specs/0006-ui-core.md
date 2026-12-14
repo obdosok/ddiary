@@ -21,7 +21,7 @@ Level A Android/Compose library (`com.ddiary.ui`) consumed by `:app-store` and `
 | `com.ddiary.ui.udf` | Base UDF contracts: immutable `UiState`, one-shot `UiEffect`, and the state-holder conventions. |
 | `com.ddiary.ui.component` | Shared accessible composables and modifiers (labels, error text, minimum touch target, list row). |
 | `com.ddiary.ui.screen.<screen>` | One package per screen: composable plus its `ViewModel`/state holder and screen-specific `UiState`/`UiEffect` types; `screen.home` holds Home, its reading header, latest records, and `HomeViewModel`. |
-| `com.ddiary.ui.shell` | Shared Level A shell building blocks: bottom bar items, shell destination state, placeholder screens, and the scaffold/inset layout used by both apps' `AppShell` wiring. |
+| `com.ddiary.ui.shell` | Shared Level A shell building blocks: bottom bar items, placeholder screens, and the scaffold/inset layout (`shellScaffold`) used by each app's `AppShell`; each app owns its destination state and back handling. |
 | `com.ddiary.ui.extension` | Pure Level A extension-slot data and composable slot parameters for `:app-full`. |
 | `src/main/res/values/strings.xml` | English copy (default resource set). |
 | `src/main/res/values-ru/strings.xml` | Russian copy. |
@@ -58,9 +58,7 @@ Only the approved D54 family and the project modules are used by T10.1; the T10.
 
 ### Additions in T11.28 (app shell)
 
-| Coordinate | Version | Why T11.28 needs it | Approval |
-| :--- | :--- | :--- | :--- |
-| `androidx.activity:activity-compose` | `1.12.4` | `BackHandler` in the shared shell; the apps already use the same version | D54 |
+No new `:ui-core` dependency: the bottom bar and scaffold building blocks use only Compose and Material 3. `BackHandler` lives in each app's `AppShell`, and both apps already declare `androidx.activity:activity-compose` `1.12.4` (D54).
 
 ### Additions in T10.28 (Compose UI tests)
 
@@ -193,7 +191,7 @@ The reading header styles the value and unit with different typography tokens, s
 - The screen `ViewModel` extends `androidx.lifecycle.ViewModel`, takes all dependencies through its constructor (including `LocalDateTimeConverter`), and uses `viewModelScope`; it never imports Compose UI, reads Android resources, or constructs `:core:data` types. JVM tests set the main dispatcher with `Dispatchers.setMain` and use `runTest`.
 - The state holder receives the current `DisplayUnit` through its constructor. EP01's composition root passes `DisplayUnit.MG_DL`, the default of the (not-yet-built) display-unit setting; EP02 reads the stored setting. The screen never chooses or persists the unit itself.
 - The state holder converts an edited local date and time only through the injected `LocalDateTimeConverter`; "now" uses `Clock.nowUtcEpochMs()` and `Clock.currentUtcOffsetSeconds()`. It never reads the system zone directly.
-- User actions are explicit methods. The composer sheet uses `onOpened`, `onTabSelected`, `onNowClicked`, `onEarlierClicked`, `onTimeChipClicked`, `onDateSelected`, `onTimeSelected`, `onDatePickerVisibilityChanged`, `onTimePickerVisibilityChanged`, `onValueChanged`, `onSaveClicked`, `onOutOfRangeConfirmed`, `onOutOfRangeDismissed`, `onDismissRequested`, `onDiscardConfirmed`, `onDiscardDismissed`; Home uses `onRetryLoad` and `onMinuteTick` (the age refreshes at least once a minute while Home is visible; navigation lives in the shell state holder). Composables forward events; they do not contain business logic.
+- User actions are explicit methods. The composer sheet uses `onOpened`, `onTabSelected`, `onNowClicked`, `onEarlierClicked`, `onTimeChipClicked`, `onDateSelected`, `onTimeSelected`, `onDatePickerVisibilityChanged`, `onTimePickerVisibilityChanged`, `onValueChanged`, `onSaveClicked`, `onOutOfRangeConfirmed`, `onOutOfRangeDismissed`, `onDismissRequested`, `onDiscardConfirmed`, `onDiscardDismissed`; Home uses `onRetryLoad` and `onMinuteTick` (the age refreshes at least once a minute while Home is visible; navigation lives in each app's shell state holder). Composables forward events; they do not contain business logic.
 - The state holder calls `:diary` services and pure `:core:domain` functions for **every saved or analytic number**. The UI owns only text parsing, transient state, and formatting. It never reimplements a plausibility boundary, unit conversion, rounding rule, or storage rule.
 
 **Save action**
@@ -223,7 +221,7 @@ The reading header styles the value and unit with different typography tokens, s
 ### Decided for EP02 (ADR 0004 amendment, D121)
 - **Theme:** the [design system](ui/design-system.md) replaces the baseline scheme with fixed brand tokens; T10.23 landed the colours, data colours, typography, dimensions, and shapes described above.
 - **No new dependencies:** navigation is Compose state, icons are vector resources in the repository, and photo thumbnails use the platform decoder; the "Do not add" list above stays.
-- **Shell per app:** each app owns its `AppShell` wiring and composition root; the shared Level A scaffold/inset layout, bottom bar items, destination state, placeholders, and Home (`HomeScreen`, `GlucoseHeader`, `LatestRecords`, `TimelineRow`, `HomeViewModel`) live in `:ui-core` (T11.28). Its extension points are plain Level A parameters (extra tiles, chart overlays, a header badge, extra Settings entries); Level B/F content comes from `:ui-full`. The EP01 start screen is retired; the Glucose form lives in the composer sheet.
+- **Shell per app:** each app owns its `AppShell` wiring, destination state, back handling, and composition root; the shared Level A scaffold/inset layout (`shellScaffold`), bottom bar items, placeholder screens, and Home (`HomeScreen`, `GlucoseHeader`, `LatestRecords`, `TimelineRow`, `HomeViewModel`) live in `:ui-core` (T11.28). Its extension points are plain Level A parameters (extra tiles, chart overlays, a header badge, extra Settings entries); Level B/F content comes from `:ui-full`. The EP01 start screen is retired; the Glucose form lives in the composer sheet.
 
 ## Constraints and Invariants
 
