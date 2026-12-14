@@ -99,6 +99,11 @@ Level A KMP module (`com.ddiary.mealai`) depending on `:llm` and `:core:domain` 
 | `MAX_QUERY_LENGTH` | `120` chars | `MealToolRegistry` max `query` length for `lookup_food_defaults` |
 | `MAX_PORTION_AMOUNT` | `10_000.0` | `MealToolRegistry` max `amount` for `convert_portion` |
 
+## Planned for EP04 (prototype v7, D115, D119; not implemented yet)
+- The strict schema adds an `is_dish` field so a mixed dish such as soup stays one component ([spec 7.2](../spec.md#72-response-format-composite-meals-and-deterministic-math-level-a)), and keeps a closed list of built-in unit codes while the domain unit becomes an open value.
+- A single-component text estimate mode for the component search fallback ([spec 3.2](../spec.md#32-meals-level-a)).
+- The analyzer is called only after the user's consent that names the provider ([spec 7.4](../spec.md#74-safety-privacy-and-resilience-level-a)).
+
 ## Open Questions
 - Whether to bound per-unit macros for `natural_unit = ml` (liquid density varies, e.g., honey/syrups exceed `1.0 g/ml`, so no per-`ml` mass cap is enforced yet).
 

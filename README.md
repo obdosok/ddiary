@@ -78,8 +78,9 @@ Using the combined timeline of glucose, meals, insulin, and physical activity, `
 
 The single source of truth for vertical feature delivery order, epic acceptance scenarios, and epic-to-task membership is **[docs/epics.md](docs/epics.md)**:
 - **`EP01` Walking skeleton:** `:app-store` installs on the phone with manual glucose entry through every layer, edition fitness check, and APK build in CI.
-- **`EP02` Manual diary:** insulin (with injection site), meals, 7-day history, search, and editing.
-- **`EP03` Real data & 3-day chart:** first local companion source (glucose, insulin, meals), 3-day chart, and localization.
+- **`EP02a` App shell & diary:** Home, navigation, the ＋ composer, insulin (with injection site and side), manual glucose, 7-day history, search, editing, and the basal reminder.
+- **`EP02b` Manual meals:** composite meals, food library, suggestions, favourites, and Repeat meal.
+- **`EP03` Real data & chart:** first local companion source (glucose, insulin, meals), the chart (6-hour default view over 3 loaded days), and localization.
 - **`EP04` Meal AI:** BYO-key LLM meal estimator and meal draft composer screen.
 - **`EP05` Full edition:** `:app-full` with Level B TIR/AGP analytics and alerts.
 - **Later epics (blocked on research):** direct CGM, glucometer calibration, physiological model, and forecast / What-if / predictive alerts.
