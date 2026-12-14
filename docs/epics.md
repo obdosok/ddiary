@@ -25,10 +25,11 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
 
 ## EP01 — Walking Skeleton
 
-- **Status:** in progress
+- **Status:** done
 - **Goal:** Build and install `:app-store` on the owner's phone with one end-to-end vertical slice: manually enter a glucose value and see it in the list, passing through every layer (`:core:domain` → glucose table in `:core:data` → `:diary` use-case → `:ui-core` screen → `:app-store`). Includes the Gradle edition fitness check (`T02.2`) and an APK build step in `node scripts/check.js` and CI.
 - **Components touched:** `C01`, `C02`, `C03`, `C04`, `C06`, `C10`, `C11`
 - **Acceptance scenario:** Build `:app-store` APK via `node scripts/check.js` / Gradle, install on the owner's phone (`adb install` or copying the APK), launch the app, enter a manual glucose value, verify it appears in the list, restart the app, and confirm the reading persists from local SQLite.
+- **Acceptance result:** passed 2026-12-14 on the owner's phone (Android 16, debug build of `main` at 0a4953c): the reading was saved, listed and kept after restart; status-bar overlap filed as [T10.21](tasks/C10/T10.21-manual-glucose-screen-status-bar-inset.md) ([D112](journal.md)).
 - **Tasks (delivery order):**
 
   **Delivered**
