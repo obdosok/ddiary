@@ -115,7 +115,10 @@ Level A components live in `:ui-core`; each takes only Level A data. `full` comp
 | `TimelineRow` | Leading type glyph in its data colour, value + unit, description, trailing time | One row per event in Today and History; the whole row opens the editor; merged for TalkBack. |
 | `ValueInput` | Large numeric field (`valueLarge`) with the unit as a suffix | Numeric keyboard with decimal separator; validation text below; no steppers that suggest a dose. |
 | `TimeChip` | "Now ▾" chip opening date and time pickers, plus `−30` `−10` `+10` `+30` min chips in the editor | Shows the absolute time once changed. |
-| `TypeTabs` | Segmented control at the top of the composer sheet | Insulin · Meal · Glucose; Activity reserved. Remembers the last used type. |
+| `TypeTabs` | Segmented control at the top of the composer sheet | Meal · Insulin · Glucose; Activity reserved. Opens on Meal, because insulin mostly arrives from NFC pens later. |
+| `ComponentRow` | Name + macro source badge, count stepper × unit chip, carbs for the component, macros per unit | Unit chip opens the unit size (small, medium, large, or grams per unit; macros rescale). Source badge: history, library, AI, barcode, or manual. |
+| `FoodSuggest` | List under the meal description and the component search | Past meals first (a pick fills every component), then past components and the built-in food library; "Estimate with AI" and "Enter manually" close the list. |
+| `PhotoThumb` | 44 dp rounded meal photo | Tap opens the photo full screen; stored on the phone only. |
 | `RepeatChips` | Horizontally scrolling chips "Name · 45 g" | Recent meals; tap fills the meal form as a new entry at the current time. |
 | `BasalReminderCard` | Card with the scheduled basal and one "Add basal" action | Appears about one hour before the scheduled time; opens the insulin form prefilled with the configured standard dose, still editable and saved only by the user. |
 | `RangeChips` | `3h` `6h` `24h` `3d` single-select chips + "to now" + date picker | Above the chart. |

@@ -21,4 +21,5 @@ The prototype is the approved visual reference for screen specs and UI tasks, so
 | Version | Date | Change | Approved |
 | :--- | :--- | :--- | :--- |
 | v1 | 2026-12-14 | First prototype: Home, composer, History, Settings, Analytics placeholder, fullscreen chart | reviewed with changes |
-| v2 | 2026-12-14 | Home fits one screen with no vertical scroll (Today feed removed; History holds the list); meal form with components as count × unit (slice, piece, g) and macros per unit, dish portions ×N with slider, LLM "Break down" draft, meal photo thumbnail in the form and History; Delete with confirmation and undo | pending |
+| v2 | 2026-12-14 | Home fits one screen with no vertical scroll (Today feed removed; History holds the list); meal form with components as count × unit (slice, piece, g) and macros per unit, dish portions ×N with slider, LLM "Break down" draft, meal photo thumbnail in the form and History; Delete with confirmation and undo | reviewed with changes |
+| v3 | 2026-12-14 | Composer opens on Meal (Meal · Insulin · Glucose); per-component unit size (small, medium, large, or grams per unit, macros rescale); component search and description autocomplete from past meals, past components, and the built-in food library, with an LLM estimate as the fallback; macro source badge per component; tap a meal photo to view it full screen | pending |
