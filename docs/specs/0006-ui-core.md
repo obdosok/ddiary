@@ -20,7 +20,8 @@ Level A Android/Compose library (`com.ddiary.ui`) consumed by `:app-store` and `
 | `com.ddiary.ui.time` | `LocalDateTimeConverter` port and `DeviceZoneLocalDateTimeConverter` (java.time zone rules, fixed `ZoneId` in tests); built by T10.1. |
 | `com.ddiary.ui.udf` | Base UDF contracts: immutable `UiState`, one-shot `UiEffect`, and the state-holder conventions. |
 | `com.ddiary.ui.component` | Shared accessible composables and modifiers (labels, error text, minimum touch target, list row). |
-| `com.ddiary.ui.screen.<screen>` | One package per screen: composable plus its `ViewModel`/state holder and screen-specific `UiState`/`UiEffect` types. |
+| `com.ddiary.ui.screen.<screen>` | One package per screen: composable plus its `ViewModel`/state holder and screen-specific `UiState`/`UiEffect` types; `screen.home` holds Home, its reading header, latest records, and `HomeViewModel`. |
+| `com.ddiary.ui.shell` | Shared Level A shell building blocks: bottom bar items, placeholder screens, and the scaffold/inset layout (`shellScaffold`) used by each app's `AppShell`; each app owns its destination state and back handling. |
 | `com.ddiary.ui.extension` | Pure Level A extension-slot data and composable slot parameters for `:app-full`. |
 | `src/main/res/values/strings.xml` | English copy (default resource set). |
 | `src/main/res/values-ru/strings.xml` | Russian copy. |
@@ -54,6 +55,10 @@ Only the approved D54 family and the project modules are used by T10.1; the T10.
 | `androidx.lifecycle:lifecycle-viewmodel-compose` | `2.9.4` | `viewModel()` and screen-scoped state holder | D54 |
 | `androidx.lifecycle:lifecycle-runtime-compose` | `2.9.4` | `collectAsStateWithLifecycle()` in the composable | D54 |
 | `org.jetbrains.kotlinx:kotlinx-coroutines-test` | `1.11.0` | State-holder JVM tests with `runTest`/`TestDispatcher` | D52, D101 |
+
+### Additions in T11.28 (app shell)
+
+No new `:ui-core` dependency: the bottom bar and scaffold building blocks use only Compose and Material 3. `BackHandler` lives in each app's `AppShell`, and both apps already declare `androidx.activity:activity-compose` `1.12.4` (D54).
 
 ### Additions in T10.28 (Compose UI tests)
 
@@ -123,7 +128,7 @@ The out-of-range marker is **never** styled with `error` or any alarm/red treatm
 | `tileGap` | `8.dp` | Between tiles |
 | `minTouchTarget` | `48.dp` | Every interactive element |
 | `primaryActionHeight` | `56.dp` | Primary action buttons |
-| `listRowMinHeight` | `56.dp` | Reading list row of the EP01 screen (until [T11.28](../tasks/C11/T11.28-home-and-navigation-shell-in-both-apps.md)) |
+| `listRowMinHeight` | `56.dp` | `TimelineRow` on Home and History |
 | `shapes.small` | `8.dp` corners | Fields, chips, marker container |
 | `shapes.medium` | `12.dp` corners | Tiles and cards |
 | `shapes.extraLarge` | `28.dp` corners | Dialogs and bottom sheet top corners |
@@ -149,10 +154,14 @@ Text and essential icons meet WCAG AA contrast (4.5:1 for normal text) in both s
 ```text
 GlucoseFormatter(locale: Locale, unitLabels: UnitLabels)
   format(value: GlucoseValue, unit: DisplayUnit): String
+  formatValue(value: GlucoseValue, unit: DisplayUnit): String
+  formatUnit(unit: DisplayUnit): String
   formatRange(minMgDl: Double, maxMgDl: Double, unit: DisplayUnit): String
   parse(text: String, unit: DisplayUnit): GlucoseInputParseResult
   formatEventTime(eventTime: EventTime): String
 ```
+
+The reading header styles the value and unit with different typography tokens, so `formatValue` and `formatUnit` expose the same formatter pieces separately; `format` joins them with the non-breaking space.
 
 - **`mg/dL`:** display the nearest whole number using `kotlin.math.round` (half-to-even, the rounding used by `:core:domain`), with no decimal places and no grouping separators. The stored value is not rounded: a value entered as `5.5 mmol/L` stays the exact `mg/dL` product.
 - **`mmol/L`:** display `GlucoseValue.mmolL` with exactly one decimal place. Do not re-round in the UI; `:core:domain` already rounds the derived value to `0.1` with `kotlin.math.round` (half-to-even, [docs/specs/0001-core-domain.md](0001-core-domain.md)).
@@ -182,7 +191,7 @@ GlucoseFormatter(locale: Locale, unitLabels: UnitLabels)
 - The screen `ViewModel` extends `androidx.lifecycle.ViewModel`, takes all dependencies through its constructor (including `LocalDateTimeConverter`), and uses `viewModelScope`; it never imports Compose UI, reads Android resources, or constructs `:core:data` types. JVM tests set the main dispatcher with `Dispatchers.setMain` and use `runTest`.
 - The state holder receives the current `DisplayUnit` through its constructor. EP01's composition root passes `DisplayUnit.MG_DL`, the default of the (not-yet-built) display-unit setting; EP02 reads the stored setting. The screen never chooses or persists the unit itself.
 - The state holder converts an edited local date and time only through the injected `LocalDateTimeConverter`; "now" uses `Clock.nowUtcEpochMs()` and `Clock.currentUtcOffsetSeconds()`. It never reads the system zone directly.
-- User actions are explicit methods. The EP01 screen uses `onValueChanged`, `onDateSelected`, `onTimeSelected`, `onDatePickerVisibilityChanged`, `onTimePickerVisibilityChanged`, `onSaveClicked`, `onOutOfRangeConfirmed`, `onOutOfRangeDismissed`, `onRetryLoad`; the composer sheet uses `onOpened`, `onTabSelected`, `onNowClicked`, `onEarlierClicked`, `onTimeChipClicked`, `onDateSelected`, `onTimeSelected`, `onDatePickerVisibilityChanged`, `onTimePickerVisibilityChanged`, `onValueChanged`, `onSaveClicked`, `onOutOfRangeConfirmed`, `onOutOfRangeDismissed`, `onDismissRequested`, `onDiscardConfirmed`, `onDiscardDismissed`. Composables forward events; they do not contain business logic.
+- User actions are explicit methods. The composer sheet uses `onOpened`, `onTabSelected`, `onNowClicked`, `onEarlierClicked`, `onTimeChipClicked`, `onDateSelected`, `onTimeSelected`, `onDatePickerVisibilityChanged`, `onTimePickerVisibilityChanged`, `onValueChanged`, `onSaveClicked`, `onOutOfRangeConfirmed`, `onOutOfRangeDismissed`, `onDismissRequested`, `onDiscardConfirmed`, `onDiscardDismissed`; Home uses `onRetryLoad` and `onMinuteTick` (the age refreshes at least once a minute while Home is visible; navigation lives in each app's shell state holder). Composables forward events; they do not contain business logic.
 - The state holder calls `:diary` services and pure `:core:domain` functions for **every saved or analytic number**. The UI owns only text parsing, transient state, and formatting. It never reimplements a plausibility boundary, unit conversion, rounding rule, or storage rule.
 
 **Save action**
@@ -192,14 +201,14 @@ GlucoseFormatter(locale: Locale, unitLabels: UnitLabels)
 3. Create **one** `TraceId` for this Save action: `TraceId(idGenerator.nextId())`. The composition root supplies an `IdGenerator` whose output satisfies `TraceId`'s lowercase, hyphen-separated format (for example a lowercase UUID). A new tap on Save creates a new `TraceId`; the confirming retry of the same Save action reuses the same one.
 4. Call `GlucoseEntryService.record(GlucoseInput(...), traceId)` with the parsed value's canonical `mgDl`, `SourceId.MANUAL`, no `externalId`, no `sourceFlag`, and `outOfRangeConfirmed = false`. The canonical value comes from the parsed `GlucoseValue`; the UI never converts again.
 5. On `DomainError.Validation(OUT_OF_RANGE_CONFIRMATION)`, show the neutral confirmation dialog (no write has happened). Confirm calls the service again with `outOfRangeConfirmed = true` and the same `TraceId`; dismiss clears the pending state and keeps the input, with no write.
-6. On success, the EP01 screen clears the value field and resets the time to now; the composer sheet closes and its next opening starts fresh. Both emit a one-shot saved effect and let the reactive list update. On `DomainError.Storage` (or any other failure), keep the entered value and time and show the generic save-error message. Do not log a `DomainError.Storage` that `GlucoseEntryService` already logged; log `ui.manual_glucose_save_failed` only for an unexpected save failure that the service did not log.
+6. On success, the composer sheet closes and its next opening starts fresh; it emits a one-shot saved effect for the shell's "Saved" snackbar and Home updates reactively. On `DomainError.Storage` (or any other failure), keep the entered value and time and show the generic save-error message. Do not log a `DomainError.Storage` that `GlucoseEntryService` already logged; log `ui.manual_glucose_save_failed` only for an unexpected save failure that the service did not log.
 
 **Errors and logging**
 
 - `DomainError.Validation(GLUCOSE_VALUE)` -> inline value error; `EVENT_TIME` cannot arise from the pickers but, if it does, falls back to the generic save error; `OUT_OF_RANGE_CONFIRMATION` -> the dialog above.
 - `DomainError.Storage` -> generic save error; no partial row exists because the write is atomic in `:diary`/`:core:data`. `GlucoseEntryService` already logs this failure as `diary.glucose_write_failed` with the same `TraceId`; the ViewModel must not log it a second time.
-- List-observation failure -> generic load-error state with a retry action; the entered input is untouched. A load/retry attempt is an entry point too: create one `TraceId` per attempt before starting the collection and log `ui.manual_glucose_list_failed` with it on failure.
-- All logging goes through the `Logger` port only. Event codes in EP01: `diary.glucose_write_failed` (service-owned, already logged), `ui.manual_glucose_list_failed` (UI read failure), and `ui.manual_glucose_save_failed` only for an unexpected save failure that the service did not log. Records carry severity `ERROR`, a timestamp from `Clock`, `RedactedError.from(throwable)`, and the operation's `TraceId`. Never log the glucose value, the event time, the meal text, or any other health data. Cancellation and fatal `Error` are rethrown, not logged ([ADR 0008 Decision 7](../adr/0008-error-logging-foundation.md)).
+- Home load-observation failure -> load-error banner with a retry action; a previous successful reading and records stay visible. A load/retry attempt is an entry point too: create one `TraceId` per attempt before starting the collection and log `ui.home_load_failed` with it on failure.
+- All logging goes through the `Logger` port only. Event codes: `diary.glucose_write_failed` (service-owned, already logged), `ui.home_load_failed` (Home UI read failure), and `ui.manual_glucose_save_failed` only for an unexpected save failure that the service did not log ([UI spec 0013](ui/0013-home-and-app-shell.md), [UI spec 0001](ui/0001-manual-glucose.md)). Records carry severity `ERROR`, a timestamp from `Clock`, `RedactedError.from(throwable)`, and the operation's `TraceId`. Never log the glucose value, the event time, the meal text, or any other health data. Cancellation and fatal `Error` are rethrown, not logged ([ADR 0008 Decision 7](../adr/0008-error-logging-foundation.md)).
 - The state holder maps failures to typed state (an error enum/key), not to already-localized strings; the composable resolves resources.
 
 ## Level A Extension Slots for `:app-full`
@@ -212,7 +221,7 @@ GlucoseFormatter(locale: Locale, unitLabels: UnitLabels)
 ### Decided for EP02 (ADR 0004 amendment, D121)
 - **Theme:** the [design system](ui/design-system.md) replaces the baseline scheme with fixed brand tokens; T10.23 landed the colours, data colours, typography, dimensions, and shapes described above.
 - **No new dependencies:** navigation is Compose state, icons are vector resources in the repository, and photo thumbnails use the platform decoder; the "Do not add" list above stays.
-- **Shell per app:** navigation and the Home layout live in `:app-store` and `:app-full`. `:ui-core` exposes building blocks whose extension points are plain Level A parameters (extra tiles, chart overlays, a header badge, extra Settings entries); Level B/F content comes from `:ui-full`.
+- **Shell per app:** each app owns its `AppShell` wiring, destination state, back handling, and composition root; the shared Level A scaffold/inset layout (`shellScaffold`), bottom bar items, placeholder screens, and Home (`HomeScreen`, `GlucoseHeader`, `LatestRecords`, `TimelineRow`, `HomeViewModel`) live in `:ui-core` (T11.28). Its extension points are plain Level A parameters (extra tiles, chart overlays, a header badge, extra Settings entries); Level B/F content comes from `:ui-full`. The EP01 start screen is retired; the Glucose form lives in the composer sheet.
 
 ## Constraints and Invariants
 

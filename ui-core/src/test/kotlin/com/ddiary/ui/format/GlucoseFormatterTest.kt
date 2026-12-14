@@ -15,6 +15,7 @@ import kotlin.test.assertNotEquals
 class GlucoseFormatterTest {
     private val labels = UnitLabels(mgDl = "mg/dL", mmolL = "mmol/L")
     private val formatter = GlucoseFormatter(Locale.ENGLISH, labels)
+    private val russianFormatter = GlucoseFormatter(Locale.forLanguageTag("ru"), labels)
 
     @Test
     fun formatsMgDlAsTheNearestWholeNumberWithHalfToEvenTies() {
@@ -41,6 +42,14 @@ class GlucoseFormatterTest {
 
         assertEquals("6,9\u00A0mmol/L", russianFormatter.format(GlucoseValue.fromMmolL(6.9), DisplayUnit.MMOL_L))
         assertEquals("6.9\u00A0mmol/L", formatter.format(GlucoseValue.fromMmolL(6.9), DisplayUnit.MMOL_L))
+    }
+
+    @Test
+    fun exposesValueAndUnitSeparatelyForHeadersThatStyleThemDifferently() {
+        assertEquals("124", formatter.formatValue(GlucoseValue.fromMgDl(124.4), DisplayUnit.MG_DL))
+        assertEquals("mg/dL", formatter.formatUnit(DisplayUnit.MG_DL))
+        assertEquals("6,9", russianFormatter.formatValue(GlucoseValue.fromMmolL(6.9), DisplayUnit.MMOL_L))
+        assertEquals("mmol/L", russianFormatter.formatUnit(DisplayUnit.MMOL_L))
     }
 
     @Test
