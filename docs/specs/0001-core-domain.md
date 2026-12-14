@@ -32,6 +32,7 @@ Machine-readable ownership registry for canonical domain types (enforced by `:ar
 | `InjectionSite` | `:core:domain` | [T01.9](../tasks/C01/T01.9-add-injection-site.md) | `InjectionSite` |
 | `InjectionSide` | `:core:domain` | [T01.9](../tasks/C01/T01.9-add-injection-site.md) | `InjectionSide` |
 | `InsulinUnits` | `:core:domain` | [T01.10](../tasks/C01/T01.10-add-insulin-units.md) | `InsulinUnits` |
+| `InsulinCatalogEntry` | `:core:domain` | [T04.18](../tasks/C04/T04.18-insulin-catalog-storage-and-defaults.md) | `InsulinCatalogEntry`, `InsulinCategory` |
 | `DisplayUnit` | `:core:domain` | [T01.11](../tasks/C01/T01.11-add-display-unit-locale-and-domain-error.md) | `DisplayUnit` |
 | `DomainError` | `:core:domain` | [T01.11](../tasks/C01/T01.11-add-display-unit-locale-and-domain-error.md) | `DomainError` |
 | `Clock` | `:core:common` | [T01.12](../tasks/C01/T01.12-add-clock-and-id-generator-ports.md) | `Clock`, `LocalOffsetResolver` |
@@ -72,10 +73,11 @@ Machine-readable ownership registry for canonical domain types (enforced by `:ar
 - `EventTime(val utcEpochMs: Long, val utcOffsetSeconds: Int)` — exact UTC epoch milliseconds plus local UTC offset in seconds (valid range `-64800..64800`, i.e., `±18h`; rejects out-of-range offsets). Derives local time-of-day (hour, minute, second, local date) deterministically from `utcEpochMs + utcOffsetSeconds * 1000L` without consulting the device system timezone, exposed as `localEpochDay`, `localSecondOfDay`, `hour`, `minute`, and `second`.
 - `SourceId(val value: String)` — extensible value type (not an `enum`) that rejects blank or untrimmed values, with companion constants for known sources and fixed persisted values: `MANUAL` (`"manual"`), `LOCAL_COMPANION` (`"local_companion"`), `HEALTH_CONNECT` (`"health_connect"`), `NIGHTSCOUT` (`"nightscout"`), `XDRIP` (`"xdrip"`), `NFC_PEN` (`"nfc"`), `CGM_DIRECT` (`"cgm_direct"`). New sources can be represented without editing `:core:domain`.
 
-### Insulin (`InjectionSite`, `InjectionSide`, `InsulinUnits`) *(T01.9, T01.10)*
+### Insulin (`InjectionSite`, `InjectionSide`, `InsulinUnits`, `InsulinCatalogEntry`) *(T01.9, T01.10, T04.18)*
 - `InjectionSite(val value: String)` — non-blank extensible value type (not a closed `enum`, patterned after `SourceId`) with built-in constants `ABDOMEN` (`"abdomen"`), `ARM` (`"arm"`), `THIGH` (`"thigh"`), allowing custom sites and lipodystrophy zones without editing `:core:domain`. Optional (`InjectionSite?`) on insulin records.
 - `enum class InjectionSide { LEFT, RIGHT }` — optional side stored as its own field next to the site ([spec 3.1.1](../spec.md#311-record-fields-level-a), [D118](../journal.md)); `null` when unknown.
 - `InsulinUnits(val units: Double)` — finite, non-negative insulin dose in units (`units.isFinite() && units >= 0.0`); rejects negative, `NaN`, or `±Infinity` with an `IllegalArgumentException` whose static message never includes the dose.
+- `enum class InsulinCategory { BOLUS, BASAL }` and `InsulinCatalogEntry(val id: String, val name: String, val category: InsulinCategory, val onset: String?, val peak: String?, val totalDuration: String?, val isBuiltIn: Boolean)` — one catalog insulin with its category and the timings stated in [spec 5.2](../spec.md#52-insulin-catalog-and-basal-schedule-mixed-levels-a-f); timings keep the spec wording verbatim (for example `"~5 min"`, `"30–90 min"`, `"3–5 h"`) and are `null` where the spec states no value; rejects blank `id` or `name`. `:diary` lists these through `InsulinCatalogRepository` and `:core:data` persists them (T04.18).
 
 ### Nutrition & Composite Meals (`com.ddiary.domain.meal`) *(implemented in T01.6)*
 - `Macronutrients(val carbsGrams: Double, val proteinGrams: Double, val fatGrams: Double)` (moved from `com.ddiary.domain` in T01.6): deterministic calorie formula `kcal = carbs * 4 + protein * 4 + fat * 9`; rejects negative or non-finite values.
