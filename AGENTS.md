@@ -61,6 +61,7 @@ node scripts/pr-size.js
 - No hardcoded secrets: `gitleaks`.
 - No `ProcessBuilder`, `Runtime.exec`, or `ObjectInputStream` in main code: `detekt` (`config/detekt/detekt.yml`).
 - No `@Suppress`/`@SuppressWarnings`, no raw logging (`println`/`android.util.Log`), module/edition & library-placement boundaries, domain-concept ownership, English-only Kotlin main sources: `:arch-test` (Konsist) + Gradle `checkModuleDependencies`.
+- Kotlin file length: at most 500 lines in main and 800 in test source sets (generated code excluded); split a file by responsibility before it reaches the limit, never compress formatting to fit ([D124](docs/journal.md)).
 - Valid Markdown links/anchors, ADR status format, English-only Markdown, spec concept ownership, synced architecture map: `scripts/docs-check.js`.
 
 **Manual rules (not mechanically checked):**

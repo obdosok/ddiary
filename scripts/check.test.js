@@ -9,6 +9,8 @@ const {
   parseArgs,
   buildGradleArgs,
   findBomFiles,
+  findLongKotlinFiles,
+  kotlinSourceKind,
   resolveAndroidSdk,
   resolveStepEnv,
   shouldRunScriptTests,
@@ -124,6 +126,63 @@ describe("shouldRunScriptTests", () => {
   it("returns true when a file under .githooks/ is staged", () => {
     assert.equal(shouldRunScriptTests([".githooks/pre-commit"]), true);
     assert.equal(shouldRunScriptTests([".githooks/pre-push"]), true);
+  });
+});
+
+describe("kotlinSourceKind", () => {
+  it("treats every source set named like a test as test code", () => {
+    assert.equal(kotlinSourceKind("diary/src/commonTest/kotlin/A.kt"), "test");
+    assert.equal(kotlinSourceKind("ui-core/src/androidUnitTest/kotlin/A.kt"), "test");
+    assert.equal(kotlinSourceKind("app-store/src/test/kotlin/A.kt"), "test");
+  });
+
+  it("treats other source sets as main code", () => {
+    assert.equal(kotlinSourceKind("diary/src/commonMain/kotlin/A.kt"), "main");
+    assert.equal(kotlinSourceKind("app-store/src/main/kotlin/A.kt"), "main");
+  });
+
+  it("ignores generated code and non-Kotlin files", () => {
+    assert.equal(kotlinSourceKind("core/data/build/generated/sqldelight/A.kt"), null);
+    assert.equal(kotlinSourceKind("build.gradle.kts"), null);
+    assert.equal(kotlinSourceKind("docs/spec.md"), null);
+  });
+});
+
+describe("findLongKotlinFiles", () => {
+  const linesOf = (count) => "line\n".repeat(count);
+  const readTextFrom = (map) => (filePath) => {
+    const name = path.basename(filePath);
+    if (!(name in map)) {
+      throw new Error("missing");
+    }
+    return map[name];
+  };
+
+  it("accepts files at the limit and names files above it", () => {
+    const files = ["m/src/main/kotlin/AtLimit.kt", "m/src/main/kotlin/Long.kt", "m/src/test/kotlin/LongTest.kt", "m/src/test/kotlin/OkTest.kt"];
+    const readText = readTextFrom({
+      "AtLimit.kt": linesOf(500),
+      "Long.kt": linesOf(501),
+      "LongTest.kt": linesOf(801),
+      "OkTest.kt": linesOf(800),
+    });
+    assert.deepEqual(findLongKotlinFiles({ root: "/repo", files, readText }), [
+      { file: "m/src/main/kotlin/Long.kt", kind: "main", lines: 501, limit: 500 },
+      { file: "m/src/test/kotlin/LongTest.kt", kind: "test", lines: 801, limit: 800 },
+    ]);
+  });
+
+  it("counts a last line without a newline and CRLF endings", () => {
+    const readText = readTextFrom({ "A.kt": "x\r\n".repeat(500) + "y" });
+    assert.deepEqual(findLongKotlinFiles({ root: "/repo", files: ["m/src/main/kotlin/A.kt"], readText }), [
+      { file: "m/src/main/kotlin/A.kt", kind: "main", lines: 501, limit: 500 },
+    ]);
+  });
+
+  it("skips generated and unreadable files", () => {
+    const readText = readTextFrom({ "Gen.kt": linesOf(5000) });
+    const files = ["m/build/generated/Gen.kt", "m/src/main/kotlin/Deleted.kt"];
+    assert.deepEqual(findLongKotlinFiles({ root: "/repo", files, readText }), []);
   });
 });
 
