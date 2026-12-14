@@ -28,6 +28,30 @@
     <string name="manual_glucose_save_error">Couldn\'t save. The value is still in the field.</string>
     <string name="manual_glucose_saved">Reading saved</string>
     <string name="manual_glucose_saving">Saving…</string>
+    <string name="manual_glucose_range_hint">Values outside %1$s are saved after a neutral confirmation.</string>
     <string name="manual_glucose_date_picker_title">Select date</string>
     <string name="manual_glucose_time_picker_title">Select time</string>
+    <string name="nav_add_content_description">New entry</string>
+    <string name="composer_title_new">New entry</string>
+    <string name="composer_title_edit">Edit</string>
+    <string name="composer_tab_insulin">Insulin</string>
+    <string name="composer_tab_glucose">Glucose</string>
+    <string name="composer_time_now">Now</string>
+    <string name="composer_time_today">Today %1$s</string>
+    <plurals name="composer_time_earlier_content_description">
+        <item quantity="one">%1$d minute earlier</item>
+        <item quantity="other">%1$d minutes earlier</item>
+    </plurals>
+    <plurals name="composer_time_later_content_description">
+        <item quantity="one">%1$d minute later</item>
+        <item quantity="other">%1$d minutes later</item>
+    </plurals>
+    <string name="composer_time_future_clamped">The time can\'t be in the future.</string>
+    <string name="composer_delete">Delete</string>
+    <string name="composer_saved">Saved</string>
+    <string name="common_undo">Undo</string>
+    <string name="composer_discard_title">Discard changes?</string>
+    <string name="composer_discard_message">What you entered won\'t be saved.</string>
+    <string name="composer_discard_keep">Keep editing</string>
+    <string name="composer_discard_confirm">Discard</string>
 </resources>
