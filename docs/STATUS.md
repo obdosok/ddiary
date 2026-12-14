@@ -4,7 +4,7 @@
 - **Active task:** `T02.35` agent-loop rewritten as the lead's D108/D109 runbook
 - **Phase:** Owner hand-off
 - **Waiting on owner:**
-  - push and merge this process PR (`chore/lead-runbook`)
+  - merge this process PR (`chore/lead-runbook`); the lead pushes and opens it
   - EP01 phone acceptance (`T11.8`); EP01 stays in progress until the result is recorded in `docs/epics.md` and the journal
   - turn off squash and rebase merges in the GitHub repository settings (merge commits only)
   - optionally allow the lead's `mcp__ccd_pr__set_monitor` in the Claude Code settings
