@@ -1,0 +1,154 @@
+# UI Spec 0013: Home and App Shell
+
+- **Status:** Approved (2026-12-14)
+- **Epic:** [EP02a](../../epics.md#ep02a--app-shell--diary)
+- **Functional spec:** [docs/spec.md 2.3](../../spec.md#23-chart-display-current-trend-and-navigation-mixed-levels-a-b-f), [2.5](../../spec.md#25-home-screen-and-navigation-mixed-levels-a-b-f), [3.6](../../spec.md#36-composer--level-a)
+- **Module spec:** [docs/specs/0006-ui-core.md](../0006-ui-core.md)
+- **Edition / Level:** Level A (`store` + `full`); the `full` additions listed in section 8 arrive in later epics
+- **Prototype:** [UI prototype v7](prototype/README.md) — `index.html#home`, the bottom bar, and the frame of the ＋ sheet; [navigation map](navigation-map.md), [design system](design-system.md)
+
+---
+
+## 1. Purpose and Entry Points
+
+- **Purpose:** the app's frame. The bottom navigation reaches every destination; Home shows at a glance the current reading, recent insulin, and the latest records; the ＋ composer sheet records a new event from anywhere. This spec owns the shell, Home, and the composer frame; each form inside the sheet has its own spec ([0001 Glucose](0001-manual-glucose.md), [0002 Insulin](0002-manual-insulin-logging.md), 0003 Meal (`docs/specs/ui/0003-manual-meal-logging.md`) in EP02b).
+- **Entry points:** the launcher opens Home. There is no deep link in EP02a (navigation map rule 5 comes later).
+
+**EP02a phase rules ([D125](../../journal.md))**
+
+- Before EP03 there is no chart: Home shows the three latest records and a "Full history" button in its place (navigation map rule 3).
+- The composer shows the tabs **Insulin · Glucose** and opens on Insulin. EP02b adds Meal and the composer then opens on Meal as spec 3.6 says; Activity is added with its epic. Tabs that have no form are absent, not disabled.
+- The last-meal tile is absent until EP02b.
+- The basal reminder card has its place on Home; its content and rules are in UI spec 0005 (`docs/specs/ui/0005-settings-and-basal-reminder.md`) (T04.16).
+
+## 2. Fields and Validation
+
+Home has no input fields. Its read-only elements:
+
+| Element | Control | Content | Rules | Domain type / source |
+| :--- | :--- | :--- | :--- | :--- |
+| Reading header (`GlucoseHeader`) | Text block | Latest manual glucose reading in `valueHero` + unit, then "fingerstick · 25 min ago" in `meta` | No reading → "—" and "No readings yet". Before EP03 the header shows only manual readings; it has no trend, delta, range badge, stale, or no-data state (those belong to the CGM source in EP03, spec 2.3). The age is always shown, so an old manual value never reads as current. An out-of-range manual reading shows the neutral "Outside usual range" marker from UI spec 0001. | `GlucoseReading` via `ObserveGlucoseReadingsUseCase` (T11.28), later the Home read model (T04.17); formatted by the `DisplayUnit` formatter |
+| Stat tile "Insulin" (`StatTile`) | Tile | Last dose "4 U" and its age "22 min" | Air shots excluded; no dose → "—" with no age line | Home read model (T04.17) |
+| Stat tile "Last 24 h" | Tile | Plain sum of logged doses in the last 24 hours "18 U", secondary line "insulin" | Air shots excluded; a display, not an assessment ([D118](../../journal.md)); no doses → "0 U" | Home read model (T04.17) |
+| Basal reminder slot | Card | Defined by UI spec 0005 | Shown only while a reminder is due | `BasalReminderUseCase` (T04.16) |
+| Latest records | `TimelineRow` × up to 3 | The three latest manual records, newest first, as in History | Soft-deleted records hidden; fewer than three → only those | T11.28 (glucose), T04.17 (glucose and insulin) |
+| Full history | Secondary full-width button | "Full history" | Always shown under the records | — |
+
+- **Ages:** "N min" below 1 hour, "N h M min" from 1 hour ("2 h" when minutes are 0), counted from `Clock` and refreshed at least once a minute while Home is visible. Times in rows use the record's stored UTC offset (`ui-core/AGENTS.md`).
+- **Tiles order:** Insulin, then (EP02b) Meal, then Last 24 h; `full` tiles follow in the same grid (section 8).
+- **Composer frame:** the sheet holds the title ("New entry" or "Edit"), a Cancel chip, `TypeTabs`, `TimeChip`, the form of the selected tab, and a footer with Delete (editor only) and the 56 dp Save. The time chip and Save rules are in section 3 and UI specs 0001/0002.
+
+**TimeChip (shared by every form)**
+
+| Mode | Chips | Rule |
+| :--- | :--- | :--- |
+| New record | "Now ▾", `−60` `−30` `−10`, and "Now" once the time was changed | Offsets add up from the current time ("−10" twice is 20 min earlier); "Now ▾" opens the date and time pickers; the chip shows "Today 13:47" (or the date) once changed; the time is never later than now — a picked future time is clamped to now with the message "The time can't be in the future." |
+| Editor | "Today 13:47 ▾", `−30` `−10` `+10` `+30` | Offsets add up from the record's saved time and keep its UTC offset (T04.14); a shift that would pass the current time is clamped to now |
+
+## 3. States (Empty, Loading, Error, Success)
+
+**Empty (first run)**
+
+- Header "—" with "No readings yet"; Insulin tile "—"; Last 24 h "0 U"; latest records show "No records yet. Tap ＋ to add the first one." and no Full history button.
+
+**Loading**
+
+- Home reads local data only. Until the first emission the header and tiles show their placeholders without a spinner; there is no full-screen loading state.
+
+**Error**
+
+- A failed read shows the banner "Couldn't load the diary." with "Try again" above the records; the bottom bar and ＋ stay usable. The failure is logged once as `ui.home_load_failed` with a new `TraceId` per attempt and the redacted error, never health data (ADR 0008).
+
+**Success**
+
+- Home updates reactively when a record is saved, edited, or deleted anywhere.
+- After Save in any form the sheet closes and a snackbar "Saved" with "Undo" shows for about 5 seconds; Undo removes a new record or restores the previous values of an edited one (spec 3.6). Undo arrives with T04.19; until then the snackbar has no action.
+- Home fits one screen without scrolling; only at a system font scale where it no longer fits does Home scroll instead of clipping text (navigation map rule 3).
+
+## 4. Dialogs and Modals
+
+| Dialog | When | Content | Actions |
+| :--- | :--- | :--- | :--- |
+| Composer sheet | ＋ in the bottom bar, a record in History or Home (editor), the basal card | Section 2 | Cancel chip, back, scrim tap, or swipe down closes it; with unsaved changes the discard dialog opens first |
+| Discard changes | Closing the sheet after changing any value | Title "Discard changes?", text "What you entered won't be saved." | "Keep editing" (focused first) returns to the sheet; "Discard" closes it and writes nothing |
+| Date and time pickers | "Now ▾" / time chip | Material 3 date picker, then time picker, starting on the selected time | OK applies, Cancel keeps the previous time; future instants are clamped (section 2) |
+
+"Unsaved changes" means any field differs from the values the sheet opened with (an empty new form, or the saved record in the editor). Switching tabs in a new record keeps each tab's values until the sheet closes.
+
+## 5. Navigation
+
+- **Bottom bar:** `store`: Home · History · ＋ · Settings. `full`: Home · History · ＋ · Analytics · Settings (Analytics from EP05). ＋ is the centre slot and opens the sheet; it is not a destination. The selected destination uses `primaryContainer` for the indicator.
+- **Destinations:** Home is the start destination. History and Settings show a placeholder screen with their title until T04.11 and T04.12 land.
+- **Back:** from any destination back goes to Home; back on Home exits. With the sheet open, back closes the sheet (with the discard dialog when needed); with a dialog open, back dismisses the dialog as its safe choice.
+- **Outbound from Home:** a latest-record row opens the editor of that record (from T04.14; before that the row is not clickable); Full history opens History; the basal card opens the prefilled Insulin form (UI spec 0005).
+- **State preservation:** the selected destination, an open sheet, its tab, and entered values survive rotation (state holders); on process death the app reopens on Home with no sheet and nothing half-saved.
+- **Implementation:** navigation is Compose state owned by each app's shell; no navigation library ([ADR 0004 amendment](../../adr/0004-shared-level-a-ui-and-localization.md)).
+
+**Planned files (D124: 500 lines main, 800 test)**
+
+| Module | File responsibility |
+| :--- | :--- |
+| each app | `AppShell` (scaffold, bottom bar, destination state, back handling) |
+| `:ui-core` | `BottomBar` items (Level A), `HomeScreen` layout, `GlucoseHeader`, `StatTileGrid`, `LatestRecords`, `TimelineRow`, `HomeViewModel` + `HomeUiState` |
+| `:ui-core` | `ComposerSheet` (frame, title, footer), `TypeTabs`, `TimeChip` + its pure offset logic, `DiscardDialog`, `ComposerViewModel` (tab, time, dirty state) |
+| tests | one test file per state holder and one for the time-chip logic |
+
+## 6. String Keys for Localization
+
+| String key | English (`en`) | Russian (`ru`) | Notes |
+| :--- | :--- | :--- | :--- |
+| `nav_home` | Home | Главная | Bottom bar |
+| `nav_history` | History | История | Bottom bar |
+| `nav_settings` | Settings | Настройки | Bottom bar |
+| `nav_add_content_description` | New entry | Новая запись | ＋ button |
+| `home_header_no_reading` | No readings yet | Измерений пока нет | Header without data |
+| `home_header_source_fingerstick` | fingerstick · %1$s ago | глюкометр · %1$s назад | `%1$s` = age |
+| `home_tile_insulin` | Insulin | Инсулин | Tile label |
+| `home_tile_insulin_24h` | Last 24 h | За 24 ч | Tile label |
+| `home_tile_insulin_24h_secondary` | insulin | инсулин | Tile secondary line |
+| `unit_insulin_value` | %1$s U | %1$s ед | `%1$s` = dose with locale decimal separator |
+| `age_minutes` | %1$d min | %1$d мин | Age below 1 h |
+| `age_hours_minutes` | %1$d h %2$d min | %1$d ч %2$d мин | Age from 1 h |
+| `age_hours` | %1$d h | %1$d ч | Age with 0 minutes |
+| `home_records_empty` | No records yet. Tap ＋ to add the first one. | Записей пока нет. Нажмите ＋, чтобы добавить первую. | Empty records |
+| `home_full_history` | Full history | Вся история | Button |
+| `home_load_error` | Couldn't load the diary. | Не удалось загрузить дневник. | Banner |
+| `composer_title_new` | New entry | Новая запись | Sheet title |
+| `composer_title_edit` | Edit | Редактировать | Sheet title |
+| `composer_tab_insulin` | Insulin | Инсулин | Tab |
+| `composer_tab_glucose` | Glucose | Глюкоза | Tab |
+| `composer_time_now` | Now | Сейчас | Time chip and reset chip |
+| `composer_time_today` | Today %1$s | Сегодня %1$s | `%1$s` = local time |
+| `composer_time_earlier_content_description` | %1$d minutes earlier | на %1$d минут раньше | Offset chips; use `<plurals>` |
+| `composer_time_later_content_description` | %1$d minutes later | на %1$d минут позже | Editor chips; use `<plurals>` |
+| `composer_time_future_clamped` | The time can't be in the future. | Время не может быть в будущем. | Inline message |
+| `composer_delete` | Delete | Удалить | Editor footer |
+| `composer_saved` | Saved | Сохранено | Snackbar |
+| `common_undo` | Undo | Отменить | Snackbar action |
+| `composer_discard_title` | Discard changes? | Отменить изменения? | Dialog |
+| `composer_discard_message` | What you entered won't be saved. | Введённое не сохранится. | Dialog |
+| `composer_discard_keep` | Keep editing | Продолжить ввод | Safe choice |
+| `composer_discard_confirm` | Discard | Отменить | Destructive choice |
+| `common_save`, `common_cancel`, `common_ok`, `common_retry` | (existing) | (existing) | From UI spec 0001 |
+
+## 7. Accessibility
+
+- **Content descriptions:** ＋ "New entry"; bar items use their labels; the header is one merged node ("Glucose 124 mg/dL, fingerstick, 25 minutes ago"); each tile is one merged node ("Insulin, 4 units, 22 minutes ago"); each `TimelineRow` is one merged node opening the editor.
+- **Touch targets:** bar items, chips, and rows at least 48 dp; Save 56 dp high.
+- **Dynamic text:** at large font scales tiles wrap to two lines and Home may scroll (section 3); the bottom bar keeps labels on one line and ellipsizes them.
+- **Insets:** edge-to-edge per [design system 5](design-system.md#5-edge-to-edge-and-insets): the header starts below the status bar, the bottom bar sits above the navigation bar, the sheet applies `imePadding()` and keeps Save above the keyboard (this closes T10.21).
+- **Semantics:** the discard dialog focuses "Keep editing" first; the snackbar is announced; the selected bar item is announced as selected; colour is never the only cue.
+
+## 8. Edition and Level of Every Element
+
+| UI element / slot | Level | Edition | Owner module | Notes |
+| :--- | :---: | :---: | :--- | :--- |
+| Bottom bar Home · History · ＋ · Settings | A | `store + full` | `:ui-core` items, app shell | Each app builds its own bar |
+| Analytics destination | B | `full` only | `:ui-full`, `:app-full` shell | EP05; absent from `store` at build time |
+| Reading header (manual reading) | A | `store + full` | `:ui-core` | EP03 adds the CGM source states |
+| Range badge, app-computed delta in the header | B | `full` only | `:ui-full` via a header parameter | EP03; not in EP02a |
+| Stat tiles Insulin, Last 24 h | A | `store + full` | `:ui-core` | Meal tile joins in EP02b |
+| IOB, COB tiles / TIR tile | F / B | `full` only | `:ui-full` via the extra-tiles parameter | Later epics |
+| Basal reminder slot | A | `store + full` | `:ui-core` | UI spec 0005 |
+| Latest records | A | `store + full` | `:ui-core` | Replaced by the chart in EP03 |
+| Composer sheet frame, tabs, time chip, discard dialog | A | `store + full` | `:ui-core` | — |
