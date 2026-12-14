@@ -187,10 +187,10 @@ GlucoseFormatter(locale: Locale, unitLabels: UnitLabels)
 - Slots receive render data from the caller; they never query repositories or services. A slot that needs B/F computation belongs in `:app-full`, not here.
 - A Level F history-event slot is **out of scope** until [architecture 7.4](../architecture.md#7-open-questions) is resolved.
 
-### Pending owner decisions (design system and prototype v7)
-- **Theme:** the [design system](ui/design-system.md) replaces the baseline scheme with fixed brand tokens; the theme section above changes with the EP02 theme task.
-- **Dependencies:** bottom navigation, icons, and photo thumbnails may need `navigation-compose`, a `material-icons-*` artifact, or an image loader, which this spec forbids without owner approval; each needs an explicit owner decision or a plain Compose alternative.
-- **`full` slots (architecture change):** the prototype needs more than header, footer, and chart overlays: stat tiles (IOB, COB, TIR), the What-if control, an Analytics navigation destination, and a Settings section. Adding slot kinds changes [ADR 0004](../adr/0004-shared-level-a-ui-and-localization.md) section 5 and needs owner approval before EP05 planning.
+### Decided for EP02 (ADR 0004 amendment, D121)
+- **Theme:** the [design system](ui/design-system.md) replaces the baseline scheme with fixed brand tokens; the theme section above changes with the EP02a theme task.
+- **No new dependencies:** navigation is Compose state, icons are vector resources in the repository, and photo thumbnails use the platform decoder; the "Do not add" list above stays.
+- **Shell per app:** navigation and the Home layout live in `:app-store` and `:app-full`. `:ui-core` exposes building blocks whose extension points are plain Level A parameters (extra tiles, chart overlays, a header badge, extra Settings entries); Level B/F content comes from `:ui-full`.
 
 ## Constraints and Invariants
 

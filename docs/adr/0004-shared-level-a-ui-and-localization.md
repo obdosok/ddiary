@@ -29,6 +29,16 @@ Without a shared Level A UI module, `:app-store` and `:app-full` would duplicate
 4. **Localized alert texts:** `:insights` (KMP, Level B) cannot use Android string resources. `:insights` emits alert events containing only alert codes and typed parameters; `:app-full` turns those events into localized notification texts using Android string resources it owns.
 5. `:app-store` and `:app-full` remain thin composition roots ([ADR 0001](0001-architecture-and-ai-boundary.md), [journal D23](../journal.md)). Level B and Level F screens, notification strings, and chart overlays live in `:app-full` (or dedicated `full`-only UI modules if they grow).
 
+### Amendment (2026-12-14, D121)
+
+The approved UI prototype v7 has a Home screen, bottom navigation, and a composer whose `full` variant adds stat tiles, the What-if control, an Analytics destination, and a Settings section. Generic slot machinery in `:ui-core` for all of these would be heavier than the screens themselves, so:
+
+1. `:ui-core` provides Level A building blocks (reading header, stat tile grid, chart, composer, History, Settings sections). Extension points are plain parameters with Level A types and empty defaults: extra tiles, chart overlays, a header badge, extra Settings entries.
+2. Each app owns its shell: navigation state and the Home layout live in `:app-store` and `:app-full`. The `store` shell has Home, History, ＋, and Settings; the `full` shell adds Analytics.
+3. Level B and Level F UI (IOB, COB, and TIR tiles, range colours, the What-if control, Analytics, `full` Settings) lives in one `full`-only Android module, `:ui-full`, which `:app-store` never depends on.
+4. No navigation, icon, or image-loader library is added: navigation is Compose state, icons are vector resources in the repository, and photo thumbnails use the platform decoder with downsampling.
+5. `:app-full` is the owner's daily build from EP02a on; `:app-store` keeps building and testing in CI.
+
 ## Consequences
 
 ### Positive

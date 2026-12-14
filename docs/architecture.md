@@ -36,6 +36,7 @@ flowchart TD
         FORECAST[":forecast [C09, KMP]"]
         CGM_DIRECT[":cgm-direct [C11, Android]"]
         CALIBRATION[":calibration [C08, KMP]"]
+        UI_FULL[":ui-full [C10, Android]"]
     end
 
     subgraph LevelB["Level B — Analytics & Thresholds (full only)"]
@@ -120,6 +121,10 @@ flowchart TD
     CALIBRATION --> DIARY
     CALIBRATION --> CORE_DOMAIN
     CALIBRATION --> CORE_COMMON
+    UI_FULL --> UI_CORE
+    UI_FULL --> LEVEL_B_AND_F_MODULES
+    UI_FULL --> CORE_DOMAIN
+    UI_FULL --> CORE_COMMON
     APP_STORE --> LevelA
     APP_FULL --> LevelA
     APP_FULL --> LevelB
@@ -133,7 +138,7 @@ flowchart TD
     classDef implemented fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#1b5e20
     classDef planned fill:#f5f5f5,stroke:#757575,stroke-dasharray:5 5,color:#424242
     class CORE_COMMON,CORE_DOMAIN,CORE_DATA,DIARY,LLM,LLM_OPENAI_COMPAT,MEAL_AI,UI_CORE,PLATFORM_LOGGING,APP_STORE,TOOLS_MEAL_AI_CLI,ARCH_TEST implemented
-    class INGEST_LOCAL_EVENTS,INGEST_HEALTHCONNECT,INGEST_NIGHTSCOUT,INGEST_XDRIP,PLATFORM_NFC_PEN,PLATFORM_KEYSTORE,PLATFORM_WIDGET,PLATFORM_WATCH_SERVER,INSIGHTS,DATA_F,MODEL,FORECAST,CGM_DIRECT,CALIBRATION,APP_FULL planned
+    class INGEST_LOCAL_EVENTS,INGEST_HEALTHCONNECT,INGEST_NIGHTSCOUT,INGEST_XDRIP,PLATFORM_NFC_PEN,PLATFORM_KEYSTORE,PLATFORM_WIDGET,PLATFORM_WATCH_SERVER,INSIGHTS,DATA_F,MODEL,FORECAST,CGM_DIRECT,CALIBRATION,UI_FULL,APP_FULL planned
 ```
 
 #### Runtime Data Flow
@@ -159,6 +164,7 @@ flowchart LR
     end
     subgraph Surfaces["UI, Widget & Watch"]
         UI_CORE[":ui-core (ui)"]
+        UI_FULL[":ui-full (ui)"]
         PLATFORM_WIDGET[":platform:widget (widget)"]
         PLATFORM_WATCH_SERVER[":platform:watch-server (watch)"]
     end
@@ -174,14 +180,18 @@ flowchart LR
     INGEST_XDRIP -->|"per-entity inputs"| DIARY
     PLATFORM_NFC_PEN -->|"per-entity inputs"| DIARY
     UI_CORE -->|"manual entry"| DIARY
+    UI_FULL -->|"manual entry"| DIARY
     DIARY -->|"repository ports"| CORE_DATA
     CORE_DATA --> SQLITE_DB
     DIARY -->|"queries / change stream"| UI_CORE
+    DIARY -->|"queries / change stream"| UI_FULL
     DIARY -->|"ports / change stream"| INSIGHTS
     DIARY -->|"ports / change stream"| PLATFORM_WIDGET
     DIARY -->|"ports / change stream"| PLATFORM_WATCH_SERVER
     INSIGHTS --> UI_CORE
+    INSIGHTS --> UI_FULL
     UI_CORE -->|"MealVisionAnalyzer"| MEAL_AI
+    UI_FULL -->|"MealVisionAnalyzer"| MEAL_AI
     MEAL_AI -->|"LlmClient / policy"| LLM
     LLM -->|"LlmClient port"| LLM_OPENAI_COMPAT
     MEAL_AI -->|"confirmed MealDraft -> MealEntryService"| DIARY
@@ -189,7 +199,7 @@ flowchart LR
     classDef implemented fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#1b5e20
     classDef planned fill:#f5f5f5,stroke:#757575,stroke-dasharray:5 5,color:#424242
     class DIARY,CORE_DATA,UI_CORE,MEAL_AI,LLM,LLM_OPENAI_COMPAT implemented
-    class INGEST_LOCAL_EVENTS,INGEST_HEALTHCONNECT,INGEST_NIGHTSCOUT,INGEST_XDRIP,PLATFORM_NFC_PEN,INSIGHTS,PLATFORM_WIDGET,PLATFORM_WATCH_SERVER planned
+    class INGEST_LOCAL_EVENTS,INGEST_HEALTHCONNECT,INGEST_NIGHTSCOUT,INGEST_XDRIP,PLATFORM_NFC_PEN,INSIGHTS,UI_FULL,PLATFORM_WIDGET,PLATFORM_WATCH_SERVER planned
 ```
 <!-- END GENERATED: arch-map -->
 
@@ -222,6 +232,7 @@ Feature specifications live in [docs/spec.md](spec.md); this catalog is the sing
 | `:forecast` | F | **KMP** | `C09` | `model` | `:model`, `:core:domain`, `:core:common` | Versioned `GlucoseForecastEngine`, What-if simulation, predictive alerts, and backtesting |
 | `:cgm-direct` | F | **Android** | `C11` | `source-push` | `:core:domain`, `:core:common` | Direct BLE/NFC CGM sensor communication and session lifecycle emitting glucose readings only (raw -> `:data-f` -> calibration -> `GlucoseEntryService` pipeline owned by `:calibration`) |
 | `:calibration` | F | **KMP** | `C08` | `model` | `:data-f`, `:diary`, `:core:domain`, `:core:common` | Sensor calibration math (WLS, flat-trend and interstitial lag handling) and raw-to-calibrated CGM pipeline writing calibrated glucose via `:diary`'s `GlucoseEntryService` |
+| `:ui-full` | F | **Android** | `C10` | `ui` | `:ui-core`, Level B and F modules, `:core:domain`, `:core:common` | `full`-only Compose UI: Level B/F stat tiles, range colours, What-if control, Analytics, and `full` Settings sections ([ADR 0004](adr/0004-shared-level-a-ui-and-localization.md) amendment) |
 | `:app-store` | App (A) | **Android** | `C11` | `app` | `Level A` | Composition root wiring Level A modules only |
 | `:app-full` | App (A+B+F) | **Android** | `C11` | `app` | `Level A, Level B, Level F` | Composition root wiring Levels A, B, and F |
 | `:tools:meal-ai-cli` | Dev | **JVM** | `C05` | `dev` | `:core:common`, `:core:domain`, `:llm`, `:llm:openai-compat`, `:meal-ai` | Developer CLI for live meal-analysis runs against cloud providers or Ollama (not part of `:app-store` or `:app-full`; uses `ktor-client-cio`) |
@@ -249,7 +260,7 @@ Work is organized into permanent architectural **components** (`C01`–`C11`, li
 | `C07` | Level B Glycemic Analytics & Alerts | `:insights` | Level B (`full` only) | [ADR 0002](adr/0002-store-and-full-editions.md), [spec 6.9](spec.md#69-mandatory-glycemic-analytics-tir--tbr--gmi-and-agp-level-b-full-only) |
 | `C08` | Level F Data, Calibration & Physiological Model | `:data-f`, `:calibration`, `:model` | Level F (`full` only) | [ADR 0003](adr/0003-storage.md), [spec 2.4](spec.md#24-calibrating-a-new-sensor-with-a-glucometer-level-f-full-only), [spec 6.1–6.5](spec.md#61-model-goal-and-concept-level-f-full-only) |
 | `C09` | Level F Forecast Engine, What-if & Live Alerts | `:forecast` | Level F (`full` only) | [spec 6.6–6.8](spec.md#66-forecast-curve-and-what-if-mode-insulin-injection-simulator-level-f-full-only) |
-| `C10` | Shared UI Foundations & Chart | `:ui-core` | Level A (`store` + `full`) | [ADR 0004](adr/0004-shared-level-a-ui-and-localization.md), [spec 2.3](spec.md#23-chart-display-current-trend-and-navigation-mixed-levels-a-b-f), [spec 8.3](spec.md#83-multilingual-localization-level-a) |
+| `C10` | Shared UI Foundations & Chart | `:ui-core`, `:ui-full` (`full` only) | Level A (`store` + `full`) | [ADR 0004](adr/0004-shared-level-a-ui-and-localization.md), [spec 2.3](spec.md#23-chart-display-current-trend-and-navigation-mixed-levels-a-b-f), [spec 8.3](spec.md#83-multilingual-localization-level-a) |
 | `C11` | Android Apps, Widget, Watch Server & Direct CGM | `:app-store`, `:app-full`, `:platform:widget`, `:platform:watch-server`, `:cgm-direct` | Mixed (Level A for `:app-store`, `:platform:widget`, `:platform:watch-server`; A + B + F for `:app-full`; Level F, `full` only for `:cgm-direct`) | [ADR 0001](adr/0001-architecture-and-ai-boundary.md), [ADR 0002](adr/0002-store-and-full-editions.md), [spec 8](spec.md#8-widget-smartwatch-integration-and-localization-mixed-levels-a-b-f), [spec 9](spec.md#9-editions-store-and-full), [ADR 0008](adr/0008-error-logging-foundation.md) |
 
 **Nested `AGENTS.md` convention:** Each component may optionally place a nested `AGENTS.md` inside its module folder (for example, `core/data/AGENTS.md`). A nested `AGENTS.md` adds only component-specific workflow guidance (checks, test approach, review checklist) and **never** contradicts the root [AGENTS.md](../AGENTS.md) — the root file stays the law. Planners read the nested `AGENTS.md` of every component a task touches before planning, and reviewers check compliance with each of them.
