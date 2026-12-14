@@ -129,7 +129,9 @@ Multiple ways of entering nutritional information (macros and calories) are supp
    - a meal can consist of a single dish or **multiple components** (e.g., breakfast: fried eggs + bread + beans);
    - each component specifies a quantity in natural units (**pieces / slices** — e.g., number of eggs, slices of bread — or **grams** relative to per-100 g values for sides like beans or potatoes) and **macros per unit**;
    - default macros per standard unit (1 egg, 1 slice of bread, 100 g of staple foods) are stored in an **embedded local database** in the app and can be supplemented from external APIs;
-   - a **portion scaling slider** is provided (decreasing/increasing portion size with proportional recalculation of macros);
+   - each component's unit size can be changed (small, medium, large, or grams per unit), and its macros per unit rescale proportionally;
+  - the meal description and the component search suggest past meals (a pick copies every component), past components, and the embedded library, so macros fill in without typing; an LLM estimate of a single component (text only, Section 7) is the fallback when nothing matches;
+  - a **portion scaling slider** is provided (decreasing/increasing portion size with proportional recalculation of macros);
    - whenever macros are edited manually (as a whole, per component, or via the portion slider), calories are **recalculated automatically** using the deterministic formula: `kcal = carbs × 4 + protein × 4 + fat × 9`.
 
 4. **Imported meals (local companion events API):** meals imported from the local companion app ([local-events-api-v1.md](specs/local-events-api-v1.md)) preserve verbatim `text`, optional `carbs_g` together with `carbs_source` (`manual | preset | llm | anchor` or absent — never fabricating `0 g` when absent), and optional `analysis` as opaque text (not a structured contract).
