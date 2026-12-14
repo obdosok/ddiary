@@ -131,6 +131,7 @@ Multiple ways of entering nutritional information (macros and calories) are supp
    - default macros per standard unit (1 egg, 1 slice of bread, 100 g of staple foods) are stored in an **embedded local database** in the app and can be supplemented from external APIs;
    - each component's unit size can be changed (small, medium, large, or grams per unit), and its macros per unit rescale proportionally;
   - the meal description and the component search suggest past meals (a pick copies every component), past components, and the embedded library, so macros fill in without typing; an LLM estimate of a single component (text only, Section 7) is the fallback when nothing matches;
+  - optional **eating details**, hidden by default: how long the meal lasted (at once, about 15, about 30, or 45+ minutes) and each component's texture (liquid, soft, or solid; prefilled from the library when known). Not set means unknown and is never filled with a default; imported meals have none. Both may change how fast carbohydrates raise glucose (`hypothesis`); recording them is Level A, and any use in the model is Level F (open question 10);
   - a **portion scaling slider** is provided (decreasing/increasing portion size with proportional recalculation of macros);
    - whenever macros are edited manually (as a whole, per component, or via the portion slider), calories are **recalculated automatically** using the deterministic formula: `kcal = carbs × 4 + protein × 4 + fat × 9`.
 
@@ -439,3 +440,5 @@ Direct sensor communication, calibration, and physiological modeling:
    - Per-site insulin timing and ISF differences, minimum episodes per site before leaving the all-sites fallback, and how lipodystrophy zones are handled; to be settled by research.
 9. **Deleting imported records:**
    - A record imported from the local companion app or another source can come back on the next sync after the user deletes it; whether the app keeps a local deletion marker by source and external ID, and whether such a record can be restored, is decided before EP03 ingestion is planned.
+10. **Meal duration and texture in the model:**
+   - Whether and how the Level F model uses meal duration and component texture (for example a slower or faster absorption profile) needs research or backtesting before it leaves `hypothesis`; until then the fields are recorded only.

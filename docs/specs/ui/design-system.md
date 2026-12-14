@@ -116,7 +116,8 @@ Level A components live in `:ui-core`; each takes only Level A data. `full` comp
 | `ValueInput` | Large numeric field (`valueLarge`) with the unit as a suffix | Numeric keyboard with decimal separator; validation text below; no steppers that suggest a dose. |
 | `TimeChip` | "Now ▾" chip opening date and time pickers, plus `−30` `−10` `+10` `+30` min chips in the editor | Shows the absolute time once changed. |
 | `TypeTabs` | Segmented control at the top of the composer sheet | Meal · Insulin · Glucose; Activity reserved. Opens on Meal, because insulin mostly arrives from NFC pens later. |
-| `ComponentRow` | Name + macro source badge, count stepper × unit chip, carbs for the component, macros per unit | Unit chip opens the unit size (small, medium, large, or grams per unit; macros rescale). Source badge: history, library, AI, barcode, or manual. |
+| `ComponentRow` | Collapsed: one line with name, "2 × slice 35 g", texture if set, source, and carbs. Expanded (one at a time): name, source badge, count stepper, unit size (small, medium, large, or grams per unit; macros rescale), texture (liquid, soft, solid), macros per unit | Source badge: history, library, AI, barcode, or manual. |
+| `Disclosure` | Full-width row with a title, a one-line summary of what is set, and a chevron | Hides optional inputs (eating details); the summary keeps what is set visible while collapsed. |
 | `FoodSuggest` | List under the meal description and the component search | Past meals first (a pick fills every component), then past components and the built-in food library; "Estimate with AI" and "Enter manually" close the list. |
 | `PhotoThumb` | 44 dp rounded meal photo | Tap opens the photo full screen; stored on the phone only. |
 | `RepeatChips` | Horizontally scrolling chips "Name · 45 g" | Recent meals; tap fills the meal form as a new entry at the current time. |

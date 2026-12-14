@@ -175,7 +175,7 @@ const GL={bolus:'<svg width="16" height="14" viewBox="0 0 16 14"><path d="M1 1h1
  meal:'<svg width="14" height="14" viewBox="0 0 14 14"><circle cx="7" cy="7" r="6" fill="var(--meal)"/></svg>',
  finger:'<svg width="14" height="14" viewBox="0 0 14 14"><path d="M7 1l6 6-6 6-6-6z" fill="none" stroke="var(--glu)" stroke-width="2"/></svg>'};
 const C=(n,u,gr,k,c,p,f,src)=>({n,u,gr,k,c,p,f,src:src||'lib'});
-const FOODS=[C('Хлеб ржаной','ломтик',35,1,14,2.5,0.4),C('Хлеб белый','ломтик',30,1,15,2.4,0.9),C('Сыр','ломтик',20,1,0,5,6),C('Масло сливочное','г',1,10,0,0,0.82),C('Яйцо','шт',55,1,0.4,6.9,6),C('Банан','шт',120,1,27,1.3,0.4),C('Яблоко','шт',180,1,25,0.5,0.3),C('Рис варёный','г',1,150,0.28,0.027,0.003),C('Гречка варёная','г',1,150,0.2,0.042,0.011),C('Картофель варёный','г',1,150,0.17,0.02,0.001),C('Молоко 2,5%','стакан',200,1,9.4,6,5),C('Йогурт натуральный','стакан',150,1,6,5,4.5),C('Курица','г',1,120,0,0.25,0.04),C('Паста варёная','г',1,180,0.28,0.05,0.01)];
+const FOODS=[C('Хлеб ржаной','ломтик',35,1,14,2.5,0.4),C('Хлеб белый','ломтик',30,1,15,2.4,0.9),C('Сыр','ломтик',20,1,0,5,6),C('Масло сливочное','г',1,10,0,0,0.82),C('Яйцо','шт',55,1,0.4,6.9,6),C('Банан','шт',120,1,27,1.3,0.4),C('Яблоко','шт',180,1,25,0.5,0.3),C('Рис варёный','г',1,150,0.28,0.027,0.003),C('Гречка варёная','г',1,150,0.2,0.042,0.011),C('Картофель варёный','г',1,150,0.17,0.02,0.001),Object.assign(C('Молоко 2,5%','стакан',200,1,9.4,6,5),{tx:'liq'}),Object.assign(C('Сок апельсиновый','стакан',200,1,20,1.4,0.4),{tx:'liq'}),Object.assign(C('Картофельное пюре','г',1,200,0.15,0.02,0.03),{tx:'soft'}),C('Йогурт натуральный','стакан',150,1,6,5,4.5),C('Курица','г',1,120,0,0.25,0.04),C('Паста варёная','г',1,180,0.28,0.05,0.01)];
 const SRC={lib:'база',hist:'история',ai:'ИИ',bar:'штрихкод',manual:'вручную'};
 const MEALS=[
  {name:'Овсянка с ягодами',photo:0,src:'manual',comps:[C('Овсяные хлопья','порция',40,1,24,5,2.8),C('Ягоды','горсть',60,1,6,0.5,0.2),C('Молоко 2,5%','стакан',200,0.5,9.4,6,5)]},
@@ -268,7 +268,8 @@ function analytics(){
 function nav(){const t=[['home','Главная',I.home],['history','История',I.hist],['plus','',I.plus]].concat(S.ed==='full'?[['analytics','Аналитика',I.an]]:[]).concat([['settings','Настройки',I.set]]);
  $('#nav').style.setProperty('--n',t.length);
  $('#nav').innerHTML=t.map(([k,l,i])=>k==='plus'?'<button class="plus" data-act="add" aria-label="Новая запись"><span class="ic">'+i+'</span></button>':'<button data-tab="'+k+'" '+(S.tab===k?'aria-current="page"':'')+'><span class="ic">'+i+'</span>'+l+'</button>').join('');}
-function sheet(){
+function sheet(){const sc0=$('#sheet .scroll'),st0=sc0&&S.sheet?sc0.scrollTop:0;sheet2();const sc1=$('#sheet .scroll');if(sc1)sc1.scrollTop=st0}
+function sheet2(){
  const e=S.edit,ty=e?e.type==='finger'?'glucose':e.type==='meal'?'meal':'insulin':S.type,t=e?e.t+S.off*MIN:NOW+S.off*MIN;
  const tab=(k,l,dis)=>'<button data-type="'+k+'" aria-pressed="'+(ty===k)+'" '+(dis||e?'disabled':'')+'>'+l+'</button>';
  let f='';
@@ -277,17 +278,23 @@ function sheet(){
   '<div class="fl">Тип</div><div class="chips">'+['bolus','basal'].map(k=>'<button class="chip" data-kind="'+k+'" aria-pressed="'+(kind===k)+'">'+(k==='bolus'?'Болюс':'Базал')+'</button>').join('')+'<span class="sp"></span><button class="chip">'+(kind==='basal'?'Тресиба':'Фиаспа')+' ▾</button></div>'+
   '<div class="fl">Место укола (необязательно)</div><div class="chips">'+['Живот Л','Живот П','Бедро Л','Бедро П','Плечо Л','Плечо П','Не указано'].map(s=>'<button class="chip" data-site="'+s+'" aria-pressed="'+(S.site===s)+'">'+s+'</button>').join('')+'</div>'+
   (e?'<div class="sw"><span>Air-shot (не учитывается в расчётах)</span><button class="tog" id="air" aria-pressed="'+S.air+'" aria-label="Air-shot"></button></div>':'');}
- if(ty==='meal'){const m=S.d,ul=x=>x.u==='г'?'г':x.u+' '+x.gr+' г';
-  f=(e?'':'<div class="fl">Повторить</div><div class="chips" style="flex-wrap:nowrap;overflow-x:auto">'+EV.filter(x=>x.type==='meal').slice(-4).reverse().map(x=>'<button class="chip" style="flex:none" data-rep="'+x.id+'">'+esc(x.name.split(',')[0])+' · '+x.c+' г</button>').join('')+'</div>')+
+ if(ty==='meal'){const m=S.d,ul=x=>x.u==='г'?'г':x.u+' '+x.gr+' г',TX={liq:'жидкая',soft:'мягкая',solid:'твёрдая'},DU={0:'сразу',15:'~15 мин',30:'~30 мин',45:'45+ мин'};
+  const empty=!m.name&&!m.comps.length,sm=[m.dur!=null?'приём '+DU[m.dur]:'',m.comps.some(x=>x.tx)?'консистенция у '+m.comps.filter(x=>x.tx).length+' из '+m.comps.length:''].filter(Boolean).join(' · ');
+  f=(e||!empty?'':'<div class="fl">Повторить</div><div class="chips" style="flex-wrap:nowrap;overflow-x:auto">'+EV.filter(x=>x.type==='meal').slice(-4).reverse().map(x=>'<button class="chip" style="flex:none" data-rep="'+x.id+'">'+esc(x.name.split(',')[0])+' · '+x.c+' г</button>').join('')+'</div>')+
   '<div class="fl">Что съели</div><div class="cp" style="display:flex;gap:10px;align-items:center;margin:0">'+(m.photo?THUMB():'')+'<input id="mname" style="flex:1;border:0;background:none;outline:0;font-size:16px;padding:8px 0" placeholder="Например: 2 бутерброда с сыром и маслом" value="'+esc(m.name)+'" aria-label="Описание блюда" autocomplete="off"></div><div id="sug"></div>'+
   '<div class="chips" style="margin-top:8px"><button class="chip" data-act="photo">Фото</button><button class="chip" data-act="photo">Галерея</button><button class="chip" data-act="bar">Штрихкод</button><button class="chip" data-act="ai" style="background:var(--pr);color:var(--onpr)">Разобрать (ИИ)</button><span class="lv">EP04</span></div>'+
   (m.src==='ai'?'<div class="ai">Черновик ИИ: проверьте компоненты, количество и граммы. Запись появится только после «Сохранить».</div>':'')+
-  '<div class="fl">Порции всего блюда</div><div class="chips" style="flex-wrap:nowrap"><span class="stp"><button data-por="-0.5" aria-label="Меньше порций">−</button><b id="porv">×'+nf(m.por)+'</b><button data-por="0.5" aria-label="Больше порций">+</button></span><input type="range" id="porr" min="0.25" max="3" step="0.25" value="'+m.por+'" style="flex:1;accent-color:var(--pr)" aria-label="Масштаб порции"></div><div class="meta">×2 — два одинаковых бутерброда, ×0,75 — съедено три четверти</div>'+
-  '<div class="fl">Компоненты · количество × единица · У Б Ж на 1 единицу</div>'+m.comps.map((x,i)=>'<div class="cp"><div class="top"><input data-ci="'+i+'" data-cf="n" value="'+esc(x.n)+'" aria-label="Название компонента"><span class="src">'+SRC[x.src||'manual']+'</span><button class="chip ic" data-rmc="'+i+'" aria-label="Убрать компонент">×</button></div>'+
-   '<div class="q"><span class="stp"><button data-ck="'+i+'" data-s="-1" aria-label="Меньше">−</button><b>'+nf(x.k)+'</b><button data-ck="'+i+'" data-s="1" aria-label="Больше">+</button></span><button class="chip" data-cu="'+i+'" aria-expanded="'+(S.d.open===i)+'">'+esc(ul(x))+' ▾</button><span class="sp"></span><span class="meta">У <b class="num" id="cc'+i+'" style="font-size:15px;color:var(--ink)">'+Math.round(x.k*x.c*m.por)+'</b> г</span></div>'+
-   (S.d.open===i&&x.u!=='г'?'<div class="szp"><span class="meta">Размер 1 '+esc(x.u)+':</span>'+[['маленький',0.7],['средний',1],['большой',1.4]].map(([l,f])=>'<button class="chip" data-sz="'+i+'" data-f="'+f+'" aria-pressed="'+(Math.round((x.b||x.gr)*f)===x.gr)+'">'+l+'</button>').join('')+'<input data-ci="'+i+'" data-cf="gr" inputmode="decimal" value="'+nf(x.gr)+'" aria-label="Граммов в одной единице"><span class="meta">г · БЖУ пересчитаются</span></div>':'')+
-   '<div class="mac"><span>У · Б · Ж<br>на 1 '+esc(x.u)+'</span>'+['c','p','f'].map(k=>'<input data-ci="'+i+'" data-cf="'+k+'" inputmode="decimal" value="'+nf(x[k])+'" aria-label="'+{c:'Углеводы',p:'Белки',f:'Жиры'}[k]+' на единицу" placeholder="'+{c:'У',p:'Б',f:'Ж'}[k]+'">').join('')+'</div></div>').join('')+
+  '<div class="fl">Компоненты · тап раскрывает детали</div>'+m.comps.map((x,i)=>S.d.open!==i?
+   '<button class="row" data-cx="'+i+'" style="min-height:52px"><span class="t"><b>'+esc(x.n)+'</b><small>'+nf(x.k)+' × '+esc(ul(x))+(x.tx?' · '+TX[x.tx]:'')+' · '+SRC[x.src||'manual']+'</small></span><span class="tm">У <b class="num" id="cc'+i+'" style="font-size:15px;color:var(--ink)">'+Math.round(x.k*x.c*m.por)+'</b> г</span></button>':
+   '<div class="cp"><div class="top"><input data-ci="'+i+'" data-cf="n" value="'+esc(x.n)+'" aria-label="Название компонента"><span class="src">'+SRC[x.src||'manual']+'</span><button class="chip ic" data-rmc="'+i+'" aria-label="Убрать компонент">×</button></div>'+
+   '<div class="q"><span class="stp"><button data-ck="'+i+'" data-s="-1" aria-label="Меньше">−</button><b>'+nf(x.k)+'</b><button data-ck="'+i+'" data-s="1" aria-label="Больше">+</button></span><span class="meta">× '+esc(ul(x))+'</span><span class="sp"></span><span class="meta">У <b class="num" id="cc'+i+'" style="font-size:15px;color:var(--ink)">'+Math.round(x.k*x.c*m.por)+'</b> г</span></div>'+
+   (x.u!=='г'?'<div class="szp"><span class="meta">Размер:</span>'+[['маленький',0.7],['средний',1],['большой',1.4]].map(([l,f])=>'<button class="chip" data-sz="'+i+'" data-f="'+f+'" aria-pressed="'+(Math.round((x.b||x.gr)*f)===x.gr)+'">'+l+'</button>').join('')+'<input data-ci="'+i+'" data-cf="gr" inputmode="decimal" value="'+nf(x.gr)+'" aria-label="Граммов в одной единице"><span class="meta">г</span></div>':'')+
+   '<div class="szp"><span class="meta">Консистенция:</span>'+Object.keys(TX).map(k=>'<button class="chip" data-tx="'+i+'" data-v="'+k+'" aria-pressed="'+(x.tx===k)+'">'+TX[k]+'</button>').join('')+'</div>'+
+   '<div class="mac"><span>У · Б · Ж<br>на 1 '+esc(x.u)+'</span>'+['c','p','f'].map(k=>'<input data-ci="'+i+'" data-cf="'+k+'" inputmode="decimal" value="'+nf(x[k])+'" aria-label="'+{c:'Углеводы',p:'Белки',f:'Жиры'}[k]+' на единицу" placeholder="'+{c:'У',p:'Б',f:'Ж'}[k]+'">').join('')+'</div><button class="chip" data-cx="'+i+'" style="margin-top:6px">Свернуть</button></div>').join('')+
   (S.d.adding?'<div class="cp"><input id="csearch" style="width:100%;border:0;background:none;outline:0;padding:8px 0" placeholder="Продукт: хлеб, банан, рис…" autocomplete="off" aria-label="Поиск продукта"><div id="csug"></div></div>':'<button class="chip" data-act="addc">+ Компонент</button> <span class="meta">поиск по истории и базе продуктов</span>')+
+  '<div class="chips" style="margin-top:12px;flex-wrap:nowrap"><span class="meta">Порции</span><span class="stp"><button data-por="-0.5" aria-label="Меньше порций">−</button><b id="porv">×'+nf(m.por)+'</b><button data-por="0.5" aria-label="Больше порций">+</button></span><input type="range" id="porr" min="0.25" max="3" step="0.25" value="'+m.por+'" style="flex:1;accent-color:var(--pr)" aria-label="Масштаб порции: ×2 — два одинаковых блюда, ×0,75 — съедено три четверти"></div>'+
+  '<button class="row" data-act="more" aria-expanded="'+!!m.more+'" style="min-height:48px;margin-top:6px"><span class="t">Подробнее о приёме<small>'+(sm||'длительность, консистенция · необязательно')+'</small></span><span class="tm">'+(m.more?'▴':'▾')+'</span></button>'+
+  (m.more?'<div class="cp" style="margin-top:6px"><div class="meta">Сколько длился приём</div><div class="chips" style="margin-top:6px">'+Object.keys(DU).map(k=>'<button class="chip" data-du="'+k+'" aria-pressed="'+(m.dur==k)+'">'+DU[k]+'</button>').join('')+'</div><div class="meta" style="margin-top:8px">Консистенция — у каждого компонента (раскройте его); из базы подставляется сама. Не указано — значит неизвестно. В full модель прогноза может это учитывать'+'<span class="lv">F</span></div></div>':'')+
   (e?'<div class="chips" style="margin-top:12px"><button class="chip" data-rep="'+e.id+'">Повторить еду</button></div>':'');}
  if(ty==='glucose')f='<div class="fl">Глюкоза (глюкометр)</div><label class="vin"><input id="val" inputmode="decimal" placeholder="'+(S.unit==='mg'?'124':'6,9')+'" value="'+(e?fv(e.v):'')+'" aria-label="Значение глюкозы"><span class="meta">'+un()+'</span></label><div class="meta" style="margin-top:8px">Значение вне 30–500 мг/дл сохраняется после нейтрального подтверждения (спека 0001)</div>';
  $('#sheet').innerHTML='<div class="grab"></div><div class="scroll" style="padding-top:0"><div class="chips" style="justify-content:space-between"><b style="font-weight:500;font-size:16px">'+(e?'Редактировать':'Новая запись')+'</b><button class="chip" data-act="close">Отмена</button></div>'+
@@ -299,7 +306,7 @@ function sheet(){
  kc();}
 function kc(){const k=$('#tot');if(!k)return;const r=tot(S.d);k.innerHTML='Итого: <b>У '+r.c+' г</b> · Б '+r.p+' г · Ж '+r.f+' г · <b>'+kcal(r)+' ккал</b> <span class="meta">= У×4 + Б×4 + Ж×9</span>';
  S.d.comps.forEach((x,i)=>{const c=$('#cc'+i);if(c)c.textContent=Math.round(x.k*x.c*S.d.por)});const p=$('#porv');if(p)p.textContent='×'+nf(S.d.por);}
-const NEWD=()=>({name:'',comps:[],por:1,photo:0,src:'manual'});
+const NEWD=()=>({name:'',comps:[],por:1,photo:0,src:'manual',dur:null});
 function toastA(m,l,fn){const e=$('#toast');e.innerHTML=esc(m)+'<button>'+esc(l)+'</button>';e.style.display='block';e.querySelector('button').onclick=()=>{fn();e.style.display='none'};clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.display='none',4000)}
 const HC=()=>{const m={};for(const e of EV)if(e.type==='meal')for(const x of e.comps)m[x.n]=m[x.n]||Object.assign({},x,{src:'hist'});return Object.values(m)};
 const pool=()=>{const h=HC(),n=new Set(h.map(x=>x.n));return h.concat(FOODS.filter(x=>!n.has(x.n)))};
@@ -348,14 +355,14 @@ function draw(svgId,big){
 function mini(){const sv=$('#mini');if(!sv)return;const W=sv.clientWidth||340,h=34,a=NOW-3*864e5,X=t=>(t-a)/(3*864e5)*W,Y=v=>h-3-(v-40)/260*(h-6);
  sv.setAttribute('viewBox','0 0 '+W+' '+h);sv.innerHTML='<rect width="'+W+'" height="'+h+'" rx="6" fill="var(--sc)"/><polyline fill="none" stroke="var(--mut)" stroke-width="1" points="'+CGM.filter((r,i)=>i%3==0).map(r=>X(r[0]).toFixed(1)+','+Y(r[1]).toFixed(1)).join(' ')+'"/><rect x="'+X(S.end-S.range*H)+'" y="1" width="'+Math.max(6,X(S.end)-X(S.end-S.range*H))+'" height="'+(h-2)+'" rx="5" fill="var(--pr)" fill-opacity=".14" stroke="var(--pr)"/>';
  sv.onclick=ev=>{const b=sv.getBoundingClientRect();S.end=Math.min(NOW,Math.max(a+S.range*H,a+(ev.clientX-b.left)/W*3*864e5+S.range*H/2));render()}}
-function openEdit(e){S.edit=e;S.off=0;S.air=!!e.air;S.site=e.site||'Не указано';S.sheet=1;S.d=e.type==='meal'?{name:e.name,comps:JSON.parse(JSON.stringify(e.comps)),por:e.por,photo:e.photo,src:'manual'}:NEWD();render()}
+function openEdit(e){S.edit=e;S.off=0;S.air=!!e.air;S.site=e.site||'Не указано';S.sheet=1;S.d=e.type==='meal'?{name:e.name,comps:JSON.parse(JSON.stringify(e.comps)),por:e.por,photo:e.photo,src:'manual',dur:e.dur}:NEWD();render()}
 function render(){
  document.body.classList.toggle('nolv',!S.lv);
  if(S.ed==='store'&&S.tab==='analytics')S.tab='home';
  for(const[id,k]of[['sEd','ed'],['sPh','ph'],['sLv','lv']])document.querySelectorAll('#'+id+' button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v==S[k])));
  document.querySelectorAll('#sTh button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===(document.documentElement.dataset.theme||''))));
  const fns={home,history:hist,settings,analytics};$('#main').innerHTML=fns[S.tab]();$('#main').classList.toggle('fit',S.tab==='home'&&S.ph==='ep03');nav();
- $('#phone').classList.toggle('open',!!S.sheet);if(S.sheet)sheet();
+ $('#phone').classList.toggle('open',!!S.sheet);if(S.sheet)sheet();else $('#sheet').innerHTML='';
  draw('ch');mini();
  const q=$('#q');if(q){q.oninput=()=>{S.q=q.value;const p=q.selectionStart;render();const n=$('#q');n.focus();n.setSelectionRange(p,p)}}
  const wi=$('#wi');if(wi)wi.oninput=()=>{S.wi=+wi.value;wi.nextElementSibling.textContent=S.wi.toFixed(1).replace('.',',')+' ед';draw('ch');const fc=document.querySelector('.fc');if(fc)fc.firstChild.textContent='Прогноз модели: ~'+fv(model(NOW+140*MIN,S.wi))+' '+un()+' через 2 ч 20 мин'};
@@ -368,7 +375,9 @@ document.addEventListener('click',ev=>{if(ev.target.closest('[data-photo]')){con
  if(d.act==='pvx'){$('#pv').classList.remove('on');return}
  if(d.sm){const m=EV.find(e=>e.id==d.sm);S.d=Object.assign(S.d,{name:m.name,comps:JSON.parse(JSON.stringify(m.comps)).map(x=>Object.assign(x,{src:'hist'})),por:m.por,photo:0,src:'manual'});sheet();toast('Подставлено из истории');return}
  if(d.sp){const x=Object.assign({},pool()[+d.sp]);x.b=x.gr;S.d.comps.push(x);S.d.adding=0;const el=$('#sug');if(el)el.innerHTML='';sheet();return}
- if(d.cu){S.d.open=S.d.open===+d.cu?null:+d.cu;sheet();return}
+ if(d.cx){S.d.open=S.d.open===+d.cx?null:+d.cx;sheet();return}
+ if(d.tx){const x=S.d.comps[+d.tx];x.tx=x.tx===d.v?undefined:d.v;sheet();return}
+ if(d.du!==undefined){S.d.dur=S.d.dur==d.du?null:+d.du;sheet();return}
  if(d.sz){const x=S.d.comps[+d.sz];x.b=x.b||x.gr;const ng=Math.round(x.b*d.f),r=ng/x.gr;for(const k of'cpf')x[k]*=r;x.gr=ng;sheet();return}
  if(b.closest('#sEd')){S.ed=d.v;S.wi=0}else if(b.closest('#sPh'))S.ph=d.v;else if(b.closest('#sLv'))S.lv=+d.v;
  else if(b.closest('#sTh')){if(d.v)document.documentElement.dataset.theme=d.v;else delete document.documentElement.dataset.theme}
@@ -376,7 +385,7 @@ document.addEventListener('click',ev=>{if(ev.target.closest('[data-photo]')){con
  else if(d.range){S.range=+d.range;S.end=NOW;if($('#full').classList.contains('on')){full();render();return}}
  else if(d.ev){openEdit(EV.find(e=>e.id==d.ev));return}
  else if(d.type){S.type=d.type}else if(d.kind){S.kind=d.kind}else if(d.site){S.site=d.site}else if(d.off){S.off+=+d.off}
- else if(d.rep){const m=EV.find(e=>e.id==d.rep);S.edit=null;S.type='meal';S.sheet=1;S.off=0;S.d={name:m.name,comps:JSON.parse(JSON.stringify(m.comps)),por:m.por,photo:m.photo,src:'manual'};render();toast('Новая запись на текущее время, можно поправить порцию');return}
+ else if(d.rep){const m=EV.find(e=>e.id==d.rep);S.edit=null;S.type='meal';S.sheet=1;S.off=0;S.d={name:m.name,comps:JSON.parse(JSON.stringify(m.comps)),por:m.por,photo:m.photo,src:'manual',dur:m.dur};render();toast('Новая запись на текущее время, можно поправить порцию');return}
  else if(d.dl!==undefined){$('#dlg').classList.remove('on');if(d.dl==='1'){const e=S.edit;EV=EV.filter(x=>x!==e);S.sheet=null;S.edit=null;render();toastA('Запись удалена','Вернуть',()=>{EV.push(e);render()})}return}
  else if(d.por){S.d.por=Math.min(3,Math.max(0.25,S.d.por+ +d.por));const r=$('#porr');if(r)r.value=S.d.por;kc();return}
  else if(d.ck){const x=S.d.comps[+d.ck],st=x.u==='г'?10:0.5;x.k=Math.max(st,x.k+st*d.s);sheet();return}
@@ -385,6 +394,7 @@ document.addEventListener('click',ev=>{if(ev.target.closest('[data-photo]')){con
  else switch(d.act){
   case'add':S.sheet=1;S.edit=null;S.type='meal';S.off=0;S.site='Не указано';S.d=NEWD();break;
   case'del':del();return;
+  case'more':S.d.more=!S.d.more;sheet();return;
   case'photo':S.d.photo=1;sheet();toast('Демо: фото прикреплено (хранится только на телефоне)');return;
   case'bar':toast('Открылся бы сканер штрихкода (EP04)');return;
   case'addc':S.d.adding=1;sheet();const cs=$('#csearch');cs.focus();csug('');return;
