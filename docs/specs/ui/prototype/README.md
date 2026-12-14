@@ -1,0 +1,29 @@
+# ddiary UI Prototype
+
+A clickable HTML prototype of the `store` and `full` editions for EP02–EP03, built on the [design system](../design-system.md) and the [navigation map](../navigation-map.md). Open [index.html](index.html) in a browser; the owner also has a private published copy.
+
+- **Data:** generated sample values only, never real health data.
+- **Fidelity:** Home, the composer, History, and the fullscreen chart are high fidelity; Settings is medium; Analytics is a placeholder for [T10.14](../../../tasks/C10/T10.14-screen-spec-level-b-analytics-and-alerts.md).
+- **Switches:** edition (`store` / `full`), phase (EP02 without the chart / EP03), theme, and Level B/F labels. The What-if slider only draws a simulated band and starts at 0.
+
+## Change Rules
+
+The prototype is the approved visual reference for screen specs and UI tasks, so it changes the same way they do:
+
+1. A design change is a prototype edit plus a row in the change log below, and the version label in the page is raised.
+2. The owner approves each version; an unapproved version is a draft and is not linked from a `ready` task.
+3. Screen specs link the prototype screen they implement (for example `index.html#history`) and name the version they follow.
+4. A change that adds or removes behaviour (not only looks) also updates [docs/spec.md](../../../spec.md) first, as for any requirement.
+5. When code differs from the approved version, either the code is a bug or the prototype and spec are updated first; the code never silently becomes the reference.
+
+## Change Log
+
+| Version | Date | Change | Approved |
+| :--- | :--- | :--- | :--- |
+| v1 | 2026-12-14 | First prototype: Home, composer, History, Settings, Analytics placeholder, fullscreen chart | reviewed with changes |
+| v2 | 2026-12-14 | Home fits one screen with no vertical scroll (Today feed removed; History holds the list); meal form with components as count × unit (slice, piece, g) and macros per unit, dish portions ×N with slider, LLM "Break down" draft, meal photo thumbnail in the form and History; Delete with confirmation and undo | reviewed with changes |
+| v3 | 2026-12-14 | Composer opens on Meal (Meal · Insulin · Glucose); per-component unit size (small, medium, large, or grams per unit, macros rescale); component search and description autocomplete from past meals, past components, and the built-in food library, with an LLM estimate as the fallback; macro source badge per component; tap a meal photo to view it full screen | reviewed with changes |
+| v4 | 2026-12-14 | Meal form uses progressive disclosure: components are one-line rows that expand to count, unit size, texture (liquid, soft, solid), and macros; dish portions on one line; optional "Eating details" (meal duration) collapsed with a summary; Repeat chips only on an empty form | reviewed with changes |
+| v5 | 2026-12-14 | Macros per unit or per 100 g toggle with conversion; LLM break-down keeps a mixed dish (soup) as one component marked "dish" and splits countable items (2 garlic buns); a past dish is found whole by component search | approved 2026-12-14 |
+| v6 | 2026-12-14 | Fixes from a fresh-context UX review: forecast caption never includes the What-if dose (simulation on its own line, slider resets off Home); source and "trend from source" in the header; stale and no-data states (demo switch); basal card confirmed state; duplicate insulin prompt; favourites first on an empty meal form (hypo snack in 3 taps); discard confirmation and Save undo; −60/−30/−10 for new records; dish portions moved into "Eating details" with a visible "×N to the whole meal"; macro column labels and per-component per-100 g toggle; 56 dp Save, 48 dp hit areas; copy follows the glucose unit. Review items for screen specs: AI confidence and assumptions, re-run with clarification, offline or no key, record source in History, first-run and error states, TalkBack labels | approved 2026-12-14 |
+| v7 | 2026-12-14 | Fixes from the v6 consistency audit: What-if shows only the simulated band (no simulated number, no simulated midline) and is disabled when no forecast is drawn; forecast horizon 3 h; `store` header shows no trend or delta (the companion sends none; the app-computed trend is Level B in `full`); the forecast-model sentence in the meal form is `full`-only; the delete dialog no longer promises what a later NFC read does (open question 9); basal reminder appears 1 h before each scheduled dose and disappears once logged; injection side is a separate optional field | approved 2026-12-14 |

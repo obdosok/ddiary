@@ -43,7 +43,7 @@ What this task delivers and any scope boundaries.
   4. Owner-approved external dependencies/plugins ([AGENTS.md](../../AGENTS.md#development--security-rules)).
   5. Upstream task dependencies are `done` or `ready`.
   6. For epic tasks, owner approved the epic breakdown ([docs/epics.md](../epics.md#epic-rules--lifecycle)).
-  7. For UI screens/flows, owner-approved screen spec under [docs/specs/ui/](../specs/ui/README.md).
+  7. For UI screens/flows, owner-approved screen spec under [docs/specs/ui/](../specs/ui/README.md), and the screen is in an owner-approved version of the [UI prototype](../specs/ui/prototype/README.md) (the task names the version).
 - **`blocked`** — waiting on blockers; `Related` must link every blocker explicitly (journal entry, spec Section 10 / architecture Section 7 open question, `docs/research/`, Proposed ADR, or upstream task).
 - **`open`** — untriaged legacy task.
 - **`in progress`** — active on a branch; stays `in progress` at agent hand-off until a PR exists.

@@ -10,7 +10,7 @@ Example: `docs/specs/ui/0001-manual-glucose.md`
 
 ## Rules
 
-1. **Definition of Ready for UI tasks:** A task that implements a screen or UI flow is `ready` only after its screen spec exists in `docs/specs/ui/` and is **approved by the owner** ([docs/tasks/README.md](../../tasks/README.md#status--definition-of-ready)).
+1. **Definition of Ready for UI tasks:** A task that implements a screen or UI flow is `ready` only after its screen spec exists in `docs/specs/ui/` and is **approved by the owner**, and the screen appears in an owner-approved [prototype](prototype/README.md) version ([docs/tasks/README.md](../../tasks/README.md#status--definition-of-ready)). Screen specs follow the [navigation map](navigation-map.md) and the [design system](design-system.md); where the prototype and a screen spec differ, the prototype changes first ([prototype change rules](prototype/README.md)).
 2. **Template:** Every screen spec must use [TEMPLATE.md](TEMPLATE.md) and fill all 8 sections:
    1. Purpose and Entry Points
    2. Fields and Validation
