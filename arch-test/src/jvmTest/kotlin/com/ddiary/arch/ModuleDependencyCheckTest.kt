@@ -19,6 +19,8 @@ class ModuleDependencyCheckTest {
         | `:meal-ai:openai-compat` | A | **KMP** | `C05` | `llm-adapter` | `:meal-ai`, `:core:domain` | Adapter |
         | `:insights` | B | **KMP** | `C07` | `use-case` | `:core:data`, `:core:domain` | Insights |
         | `:data-f` | F | **KMP** | `C08` | `storage` | `:core:domain` | Level F storage |
+        | `:ui-core` | A | **Android** | `C10` | `ui` | `:core:domain` | UI core |
+        | `:ui-full` | F | **Android** | `C10` | `ui` | `:ui-core`, `:core:domain` | UI full |
         | `:app-store` | App (A) | **Android** | `C11` | `app` | `Level A` | Store app |
         | `:app-full` | App (A+B+F) | **Android** | `C11` | `app` | `Level A, Level B, Level F` | Full app |
         | `:tools:meal-ai-cli` | Dev | **JVM** | `C05` | `dev` | `:core:domain`, `:meal-ai`, `:meal-ai:openai-compat` | Dev CLI |
@@ -78,6 +80,19 @@ class ModuleDependencyCheckTest {
     }
 
     @Test
+    fun `fails when app-store depends on the full-only ui-full module`() {
+        val graph = mapOf(
+            ":core:domain" to emptySet(),
+            ":ui-core" to setOf(":core:domain"),
+            ":ui-full" to setOf(":ui-core", ":core:domain"),
+            ":app-store" to setOf(":ui-core", ":ui-full"),
+        )
+        val violations = ModuleDependencyCheck.evaluate(catalog, graph)
+        assertTrue(violations.any { ":app-store" in it && ":ui-full" in it && "unlisted" in it }, "Got: $violations")
+        assertTrue(violations.any { ":app-store" in it && ":ui-full" in it && "Level F" in it }, "Got: $violations")
+    }
+
+    @Test
     fun `fails when any App, A, B, or F module depends on a Dev module`() {
         val graph = mapOf(
             ":core:domain" to emptySet(),
@@ -133,8 +148,10 @@ class ModuleDependencyCheckTest {
             ":meal-ai:openai-compat" to setOf(":meal-ai", ":core:domain"),
             ":insights" to setOf(":core:data", ":core:domain"),
             ":data-f" to setOf(":core:domain"),
+            ":ui-core" to setOf(":core:domain"),
+            ":ui-full" to setOf(":ui-core", ":core:domain"),
             ":app-store" to setOf(":core:domain", ":core:data", ":diary", ":meal-ai"),
-            ":app-full" to setOf(":core:domain", ":core:data", ":diary", ":insights", ":data-f"),
+            ":app-full" to setOf(":core:domain", ":core:data", ":diary", ":insights", ":data-f", ":ui-full"),
             ":tools:meal-ai-cli" to setOf(":core:domain", ":meal-ai", ":meal-ai:openai-compat"),
             ":arch-test" to emptySet(),
         )
