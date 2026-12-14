@@ -19,8 +19,8 @@ class LevelADatabaseSchemaTest {
     }
 
     @Test
-    fun initialSchemaIsVersionOne() {
-        assertEquals(1, LevelADatabase.Schema.version)
+    fun schemaVersionMatchesMigrations() {
+        assertEquals(2, LevelADatabase.Schema.version)
     }
 
     @Test

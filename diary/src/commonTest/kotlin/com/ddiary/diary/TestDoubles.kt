@@ -4,6 +4,7 @@ import com.ddiary.common.Clock
 import com.ddiary.common.IdGenerator
 import com.ddiary.common.LogRecord
 import com.ddiary.common.Logger
+import com.ddiary.domain.insulin.InsulinCatalogEntry
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,6 +37,12 @@ internal class FixedGlucoseRepository(
     override fun observeReadings(): Flow<List<GlucoseReading>> = flowOf(readings)
 
     override fun observeAuditReadings(): Flow<List<GlucoseReading>> = flowOf(auditReadings)
+}
+
+internal class FixedInsulinCatalogRepository(
+    private val entries: List<InsulinCatalogEntry>,
+) : InsulinCatalogRepository {
+    override fun observeEntries(): Flow<List<InsulinCatalogEntry>> = flowOf(entries)
 }
 
 internal class FakeClock(var epochMs: Long, var offsetSeconds: Int = 0) : Clock {

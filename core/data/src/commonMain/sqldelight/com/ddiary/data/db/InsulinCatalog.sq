@@ -1,0 +1,46 @@
+CREATE TABLE insulin_catalog (
+    id TEXT PRIMARY KEY NOT NULL,
+    name TEXT NOT NULL,
+    category TEXT NOT NULL,
+    onset TEXT,
+    peak TEXT,
+    total_duration TEXT,
+    is_builtin INTEGER NOT NULL,
+    catalog_order INTEGER NOT NULL
+);
+
+-- Built-in defaults from docs/spec.md section 5.2; timings are kept verbatim and null where the spec states none.
+INSERT INTO insulin_catalog(id, name, category, onset, peak, total_duration, is_builtin, catalog_order)
+VALUES ('fiasp', 'Fiasp', 'BOLUS', '~5 min', '30–90 min', '3–5 h', 1, 1);
+
+INSERT INTO insulin_catalog(id, name, category, onset, peak, total_duration, is_builtin, catalog_order)
+VALUES ('lyumjev', 'Lyumjev', 'BOLUS', '~5–10 min', '60–180 min', '3–5 h', 1, 2);
+
+INSERT INTO insulin_catalog(id, name, category, onset, peak, total_duration, is_builtin, catalog_order)
+VALUES ('novorapid', 'NovoRapid', 'BOLUS', '10–20 min', '60–180 min', '3–5 h', 1, 3);
+
+INSERT INTO insulin_catalog(id, name, category, onset, peak, total_duration, is_builtin, catalog_order)
+VALUES ('humalog', 'Humalog', 'BOLUS', '10–20 min', '30–120 min', '2–5 h', 1, 4);
+
+INSERT INTO insulin_catalog(id, name, category, onset, peak, total_duration, is_builtin, catalog_order)
+VALUES ('apidra', 'Apidra', 'BOLUS', '10–20 min', '60–90 min', '3–5 h', 1, 5);
+
+INSERT INTO insulin_catalog(id, name, category, onset, peak, total_duration, is_builtin, catalog_order)
+VALUES ('lantus', 'Lantus', 'BASAL', NULL, NULL, NULL, 1, 6);
+
+INSERT INTO insulin_catalog(id, name, category, onset, peak, total_duration, is_builtin, catalog_order)
+VALUES ('toujeo', 'Toujeo', 'BASAL', NULL, NULL, NULL, 1, 7);
+
+INSERT INTO insulin_catalog(id, name, category, onset, peak, total_duration, is_builtin, catalog_order)
+VALUES ('tresiba', 'Tresiba', 'BASAL', NULL, NULL, NULL, 1, 8);
+
+INSERT INTO insulin_catalog(id, name, category, onset, peak, total_duration, is_builtin, catalog_order)
+VALUES ('protaphane', 'Protaphane', 'BASAL', NULL, NULL, NULL, 1, 9);
+
+INSERT INTO insulin_catalog(id, name, category, onset, peak, total_duration, is_builtin, catalog_order)
+VALUES ('levemir', 'Levemir', 'BASAL', NULL, NULL, NULL, 1, 10);
+
+selectAll:
+SELECT *
+FROM insulin_catalog
+ORDER BY catalog_order ASC, id ASC;
