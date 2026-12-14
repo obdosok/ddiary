@@ -87,7 +87,9 @@ Review the diff with [code-review](../code-review/SKILL.md), depth by risk:
 | ordinary code | full diff + 1–2 mutation probes |
 | medical safety, time/zone, storage | full review + edge-case probes |
 
-Do not re-run the full `node scripts/check.js` as a separate step: the pre-push hook on the lead's own push is the proof, and CI runs the full check. At most **2 review rounds**, then climb the model ladder.
+Do not re-run the full `node scripts/check.js` as a separate step: the pre-push hook on the lead's own push is the proof, and CI runs the full check. The lead is the single reviewer. At most **2 review rounds**, then climb the model ladder.
+
+Quality metric (D109): defects found after merge (phone acceptance, CI, later PRs), targeted at about zero. If the starting model needs escalation or lets defects through on two PRs in a row, move the starting rung up.
 
 ## 9. Push and PR
 
@@ -100,7 +102,7 @@ gh run watch <run-id> --exit-status
 - The pre-push hook runs the check; a docs-only push skips Gradle and says so (T02.34). CI always runs the full check.
 - Wait for CI with `gh run watch` in the background; never poll.
 - After each run append a row to the metrics file — developer model, minutes, tokens and cost from `opencode-cli stats --days 0 --models --cost`, review rounds, defects the lead's review caught (D109, D111). Keep these numbers out of the repository and PR bodies; the PR body carries only the change and the lead's review notes.
-- Record the outcome in the task file or journal (never set `[decided]`).
+- Record the outcome in the task file or journal (never set `[decided]`); keep the journal to real decisions only (D109).
 
 ## 10. Merge
 
