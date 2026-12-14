@@ -41,10 +41,12 @@ describe("buildGradleArgs", () => {
     "testDebugUnitTest",
     ":core:data:assemble",
     ":ui-core:assembleDebug",
+    ":ui-full:assembleDebug",
     ":app-store:assembleDebug",
+    ":app-full:assembleDebug",
   ];
 
-  it("runs all checks and builds the app-store APK in a single invocation without --no-daemon locally", () => {
+  it("runs all checks and builds the app-store and app-full APKs in a single invocation without --no-daemon locally", () => {
     assert.deepEqual(buildGradleArgs({}), tasks);
     assert.deepEqual(buildGradleArgs({ CI: "" }), tasks);
     assert.deepEqual(buildGradleArgs({ CI: "false" }), tasks);
@@ -254,7 +256,9 @@ describe("buildCheckPlan", () => {
       "testDebugUnitTest",
       ":core:data:assemble",
       ":ui-core:assembleDebug",
+      ":ui-full:assembleDebug",
       ":app-store:assembleDebug",
+      ":app-full:assembleDebug",
     ]);
   });
 
@@ -271,7 +275,9 @@ describe("buildCheckPlan", () => {
       "testDebugUnitTest",
       ":core:data:assemble",
       ":ui-core:assembleDebug",
+      ":ui-full:assembleDebug",
       ":app-store:assembleDebug",
+      ":app-full:assembleDebug",
       "--no-daemon",
     ]);
   });

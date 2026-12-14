@@ -12,19 +12,19 @@ class AppStoreManifestTest {
     @Test
     fun shippedManifestPassesAllRules() {
         val manifest = manifestFile()
-        val violations = AppStoreManifestCheck.violations(manifest.readText())
+        val violations = EditionManifestCheck.violations(manifest.readText())
         assertEquals(emptyList(), violations, "Manifest ${manifest.path} violated app-store rules:\n$violations")
     }
 
     @Test
     fun flagsAnyDeclaredPermission() {
-        val violations = AppStoreManifestCheck.violations(validManifest(permission = "android.permission.INTERNET"))
+        val violations = EditionManifestCheck.violations(validManifest(permission = "android.permission.INTERNET"))
         assertTrue(violations.any { "permission" in it && "INTERNET" in it }, "Got: $violations")
     }
 
     @Test
     fun flagsASecondExportedComponent() {
-        val violations = AppStoreManifestCheck.violations(
+        val violations = EditionManifestCheck.violations(
             validManifest(extraExported = """<service android:name=".SyncService" android:exported="true" />"""),
         )
         assertTrue(violations.any { "SyncService" in it && "exported" in it }, "Got: $violations")
@@ -32,7 +32,7 @@ class AppStoreManifestTest {
 
     @Test
     fun flagsASecondExportedLauncherOrAlias() {
-        val secondLauncher = AppStoreManifestCheck.violations(
+        val secondLauncher = EditionManifestCheck.violations(
             validManifest(
                 extraExported = """<activity android:name=".OtherLauncher" android:exported="true">""" +
                     """<intent-filter>""" +
@@ -43,7 +43,7 @@ class AppStoreManifestTest {
         )
         assertTrue(secondLauncher.any { "Exactly one launcher" in it }, "Got: $secondLauncher")
 
-        val exportedAlias = AppStoreManifestCheck.violations(
+        val exportedAlias = EditionManifestCheck.violations(
             validManifest(
                 extraExported = """<activity-alias android:name=".Alias" android:exported="true" """ +
                     """android:targetActivity=".MainActivity">""" +
@@ -58,25 +58,25 @@ class AppStoreManifestTest {
 
     @Test
     fun flagsCleartextTraffic() {
-        val violations = AppStoreManifestCheck.violations(validManifest(cleartext = true))
+        val violations = EditionManifestCheck.violations(validManifest(cleartext = true))
         assertTrue(violations.any { "cleartext" in it }, "Got: $violations")
     }
 
     @Test
     fun flagsEnabledAutoBackup() {
-        val violations = AppStoreManifestCheck.violations(validManifest(allowBackup = true))
+        val violations = EditionManifestCheck.violations(validManifest(allowBackup = true))
         assertTrue(violations.any { "allowBackup" in it }, "Got: $violations")
     }
 
     @Test
     fun flagsMissingAutoBackupAttributeBecauseThePlatformDefaultIsTrue() {
-        val violations = AppStoreManifestCheck.violations(validManifest(allowBackup = null))
+        val violations = EditionManifestCheck.violations(validManifest(allowBackup = null))
         assertTrue(violations.any { "allowBackup" in it }, "Got: $violations")
     }
 
     @Test
     fun allowsCleartextFalseAndOneExportedLauncher() {
-        assertEquals(emptyList(), AppStoreManifestCheck.violations(validManifest(cleartext = false)))
+        assertEquals(emptyList(), EditionManifestCheck.violations(validManifest(cleartext = false)))
     }
 
     private fun manifestFile(): File {
@@ -117,7 +117,7 @@ class AppStoreManifestTest {
     }
 }
 
-internal object AppStoreManifestCheck {
+internal object EditionManifestCheck {
     private const val ANDROID_NS = "http://schemas.android.com/apk/res/android"
     private const val MAIN_ACTION = "android.intent.action.MAIN"
     private const val LAUNCHER_CATEGORY = "android.intent.category.LAUNCHER"
