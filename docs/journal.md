@@ -13,6 +13,7 @@ The journal is both the project log and the inbox.
 - **Inbox:** `grep "\[idea\]\|\[decided\]" docs/journal.md`. Before planning any task, the planner checks `[idea]` and `[decided]` entries with the task's tags; if one could change the task, it raises it with the owner instead of planning around it.
 - Entries are never deleted and their meaning is never edited; only the status field changes. A later decision that changes an earlier one is a new entry `"supersedes Dmm"`, and the old entry gets `"(superseded by Dnn)"`.
 - The journal never owns content: details live in the home it points to. Never restate numbers or requirements from the spec, ADRs, or epics.
+- **Length:** entries are at most 350 characters, enforced by `scripts/docs-check.js`.
 - **Fixed tags:** `[process]` `[editions]` `[storage]` `[domain]` `[ingestion]` `[insulin]` `[meals-ai]` `[forecast]` `[alerts]` `[analytics]` `[security]`. Add a new tag only with owner approval.
 - **Archive rule:** When this file exceeds ~1000 lines, move closed months to `docs/journal/YYYY-MM.md` and keep `docs/journal.md` as the current month plus links to the archives; `[idea]` and `[decided]` entries always stay in `docs/journal.md`.
 
