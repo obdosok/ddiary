@@ -8,7 +8,7 @@
  *   2. Secret scan of staged changes and working tree diff (gitleaks)
  *   3. Agent hook and harness script regression tests (node:test)
  *   4. Docs consistency check (scripts/docs-check.js)
- *   5. Module graph check, SQLDelight migration check, Kotlin static analysis, KMP JVM tests, Android library unit tests (testDebugUnitTest), and the Android artifacts (:core:data AAR, :ui-core AAR, :app-store APK) in one Gradle invocation
+ *   5. Module graph check, SQLDelight migration check, Kotlin static analysis, KMP JVM tests, Android library unit tests (testDebugUnitTest), and the Android artifacts (:core:data AAR, :ui-core AAR, :ui-full AAR, :app-store APK, :app-full APK) in one Gradle invocation
  * Docs-only mode (--skip-gradle; pre-push of a push that changes only Markdown):
  *   the same steps as full mode without the Gradle invocation; CI always runs full mode
  * Fast mode (--fast; pre-commit):
@@ -55,7 +55,9 @@ function buildGradleArgs(env = process.env) {
         "testDebugUnitTest",
         ":core:data:assemble",
         ":ui-core:assembleDebug",
+        ":ui-full:assembleDebug",
         ":app-store:assembleDebug",
+        ":app-full:assembleDebug",
         "--no-daemon",
       ]
     : [
@@ -66,7 +68,9 @@ function buildGradleArgs(env = process.env) {
         "testDebugUnitTest",
         ":core:data:assemble",
         ":ui-core:assembleDebug",
+        ":ui-full:assembleDebug",
         ":app-store:assembleDebug",
+        ":app-full:assembleDebug",
       ];
 }
 
@@ -114,7 +118,7 @@ function requireAndroidSdk(options = {}) {
   }
   console.error(
     "FAIL [Android SDK]: no Android SDK with platform " +
-      `${REQUIRED_ANDROID_PLATFORM} was found. The APK step (:app-store:assembleDebug) is never skipped.\n` +
+      `${REQUIRED_ANDROID_PLATFORM} was found. The APK step (:app-store:assembleDebug, :app-full:assembleDebug) is never skipped.\n` +
       "Set ANDROID_HOME, or add sdk.dir=<path> to the (untracked) local.properties.\n" +
       "Defaults: Windows %LOCALAPPDATA%\\Android\\Sdk; macOS ~/Library/Android/sdk; Linux ~/Android/Sdk.",
   );
@@ -293,7 +297,7 @@ function buildCheckPlan({
 
   if (!fast && !skipGradle) {
     steps.push({
-      label: "Module graph check, SQLDelight migration check, Kotlin static analysis (detekt), KMP JVM tests, Android unit tests, :core:data AAR, :ui-core AAR, and :app-store debug APK",
+      label: "Module graph check, SQLDelight migration check, Kotlin static analysis (detekt), KMP JVM tests, Android unit tests, :core:data AAR, :ui-core AAR, :ui-full AAR, :app-store debug APK, and :app-full debug APK",
       cmd: gradlewBin,
       args: buildGradleArgs(env),
       useJavaEnv: true,

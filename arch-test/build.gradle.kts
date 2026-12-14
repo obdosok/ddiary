@@ -32,4 +32,6 @@ tasks.named<Test>("jvmTest") {
         .withPropertyName("architectureModuleCatalog")
     inputs.file(rootProject.file("app-store/src/main/AndroidManifest.xml"))
         .withPropertyName("appStoreManifest")
+    inputs.file(rootProject.file("app-full/src/main/AndroidManifest.xml"))
+        .withPropertyName("appFullManifest")
 }

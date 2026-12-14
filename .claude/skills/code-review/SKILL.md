@@ -15,7 +15,7 @@ Multi-axis review of the git diff against specs, architecture, ADRs, task files,
 
 Run or verify these outputs before reading the full diff:
 
-- **`node scripts/check.js`:** must pass (covers `gitleaks`, script tests, `docs-check.js`, Gradle `checkModuleDependencies`, `verifySqlDelightMigration`, `detektAll`, `jvmTest` incl. Konsist `:arch-test`, `:core:data:assemble`, and `:app-store:assembleDebug`).
+- **`node scripts/check.js`:** must pass (covers `gitleaks`, script tests, `docs-check.js`, Gradle `checkModuleDependencies`, `verifySqlDelightMigration`, `detektAll`, `jvmTest` incl. Konsist `:arch-test`, `:core:data:assemble`, `:ui-core:assembleDebug`, `:ui-full:assembleDebug`, `:app-store:assembleDebug`, and `:app-full:assembleDebug`).
 - **Placement and ownership:** **FAIL** if any public type in the diff is missing from, or placed differently than, the owner-approved **Placement table**, or if a concept from `docs/specs/0001-core-domain.md` or `docs/tasks/` is duplicated or out of its owner.
 - **`node scripts/pr-size.js`:** flag any commit over **400 lines** without a one-line reason in its commit body; check the whole-branch total against the D107 **~500-line** planning target, and treat anything over the **1000-line** hard limit as a required change — the author must stop and propose a split instead of growing the PR (excluding `gradle/verification-metadata.xml` and lockfiles).
 - **Journal & domain evidence:** verify run decisions follow `docs/journal.md` rules (no agent-set `[decided]`, no applied `[idea]`, no unaddressed contradiction) and physiological/glucose-impact claims carry an evidence level (`research` | `observation` | `hypothesis`).
