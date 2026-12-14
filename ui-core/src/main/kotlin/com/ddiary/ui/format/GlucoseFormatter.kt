@@ -30,7 +30,11 @@ class GlucoseFormatter(
     private val unitLabels: UnitLabels,
 ) {
     fun format(value: GlucoseValue, unit: DisplayUnit): String =
-        formatNumber(value, unit) + NON_BREAKING_SPACE + unitLabels.labelFor(unit)
+        formatValue(value, unit) + NON_BREAKING_SPACE + formatUnit(unit)
+
+    fun formatValue(value: GlucoseValue, unit: DisplayUnit): String = formatNumber(value, unit)
+
+    fun formatUnit(unit: DisplayUnit): String = unitLabels.labelFor(unit)
 
     fun formatRange(minMgDl: Double, maxMgDl: Double, unit: DisplayUnit): String {
         val min = formatNumber(GlucoseValue.fromMgDl(minMgDl), unit)

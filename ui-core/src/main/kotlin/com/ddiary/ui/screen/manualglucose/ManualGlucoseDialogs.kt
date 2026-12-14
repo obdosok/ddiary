@@ -82,10 +82,7 @@ internal fun datePickerDialog(
             TextButton(onClick = onDismiss) { Text(text = stringResource(R.string.common_cancel)) }
         },
     ) {
-        DatePicker(
-            state = datePickerState,
-            title = { Text(text = stringResource(R.string.manual_glucose_date_picker_title)) },
-        )
+        DatePicker(state = datePickerState)
     }
 }
 
@@ -108,7 +105,6 @@ internal fun timePickerDialog(
     onTimeSelected: (LocalTime) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val typography = DdiaryTypography.from(MaterialTheme.typography)
     val timePickerState = rememberTimePickerState(
         initialHour = initialTime.hour,
         initialMinute = initialTime.minute,
@@ -116,12 +112,6 @@ internal fun timePickerDialog(
     )
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = {
-            Text(
-                text = stringResource(R.string.manual_glucose_time_picker_title),
-                style = typography.title,
-            )
-        },
         text = { TimePicker(state = timePickerState) },
         confirmButton = {
             TextButton(onClick = { onTimeSelected(LocalTime.of(timePickerState.hour, timePickerState.minute)) }) {
