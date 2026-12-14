@@ -1,15 +1,14 @@
 # Current Status
 
-- **Branch:** `docs/prototype-alignment` (docs PR, branched from `main` at the PR #37 merge commit — 864f81a)
-- **Active task:** UI design phase: navigation map, design system, and clickable prototype v5 approved (D114); meal fields from the prototype review in spec 3.2 (D115); prototype v6 with the UX review fixes approved (D117); v6 consistency audit answered and prototype v7 approved (D118, D119); docs aligned with prototype v7, EP02 split into EP02a and EP02b (D120); full-first with `:ui-full` (D121); diapilot import later (D122); epic order EP02a → EP03 → EP02b (D123)
+- **Branch:** `docs/ep02a-breakdown` (docs PR, branched from `main` at the PR #38 merge commit — e46dff7)
+- **Active task:** EP02a planning: breakdown approved by the owner ([D125](journal.md)); new task files T10.22–T10.27, T11.27, T11.28, T04.17–T04.19 and the amended EP02a tasks are in this PR; the Kotlin file-length rule is the separate process PR `process/kotlin-file-length` ([D124](journal.md))
 - **Phase:** Owner hand-off
 - **Waiting on owner:**
-  - merge the `docs/prototype-alignment` PR (spec and architecture changes)
+  - merge the `process/kotlin-file-length` PR (changes the check)
   - turn off squash and rebase merges in the GitHub repository settings (merge commits only)
   - optionally allow the lead's `mcp__ccd_pr__set_monitor` in the Claude Code settings
-  - optional: a Telegram channel for owner–lead messages (needs a terminal lead session)
-- **Next:** EP02a planning in a fresh lead session (start from the [agent-loop runbook](../.claude/skills/agent-loop/SKILL.md)), with the approved [UI prototype v7](specs/ui/prototype/README.md) and the [EP02a planning notes](epics.md#ep02a--app-shell--diary) as input (new tasks and the amendments listed there). D110 pilot: the owner merges the first EP02 Kotlin PR after the lead's maximum-depth review (full diff plus probes, what was checked written in the PR); the lead reviews every EP02 PR at maximum depth until the checkpoint; after 3 EP02 feature PRs the lead reports the D109 metrics (caught and escaped defects, rounds, escalations, cost) for the owner to keep or tighten the D108 merge rule
-- **Open PRs:** `docs/prototype-alignment`
+- **Next:** after this PR merges, EP02a PR1 (T11.27 + T10.22, `:app-full` skeleton and empty `:ui-full`) with the developer agent per the [agent-loop runbook](../.claude/skills/agent-loop/SKILL.md); the owner merges PR1 (check change, first EP02 Kotlin PR of the D110 pilot). In parallel the lead writes Docs A (T10.24, T10.25, T10.8) for owner approval. D110 pilot: maximum-depth lead review on every EP02 PR until the checkpoint; after 3 EP02 feature PRs the lead reports the D109 metrics
+- **Open PRs:** `process/kotlin-file-length`, `docs/ep02a-breakdown`
 
 ## References
 - [docs/epics.md](epics.md) — vertical feature epics and delivery order (`EP01`–`EP05`+)

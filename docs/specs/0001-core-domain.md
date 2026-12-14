@@ -30,6 +30,7 @@ Machine-readable ownership registry for canonical domain types (enforced by `:ar
 | `PushSource` | `:core:domain` | [T01.7](../tasks/C01/T01.7-core-port-interfaces.md) | `PushSource` |
 | `SecureSecretStore` | `:core:common` | [T01.7](../tasks/C01/T01.7-core-port-interfaces.md) | `SecureSecretStore` |
 | `InjectionSite` | `:core:domain` | [T01.9](../tasks/C01/T01.9-add-injection-site.md) | `InjectionSite` |
+| `InjectionSide` | `:core:domain` | [T01.9](../tasks/C01/T01.9-add-injection-site.md) | `InjectionSide` |
 | `InsulinUnits` | `:core:domain` | [T01.10](../tasks/C01/T01.10-add-insulin-units.md) | `InsulinUnits` |
 | `DisplayUnit` | `:core:domain` | [T01.11](../tasks/C01/T01.11-add-display-unit-locale-and-domain-error.md) | `DisplayUnit` |
 | `DomainError` | `:core:domain` | [T01.11](../tasks/C01/T01.11-add-display-unit-locale-and-domain-error.md) | `DomainError` |
