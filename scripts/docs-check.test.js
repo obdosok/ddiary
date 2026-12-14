@@ -16,6 +16,7 @@ const {
   checkMarkdownCyrillic,
   parseDomainConceptRegistry,
   checkSpecConceptOwnership,
+  checkJournalEntryLength,
   checkDocs,
 } = require("./docs-check");
 
@@ -468,6 +469,49 @@ describe("generated architecture map staleness check (T02.25)", () => {
     const freshMd = `# Arch\n\n### 2.1. Module Dependency Graph\n\n${MARKER_START}\n${generated}\n${MARKER_END}\n\n${catalogSection}\n`;
     withTempRepo({ "docs/architecture.md": freshMd, "settings.gradle.kts": settingsKts }, (rootDir) => {
       const result = checkDocs({ rootDir, files: ["docs/architecture.md"], changedFiles: [] });
+      assert.deepEqual(result.errors, []);
+    });
+  });
+});
+
+describe("journal entry length check (T02.36)", () => {
+  const entryOfLength = (id, length) => {
+    const prefix = `- D${id} 2026-12-14 [decided] [process] `;
+    return prefix + "x".repeat(length - prefix.length);
+  };
+
+  it("passes an entry line of exactly 350 characters", () => {
+    const entry = entryOfLength(1, 350);
+    assert.equal(entry.length, 350);
+    withTempRepo({ "docs/journal.md": ["# Journal", "", entry].join("\n") }, (rootDir) => {
+      assert.deepEqual(checkJournalEntryLength(["# Journal", "", entry].join("\n")), []);
+      const result = checkDocs({ rootDir, files: ["docs/journal.md"], changedFiles: [] });
+      assert.deepEqual(result.errors, []);
+    });
+  });
+
+  it("fails an entry line of 351 characters and reports its ID", () => {
+    const entry = entryOfLength(2, 351);
+    assert.equal(entry.length, 351);
+    withTempRepo({ "docs/journal.md": ["# Journal", "", entry].join("\n") }, (rootDir) => {
+      const result = checkDocs({ rootDir, files: ["docs/journal.md"], changedFiles: [] });
+      assert.equal(result.errors.length, 1);
+      assert.match(result.errors[0], /docs\/journal\.md:3.*D2.*351/);
+    });
+  });
+
+  it("ignores non-entry lines of any length", () => {
+    const md = [
+      "# Journal",
+      "",
+      "x".repeat(500),
+      `- ${"prose ".repeat(80)}`,
+      `  - D7 indented bullet ${"y".repeat(400)}`,
+      `- D7x not a numeric ID ${"z".repeat(400)}`,
+    ].join("\n");
+    assert.deepEqual(checkJournalEntryLength(md), []);
+    withTempRepo({ "docs/journal.md": md }, (rootDir) => {
+      const result = checkDocs({ rootDir, files: ["docs/journal.md"], changedFiles: [] });
       assert.deepEqual(result.errors, []);
     });
   });

@@ -388,6 +388,24 @@ function isExternalLink(target) {
   return /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(target);
 }
 
+const JOURNAL_PATH = "docs/journal.md";
+const JOURNAL_MAX_ENTRY_LENGTH = 350;
+const JOURNAL_ENTRY_RE = /^- D(\d+) /;
+
+function checkJournalEntryLength(markdown) {
+  const errors = [];
+  const lines = (markdown || "").split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const match = lines[i].match(JOURNAL_ENTRY_RE);
+    if (match && lines[i].length > JOURNAL_MAX_ENTRY_LENGTH) {
+      errors.push(
+        `${i + 1}: journal entry D${match[1]} is ${lines[i].length} characters (max ${JOURNAL_MAX_ENTRY_LENGTH})`
+      );
+    }
+  }
+  return errors;
+}
+
 function checkDocs({
   rootDir,
   files,
@@ -421,6 +439,12 @@ function checkDocs({
       const statusError = checkAdrStatus(content);
       if (statusError) {
         errors.push(`${normalizedRel}: ${statusError}`);
+      }
+    }
+
+    if (normalizedRel === JOURNAL_PATH) {
+      for (const journalError of checkJournalEntryLength(content)) {
+        errors.push(`${normalizedRel}:${journalError}`);
       }
     }
 
@@ -566,5 +590,6 @@ module.exports = {
   checkMarkdownCyrillic,
   parseDomainConceptRegistry,
   checkSpecConceptOwnership,
+  checkJournalEntryLength,
   checkDocs,
 };
