@@ -1,0 +1,77 @@
+package com.ddiary.data
+
+import com.ddiary.data.db.LevelADatabase
+import com.ddiary.diary.InsulinRecord
+import com.ddiary.diary.InsulinRepository
+import com.ddiary.domain.EventTime
+import com.ddiary.domain.SourceId
+import com.ddiary.domain.insulin.InjectionSide
+import com.ddiary.domain.insulin.InjectionSite
+import com.ddiary.domain.insulin.InsulinCategory
+import com.ddiary.domain.insulin.InsulinUnits
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.withContext
+
+/**
+ * SQLDelight adapter for [InsulinRepository]; the injected I/O dispatcher runs both writes and
+ * duplicate lookups, so composition roots keep SQLite off the main thread (docs/specs/0003-core-data.md).
+ * The duplicate query joins the catalog for the category and reports the nearest active manual or
+ * NFC dose in the inclusive window (docs/specs/0004-diary.md).
+ */
+class SqlDelightInsulinRepository(
+    private val database: LevelADatabase,
+    private val ioDispatcher: CoroutineDispatcher,
+) : InsulinRepository {
+    private val queries = database.insulinDoseQueries
+
+    override suspend fun save(record: InsulinRecord): Unit = withContext(ioDispatcher) {
+        database.transaction {
+            queries.insert(
+                id = record.id,
+                insulin_id = record.insulinId,
+                dose_units = record.dose.units,
+                timestamp_utc_ms = record.eventTime.utcEpochMs,
+                utc_offset_sec = record.eventTime.utcOffsetSeconds.toLong(),
+                injection_site = record.injectionSite?.value,
+                injection_side = record.injectionSide?.name,
+                is_air_shot = if (record.isAirShot) 1L else 0L,
+                source = record.source.value,
+                external_id = record.externalId,
+                source_revision = null,
+                updated_at_ms = record.updatedAtMs,
+                deleted_at_ms = null,
+            )
+        }
+    }
+
+    override suspend fun findDuplicateInWindow(
+        category: InsulinCategory,
+        dose: InsulinUnits,
+        fromUtcEpochMs: Long,
+        toUtcEpochMs: Long,
+        anchorUtcEpochMs: Long,
+    ): InsulinRecord? = withContext(ioDispatcher) {
+        queries.selectDuplicateInWindow(
+            category = category.name,
+            dose_units = dose.units,
+            from_utc_ms = fromUtcEpochMs,
+            to_utc_ms = toUtcEpochMs,
+            anchor_utc_ms = anchorUtcEpochMs,
+        ) { id, insulinId, doseUnits, timestampUtcMs, utcOffsetSec, injectionSite, injectionSide,
+            isAirShot, source, externalId, _, updatedAtMs, _, rowCategory ->
+            InsulinRecord(
+                id = id,
+                insulinId = insulinId,
+                category = InsulinCategory.valueOf(rowCategory),
+                dose = InsulinUnits(doseUnits),
+                eventTime = EventTime(utcEpochMs = timestampUtcMs, utcOffsetSeconds = utcOffsetSec.toInt()),
+                injectionSite = injectionSite?.let(::InjectionSite),
+                injectionSide = injectionSide?.let(InjectionSide::valueOf),
+                isAirShot = isAirShot != 0L,
+                source = SourceId(source),
+                externalId = externalId,
+                updatedAtMs = updatedAtMs,
+            )
+        }.executeAsOneOrNull()
+    }
+}

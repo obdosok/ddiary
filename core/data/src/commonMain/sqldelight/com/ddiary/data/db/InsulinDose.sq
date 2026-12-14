@@ -1,0 +1,56 @@
+CREATE TABLE insulin_dose (
+    id TEXT PRIMARY KEY NOT NULL,
+    insulin_id TEXT NOT NULL,
+    dose_units REAL NOT NULL,
+    timestamp_utc_ms INTEGER NOT NULL,
+    utc_offset_sec INTEGER NOT NULL,
+    injection_site TEXT,
+    injection_side TEXT,
+    is_air_shot INTEGER NOT NULL DEFAULT 0,
+    source TEXT NOT NULL,
+    external_id TEXT,
+    source_revision INTEGER,
+    updated_at_ms INTEGER NOT NULL,
+    deleted_at_ms INTEGER
+);
+
+CREATE UNIQUE INDEX insulin_dose_source_external_id
+ON insulin_dose(source, external_id)
+WHERE external_id IS NOT NULL;
+
+insert:
+INSERT INTO insulin_dose(
+    id,
+    insulin_id,
+    dose_units,
+    timestamp_utc_ms,
+    utc_offset_sec,
+    injection_site,
+    injection_side,
+    is_air_shot,
+    source,
+    external_id,
+    source_revision,
+    updated_at_ms,
+    deleted_at_ms
+)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+selectAllForAudit:
+SELECT *
+FROM insulin_dose
+ORDER BY timestamp_utc_ms ASC, id ASC;
+
+selectDuplicateInWindow:
+SELECT insulin_dose.*, insulin_catalog.category AS category
+FROM insulin_dose
+JOIN insulin_catalog ON insulin_catalog.id = insulin_dose.insulin_id
+WHERE insulin_catalog.category = :category
+  AND insulin_dose.dose_units = :dose_units
+  AND insulin_dose.source IN ('manual', 'nfc')
+  AND insulin_dose.deleted_at_ms IS NULL
+  AND insulin_dose.timestamp_utc_ms BETWEEN :from_utc_ms AND :to_utc_ms
+ORDER BY ABS(insulin_dose.timestamp_utc_ms - :anchor_utc_ms) ASC,
+         insulin_dose.timestamp_utc_ms ASC,
+         insulin_dose.id ASC
+LIMIT 1;
