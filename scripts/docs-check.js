@@ -134,6 +134,10 @@ const CYRILLIC_RE = /[\u0400-\u04FF]/;
 const MARKDOWN_CYRILLIC_ALLOWLIST = {
   "docs/specs/ui/0001-manual-glucose.md":
     "Screen specs must list the owner-reviewable `ru` copy for every string key (docs/specs/ui/TEMPLATE.md section 6, spec 8.3); this is localization data, not Markdown prose.",
+  "docs/specs/ui/0002-manual-insulin-logging.md":
+    "Screen spec `ru` copy for every string key (docs/specs/ui/TEMPLATE.md section 6, spec 8.3); localization data, not Markdown prose.",
+  "docs/specs/ui/0013-home-and-app-shell.md":
+    "Screen spec `ru` copy for every string key (docs/specs/ui/TEMPLATE.md section 6, spec 8.3); localization data, not Markdown prose.",
 };
 
 function checkAdrStatus(markdown) {
