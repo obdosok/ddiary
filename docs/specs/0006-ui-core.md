@@ -187,6 +187,11 @@ GlucoseFormatter(locale: Locale, unitLabels: UnitLabels)
 - Slots receive render data from the caller; they never query repositories or services. A slot that needs B/F computation belongs in `:app-full`, not here.
 - A Level F history-event slot is **out of scope** until [architecture 7.4](../architecture.md#7-open-questions) is resolved.
 
+### Decided for EP02 (ADR 0004 amendment, D121)
+- **Theme:** the [design system](ui/design-system.md) replaces the baseline scheme with fixed brand tokens; the theme section above changes with the EP02a theme task.
+- **No new dependencies:** navigation is Compose state, icons are vector resources in the repository, and photo thumbnails use the platform decoder; the "Do not add" list above stays.
+- **Shell per app:** navigation and the Home layout live in `:app-store` and `:app-full`. `:ui-core` exposes building blocks whose extension points are plain Level A parameters (extra tiles, chart overlays, a header badge, extra Settings entries); Level B/F content comes from `:ui-full`.
+
 ## Constraints and Invariants
 
 - Level A only: zero dependencies on `:core:data`, SQLDelight/database drivers, Level B (`:insights`), or Level F (`:data-f`, `:calibration`, `:model`, `:forecast`, `:cgm-direct`) modules. `:app-store` must remain free of B/F code and permissions transitively.

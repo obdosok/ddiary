@@ -11,7 +11,8 @@ Level A KMP module (`com.ddiary.diary`) depending only on `:core:domain` and `:c
 ### 1. Manual Logging (`GlucoseEntryService`, `InsulinEntryService`, `MealEntryService`)
 - **Manual glucose:** validates the input and `EventTime`, classifies it, requires explicit confirmation for `OUT_OF_RANGE`, writes the caller-provided `SourceId` (manual entry passes `SourceId.MANUAL`), and writes through `GlucoseRepository`.
 - **Write-path records:** `GlucoseInput` (source-neutral input, including provenance and the confirmation flag) and `GlucoseReading` (persisted reading with classification and provenance) are declared in `:diary` behind `GlucoseRepository` (`T04.8`, [ADR 0007](../adr/0007-layered-adapters-and-per-entity-entry-services.md)).
-- **Manual insulin:** validates `InsulinUnits`, `EventTime`, insulin catalog ID, optional `InjectionSite?`, and `isAirShot` flag; writes with `SourceId.MANUAL`.
+- **Manual insulin:** validates `InsulinUnits`, `EventTime`, insulin catalog ID, optional `InjectionSite?` and `InjectionSide?`, and `isAirShot` flag; writes with `SourceId.MANUAL`. A **new** record with the same category and dose within 45 minutes of an existing one is refused until the caller confirms it, like out-of-range glucose; edits and imports are not checked ([spec 3.1.4](../spec.md#314-basal-insulin-and-persistent-reminder-button-level-a)).
+- **New-record time:** a new record is never later than `Clock` now.
 - **Manual / composite meal:** validates `>= 1` `MealComponent`, computes deterministic `kcal` via `:core:domain`, writes meal + components atomically.
 
 ### 2. NFC Smart-Pen Import (`ImportNfcInsulinUseCase`)
@@ -30,11 +31,16 @@ Level A KMP module (`com.ddiary.diary`) depending only on `:core:domain` and `:c
 - **Search:** filters Level A records by meal description/component names and event type.
 - **Editing:** supports editing any saved record — including editing or clearing `InjectionSite`, toggling `isAirShot`, and editing meal components/macros (recomputing `kcal` deterministically).
 - **Quick time shift:** shifts a record's `EventTime` by `±10 min` or `±30 min` while preserving its UTC offset.
-- **Repeat meal:** clones an existing meal's components at the current `EventTime` (`Clock`) with an optional portion scaling factor, recomputing macros and `kcal` deterministically.
+- **Repeat meal:** clones an existing meal's components and portion factor at the current `EventTime` (`Clock`), never the photo, recomputing macros and `kcal` deterministically.
+- **History contents:** events and manual glucose readings only; continuous sensor readings stay on the chart ([spec 4.1](../spec.md#41-display-and-data-loading-level-a)).
+- **Delete, restore, and undo:** delete is a soft delete; `RestoreRecordUseCase` clears it for the delete "Undo"; the Save "Undo" deletes a new record or writes back the previous values of an edited one.
+- **Suggestions:** `SuggestMealsUseCase` searches past meals (a pick copies every component) and past components by name, then the food library through `FoodDefaultsSource`.
+- **Favourites:** pin, unpin, reorder, and list favourite components and meals ([spec 3.6](../spec.md#36-composer--level-a)).
+- **Home read model:** latest manual glucose reading before EP03, last insulin and last meal with their event times, and the 24-hour insulin total (sum of doses, air shots excluded; [spec 2.5](../spec.md#25-home-screen-and-navigation-mixed-levels-a-b-f)).
 
 ### 5. Insulin Catalog, Custom Injection Sites & Basal Reminder (`InsulinCatalogUseCase`, `BasalReminderUseCase`)
 - Seeds the 5 default rapid insulins (Fiasp, Lyumjev, NovoRapid, Humalog, Apidra) and supports basal insulins, custom insulins, custom injection sites (including lipodystrophy zones), and the optional NFC default injection site ([spec 5.2](../spec.md#52-insulin-catalog-and-basal-schedule-mixed-levels-a-f)).
-- **Basal reminder state:** supports 1× or 2× daily schedules; evaluates from `Clock` whether a scheduled dose is within the 1-hour pre-window and unconfirmed (no basal record logged manually or via NFC for that window), exposing a pinned reminder state until confirmed ([spec 3.1.4](../spec.md#314-basal-insulin-and-persistent-reminder-button-level-a)).
+- **Basal reminder state:** supports 1× or 2× daily schedules; evaluates from `Clock` whether a scheduled dose is within the 1-hour pre-window and unconfirmed (no basal record logged manually or via NFC for that window), exposing a pinned reminder state per scheduled dose from 1 hour before it until a basal dose is logged for that window, then no reminder until the next window ([spec 3.1.4](../spec.md#314-basal-insulin-and-persistent-reminder-button-level-a)).
 
 ### 6. Read Entry Point (`ObserveGlucoseReadingsUseCase`)
 - Returns `GlucoseRepository`'s standard observation unchanged (never the audit one) for the UI and read surfaces. Ordering (event time ascending, id as tie-break) and visibility (`IMPLAUSIBLE` and soft-deleted rows hidden) are the repository port's contract ([0003-core-data.md](0003-core-data.md); `T03.11`).

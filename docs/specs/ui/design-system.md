@@ -10,7 +10,7 @@ Screen specs reference these tokens and components by name and never redefine th
 
 ## 1. Principles
 
-1. **Dense, not busy.** The home screen is an information panel (current value, recent events, chart), not an empty landing page. Density comes from structure (tiles, aligned numbers), not from long text lines.
+1. **Dense, not busy.** The home screen is an information panel (current value, stat tiles, chart), not an empty landing page. Density comes from structure (tiles, aligned numbers), not from long text lines.
 2. **Numbers first.** Values use tabular figures and a fixed unit position so they can be compared at a glance.
 3. **Colour encodes identity or range, never an instruction.** No colour, icon, or word on any screen suggests a dose, a "good" or "bad" choice, or an action to take. `ddiary` is not a medical device.
 4. **Never colour alone.** Every colour meaning is also carried by shape, text, or position.
@@ -51,7 +51,7 @@ The glucose line is neutral ink in both editions: in `store` the app does not in
 
 ### 2.3 Range colours (Level B, `full` only)
 
-Owned by the `full` UI module (not `:ui-core`); applied to the glucose line, the header value badge, and analytics.
+Owned by `:app-full` (not `:ui-core`); applied to the glucose line, the header value badge, and analytics.
 
 | Token | Light | Dark | Paired encoding |
 | :--- | :--- | :--- | :--- |
@@ -112,18 +112,18 @@ Level A components live in `:ui-core`; each takes only Level A data. `full` comp
 | :--- | :--- | :--- |
 | `GlucoseHeader` | `valueHero` + unit + trend arrow and delta (only when the source provides them) + reading age | Shows the source name. Age over 15 min shows the value in `onSurfaceVariant` with "stale" and a card with the age and source; over 1 hour the value is replaced by "—" and the card says "No CGM data for 3 h" with a link to data sources (a reading that old must not read as current). `full` slot: range badge (B), app-computed delta (B). |
 | `StatTile` | `meta` label over `valueTile` value + `meta` secondary line | Home tiles: last insulin ("4 U · 22 min"), last meal ("45 g · 1 h 10 min"), insulin in 24 h. `full` adds IOB/COB (F) and TIR (B) tiles in the same grid. |
-| `TimelineRow` | Leading type glyph in its data colour, value + unit, description, trailing time | One row per event in Today and History; the whole row opens the editor; merged for TalkBack. |
+| `TimelineRow` | Leading type glyph in its data colour, value + unit, description, trailing time | One row per event in History (and the pre-EP03 Home list); the whole row opens the editor; merged for TalkBack. |
 | `FavouriteChip` | ★ + name + count × unit + carbs | Shown first on an empty meal form; one tap fills the form, Save logs it. Pinned from a component's "☆ Favourite". |
 | `ConfirmDialog` | M3 dialog naming the record | Used for delete, discard unsaved changes, and possible duplicate insulin; the safe choice is focused first. |
 | `ValueInput` | Large numeric field (`valueLarge`) with the unit as a suffix | Numeric keyboard with decimal separator; validation text below; no steppers that suggest a dose. |
-| `TimeChip` | "Now ▾" chip opening date and time pickers, plus `−30` `−10` `+10` `+30` min chips in the editor | Shows the absolute time once changed. |
+| `TimeChip` | "Now ▾" chip opening date and time pickers, plus `−60` `−30` `−10` min and "Now" chips on a new record (never in the future) and `−30` `−10` `+10` `+30` min chips in the editor | Shows the absolute time once changed. |
 | `TypeTabs` | Segmented control at the top of the composer sheet | Meal · Insulin · Glucose; Activity reserved. Opens on Meal, because insulin mostly arrives from NFC pens later. |
 | `ComponentRow` | Collapsed: one line with name, "2 × slice 35 g", texture if set, source, and carbs. Expanded (one at a time): name, source badge, count stepper, unit size (small, medium, large, or grams per unit; macros rescale), texture (liquid, soft, solid), macros per unit or per 100 g (toggle) | A mixed dish carries a "dish" mark and is never split. Source badge: history, library, AI, barcode, or manual. |
 | `Disclosure` | Full-width row with a title, a one-line summary of what is set, and a chevron | Hides optional inputs (eating details); the summary keeps what is set visible while collapsed. |
 | `FoodSuggest` | List under the meal description and the component search | Past meals first (a pick fills every component), then past components and the built-in food library; "Estimate with AI" and "Enter manually" close the list. |
 | `PhotoThumb` | 44 dp rounded meal photo | Tap opens the photo full screen; stored on the phone only. |
 | `RepeatChips` | Horizontally scrolling chips "Name · 45 g" | Recent meals; tap fills the meal form as a new entry at the current time. |
-| `BasalReminderCard` | Card with the scheduled basal and one "Add basal" action | Appears about one hour before the scheduled time; opens the insulin form prefilled with the configured standard dose, still editable and saved only by the user. |
+| `BasalReminderCard` | Card with the scheduled basal and one "Add basal" action | Appears one hour before each scheduled dose and disappears once a basal dose is logged for that window; opens the insulin form prefilled with the configured standard dose, still editable and saved only by the user. |
 | `RangeChips` | `3h` `6h` `24h` `3d` single-select chips + "to now" + date picker | Above the chart. |
 | `ChartMinimap` | Thin overview of the loaded 3 days with the visible window as a draggable frame | Below the chart. |
 
@@ -132,7 +132,7 @@ Level A components live in `:ui-core`; each takes only Level A data. `full` comp
 - Glucose: 2 dp `dataGlucose` line; individual CGM points are not drawn below 6 h zoom.
 - Insulin markers sit in a lane above the line, meals in a lane below it, each with a short `meta` label; markers are at least 8 dp and have a 48 dp hit area that opens the record.
 - Manual fingerstick readings: hollow diamond at the value.
-- `LO` / `HI` source values (outside the sensor range): a `meta` text label pinned to the chart edge; `IMPLAUSIBLE` values are not drawn ([EP03](../../epics.md#ep03--real-data--3-day-chart)).
+- `LO` / `HI` source values (outside the sensor range): a `meta` text label pinned to the chart edge; `IMPLAUSIBLE` values are not drawn ([EP03](../../epics.md#ep03--real-data--chart)).
 - The plausibility out-of-range marker of manual readings stays the neutral outlined label from [UI spec 0001](0001-manual-glucose.md).
 - Grid and axes use `outlineVariant` and `meta`; the y-axis is fixed per unit (mg/dL: 40–300, extends to fit; mmol/L: 2–17).
 - Crosshair on press: vertical line plus a readout with time, value, and the events at that time.

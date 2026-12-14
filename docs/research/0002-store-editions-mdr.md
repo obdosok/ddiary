@@ -36,6 +36,8 @@ The regulatory line is **not** whether a feature predicts the future; it is whet
 | NFC smart pens as a dose log (3.1.2) | A (with risk caveat) | Acceptable while doses never feed into IOB or dosing calculations |
 | "Air shot" flag, manual and auto (3.1.3) | A | Data hygiene; in `store` it feeds no calculations |
 | Basal insulin reminder button (3.1.4) | A | User-configured schedule reminder |
+| Home stat tiles: last dose, last meal, 24-hour insulin total (2.5) | A | Plain sums and ages of logged records; no assessment ([D118](../journal.md)) |
+| Reading age and stale or "—" header after 15 min / 1 h (2.3) | A | Passive age display; distinct from the "No glucose data" alert below |
 | Barcode scanning / Open Food Facts (3.2) | A | |
 | LLM macro estimation (7) | A | Provided grams never feed into dose calculations; requires explicit user consent naming the LLM provider (Apple 5.1.2(i)) |
 | Unexplained-rise detector (3.4) | F | Curve-shape detection (IIa), and prompting "missed bolus?" (IIb) |

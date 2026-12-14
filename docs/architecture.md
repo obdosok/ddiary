@@ -36,6 +36,7 @@ flowchart TD
         FORECAST[":forecast [C09, KMP]"]
         CGM_DIRECT[":cgm-direct [C11, Android]"]
         CALIBRATION[":calibration [C08, KMP]"]
+        UI_FULL[":ui-full [C10, Android]"]
     end
 
     subgraph LevelB["Level B — Analytics & Thresholds (full only)"]
@@ -120,6 +121,11 @@ flowchart TD
     CALIBRATION --> DIARY
     CALIBRATION --> CORE_DOMAIN
     CALIBRATION --> CORE_COMMON
+    UI_FULL --> UI_CORE
+    UI_FULL --> LevelB
+    UI_FULL --> LevelF
+    UI_FULL --> CORE_DOMAIN
+    UI_FULL --> CORE_COMMON
     APP_STORE --> LevelA
     APP_FULL --> LevelA
     APP_FULL --> LevelB
@@ -133,7 +139,7 @@ flowchart TD
     classDef implemented fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#1b5e20
     classDef planned fill:#f5f5f5,stroke:#757575,stroke-dasharray:5 5,color:#424242
     class CORE_COMMON,CORE_DOMAIN,CORE_DATA,DIARY,LLM,LLM_OPENAI_COMPAT,MEAL_AI,UI_CORE,PLATFORM_LOGGING,APP_STORE,TOOLS_MEAL_AI_CLI,ARCH_TEST implemented
-    class INGEST_LOCAL_EVENTS,INGEST_HEALTHCONNECT,INGEST_NIGHTSCOUT,INGEST_XDRIP,PLATFORM_NFC_PEN,PLATFORM_KEYSTORE,PLATFORM_WIDGET,PLATFORM_WATCH_SERVER,INSIGHTS,DATA_F,MODEL,FORECAST,CGM_DIRECT,CALIBRATION,APP_FULL planned
+    class INGEST_LOCAL_EVENTS,INGEST_HEALTHCONNECT,INGEST_NIGHTSCOUT,INGEST_XDRIP,PLATFORM_NFC_PEN,PLATFORM_KEYSTORE,PLATFORM_WIDGET,PLATFORM_WATCH_SERVER,INSIGHTS,DATA_F,MODEL,FORECAST,CGM_DIRECT,CALIBRATION,UI_FULL,APP_FULL planned
 ```
 
 #### Runtime Data Flow
@@ -159,6 +165,7 @@ flowchart LR
     end
     subgraph Surfaces["UI, Widget & Watch"]
         UI_CORE[":ui-core (ui)"]
+        UI_FULL[":ui-full (ui)"]
         PLATFORM_WIDGET[":platform:widget (widget)"]
         PLATFORM_WATCH_SERVER[":platform:watch-server (watch)"]
     end
@@ -174,14 +181,18 @@ flowchart LR
     INGEST_XDRIP -->|"per-entity inputs"| DIARY
     PLATFORM_NFC_PEN -->|"per-entity inputs"| DIARY
     UI_CORE -->|"manual entry"| DIARY
+    UI_FULL -->|"manual entry"| DIARY
     DIARY -->|"repository ports"| CORE_DATA
     CORE_DATA --> SQLITE_DB
     DIARY -->|"queries / change stream"| UI_CORE
+    DIARY -->|"queries / change stream"| UI_FULL
     DIARY -->|"ports / change stream"| INSIGHTS
     DIARY -->|"ports / change stream"| PLATFORM_WIDGET
     DIARY -->|"ports / change stream"| PLATFORM_WATCH_SERVER
     INSIGHTS --> UI_CORE
+    INSIGHTS --> UI_FULL
     UI_CORE -->|"MealVisionAnalyzer"| MEAL_AI
+    UI_FULL -->|"MealVisionAnalyzer"| MEAL_AI
     MEAL_AI -->|"LlmClient / policy"| LLM
     LLM -->|"LlmClient port"| LLM_OPENAI_COMPAT
     MEAL_AI -->|"confirmed MealDraft -> MealEntryService"| DIARY
@@ -189,7 +200,7 @@ flowchart LR
     classDef implemented fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#1b5e20
     classDef planned fill:#f5f5f5,stroke:#757575,stroke-dasharray:5 5,color:#424242
     class DIARY,CORE_DATA,UI_CORE,MEAL_AI,LLM,LLM_OPENAI_COMPAT implemented
-    class INGEST_LOCAL_EVENTS,INGEST_HEALTHCONNECT,INGEST_NIGHTSCOUT,INGEST_XDRIP,PLATFORM_NFC_PEN,INSIGHTS,PLATFORM_WIDGET,PLATFORM_WATCH_SERVER planned
+    class INGEST_LOCAL_EVENTS,INGEST_HEALTHCONNECT,INGEST_NIGHTSCOUT,INGEST_XDRIP,PLATFORM_NFC_PEN,INSIGHTS,UI_FULL,PLATFORM_WIDGET,PLATFORM_WATCH_SERVER planned
 ```
 <!-- END GENERATED: arch-map -->
 
@@ -210,7 +221,7 @@ Feature specifications live in [docs/spec.md](spec.md); this catalog is the sing
 | `:llm` | A | **KMP** | `C05` | `llm` | `:core:common` | Generic provider-neutral LLM layer: `LlmClient` port (`Llm*`, `LlmTransportException`), structured-output JSON Schema enforcement, validation retries, call budget, timeouts/retries, untrusted-data wrapping, and mandatory app-wide output policy hook (`DosingAdviceGuardrail`); zero food/T1D knowledge ([ADR 0007](adr/0007-layered-adapters-and-per-entity-entry-services.md)) |
 | `:llm:openai-compat` | A | **KMP** | `C05` | `llm-adapter` | `:llm`, `:core:common` | OpenAI-compatible Ktor `LlmClient` transport adapter ([ADR 0006](adr/0006-openai-compat-llm-adapter.md), [ADR 0007](adr/0007-layered-adapters-and-per-entity-entry-services.md)) |
 | `:meal-ai` | A | **KMP** | `C05` | `meal-ai` | `:llm`, `:core:domain`, `:core:common` | Meal adapter over `:llm` — meal prompts, meal JSON Schema, allowlist read-only nutrition tools, meal invariants, mapping validated output to `:core:domain` `MealDraft`/`MealComponent`, `MealAnalysisCache` port, and `BarcodeFoodLookup` (no HTTP/provider SDKs; [ADR 0007](adr/0007-layered-adapters-and-per-entity-entry-services.md)) |
-| `:ui-core` | A | **Android** | `C10` | `ui` | `:diary`, `:meal-ai`, `:core:domain`, `:core:common` | Shared Level A Compose theme, accessibility, multilingual string resources & locale resolution, unit formatting, 3-day chart canvas, and shared Level A screens ([ADR 0004](adr/0004-shared-level-a-ui-and-localization.md); reads/writes only via `:diary` and `:meal-ai`, never `:core:data`) |
+| `:ui-core` | A | **Android** | `C10` | `ui` | `:diary`, `:meal-ai`, `:core:domain`, `:core:common` | Shared Level A Compose theme, accessibility, multilingual string resources & locale resolution, unit formatting, the chart canvas (6-hour default view over 3 loaded days), and shared Level A screens ([ADR 0004](adr/0004-shared-level-a-ui-and-localization.md); reads/writes only via `:diary` and `:meal-ai`, never `:core:data`) |
 | `:platform:nfc-pen` | A | **Android** | `C06` | `source-push` | `:core:domain`, `:core:common` | Android NFC smart pen `PushSource` adapter decoding pen protocol into source-neutral insulin dose inputs only |
 | `:platform:keystore` | A | **Android** | `C06` | `platform-adapter` | `:core:common` | Android Keystore implementation of `SecureSecretStore` |
 | `:platform:logging` | A | **Android** | `C06` | `platform-adapter` | `:core:common` | Android rotating-file `Logger` implementation (private storage, 14-day/5 MB retention, repeat aggregation, uncaught-crash handler; wired by both apps; [ADR 0008](adr/0008-error-logging-foundation.md)) |
@@ -222,6 +233,7 @@ Feature specifications live in [docs/spec.md](spec.md); this catalog is the sing
 | `:forecast` | F | **KMP** | `C09` | `model` | `:model`, `:core:domain`, `:core:common` | Versioned `GlucoseForecastEngine`, What-if simulation, predictive alerts, and backtesting |
 | `:cgm-direct` | F | **Android** | `C11` | `source-push` | `:core:domain`, `:core:common` | Direct BLE/NFC CGM sensor communication and session lifecycle emitting glucose readings only (raw -> `:data-f` -> calibration -> `GlucoseEntryService` pipeline owned by `:calibration`) |
 | `:calibration` | F | **KMP** | `C08` | `model` | `:data-f`, `:diary`, `:core:domain`, `:core:common` | Sensor calibration math (WLS, flat-trend and interstitial lag handling) and raw-to-calibrated CGM pipeline writing calibrated glucose via `:diary`'s `GlucoseEntryService` |
+| `:ui-full` | F | **Android** | `C10` | `ui` | `:ui-core`, Level B, Level F, `:core:domain`, `:core:common` | `full`-only Compose UI: Level B/F stat tiles, range colours, What-if control, Analytics, and `full` Settings sections ([ADR 0004](adr/0004-shared-level-a-ui-and-localization.md) amendment) |
 | `:app-store` | App (A) | **Android** | `C11` | `app` | `Level A` | Composition root wiring Level A modules only |
 | `:app-full` | App (A+B+F) | **Android** | `C11` | `app` | `Level A, Level B, Level F` | Composition root wiring Levels A, B, and F |
 | `:tools:meal-ai-cli` | Dev | **JVM** | `C05` | `dev` | `:core:common`, `:core:domain`, `:llm`, `:llm:openai-compat`, `:meal-ai` | Developer CLI for live meal-analysis runs against cloud providers or Ollama (not part of `:app-store` or `:app-full`; uses `ktor-client-cio`) |
@@ -249,7 +261,7 @@ Work is organized into permanent architectural **components** (`C01`–`C11`, li
 | `C07` | Level B Glycemic Analytics & Alerts | `:insights` | Level B (`full` only) | [ADR 0002](adr/0002-store-and-full-editions.md), [spec 6.9](spec.md#69-mandatory-glycemic-analytics-tir--tbr--gmi-and-agp-level-b-full-only) |
 | `C08` | Level F Data, Calibration & Physiological Model | `:data-f`, `:calibration`, `:model` | Level F (`full` only) | [ADR 0003](adr/0003-storage.md), [spec 2.4](spec.md#24-calibrating-a-new-sensor-with-a-glucometer-level-f-full-only), [spec 6.1–6.5](spec.md#61-model-goal-and-concept-level-f-full-only) |
 | `C09` | Level F Forecast Engine, What-if & Live Alerts | `:forecast` | Level F (`full` only) | [spec 6.6–6.8](spec.md#66-forecast-curve-and-what-if-mode-insulin-injection-simulator-level-f-full-only) |
-| `C10` | Shared UI Foundations & Chart | `:ui-core` | Level A (`store` + `full`) | [ADR 0004](adr/0004-shared-level-a-ui-and-localization.md), [spec 2.3](spec.md#23-chart-display-current-trend-and-navigation-mixed-levels-a-b-f), [spec 8.3](spec.md#83-multilingual-localization-level-a) |
+| `C10` | Shared UI Foundations & Chart | `:ui-core`, `:ui-full` (`full` only) | Level A (`store` + `full`) | [ADR 0004](adr/0004-shared-level-a-ui-and-localization.md), [spec 2.3](spec.md#23-chart-display-current-trend-and-navigation-mixed-levels-a-b-f), [spec 8.3](spec.md#83-multilingual-localization-level-a) |
 | `C11` | Android Apps, Widget, Watch Server & Direct CGM | `:app-store`, `:app-full`, `:platform:widget`, `:platform:watch-server`, `:cgm-direct` | Mixed (Level A for `:app-store`, `:platform:widget`, `:platform:watch-server`; A + B + F for `:app-full`; Level F, `full` only for `:cgm-direct`) | [ADR 0001](adr/0001-architecture-and-ai-boundary.md), [ADR 0002](adr/0002-store-and-full-editions.md), [spec 8](spec.md#8-widget-smartwatch-integration-and-localization-mixed-levels-a-b-f), [spec 9](spec.md#9-editions-store-and-full), [ADR 0008](adr/0008-error-logging-foundation.md) |
 
 **Nested `AGENTS.md` convention:** Each component may optionally place a nested `AGENTS.md` inside its module folder (for example, `core/data/AGENTS.md`). A nested `AGENTS.md` adds only component-specific workflow guidance (checks, test approach, review checklist) and **never** contradicts the root [AGENTS.md](../AGENTS.md) — the root file stays the law. Planners read the nested `AGENTS.md` of every component a task touches before planning, and reviewers check compliance with each of them.
@@ -263,8 +275,8 @@ Per [ADR 0007](adr/0007-layered-adapters-and-per-entity-entry-services.md), `:co
 
 - **Root (`com.ddiary.domain`):** types shared by subpackages: `DomainError` (typed domain/port failures), `EventTime` (UTC epoch milliseconds + UTC offset in seconds; local time derived without consulting system timezone), `SourceId` (extensible value type with known-source constants), and `PullSource`/`PushSource` ports.
 - **`glucose` (`com.ddiary.domain.glucose`):** `GlucoseValue` (canonical `mg/dL` with deterministic `mmol/L` conversion), pure plausibility rules (`RawGlucoseReading`, `GlucoseSourceFlag`, `GlucosePlausibilityStatus`, `classifyGlucosePlausibility` — applied by `GlucoseEntryService`), and `DisplayUnit` (`MG_DL`, `MMOL_L`).
-- **`insulin` (`com.ddiary.domain.insulin`):** `InsulinUnits` (non-negative finite dose in U), `InjectionSite` (`InjectionSite(val value: String)` with built-in `ABDOMEN`, `ARM`, `THIGH`, extensible like `SourceId` for custom sites and lipodystrophy zones, optional on insulin records; [spec 3.1.1](spec.md#311-record-fields-level-a)), and pure air-shot detection rules (applied by `InsulinEntryService`).
-- **`meal` (`com.ddiary.domain.meal`):** `Macronutrients` (deterministic `kcal = carbs * 4 + protein * 4 + fat * 9`), `NaturalUnit`, `MealComponent`, `MealDraft` (editable draft shared by manual entry and AI), `FoodDefaultItem`, `PortionConversion`, portion conversion/scaling math, and the `FoodDefaultsSource` port.
+- **`insulin` (`com.ddiary.domain.insulin`):** `InsulinUnits` (non-negative finite dose in U), `InjectionSite` (`InjectionSite(val value: String)` with built-in `ABDOMEN`, `ARM`, `THIGH`, extensible like `SourceId` for custom sites and lipodystrophy zones, optional on insulin records) with an optional `InjectionSide` (`LEFT`, `RIGHT`; [spec 3.1.1](spec.md#311-record-fields-level-a)), and pure air-shot detection rules (applied by `InsulinEntryService`).
+- **`meal` (`com.ddiary.domain.meal`):** `Macronutrients` (deterministic `kcal = carbs * 4 + protein * 4 + fat * 9`), `NaturalUnit` (an open value with built-in codes, extensible like `SourceId`), `MealComponent` (with optional grams per unit, texture, dish mark, and macro source), `MealDraft` (editable draft shared by manual entry and AI, with optional meal duration and a whole-meal portion factor), `FoodDefaultItem`, `PortionConversion`, portion conversion/scaling math, and the `FoodDefaultsSource` port.
 - **Technical shared kernel (`:core:common`, [ADR 0007](adr/0007-layered-adapters-and-per-entity-entry-services.md)):** `ApiKey` (generalized redacted secret value, also used for Nightscout tokens), `SecureSecretStore`, `Clock`, `LocalOffsetResolver`, `IdGenerator` (pure interfaces only — no system clock or timezone implementation), and `AppLocale` (user setting consumed by UI and LLM language selection).
 
 ### 3.2. Data Hygiene: Implausible Glucose & Air Shots *(Level A)*
@@ -300,8 +312,9 @@ Concrete SQL tables will be designed test-first during implementation.
 2. **Calibration isolation:** raw sensor values, sensor sessions, and calibration points live **only** in the `:data-f` database.
 3. **Stream-ready columns on every table:** client UUID (`id`), UTC timestamp (ms) + UTC offset (seconds), provenance `(source, external_id)` with uniqueness on `(source, external_id)`, optional `source_revision` for revision-aware upserts, `updated_at_ms`, soft delete (`deleted_at_ms`), and glucose in canonical `mg/dL`. Sync cursors (e.g., `next_after` and pinned `source_id` for `:ingest:local-events`, [ADR 0005](adr/0005-local-companion-loopback-ingestion.md)) are persisted in `:core:data`.
 4. **No stored derived values for meals:** manual and AI-created meals always have `>= 1` component; totals and `kcal` are computed in `:core:domain`; a meal and its components sync as a whole. Imported meals without `carbs_g` from the local companion API may store 0 components with verbatim text and optional opaque analysis ([0003-core-data.md](specs/0003-core-data.md)).
-5. **Injection site storage:** insulin records store an optional `injection_site` (`TEXT NULL`, mapped to `InjectionSite?`), and user settings store an optional `default_injection_site` (`TEXT NULL`, unset by default; applied on NFC smart-pen imports when configured, editable/clearable later in History; see [spec 3.1.1](spec.md#311-record-fields-level-a) and [spec 5.2](spec.md#52-insulin-catalog-and-basal-schedule-mixed-levels-a-f)).
-6. **Log files, not a database:** error logs are rotating files in the app's private storage — never SQLite — written by `:platform:logging` and excluded from device and cloud backup ([ADR 0008](adr/0008-error-logging-foundation.md)).
+5. **Injection site storage:** insulin records store an optional `injection_site` (`TEXT NULL`, mapped to `InjectionSite?`), and an optional `injection_side` (`TEXT NULL`), and user settings store an optional `default_injection_site` (`TEXT NULL`, unset by default; applied on NFC smart-pen imports when configured, editable/clearable later in History; see [spec 3.1.1](spec.md#311-record-fields-level-a) and [spec 5.2](spec.md#52-insulin-catalog-and-basal-schedule-mixed-levels-a-f)).
+6. **Meal photos as private files:** a meal photo is a file in the app's private storage referenced from the meal row; deleting the meal deletes the file, and the photo follows the backup decision for health data ([spec 3.2](spec.md#32-meals-level-a)).
+7. **Log files, not a database:** error logs are rotating files in the app's private storage — never SQLite — written by `:platform:logging` and excluded from device and cloud backup ([ADR 0008](adr/0008-error-logging-foundation.md)).
 
 ---
 

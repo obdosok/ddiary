@@ -51,6 +51,7 @@ The system must support connecting multiple data sources with the ability to ext
 ### 2.3. Chart Display, Current Trend, and Navigation *(Mixed: Levels A, B, F)*
 - **Current reading, delta, and trend:**
   - *(Level A)* displays the current glucose value; delta and trend are shown **only when the source provides them**.
+  - *(Level A)* the source and the age of the current reading are always shown. A reading older than **15 minutes** is shown as stale, and after **1 hour** the value is replaced by "—" with a "no data" note and a link to the data sources. This is a passive display of reading age, not the Level B "No glucose data" alert (Section 5.1). Before glucose ingestion exists (EP03), the header shows the latest manual reading.
   - *(Level B, `full` only)* displays app-computed 5-minute delta and trend (in the app's global units, e.g. `+0.2 mmol/L` or `-4 mg/dL`) when not provided by the source, plus target range lines on the chart.
 - **Default window *(Level A)*:** the Home chart opens on the last **6 hours** (plus the forecast area in `full`); 3 hours, 24 hours, and 3 days are one tap away, and the minimap always covers the loaded 3 days.
 - **Zooming *(Level A)*:** smooth **pinch-to-zoom** scaling is supported for detailed inspection of individual hours or an overview of the full window.
@@ -73,6 +74,12 @@ The app allows calibrating readings of a new (or current) CGM sensor using finge
   - if the user attempts to calibrate during a rapid rise or drop, the app must warn the user (or down-weight / delay applying the point to account for lag) so `Slope` and `Intercept` are not distorted.
 - **Transparency and reversibility:** the original (uncalibrated) sensor value is stored in the database alongside the calibration record so any calibration can be undone or recalculated.
 
+### 2.5. Home Screen and Navigation *(Mixed: Levels A, B, F)*
+- **Navigation *(Level A)*:** a bottom bar with Home, History, ＋ (the composer, Section 3.6), and Settings; `full` adds Analytics *(Level B)*. Home is the start screen and fits one screen without scrolling (except at large system font scales).
+- **Home *(Level A)*:** the current reading header (Section 2.3), stat tiles, the basal reminder (Section 3.1.4), and the chart. Before the chart exists (EP03), Home shows the three latest records and a link to History.
+- **Stat tiles *(Level A)*:** last insulin dose with its age, last meal carbohydrates with its age, and the insulin total of the last 24 hours (the plain sum of logged doses, air shots excluded; a display, not an assessment — [D118](journal.md)).
+- **`full` tiles:** IOB and COB *(Level F)*, time in range for 24 hours *(Level B)*.
+
 ---
 
 ## 3. Event Logging (Manual Input, Automatic Capture, and Reminders) *(Mixed: Levels A, F)*
@@ -86,7 +93,7 @@ All events are persisted in the local database and displayed both in the history
 - insulin type (bolus or basal — selected from the catalog in Settings, see Section 5.2);
 - dose in units (U);
 - data provenance (`manual` / `nfc` / `local_companion`, plus `externalId` for deduplicating repeated pen scans or companion revisions);
-- **injection site** *(optional)* — built-in values `abdomen`, `arm`, `thigh`, extensible like `SourceId` (not a closed enum) so custom sites and lipodystrophy zones can be recorded; optional so older records and NFC-read records remain valid. For NFC-read injections, if the user configured an optional **"Default injection site"** in Settings (unset by default), NFC imports apply it; otherwise `site = null`. The site can be edited or cleared later in History;
+- **injection site** *(optional)* — built-in values `abdomen`, `arm`, `thigh`, extensible like `SourceId` (not a closed enum) so custom sites and lipodystrophy zones can be recorded; optional so older records and NFC-read records remain valid. An optional **side** (`left` / `right`) is stored next to the site, so rotation can be reviewed per site and side ([D118](journal.md)). For NFC-read injections, if the user configured an optional **"Default injection site"** in Settings (unset by default), NFC imports apply it; otherwise `site = null`. The site can be edited or cleared later in History;
 - **"Air shot" (priming)** flag — a boolean attribute marking priming shots that were not injected into the body.
 
 #### 3.1.2. Reading Smart Insulin Pens via NFC *(Level A, mandatory feature)*
@@ -112,7 +119,7 @@ All events are persisted in the local database and displayed both in the history
   - Approximately **1 hour** before the scheduled injection time, a prominent **"Add basal injection"** button appears in the app (optionally accompanied by a local notification).
   - The button **remains pinned in the UI** until the user confirms the injection (manually via the button or by scanning a basal NFC pen). This reduces the chance of missing a dose or forgetting whether it was already taken.
   - Once tapped (with the option to adjust dose and time), the injection is saved to history, shown as a distinct icon on the chart, and the button disappears. Each scheduled dose has its own window, so a 2-times-per-day schedule shows the button before each dose.
-- **Possible duplicate insulin:** saving a manual bolus or basal with the same dose within 45 minutes of an existing one (manual or from an NFC pen) asks a neutral question ("looks like a repeat; save another record?") before saving.
+- **Possible duplicate insulin:** saving a **new** manual bolus or basal with the same category and dose within 45 minutes of an existing one (manual or from an NFC pen) asks a neutral question ("looks like a repeat; save another record?") before saving. Edits and imported records are not checked.
 
 ### 3.2. Meals *(Level A)*
 Multiple ways of entering nutritional information (macros and calories) are supported:
@@ -131,16 +138,18 @@ Multiple ways of entering nutritional information (macros and calories) are supp
    - each component specifies a quantity in natural units (**pieces / slices** — e.g., number of eggs, slices of bread — or **grams** relative to per-100 g values for sides like beans or potatoes) and **macros per unit**;
    - default macros per standard unit (1 egg, 1 slice of bread, 100 g of staple foods) are stored in an **embedded local database** in the app and can be supplemented from external APIs;
    - macros of a counted component can be viewed and entered either per unit or per 100 g (converted through the unit's grams), so label values can be typed as printed;
-  - each component's unit size can be changed (small, medium, large, or grams per unit), and its macros per unit rescale proportionally;
+  - units are an open list with built-in values (grams, millilitres, piece, slice, portion, cup, and others), extensible like `SourceId`, so a user unit such as "handful" can be recorded ([D119](journal.md));
+  - each component's unit size can be changed to grams per unit, and its macros per unit rescale proportionally; small, medium, and large sizes are offered only where the food source gives grams for them ([D119](journal.md));
+  - each component keeps where its macros came from (manual, history, library, barcode, or LLM), and a mixed dish such as soup can be one component marked as a dish;
   - the meal description and the component search suggest past meals (a pick copies every component), past components, and the embedded library, so macros fill in without typing; an LLM estimate of a single component (text only, Section 7) is the fallback when nothing matches;
   - optional **eating details**, hidden by default: how long the meal lasted (at once, about 15, about 30, or 45+ minutes) and each component's texture (liquid, soft, or solid; prefilled from the library when known). Not set means unknown and is never filled with a default; imported meals have none. Both may change how fast carbohydrates raise glucose (`hypothesis`); recording them is Level A, and any use in the model is Level F (open question 10);
-  - a **portion scaling slider** is provided (decreasing/increasing portion size with proportional recalculation of macros);
+  - a **whole-meal portion factor** (for example ×1.5) scales every component with proportional recalculation of macros; the factor is stored with the meal, shown in History, and kept by Repeat;
    - whenever macros are edited manually (as a whole, per component, or via the portion slider), calories are **recalculated automatically** using the deterministic formula: `kcal = carbs × 4 + protein × 4 + fat × 9`.
 
 4. **Imported meals (local companion events API):** meals imported from the local companion app ([local-events-api-v1.md](specs/local-events-api-v1.md)) preserve verbatim `text`, optional `carbs_g` together with `carbs_source` (`manual | preset | llm | anchor` or absent — never fabricating `0 g` when absent), and optional `analysis` as opaque text (not a structured contract).
 
 - **Chart display:** distinct meal icon anchored to the event timestamp.
-- **Meal photo:** a photo taken or picked for a meal stays on the phone with the meal as a thumbnail shown in the meal form and in History; it is never sent anywhere except with the user's own LLM analysis request for that meal (Section 7).
+- **Meal photo:** a photo taken or picked for a meal stays on the phone with the meal as a thumbnail shown in the meal form and in History; it is never sent anywhere except with the user's own LLM analysis request for that meal (Section 7). Repeat never copies the photo; a photo is added when the meal is edited ([D119](journal.md)).
 
 ### 3.3. Manual Glucose Entry (Glucometer) *(Level A; calibration flag is Level F, `full` only)*
 - **Record fields *(Level A)*:**
@@ -161,6 +170,13 @@ Multiple ways of entering nutritional information (macros and calories) are supp
 ### 3.5. Physical Activity *(Level A)*
 - Physical activity data (from Google Health Connect — heart rate, steps, workouts, etc.) is collected into the local database and displayed as a **line on the chart** synchronized with the glucose curve.
 - This allows visually assessing how exercise affects glucose drops/rises and shifts in insulin sensitivity (ISF).
+- The composer keeps a reserved **Activity** tab for manual activity records; their fields, and any use of activity in the Level F model, are open question 11.
+
+### 3.6. Composer (＋) *(Level A)*
+- One composer sheet records a meal, insulin, or a manual glucose reading; it opens on Meal. Each record type has one form, used both for new records and for editing from History.
+- **Time:** a new record starts at the current time; quick buttons set it **10, 30, or 60 minutes earlier** for logging after the fact, and exact date and time can be picked. A new record is never in the future. Editing shifts by 10 and 30 minutes (Section 4.3).
+- **Favourites:** the user pins any component or whole meal as a favourite; favourites are shown first on an empty meal form, so a known snack (e.g. glucose tablets) is logged with ＋, the favourite, and Save. A launcher shortcut to favourites comes later ([D119](journal.md)). The app never suggests an amount or labels a favourite by glucose state.
+- **Unsaved changes:** closing the composer with changes asks for confirmation; Save is followed by a short "Undo" that removes a new record or restores the previous values of an edited one.
 
 ---
 
@@ -168,6 +184,7 @@ Multiple ways of entering nutritional information (macros and calories) are supp
 
 ### 4.1. Display and Data Loading *(Level A)*
 - **Default period:** opening the history page displays records from the last **7 days**.
+- **Contents:** events and manual glucose readings only; continuous sensor readings appear on the chart, not in History ([D118](journal.md)).
 - **Load on scroll:** scrolling down (to earlier dates) automatically loads previous days from the local database (pagination / infinite scroll).
 
 ### 4.2. Search *(Level A; unexplained-rise categories are Level F, `full` only)*
@@ -175,12 +192,10 @@ Multiple ways of entering nutritional information (macros and calories) are supp
 
 ### 4.3. Actions on Records *(Level A; unexplained-rise edits are Level F, `full` only)*
 - **Editing:** any record can be opened and edited directly from the history page (including toggling the "Air shot" flag on insulin, editing meal components and macros with automatic kcal recalculation, and in `full` changing an unexplained-rise category); changes immediately reflect in the list, chart, and model calculations.
-- **Quick meal-time shift:** when editing a record in history, quick buttons shift the timestamp **forward/backward in 10-minute and 30-minute steps**; a new record offers **10, 30, and 60 minutes earlier** for logging after the fact (in addition to exact date/time selection; a new record is never in the future).
-- **Favourites *(Level A)*:** the user pins any component or meal as a favourite; favourites are shown first on an empty meal form and in the launcher shortcut, so a known snack (e.g. glucose tablets) is logged with ＋, the favourite, and Save. The app never suggests an amount or labels a favourite by glucose state.
-- **Unsaved changes:** closing the composer with changes asks for confirmation; Save is followed by a short "Undo".
-- **Repeat meal:** any meal in history offers a **"Repeat meal"** action that creates a new entry at the current time with the same components and macros, allowing immediate portion adjustment (including via the **portion scaling slider** with proportional macro and kcal recalculation).
+- **Quick meal-time shift:** when editing a record in history, quick buttons shift the timestamp **forward/backward in 10-minute and 30-minute steps**; a new record has its own quick buttons (Section 3.6).
+- **Repeat meal:** any meal in history offers a **"Repeat meal"** action that creates a new entry at the current time with the same components and macros, allowing immediate portion adjustment (including the whole-meal portion factor with proportional macro and kcal recalculation).
 - **Show on chart:** any event offers a command to jump to that moment on the chart. If the event is older than the current 3-day chart window, the app automatically loads glucose and event data for the required day and focuses the chart on the selected event.
-- **Delete:** any record can be deleted from History or the record editor after a confirmation dialog that names the record; a short "Undo" follows the deletion. How a deleted imported record is kept from returning on the next sync is open question 9 (Section 10).
+- **Delete:** any record can be deleted from History or the record editor after a confirmation dialog that names the record; a short "Undo" follows the deletion and restores the record. How a deleted imported record is kept from returning on the next sync is open question 9 (Section 10).
 
 ---
 
@@ -341,6 +356,7 @@ The user can submit any of the following to the LLM:
 
 ### 7.4. Safety, Privacy, and Resilience *(Level A)*
 - **No medical advice:** the system prompt and response validation ensure the LLM estimates only food composition and macros and **never recommends insulin doses** or therapy adjustments.
+- **Consent:** before the first LLM request the app asks for explicit consent that names the LLM provider the request goes to, and the user can withdraw it in Settings ([research 0002](research/0002-store-editions-mdr.md)).
 - **Privacy:** only the photo and/or text of the current meal are transmitted; personal medical data, glucose history, and PII are never sent.
 - **Resilience and cost control:** image resizing/compression before upload, timeouts, graceful fallback to manual entry when offline, token budget controls, and optional caching of repeated text queries.
 
@@ -379,7 +395,7 @@ The application is delivered in two editions — **`store`** (for distribution v
 ### 9.1. Level A — `store` Edition
 Data ingestion, local storage, display, and manual logging only — **with no interpretation of glucose or insulin dose data**:
 - glucose, insulin, and meal ingestion from the **local companion events API** and glucose ingestion from **Google Health Connect (`BloodGlucoseRecord`)**, **Nightscout**, and **xDrip+ broadcast** (display/storage only);
-- manual diary for glucose, insulin, and meals; history; search;
+- manual diary for glucose, insulin, and meals; history; search; Home with the reading age and stat tiles including the 24-hour insulin total;
 - **NFC smart pen** reading as a dose log;
 - barcode scanning (Open Food Facts and others);
 - LLM macro estimation for meals (Human-in-the-Loop);
@@ -447,3 +463,5 @@ Direct sensor communication, calibration, and physiological modeling:
    - A record imported from the local companion app or another source can come back on the next sync after the user deletes it; whether the app keeps a local deletion marker by source and external ID, and whether such a record can be restored, is decided before EP03 ingestion is planned.
 10. **Meal duration and texture in the model:**
    - Whether and how the Level F model uses meal duration and component texture (for example a slower or faster absorption profile) needs research or backtesting before it leaves `hypothesis`; until then the fields are recorded only.
+11. **Manual activity records:**
+   - Which fields a manual activity record holds (type, duration, intensity) and how activity could adjust ISF in the Level F model; the composer keeps the Activity tab reserved until this is decided.

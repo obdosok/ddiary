@@ -84,6 +84,14 @@ Machine-readable ownership registry for canonical domain types (enforced by `:ar
 - `interface FoodDefaultsSource` — read-only port with `lookup(query: String): List<FoodDefaultItem>` and `findPortionConversion(food: String, unit: NaturalUnit): PortionConversion?`; exposes zero diary, glucose, or PII data. `object EmptyFoodDefaultsSource` is the no-data implementation.
 - `FoodDefaultItem(name, naturalUnit, unitGrams, carbsPerUnitGrams, proteinPerUnitGrams, fatPerUnitGrams, source)` and `PortionConversion(food, unit, gramsPerUnit, source)` — sourced food-default and conversion records returned by the port.
 
+### Planned for EP02 (prototype v7, D118, D119; not implemented yet)
+The approved UI prototype records more than the types above hold. These changes land with their EP02 tasks and replace the matching bullets when they do:
+- `NaturalUnit` becomes an open value with built-in codes (`g`, `ml`, `piece`, `slice`, `portion`, `cup`, …), extensible like `SourceId`, so a user unit such as "handful" is valid ([spec 3.2](../spec.md#32-meals-level-a)). The `:meal-ai` schema keeps a closed list of built-in codes for the LLM.
+- `MealComponent` gains optional `gramsPerUnit` (needed for per-100 g entry and unit size), `texture` (`LIQUID`, `SOFT`, `SOLID`; absent means unknown), `isDish` (a mixed dish such as soup kept as one component), and `macroSource` (`MANUAL`, `HISTORY`, `LIBRARY`, `BARCODE`, `LLM`).
+- `MealDraft` gains optional `duration` (at once, about 15, about 30, 45+ minutes) and a stored whole-meal `portionFactor`. `scale()` stays for component math, but the saved factor is kept separately so History and Repeat can show it; this resolves the current gap between `MealDraft.scale()` and the `meal` portion column in [0003-core-data](0003-core-data.md).
+- `InjectionSide` (`LEFT`, `RIGHT`), optional next to `InjectionSite` ([spec 3.1.1](../spec.md#311-record-fields-level-a)).
+- `FoodDefaultItem` gains optional `texture` and optional grams for small and large sizes, filled only where the source gives them ([D119](../journal.md)).
+
 ### Cross-Cutting KMP Foundations (`com.ddiary.common` / `com.ddiary.domain`) *(T01.11, T01.12; `AppLocale` implemented in T05.5, moved in T01.13)*
 - `enum class DisplayUnit { MG_DL, MMOL_L }` (`com.ddiary.domain.glucose`) — global display unit preference ([spec 5.1](../spec.md#51-global-units-target-range-and-language-mixed-levels-a-b)).
 - `AppLocale` — sealed hierarchy (`SystemDefault`, `Explicit(val languageTag: String)` with non-blank validation) for UI and `:meal-ai` prompt localization ([spec 8.3](../spec.md#83-multilingual-localization-level-a)).

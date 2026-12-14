@@ -2,6 +2,8 @@
 
 Single source of truth for vertical feature delivery order and epic-to-task membership. Functional requirements live in [docs/spec.md](spec.md), architectural components (`C01`–`C11`) and module boundaries live in [docs/architecture.md](architecture.md#24-components-and-module-mapping), decisions in [docs/adr/](adr/), security boundaries in [docs/security/threat-model.md](security/threat-model.md), and individual task definitions and status in [docs/tasks/](tasks/).
 
+**Delivery order:** EP01 (done) → EP02a → EP03 → EP02b → EP04 → EP05 → Later epics, with the Level F model after real CGM data exists ([D123](journal.md)).
+
 `docs/epics.md` is the **only** place that lists tasks per epic. Task status lives **only** in each task file under `docs/tasks/<component>/`, never here. See [docs/tasks/README.md](tasks/README.md) for the Definition of Ready and slicing rules.
 
 ---
@@ -104,39 +106,35 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
 
 ---
 
-## EP02 — Manual Diary
+## EP02a — App Shell & Diary
 
 - **Status:** open
-- **Goal:** Complete manual Level A diary workflows on `:app-store`: manual insulin logging (with optional `InjectionSite` and insulin catalog), manual/composite meal logging with deterministic `kcal`, 7-day paginated history and search, record editing (including quick time shifts, repeat meal, site edit/clear, and manual air-shot toggle), Level A settings, and pinned basal reminder.
-- **Components touched:** `C01`, `C03`, `C04`, `C05`, `C10`, `C11`
-- **Acceptance scenario:** Install `:app-store` on the phone; log a bolus dose with an injection site, a basal dose, and a multi-component meal; verify all entries appear in the 7-day history list, search finds the meal, editing a meal component recalculates `kcal` deterministically, editing/clearing the injection site and toggling air-shot persists across restart, Repeat Meal creates a fresh entry, and the pinned basal reminder reflects logged basal doses.
+- **Goal:** Build `:app-full` as the owner's daily app from this epic on ([D121](journal.md)) and turn both apps into the app of the approved [UI prototype v7](specs/ui/prototype/README.md): Home (reading header with the latest manual glucose until EP03, stat tiles with the 24-hour insulin total, basal reminder, the three latest records), bottom navigation, the ＋ composer sheet with the Insulin and Glucose forms (the EP01 glucose form moves into it), manual insulin with optional site and side and the duplicate prompt, 7-day History with search, edit, time shifts, air-shot toggle, delete and undo, Level A settings, and the basal reminder per scheduled dose; the `:ui-core` theme takes the design-system tokens ([D118](journal.md)).
+- **Components touched:** `C01`, `C03`, `C04`, `C10`, `C11`
+- **Acceptance scenario:** Install `:app-full` on the phone (and check that `:app-store` builds and opens); Home opens with the header, tiles, and basal reminder; log a bolus with site and side through ＋ and confirm the duplicate prompt on a second identical bolus; log a manual glucose reading and see it in the header; log the basal from the reminder and see the reminder disappear; find, edit (time shift, side, air shot), delete, and undo records in History; restart and confirm everything persists.
+- **Planning notes (audit of prototype v6):** new tasks are written at EP02a planning: the `:app-full` skeleton first (moved from T11.12) and the empty `:ui-full` module, design tokens in the `:ui-core` theme, a Home and app-shell screen spec, the revision of UI spec 0001 into the composer glucose form, a Home read model in `:diary`, and the Home, navigation, and composer shell in `:app-store`. Amend before implementation: T01.9 (side), T04.9 (duplicate prompt), T04.11 (manual records only), T04.14 (restore and undo), T04.16 (no snooze; reminder per scheduled dose, gone once logged).
 - **Tasks (delivery order):**
   1. [T01.9](tasks/C01/T01.9-add-injection-site.md) — Add extensible `InjectionSite` value type
   2. [T01.10](tasks/C01/T01.10-add-insulin-units.md) — Add `InsulinUnits` value type
-  3. [T01.6](tasks/C01/T01.6-composite-meal-and-portion-scaling.md) — Add `NaturalUnit`, `MealComponent`, physical invariants, and portion-scaling math
-  4. [T05.9](tasks/C05/T05.9-refactor-meal-ai-onto-core-domain-meal-types.md) — Refactor `:meal-ai` onto `:core:domain` meal types
-  5. [T03.12](tasks/C03/T03.12-food-defaults-library.md) — Food defaults library (local `:core:data` store behind `FoodDefaultsSource`)
-  6. [T10.8](tasks/C10/T10.8-screen-spec-manual-insulin-logging.md) — Write screen spec for Manual Insulin Logging (`docs/specs/ui/0002-manual-insulin-logging.md`)
-  7. [T04.9](tasks/C04/T04.9-log-manual-insulin-with-site.md) — Log manual insulin dose with optional `InjectionSite` end-to-end
-  8. [T10.9](tasks/C10/T10.9-screen-spec-manual-meal-logging.md) — Write screen spec for Manual & Composite Meal Logging (`docs/specs/ui/0003-manual-meal-logging.md`)
-  9. [T04.10](tasks/C04/T04.10-log-manual-composite-meal.md) — Log manual and composite meal with deterministic `kcal` end-to-end
-  10. [T10.10](tasks/C10/T10.10-screen-spec-history-and-edit.md) — Write screen spec for 7-Day History, Search & Record Edit (`docs/specs/ui/0004-history-and-edit.md`)
-  11. [T04.11](tasks/C04/T04.11-history-list-7-day-pagination.md) — Implement 7-day paginated history list end-to-end
-  12. [T04.13](tasks/C04/T04.13-level-a-history-search.md) — Implement Level A history search end-to-end
-  13. [T04.14](tasks/C04/T04.14-record-edit-time-shifts-and-air-shot-toggle.md) — Implement record edit with ±10/±30 min time shifts, site edit/clear, and air-shot toggle end-to-end
-  14. [T04.15](tasks/C04/T04.15-repeat-meal-end-to-end.md) — Implement Repeat Meal end-to-end
-  15. [T10.11](tasks/C10/T10.11-screen-spec-settings-and-basal-reminder.md) — Write screen spec for Level A Settings & Pinned Basal Reminder (`docs/specs/ui/0005-settings-and-basal-reminder.md`)
-  16. [T04.12](tasks/C04/T04.12-level-a-settings-and-insulin-catalog.md) — Implement Level A settings, insulin catalog, and custom/default injection sites end-to-end
-  17. [T04.16](tasks/C04/T04.16-pinned-basal-reminder-end-to-end.md) — Implement pinned basal reminder end-to-end
+  3. [T10.8](tasks/C10/T10.8-screen-spec-manual-insulin-logging.md) — Write screen spec for Manual Insulin Logging (`docs/specs/ui/0002-manual-insulin-logging.md`)
+  4. [T04.9](tasks/C04/T04.9-log-manual-insulin-with-site.md) — Log manual insulin dose with optional `InjectionSite` end-to-end
+  5. [T10.10](tasks/C10/T10.10-screen-spec-history-and-edit.md) — Write screen spec for 7-Day History, Search & Record Edit (`docs/specs/ui/0004-history-and-edit.md`)
+  6. [T04.11](tasks/C04/T04.11-history-list-7-day-pagination.md) — Implement 7-day paginated history list end-to-end
+  7. [T04.13](tasks/C04/T04.13-level-a-history-search.md) — Implement Level A history search end-to-end
+  8. [T04.14](tasks/C04/T04.14-record-edit-time-shifts-and-air-shot-toggle.md) — Implement record edit with ±10/±30 min time shifts, site edit/clear, and air-shot toggle end-to-end
+  9. [T10.11](tasks/C10/T10.11-screen-spec-settings-and-basal-reminder.md) — Write screen spec for Level A Settings & Pinned Basal Reminder (`docs/specs/ui/0005-settings-and-basal-reminder.md`)
+  10. [T04.12](tasks/C04/T04.12-level-a-settings-and-insulin-catalog.md) — Implement Level A settings, insulin catalog, and custom/default injection sites end-to-end
+  11. [T04.16](tasks/C04/T04.16-pinned-basal-reminder-end-to-end.md) — Implement pinned basal reminder end-to-end
 
 ---
 
-## EP03 — Real Data & 3-Day Chart
+## EP03 — Real Data & Chart
 
 - **Status:** open
-- **Goal:** Connect the first real source of glucose, insulin, and meals via `:ingest:local-events` (the read-only loopback local companion events API on the same phone; [local-events-api-v1.md](specs/local-events-api-v1.md), [ADR 0005](adr/0005-local-companion-loopback-ingestion.md)), render the 3-day Compose `Canvas` glucose chart with event markers (`LO`/`HI` shown, `IMPLAUSIBLE` hidden), settle DI and background ingestion scheduling (`T02.19`), and enable multilingual localization (`en`/`ru`) and unit formatting (`mg/dL` / `mmol/L`).
+- **Goal:** Connect the first real source of glucose, insulin, and meals via `:ingest:local-events` (the read-only loopback local companion events API on the same phone; [local-events-api-v1.md](specs/local-events-api-v1.md), [ADR 0005](adr/0005-local-companion-loopback-ingestion.md)), render the Compose `Canvas` glucose chart (6-hour default view over 3 loaded days, minimap) with event markers (`LO`/`HI` shown, `IMPLAUSIBLE` hidden), settle DI and background ingestion scheduling (`T02.19`), and enable multilingual localization (`en`/`ru`) and unit formatting (`mg/dL` / `mmol/L`).
 - **Components touched:** `C01`, `C02`, `C03`, `C06`, `C10`, `C11`
-- **Acceptance scenario:** Install `:app-store` on the owner's phone alongside the local companion app; sync on app resume and manual refresh so real glucose, insulin, and meal history from the local companion app is ingested through `:core:data`'s single write path; verify the owner's phone displays the real history on the 3-day chart and in the history feed, pinch-to-zoom and jump-to-date work, and switching locale (`en`/`ru`) and units (`mg/dL` ↔ `mmol/L`) updates the UI cleanly.
+- **Acceptance scenario:** Install `:app-full` on the owner's phone alongside the local companion app (and check that `:app-store` builds and shows the same Level A data); sync on app resume and manual refresh so real glucose, insulin, and meal history from the local companion app is ingested through `:core:data`'s single write path; verify the owner's phone displays the real history on the chart and in History, pinch-to-zoom and jump-to-date work, and switching locale (`en`/`ru`) and units (`mg/dL` ↔ `mmol/L`) updates the UI cleanly.
+- **Planning notes (audit of prototype v6):** amend T10.2, T10.12, and T11.10 for the 6-hour default view, the trend shown only when the source provides it (the companion sends none), and the stale and no-data header states ([spec 2.3](spec.md#23-chart-display-current-trend-and-navigation-mixed-levels-a-b-f)); decide open question 9 (deleted imported records) before planning. EP03 comes before EP02b ([D123](journal.md)), so it also takes the meal domain extension and the `meal` tables that imported meals need (moved from EP02b), and, for the `full` daily build, the Level B basics in `:ui-full`: target range, range colours, app-computed trend, and the TIR tile.
 - **Tasks (delivery order):**
   1. [T01.7](tasks/C01/T01.7-core-port-interfaces.md) — Define core port interfaces (`PullSource`, `PushSource`, `SecureSecretStore`)
   2. [T03.4](tasks/C03/T03.4-single-write-path-and-plausibility-filtering.md) — Implement ingestion batch dedup, revision/deletion handling, plausibility filtering, and sync cursor persistence on single write path
@@ -152,12 +150,31 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
 
 ---
 
+## EP02b — Manual Meals
+
+- **Status:** open
+- **Goal:** Manual and composite meal logging in the composer as in prototype v7: components with an open unit list, per-unit or per-100 g macros, unit size where the food source gives grams, texture, dish mark, and macro source; whole-meal portion factor and duration under "Meal details"; suggestions from past meals, past components, and the food library; favourite components and meals; Repeat meal (keeps the factor, never the photo); deterministic `kcal` ([D119](journal.md)).
+- **Components touched:** `C01`, `C03`, `C04`, `C05`, `C10`, `C11`
+- **Acceptance scenario:** Install `:app-full` on the phone; log a multi-component meal using a suggestion and a library item, switch one component to per-100 g, set a portion factor and duration, and check `kcal`; pin glucose tablets and log them with ＋, the favourite, and Save; repeat a meal from History; restart and confirm everything persists.
+- **Planning notes (audit of prototype v6):** new tasks are written at EP02b planning: meal suggestions and favourites (the meal domain extension and the `meal` tables arrive with EP03). Amend before implementation: T03.12 (sole owner of `food_default`, texture and size grams; set to `ready`), T10.9 (manual parts of the one meal form; AI states move to T10.13), T04.15 (`MealEntryService`, not `LogMealUseCase`). The launcher shortcut to favourites is later.
+- **Tasks (delivery order):**
+  1. [T01.6](tasks/C01/T01.6-composite-meal-and-portion-scaling.md) — Add `NaturalUnit`, `MealComponent`, physical invariants, and portion-scaling math (done)
+  2. [T05.9](tasks/C05/T05.9-refactor-meal-ai-onto-core-domain-meal-types.md) — Refactor `:meal-ai` onto `:core:domain` meal types (done)
+  3. [T03.12](tasks/C03/T03.12-food-defaults-library.md) — Food defaults library (local `:core:data` store behind `FoodDefaultsSource`)
+  4. [T10.9](tasks/C10/T10.9-screen-spec-manual-meal-logging.md) — Write screen spec for Manual & Composite Meal Logging (`docs/specs/ui/0003-manual-meal-logging.md`)
+  5. [T04.10](tasks/C04/T04.10-log-manual-composite-meal.md) — Log manual and composite meal with deterministic `kcal` end-to-end
+  6. [T04.15](tasks/C04/T04.15-repeat-meal-end-to-end.md) — Implement Repeat Meal end-to-end
+
+---
+
+
 ## EP04 — Meal AI
 
 - **Status:** open
 - **Goal:** Deliver photo/text meal estimation via the BYO-key LLM adapter (`LlmClient` + `MealVisionAnalyzer` with Structured Output guardrails, deterministic `kcal` recomputation, zero glucose/PII transmission, and request cache) plus the editable meal draft composer screen (AI draft, barcode lookup, food defaults, and manual edits).
 - **Components touched:** `C03`, `C05`, `C06`, `C10`, `C11`
 - **Acceptance scenario:** Install `:app-store` on the phone; store a BYO LLM API key in Android Keystore, submit a meal photo or description, receive an editable draft (never auto-saved, no dosing advice, `kcal` recomputed deterministically), adjust a component or portion scale, save it into the diary, and confirm it appears in history.
+- **Planning notes (audit of prototype v6):** the AI part extends the EP02b meal form instead of adding a screen (T10.13, T05.4; T05.4 drops `food_default`); new tasks for the `:meal-ai` dish flag and unit codes, a single-component text estimate, meal photo storage, and LLM consent naming the provider ([spec 7.4](spec.md#74-safety-privacy-and-resilience-level-a)).
 - **Tasks (delivery order):**
   1. [T06.2](tasks/C06/T06.2-platform-keystore-adapter.md) — Implement `:platform:keystore` Android `SecureSecretStore` adapter
   2. [T05.5](tasks/C05/T05.5-llm-meal-analysis-adapter.md) — Implement BYO-key OpenAI-compatible LLM meal analysis adapter, guardrails, tools, streaming, and dev CLI
@@ -171,9 +188,10 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
 ## EP05 — Full Edition (Level B Analytics & Alerts)
 
 - **Status:** open
-- **Goal:** Ship `:app-full` alongside `:app-store` with `full`-only Level B capabilities in `:insights`: glycemic analytics (TIR/TBR/TAR/GMI and 24-hour AGP), app-computed 5-minute delta/trend, threshold alerts, and the "no glucose data" staleness alert (localized in `:app-full`), while `:app-store` remains strictly Level A.
+- **Goal:** Add `full`-only Level B capabilities to `:app-full` (which exists from EP02a) in `:insights`: glycemic analytics (TIR/TBR/TAR/GMI and 24-hour AGP), app-computed 5-minute delta/trend, threshold alerts, and the "no glucose data" staleness alert (localized in `:app-full`), while `:app-store` remains strictly Level A.
 - **Components touched:** `C07`, `C10`, `C11`
 - **Acceptance scenario:** Verify `T02.2` edition fitness check passes (`:app-store` has zero Level B/F dependencies or permissions); install `:app-full` on the phone, inspect TIR/TBR/TAR/GMI and AGP bands over stored glucose data, verify 5-minute delta/trend and chart target lines render, and trigger a threshold and no-data notification.
+- **Planning notes (audit of prototype v6):** Analytics needs its own approved prototype version before T10.14 is ready (DoR 7); `full` UI lives in `:ui-full` and each app owns its shell ([ADR 0004](adr/0004-shared-level-a-ui-and-localization.md) amendment, D121); T11.12 keeps only the Level B wiring. Level B basics for the daily build (target range, range colours, app-computed trend, TIR tile) move into EP03; the Level F model comes after EP03, once real CGM data exists.
 - **Tasks (delivery order):**
   1. [T07.4](tasks/C07/T07.4-spec-insights-module.md) — Write `:insights` module spec (`docs/specs/0007-insights.md`)
   2. [T07.1](tasks/C07/T07.1-insights-tir-gmi-and-agp.md) — Scaffold `:insights` (Level B) and implement TIR/TBR/TAR/GMI and AGP analytics
@@ -226,6 +244,16 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
   - Write direct CGM spec section and `:cgm-direct` module spec; scaffold `:data-f` isolated Level F SQLDelight database.
   - Implement `:cgm-direct` NFC scan/activation, BLE streaming/decoding, and sensor lifecycle (warm-up, expiry, replacement).
   - Specify and implement Direct CGM Sensor Setup & Status UI and raw storage/wiring into `:app-full`.
+
+### Later: diapilot History Import
+
+- **Status:** open *(coarse; Level A, `store` + `full`)*
+- **Components touched:** `C03`, `C06`
+- **Scope:**
+  - Near the end, when the owner switches from diapilot to ddiary, the owner provides a diapilot database dump with about 5 months of data ([D122](journal.md)); the local companion API already serves history from its floor date in EP03, so the dump adds the older part.
+  - Map the diapilot schema to ours (glucose, insulin, meals; provenance and external IDs), import once through the single write path, and deduplicate against data already synced from the local companion.
+  - The dump stays on the owner's machine and phone and never enters the repository or any LLM request; tests use a synthetic sample.
+  - The imported history feeds the Level F model research and backtesting.
 
 ### Later: Glucometer Calibration
 

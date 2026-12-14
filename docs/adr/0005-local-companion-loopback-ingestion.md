@@ -10,7 +10,7 @@ none
 
 ## Context
 
-For `EP03` ([docs/epics.md](../epics.md#ep03--real-data--3-day-chart)), `ddiary` needs its first real source of glucose, insulin, and meal history on the owner's phone. The owner already runs a separate local companion app on the same phone that exposes a read-only, cursor-based journal over loopback HTTP (`GET http://127.0.0.1:29863/api/v1/events?after=<seq>&limit=500`, [local-events-api-v1.md](../specs/local-events-api-v1.md)).
+For `EP03` ([docs/epics.md](../epics.md#ep03--real-data--chart)), `ddiary` needs its first real source of glucose, insulin, and meal history on the owner's phone. The owner already runs a separate local companion app on the same phone that exposes a read-only, cursor-based journal over loopback HTTP (`GET http://127.0.0.1:29863/api/v1/events?after=<seq>&limit=500`, [local-events-api-v1.md](../specs/local-events-api-v1.md)).
 
 This introduces two architectural questions:
 

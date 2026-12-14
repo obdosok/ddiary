@@ -33,12 +33,12 @@ Home                                              EP02 (manual data) → EP03 (r
 └─ no Today feed: the list of events lives in History
 
 ＋ Composer (bottom sheet; GlucoseHeader stays visible above it)
-├─ TypeTabs: Meal · Insulin · Glucose · [Later] Activity; opens on Meal   A
-├─ Insulin: dose, bolus/basal, insulin type, injection site, TimeChip      A  EP02
-├─ Meal: RepeatChips, description with autocomplete (past meals, past        A  EP02
-│    components, food library), components as one-line rows expanding to count × unit,
-│    unit size, texture, macros per unit; optional eating details (duration) collapsed,
-│    dish portions ×N with slider, totals → kcal (deterministic)
+├─ TypeTabs: Meal · Insulin · Glucose · Activity (reserved, spec Q11); opens on Meal  A
+├─ Insulin: dose, bolus/basal, insulin type, injection site and side, TimeChip  A  EP02
+├─ Meal: FavouriteChips and RepeatChips on an empty form, description with   A  EP02b
+│    autocomplete (past meals, past components, food library), components as one-line
+│    rows expanding to count × unit, unit size, texture, macros per unit or per 100 g;
+│    "Meal details" collapsed: whole-meal portions ×N, duration; totals → kcal (deterministic)
 │    └─ [EP04] photo · gallery · barcode · "Break down" → editable AI draft in the same form;
 │       the meal photo stays on the phone as a thumbnail (form and History)
 ├─ Glucose (fingerstick): the EP01 form moves here                         A  EP02
@@ -56,8 +56,8 @@ Analytics [full only]                                                     EP05
 └─ [Later] personal insulin timing, ISF                                   F
 
 Settings                                                                  EP02
-├─ Units · language                                                       A
-├─ Insulins: catalog, basal schedule, injection sites                     A
+├─ Units · language · Food: favourites                                    A
+├─ Insulins: catalog, basal schedule, injection sites and sides           A
 ├─ Data sources: local companion (EP03) · [Later] Nightscout/xDrip/Health Connect   A
 ├─ AI: provider and BYO key (EP04)                                        A
 ├─ [full] target range and alerts (B, EP05) · profile and model (F) · Libre 2 (F)
