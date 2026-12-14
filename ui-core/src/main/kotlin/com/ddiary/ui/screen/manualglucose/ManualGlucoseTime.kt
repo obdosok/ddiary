@@ -12,6 +12,7 @@ class ManualGlucoseTime(
     private val localDateTimeConverter: LocalDateTimeConverter,
 ) {
     fun nowUtcEpochMs(): Long = clock.nowUtcEpochMs()
+    fun nowEventTime(): EventTime = EventTime(clock.nowUtcEpochMs(), clock.currentUtcOffsetSeconds())
     fun nowLocalDateTime(): LocalDateTime =
         Instant.ofEpochMilli(clock.nowUtcEpochMs())
             .atOffset(ZoneOffset.ofTotalSeconds(clock.currentUtcOffsetSeconds()))

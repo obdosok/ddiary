@@ -162,7 +162,7 @@ private fun saveButton(isSaving: Boolean, onSave: () -> Unit) {
 }
 
 @Composable
-private fun saveErrorBanner(visible: Boolean) {
+internal fun saveErrorBanner(visible: Boolean) {
     if (visible) {
         val colors = DdiaryColors.from(MaterialTheme.colorScheme)
         val typography = DdiaryTypography.from(MaterialTheme.typography)
@@ -179,20 +179,20 @@ private fun saveErrorBanner(visible: Boolean) {
     }
 }
 
-private val ManualGlucoseValidationError.messageRes: Int
+internal val ManualGlucoseValidationError.messageRes: Int
     get() = when (this) {
         ManualGlucoseValidationError.REQUIRED -> R.string.manual_glucose_error_required
         ManualGlucoseValidationError.NOT_A_NUMBER -> R.string.manual_glucose_error_not_a_number
         ManualGlucoseValidationError.NOT_POSITIVE -> R.string.manual_glucose_error_not_positive
     }
 
-private val DisplayUnit.hintRes: Int
+internal val DisplayUnit.hintRes: Int
     get() = when (this) {
         DisplayUnit.MG_DL -> R.string.manual_glucose_value_hint_mg_dl
         DisplayUnit.MMOL_L -> R.string.manual_glucose_value_hint_mmol_l
     }
 
-private val DisplayUnit.unitLabelRes: Int
+internal val DisplayUnit.unitLabelRes: Int
     get() = when (this) {
         DisplayUnit.MG_DL -> R.string.manual_glucose_unit_mg_dl
         DisplayUnit.MMOL_L -> R.string.manual_glucose_unit_mmol_l

@@ -1,0 +1,372 @@
+package com.ddiary.ui.screen.composer
+
+import com.ddiary.common.Severity
+import com.ddiary.diary.GlucoseEntryService
+import com.ddiary.domain.EventTime
+import com.ddiary.domain.SourceId
+import com.ddiary.domain.glucose.DisplayUnit
+import com.ddiary.domain.glucose.GlucosePlausibilityStatus
+import com.ddiary.domain.glucose.MIN_PLAUSIBLE_MG_DL
+import com.ddiary.ui.format.GlucoseFormatter
+import com.ddiary.ui.format.UnitLabels
+import com.ddiary.ui.screen.manualglucose.FakeClock
+import com.ddiary.ui.screen.manualglucose.FakeGlucoseRepository
+import com.ddiary.ui.screen.manualglucose.FakeIdGenerator
+import com.ddiary.ui.screen.manualglucose.FakeLogger
+import com.ddiary.ui.screen.manualglucose.ManualGlucoseDisplay
+import com.ddiary.ui.screen.manualglucose.ManualGlucoseTime
+import com.ddiary.ui.screen.manualglucose.ManualGlucoseValidationError
+import com.ddiary.ui.time.DeviceZoneLocalDateTimeConverter
+import com.ddiary.ui.time.LocalDateTimeConverter
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneOffset
+import java.util.Locale
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class ComposerViewModelTest {
+    @Test
+    fun startsClosedAndOpensCleanAtNow() = runComposerTest {
+        val epochMs = epochMs(2026, 12, 14, 12, 30)
+        val viewModel = createViewModel(clock = FakeClock(epochMs, offsetSeconds = 2 * 3_600))
+        assertFalse(viewModel.state.value.isOpen)
+        viewModel.onOpened()
+        val state = viewModel.state.value
+        assertTrue(state.isOpen)
+        assertEquals(ComposerTab.GLUCOSE, state.selectedTab)
+        assertEquals(epochMs, state.time.anchor.utcEpochMs)
+        assertEquals(LocalTime.of(14, 30), state.time.selected.localDateTime().toLocalTime())
+        assertFalse(state.time.changed)
+        assertFalse(state.time.futureClamped)
+        assertEquals("", state.glucose.valueText)
+        assertNull(state.glucose.validationError)
+        assertEquals(DisplayUnit.MG_DL, state.glucose.displayUnit)
+        assertEquals("30\u2013500\u00A0mg/dL", state.glucose.rangeText)
+        assertFalse(state.discardDialogVisible)
+    }
+
+    @Test
+    fun earlierChipsAccumulateFromTheSelectedTime() = runComposerTest {
+        val clock = FakeClock(epochMs(2026, 12, 14, 12, 0))
+        val viewModel = createViewModel(clock = clock)
+        viewModel.onOpened()
+        viewModel.timeChip.onEarlierClicked(30)
+        assertEquals(LocalTime.of(11, 30), selectedLocalTime(viewModel))
+        viewModel.timeChip.onEarlierClicked(10)
+        viewModel.timeChip.onEarlierClicked(10)
+        assertEquals(LocalTime.of(11, 10), selectedLocalTime(viewModel))
+        assertTrue(viewModel.state.value.time.changed)
+        assertFalse(viewModel.state.value.time.futureClamped)
+    }
+
+    @Test
+    fun aPickedFutureTimeIsClampedToNowWithTheMessage() = runComposerTest {
+        val clock = FakeClock(epochMs(2026, 12, 14, 12, 0))
+        val viewModel = createViewModel(clock = clock)
+        viewModel.onOpened()
+        viewModel.timeChip.onTimeChipClicked()
+        assertTrue(viewModel.state.value.time.datePickerVisible)
+        viewModel.timeChip.onDateSelected(LocalDate.of(2026, 12, 14))
+        assertTrue(viewModel.state.value.time.timePickerVisible)
+        viewModel.timeChip.onTimeSelected(LocalTime.of(23, 0))
+        val state = viewModel.state.value
+        assertEquals(clock.epochMs, state.time.selected.utcEpochMs)
+        assertTrue(state.time.futureClamped)
+        assertTrue(state.time.changed)
+        assertFalse(state.time.datePickerVisible)
+        assertFalse(state.time.timePickerVisible)
+    }
+
+    @Test
+    fun anEarlierPickedTimeKeepsTheEnteredOffsetAndClearsTheClampMessage() = runComposerTest {
+        val clock = FakeClock(epochMs(2026, 12, 14, 12, 0))
+        val viewModel = createViewModel(clock = clock)
+        viewModel.onOpened()
+        viewModel.timeChip.onTimeSelected(LocalTime.of(23, 0))
+        assertTrue(viewModel.state.value.time.futureClamped)
+        viewModel.timeChip.onTimeSelected(LocalTime.of(9, 15))
+        val state = viewModel.state.value
+        assertEquals(LocalTime.of(9, 15), selectedLocalTime(viewModel))
+        assertFalse(state.time.futureClamped)
+        assertEquals(epochMs(2026, 12, 14, 9, 15), state.time.selected.utcEpochMs)
+    }
+
+    @Test
+    fun cancellingTheTimePickerKeepsThePreviousTime() = runComposerTest {
+        val viewModel = createViewModel(clock = FakeClock(epochMs(2026, 12, 14, 12, 0)))
+        viewModel.onOpened()
+        val anchor = viewModel.state.value.time.selected
+        viewModel.timeChip.onTimeChipClicked()
+        viewModel.timeChip.onDateSelected(LocalDate.of(2026, 12, 10))
+        viewModel.timeChip.onTimePickerVisibilityChanged(false)
+        val state = viewModel.state.value
+        assertEquals(anchor, state.time.selected)
+        assertNull(state.time.pendingDate)
+        assertFalse(state.time.changed)
+    }
+
+    @Test
+    fun theNowChipResetsToTheAnchorAndClearsTheChangedState() = runComposerTest {
+        val viewModel = createViewModel(clock = FakeClock(epochMs(2026, 12, 14, 12, 0)))
+        viewModel.onOpened()
+        viewModel.timeChip.onEarlierClicked(60)
+        assertTrue(viewModel.state.value.time.changed)
+        viewModel.timeChip.onNowClicked()
+        val state = viewModel.state.value
+        assertEquals(state.time.anchor, state.time.selected)
+        assertFalse(state.time.changed)
+    }
+
+    @Test
+    fun aCleanSheetClosesWithoutTheDiscardDialog() = runComposerTest {
+        val viewModel = createViewModel()
+        viewModel.onOpened()
+        assertFalse(viewModel.onDismissRequested())
+        assertFalse(viewModel.state.value.isOpen)
+        assertFalse(viewModel.state.value.discardDialogVisible)
+    }
+
+    @Test
+    fun aChangedValueOpensTheDiscardDialogAndKeepEditingReturns() = runComposerTest {
+        val viewModel = createViewModel()
+        viewModel.onOpened()
+        viewModel.glucoseForm.onValueChanged("124")
+        assertTrue(viewModel.onDismissRequested())
+        assertTrue(viewModel.state.value.discardDialogVisible)
+        assertTrue(viewModel.state.value.isOpen)
+        viewModel.onDiscardDismissed()
+        assertFalse(viewModel.state.value.discardDialogVisible)
+        assertTrue(viewModel.state.value.isOpen)
+        assertEquals("124", viewModel.state.value.glucose.valueText)
+    }
+
+    @Test
+    fun aChangedTimeOpensTheDiscardDialog() = runComposerTest {
+        val viewModel = createViewModel(clock = FakeClock(epochMs(2026, 12, 14, 12, 0)))
+        viewModel.onOpened()
+        viewModel.timeChip.onEarlierClicked(10)
+        assertTrue(viewModel.onDismissRequested())
+        assertTrue(viewModel.state.value.discardDialogVisible)
+        assertTrue(viewModel.state.value.isOpen)
+    }
+
+    @Test
+    fun pickingTheAnchorTimeIsNotADirtyChange() = runComposerTest {
+        val clock = FakeClock(epochMs(2026, 12, 14, 12, 0))
+        val viewModel = createViewModel(clock = clock)
+        viewModel.onOpened()
+        viewModel.timeChip.onTimeSelected(LocalTime.of(12, 0))
+        assertTrue(viewModel.state.value.time.changed)
+        assertFalse(viewModel.onDismissRequested())
+        assertFalse(viewModel.state.value.discardDialogVisible)
+        assertFalse(viewModel.state.value.isOpen)
+    }
+
+    @Test
+    fun discardingClosesTheSheetAndWritesNothing() = runComposerTest {
+        val repository = FakeGlucoseRepository()
+        val viewModel = createViewModel(repository = repository)
+        viewModel.onOpened()
+        viewModel.glucoseForm.onValueChanged("124")
+        viewModel.onDismissRequested()
+        viewModel.onDiscardConfirmed()
+        assertFalse(viewModel.state.value.isOpen)
+        assertFalse(viewModel.state.value.discardDialogVisible)
+        assertTrue(repository.saved.isEmpty())
+    }
+
+    @Test
+    fun invalidTextStaysInlineWithoutCallingTheService() = runComposerTest {
+        val cases = listOf(
+            "" to ManualGlucoseValidationError.REQUIRED,
+            "abc" to ManualGlucoseValidationError.NOT_A_NUMBER,
+            "0" to ManualGlucoseValidationError.NOT_POSITIVE,
+            "-5" to ManualGlucoseValidationError.NOT_POSITIVE,
+        )
+        for ((text, expected) in cases) {
+            val repository = FakeGlucoseRepository()
+            val idGenerator = FakeIdGenerator()
+            val viewModel = createViewModel(repository = repository, idGenerator = idGenerator)
+            viewModel.onOpened()
+            viewModel.glucoseForm.onValueChanged(text)
+            viewModel.glucoseForm.onSaveClicked()
+            advanceUntilIdle()
+            assertEquals(expected, viewModel.state.value.glucose.validationError, "input '$text'")
+            assertTrue(repository.saved.isEmpty(), "input '$text'")
+            assertTrue(idGenerator.issued.isEmpty(), "input '$text'")
+            assertFalse(viewModel.state.value.glucose.isSaving, "input '$text'")
+        }
+    }
+
+    @Test
+    fun savesTheGlucoseWithTheSelectedTimeAndClosesWithTheSavedEffect() = runComposerTest {
+        val repository = FakeGlucoseRepository()
+        val viewModel = createViewModel(clock = FakeClock(epochMs(2026, 12, 14, 12, 0)), repository = repository)
+        val effects = mutableListOf<ComposerUiEffect>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.effects.toList(effects)
+        }
+        viewModel.onOpened()
+        viewModel.glucoseForm.onValueChanged("124")
+        viewModel.timeChip.onTimeSelected(LocalTime.of(9, 15))
+        viewModel.glucoseForm.onSaveClicked()
+        advanceUntilIdle()
+        val saved = repository.saved.single()
+        assertEquals(124.0, saved.value.mgDl)
+        assertEquals(SourceId.MANUAL, saved.source)
+        assertEquals(EventTime(epochMs(2026, 12, 14, 9, 15), utcOffsetSeconds = 0), saved.eventTime)
+        assertEquals(listOf<ComposerUiEffect>(ComposerUiEffect.Saved), effects)
+        assertFalse(viewModel.state.value.isOpen)
+        assertFalse(viewModel.state.value.glucose.isSaving)
+    }
+
+    @Test
+    fun anOutOfRangeReadingIsWrittenOnlyAfterConfirmationWithTheSameTrace() = runComposerTest {
+        val repository = FakeGlucoseRepository()
+        val idGenerator = FakeIdGenerator()
+        val viewModel = createViewModel(repository = repository, idGenerator = idGenerator)
+        viewModel.onOpened()
+        val text = (MIN_PLAUSIBLE_MG_DL - 1.0).toString()
+        viewModel.glucoseForm.onValueChanged(text)
+        viewModel.glucoseForm.onSaveClicked()
+        advanceUntilIdle()
+        val confirmation = assertNotNull(viewModel.state.value.glucose.pendingOutOfRange)
+        assertEquals("30\u2013500\u00A0mg/dL", confirmation.rangeText)
+        assertTrue(repository.saved.isEmpty())
+        assertEquals(1, idGenerator.issued.size)
+        viewModel.glucoseForm.onOutOfRangeDismissed()
+        assertNull(viewModel.state.value.glucose.pendingOutOfRange)
+        assertEquals(text, viewModel.state.value.glucose.valueText)
+        assertTrue(repository.saved.isEmpty())
+        viewModel.glucoseForm.onSaveClicked()
+        advanceUntilIdle()
+        assertEquals(2, idGenerator.issued.size)
+        assertNotEquals(idGenerator.issued[0], idGenerator.issued[1])
+        viewModel.glucoseForm.onOutOfRangeConfirmed()
+        advanceUntilIdle()
+        assertEquals(GlucosePlausibilityStatus.OUT_OF_RANGE, repository.saved.single().status)
+        assertEquals(3, idGenerator.issued.size)
+        assertNull(viewModel.state.value.glucose.pendingOutOfRange)
+        assertFalse(viewModel.state.value.isOpen)
+    }
+
+    @Test
+    fun marksTheSaveInProgressAndIgnoresADoubleTap() = runComposerTest {
+        val repository = FakeGlucoseRepository()
+        val gate = CompletableDeferred<Unit>()
+        repository.saveGate = gate
+        val viewModel = createViewModel(repository = repository)
+        viewModel.onOpened()
+        viewModel.glucoseForm.onValueChanged("124")
+        viewModel.glucoseForm.onSaveClicked()
+        runCurrent()
+        assertTrue(viewModel.state.value.glucose.isSaving)
+        assertTrue(viewModel.onDismissRequested())
+        viewModel.glucoseForm.onSaveClicked()
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(1, repository.saved.size)
+        assertFalse(viewModel.state.value.glucose.isSaving)
+    }
+
+    @Test
+    fun aStorageFailureKeepsTheSheetAndTheInputAndIsNotLoggedTwice() = runComposerTest {
+        val repository = FakeGlucoseRepository()
+        repository.saveFailure = IllegalStateException("disk full")
+        val logger = FakeLogger()
+        val viewModel = createViewModel(
+            clock = FakeClock(epochMs(2026, 12, 14, 12, 0)),
+            repository = repository,
+            logger = logger,
+        )
+        viewModel.onOpened()
+        viewModel.glucoseForm.onValueChanged("124")
+        viewModel.timeChip.onTimeSelected(LocalTime.of(7, 5))
+        viewModel.glucoseForm.onSaveClicked()
+        advanceUntilIdle()
+        val state = viewModel.state.value
+        assertTrue(state.isOpen)
+        assertTrue(state.glucose.saveErrorVisible)
+        assertEquals("124", state.glucose.valueText)
+        assertEquals(LocalTime.of(7, 5), selectedLocalTime(viewModel))
+        assertFalse(state.glucose.isSaving)
+        assertEquals("diary.glucose_write_failed", logger.records.single().eventCode.value)
+    }
+
+    @Test
+    fun anUnexpectedFailureIsLoggedOnceAsARedactedErrorWithoutHealthData() = runComposerTest {
+        val idGenerator = FakeIdGenerator(failureOnCall = 2, failureMessage = "124 mg/dL")
+        val logger = FakeLogger()
+        val viewModel = createViewModel(
+            repository = FakeGlucoseRepository(),
+            idGenerator = idGenerator,
+            logger = logger,
+        )
+        viewModel.onOpened()
+        viewModel.glucoseForm.onValueChanged("124")
+        viewModel.glucoseForm.onSaveClicked()
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.glucose.saveErrorVisible)
+        assertEquals("124", viewModel.state.value.glucose.valueText)
+        val record = logger.records.single()
+        assertEquals("ui.manual_glucose_save_failed", record.eventCode.value)
+        assertEquals(Severity.ERROR, record.severity)
+        assertEquals(idGenerator.issued[0], record.traceId.value)
+        val error = assertNotNull(record.error)
+        assertTrue(error.typeName.endsWith("IllegalStateException"))
+        assertFalse(error.stackTrace.contains("124"))
+    }
+
+    private fun selectedLocalTime(viewModel: ComposerViewModel): LocalTime =
+        viewModel.state.value.time.selected.localDateTime().toLocalTime()
+
+    private fun createViewModel(
+        clock: FakeClock = FakeClock(0L),
+        repository: FakeGlucoseRepository = FakeGlucoseRepository(),
+        idGenerator: FakeIdGenerator = FakeIdGenerator(),
+        logger: FakeLogger = FakeLogger(),
+        converter: LocalDateTimeConverter = DeviceZoneLocalDateTimeConverter(ZoneOffset.UTC),
+    ): ComposerViewModel = ComposerViewModel(
+        entryService = GlucoseEntryService(repository, clock, idGenerator, logger),
+        idGenerator = idGenerator,
+        logger = logger,
+        time = ManualGlucoseTime(clock, converter),
+        display = ManualGlucoseDisplay(
+            unit = DisplayUnit.MG_DL,
+            formatter = GlucoseFormatter(Locale.ENGLISH, UnitLabels(mgDl = "mg/dL", mmolL = "mmol/L")),
+        ),
+    )
+
+    private fun epochMs(year: Int, month: Int, day: Int, hour: Int, minute: Int): Long =
+        LocalDateTime.of(year, month, day, hour, minute).toInstant(ZoneOffset.UTC).toEpochMilli()
+
+    private fun runComposerTest(block: suspend TestScope.() -> Unit) = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            block()
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+}

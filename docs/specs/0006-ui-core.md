@@ -111,7 +111,7 @@ The out-of-range marker is **never** styled with `error` or any alarm/red treatm
 | `tileGap` | `8.dp` | Between tiles |
 | `minTouchTarget` | `48.dp` | Every interactive element |
 | `primaryActionHeight` | `56.dp` | Primary action buttons |
-| `listRowMinHeight` | `56.dp` | Reading list row of the EP01 screen (until [T10.26](../tasks/C10/T10.26-composer-sheet-with-glucose-form.md)) |
+| `listRowMinHeight` | `56.dp` | Reading list row of the EP01 screen (until [T11.28](../tasks/C11/T11.28-home-and-navigation-shell-in-both-apps.md)) |
 | `shapes.small` | `8.dp` corners | Fields, chips, marker container |
 | `shapes.medium` | `12.dp` corners | Tiles and cards |
 | `shapes.extraLarge` | `28.dp` corners | Dialogs and bottom sheet top corners |
@@ -170,7 +170,7 @@ GlucoseFormatter(locale: Locale, unitLabels: UnitLabels)
 - The screen `ViewModel` extends `androidx.lifecycle.ViewModel`, takes all dependencies through its constructor (including `LocalDateTimeConverter`), and uses `viewModelScope`; it never imports Compose UI, reads Android resources, or constructs `:core:data` types. JVM tests set the main dispatcher with `Dispatchers.setMain` and use `runTest`.
 - The state holder receives the current `DisplayUnit` through its constructor. EP01's composition root passes `DisplayUnit.MG_DL`, the default of the (not-yet-built) display-unit setting; EP02 reads the stored setting. The screen never chooses or persists the unit itself.
 - The state holder converts an edited local date and time only through the injected `LocalDateTimeConverter`; "now" uses `Clock.nowUtcEpochMs()` and `Clock.currentUtcOffsetSeconds()`. It never reads the system zone directly.
-- User actions are explicit methods (`onValueChanged`, `onDateSelected`, `onTimeSelected`, `onDatePickerVisibilityChanged`, `onTimePickerVisibilityChanged`, `onSaveClicked`, `onOutOfRangeConfirmed`, `onOutOfRangeDismissed`, `onRetryLoad`). Composables forward events; they do not contain business logic.
+- User actions are explicit methods. The EP01 screen uses `onValueChanged`, `onDateSelected`, `onTimeSelected`, `onDatePickerVisibilityChanged`, `onTimePickerVisibilityChanged`, `onSaveClicked`, `onOutOfRangeConfirmed`, `onOutOfRangeDismissed`, `onRetryLoad`; the composer sheet uses `onOpened`, `onTabSelected`, `onNowClicked`, `onEarlierClicked`, `onTimeChipClicked`, `onDateSelected`, `onTimeSelected`, `onDatePickerVisibilityChanged`, `onTimePickerVisibilityChanged`, `onValueChanged`, `onSaveClicked`, `onOutOfRangeConfirmed`, `onOutOfRangeDismissed`, `onDismissRequested`, `onDiscardConfirmed`, `onDiscardDismissed`. Composables forward events; they do not contain business logic.
 - The state holder calls `:diary` services and pure `:core:domain` functions for **every saved or analytic number**. The UI owns only text parsing, transient state, and formatting. It never reimplements a plausibility boundary, unit conversion, rounding rule, or storage rule.
 
 **Save action**
@@ -180,7 +180,7 @@ GlucoseFormatter(locale: Locale, unitLabels: UnitLabels)
 3. Create **one** `TraceId` for this Save action: `TraceId(idGenerator.nextId())`. The composition root supplies an `IdGenerator` whose output satisfies `TraceId`'s lowercase, hyphen-separated format (for example a lowercase UUID). A new tap on Save creates a new `TraceId`; the confirming retry of the same Save action reuses the same one.
 4. Call `GlucoseEntryService.record(GlucoseInput(...), traceId)` with the parsed value's canonical `mgDl`, `SourceId.MANUAL`, no `externalId`, no `sourceFlag`, and `outOfRangeConfirmed = false`. The canonical value comes from the parsed `GlucoseValue`; the UI never converts again.
 5. On `DomainError.Validation(OUT_OF_RANGE_CONFIRMATION)`, show the neutral confirmation dialog (no write has happened). Confirm calls the service again with `outOfRangeConfirmed = true` and the same `TraceId`; dismiss clears the pending state and keeps the input, with no write.
-6. On success, clear the value field, reset the time to now, emit a one-shot saved effect, and let the reactive list update. On `DomainError.Storage` (or any other failure), keep the entered value and time and show the generic save-error message. Do not log a `DomainError.Storage` that `GlucoseEntryService` already logged; log `ui.manual_glucose_save_failed` only for an unexpected save failure that the service did not log.
+6. On success, the EP01 screen clears the value field and resets the time to now; the composer sheet closes and its next opening starts fresh. Both emit a one-shot saved effect and let the reactive list update. On `DomainError.Storage` (or any other failure), keep the entered value and time and show the generic save-error message. Do not log a `DomainError.Storage` that `GlucoseEntryService` already logged; log `ui.manual_glucose_save_failed` only for an unexpected save failure that the service did not log.
 
 **Errors and logging**
 
