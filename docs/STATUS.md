@@ -1,10 +1,9 @@
 # Current Status
 
 - **Branch:** `main`
-- **Active task:** EP02a — PR1 (#41) and PR2 (#43) merged; Docs A specs approved (#42, D126); PR5 (T01.9, T01.10 insulin domain types) in CI; T11.27 and T10.22 stay in progress until the owner's phone check
+- **Active task:** EP02a — PR1 (#41) and PR2 (#43) merged; Docs A specs approved (#42, D126); PR5 (T01.9, T01.10 insulin domain types) in CI; owner's phone check of `:app-full` passed (T11.27, T10.22 done)
 - **Phase:** EP02a implementation
 - **Waiting on owner:**
-  - phone check of `:app-full` (save a glucose reading, restart, reading kept)
   - turn off squash and rebase merges in the GitHub repository settings (merge commits only)
 - **Next:** PR3 (T10.26 composer sheet with the Glucose form), then PR4 (T11.28 Home and navigation); insulin PRs T04.18, T04.9, T10.27. D110 pilot: maximum-depth review on every EP02 PR; after 3 EP02 feature PRs the lead reports the D109 metrics
 - **Open PRs:** PR5 `feature/ep02a-insulin-domain-types`
