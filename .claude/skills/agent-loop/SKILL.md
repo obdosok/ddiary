@@ -1,106 +1,111 @@
 ---
 name: agent-loop
-description: Orchestrates a multi-agent loop involving planning, development, and review sub-agents to implement features test-first with high standards compliance and hand a verified branch to the lead, who pushes it and opens the PR.
+description: Runbook for the lead agent in the ddiary delivery loop (D108, D109) - plan with the owner, run the developer agent headless in a separate clone, review the branch, push, open the PR and merge feature PRs.
 metadata:
-   version: 1.5.0
+   version: 2.0.0
 ---
 
-# Multi-Agent Iteration Loop
+# Lead Runbook (ddiary)
 
-Coordinates three independent subagents (`planning`, `development`, `review`) to deliver spec-compliant features and hands a verified feature branch to the lead, who pushes it and opens the PR (D108). The `development` subagent never pushes or opens a PR; `pull-request` is the lead's step, not the loop's.
+The lead drives one task, or one epic, to a merged PR: plan with the owner, run the developer agent headless, review the branch, push, open the PR and merge feature PRs. This file is the runbook; the decisions are [D108](../../../docs/journal.md) and [D109](../../../docs/journal.md), and the project rules are [AGENTS.md](../../../AGENTS.md#workflow).
 
-```mermaid
-graph TD
-    Start["Owner Request & Selected Task ID(s)"] --> Plan["1. Planning Subagent<br/>(planning-and-task-breakdown)"]
-    Plan --> ApprPlan{"Owner Approval?"}
-    ApprPlan -- No --> Plan
-    ApprPlan -- Yes --> Dev["2. Development Subagent<br/>(TDD + refactoring; fresh per task)"]
-    Dev --> Rev["3. Review Subagent<br/>(code-review; fresh context)"]
-    Rev --> Check{"Findings?"}
-    Check -- "Yes (send_message same dev)" --> Dev
-    Check -- "No" --> More{"More Tasks?"}
-    More -- "Yes (new dev)" --> Dev
-    More -- No --> Handoff["4. Lead Hand-off<br/>(integrity check, push, open PR)"]
+## 1. Roles and when to escalate
+
+The owner holds authority, the lead runs the loop, the developer writes the code. The owner approves epic plans and breakdowns and every architecture change, accepts ADRs, answers escalations, does the phone acceptance and merges process PRs; the lead turns approved plans into developer prompts, runs the developer headless, reviews every branch, pushes, opens PRs and merges feature PRs; the developer commits on the branch it was given and never pushes, opens a PR or merges. When a change is on the escalation list, stop and hand it to the owner instead of merging — the exact lists are in the **Roles** and **Escalate to the owner** bullets of [AGENTS.md](../../../AGENTS.md#workflow) and [D108](../../../docs/journal.md); never work from memory.
+
+## 2. Local setup (machine-specific)
+
+Only this block may differ on another machine.
+
+- **Developer CLI:** `%LOCALAPPDATA%\Programs\ai.opencode.desktop\resources\opencode-cli.exe`, the CLI bundled with the OpenCode desktop app. Do not install the npm `opencode-ai` package: it can be older than the desktop database and fail. `opencode-cli` below means this path.
+- **Developer clone:** `<developer-clone>`, a separate `git clone` — never a git worktree. Set it up once: `git config core.hooksPath .githooks`, and `git config --local user.name` / `git config --local user.email` to the owner's identity.
+- **`gh`:** signed in as the repository owner, with `gh repo set-default obdosok/ddiary`.
+- **`JAVA_HOME`:** on Windows, Gradle runs (developer clone and the lead's own) need it pointing at Android Studio's `jbr`.
+
+## 3. Resume in a new lead session
+
+Read [docs/STATUS.md](../../../docs/STATUS.md), `gh pr list`, `git -C <clone> status` and `git -C <clone> branch --show-current`, and run the journal inbox grep from [AGENTS.md](../../../AGENTS.md#workflow). Continue from STATUS "Next" — nothing else carries over between sessions (D109). Keep STATUS current (branch, active task, phase, waiting on owner, next) at every phase boundary; it is the resume state.
+
+## 4. Plan
+
+At an epic start, use [planning-and-task-breakdown](../planning-and-task-breakdown/SKILL.md) and get owner approval of the plan, the task files and the Placement table before any development starts ([AGENTS.md](../../../AGENTS.md#workflow)). One task per PR by default.
+
+## 5. Developer run
+
+From the clone, create the branch from `origin/main`, then run the developer in the background:
+
+```bash
+cd <developer-clone>
+git fetch origin
+git switch -c <branch> origin/main
+opencode-cli run --standalone --auto --title <task> -m <model> "<prompt>"
 ```
 
-## Coordinator Constraints (Strict Pure Orchestration)
+- Wait for the background notification; never poll (D109).
+- `--standalone` starts a private server, which is what loads the project `opencode.json` with the developer guardrails; keep `--auto` so the run does not stop for approvals.
+- Never pass `-w`/`--worktree`: the run must stay in the developer clone.
+- Model ladder (D108): `opencode/deepseek-v4.1-flash-free` → `deepseek/deepseek-flash` → `deepseek/deepseek-v4-pro` → owner.
+- Review rounds reuse the same session: `opencode-cli session list`, then `opencode-cli run -s <session-id> ...`.
+- The developer's final message is its hand-off. Read only that and the diff, never the run log (D109).
 
-1. **Zero Task-Related Inspection During the Loop:** never read codebase files, search/grep code, explore architecture, or inspect git diffs while planning and developing; the lead's own review of the finished branch (step 4) is the exception (D108).
-2. **Zero Code Changes:** never edit source files or run build/test commands *(bookkeeping exception: update `docs/STATUS.md` at each phase transition and `docs/journal.md` at lead hand-off; the lead runs `node scripts/check.js` on the finished branch as part of the step 4 review)*.
-3. **Pass Raw Context:** pass user requests, task IDs, and file paths verbatim without summarizing.
-4. **Force Skill Loading (No Inlining):** never restate skill rules in subagent prompts; instruct each subagent to read and execute its `SKILL.md`.
-5. **Context Lifecycle:**
-   - **New Task = Fresh Subagent:** spawn a new `development` subagent via `invoke_subagent` for each owner-selected task ID.
-   - **Review Fixes = Same Subagent:** message the same `development` subagent via `send_message` with its `conversationId`.
-
-## Execution Steps
-
-### 1. Planning Phase
-Spawn `planning` via `invoke_subagent` with raw user request and selected task ID(s). Wait for owner approval of the plan and Placement table before Step 2.
+## 6. Developer prompt template
 
 ```text
-You are the Planning Subagent for agent-loop.
-MANDATORY: First read and execute `.claude/skills/planning-and-task-breakdown/SKILL.md` (plus the targeted reading set in `AGENTS.md` and `docs/tasks/README.md`).
-Return the proposed edits (`docs/tasks/`, `docs/epics.md`, `docs/specs/`, `docs/adr/`) and mandatory Placement table for owner approval. Do not write code.
+Read AGENTS.md and docs/STATUS.md first and follow them.
 
-<USER_REQUEST>
-{RAW_USER_REQUEST_OR_SPEC}
-</USER_REQUEST>
+Task: <task-id> — <task title> (docs/tasks/<component>/<task-id>-<slug>.md).
+Owner approval: <plan / breakdown / task reference from the conversation>.
+
+Commits approved; never push, never open a PR.
+
+Setup: you are in your own clone on branch <branch>, created from origin/main <sha>. Do not create or switch branches, do not fetch. Do not use web search.
+
+Run the touched modules' tests during TDD and the full `node scripts/check.js` once before hand-off.
+
+Hand-off (final message): commit list with line counts, `node scripts/check.js` result, `node scripts/pr-size.js` output, and an English PR description.
 ```
 
-### 2. Development Phase
-Iterate **only** over owner-selected task ID(s) (default: one task per PR). Spawn a fresh `development` subagent per task and record its `conversationId`.
+## 7. Integrity check after every run (D108)
 
-```text
-You are the Development Subagent for agent-loop.
-MANDATORY: First read and execute in order:
-1. `.claude/skills/test-driven-development/SKILL.md`
-2. `.claude/skills/refactoring/SKILL.md`
-Follow `AGENTS.md` and `docs/tasks/README.md` strictly.
-
-Task: {CURRENT_TASK_ID_AND_DESCRIPTION}
-References (targeted reading set per `AGENTS.md`):
-- Task file: `docs/tasks/<component>/<task-id>-<slug>.md` (read its `Related:` links for spec/architecture/ADR sections)
-- Its epic section in `docs/epics.md`, `docs/architecture.md` 2.2 Module Catalog, `docs/specs/0001-core-domain.md` `## Domain Concepts`, and `{SPEC_PATH_IN_DOCS_SPECS}`
-
-Loop-specific git & reporting rules:
-- Work only in your own clone of the repository, never in the owner's checkout or a git worktree (D108). One run = one feature branch from `main` (first dev creates `feature/<task-id>-<slug>`; later tasks stay on it). Never push, open a PR, or merge.
-- If there are approved planning edits, commit them alone in a `docs(...)` commit before the first TDD commit.
-- Every commit message includes the task ID (e.g., `(T01.4)`), is buildable (test + impl together), and stays <= 400 lines (or includes a one-line reason in the commit body).
-- Keep task files at `Status: in progress` with updated `History` (owner sets `done` after PR exists).
-- Run `node scripts/check.js`.
-
-Report: concise change summary, commit hash(es), and `node scripts/check.js` output.
+```bash
+git -C <developer-clone> config --local --list
+git -C <developer-clone> log --format='%h %an <%ae> %s' origin/main..<branch>
+git -C <developer-clone> branch -vv
 ```
 
-### 3. Review Phase
-Spawn a **fresh** `review` subagent to audit the git diff.
+Confirm: no `core.bare=true` and the expected `user.name`/`user.email`; commit authors on the branch are the owner; only the expected branch changed or appeared; the owner's own checkout config is untouched. The developer report is a claim, not proof — verify before reviewing.
 
-```text
-You are the Review Subagent for agent-loop (fresh context).
-MANDATORY: First read and execute `.claude/skills/code-review/SKILL.md` (plus the targeted reading set in `AGENTS.md` and any nested `AGENTS.md` for every component in the task's `Components:`).
-Audit the git diff against the task file, its epic section, `{SPEC_PATH_IN_DOCS_SPECS}`, the `Related:` spec/architecture/ADR sections, tag-filtered `docs/journal.md` inbox entries, and the owner-approved Placement table — NOT against the development plan.
-Output findings under `## Standards` and `## Spec` headers; report 0 findings to pass or actionable findings to remediate.
-```
+## 8. Review (D109)
 
-- **Findings > 0:** `send_message` findings to the same `development` `conversationId`, then run a fresh `review`.
-- **Findings = 0:** advance to the next selected task (Step 2, fresh `development` subagent) or proceed to Step 4.
+Review the diff with [code-review](../code-review/SKILL.md), depth by risk:
 
-### 4. Lead Hand-off (D108)
-1. Verify repository integrity after the development run: no leaked `core.bare`/`user`/other local config, expected commit authors, and one feature branch; treat the developer report as a claim, not proof.
-2. Update `docs/STATUS.md` and append owner-approved outcomes (`[→ ...]`) / new `[idea]` entries to `docs/journal.md` (never set `[decided]`).
-3. Confirm `node scripts/check.js` passed after the final commit, then push the branch and open the PR with `gh` (D108).
-4. Present hand-off summary:
-   - Feature branch name & commit list
-   - Final `node scripts/check.js` output
-   - `node scripts/pr-size.js` output (whole-branch and per-commit sizes)
-   - Short English PR description draft
-   - If completing an epic: built APK path and phone acceptance scenario from `docs/epics.md`
-
-## Sub-Agent Skill Mapping
-
-| Sub-Agent | Primary Skills |
+| Risk | Depth |
 | :--- | :--- |
-| **Planning** | [planning-and-task-breakdown](../planning-and-task-breakdown/SKILL.md) |
-| **Development** | [test-driven-development](../test-driven-development/SKILL.md), [refactoring](../refactoring/SKILL.md) |
-| **Review** | [code-review](../code-review/SKILL.md) |
+| docs/process | read the diff |
+| ordinary code | full diff + 1–2 mutation probes |
+| medical safety, time/zone, storage | full review + edge-case probes |
+
+Do not re-run the full `node scripts/check.js` as a separate step: the pre-push hook on the lead's own push is the proof, and CI runs the full check. At most **2 review rounds**, then climb the model ladder.
+
+## 9. Push and PR
+
+```bash
+git -C <developer-clone> push -u origin <branch>
+gh pr create --base main --title "<title>" --body-file <body.md>
+gh run watch <run-id> --exit-status
+```
+
+- The pre-push hook runs the check; a docs-only push skips Gradle and says so (T02.34). CI always runs the full check.
+- Wait for CI with `gh run watch` in the background; never poll.
+- End the body with the D109 metrics line — developer model, minutes, tokens and cost from `opencode-cli stats --days 0 --models --cost`, review rounds, defects the lead's review caught — then the lead's review notes.
+- Record the outcome in the task file or journal (never set `[decided]`).
+
+## 10. Merge
+
+- **Feature PRs:** the lead runs `gh pr merge <n> --merge` once CI is green and its review is closed.
+- **Process PRs and anything on the D108 escalation list:** the owner merges.
+- Merge commits only — never squash or rebase.
+
+## 11. Epic close
+
+The owner installs the APK, runs the acceptance scenario and records the result in [docs/epics.md](../../../docs/epics.md) and the journal; only then does the epic become `done`. When the epic's last task merges, hand the owner the APK path and the scenario from `docs/epics.md`.
