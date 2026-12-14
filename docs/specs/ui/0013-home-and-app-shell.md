@@ -1,6 +1,6 @@
 # UI Spec 0013: Home and App Shell
 
-- **Status:** Draft
+- **Status:** Approved (2026-12-14)
 - **Epic:** [EP02a](../../epics.md#ep02a--app-shell--diary)
 - **Functional spec:** [docs/spec.md 2.3](../../spec.md#23-chart-display-current-trend-and-navigation-mixed-levels-a-b-f), [2.5](../../spec.md#25-home-screen-and-navigation-mixed-levels-a-b-f), [3.6](../../spec.md#36-composer--level-a)
 - **Module spec:** [docs/specs/0006-ui-core.md](../0006-ui-core.md)

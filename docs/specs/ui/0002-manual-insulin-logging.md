@@ -1,6 +1,6 @@
 # UI Spec 0002: Manual Insulin Logging (Composer Insulin Form)
 
-- **Status:** Draft
+- **Status:** Approved (2026-12-14)
 - **Epic:** [EP02a](../../epics.md#ep02a--app-shell--diary)
 - **Functional spec:** [docs/spec.md 3.1.1](../../spec.md#311-record-fields-level-a), [3.1.3](../../spec.md#313-air-shot--priming-handling-level-a--data-hygiene), [3.1.4](../../spec.md#314-basal-insulin-and-persistent-reminder-button-level-a), [3.6](../../spec.md#36-composer--level-a)
 - **Module spec:** [docs/specs/0006-ui-core.md](../0006-ui-core.md), [docs/specs/0004-diary.md](../0004-diary.md) (`InsulinEntryService`)

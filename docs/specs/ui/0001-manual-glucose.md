@@ -1,6 +1,6 @@
 # UI Spec 0001: Manual Glucose Entry (Composer Glucose Form)
 
-- **Status:** Draft revision for EP02a (the EP01 version was approved 2026-12-13; [T10.25](../../tasks/C10/T10.25-revise-ui-spec-0001-into-composer-glucose-form.md))
+- **Status:** Approved (2026-12-14, EP02a revision; the EP01 version was approved 2026-12-13; [T10.25](../../tasks/C10/T10.25-revise-ui-spec-0001-into-composer-glucose-form.md))
 - **Epic:** [EP02a](../../epics.md#ep02a--app-shell--diary) (first built in [EP01](../../epics.md#ep01--walking-skeleton))
 - **Functional spec:** [docs/spec.md 2.1–2.2](../../spec.md#21-glucose-data-sources-mixed-levels-a-f), [5.1](../../spec.md#51-global-units-target-range-and-language-mixed-levels-a-b), [8.3](../../spec.md#83-multilingual-localization-level-a)
 - **Module spec:** [docs/specs/0006-ui-core.md](../0006-ui-core.md)
