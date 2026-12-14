@@ -2,7 +2,7 @@
 name: agent-loop
 description: Runbook for the lead agent in the ddiary delivery loop (D108, D109) - plan with the owner, run the developer agent headless in a separate clone, review the branch, push, open the PR and merge feature PRs.
 metadata:
-   version: 2.0.0
+   version: 2.1.0
 ---
 
 # Lead Runbook (ddiary)
@@ -15,12 +15,13 @@ The owner holds authority, the lead runs the loop, the developer writes the code
 
 ## 2. Local setup (machine-specific)
 
-Only this block may differ on another machine.
+Only this block is machine-specific. Keep the real paths in the lead's local notes, never in the repository; below, `<developer-clone>` and `<metrics-file>` stand for them.
 
 - **Developer CLI:** `%LOCALAPPDATA%\Programs\ai.opencode.desktop\resources\opencode-cli.exe`, the CLI bundled with the OpenCode desktop app. Do not install the npm `opencode-ai` package: it can be older than the desktop database and fail. `opencode-cli` below means this path.
 - **Developer clone:** `<developer-clone>`, a separate `git clone` — never a git worktree. Set it up once: `git config core.hooksPath .githooks`, and `git config --local user.name` / `git config --local user.email` to the owner's identity.
 - **`gh`:** signed in as the repository owner, with `gh repo set-default obdosok/ddiary`.
 - **`JAVA_HOME`:** on Windows, Gradle runs (developer clone and the lead's own) need it pointing at Android Studio's `jbr`.
+- **Metrics file:** `<metrics-file>`, outside the repository (D111).
 
 ## 3. Resume in a new lead session
 
@@ -46,6 +47,7 @@ opencode-cli run --standalone --auto --title <task> -m <model> "<prompt>"
 - Never pass `-w`/`--worktree`: the run must stay in the developer clone.
 - Model ladder (D108): `opencode/deepseek-v4.1-flash-free` → `deepseek/deepseek-flash` → `deepseek/deepseek-v4-pro` → owner. If the free model stops with a usage-limit error (its daily quota is a few tasks), rerun the same prompt on the next rung; that is not a failed round.
 - Review rounds reuse the same session: `opencode-cli session list`, then `opencode-cli run -s <session-id> ...`.
+- Model comparison (D111, occasionally): run the same prompt on several models, each in its own checkout of the developer clone (`git -C <clone> worktree add ../ddiary-agent-<model> -b <branch>-<model> origin/main`), review every branch with the same depth, record each in the metrics file, open a PR only for the best branch, then remove the other checkouts and branches.
 - The developer's final message is its hand-off. Read only that and the diff, not the run log (D109); when a run exits non-zero or ends without a hand-off, read only the last lines of the log for the error.
 
 ## 6. Developer prompt template
@@ -97,7 +99,7 @@ gh run watch <run-id> --exit-status
 
 - The pre-push hook runs the check; a docs-only push skips Gradle and says so (T02.34). CI always runs the full check.
 - Wait for CI with `gh run watch` in the background; never poll.
-- End the body with the D109 metrics line — developer model, minutes, tokens and cost from `opencode-cli stats --days 0 --models --cost`, review rounds, defects the lead's review caught — then the lead's review notes.
+- After each run append a row to the metrics file — developer model, minutes, tokens and cost from `opencode-cli stats --days 0 --models --cost`, review rounds, defects the lead's review caught (D109, D111). Keep these numbers out of the repository and PR bodies; the PR body carries only the change and the lead's review notes.
 - Record the outcome in the task file or journal (never set `[decided]`).
 
 ## 10. Merge
