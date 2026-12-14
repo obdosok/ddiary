@@ -9,6 +9,8 @@
  *   3. Agent hook and harness script regression tests (node:test)
  *   4. Docs consistency check (scripts/docs-check.js)
  *   5. Module graph check, SQLDelight migration check, Kotlin static analysis, KMP JVM tests, Android library unit tests (testDebugUnitTest), and the Android artifacts (:core:data AAR, :ui-core AAR, :app-store APK) in one Gradle invocation
+ * Docs-only mode (--skip-gradle; pre-push of a push that changes only Markdown):
+ *   the same steps as full mode without the Gradle invocation; CI always runs full mode
  * Fast mode (--fast; pre-commit):
  *   1. UTF-8 BOM check of tracked files
  *   2. Secret scan of staged changes (gitleaks --staged)
@@ -38,7 +40,7 @@ const BOM_BYTES = [0xef, 0xbb, 0xbf];
 const BINARY_EXTENSIONS = new Set([".jar", ".db", ".png", ".webp", ".zip", ".aar", ".apk", ".jks", ".keystore"]);
 
 function parseArgs(argv) {
-  return { fast: argv.includes("--fast") };
+  return { fast: argv.includes("--fast"), skipGradle: argv.includes("--skip-gradle") };
 }
 
 function buildGradleArgs(env = process.env) {
@@ -184,7 +186,15 @@ function runBomCheck(options = {}) {
   process.exit(1);
 }
 
-function buildCheckPlan({ fast, env = process.env, stagedFiles = [], gitleaksBin, nodeBin, gradlewBin }) {
+function buildCheckPlan({
+  fast,
+  skipGradle = false,
+  env = process.env,
+  stagedFiles = [],
+  gitleaksBin,
+  nodeBin,
+  gradlewBin,
+}) {
   const steps = [
     {
       label: "Secret scan (staged changes)",
@@ -218,7 +228,7 @@ function buildCheckPlan({ fast, env = process.env, stagedFiles = [], gitleaksBin
     args: [path.join("scripts", "docs-check.js")],
   });
 
-  if (!fast) {
+  if (!fast && !skipGradle) {
     steps.push({
       label: "Module graph check, SQLDelight migration check, Kotlin static analysis (detekt), KMP JVM tests, Android unit tests, :core:data AAR, :ui-core AAR, and :app-store debug APK",
       cmd: gradlewBin,
@@ -385,7 +395,7 @@ function resolveStepEnv(step, env = process.env) {
 function main(argv = process.argv.slice(2)) {
   checkHooksPath();
 
-  const { fast } = parseArgs(argv);
+  const { fast, skipGradle } = parseArgs(argv);
   const gitleaks = resolveGitleaks();
   if (!gitleaks) {
     console.error(
@@ -402,6 +412,7 @@ function main(argv = process.argv.slice(2)) {
   const gradlewBin = process.platform === "win32" ? path.join(ROOT, "gradlew.bat") : "./gradlew";
   const steps = buildCheckPlan({
     fast,
+    skipGradle,
     env: process.env,
     stagedFiles,
     gitleaksBin: gitleaks,
@@ -409,13 +420,21 @@ function main(argv = process.argv.slice(2)) {
     gradlewBin,
   });
 
-  const androidSdk = fast ? null : requireAndroidSdk();
-  const javaHome = fast ? null : resolveJavaHome();
+  const runGradle = !fast && !skipGradle;
+  const androidSdk = runGradle ? requireAndroidSdk() : null;
+  const javaHome = runGradle ? resolveJavaHome() : null;
   const javaEnv = {
     ...process.env,
     ...(javaHome ? { JAVA_HOME: javaHome } : {}),
     ...(androidSdk ? { ANDROID_HOME: androidSdk, ANDROID_SDK_ROOT: androidSdk } : {}),
   };
+
+  if (skipGradle && !fast) {
+    console.log(
+      "==> Gradle step skipped: every changed file in this push is Markdown documentation " +
+        "(docs-only pre-push; CI still runs the full check).",
+    );
+  }
 
   for (const step of steps) {
     runStep(step.label, step.cmd, step.args, resolveStepEnv(step, step.useJavaEnv ? javaEnv : process.env));

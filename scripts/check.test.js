@@ -18,11 +18,15 @@ const {
 
 describe("parseArgs", () => {
   it("defaults to full mode", () => {
-    assert.deepEqual(parseArgs([]), { fast: false });
+    assert.deepEqual(parseArgs([]), { fast: false, skipGradle: false });
   });
 
   it("enables fast mode when --fast is passed", () => {
-    assert.deepEqual(parseArgs(["--fast"]), { fast: true });
+    assert.deepEqual(parseArgs(["--fast"]), { fast: true, skipGradle: false });
+  });
+
+  it("skips Gradle when --skip-gradle is passed", () => {
+    assert.deepEqual(parseArgs(["--skip-gradle"]), { fast: false, skipGradle: true });
   });
 });
 
@@ -211,6 +215,18 @@ describe("buildCheckPlan", () => {
       ":app-store:assembleDebug",
       "--no-daemon",
     ]);
+  });
+
+  it("runs every step except the Gradle invocation in docs-only mode", () => {
+    const steps = buildCheckPlan({ ...baseOpts, fast: false, skipGradle: true, env: {}, stagedFiles: [] });
+
+    assert.equal(steps.length, 4);
+    assert.ok(!steps.some((step) => step.cmd === "./gradlew"));
+    assert.ok(steps[0].args.includes("--staged"));
+    assert.ok(steps[1].args.includes("--redact"));
+    assert.ok(steps[2].args.includes(path.join("scripts", "check.test.js")));
+    assert.ok(steps[2].args.includes(path.join("scripts", "pre-push.test.js")));
+    assert.deepEqual(steps[3].args, [path.join("scripts", "docs-check.js")]);
   });
 
   it("runs only staged gitleaks and docs-check in fast mode when no script or hook files are staged", () => {

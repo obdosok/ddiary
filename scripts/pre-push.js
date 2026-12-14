@@ -6,6 +6,7 @@
  * Reads pushed refs from stdin (`<local ref> <local sha> <remote ref> <remote sha>`),
  * skips deletions, and verifies each distinct local SHA in a clean temporary detached
  * worktree using `node scripts/check.js`, removing the worktree afterwards even on failure.
+ * A push whose every ref changes only Markdown files runs the check without the Gradle step.
  */
 
 const crypto = require("node:crypto");
@@ -15,27 +16,92 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
 const ROOT = path.resolve(__dirname, "..");
+const ZERO_SHA_RE = /^0+$/;
+const DOCS_ONLY_EXTENSION = ".md";
+const NEW_BRANCH_BASE_REF = "origin/main";
+// Gradle reads these two files (:arch-test Konsist tests and gradle/module-graph-check.gradle.kts).
+const GRADLE_READ_MARKDOWN_FILES = new Set(["docs/architecture.md", "docs/specs/0001-core-domain.md"]);
 
-function parsePushedShas(stdinText) {
-  const seen = new Set();
-  const shas = [];
+function parsePushedRefs(stdinText) {
+  const refs = [];
 
   for (const rawLine of (stdinText || "").split(/\r?\n/)) {
     const line = rawLine.trim();
     if (!line) {
       continue;
     }
-    const [localRef, localSha] = line.split(/\s+/);
-    if (!localSha || localRef === "(delete)" || /^0+$/.test(localSha)) {
+    const [localRef, localSha, , remoteSha] = line.split(/\s+/);
+    if (!localSha || localRef === "(delete)" || ZERO_SHA_RE.test(localSha)) {
       continue;
     }
-    if (!seen.has(localSha)) {
-      seen.add(localSha);
-      shas.push(localSha);
-    }
+    refs.push({ localSha, remoteSha: remoteSha || "" });
   }
 
-  return shas;
+  return refs;
+}
+
+function parsePushedShas(stdinText) {
+  return [...new Set(parsePushedRefs(stdinText).map((ref) => ref.localSha))];
+}
+
+function runGit(repoRoot, args) {
+  return spawnSync("git", args, {
+    cwd: repoRoot,
+    env: cleanGitEnv(process.env),
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+}
+
+/**
+ * Files changed by one pushed ref, or null when the range cannot be resolved.
+ * A new branch (all-zero remote SHA) is compared with its merge base on origin/main.
+ */
+function getChangedFilesForRef(repoRoot, localSha, remoteSha, options = {}) {
+  const git = options.git || runGit;
+  const baseRef = options.baseRef || NEW_BRANCH_BASE_REF;
+
+  if (!localSha || ZERO_SHA_RE.test(localSha) || !remoteSha) {
+    return null;
+  }
+
+  let fromSha = remoteSha;
+  if (ZERO_SHA_RE.test(remoteSha)) {
+    const mergeBase = git(repoRoot, ["merge-base", baseRef, localSha]);
+    if (mergeBase.status !== 0 || !(mergeBase.stdout || "").trim()) {
+      return null;
+    }
+    fromSha = mergeBase.stdout.trim();
+  }
+
+  const diff = git(repoRoot, ["diff", "--name-only", "--no-renames", fromSha, localSha]);
+  if (diff.status !== 0) {
+    return null;
+  }
+  return (diff.stdout || "")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
+function isDocsOnlyChangedSet(files) {
+  return (
+    Array.isArray(files) &&
+    files.length > 0 &&
+    files.every((file) => file.endsWith(DOCS_ONLY_EXTENSION) && !GRADLE_READ_MARKDOWN_FILES.has(file))
+  );
+}
+
+/** True only when every pushed ref is docs-only and its changed-file set is known and non-empty. */
+function isDocsOnlyPush(refs, options = {}) {
+  if (!Array.isArray(refs) || refs.length === 0) {
+    return false;
+  }
+  const repoRoot = options.repoRoot || ROOT;
+  return refs.every((ref) => {
+    const files = getChangedFilesForRef(repoRoot, ref.localSha, ref.remoteSha, options);
+    return files !== null && isDocsOnlyChangedSet(files);
+  });
 }
 
 function makeWorktreePath(sha, baseDir = os.tmpdir()) {
@@ -70,8 +136,12 @@ function cleanGitEnv(env = process.env) {
   return cleaned;
 }
 
-function defaultRunCheck(worktreeDir) {
-  const res = spawnSync(process.execPath, [path.join(worktreeDir, "scripts", "check.js")], {
+function defaultRunCheck(worktreeDir, sha, checkOptions = {}) {
+  const args = [path.join(worktreeDir, "scripts", "check.js")];
+  if (checkOptions.skipGradle) {
+    args.push("--skip-gradle");
+  }
+  const res = spawnSync(process.execPath, args, {
     cwd: worktreeDir,
     env: cleanGitEnv(process.env),
     stdio: "inherit",
@@ -87,6 +157,7 @@ function verifyShas(shas, options = {}) {
   const repoRoot = options.repoRoot || ROOT;
   const baseDir = options.baseDir || os.tmpdir();
   const runCheck = options.runCheck || defaultRunCheck;
+  const checkOptions = { skipGradle: Boolean(options.skipGradle) };
 
   for (const sha of shas) {
     const worktreeDir = makeWorktreePath(sha, baseDir);
@@ -106,7 +177,7 @@ function verifyShas(shas, options = {}) {
 
     try {
       console.log(`==> Pre-push verification for ${sha.slice(0, 8)} ...`);
-      const status = runCheck(worktreeDir, sha);
+      const status = runCheck(worktreeDir, sha, checkOptions);
       if (status !== 0) {
         return status;
       }
@@ -120,15 +191,19 @@ function verifyShas(shas, options = {}) {
 
 function main() {
   const stdinText = fs.readFileSync(0, "utf8");
-  const shas = parsePushedShas(stdinText);
-  if (shas.length === 0) {
+  const refs = parsePushedRefs(stdinText);
+  if (refs.length === 0) {
     return 0;
   }
-  return verifyShas(shas);
+  return verifyShas(parsePushedShas(stdinText), { skipGradle: isDocsOnlyPush(refs) });
 }
 
 module.exports = {
   parsePushedShas,
+  parsePushedRefs,
+  getChangedFilesForRef,
+  isDocsOnlyChangedSet,
+  isDocsOnlyPush,
   makeWorktreePath,
   cleanGitEnv,
   removeWorktree,
