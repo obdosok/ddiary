@@ -32,7 +32,7 @@ Home has no input fields. Its read-only elements:
 | Stat tile "Last 24 h" | Tile | Plain sum of logged doses in the last 24 hours "18 U", secondary line "insulin" | Air shots excluded; a display, not an assessment ([D118](../../journal.md)); no doses → "0 U" | Home read model (T04.17) |
 | Basal reminder slot | Card | Defined by UI spec 0005 | Shown only while a reminder is due | `BasalReminderUseCase` (T04.16) |
 | Latest records | `TimelineRow` × up to 3 | The three latest manual records, newest first, as in History | Soft-deleted records hidden; fewer than three → only those | T11.28 (glucose), T04.17 (glucose and insulin) |
-| Full history | Secondary full-width button | "Full history" | Always shown under the records | — |
+| Full history | Secondary full-width button | "Full history" | Shown under the records when at least one record exists | — |
 
 - **Ages:** "N min" below 1 hour, "N h M min" from 1 hour ("2 h" when minutes are 0), counted from `Clock` and refreshed at least once a minute while Home is visible. Times in rows use the record's stored UTC offset (`ui-core/AGENTS.md`).
 - **Tiles order:** Insulin, then (EP02b) Meal, then Last 24 h; `full` tiles follow in the same grid (section 8).

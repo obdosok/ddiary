@@ -1,14 +1,13 @@
 # Current Status
 
 - **Branch:** `main`
-- **Active task:** EP02a — merged: PR1 (#41), PR2 (#43), Docs A (#42), PR5 (#44), PR3 composer sheet (#46, owner size exception); T10.28 Compose UI tests added, blocked on the owner's dependency approval
+- **Active task:** EP02a — merged: PR1 (#41), PR2 (#43), Docs A (#42), PR5 (#44), PR3 composer (#46), PR3.5 Compose UI tests (#47, D127), PR4 Home and shell (#49, phone-checked); next PR6 (T04.18 insulin catalog)
 - **Phase:** EP02a implementation
 - **Waiting on owner:**
-  - approve the Compose UI test dependencies for T10.28 (ui-test-junit4, ui-test-manifest, Robolectric)
   - D110 checkpoint: 3+ EP02 feature PRs merged, the lead reports the D109 metrics
   - turn off squash and rebase merges in the GitHub repository settings (merge commits only)
-- **Next:** PR4 (T11.28 Home and navigation shell); then insulin PRs T04.18, T04.9, T10.27; T10.28 once its dependencies are approved
-- **Open PRs:** `docs/t10-28-compose-ui-tests`
+- **Next:** PR6 (T04.18 insulin catalog), PR7 (T04.9 insulin write path), PR8 (T10.27 Insulin form), PR9 (T04.17 Home tiles); every screen task adds Compose UI tests test-first (D127); T02.38 developer-agent evaluation
+- **Open PRs:** `docs/ep02a-pr4-accepted`
 
 ## References
 - [docs/epics.md](epics.md) — vertical feature epics and delivery order (`EP01`–`EP05`+)
