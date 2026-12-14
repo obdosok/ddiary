@@ -33,7 +33,7 @@ internal fun outOfRangeDialog(
         title = {
             Text(
                 text = stringResource(R.string.manual_glucose_out_of_range_title),
-                style = typography.sectionTitle,
+                style = typography.title,
             )
         },
         text = {
@@ -108,7 +108,7 @@ internal fun timePickerDialog(
         title = {
             Text(
                 text = stringResource(R.string.manual_glucose_time_picker_title),
-                style = typography.sectionTitle,
+                style = typography.title,
             )
         },
         text = { TimePicker(state = timePickerState) },
