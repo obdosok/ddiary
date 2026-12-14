@@ -4,7 +4,7 @@
 /**
  * Unified deterministic verification entrypoint for ddiary.
  * Full mode (default; pre-push and CI):
- *   1. UTF-8 BOM check of tracked files (a BOM makes some tooling skip a file silently)
+ *   1. UTF-8 BOM check and Kotlin file-length limit of tracked files (a BOM makes some tooling skip a file silently)
  *   2. Secret scan of staged changes and working tree diff (gitleaks)
  *   3. Agent hook and harness script regression tests (node:test)
  *   4. Docs consistency check (scripts/docs-check.js)
@@ -12,7 +12,7 @@
  * Docs-only mode (--skip-gradle; pre-push of a push that changes only Markdown):
  *   the same steps as full mode without the Gradle invocation; CI always runs full mode
  * Fast mode (--fast; pre-commit):
- *   1. UTF-8 BOM check of tracked files
+ *   1. UTF-8 BOM check and Kotlin file-length limit of tracked files
  *   2. Secret scan of staged changes (gitleaks --staged)
  *   3. Agent hook and harness script tests only when scripts/ or .githooks/ are staged
  *   4. Docs consistency check (scripts/docs-check.js)
@@ -38,6 +38,7 @@ const SCRIPT_TEST_FILES = [
 ];
 const BOM_BYTES = [0xef, 0xbb, 0xbf];
 const BINARY_EXTENSIONS = new Set([".jar", ".db", ".png", ".webp", ".zip", ".aar", ".apk", ".jks", ".keystore"]);
+const KOTLIN_MAX_LINES = { main: 500, test: 800 };
 
 function parseArgs(argv) {
   return { fast: argv.includes("--fast"), skipGradle: argv.includes("--skip-gradle") };
@@ -182,6 +183,68 @@ function runBomCheck(options = {}) {
   console.error(
     "FAIL [UTF-8 BOM]: tracked files must not start with a UTF-8 BOM (BOM-prefixed sources are skipped by some tooling):\n" +
       bomFiles.map((file) => ` - ${file}`).join("\n"),
+  );
+  process.exit(1);
+}
+
+function kotlinSourceKind(file) {
+  const normalized = file.replace(/\\/g, "/");
+  if (!normalized.endsWith(".kt") || /(^|\/)build\//.test(normalized)) {
+    return null;
+  }
+  const sourceSet = normalized.match(/(?:^|\/)src\/([^/]+)\//);
+  return sourceSet && /test/i.test(sourceSet[1]) ? "test" : "main";
+}
+
+function countLines(text) {
+  if (text.length === 0) {
+    return 0;
+  }
+  const lines = text.split(/\r?\n/);
+  return lines[lines.length - 1] === "" ? lines.length - 1 : lines.length;
+}
+
+function findLongKotlinFiles({ root = ROOT, files = [], readText = (file) => fs.readFileSync(file, "utf8") } = {}) {
+  const tooLong = [];
+  for (const file of files) {
+    const kind = kotlinSourceKind(file);
+    if (!kind) {
+      continue;
+    }
+    let text;
+    try {
+      text = readText(path.resolve(root, file));
+    } catch {
+      // A tracked file deleted in the working tree has no length to check.
+      continue;
+    }
+    const lines = countLines(text);
+    if (lines > KOTLIN_MAX_LINES[kind]) {
+      tooLong.push({ file, kind, lines, limit: KOTLIN_MAX_LINES[kind] });
+    }
+  }
+  return tooLong;
+}
+
+function runKotlinFileLengthCheck(options = {}) {
+  let tooLong;
+  try {
+    tooLong = findLongKotlinFiles({ root: ROOT, files: getTrackedFiles(ROOT), ...options });
+  } catch (error) {
+    console.log("==> Kotlin file-length limit (tracked files) ... FAIL");
+    console.error(`FAIL [Kotlin file length]: cannot enumerate tracked files: ${error.message}`);
+    process.exit(1);
+  }
+  process.stdout.write("==> Kotlin file-length limit (tracked files) ... ");
+  if (tooLong.length === 0) {
+    console.log("OK");
+    return;
+  }
+  console.log("FAIL");
+  console.error(
+    `FAIL [Kotlin file length]: split these files by responsibility (limit ${KOTLIN_MAX_LINES.main} lines in main, ` +
+      `${KOTLIN_MAX_LINES.test} in test source sets; never compress formatting to fit):\n` +
+      tooLong.map(({ file, kind, lines, limit }) => ` - ${file}: ${lines} lines (${kind} limit ${limit})`).join("\n"),
   );
   process.exit(1);
 }
@@ -409,6 +472,7 @@ function main(argv = process.argv.slice(2)) {
 
   const stagedFiles = fast ? getStagedFiles() : [];
   runBomCheck();
+  runKotlinFileLengthCheck();
   const gradlewBin = process.platform === "win32" ? path.join(ROOT, "gradlew.bat") : "./gradlew";
   const steps = buildCheckPlan({
     fast,
@@ -455,6 +519,8 @@ module.exports = {
   parseArgs,
   buildGradleArgs,
   findBomFiles,
+  findLongKotlinFiles,
+  kotlinSourceKind,
   getTrackedFiles,
   runBomCheck,
   resolveAndroidSdk,
