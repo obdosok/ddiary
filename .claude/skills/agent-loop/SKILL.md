@@ -33,22 +33,28 @@ At an epic start, use [planning-and-task-breakdown](../planning-and-task-breakdo
 
 ## 5. Developer run
 
-From the clone, create the branch from `origin/main`, then run the developer in the background:
+From the clone, create the branch from `origin/main`, write the prompt (section 6) to a file outside the repository, then run [`scripts/agent-run.js`](../../../scripts/agent-run.js) from the lead's checkout in the background:
 
 ```bash
-cd <developer-clone>
-git fetch origin
-git switch -c <branch> origin/main
-opencode-cli run --standalone --auto --title <task> -m <model> "<prompt>"
+git -C <developer-clone> fetch origin
+git -C <developer-clone> switch -c <branch> origin/main
+node scripts/agent-run.js --clone <developer-clone> --cli <opencode-cli> --prompt-file <prompt-file> \
+  --title <task> --user-name <owner-name> --user-email <owner-email> --metrics-file <metrics-file>
 ```
 
-- Wait for the background notification; never poll (D109).
-- `--standalone` starts a private server, which is what loads the project `opencode.json` with the developer guardrails; keep `--auto` so the run does not stop for approvals.
-- Never pass `-w`/`--worktree`: the run must stay in the developer clone.
-- Model ladder (D108): `opencode/deepseek-v4.1-flash-free` → `deepseek/deepseek-flash` → `deepseek/deepseek-v4-pro` → owner. If the free model stops with a usage-limit error (its daily quota is a few tasks), rerun the same prompt on the next rung; that is not a failed round.
-- Review rounds reuse the same session: `opencode-cli session list`, then `opencode-cli run -s <session-id> ...`.
-- Model comparison (D111, occasionally): run the same prompt on several models, each in its own checkout of the developer clone (`git -C <clone> worktree add ../ddiary-agent-<model> -b <branch>-<model> origin/main`), review every branch with the same depth, record each in the metrics file, open a PR only for the best branch, then remove the other checkouts and branches.
-- The developer's final message is its hand-off. Read only that and the diff, not the run log (D109); when a run exits non-zero or ends without a hand-off, read only the last lines of the log for the error.
+The script (T02.39) runs `opencode-cli run --standalone --auto` in the clone and does what the lead used to do by hand:
+
+- **Watchdog** (owner, 2026-12-14, replaces D109's "never poll" for developer runs): progress is a working-tree or `HEAD` change in the clone or a new CLI event; none within 6 minutes of start, or for 10 minutes later, kills only the run's own process tree and reruns once as a fresh session. A second stall exits `2`.
+- **Model ladder** (D108): starts at `--model` (default the first rung); a "Free usage limit reached" error reruns the same prompt on the next rung of `--ladder` (default `opencode/deepseek-v4.1-flash-free,deepseek/deepseek-flash,deepseek/deepseek-v4-pro`); that is not a failed round. Exhausted ladder exits `3` — escalate to the owner.
+- **Integrity check** (section 7), then the hand-off and session id on stdout, and one row in `<metrics-file>` (model, minutes, tokens and cost from the run's own events); the script refuses a metrics path inside the repository or the clone (D111).
+- **Exit codes:** `0` hand-off ready, `2` stalled twice, `3` ladder exhausted, `4` integrity failed, `5` run failed or no hand-off, `6` overall timeout (`--timeout-min`, default 90), `1` bad arguments. On a non-zero exit the last output lines are printed; read only those, never the whole log (D109).
+
+Notes:
+
+- `--standalone` starts a private server, which is what loads the project `opencode.json` with the developer guardrails; `--auto` keeps the run from stopping for approvals. Never pass `-w`/`--worktree`.
+- Review rounds reuse the session: pass `--session <id>` from the previous hand-off.
+- Model comparison (D111, occasionally): run the same prompt on several models, each in its own checkout of the developer clone (`git -C <clone> worktree add ../ddiary-agent-<model> -b <branch>-<model> origin/main`, then `--clone` that checkout), review every branch with the same depth, open a PR only for the best branch, then remove the other checkouts and branches.
+- The hand-off is a claim, not proof: read it and the diff, then run the pre-review (section 8).
 
 ## 6. Developer prompt template
 
@@ -69,13 +75,7 @@ Hand-off (final message): commit list with line counts, `node scripts/check.js` 
 
 ## 7. Integrity check after every run (D108)
 
-```bash
-git -C <developer-clone> config --local --list
-git -C <developer-clone> log --format='%h %an <%ae> %s' origin/main..<branch>
-git -C <developer-clone> branch -vv
-```
-
-Confirm: no `core.bare=true` and the expected `user.name`/`user.email`; commit authors on the branch are the owner; only the expected branch changed or appeared; the owner's own checkout config is untouched. The developer report is a claim, not proof — verify before reviewing.
+`agent-run.js` checks after every run and exits `4` on any problem: `core.bare` is not `true`; the clone's local `user.name`/`user.email` are the owner's; every commit in `<base>..HEAD` is by the owner; the branch is the one the run started on; no remote-tracking ref changed (nothing pushed or fetched). On exit `4`, stop and repair the clone before anything else; also confirm the owner's own checkout config is untouched.
 
 ## 8. Review (D109)
 
@@ -101,7 +101,7 @@ gh run watch <run-id> --exit-status
 
 - The pre-push hook runs the check; a docs-only push skips Gradle and says so (T02.34). CI always runs the full check.
 - Wait for CI with `gh run watch` in the background; never poll.
-- After each run append a row to the metrics file — developer model, minutes, tokens and cost from `opencode-cli stats --days 0 --models --cost`, review rounds, defects the lead's review caught (D109, D111). Keep these numbers out of the repository and PR bodies; the PR body carries only the change and the lead's review notes.
+- `agent-run.js` appends the metrics row; after the review fill in its rounds and the defects the lead's review caught (D109, D111). Keep these numbers out of the repository and PR bodies; the PR body carries only the change and the lead's review notes.
 - Record the outcome in the task file or journal (never set `[decided]`); keep the journal to real decisions only (D109).
 
 ## 10. Merge
