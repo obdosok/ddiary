@@ -59,6 +59,7 @@ describe("buildCliArgs", () => {
       "run", "--standalone", "--auto", "--format", "json", "--title", "T", "-m", "m", "do it",
     ]);
     assert.deepEqual(buildCliArgs({ title: "T", model: "m", session: "ses_9", prompt: "p" }).slice(-3), ["-s", "ses_9", "p"]);
+    assert.deepEqual(buildCliArgs({ title: "T", model: "m", agent: "plan", prompt: "p" }).slice(-3), ["--agent", "plan", "p"]);
   });
 });
 

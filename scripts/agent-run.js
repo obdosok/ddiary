@@ -65,8 +65,9 @@ function isInside(file, dir) {
   return relative === "" || (!relative.startsWith("..") && !path.isAbsolute(relative));
 }
 
-function buildCliArgs({ title, model, session, prompt }) {
+function buildCliArgs({ title, model, session, prompt, agent }) {
   const args = ["run", "--standalone", "--auto", "--format", "json", "--title", title, "-m", model];
+  if (agent) args.push("--agent", agent);
   if (session) args.push("-s", session);
   return [...args, prompt];
 }
@@ -196,7 +197,7 @@ function formatMetricsRow({ date, title, attempts, minutes, exitName }) {
 
 function startAttempt({ options, model, session, prompt, git, spawnFn = spawn, killFn = killTree, now = Date.now, pollMs = 30 * 1000 }) {
   return new Promise((resolve) => {
-    const child = spawnFn(options.cli, buildCliArgs({ title: options.title, model, session, prompt }), {
+    const child = spawnFn(options.cli, buildCliArgs({ title: options.title, model, session, prompt, agent: options.agent }), {
       cwd: options.clone,
       env: cleanGitEnv(process.env),
       detached: process.platform !== "win32",

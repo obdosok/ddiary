@@ -36,6 +36,7 @@ const SCRIPT_TEST_FILES = [
   path.join("scripts", "docs-check.test.js"),
   path.join("scripts", "arch-map.test.js"),
   path.join("scripts", "agent-run.test.js"),
+  path.join("scripts", "pre-review.test.js"),
 ];
 const BOM_BYTES = [0xef, 0xbb, 0xbf];
 const BINARY_EXTENSIONS = new Set([".jar", ".db", ".png", ".webp", ".zip", ".aar", ".apk", ".jks", ".keystore"]);

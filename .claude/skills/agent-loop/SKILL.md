@@ -1,8 +1,8 @@
 ---
 name: agent-loop
-description: Runbook for the lead agent in the ddiary delivery loop (D108, D109) - plan with the owner, run the developer agent headless in a separate clone, review the branch, push, open the PR and merge feature PRs.
+description: Runbook for the lead agent in the ddiary delivery loop (D108, D109) - plan with the owner, run the developer agent headless in a separate clone with scripts/agent-run.js, pre-review and review the branch, push, open the PR, merge feature PRs, and the scheduled lead loop.
 metadata:
-   version: 2.1.0
+   version: 3.0.0
 ---
 
 # Lead Runbook (ddiary)
@@ -77,7 +77,19 @@ Hand-off (final message): commit list with line counts, `node scripts/check.js` 
 
 `agent-run.js` checks after every run and exits `4` on any problem: `core.bare` is not `true`; the clone's local `user.name`/`user.email` are the owner's; every commit in `<base>..HEAD` is by the owner; the branch is the one the run started on; no remote-tracking ref changed (nothing pushed or fetched). On exit `4`, stop and repair the clone before anything else; also confirm the owner's own checkout config is untouched.
 
-## 8. Review (D109)
+## 8. Pre-review (D113)
+
+Before the lead review, run a cheap fresh-context adversarial pre-review of the branch (T02.41):
+
+```bash
+node scripts/pre-review.js --repo <developer-clone> --cli <opencode-cli> --base origin/main --head <branch> \
+  --task docs/tasks/<component>/<task-file>.md --out <findings-file>
+```
+
+- It clones `--repo` into a throwaway temp directory detached at `--head`, runs `deepseek/deepseek-flash` (`--model`) with OpenCode's read-only `plan` agent and the checklist in [pre-review-prompt.md](pre-review-prompt.md), and writes the final message to `<findings-file>`, outside the repository. It never edits, pushes or approves; exit `0` means findings were written.
+- Read the findings before the diff. Each one is a lead to verify, not a verdict: a confirmed finding goes into the review round like the lead's own; a false one is dropped silently. Count confirmed findings in the metrics row as "caught by pre-review".
+
+## 9. Review (D109)
 
 Review the diff with [code-review](../code-review/SKILL.md), depth by risk:
 
@@ -91,7 +103,7 @@ Do not re-run the full `node scripts/check.js` as a separate step: the pre-push 
 
 Quality metric (D109): defects found after merge (phone acceptance, CI, later PRs), targeted at about zero. If the starting model needs escalation or lets defects through on two PRs in a row, move the starting rung up.
 
-## 9. Push and PR
+## 10. Push and PR
 
 ```bash
 git -C <developer-clone> push -u origin <branch>
@@ -104,12 +116,33 @@ gh run watch <run-id> --exit-status
 - `agent-run.js` appends the metrics row; after the review fill in its rounds and the defects the lead's review caught (D109, D111). Keep these numbers out of the repository and PR bodies; the PR body carries only the change and the lead's review notes.
 - Record the outcome in the task file or journal (never set `[decided]`); keep the journal to real decisions only (D109).
 
-## 10. Merge
+## 11. Merge
 
 - **Feature PRs:** the lead runs `gh pr merge <n> --merge` once CI is green and its review is closed.
 - **Process PRs and anything on the D108 escalation list:** the owner merges.
 - Merge commits only — never squash or rebase.
 
-## 11. Epic close
+## 12. Epic close
 
 The owner installs the APK, runs the acceptance scenario and records the result in [docs/epics.md](../../../docs/epics.md) and the journal; only then does the epic become `done`. When the epic's last task merges, hand the owner the APK path and the scenario from `docs/epics.md`.
+
+## 13. Scheduled lead loop (T02.42)
+
+A scheduled lead run drives the next ready task to a merged feature PR without an open lead session. It is a local scheduled task of the Claude desktop app (it needs the developer clone, `opencode-cli` and `gh` on this machine), so it runs only while the app is open and the computer is awake. The owner creates it after this runbook is merged; agents never create, enable or widen it.
+
+Each run, in order, and one task per run:
+
+1. **Resume or pick.** Do section 3. If a loop PR is open, continue it (CI, review round, merge) instead of starting a new task. Otherwise take the first task in STATUS "Next" whose task file is `ready` and whose plan or breakdown the owner approved (a journal entry or the task's History says so). No such task: notify "backlog empty" and stop.
+2. **Develop.** Write the prompt (section 6) and run `agent-run.js` (section 5). Exit `0`: go on. Exit `2` (stalled twice), `3` (ladder exhausted), `4` (integrity failed), `5` or `6`: stop and notify.
+3. **Review.** Run `pre-review.js` (section 8), then review (section 9). At most 2 review rounds through `agent-run.js --session`; after that the ladder rule applies.
+4. **Push and merge.** Push and open the PR (section 10); wait for CI with `gh run watch` in the background; merge a feature PR with `gh pr merge <n> --merge` only after green CI and a closed review (section 11). Update STATUS and the task file, then stop: the next run takes the next task.
+
+**Stop and notify** (a push notification with the PR or task and the reason, then end the run without merging) on every escalation item: an architecture change (new module, boundary or ADR); a new or upgraded dependency or a `gradle/verification-metadata.xml` change; anything touching medical safety (Level B/F, out-of-range handling, wording that could read as advice); a spec contradiction; the model ladder exhausted; a branch over the 1000-line hard limit; any change to process files (`AGENTS.md`, `.claude/`, `opencode.json`, `.githooks/`, `.github/`, `scripts/check.js`, `config/detekt/`); a task that needs a phone acceptance or closes an epic (section 12); and any failure the run cannot explain. Also notify when a feature PR is merged.
+
+**Pause.** The owner turns the task off in the desktop app's scheduled tasks list (or asks any session to set it to disabled); a run in progress finishes its current step and stops. Nothing in the repository enables it.
+
+**Schedule** (the owner creates it; local time): task id `ddiary-lead-loop`, cron `0 9-21/3 * * *` (every 3 hours from 09:00 to 21:00), folder: the lead's ddiary checkout, prompt:
+
+```text
+You are the ddiary lead in a scheduled run. Read AGENTS.md and .claude/skills/agent-loop/SKILL.md and follow section 13 exactly: one task per run, D108 escalation list, never merge a process PR or anything on the escalation list. Real paths are in the lead's local notes. Notify the owner with a push notification on every stop and every merge. Never create, change or enable scheduled tasks.
+```
