@@ -1,10 +1,15 @@
 # Current Status
 
-- **Branch:** `chore/docs-only-pre-push` (process PR from `main` at the PR #30 merge commit — ee9aa30)
-- **Active task:** `T02.34` docs-only pre-push skips Gradle (D109)
+- **Branch:** `chore/lead-runbook` (process PR from `main` at the PR #31 merge commit — 9b37640)
+- **Active task:** `T02.35` agent-loop rewritten as the lead's D108/D109 runbook
 - **Phase:** Owner hand-off
-- **Waiting on owner:** push `chore/docs-only-pre-push` and merge the process PR
-- **Next:** merge the process PR; the EP01 phone acceptance (`T11.8`) from PR #28 is still outstanding and EP01 stays in progress until the owner accepts it
+- **Waiting on owner:**
+  - push and merge this process PR (`chore/lead-runbook`)
+  - EP01 phone acceptance (`T11.8`); EP01 stays in progress until the result is recorded in `docs/epics.md` and the journal
+  - turn off squash and rebase merges in the GitHub repository settings (merge commits only)
+  - optionally allow the lead's `mcp__ccd_pr__set_monitor` in the Claude Code settings
+  - optional: a Telegram channel for owner–lead messages (needs a terminal lead session)
+- **Next:** EP02 planning in a fresh lead session
 - **Open PRs:** none
 
 ## References
