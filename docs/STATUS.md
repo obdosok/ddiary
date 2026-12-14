@@ -1,14 +1,14 @@
 # Current Status
 
 - **Branch:** `docs/ui-design-phase` (docs and process PR, branched from `main` at the PR #36 merge commit — b08571e)
-- **Active task:** UI design phase: navigation map, design system, and clickable prototype v5 approved (D114); meal fields from the prototype review in spec 3.2 (D115); prototype v6 with the UX review fixes waits for owner approval (D117)
+- **Active task:** UI design phase: navigation map, design system, and clickable prototype v5 approved (D114); meal fields from the prototype review in spec 3.2 (D115); prototype v6 with the UX review fixes approved (D117)
 - **Phase:** Owner hand-off
 - **Waiting on owner:**
   - merge the `docs/ui-design-phase` PR (it changes the Definition of Ready, so the owner merges it)
   - turn off squash and rebase merges in the GitHub repository settings (merge commits only)
   - optionally allow the lead's `mcp__ccd_pr__set_monitor` in the Claude Code settings
   - optional: a Telegram channel for owner–lead messages (needs a terminal lead session)
-- **Next:** EP02 planning in a fresh lead session (start from the [agent-loop runbook](../.claude/skills/agent-loop/SKILL.md)), with the approved [UI prototype v5](specs/ui/prototype/README.md) as input for the EP02 screens (meal duration, component texture, and dish mark from D115 reach the meal domain types). D110 pilot: the owner merges the first EP02 Kotlin PR after the lead's maximum-depth review (full diff plus probes, what was checked written in the PR); the lead reviews every EP02 PR at maximum depth until the checkpoint; after 3 EP02 feature PRs the lead reports the D109 metrics (caught and escaped defects, rounds, escalations, cost) for the owner to keep or tighten the D108 merge rule
+- **Next:** EP02 planning in a fresh lead session (start from the [agent-loop runbook](../.claude/skills/agent-loop/SKILL.md)), with the approved [UI prototype v6](specs/ui/prototype/README.md) as input for the EP02 screens (meal duration, component texture, and dish mark from D115 reach the meal domain types). D110 pilot: the owner merges the first EP02 Kotlin PR after the lead's maximum-depth review (full diff plus probes, what was checked written in the PR); the lead reviews every EP02 PR at maximum depth until the checkpoint; after 3 EP02 feature PRs the lead reports the D109 metrics (caught and escaped defects, rounds, escalations, cost) for the owner to keep or tighten the D108 merge rule
 - **Open PRs:** `docs/ui-design-phase`
 
 ## References
