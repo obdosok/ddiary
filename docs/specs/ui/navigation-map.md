@@ -70,7 +70,7 @@ Outside the app: [Later] home-screen widget, watch. Notifications: basal reminde
 
 1. **One form per record type.** Creating and editing a record use the same form; the editor adds only edit actions (time shifts, air-shot, repeat, show on chart).
 2. **The EP01 screen stops being the start screen.** In EP02 the manual glucose form moves into the composer and Home becomes the start screen; EP01 stays closed, so this is EP02 work.
-3. **Home never scrolls.** The header, tiles, basal reminder, and the whole chart fit one screen above the always-visible navigation bar; the chart takes the remaining height. Before EP03 Home shows the latest manual glucose reading in the header and the last few records in place of the chart.
+3. **Home never scrolls** (exception: at a system font scale where the minimum chart height no longer fits, Home scrolls instead of clipping text). The header, tiles, basal reminder, and the whole chart fit one screen above the always-visible navigation bar; the chart takes the remaining height. Before EP03 Home shows the latest manual glucose reading in the header and the last few records in place of the chart.
 4. **Back** from any destination returns to Home; back on Home exits. The composer sheet closes on back; whether entered values survive is decided in the composer screen spec.
 5. **Deep links** (later): a notification opens Home or the prefilled insulin form; a chart marker or "Show on chart" opens Home's chart focused on that time.
-6. **Changes** follow the [prototype change rules](prototype/README.md#change-rules); the prototype version that matches this map is v5.
+6. **Changes** follow the [prototype change rules](prototype/README.md#change-rules); the prototype version that matches this map is v6.

@@ -1,7 +1,7 @@
 # Current Status
 
 - **Branch:** `docs/ui-design-phase` (docs and process PR, branched from `main` at the PR #36 merge commit — b08571e)
-- **Active task:** UI design phase: navigation map, design system, and clickable prototype v5 approved (D114); meal fields from the prototype review in spec 3.2 (D115)
+- **Active task:** UI design phase: navigation map, design system, and clickable prototype v5 approved (D114); meal fields from the prototype review in spec 3.2 (D115); prototype v6 with the UX review fixes waits for owner approval (D117)
 - **Phase:** Owner hand-off
 - **Waiting on owner:**
   - merge the `docs/ui-design-phase` PR (it changes the Definition of Ready, so the owner merges it)
@@ -16,6 +16,6 @@
 - [docs/architecture.md](architecture.md#24-components-and-module-mapping) — permanent architectural components (`C01`–`C11`) and module mapping
 - [docs/tasks/](tasks/) — individual task files and status under `docs/tasks/<component>/`
 - [docs/specs/ui/](specs/ui/README.md) — per-screen UI specifications and 8-section template
-- [docs/journal.md](journal.md) — project decision log and inbox (D1–D116)
+- [docs/journal.md](journal.md) — project decision log and inbox (D1–D117)
 - [docs/research/](research/) — technical and regulatory research notes
 - [docs/adr/](adr/) — architectural decision records

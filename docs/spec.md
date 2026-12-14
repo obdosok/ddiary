@@ -52,7 +52,7 @@ The system must support connecting multiple data sources with the ability to ext
 - **Current reading, delta, and trend:**
   - *(Level A)* displays the current glucose value; delta and trend are shown **only when the source provides them**.
   - *(Level B, `full` only)* displays app-computed 5-minute delta and trend (in the app's global units, e.g. `+0.2 mmol/L` or `-4 mg/dL`) when not provided by the source, plus target range lines on the chart.
-- **Default window *(Level A)*:** the chart loads and displays a **3-day** range by default.
+- **Default window *(Level A)*:** the Home chart opens on the last **6 hours** (plus the forecast area in `full`); 3 hours, 24 hours, and 3 days are one tap away, and the minimap always covers the loaded 3 days.
 - **Zooming *(Level A)*:** smooth **pinch-to-zoom** scaling is supported for detailed inspection of individual hours or an overview of the full window.
 - **Event markers:**
   - *(Level A)* bolus and basal insulin, meals, and manual glucose readings are displayed directly on the chart timeline as distinct, visually recognizable icons.
@@ -111,7 +111,8 @@ All events are persisted in the local database and displayed both in the history
 - **"Don't forget to inject" workflow:**
   - Approximately **1 hour** before the scheduled injection time, a prominent **"Add basal injection"** button appears in the app (optionally accompanied by a local notification).
   - The button **remains pinned in the UI** until the user confirms the injection (manually via the button or by scanning a basal NFC pen). This reduces the chance of missing a dose or forgetting whether it was already taken.
-  - Once tapped (with the option to adjust dose and time), the injection is saved to history, shown as a distinct icon on the chart, and the button disappears until the next scheduled window.
+  - Once tapped (with the option to adjust dose and time), the injection is saved to history, shown as a distinct icon on the chart, and the button is replaced by a confirmed state ("logged at 15:02", opens the record) until the next scheduled window.
+- **Possible duplicate insulin:** saving a manual bolus or basal with the same dose within 45 minutes of an existing one (manual or from an NFC pen) asks a neutral question ("looks like a repeat; save another record?") before saving.
 
 ### 3.2. Meals *(Level A)*
 Multiple ways of entering nutritional information (macros and calories) are supported:
@@ -174,7 +175,9 @@ Multiple ways of entering nutritional information (macros and calories) are supp
 
 ### 4.3. Actions on Records *(Level A; unexplained-rise edits are Level F, `full` only)*
 - **Editing:** any record can be opened and edited directly from the history page (including toggling the "Air shot" flag on insulin, editing meal components and macros with automatic kcal recalculation, and in `full` changing an unexplained-rise category); changes immediately reflect in the list, chart, and model calculations.
-- **Quick meal-time shift:** when editing a record in history, quick buttons shift the timestamp **forward/backward in 10-minute and 30-minute steps** (in addition to exact date/time selection).
+- **Quick meal-time shift:** when editing a record in history, quick buttons shift the timestamp **forward/backward in 10-minute and 30-minute steps**; a new record offers **10, 30, and 60 minutes earlier** for logging after the fact (in addition to exact date/time selection; a new record is never in the future).
+- **Favourites *(Level A)*:** the user pins any component or meal as a favourite; favourites are shown first on an empty meal form and in the launcher shortcut, so a known snack (e.g. glucose tablets) is logged with ＋, the favourite, and Save. The app never suggests an amount or labels a favourite by glucose state.
+- **Unsaved changes:** closing the composer with changes asks for confirmation; Save is followed by a short "Undo".
 - **Repeat meal:** any meal in history offers a **"Repeat meal"** action that creates a new entry at the current time with the same components and macros, allowing immediate portion adjustment (including via the **portion scaling slider** with proportional macro and kcal recalculation).
 - **Show on chart:** any event offers a command to jump to that moment on the chart. If the event is older than the current 3-day chart window, the app automatically loads glucose and event data for the required day and focuses the chart on the selected event.
 - **Delete:** any record can be deleted from History or the record editor after a confirmation dialog that names the record; a short "Undo" follows the deletion. How a deleted imported record is kept from returning on the next sync is open question 9 (Section 10).
