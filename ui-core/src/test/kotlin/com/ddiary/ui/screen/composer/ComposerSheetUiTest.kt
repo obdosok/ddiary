@@ -1,13 +1,25 @@
 package com.ddiary.ui.screen.composer
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import com.ddiary.diary.GlucoseReading
+import com.ddiary.domain.EventTime
+import com.ddiary.domain.SourceId
+import com.ddiary.domain.glucose.GlucosePlausibilityStatus
+import com.ddiary.domain.glucose.GlucoseValue
+import com.ddiary.ui.screen.manualglucose.FakeClock
 import com.ddiary.ui.screen.manualglucose.FakeGlucoseRepository
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -94,6 +106,69 @@ class ComposerSheetUiTest {
         composeRule.waitForIdle()
         assertFalse(viewModel.state.value.glucose.isSaving)
     }
+
+    @Test
+    fun insulinEditorShowsEditTitleDisabledTabsAndTheFilledRecord() {
+        showInsulinEditor()
+
+        composeRule.onNodeWithText("Edit").assertIsDisplayed()
+        composeRule.onNodeWithText("New entry").assertDoesNotExist()
+        composeRule.onNodeWithText("Insulin").assertIsNotEnabled()
+        composeRule.onNodeWithText("Glucose").assertIsNotEnabled()
+    }
+
+    @Test
+    fun editorChipsShiftAndClampWithTheFutureMessage() {
+        showGlucoseEditor(FakeClock(epochMs(2026, 12, 14, 14, 0)), glucoseRecord(13, 50))
+
+        listOf("30 minutes earlier", "10 minutes earlier", "10 minutes later", "30 minutes later")
+            .forEach { composeRule.onNodeWithContentDescription(it).assertIsDisplayed() }
+        composeRule.onNodeWithContentDescription("10 minutes later").performClick()
+        composeRule.onNodeWithText(todayLabel(LocalTime.of(14, 0))).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("10 minutes later").performClick()
+        composeRule.onNodeWithText("The time can't be in the future.").assertIsDisplayed()
+    }
+
+    @Test
+    fun airShotSwitchHasSwitchSemanticsAndToggles() {
+        showInsulinEditor()
+        val switch = composeRule.onNode(
+            hasText("Air shot (excluded from calculations)") and
+                SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch),
+        )
+        switch.assert(SemanticsMatcher.expectValue(SemanticsProperties.ToggleableState, ToggleableState.Off))
+        switch.performClick()
+        composeRule.waitForIdle()
+        switch.assert(SemanticsMatcher.expectValue(SemanticsProperties.ToggleableState, ToggleableState.On))
+    }
+
+    private fun showInsulinEditor() {
+        val clock = FakeClock(epochMs(2026, 12, 14, 14, 0))
+        val repository = FakeInsulinRepository()
+        val record = existingInsulinRecord(clock)
+        repository.emitDoses(listOf(record))
+        val viewModel = createComposerViewModel(clock = clock, insulin = InsulinFakes(repository = repository))
+        viewModel.onEditOpened(record.id)
+        composeRule.showComposerSheet(viewModel)
+    }
+
+    private fun showGlucoseEditor(clock: FakeClock, record: GlucoseReading) {
+        val repository = FakeGlucoseRepository()
+        repository.emit(listOf(record))
+        val viewModel = createComposerViewModel(clock = clock, repository = repository)
+        viewModel.onEditOpened(record.id)
+        composeRule.showComposerSheet(viewModel)
+    }
+
+    private fun glucoseRecord(hour: Int, minute: Int): GlucoseReading = GlucoseReading(
+        id = "g1",
+        value = GlucoseValue.fromMgDl(124.0),
+        status = GlucosePlausibilityStatus.OK,
+        eventTime = EventTime(epochMs(2026, 12, 14, hour, minute), utcOffsetSeconds = 0),
+        source = SourceId.MANUAL,
+        externalId = null,
+        updatedAtMs = 0,
+    )
 
     private fun todayLabel(time: LocalTime): String {
         val formatted = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
