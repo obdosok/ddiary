@@ -2,15 +2,22 @@ package com.ddiary.ui.screen.settings
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -40,6 +47,7 @@ class SettingsScreenUiTest {
         val heading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
         composeRule.onNodeWithText("Settings").assert(heading)
         composeRule.onNodeWithText("General").assert(heading)
+        composeRule.onNodeWithText("Other").assert(heading)
         composeRule.onNodeWithText("Insulins").assertDoesNotExist()
         composeRule.onNodeWithText("mmol/L")
             .assertIsDisplayed()
@@ -67,7 +75,24 @@ class SettingsScreenUiTest {
 
     @Test
     fun theUnitsControlWrapsUnderTheLabelAtLargeFontScale() {
-        showSettings(fontScale = 2f)
+        composeRule.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 2f)) {
+                DdiaryTheme(darkTheme = false) {
+                    settingsScreen(
+                        state = SettingsUiState(),
+                        actions = SettingsActions(onDisplayUnitSelected = {}),
+                        route = SettingsRoute.LIST,
+                        appInfo = SettingsAppInfo(
+                            language = SettingsLanguage("English"),
+                            about = SettingsAbout(appName = "ddiary", versionText = "0.1.0"),
+                        ),
+                        contentPadding = PaddingValues(),
+                    )
+                }
+            }
+        }
+        composeRule.waitForIdle()
         val label = composeRule.onNodeWithText("Glucose units", useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot
         val value = composeRule.onNodeWithText("mmol/L", useUnmergedTree = true)
@@ -75,24 +100,87 @@ class SettingsScreenUiTest {
         assertTrue(value.top >= label.bottom, "value $value should wrap under label $label")
     }
 
+    @Test
+    fun theLanguageRowIsClickableWhenTheAppLanguageIsKnown() {
+        var clicks = 0
+        showSettings(language = SettingsLanguage("English"), onLanguageClick = { clicks += 1 })
+        composeRule.onNodeWithText("English")
+            .assertIsDisplayed()
+            .assertHasClickAction()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+        composeRule.waitForIdle()
+        assertEquals(1, clicks)
+    }
+
+    @Test
+    fun belowAndroid13TheLanguageRowShowsThePhoneLanguageAndIsNotClickable() {
+        var clicks = 0
+        showSettings(language = null, onLanguageClick = { clicks += 1 })
+        composeRule.onNodeWithText("Uses the phone language")
+            .assertIsDisplayed()
+            .assertTextContains("Language")
+            .assertHasNoClickAction()
+        composeRule.onNodeWithText("Language").performClick()
+        composeRule.waitForIdle()
+        assertEquals(0, clicks)
+    }
+
+    @Test
+    fun eachRowReadsItsLabelAndValueAsOneNode() {
+        showSettings(language = SettingsLanguage("English"))
+        composeRule.onNodeWithText("Language")
+            .assertTextContains("English")
+            .assertHasClickAction()
+        composeRule.onNodeWithText("Glucose units").assertIsDisplayed()
+        composeRule.onNodeWithText("About ddiary")
+            .assertIsDisplayed()
+            .assertHasClickAction()
+            .assertHeightIsAtLeast(48.dp)
+    }
+
+    @Test
+    fun theAboutRowOpensAboutThroughTheRouteCallback() {
+        val routes = mutableListOf<SettingsRoute>()
+        showSettings(onRouteChange = { routes += it })
+        composeRule.onNodeWithText("About ddiary").performClick()
+        composeRule.waitForIdle()
+        assertEquals(listOf(SettingsRoute.ABOUT), routes)
+        val heading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
+        composeRule.onNodeWithText("ddiary").assertIsDisplayed().assert(heading)
+        composeRule.onNodeWithText("0.1.0").assertIsDisplayed()
+        composeRule.onNodeWithText("Not a medical device.").assertIsDisplayed()
+        composeRule.onNodeWithText("General").assertDoesNotExist()
+        composeRule.onNodeWithText("About ddiary").assertDoesNotExist()
+    }
+
     private fun showSettings(
         state: SettingsUiState = SettingsUiState(),
+        language: SettingsLanguage? = SettingsLanguage("English"),
         onDisplayUnitSelected: (DisplayUnit) -> Unit = {},
-        fontScale: Float? = null,
+        onLanguageClick: () -> Unit = {},
+        onRouteChange: (SettingsRoute) -> Unit = {},
     ) {
         composeRule.setContent {
-            val density = LocalDensity.current
-            val provided = if (fontScale == null) density else Density(density.density, fontScale)
-            CompositionLocalProvider(LocalDensity provides provided) {
-                DdiaryTheme(darkTheme = false) {
-                    settingsScreen(
-                        state = state,
-                        actions = SettingsActions(onDisplayUnitSelected = onDisplayUnitSelected),
-                        route = SettingsRoute.LIST,
-                        onRouteChange = {},
-                        contentPadding = PaddingValues(),
-                    )
-                }
+            var route by remember { mutableStateOf(SettingsRoute.LIST) }
+            DdiaryTheme(darkTheme = false) {
+                settingsScreen(
+                    state = state,
+                    actions = SettingsActions(
+                        onDisplayUnitSelected = onDisplayUnitSelected,
+                        onLanguageClick = onLanguageClick,
+                        onRouteChange = {
+                            route = it
+                            onRouteChange(it)
+                        },
+                    ),
+                    route = route,
+                    appInfo = SettingsAppInfo(
+                        language = language,
+                        about = SettingsAbout(appName = "ddiary", versionText = "0.1.0"),
+                    ),
+                    contentPadding = PaddingValues(),
+                )
             }
         }
         composeRule.waitForIdle()
