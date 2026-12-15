@@ -14,9 +14,7 @@ data class BasalSchedule private constructor(
         require(insulinId.isNotBlank()) { "Basal schedule insulin id must be non-blank" }
         require(doses.size in 1..2) { "A basal schedule has 1 or 2 doses" }
         if (doses.size == 2) {
-            val forward = doses[1].localMinuteOfDay - doses[0].localMinuteOfDay
-            val circular = minOf(forward, MINUTES_PER_DAY - forward)
-            require(circular >= MIN_DOSE_GAP_MINUTES) {
+            require(dosesFarEnoughApart(doses[0].localMinuteOfDay, doses[1].localMinuteOfDay)) {
                 "Two basal doses must be at least 2 hours apart"
             }
         }
@@ -25,6 +23,12 @@ data class BasalSchedule private constructor(
     companion object {
         operator fun invoke(insulinId: String, doses: List<ScheduledBasalDose>): BasalSchedule =
             BasalSchedule(insulinId, doses.sortedBy { it.localMinuteOfDay })
+
+        /** True when two local minutes of the day are at least 2 hours apart around the clock (UI spec 0005). */
+        fun dosesFarEnoughApart(firstMinuteOfDay: Int, secondMinuteOfDay: Int): Boolean {
+            val diff = kotlin.math.abs(firstMinuteOfDay - secondMinuteOfDay)
+            return minOf(diff, MINUTES_PER_DAY - diff) >= MIN_DOSE_GAP_MINUTES
+        }
 
         private const val MINUTES_PER_DAY = 1_440
         private const val MIN_DOSE_GAP_MINUTES = 120

@@ -245,7 +245,8 @@ private fun composerDialogs(state: ComposerUiState, viewModel: ComposerViewModel
     }
     if (state.insulin.pickerVisible) {
         insulinPicker(
-            state = state.insulin,
+            insulins = state.insulin.insulinsOfCategory,
+            selectedId = state.insulin.insulinId,
             onSelected = viewModel.insulinForm::onInsulinSelected,
             onDismiss = { viewModel.insulinForm.onPickerVisibilityChanged(false) },
         )

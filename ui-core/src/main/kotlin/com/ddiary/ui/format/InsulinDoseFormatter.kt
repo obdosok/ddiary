@@ -5,6 +5,7 @@ import com.ddiary.domain.insulin.InsulinUnits
 import java.math.BigDecimal
 import java.text.DecimalFormatSymbols
 import java.time.Instant
+import java.time.LocalTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -38,4 +39,7 @@ class InsulinDoseFormatter(private val locale: Locale) {
         val local = Instant.ofEpochMilli(eventTime.utcEpochMs).atOffset(offset)
         return DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).format(local)
     }
+
+    fun formatTimeOfDay(localTime: LocalTime): String =
+        DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).format(localTime)
 }

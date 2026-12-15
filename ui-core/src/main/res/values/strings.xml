@@ -144,6 +144,16 @@
     <string name="settings_catalog">Catalog</string>
     <string name="settings_catalog_summary_two">%1$s, %2$s</string>
     <string name="settings_catalog_summary_more">%1$s, %2$s + %3$d</string>
+    <string name="settings_basal_schedule">Basal schedule</string>
+    <string name="settings_basal_off">Off · Set up a reminder</string>
+    <string name="settings_basal_summary_once">1× a day · %1$s · %2$s</string>
+    <string name="settings_basal_summary_twice">2× a day · %1$s, %2$s</string>
+    <string name="basal_frequency_off">Off</string>
+    <string name="basal_frequency_once">1× a day</string>
+    <string name="basal_frequency_twice">2× a day</string>
+    <string name="basal_dose_time">Time of dose %1$d</string>
+    <string name="basal_standard_dose">Standard dose</string>
+    <string name="basal_error_times_too_close">Leave at least 2 hours between the doses.</string>
     <string name="catalog_group_bolus">Bolus</string>
     <string name="catalog_group_basal">Basal</string>
     <string name="catalog_timings_separator">" · "</string>
