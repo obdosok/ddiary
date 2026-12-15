@@ -1,6 +1,6 @@
 # UI Spec 0014: Level B Basics in `full` (Target Range, Range Colours, Trend, TIR Tile)
 
-- **Status:** Draft
+- **Status:** Approved (2026-12-15)
 - **Epic:** [EP03](../../epics.md#ep03--real-data--chart)
 - **Functional spec:** [docs/spec.md 2.3](../../spec.md#23-chart-display-current-trend-and-navigation-mixed-levels-a-b-f), [5.1](../../spec.md#51-global-units-target-range-and-language-mixed-levels-a-b), [6.9](../../spec.md#69-mandatory-glycemic-analytics-tir--tbr--gmi-and-agp-level-b-full-only)
 - **Module spec:** [docs/specs/0007-insights.md](../0007-insights.md), [docs/specs/0006-ui-core.md](../0006-ui-core.md)

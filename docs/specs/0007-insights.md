@@ -1,6 +1,6 @@
 # Module Spec: `:insights` — Level B Glycemic Metrics, Trend, and Alerts (`full` only)
 
-- **Status:** Draft — EP03 part (target range, 24-hour TIR, app-computed delta and trend); EP05 adds TBR/TAR/GMI/AGP and the alerts ([T07.1](../tasks/C07/T07.1-insights-tir-gmi-and-agp.md), [T07.3](../tasks/C07/T07.3-insights-threshold-and-no-data-alerts.md))
+- **Status:** Approved (2026-12-15) — EP03 part (target range, 24-hour TIR, app-computed delta and trend); EP05 adds TBR/TAR/GMI/AGP and the alerts ([T07.1](../tasks/C07/T07.1-insights-tir-gmi-and-agp.md), [T07.3](../tasks/C07/T07.3-insights-threshold-and-no-data-alerts.md))
 
 Level B KMP module (`com.ddiary.insights`, `full` only) depending only on `:diary`, `:core:domain`, and `:core:common` ([architecture 2.2](../architecture.md#22-module-catalog-kmp-vs-android)). It reads glucose only through `:diary` read ports and never depends on `:core:data` ([ADR 0007](../adr/0007-layered-adapters-and-per-entity-entry-services.md)). See [docs/spec.md 2.3](../spec.md#23-chart-display-current-trend-and-navigation-mixed-levels-a-b-f), [5.1](../spec.md#51-global-units-target-range-and-language-mixed-levels-a-b), and [6.9](../spec.md#69-mandatory-glycemic-analytics-tir--tbr--gmi-and-agp-level-b-full-only).
 
@@ -15,8 +15,8 @@ Level B KMP module (`com.ddiary.insights`, `full` only) depending only on `:diar
 
 - `TargetRange(low, high)` holds two `GlucoseValue`s ([T01.3](../tasks/C01/T01.3-fix-glucose-value-mmol-rounding.md)). Default **70–180 mg/dL** (`research`: the international consensus target range for time in range, Battelino et al., Diabetes Care 2019, doi:10.2337/dci19-0028).
 - Validation: both bounds inside the plausible range (30–500 mg/dL, spec 2.2), `low < high`. Nothing else is enforced: the range is the user's choice and is never presented as a recommendation.
-- **Storage — owner decision.** [ADR 0003](../adr/0003-storage.md) keeps Level B values out of `:core:data`. The range is the first of a small group of Level B settings (EP05 adds the target level, alert thresholds, the no-data alert interval, alert behaviour, and the analytics period), so the port is a Level B settings store declared here (`LevelBSettingsStore`), not a range-only one. Options:
-  1. **Recommended:** `:app-full` implements the port with Android `SharedPreferences` (no new dependency, one small file, `full` only). `:app-store` never sees it.
+- **Storage — owner decision.** [ADR 0003](../adr/0003-storage.md) keeps Level B values out of `:core:data`. The range is the first of a small group of Level B settings (EP05 adds the target level, alert thresholds, the no-data alert interval, alert behaviour, and the analytics period), so the port is a Level B settings store declared here (`LevelBSettingsStore`), not a range-only one. Options (owner chose 1, [D143](../journal.md)):
+  1. **Chosen:** `:app-full` implements the port with Android `SharedPreferences` (no new dependency, one small file, `full` only). `:app-store` never sees it.
   2. A Level B SQLDelight database module (`:data-b`, mirroring `:data-f`): a new module and migrations for a few settings; reconsidered at EP05 planning if alert history needs storing (moving the settings then is cheap).
   3. Amend ADR 0003 to allow Level B settings columns in `:core:data`: simplest code, but `:app-store`'s database would carry Level B values.
 - The display unit only formats the range; stored values stay in mg/dL.
