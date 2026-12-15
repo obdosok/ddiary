@@ -81,7 +81,7 @@ class HistoryViewModel(
                     if (query.isEmpty()) {
                         flowOf(null)
                     } else {
-                        observeHistory.search(query, searchTerms(currentSites))
+                        observeHistory.search(query, historySearchTerms(display, currentSites))
                     }
                 }
                 combine(
@@ -133,25 +133,6 @@ class HistoryViewModel(
         mutableState.update { it.copy(isLoadingEarlier = true) }
         loadedPages.update { it + 1 }
     }
-
-    private fun searchTerms(sites: List<InjectionSiteOption>): HistorySearchTerms =
-        HistorySearchTerms(
-            bolus = display.searchTypeBolus,
-            basal = display.searchTypeBasal,
-            insulin = display.searchTypeInsulin,
-            glucose = display.searchTypeGlucose,
-            fingerstick = display.searchTypeFingerstick,
-            siteLabels = buildMap {
-                put(InjectionSite.ABDOMEN, display.siteAbdomen)
-                put(InjectionSite.ARM, display.siteArm)
-                put(InjectionSite.THIGH, display.siteThigh)
-                for (option in sites) {
-                    if (!option.isBuiltIn) {
-                        option.name?.let { name -> put(option.site, name) }
-                    }
-                }
-            },
-        )
 
     private fun mapFeed(
         feed: HistoryFeed,
@@ -282,6 +263,27 @@ private data class HistoryLoad(
     val search: HistoryFeed?,
     val catalog: List<InsulinCatalogEntry>,
     val sites: List<InjectionSiteOption>,
+)
+
+private fun historySearchTerms(
+    display: HistoryDisplay,
+    sites: List<InjectionSiteOption>,
+): HistorySearchTerms = HistorySearchTerms(
+    bolus = display.searchTypeBolus,
+    basal = display.searchTypeBasal,
+    insulin = display.searchTypeInsulin,
+    glucose = display.searchTypeGlucose,
+    fingerstick = display.searchTypeFingerstick,
+    siteLabels = buildMap {
+        put(InjectionSite.ABDOMEN, display.siteAbdomen)
+        put(InjectionSite.ARM, display.siteArm)
+        put(InjectionSite.THIGH, display.siteThigh)
+        for (option in sites) {
+            if (!option.isBuiltIn) {
+                option.name?.let { name -> put(option.site, name) }
+            }
+        }
+    },
 )
 
 private fun formatTemplate(template: String, vararg args: String): String =
