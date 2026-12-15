@@ -1,12 +1,15 @@
 package com.ddiary.ui.screen.composer
 
 import com.ddiary.common.Severity
+import com.ddiary.diary.DeleteRecordUseCase
 import com.ddiary.diary.GlucoseEntryService
 import com.ddiary.diary.GlucoseReading
 import com.ddiary.diary.InsulinEntryService
 import com.ddiary.diary.InsulinRecord
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
 import com.ddiary.diary.ResolveDefaultInsulinUseCase
+import com.ddiary.diary.RestoreRecordUseCase
+import com.ddiary.diary.UndoSaveUseCase
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
 import com.ddiary.domain.glucose.DisplayUnit
@@ -646,6 +649,7 @@ class ComposerViewModelTest {
     ): ComposerViewModel {
         val insulinRepository = FakeInsulinRepository()
         val insulinCatalog = FakeInsulinCatalogRepository()
+        val deleteRecord = DeleteRecordUseCase(repository, insulinRepository, clock, logger)
         return ComposerViewModel(
             dependencies = ComposerDependencies(
                 glucoseEntryService = GlucoseEntryService(repository, clock, idGenerator, logger),
@@ -660,6 +664,9 @@ class ComposerViewModelTest {
                 resolveDefaultInsulin = ResolveDefaultInsulinUseCase(insulinCatalog, insulinRepository),
                 glucoseRepository = repository,
                 insulinRepository = insulinRepository,
+                deleteRecord = deleteRecord,
+                restoreRecord = RestoreRecordUseCase(repository, insulinRepository, clock, logger),
+                undoSave = UndoSaveUseCase(deleteRecord, repository, insulinRepository, clock, logger),
                 idGenerator = idGenerator,
                 logger = logger,
                 clock = clock,

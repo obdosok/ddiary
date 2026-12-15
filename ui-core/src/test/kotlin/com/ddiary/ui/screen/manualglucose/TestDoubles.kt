@@ -12,6 +12,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -40,8 +41,13 @@ internal class FakeIdGenerator(
 
 internal class FakeLogger : Logger {
     val records = mutableListOf<LogRecord>()
+    var failNextLogWith: Throwable? = null
 
     override fun log(record: LogRecord) {
+        failNextLogWith?.let { failure ->
+            failNextLogWith = null
+            throw failure
+        }
         records += record
     }
 }
@@ -49,10 +55,16 @@ internal class FakeLogger : Logger {
 internal class FakeGlucoseRepository : GlucoseRepository {
     val saved = mutableListOf<GlucoseReading>()
     val updated = mutableListOf<GlucoseReading>()
+    val softDeleted = mutableListOf<String>()
+    val restored = mutableListOf<String>()
     var saveFailure: Throwable? = null
     var saveGate: CompletableDeferred<Unit>? = null
+    var updateGate: CompletableDeferred<Unit>? = null
+    var softDeleteGate: CompletableDeferred<Unit>? = null
+    var restoreGate: CompletableDeferred<Unit>? = null
     var observationFailure: Throwable? = null
     private val readings = MutableStateFlow<List<GlucoseReading>>(emptyList())
+    private val deletedIds = MutableStateFlow<Set<String>>(emptySet())
 
     override suspend fun save(reading: GlucoseReading) {
         saveGate?.await()
@@ -62,32 +74,52 @@ internal class FakeGlucoseRepository : GlucoseRepository {
     }
 
     override suspend fun findActiveById(id: String): GlucoseReading? =
+        if (id in deletedIds.value) null else activeReading(id)
+
+    private fun activeReading(id: String): GlucoseReading? =
         (readings.value + updated).lastOrNull { it.id == id }
 
     override suspend fun update(reading: GlucoseReading) {
+        updateGate?.await()
         saveFailure?.let { throw it }
         updated += reading
         readings.update { list -> list.map { if (it.id == reading.id) reading else it } }
     }
 
-    override suspend fun softDelete(id: String, deletedAtMs: Long): Boolean = false
+    override suspend fun softDelete(id: String, deletedAtMs: Long): Boolean {
+        softDeleteGate?.await()
+        saveFailure?.let { throw it }
+        if (id in deletedIds.value || activeReading(id) == null) return false
+        deletedIds.update { it + id }
+        softDeleted += id
+        return true
+    }
 
-    override suspend fun restore(id: String): Boolean = false
+    override suspend fun restore(id: String): Boolean {
+        restoreGate?.await()
+        saveFailure?.let { throw it }
+        if (id !in deletedIds.value) return false
+        deletedIds.update { it - id }
+        restored += id
+        return true
+    }
 
     override fun observeReadings(): Flow<List<GlucoseReading>> =
         observationFailure?.let { failure -> flow<List<GlucoseReading>> { throw failure } }
-            ?: readings.asStateFlow()
+            ?: combine(readings, deletedIds) { list, deleted -> list.filterNot { it.id in deleted } }
 
     override fun observeAuditReadings(): Flow<List<GlucoseReading>> = readings.asStateFlow()
 
     override fun observeReadingsFrom(fromUtcEpochMs: Long): Flow<List<GlucoseReading>> =
-        readings.map { list ->
-            list.filter { it.eventTime.utcEpochMs >= fromUtcEpochMs }
+        combine(readings, deletedIds) { list, deleted ->
+            list.filter { it.id !in deleted && it.eventTime.utcEpochMs >= fromUtcEpochMs }
         }
 
     override fun observeHasReadingsBefore(source: SourceId, utcEpochMs: Long): Flow<Boolean> =
-        readings.map { list ->
-            list.any { it.source == source && it.eventTime.utcEpochMs < utcEpochMs }
+        combine(readings, deletedIds) { list, deleted ->
+            list.any {
+                it.id !in deleted && it.source == source && it.eventTime.utcEpochMs < utcEpochMs
+            }
         }
 
     override fun observeSearchReadings(source: SourceId, filter: HistorySearchFilter): Flow<List<GlucoseReading>> =

@@ -5,10 +5,13 @@ import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import com.ddiary.diary.DeleteRecordUseCase
 import com.ddiary.diary.GlucoseEntryService
 import com.ddiary.diary.InsulinEntryService
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
 import com.ddiary.diary.ResolveDefaultInsulinUseCase
+import com.ddiary.diary.RestoreRecordUseCase
+import com.ddiary.diary.UndoSaveUseCase
 import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.ui.format.GlucoseFormatter
 import com.ddiary.ui.format.InsulinDoseFormatter
@@ -37,6 +40,7 @@ internal fun createComposerViewModel(
     logger: FakeLogger = FakeLogger(),
 ): ComposerViewModel {
     val converter = DeviceZoneLocalDateTimeConverter(ZoneOffset.UTC)
+    val deleteRecord = DeleteRecordUseCase(repository, insulin.repository, clock, logger)
     return ComposerViewModel(
         dependencies = ComposerDependencies(
             glucoseEntryService = GlucoseEntryService(repository, clock, idGenerator, logger),
@@ -51,6 +55,9 @@ internal fun createComposerViewModel(
             resolveDefaultInsulin = ResolveDefaultInsulinUseCase(insulin.catalog, insulin.repository),
             glucoseRepository = repository,
             insulinRepository = insulin.repository,
+            deleteRecord = deleteRecord,
+            restoreRecord = RestoreRecordUseCase(repository, insulin.repository, clock, logger),
+            undoSave = UndoSaveUseCase(deleteRecord, repository, insulin.repository, clock, logger),
             idGenerator = idGenerator,
             logger = logger,
             clock = clock,

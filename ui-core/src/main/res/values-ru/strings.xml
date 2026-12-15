@@ -171,4 +171,12 @@
     <string name="settings_about_disclaimer">Не медицинское изделие.</string>
     <string name="settings_save_error">Не удалось сохранить настройку.</string>
     <string name="history_row_edit_action">Изменить</string>
+    <string name="delete_title">Удалить запись?</string>
+    <string name="delete_record_insulin">%1$s %2$s</string>
+    <string name="delete_message">%1$s · %2$s. Запись исчезнет из истории и графика.</string>
+    <string name="delete_message_source_nfc">Она пришла с NFC-ручки и не вернётся при следующем считывании.</string>
+    <string name="delete_message_source_companion">Она пришла из приложения-компаньона и не вернётся при следующей синхронизации.</string>
+    <string name="delete_confirm">Удалить</string>
+    <string name="delete_done">Запись удалена</string>
+    <string name="delete_error">Не удалось удалить запись.</string>
 </resources>

@@ -195,7 +195,7 @@ Multiple ways of entering nutritional information (macros and calories) are supp
 - **Quick meal-time shift:** when editing a record in history, quick buttons shift the timestamp **forward/backward in 10-minute and 30-minute steps**; a new record has its own quick buttons (Section 3.6).
 - **Repeat meal:** any meal in history offers a **"Repeat meal"** action that creates a new entry at the current time with the same components and macros, allowing immediate portion adjustment (including the whole-meal portion factor with proportional macro and kcal recalculation).
 - **Show on chart:** any event offers a command to jump to that moment on the chart. If the event is older than the current 3-day chart window, the app automatically loads glucose and event data for the required day and focuses the chart on the selected event.
-- **Delete:** any record can be deleted from History or the record editor after a confirmation dialog that names the record; a short "Undo" follows the deletion and restores the record. A deleted imported record never comes back on a later sync: the app keeps a local deletion marker by source and external ID, and only Undo restores it; a deletion sent by the source itself is applied as is ([D135](journal.md)).
+- **Delete:** any record can be deleted from History through the record editor, or from the editor, after a confirmation dialog that names the record; a short "Undo" follows the deletion and restores the record. History rows have no delete action of their own. A deleted imported record never comes back on a later sync: the app keeps a local deletion marker by source and external ID, and only Undo restores it; a deletion sent by the source itself is applied as is ([D135](journal.md)).
 
 ---
 

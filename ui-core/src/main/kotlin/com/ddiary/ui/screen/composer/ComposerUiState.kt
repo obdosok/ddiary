@@ -9,7 +9,16 @@ data class ComposerUiState(
     val glucose: GlucoseFormUiState,
     val insulin: InsulinFormUiState,
     val discardDialogVisible: Boolean,
+    val deletePrompt: DeleteRecordPrompt? = null,
+    val deleteErrorVisible: Boolean = false,
+    val isDeleting: Boolean = false,
 )
 
-internal fun ComposerUiState.closed(): ComposerUiState =
-    copy(isOpen = false, editingRecordId = null, discardDialogVisible = false)
+internal fun ComposerUiState.closed(): ComposerUiState = copy(
+    isOpen = false,
+    editingRecordId = null,
+    discardDialogVisible = false,
+    deletePrompt = null,
+    deleteErrorVisible = false,
+    isDeleting = false,
+)

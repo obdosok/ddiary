@@ -7,6 +7,7 @@ import com.ddiary.common.TraceId
 import com.ddiary.diary.GlucoseEdit
 import com.ddiary.diary.GlucoseEntryService
 import com.ddiary.diary.GlucoseInput
+import com.ddiary.diary.RecordType
 import com.ddiary.domain.DomainError
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
@@ -47,7 +48,7 @@ class GlucoseFormController internal constructor(
 
     fun onSaveClicked() {
         val snapshot = store.current()
-        if (snapshot.glucose.isSaving) return
+        if (snapshot.glucose.isSaving || snapshot.isDeleting) return
         val recordId = snapshot.editingRecordId
         val openingValue = snapshot.glucose.openingValue
         if (recordId != null && openingValue != null &&
@@ -147,8 +148,10 @@ class GlucoseFormController internal constructor(
             val failure = outcome.exceptionOrNull()
             if (failure is CancellationException || failure is Error) throw failure
             if (failure == null) {
+                val saved = outcome.getOrThrow()
                 pendingSave = null
                 updateGlucose { it.copy(pendingOutOfRange = null) }
+                environment.onSaved(RecordType.GLUCOSE, saved.id, pending.recordId != null)
                 store.update { it.closed() }
                 effectChannel.send(ComposerUiEffect.Saved)
             } else {
@@ -224,6 +227,7 @@ internal data class GlucoseFormEnvironment(
     val display: ManualGlucoseDisplay,
     val scope: CoroutineScope,
     val effectChannel: Channel<ComposerUiEffect>,
+    val onSaved: (RecordType, String, Boolean) -> Unit,
 )
 
 internal fun ManualGlucoseDisplay.rangeText(): String =
