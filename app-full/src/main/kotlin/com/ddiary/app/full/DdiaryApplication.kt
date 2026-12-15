@@ -4,6 +4,7 @@ import android.app.Application
 import com.ddiary.data.AndroidDatabaseFactory
 import com.ddiary.data.SqlDelightBasalScheduleRepository
 import com.ddiary.data.SqlDelightGlucoseRepository
+import com.ddiary.data.SqlDelightInjectionSiteRepository
 import com.ddiary.data.SqlDelightInsulinCatalogRepository
 import com.ddiary.data.SqlDelightInsulinRepository
 import com.ddiary.data.SqlDelightSettingsRepository
@@ -62,6 +63,7 @@ class DdiaryApplication : Application() {
         val insulinRepository = SqlDelightInsulinRepository(database, Dispatchers.IO)
         val insulinCatalogRepository = SqlDelightInsulinCatalogRepository(database, Dispatchers.IO)
         val settingsRepository = SqlDelightSettingsRepository(database, Dispatchers.IO)
+        val injectionSiteRepository = SqlDelightInjectionSiteRepository(database, Dispatchers.IO)
         val basalScheduleRepository = SqlDelightBasalScheduleRepository(database, Dispatchers.IO)
         val localDateTimeConverter = SystemZoneLocalDateTimeConverter(ZoneId::systemDefault)
         val localOffsetResolver = SystemZoneLocalOffsetResolver(ZoneId::systemDefault)
@@ -94,6 +96,7 @@ class DdiaryApplication : Application() {
         )
         settingsComponents = settingsSlice(
             repository = settingsRepository,
+            siteRepository = injectionSiteRepository,
             catalogRepository = insulinCatalogRepository,
             logging = logging,
         )
