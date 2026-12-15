@@ -186,6 +186,104 @@ class GlucoseEntryServiceTest {
         assertTrue(repository.saved.isEmpty())
     }
 
+    @Test
+    fun editUpdatesValueClassificationTimeAndUpdatedAtKeepingIdentityAndProvenance() = runTest {
+        val seeded = service.record(automatic(126.0, externalId = "ext-1"), traceId)
+        clock.epochMs += 5_000
+        val newTime = EventTime(utcEpochMs = eventTime.utcEpochMs - 60_000, utcOffsetSeconds = -3_600)
+
+        val updated = service.edit(
+            id = seeded.id,
+            input = GlucoseEdit(mgDl = 180.0, eventTime = newTime),
+            traceId = traceId,
+        )
+
+        assertEquals("id-1", updated.id)
+        assertEquals(SourceId.XDRIP, updated.source)
+        assertEquals("ext-1", updated.externalId)
+        assertEquals(180.0, updated.value.mgDl)
+        assertEquals(GlucosePlausibilityStatus.OK, updated.status)
+        assertEquals(newTime, updated.eventTime)
+        assertEquals(clock.epochMs, updated.updatedAtMs)
+        assertEquals(listOf(updated), repository.updated)
+        assertTrue(repository.saved.single() == seeded)
+    }
+
+    @Test
+    fun editReclassifiesManualValueAndRequiresOutOfRangeConfirmation() = runTest {
+        val seeded = service.record(manual(126.0), traceId)
+        val edit = GlucoseEdit(mgDl = 25.0, eventTime = eventTime)
+
+        val refused = assertFailsWith<DomainError.Validation> {
+            service.edit(seeded.id, edit, traceId)
+        }
+        assertEquals(DomainError.Field.OUT_OF_RANGE_CONFIRMATION, refused.field)
+        assertTrue(repository.updated.isEmpty())
+
+        val updated = service.edit(seeded.id, edit.copy(outOfRangeConfirmed = true), traceId)
+        assertEquals(GlucosePlausibilityStatus.OUT_OF_RANGE, updated.status)
+        assertEquals(25.0, updated.value.mgDl)
+        assertEquals(1, repository.updated.size)
+    }
+
+    @Test
+    fun editRejectsInvalidValuesAndFutureTime() = runTest {
+        val seeded = service.record(manual(126.0), traceId)
+        for (mgDl in listOf(Double.NaN, Double.POSITIVE_INFINITY, 0.0, -1.0)) {
+            val error = assertFailsWith<DomainError.Validation> {
+                service.edit(seeded.id, GlucoseEdit(mgDl = mgDl, eventTime = eventTime), traceId)
+            }
+            assertEquals(DomainError.Field.GLUCOSE_VALUE, error.field)
+        }
+        val future = EventTime(utcEpochMs = clock.epochMs + 1, utcOffsetSeconds = 0)
+        val recordError = assertFailsWith<DomainError.Validation> {
+            service.record(manual(126.0).copy(eventTime = future), traceId)
+        }
+        assertEquals(DomainError.Field.EVENT_TIME, recordError.field)
+        val timeError = assertFailsWith<DomainError.Validation> {
+            service.edit(seeded.id, GlucoseEdit(mgDl = 126.0, eventTime = future), traceId)
+        }
+        assertEquals(DomainError.Field.EVENT_TIME, timeError.field)
+        assertTrue(repository.saved.size == 1)
+        assertTrue(repository.updated.isEmpty())
+        assertTrue(logger.records.isEmpty())
+    }
+
+    @Test
+    fun editMissingOrSoftDeletedReadingReturnsNotFound() = runTest {
+        assertFailsWith<DomainError.NotFound> {
+            service.edit("missing", GlucoseEdit(mgDl = 126.0, eventTime = eventTime), traceId)
+        }
+
+        val seeded = service.record(manual(126.0), traceId)
+        repository.deletedIds += seeded.id
+        assertFailsWith<DomainError.NotFound> {
+            service.edit(seeded.id, GlucoseEdit(mgDl = 126.0, eventTime = eventTime), traceId)
+        }
+        assertTrue(repository.updated.isEmpty())
+        assertTrue(logger.records.isEmpty())
+    }
+
+    @Test
+    fun editStorageFailureLogsOnceWithTraceIdAndNoHealthData() = runTest {
+        val seeded = service.record(manual(126.0), traceId)
+        repository.failure = IllegalStateException("row 180.5 out of bounds")
+
+        val error = assertFailsWith<DomainError.Storage> {
+            service.edit(seeded.id, GlucoseEdit(mgDl = 180.5, eventTime = eventTime), traceId)
+        }
+
+        assertSame(repository.failure, error.cause)
+        val record = logger.records.single()
+        assertEquals(traceId, record.traceId)
+        assertEquals(Severity.ERROR, record.severity)
+        assertEquals("diary.glucose_write_failed", record.eventCode.value)
+        assertEquals("java.lang.IllegalStateException", record.error?.typeName)
+        assertFalse(record.toString().contains("180.5"))
+        assertFalse(record.toString().contains("out of bounds"))
+        assertTrue(repository.updated.isEmpty())
+    }
+
     private fun manual(mgDl: Double, confirmed: Boolean = false): GlucoseInput =
         GlucoseInput(
             mgDl = mgDl,
