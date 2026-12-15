@@ -1,6 +1,7 @@
 package com.ddiary.ui.screen.composer
 
 import com.ddiary.domain.glucose.DisplayUnit
+import com.ddiary.domain.glucose.GlucoseValue
 import com.ddiary.ui.screen.manualglucose.ManualGlucoseOutOfRangeConfirmation
 import com.ddiary.ui.screen.manualglucose.ManualGlucoseValidationError
 
@@ -17,4 +18,5 @@ data class GlucoseFormUiState(
     val displayUnit: DisplayUnit,
     val rangeText: String,
     val openingValueText: String = "",
+    val openingValue: GlucoseValue? = null,
 )

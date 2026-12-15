@@ -457,6 +457,58 @@ class ComposerViewModelTest {
     }
 
     @Test
+    fun aTimeOnlyShiftKeepsTheStoredFractionalMgDlValueAndStatus() = runComposerTest {
+        val repository = FakeGlucoseRepository()
+        val clock = FakeClock(epochMs(2026, 12, 14, 12, 30))
+        val record = glucoseReading(id = "fractional", hour = 10, minute = 30).copy(
+            value = GlucoseValue.fromMgDl(29.6),
+            status = GlucosePlausibilityStatus.OUT_OF_RANGE,
+        )
+        val viewModel = openGlucose(repository, record, clock)
+        assertEquals("30", viewModel.state.value.glucose.valueText)
+
+        viewModel.timeChip.onEarlierClicked(10)
+        viewModel.glucoseForm.onSaveClicked()
+        advanceUntilIdle()
+
+        val updated = repository.updated.single()
+        assertEquals(29.6, updated.value.mgDl)
+        assertEquals(GlucosePlausibilityStatus.OUT_OF_RANGE, updated.status)
+        assertEquals(epochMs(2026, 12, 14, 10, 20), updated.eventTime.utcEpochMs)
+    }
+
+    @Test
+    fun aTimeOnlyShiftKeepsTheStoredValueOfAnMmolLDisplayedReading() = runComposerTest {
+        val repository = FakeGlucoseRepository()
+        val clock = FakeClock(epochMs(2026, 12, 14, 12, 30))
+        val record = glucoseReading(id = "mmol", hour = 10, minute = 30)
+        val viewModel = openGlucose(repository, record, clock, displayUnit = DisplayUnit.MMOL_L)
+        assertEquals("6.9", viewModel.state.value.glucose.valueText)
+
+        viewModel.timeChip.onEarlierClicked(30)
+        viewModel.glucoseForm.onSaveClicked()
+        advanceUntilIdle()
+
+        val updated = repository.updated.single()
+        assertEquals(124.0, updated.value.mgDl)
+        assertEquals(GlucosePlausibilityStatus.OK, updated.status)
+    }
+
+    @Test
+    fun aChangedGlucoseValueInMmolLIsParsedAsToday() = runComposerTest {
+        val repository = FakeGlucoseRepository()
+        val viewModel = openGlucose(repository, displayUnit = DisplayUnit.MMOL_L)
+
+        viewModel.glucoseForm.onValueChanged("7.0")
+        viewModel.glucoseForm.onSaveClicked()
+        advanceUntilIdle()
+
+        val updated = repository.updated.single()
+        assertEquals(GlucoseValue.fromMmolL(7.0), updated.value)
+        assertEquals(GlucosePlausibilityStatus.OK, updated.status)
+    }
+
+    @Test
     fun outOfRangeGlucoseEditAsksForConfirmationWithTheSameTrace() = runComposerTest {
         val repository = FakeGlucoseRepository()
         val idGenerator = FakeIdGenerator()
@@ -481,12 +533,14 @@ class ComposerViewModelTest {
         record: GlucoseReading = glucoseReading(),
         clock: FakeClock = FakeClock(epochMs(2026, 12, 14, 12, 30)),
         idGenerator: FakeIdGenerator = FakeIdGenerator(),
+        displayUnit: DisplayUnit = DisplayUnit.MG_DL,
     ): ComposerViewModel {
         repository.emit(listOf(record))
-        val viewModel = createComposerViewModel(
+        val viewModel = createViewModel(
             clock = clock,
             repository = repository,
             idGenerator = idGenerator,
+            displayUnit = displayUnit,
         )
         viewModel.onEditOpened(record.id)
         advanceUntilIdle()
@@ -530,6 +584,7 @@ class ComposerViewModelTest {
         repository: FakeGlucoseRepository = FakeGlucoseRepository(),
         idGenerator: FakeIdGenerator = FakeIdGenerator(),
         logger: FakeLogger = FakeLogger(),
+        displayUnit: DisplayUnit = DisplayUnit.MG_DL,
     ): ComposerViewModel {
         val insulinRepository = FakeInsulinRepository()
         val insulinCatalog = FakeInsulinCatalogRepository()
@@ -554,7 +609,7 @@ class ComposerViewModelTest {
             ),
             time = ManualGlucoseTime(clock, DeviceZoneLocalDateTimeConverter(ZoneOffset.UTC)),
             display = ManualGlucoseDisplay(
-                unit = DisplayUnit.MG_DL,
+                unit = displayUnit,
                 formatter = GlucoseFormatter(Locale.ENGLISH, UnitLabels(mgDl = "mg/dL", mmolL = "mmol/L")),
             ),
             insulinFormatter = InsulinDoseFormatter(Locale.US),

@@ -2,6 +2,8 @@ package com.ddiary.ui.screen.history
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.ddiary.ui.R
 import com.ddiary.ui.component.TimelineRowContent
 import com.ddiary.ui.component.timelineRow
 
@@ -22,5 +24,6 @@ internal fun historyRow(
         ),
         modifier = modifier,
         onClick = onClick,
+        onClickLabel = stringResource(R.string.history_row_edit_action),
     )
 }

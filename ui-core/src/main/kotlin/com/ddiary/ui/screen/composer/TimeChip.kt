@@ -1,11 +1,10 @@
 package com.ddiary.ui.screen.composer
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -41,13 +40,14 @@ private val EDITOR_LATER_MINUTES = listOf(TEN_MINUTES, HALF_HOUR_MINUTES)
  * Time chip of a new record and of the editor: "Now" or the selected time, offset chips, the
  * editor's ±10/±30 chips, and the clamp message (docs/specs/ui/0013-home-and-app-shell.md section 2).
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun timeChip(state: TimeChipState, enabled: Boolean, controller: TimeChipController) {
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     Column(verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2)) {
-        Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()),
+        FlowRow(
             horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
+            verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
         ) {
             AssistChip(
                 onClick = controller::onTimeChipClicked,

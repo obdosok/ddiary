@@ -48,6 +48,25 @@ class GlucoseFormController internal constructor(
     fun onSaveClicked() {
         val snapshot = store.current()
         if (snapshot.glucose.isSaving) return
+        val recordId = snapshot.editingRecordId
+        val openingValue = snapshot.glucose.openingValue
+        if (recordId != null && openingValue != null &&
+            snapshot.glucose.valueText == snapshot.glucose.openingValueText
+        ) {
+            if (snapshot.time.selected == snapshot.time.opening) {
+                store.update { it.closed() }
+            } else {
+                save(
+                    PendingSave(
+                        recordId = recordId,
+                        mgDl = openingValue.mgDl,
+                        eventTime = snapshot.time.selected,
+                        traceId = TraceId(idGenerator.nextId()),
+                    ),
+                )
+            }
+            return
+        }
         when (val parsed = display.formatter.parse(snapshot.glucose.valueText, display.unit)) {
             GlucoseInputParseResult.Empty ->
                 setValidationError(ManualGlucoseValidationError.REQUIRED)
@@ -59,7 +78,6 @@ class GlucoseFormController internal constructor(
                 setValidationError(ManualGlucoseValidationError.NOT_POSITIVE)
 
             is GlucoseInputParseResult.Valid -> {
-                val recordId = snapshot.editingRecordId
                 val unchanged = snapshot.glucose.valueText == snapshot.glucose.openingValueText &&
                     snapshot.time.selected == snapshot.time.opening
                 if (recordId != null && unchanged) {

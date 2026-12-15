@@ -37,6 +37,7 @@ internal fun latestRecords(
                 timelineRow(
                     row = row.toTimelineRowContent(),
                     onClick = actions.onRecordClick?.let { click -> { click(row.id) } },
+                    onClickLabel = stringResource(R.string.history_row_edit_action),
                 )
             }
             OutlinedButton(

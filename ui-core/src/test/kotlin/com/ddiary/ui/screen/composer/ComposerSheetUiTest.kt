@@ -1,7 +1,10 @@
 package com.ddiary.ui.screen.composer
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -21,6 +24,7 @@ import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.glucose.GlucoseValue
 import com.ddiary.ui.screen.manualglucose.FakeClock
 import com.ddiary.ui.screen.manualglucose.FakeGlucoseRepository
+import com.ddiary.ui.theme.DdiaryTheme
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -127,6 +131,28 @@ class ComposerSheetUiTest {
         composeRule.onNodeWithText(todayLabel(LocalTime.of(14, 0))).assertIsDisplayed()
         composeRule.onNodeWithContentDescription("10 minutes later").performClick()
         composeRule.onNodeWithText("The time can't be in the future.").assertIsDisplayed()
+    }
+
+    @Test
+    fun editorChipsAreAllDisplayedAtATwoTimesFontScale() {
+        val clock = FakeClock(epochMs(2026, 12, 14, 14, 0))
+        val repository = FakeGlucoseRepository()
+        val record = glucoseRecord(13, 50)
+        repository.emit(listOf(record))
+        val viewModel = createComposerViewModel(clock = clock, repository = repository)
+        viewModel.onEditOpened(record.id)
+        composeRule.setContent {
+            DdiaryTheme(darkTheme = false) {
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 2f)) {
+                    composerSheet(viewModel)
+                }
+            }
+        }
+        composeRule.waitForIdle()
+
+        listOf("30 minutes earlier", "10 minutes earlier", "10 minutes later", "30 minutes later")
+            .forEach { composeRule.onNodeWithContentDescription(it).assertIsDisplayed() }
     }
 
     @Test

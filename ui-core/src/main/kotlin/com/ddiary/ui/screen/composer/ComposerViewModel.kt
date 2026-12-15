@@ -137,7 +137,8 @@ class ComposerViewModel(
         glucoseForm.clearPendingSave()
         val now = time.nowEventTime()
         val base = freshState(anchor = now, isOpen = true)
-        val valueText = (record as? HistoryRecord.Glucose)
+        val glucoseRecord = record as? HistoryRecord.Glucose
+        val valueText = glucoseRecord
             ?.let { display.formatter.formatValue(it.reading.value, display.unit) }
             .orEmpty()
         val opening = record.eventTime
@@ -146,7 +147,11 @@ class ComposerViewModel(
                 editingRecordId = record.id,
                 selectedTab = if (record is HistoryRecord.Insulin) ComposerTab.INSULIN else ComposerTab.GLUCOSE,
                 time = TimeChipState(anchor = now, opening = opening, selected = opening, editing = true),
-                glucose = base.glucose.copy(valueText = valueText, openingValueText = valueText),
+                glucose = base.glucose.copy(
+                    valueText = valueText,
+                    openingValueText = valueText,
+                    openingValue = glucoseRecord?.reading?.value,
+                ),
             )
         }
         if (record is HistoryRecord.Insulin) insulinForm.onOpened(record.record)

@@ -156,6 +156,20 @@ class HistoryScreenUiTest {
     }
 
     @Test
+    fun aClickableHistoryRowHasTheEditActionLabel() {
+        showHistory(sampleState(), onRecordClick = {})
+        val row = composeRule.onNode(
+            hasText("4 U bolus") and
+                hasText("Fiasp · Abdomen, left · NFC pen · air shot") and
+                hasText("13:20"),
+        )
+        assertEquals(
+            "Edit",
+            row.fetchSemanticsNode().config[SemanticsActions.OnClick].label,
+        )
+    }
+
+    @Test
     fun aHistoryRowOpensTheEditor() {
         val repository = FakeGlucoseRepository()
         repository.emit(
