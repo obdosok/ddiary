@@ -18,6 +18,8 @@ sealed interface MealSourceEvent : SourceEvent {
         val reportedCarbsGrams: Double? = null,
         val carbsSource: CarbsSource? = null,
         val analysis: String? = null,
+        val reportedProteinGrams: Double? = null,
+        val reportedFatGrams: Double? = null,
     ) : MealSourceEvent {
         override val isDeleted: Boolean
             get() = false

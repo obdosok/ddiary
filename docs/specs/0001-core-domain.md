@@ -113,13 +113,13 @@ The approved UI prototype records more than the types above hold. These changes 
 
 ### Core Port Interfaces (`com.ddiary.domain`) *(T01.7)*
 - `interface SourceEvent` — provenance shared by every source-neutral pull event: `source: SourceId`, `externalId: String`, optional `sourceRevision: Long?`, `eventTime: EventTime`, and `isDeleted: Boolean`.
-- `data class PullBatch<C>(val events: List<SourceEvent>, val nextCursor: C?, val hasMore: Boolean)` — one page of events, the cursor to continue from, and whether more pages follow.
+- `data class PullBatch<C>(val events: List<SourceEvent>, val nextCursor: C?, val hasMore: Boolean, val skipped: Int = 0)` — one page of events, the cursor to continue from, whether more pages follow, and how many per-event problems were skipped while mapping the page (never the values).
 - `sealed interface PullResult<out C>` — `Page(batch: PullBatch<C>)` for a page, or `NewSourceInstallation` when the pinned source installation changed (carries no cursor); source failures throw a typed `DomainError` without a cursor.
 - `interface PullSource<C>` — `suspend fun fetchSince(cursor: C?): PullResult<C>`; adapters convert their protocol into source-neutral events and never expose JSON or HTTP types.
 - Per-entity events live in their entity subpackages (`GlucoseSourceEvent` in `com.ddiary.domain.glucose`, `InsulinSourceEvent` in `com.ddiary.domain.insulin`, `MealSourceEvent` in `com.ddiary.domain.meal`): each is a sealed interface with an `Active` variant carrying the medical payload and a `Deleted` variant carrying only provenance and `EventTime` (no medical fields and no fake zeros), with `isDeleted` false/true respectively.
   - `GlucoseSourceEvent.Active` carries canonical raw `mgDl: Double` and optional `sourceChannel: String?`.
   - `InsulinSourceEvent.Active` carries `units: InsulinUnits`, `kind: InsulinKind` (`BOLUS`, `BASAL`, `PRIME`), and `product: String`.
-  - `MealSourceEvent.Active` carries verbatim `text: String`, optional `reportedCarbsGrams: Double?` with `carbsSource: CarbsSource?`, and optional opaque `analysis: String?` (absent `null` vs empty `""`).
+  - `MealSourceEvent.Active` carries verbatim `text: String`, optional `reportedCarbsGrams: Double?` with `carbsSource: CarbsSource?`, optional opaque `analysis: String?` (absent `null` vs empty `""`, never parsed), and optional `reportedProteinGrams: Double?` / `reportedFatGrams: Double?` (source-reported whole-meal grams, absent `null`; [D147](../journal.md), [T06.8](../tasks/C06/T06.8-ingest-local-events-adapter.md)).
 - `PushSource` and `SecureSecretStore` are not part of T01.7; they move to their first users ([T06.5](../tasks/C06/T06.5-ingest-xdrip-adapter.md) / [T06.6](../tasks/C06/T06.6-platform-nfc-pen-adapter.md) and [T06.2](../tasks/C06/T06.2-platform-keystore-adapter.md)).
 
 ### Logging Foundation (`com.ddiary.common`) *(T01.16; [ADR 0008](../adr/0008-error-logging-foundation.md))*
