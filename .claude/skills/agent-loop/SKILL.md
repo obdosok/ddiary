@@ -26,8 +26,20 @@ The owner holds authority, the lead runs the loop, the developer writes the code
 - **Stream lead** (one session per stream): runs this runbook from section 5 for its own tasks — developer runs with `agent-run.js`, `pre-review.js`, its own review (spec check, mutation probes, section 9), push, PR, and merging feature PRs on green CI — and reports each merge, decision and blocker to the epic lead, not to the owner. Escalation items (section 1) go to the epic lead, who takes them to the owner.
 - **One clone per stream:** each stream lead uses its own developer clone (section 2), never another stream's; parallel runs never share a clone or a worktree of one clone.
 - **Shared files:** one stream owns the database migrations (the next migration number is that stream's alone); another stream that needs a schema change asks that stream's lead through the epic lead. Strings and other shared resource files are only appended to, at the end of their block, and a stream rebases on `origin/main` before its PR so that conflicts show up in its own branch. A stream that must change another stream's files waits for that stream's PR to merge.
-- **Lead models per stream (owner, 2026-12-15):** the epic lead and streams on risky ground (storage, ingestion, sync, medical-safety Level B/F) run their lead on Opus; a UI-only stream lead may run on Sonnet (`model: "sonnet"` when starting the session) to save the owner's weekly limit. Trial rule: the epic lead re-reviews the Sonnet stream's first PR itself; if the Sonnet lead missed something Opus would have caught, that stream switches to Opus. The outcome is a row in `<metrics-file>`.
 - **Order inside a stream** follows `docs/epics.md`; a task that needs another stream's merged work waits, and the stream lead takes its next independent task meanwhile.
+
+**Risk tiers and models (owner, 2026-12-15).** At epic and task planning every PR gets a risk tier, written in its task file (`Risk:`) and in the plan; the tier picks the models. The epic lead is always Opus.
+
+| Tier | What | Developer | Pre-review | Reviewer |
+| :--- | :--- | :--- | :--- | :--- |
+| R0 mechanical | task, STATUS and epics updates, renames, branch cleanup, metrics rows, strings-only conflict merges | Haiku or a free model | — | scripts check it; the stream lead spot-checks |
+| R1 routine | UI or code against an approved spec | `deepseek-flash` or a free model | `pre-review.js` | stream lead on Sonnet |
+| R2 data integrity | migrations, write paths, dedup, revisions, deletions, sync cursor, source pinning | `deepseek-flash` (`deepseek-v4-pro` on the ladder) | `pre-review.js` | stream lead on Opus; mutation probes mandatory |
+| R3 safety or architecture | Level B/F, anything that could read as advice, architecture changes | as R2 | `pre-review.js` | Opus lead, then the owner's gate |
+
+- A stream's lead model follows its highest tier (start the session with `model: "sonnet"` for an R1-only stream).
+- **Trial rule:** the epic lead re-reviews the first PR of every Sonnet-led stream itself; if the stream lead missed what Opus would have caught, that stream switches to Opus.
+- Every PR's models, cost and defects caught (by pre-review, the lead, or after merge) go into `<metrics-file>`, so the tiers are tuned from data, for example whether a free model is good enough for R0/R1 development.
 
 ## 2. Local setup (machine-specific)
 

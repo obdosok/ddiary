@@ -16,6 +16,7 @@ One file per task under `docs/tasks/<component>/<task-id>-<slug>.md` (e.g., `doc
 - **Epic:** [EP01](../../epics.md#ep01--walking-skeleton) | none
 - **Uses concepts:** [T01.6](../C01/T01.6-composite-meal-and-portion-scaling.md) *(optional; concept-owning tasks from [docs/specs/0001-core-domain.md](../../specs/0001-core-domain.md#domain-concepts))*
 - **Related:** other tasks, journal entries, or spec/ADR/module-spec sections (or `none`)
+- **Risk:** R0 | R1 | R2 | R3 *(set at planning; picks the models, [agent-loop skill](../../../.claude/skills/agent-loop/SKILL.md#1-roles-and-when-to-escalate))*
 
 ## Description
 
