@@ -61,6 +61,7 @@
     <string name="composer_discard_confirm">Discard</string>
     <string name="insulin_dose_label">Dose</string>
     <string name="insulin_dose_content_description">Dose, units</string>
+    <string name="insulin_dose_hint">0</string>
     <string name="insulin_unit">U</string>
     <string name="insulin_type_label">Type</string>
     <string name="insulin_type_bolus">Bolus</string>

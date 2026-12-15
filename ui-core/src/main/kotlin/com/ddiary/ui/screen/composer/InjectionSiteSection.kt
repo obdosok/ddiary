@@ -1,11 +1,10 @@
 package com.ddiary.ui.screen.composer
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -22,7 +21,7 @@ import com.ddiary.ui.theme.DdiaryTypography
 private val BUILT_IN_SITES = listOf(InjectionSite.ABDOMEN, InjectionSite.THIGH, InjectionSite.ARM)
 
 /** Optional injection site and its side; the side row exists only with a site (UI spec 0002). */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun injectionSiteSection(
     state: InsulinFormUiState,
@@ -32,9 +31,9 @@ internal fun injectionSiteSection(
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     Column(verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2)) {
         Text(text = stringResource(R.string.insulin_site_label), style = typography.label)
-        Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()),
+        FlowRow(
             horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
+            verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
         ) {
             BUILT_IN_SITES.forEach { site ->
                 FilterChip(
@@ -55,7 +54,10 @@ internal fun injectionSiteSection(
         }
         if (state.site != null) {
             Text(text = stringResource(R.string.insulin_side_label), style = typography.label)
-            Row(horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
+                verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
+            ) {
                 InjectionSide.entries.forEach { side ->
                     FilterChip(
                         selected = state.side == side,

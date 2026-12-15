@@ -4,6 +4,7 @@ import com.ddiary.common.Severity
 import com.ddiary.diary.GlucoseEntryService
 import com.ddiary.diary.InsulinEntryService
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
+import com.ddiary.diary.ResolveDefaultInsulinUseCase
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
 import com.ddiary.domain.glucose.DisplayUnit
@@ -348,29 +349,34 @@ class ComposerViewModelTest {
         repository: FakeGlucoseRepository = FakeGlucoseRepository(),
         idGenerator: FakeIdGenerator = FakeIdGenerator(),
         logger: FakeLogger = FakeLogger(),
-    ): ComposerViewModel = ComposerViewModel(
-        dependencies = ComposerDependencies(
-            glucoseEntryService = GlucoseEntryService(repository, clock, idGenerator, logger),
-            insulinEntryService = InsulinEntryService(
-                FakeInsulinRepository(),
-                FakeInsulinCatalogRepository(),
-                clock,
-                idGenerator,
-                logger,
+    ): ComposerViewModel {
+        val insulinRepository = FakeInsulinRepository()
+        val insulinCatalog = FakeInsulinCatalogRepository()
+        return ComposerViewModel(
+            dependencies = ComposerDependencies(
+                glucoseEntryService = GlucoseEntryService(repository, clock, idGenerator, logger),
+                insulinEntryService = InsulinEntryService(
+                    insulinRepository,
+                    insulinCatalog,
+                    clock,
+                    idGenerator,
+                    logger,
+                ),
+                observeInsulinCatalog = ObserveInsulinCatalogUseCase(insulinCatalog),
+                resolveDefaultInsulin = ResolveDefaultInsulinUseCase(insulinCatalog, insulinRepository),
+                idGenerator = idGenerator,
+                logger = logger,
+                clock = clock,
+                localDateTimeConverter = DeviceZoneLocalDateTimeConverter(ZoneOffset.UTC),
             ),
-            observeInsulinCatalog = ObserveInsulinCatalogUseCase(FakeInsulinCatalogRepository()),
-            idGenerator = idGenerator,
-            logger = logger,
-            clock = clock,
-            localDateTimeConverter = DeviceZoneLocalDateTimeConverter(ZoneOffset.UTC),
-        ),
-        time = ManualGlucoseTime(clock, DeviceZoneLocalDateTimeConverter(ZoneOffset.UTC)),
-        display = ManualGlucoseDisplay(
-            unit = DisplayUnit.MG_DL,
-            formatter = GlucoseFormatter(Locale.ENGLISH, UnitLabels(mgDl = "mg/dL", mmolL = "mmol/L")),
-        ),
-        insulinFormatter = InsulinDoseFormatter(Locale.US),
-    )
+            time = ManualGlucoseTime(clock, DeviceZoneLocalDateTimeConverter(ZoneOffset.UTC)),
+            display = ManualGlucoseDisplay(
+                unit = DisplayUnit.MG_DL,
+                formatter = GlucoseFormatter(Locale.ENGLISH, UnitLabels(mgDl = "mg/dL", mmolL = "mmol/L")),
+            ),
+            insulinFormatter = InsulinDoseFormatter(Locale.US),
+        )
+    }
 
     private fun epochMs(year: Int, month: Int, day: Int, hour: Int, minute: Int): Long =
         LocalDateTime.of(year, month, day, hour, minute).toInstant(ZoneOffset.UTC).toEpochMilli()
@@ -380,6 +386,8 @@ class ComposerViewModelTest {
         try {
             block()
         } finally {
+            // The view model's catalog and default-insulin reads run on Main; let them finish first.
+            advanceUntilIdle()
             Dispatchers.resetMain()
         }
     }

@@ -6,6 +6,7 @@ import com.ddiary.common.Logger
 import com.ddiary.diary.GlucoseEntryService
 import com.ddiary.diary.InsulinEntryService
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
+import com.ddiary.diary.ResolveDefaultInsulinUseCase
 import com.ddiary.ui.time.LocalDateTimeConverter
 
 /**
@@ -16,6 +17,7 @@ data class ComposerDependencies(
     val glucoseEntryService: GlucoseEntryService,
     val insulinEntryService: InsulinEntryService,
     val observeInsulinCatalog: ObserveInsulinCatalogUseCase,
+    val resolveDefaultInsulin: ResolveDefaultInsulinUseCase,
     val idGenerator: IdGenerator,
     val logger: Logger,
     val clock: Clock,

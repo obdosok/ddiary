@@ -1,13 +1,20 @@
 package com.ddiary.ui.screen.composer
 
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -23,10 +30,12 @@ import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -105,6 +114,90 @@ class ComposerInsulinFormUiTest {
         composeRule.onNodeWithText("Save")
             .assertWidthIsAtLeast(48.dp)
             .assertHeightIsEqualTo(56.dp)
+    }
+
+    @Test
+    fun backOnTheDuplicateDialogSavesNothingAndKeepsTheForm() {
+        val repository = FakeInsulinRepository()
+        repository.duplicate = existingInsulinRecord(FakeClock(0L))
+        val viewModel = composeRule.showComposerSheet(
+            createComposerViewModel(insulin = InsulinFakes(repository = repository)).apply { onOpened() },
+        )
+        composeRule.enterInsulinDose("4")
+        composeRule.onNodeWithText("Abdomen").performClick()
+        composeRule.onNodeWithText("Left").performClick()
+        composeRule.onNodeWithText("Save").performClick()
+        composeRule.onNodeWithText("Looks like a repeat").assertIsDisplayed()
+
+        composeRule.backOnTheLatestDialog()
+
+        composeRule.onNodeWithText("Looks like a repeat").assertDoesNotExist()
+        assertTrue(repository.saved.isEmpty())
+        assertNull(viewModel.state.value.insulin.pendingDuplicate)
+        assertEquals(InjectionSide.LEFT, viewModel.state.value.insulin.side)
+        assertTrue(viewModel.state.value.isOpen)
+        composeRule.onNodeWithText("New entry").assertIsDisplayed()
+        composeRule.onNode(hasSetTextAction()).assertTextContains("4")
+        composeRule.onNodeWithText("Abdomen").assertIsDisplayed()
+        composeRule.onNodeWithText("Left").assertIsDisplayed()
+    }
+
+    @Test
+    fun theChooseInsulinErrorShowsAtTheChipNotTheDoseField() {
+        composeRule.showComposerSheet(
+            createComposerViewModel(
+                insulin = InsulinFakes(catalog = FakeInsulinCatalogRepository(emptyList())),
+            ).apply { onOpened() },
+        )
+        composeRule.enterInsulinDose("4")
+        composeRule.onNodeWithText("Save").performClick()
+
+        composeRule.onNodeWithText("Choose an insulin.")
+            .assertIsDisplayed()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+        composeRule.onNode(hasText("…"))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Error, "Choose an insulin."))
+        composeRule.onNodeWithContentDescription("Dose, units")
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Error))
+    }
+
+    @Test
+    fun theInsulinPickerPicksAnotherInsulinAndBackKeepsTheSelection() {
+        composeRule.showComposerSheet()
+        composeRule.onNodeWithText("Humalog").assertDoesNotExist()
+
+        composeRule.onNodeWithText("Fiasp").performClick()
+        composeRule.onNodeWithText("Humalog").performClick()
+        composeRule.onNodeWithText("Humalog").assertIsDisplayed()
+        composeRule.onNodeWithText("Fiasp").assertDoesNotExist()
+
+        composeRule.onNodeWithText("Humalog").performClick()
+        composeRule.onNodeWithText("Fiasp").assertIsDisplayed()
+        composeRule.backOnTheLatestDialog()
+
+        composeRule.onNodeWithText("Fiasp").assertDoesNotExist()
+        composeRule.onNodeWithText("Humalog").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w360dp-h891dp")
+    fun everyInjectionSiteChipIsVisibleAtATwoTimesFontScale() {
+        // The sheet lives in its own dialog window, so the font scale must reach the resources.
+        RuntimeEnvironment.setFontScale(2f)
+        try {
+            composeRule.showComposerSheet()
+            val windowWidth = composeRule.onAllNodes(isRoot()).fetchSemanticsNodes().maxOf { it.size.width }
+
+            listOf("Abdomen", "Thigh", "Arm", "Not set").forEach { label ->
+                val node = composeRule.onNodeWithText(label).fetchSemanticsNode()
+                assertTrue(
+                    node.positionInRoot.x + node.size.width <= windowWidth,
+                    "$label is cut off by the site chip row",
+                )
+            }
+        } finally {
+            RuntimeEnvironment.setFontScale(1f)
+        }
     }
 
     private fun assertTouchTarget(node: SemanticsNodeInteraction) {

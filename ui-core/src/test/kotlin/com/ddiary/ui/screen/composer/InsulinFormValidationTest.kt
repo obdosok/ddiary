@@ -12,11 +12,13 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 
 class InsulinFormValidationTest {
     @Test
-    fun opensOnInsulinWithTheFirstBuiltInOfTheSelectedType() = runInsulinFormTest {
+    fun opensOnTheFirstBuiltInInsulinWhenNothingWasUsedBefore() = runInsulinFormTest {
         val viewModel = createComposerViewModel()
         viewModel.onOpened()
         advanceUntilIdle()
@@ -39,11 +41,41 @@ class InsulinFormValidationTest {
         advanceUntilIdle()
 
         viewModel.insulinForm.onCategorySelected(InsulinCategory.BASAL)
+        advanceUntilIdle()
         assertEquals(LANTUS, viewModel.state.value.insulin.insulinId)
         assertEquals(listOf(LANTUS), viewModel.state.value.insulin.insulinsOfCategory.map { it.id })
 
         viewModel.insulinForm.onCategorySelected(InsulinCategory.BOLUS)
+        advanceUntilIdle()
         assertEquals(FIASP, viewModel.state.value.insulin.insulinId)
+    }
+
+    @Test
+    fun opensOnTheMostRecentlyUsedInsulinOfTheType() = runInsulinFormTest {
+        val repository = FakeInsulinRepository()
+        repository.latestByCategory[InsulinCategory.BOLUS] = HUMALOG
+        val viewModel = createComposerViewModel(insulin = InsulinFakes(repository = repository))
+        viewModel.onOpened()
+        advanceUntilIdle()
+
+        assertEquals(HUMALOG, viewModel.state.value.insulin.insulinId)
+        assertEquals(listOf(FIASP, HUMALOG), viewModel.state.value.insulin.insulinsOfCategory.map { it.id })
+    }
+
+    @Test
+    fun switchingTheTypeUsesThatTypesMostRecentlyUsedInsulin() = runInsulinFormTest {
+        val repository = FakeInsulinRepository()
+        repository.latestByCategory[InsulinCategory.BOLUS] = HUMALOG
+        repository.latestByCategory[InsulinCategory.BASAL] = LANTUS
+        val viewModel = createComposerViewModel(insulin = InsulinFakes(repository = repository))
+        viewModel.onOpened()
+        advanceUntilIdle()
+        assertEquals(HUMALOG, viewModel.state.value.insulin.insulinId)
+
+        viewModel.insulinForm.onCategorySelected(InsulinCategory.BASAL)
+        advanceUntilIdle()
+
+        assertEquals(LANTUS, viewModel.state.value.insulin.insulinId)
     }
 
     @Test
@@ -88,6 +120,31 @@ class InsulinFormValidationTest {
         viewModel.insulinForm.onSaveClicked()
         advanceUntilIdle()
         assertEquals(InsulinValidationError.CHOOSE_INSULIN, viewModel.state.value.insulin.validationError)
+        assertTrue(repository.saved.isEmpty())
+    }
+
+    @Test
+    fun theCatalogArrivingAfterAChooseInsulinErrorClearsIt() = runInsulinFormTest {
+        val repository = FakeInsulinRepository()
+        val catalog = FakeInsulinCatalogRepository(emptyList())
+        val viewModel = createComposerViewModel(
+            insulin = InsulinFakes(repository = repository, catalog = catalog),
+        )
+        viewModel.onOpened()
+        advanceUntilIdle()
+
+        viewModel.insulinForm.onDoseChanged("4")
+        viewModel.insulinForm.onSaveClicked()
+        advanceUntilIdle()
+        assertEquals(InsulinValidationError.CHOOSE_INSULIN, viewModel.state.value.insulin.validationError)
+
+        catalog.emit(insulinCatalog())
+        advanceUntilIdle()
+
+        val state = viewModel.state.value.insulin
+        assertNull(state.validationError)
+        assertEquals(FIASP, state.insulinId)
+        assertEquals("4", state.doseText)
         assertTrue(repository.saved.isEmpty())
     }
 
@@ -167,5 +224,71 @@ class InsulinFormValidationTest {
         viewModel.insulinForm.onDoseChanged("4")
         assertTrue(viewModel.onDismissRequested())
         assertTrue(viewModel.state.value.discardDialogVisible)
+    }
+
+    @Test
+    fun changingTheTypeMakesTheSheetDirty() = runInsulinFormTest {
+        val viewModel = createComposerViewModel()
+        viewModel.onOpened()
+        advanceUntilIdle()
+
+        viewModel.insulinForm.onCategorySelected(InsulinCategory.BASAL)
+
+        assertTrue(viewModel.onDismissRequested())
+        assertTrue(viewModel.state.value.discardDialogVisible)
+        assertTrue(viewModel.state.value.isOpen)
+    }
+
+    @Test
+    fun changingOnlyTheInsulinMakesTheSheetDirty() = runInsulinFormTest {
+        val viewModel = createComposerViewModel()
+        viewModel.onOpened()
+        advanceUntilIdle()
+
+        viewModel.insulinForm.onInsulinSelected(HUMALOG)
+
+        assertTrue(viewModel.onDismissRequested())
+        assertTrue(viewModel.state.value.discardDialogVisible)
+        assertTrue(viewModel.state.value.isOpen)
+    }
+
+    @Test
+    fun switchingTypeBeforeTheOpeningDefaultLoadsDoesNotMakeTheFormDirty() = runInsulinFormTest {
+        val repository = FakeInsulinRepository()
+        val gate = CompletableDeferred<Unit>()
+        repository.latestGate = gate
+        val viewModel = createComposerViewModel(insulin = InsulinFakes(repository = repository))
+        viewModel.onOpened()
+        runCurrent()
+
+        viewModel.insulinForm.onCategorySelected(InsulinCategory.BASAL)
+        repository.latestGate = null
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(LANTUS, viewModel.state.value.insulin.insulinId)
+
+        viewModel.insulinForm.onCategorySelected(InsulinCategory.BOLUS)
+        advanceUntilIdle()
+
+        assertEquals(FIASP, viewModel.state.value.insulin.insulinId)
+        assertFalse(viewModel.onDismissRequested())
+        assertFalse(viewModel.state.value.discardDialogVisible)
+    }
+
+    @Test
+    fun returningToTheOpeningTypeAndInsulinLeavesNothingToDiscard() = runInsulinFormTest {
+        val viewModel = createComposerViewModel()
+        viewModel.onOpened()
+        advanceUntilIdle()
+
+        viewModel.insulinForm.onCategorySelected(InsulinCategory.BASAL)
+        advanceUntilIdle()
+        viewModel.insulinForm.onCategorySelected(InsulinCategory.BOLUS)
+        advanceUntilIdle()
+        viewModel.insulinForm.onInsulinSelected(HUMALOG)
+        viewModel.insulinForm.onInsulinSelected(FIASP)
+
+        assertFalse(viewModel.onDismissRequested())
+        assertFalse(viewModel.state.value.discardDialogVisible)
     }
 }

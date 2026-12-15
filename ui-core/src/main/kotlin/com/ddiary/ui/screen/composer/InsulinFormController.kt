@@ -13,6 +13,7 @@ import com.ddiary.diary.InsulinInput
 import com.ddiary.diary.InsulinRecord
 import com.ddiary.diary.InsulinRecordResult
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
+import com.ddiary.diary.ResolveDefaultInsulinUseCase
 import com.ddiary.domain.DomainError
 import com.ddiary.domain.SourceId
 import com.ddiary.domain.insulin.InjectionSide
@@ -23,6 +24,7 @@ import com.ddiary.ui.format.InsulinDoseFormatter
 import com.ddiary.ui.format.InsulinDoseParseResult
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 
@@ -44,12 +46,14 @@ class InsulinFormController internal constructor(
     private val effectChannel = environment.effectChannel
     private var catalog: List<InsulinCatalogEntry> = emptyList()
     private var pendingSave: PendingInsulinSave? = null
+    private val defaultInsulin = DefaultInsulinLoader(scope, store, environment.resolveDefaultInsulin)
 
     init {
         scope.launch {
             environment.observeCatalog().collect { entries ->
                 catalog = entries
-                store.updateInsulin { catalogSelection(it, entries) }
+                store.updateInsulin { it.withCatalog(entries) }
+                defaultInsulin.loadIfUnselected()
             }
         }
     }
@@ -57,7 +61,8 @@ class InsulinFormController internal constructor(
     /** Clears a pending confirmation and re-applies the loaded catalog after the state was rebuilt. */
     fun onOpened() {
         pendingSave = null
-        store.updateInsulin { catalogSelection(it, catalog) }
+        store.updateInsulin { it.withCatalog(catalog) }
+        defaultInsulin.load(store.current().insulin.category)
     }
 
     fun onDoseChanged(doseText: String) {
@@ -65,19 +70,15 @@ class InsulinFormController internal constructor(
     }
 
     fun onCategorySelected(category: InsulinCategory) {
-        val ofCategory = catalog.filter { it.category == category }
         store.updateInsulin {
-            it.copy(
-                category = category,
-                insulinId = ofCategory.firstOrNull()?.id,
-                insulinsOfCategory = ofCategory,
-                validationError = null,
-                saveErrorVisible = false,
-            )
+            it.copy(category = category, validationError = null, saveErrorVisible = false)
+                .withCatalog(catalog)
         }
+        defaultInsulin.load(category)
     }
 
     fun onInsulinSelected(insulinId: String) {
+        defaultInsulin.cancel()
         store.updateInsulin {
             if (it.insulinsOfCategory.none { entry -> entry.id == insulinId }) {
                 it
@@ -202,6 +203,36 @@ class InsulinFormController internal constructor(
     }
 }
 
+/**
+ * The default insulin of a type is a storage read, so it lands after the sheet is visible: the
+ * chip shows "…" until it or the catalog arrives (docs/specs/ui/0002-manual-insulin-logging.md).
+ */
+private class DefaultInsulinLoader(
+    private val scope: CoroutineScope,
+    private val store: ComposerStateStore,
+    private val resolveDefaultInsulin: ResolveDefaultInsulinUseCase,
+) {
+    private var job: Job? = null
+
+    fun load(category: InsulinCategory) {
+        job?.cancel()
+        job = scope.launch {
+            val defaultId = resolveDefaultInsulin(category)
+            store.updateInsulin { it.withDefaultInsulin(category, defaultId) }
+        }
+    }
+
+    /** Re-resolves the default after a catalog that was empty when the sheet opened arrives. */
+    fun loadIfUnselected() {
+        val state = store.current().insulin
+        if (state.insulinId == null && state.insulinsOfCategory.isNotEmpty()) load(state.category)
+    }
+
+    fun cancel() {
+        job?.cancel()
+    }
+}
+
 private fun ComposerStateStore.updateInsulin(transform: (InsulinFormUiState) -> InsulinFormUiState) {
     update { it.copy(insulin = transform(it.insulin)) }
 }
@@ -210,11 +241,30 @@ private fun ComposerStateStore.setDoseError(error: InsulinValidationError) {
     updateInsulin { it.copy(validationError = error, saveErrorVisible = false) }
 }
 
-private fun catalogSelection(state: InsulinFormUiState, entries: List<InsulinCatalogEntry>): InsulinFormUiState {
-    val ofCategory = entries.filter { it.category == state.category }
-    val selected = state.insulinId?.takeIf { id -> ofCategory.any { it.id == id } }
-        ?: ofCategory.firstOrNull()?.id
-    return state.copy(insulinId = selected, insulinsOfCategory = ofCategory)
+private fun InsulinFormUiState.withCatalog(entries: List<InsulinCatalogEntry>): InsulinFormUiState {
+    val ofCategory = entries.filter { it.category == category }
+    return copy(
+        insulinId = insulinId?.takeIf { id -> ofCategory.any { it.id == id } },
+        insulinsOfCategory = ofCategory,
+    )
+}
+
+private fun InsulinFormUiState.withDefaultInsulin(
+    category: InsulinCategory,
+    defaultId: String?,
+): InsulinFormUiState {
+    val sameAsOpening = category == opening.category && insulinId == opening.insulinId
+    val applies = category == this.category && (sameAsOpening || insulinId == null)
+    if (!applies) return this
+    return copy(
+        insulinId = defaultId,
+        opening = if (sameAsOpening) opening.copy(insulinId = defaultId) else opening,
+        validationError = if (defaultId != null && validationError == InsulinValidationError.CHOOSE_INSULIN) {
+            null
+        } else {
+            validationError
+        },
+    )
 }
 
 private fun InsulinFormUiState.withDuplicatePrompt(
@@ -232,6 +282,7 @@ private fun InsulinFormUiState.withDuplicatePrompt(
 internal data class InsulinFormEnvironment(
     val entryService: InsulinEntryService,
     val observeCatalog: ObserveInsulinCatalogUseCase,
+    val resolveDefaultInsulin: ResolveDefaultInsulinUseCase,
     val idGenerator: IdGenerator,
     val logger: Logger,
     val time: Clock,

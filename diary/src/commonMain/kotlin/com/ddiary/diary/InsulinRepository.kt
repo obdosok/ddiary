@@ -6,7 +6,9 @@ import com.ddiary.domain.insulin.InsulinUnits
 /**
  * Persistence port implemented by `:core:data` (ADR 0007). [findDuplicateInWindow] returns the
  * nearest active manual or NFC dose with the same category and dose whose event time is inside
- * the inclusive range, or `null` when there is none (docs/specs/0003-core-data.md).
+ * the inclusive range, or `null` when there is none; [latestInsulinIdOf] returns the insulin of
+ * the given type used most recently by an active, non-air-shot dose, or `null` when there is
+ * none (docs/specs/0003-core-data.md, docs/specs/0004-diary.md).
  */
 interface InsulinRepository {
     suspend fun save(record: InsulinRecord)
@@ -18,4 +20,6 @@ interface InsulinRepository {
         toUtcEpochMs: Long,
         anchorUtcEpochMs: Long,
     ): InsulinRecord?
+
+    suspend fun latestInsulinIdOf(category: InsulinCategory): String?
 }

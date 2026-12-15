@@ -46,6 +46,8 @@ internal class FixedGlucoseRepository(
 internal class FakeInsulinRepository : InsulinRepository {
     val saved = mutableListOf<InsulinRecord>()
     val existing = mutableListOf<InsulinRecord>()
+    val latestByCategory = mutableMapOf<InsulinCategory, String>()
+    val latestRequests = mutableListOf<InsulinCategory>()
     var failure: Throwable? = null
 
     override suspend fun save(record: InsulinRecord) {
@@ -72,6 +74,11 @@ internal class FakeInsulinRepository : InsulinRepository {
                     .thenBy { it.eventTime.utcEpochMs }
                     .thenBy { it.id },
             )
+    }
+
+    override suspend fun latestInsulinIdOf(category: InsulinCategory): String? {
+        latestRequests += category
+        return latestByCategory[category]
     }
 }
 

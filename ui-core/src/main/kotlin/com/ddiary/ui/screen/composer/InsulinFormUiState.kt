@@ -7,7 +7,7 @@ import com.ddiary.domain.insulin.InsulinCategory
 
 /**
  * Immutable state of the Insulin form inside the composer sheet; it holds only Kotlin/domain
- * values (docs/specs/ui/0002-manual-insulin-logging.md, docs/specs/0006-ui-core.md).
+ * values (docs/specs/ui/0002-manual-insulin-logging.md, docs/specs/ui/0006-ui-core.md).
  */
 data class InsulinFormUiState(
     val doseText: String = "",
@@ -21,4 +21,16 @@ data class InsulinFormUiState(
     val saveErrorVisible: Boolean = false,
     val pickerVisible: Boolean = false,
     val pendingDuplicate: InsulinDuplicatePrompt? = null,
+    val opening: InsulinFormOpening = InsulinFormOpening(),
 )
+
+/**
+ * True when any field differs from the values the sheet opened with, so closing must ask before
+ * writing nothing (docs/specs/ui/0013-home-and-app-shell.md section 4).
+ */
+internal fun InsulinFormUiState.differsFromOpening(): Boolean =
+    doseText.isNotEmpty() ||
+        site != null ||
+        side != null ||
+        category != opening.category ||
+        insulinId != opening.insulinId

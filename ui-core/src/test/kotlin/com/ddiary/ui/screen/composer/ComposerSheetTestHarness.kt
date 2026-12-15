@@ -8,6 +8,7 @@ import androidx.compose.ui.test.performTextInput
 import com.ddiary.diary.GlucoseEntryService
 import com.ddiary.diary.InsulinEntryService
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
+import com.ddiary.diary.ResolveDefaultInsulinUseCase
 import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.ui.format.GlucoseFormatter
 import com.ddiary.ui.format.InsulinDoseFormatter
@@ -23,6 +24,7 @@ import com.ddiary.ui.time.DeviceZoneLocalDateTimeConverter
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.util.Locale
+import org.robolectric.shadows.ShadowDialog
 
 internal fun epochMs(year: Int, month: Int, day: Int, hour: Int, minute: Int): Long =
     LocalDateTime.of(year, month, day, hour, minute).toInstant(ZoneOffset.UTC).toEpochMilli()
@@ -46,6 +48,7 @@ internal fun createComposerViewModel(
                 logger,
             ),
             observeInsulinCatalog = ObserveInsulinCatalogUseCase(insulin.catalog),
+            resolveDefaultInsulin = ResolveDefaultInsulinUseCase(insulin.catalog, insulin.repository),
             idGenerator = idGenerator,
             logger = logger,
             clock = clock,
@@ -69,8 +72,23 @@ internal fun ComposeContentTestRule.showComposerSheet(
         }
     }
     waitForIdle()
+    // The default insulin is a storage read; assert against the settled chip, not the loading "…".
+    waitUntil(SETTLE_TIMEOUT_MS) {
+        val insulin = viewModel.state.value.insulin
+        insulin.insulinId != null || insulin.insulinsOfCategory.isEmpty()
+    }
+    waitForIdle()
     return viewModel
 }
+
+/** Dismisses the newest dialog the way the Android back gesture does. */
+internal fun ComposeContentTestRule.backOnTheLatestDialog() {
+    val dialog = requireNotNull(ShadowDialog.getLatestDialog()) { "no dialog is shown" }
+    dialog.onBackPressed()
+    waitForIdle()
+}
+
+private const val SETTLE_TIMEOUT_MS = 5_000L
 
 internal fun ComposeContentTestRule.selectGlucoseTab() {
     onNodeWithText("Glucose").performClick()

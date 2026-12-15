@@ -1,12 +1,11 @@
 package com.ddiary.ui.screen.composer
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AssistChip
@@ -35,7 +34,6 @@ import com.ddiary.ui.theme.DdiaryTypography
 
 private const val CARET = "\u25BE"
 private const val ELLIPSIS = "\u2026"
-private const val DOSE_HINT = "0"
 
 /** Dose, type, and insulin picker of the Insulin form (docs/specs/ui/0002-manual-insulin-logging.md). */
 @Composable
@@ -65,7 +63,7 @@ private fun insulinDoseField(state: InsulinFormUiState, onDoseChange: (String) -
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     val focusManager = LocalFocusManager.current
     val doseDescription = stringResource(R.string.insulin_dose_content_description)
-    val errorText = state.validationError?.let { stringResource(it.messageRes) }.orEmpty()
+    val errorText = state.doseError()?.let { stringResource(it.messageRes) }.orEmpty()
     OutlinedTextField(
         value = state.doseText,
         onValueChange = onDoseChange,
@@ -77,7 +75,7 @@ private fun insulinDoseField(state: InsulinFormUiState, onDoseChange: (String) -
             },
         enabled = !state.isSaving,
         label = { Text(text = stringResource(R.string.insulin_dose_label)) },
-        placeholder = { Text(text = DOSE_HINT) },
+        placeholder = { Text(text = stringResource(R.string.insulin_dose_hint)) },
         trailingIcon = {
             Text(
                 text = stringResource(R.string.insulin_unit),
@@ -85,7 +83,7 @@ private fun insulinDoseField(state: InsulinFormUiState, onDoseChange: (String) -
                 color = colors.glucoseUnit,
             )
         },
-        isError = state.validationError != null,
+        isError = errorText.isNotEmpty(),
         textStyle = typography.valueLarge,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
@@ -101,7 +99,7 @@ private fun insulinDoseField(state: InsulinFormUiState, onDoseChange: (String) -
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun typeAndInsulinChips(
     state: InsulinFormUiState,
@@ -109,9 +107,12 @@ private fun typeAndInsulinChips(
     onInsulinClicked: () -> Unit,
 ) {
     val typography = DdiaryTypography.from(MaterialTheme.typography)
-    Row(
-        modifier = Modifier.horizontalScroll(rememberScrollState()),
+    val colors = DdiaryColors.from(MaterialTheme.colorScheme)
+    val chipError = state.insulinError()
+    val chipErrorText = chipError?.let { stringResource(it.messageRes) }.orEmpty()
+    FlowRow(
         horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
+        verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
     ) {
         InsulinCategory.entries.forEach { category ->
             FilterChip(
@@ -125,14 +126,31 @@ private fun typeAndInsulinChips(
         AssistChip(
             onClick = onInsulinClicked,
             enabled = !state.isSaving,
-            modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),
+            modifier = Modifier
+                .heightIn(min = DdiaryDimensions.minTouchTarget)
+                .semantics { if (chipErrorText.isNotEmpty()) error(chipErrorText) },
             label = { Text(text = state.selectedInsulinName() ?: ELLIPSIS, style = typography.label) },
             trailingIcon = {
                 Text(text = CARET, style = typography.label, modifier = Modifier.clearAndSetSemantics {})
             },
         )
     }
+    if (chipErrorText.isNotEmpty()) {
+        Text(
+            text = chipErrorText,
+            color = colors.validationError,
+            style = typography.meta,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
+    }
 }
+
+/** The missing-insulin error belongs to the insulin chip, every other inline error to the dose field. */
+private fun InsulinFormUiState.doseError(): InsulinValidationError? =
+    validationError?.takeIf { it != InsulinValidationError.CHOOSE_INSULIN }
+
+private fun InsulinFormUiState.insulinError(): InsulinValidationError? =
+    validationError?.takeIf { it == InsulinValidationError.CHOOSE_INSULIN }
 
 private fun InsulinFormUiState.selectedInsulinName(): String? =
     insulinsOfCategory.firstOrNull { it.id == insulinId }?.name

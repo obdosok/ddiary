@@ -5,6 +5,7 @@ import com.ddiary.diary.InsulinCatalogRepository
 import com.ddiary.diary.InsulinEntryService
 import com.ddiary.diary.InsulinRepository
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
+import com.ddiary.diary.ResolveDefaultInsulinUseCase
 import com.ddiary.platform.logging.LoggingComponents
 import com.ddiary.ui.screen.composer.ComposerDependencies
 import com.ddiary.ui.time.LocalDateTimeConverter
@@ -30,6 +31,7 @@ internal fun composerDependencies(
         logger = logging.logger,
     ),
     observeInsulinCatalog = ObserveInsulinCatalogUseCase(insulinCatalogRepository),
+    resolveDefaultInsulin = ResolveDefaultInsulinUseCase(insulinCatalogRepository, insulinRepository),
     idGenerator = logging.idGenerator,
     logger = logging.logger,
     clock = logging.clock,

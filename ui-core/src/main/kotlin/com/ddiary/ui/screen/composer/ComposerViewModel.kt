@@ -48,6 +48,7 @@ class ComposerViewModel(
         environment = InsulinFormEnvironment(
             entryService = dependencies.insulinEntryService,
             observeCatalog = dependencies.observeInsulinCatalog,
+            resolveDefaultInsulin = dependencies.resolveDefaultInsulin,
             idGenerator = dependencies.idGenerator,
             logger = dependencies.logger,
             time = dependencies.clock,
@@ -72,9 +73,7 @@ class ComposerViewModel(
         val snapshot = store.current()
         if (snapshot.glucose.isSaving || snapshot.insulin.isSaving) return true
         val dirty = snapshot.glucose.valueText.isNotEmpty() ||
-            snapshot.insulin.doseText.isNotEmpty() ||
-            snapshot.insulin.site != null ||
-            snapshot.insulin.side != null ||
+            snapshot.insulin.differsFromOpening() ||
             snapshot.time.selected != snapshot.time.anchor
         if (dirty) {
             store.update { it.copy(discardDialogVisible = true) }

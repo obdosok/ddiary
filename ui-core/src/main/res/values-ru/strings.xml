@@ -65,6 +65,7 @@
     <string name="composer_discard_confirm">Отменить</string>
     <string name="insulin_dose_label">Доза</string>
     <string name="insulin_dose_content_description">Доза, единиц</string>
+    <string name="insulin_dose_hint">0</string>
     <string name="insulin_unit">ед</string>
     <string name="insulin_type_label">Тип</string>
     <string name="insulin_type_bolus">Болюс</string>

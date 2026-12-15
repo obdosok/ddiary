@@ -47,6 +47,8 @@ internal class FakeInsulinRepository : InsulinRepository {
     var duplicate: InsulinRecord? = null
     var saveFailure: Throwable? = null
     var saveGate: CompletableDeferred<Unit>? = null
+    var latestGate: CompletableDeferred<Unit>? = null
+    val latestByCategory = mutableMapOf<InsulinCategory, String>()
 
     override suspend fun save(record: InsulinRecord) {
         saveGate?.await()
@@ -61,6 +63,11 @@ internal class FakeInsulinRepository : InsulinRepository {
         toUtcEpochMs: Long,
         anchorUtcEpochMs: Long,
     ): InsulinRecord? = duplicate
+
+    override suspend fun latestInsulinIdOf(category: InsulinCategory): String? {
+        latestGate?.await()
+        return latestByCategory[category]
+    }
 }
 
 internal class FakeInsulinCatalogRepository(
@@ -69,6 +76,10 @@ internal class FakeInsulinCatalogRepository(
     private val entriesFlow = MutableStateFlow(entries)
 
     override fun observeEntries(): Flow<List<InsulinCatalogEntry>> = entriesFlow
+
+    fun emit(entries: List<InsulinCatalogEntry>) {
+        entriesFlow.value = entries
+    }
 }
 
 internal class InsulinFakes(
