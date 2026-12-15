@@ -10,6 +10,7 @@ import com.ddiary.diary.ObserveInsulinCatalogUseCase
 import com.ddiary.diary.ResolveDefaultInsulinUseCase
 import com.ddiary.diary.SaveBasalScheduleUseCase
 import com.ddiary.diary.ScheduledBasalDose
+import com.ddiary.domain.insulin.InsulinCatalogEntry
 import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.domain.insulin.InsulinUnits
 import com.ddiary.ui.screen.composer.InsulinValidationError
@@ -27,9 +28,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-private const val MINUTES_PER_DAY = 1_440
 private const val MINUTES_PER_HOUR = 60
-private const val MIN_GAP_MINUTES = 120
 
 /** State holder of the basal schedule screen: form, live validation, pickers, Save and discard (UI spec 0005). */
 class BasalScheduleViewModel(
@@ -43,6 +42,7 @@ class BasalScheduleViewModel(
     private val mutableState = MutableStateFlow(BasalScheduleUiState())
     private val effectChannel = Channel<BasalScheduleUiEffect>(Channel.BUFFERED)
     private var opening = BasalScheduleUiState()
+    private var catalogEntries: List<InsulinCatalogEntry> = emptyList()
 
     val state: StateFlow<BasalScheduleUiState> = mutableState.asStateFlow()
     val effects: Flow<BasalScheduleUiEffect> = effectChannel.receiveAsFlow()
@@ -51,18 +51,24 @@ class BasalScheduleViewModel(
         viewModelScope.launch {
             val schedule = observeBasalSchedule().first()
             val insulinId = schedule?.insulinId ?: resolveDefaultInsulin(InsulinCategory.BASAL)
-            opening = scheduleState(schedule, insulinId, formatter)
-            mutableState.update { opening.copy(basalInsulins = it.basalInsulins) }
+            val loaded = scheduleState(schedule, insulinId, formatter).copy(isLoaded = true)
+            opening = loaded
+            mutableState.update {
+                loaded.copy(basalInsulins = pickableBasal(catalogEntries, insulinId))
+            }
         }
         viewModelScope.launch {
             observeInsulinCatalog().collect { entries ->
-                val basal = entries.filter { it.category == InsulinCategory.BASAL && !it.isHidden }
-                mutableState.update { it.copy(basalInsulins = basal).validated(formatter) }
+                catalogEntries = entries
+                mutableState.update { current ->
+                    current.copy(basalInsulins = pickableBasal(entries, current.insulinId)).validated(formatter)
+                }
             }
         }
     }
 
     fun onFrequencySelected(frequency: BasalFrequency) {
+        if (!state.value.isLoaded) return
         mutableState.update {
             it.copy(frequency = frequency, timePickerDose = null, insulinPickerVisible = false, saveError = false)
                 .validated(formatter)
@@ -70,10 +76,12 @@ class BasalScheduleViewModel(
     }
 
     fun onDoseTimeClicked(dose: Int) {
+        if (!state.value.isLoaded) return
         mutableState.update { it.copy(timePickerDose = dose, insulinPickerVisible = false) }
     }
 
     fun onDoseTimeSelected(time: LocalTime) {
+        if (!state.value.isLoaded) return
         val dose = state.value.timePickerDose ?: return
         mutableState.update { current ->
             val next = if (dose == 1) current.copy(firstTime = time) else current.copy(secondTime = time)
@@ -86,6 +94,7 @@ class BasalScheduleViewModel(
     }
 
     fun onDoseTextChanged(dose: Int, text: String) {
+        if (!state.value.isLoaded) return
         mutableState.update { current ->
             val next = if (dose == 1) current.copy(firstDoseText = text) else current.copy(secondDoseText = text)
             next.copy(saveError = false).validated(formatter)
@@ -93,19 +102,26 @@ class BasalScheduleViewModel(
     }
 
     fun onInsulinClicked() {
+        if (!state.value.isLoaded) return
         mutableState.update { it.copy(insulinPickerVisible = true, timePickerDose = null) }
     }
 
     fun onInsulinSelected(insulinId: String) {
+        if (!state.value.isLoaded) return
         if (state.value.basalInsulins.none { it.id == insulinId }) return
         mutableState.update {
-            it.copy(insulinId = insulinId, insulinPickerVisible = false, saveError = false).validated(formatter)
+            it.copy(
+                insulinId = insulinId,
+                basalInsulins = pickableBasal(catalogEntries, insulinId),
+                insulinPickerVisible = false,
+                saveError = false,
+            ).validated(formatter)
         }
     }
 
     fun onSaveClicked() {
         val snapshot = state.value.validated(formatter)
-        if (snapshot.isSaving || !snapshot.isValid) return
+        if (!snapshot.isLoaded || snapshot.isSaving || !snapshot.isValid) return
         val schedule = buildSchedule(snapshot, formatter)
         val traceId = TraceId(idGenerator.nextId())
         mutableState.update { it.copy(isSaving = true, saveError = false).validated(formatter) }
@@ -131,6 +147,7 @@ class BasalScheduleViewModel(
     /** Returns true when leaving is blocked by the discard dialog; false when the caller may leave. */
     fun onBackRequested(): Boolean {
         val current = state.value
+        if (!current.isLoaded) return false
         val dirty = !current.isSaving && isDirty(current, opening)
         if (dirty) {
             mutableState.update {
@@ -144,11 +161,16 @@ class BasalScheduleViewModel(
         if (keepEditing) {
             mutableState.update { it.copy(discardDialogVisible = false) }
         } else {
-            mutableState.update { opening.copy(basalInsulins = it.basalInsulins) }
+            mutableState.update {
+                opening.copy(basalInsulins = pickableBasal(catalogEntries, opening.insulinId))
+            }
             effectChannel.trySend(BasalScheduleUiEffect.NavigateBack)
         }
     }
 }
+
+private fun pickableBasal(entries: List<InsulinCatalogEntry>, insulinId: String?): List<InsulinCatalogEntry> =
+    entries.filter { it.category == InsulinCategory.BASAL && (!it.isHidden || it.id == insulinId) }
 
 private fun isDirty(state: BasalScheduleUiState, opening: BasalScheduleUiState): Boolean =
     state.copy(basalInsulins = emptyList()) != opening.copy(basalInsulins = emptyList())
@@ -196,7 +218,7 @@ private fun BasalScheduleUiState.validated(formatter: InsulinDoseFormatter): Bas
     val secondError = if (frequency == BasalFrequency.TWICE) doseError(secondDoseText, formatter) else null
     val tooClose = frequency == BasalFrequency.TWICE &&
         firstTime != null && secondTime != null &&
-        circularGapMinutes(firstTime.toMinuteOfDay(), secondTime.toMinuteOfDay()) < MIN_GAP_MINUTES
+        !BasalSchedule.dosesFarEnoughApart(firstTime.toMinuteOfDay(), secondTime.toMinuteOfDay())
     val timesPresent = firstTime != null && (frequency == BasalFrequency.ONCE || secondTime != null)
     val dosesValid = firstError == null && (frequency == BasalFrequency.ONCE || secondError == null)
     return copy(
@@ -214,11 +236,6 @@ private fun doseError(text: String, formatter: InsulinDoseFormatter): InsulinVal
         InsulinDoseParseResult.NotPositive -> InsulinValidationError.NOT_POSITIVE
         is InsulinDoseParseResult.Valid -> null
     }
-
-private fun circularGapMinutes(first: Int, second: Int): Int {
-    val diff = kotlin.math.abs(first - second)
-    return minOf(diff, MINUTES_PER_DAY - diff)
-}
 
 private fun LocalTime.toMinuteOfDay(): Int = hour * MINUTES_PER_HOUR + minute
 

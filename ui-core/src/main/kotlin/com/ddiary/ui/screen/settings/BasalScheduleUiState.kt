@@ -16,6 +16,7 @@ data class BasalScheduleUiState(
     val firstDoseError: InsulinValidationError? = null,
     val secondDoseError: InsulinValidationError? = null,
     val timesTooClose: Boolean = false,
+    val isLoaded: Boolean = false,
     val isValid: Boolean = true,
     val timePickerDose: Int? = null,
     val insulinPickerVisible: Boolean = false,

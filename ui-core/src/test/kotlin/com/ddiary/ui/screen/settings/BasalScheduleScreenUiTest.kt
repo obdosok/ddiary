@@ -13,6 +13,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import com.ddiary.diary.BasalSchedule
+import com.ddiary.diary.ScheduledBasalDose
+import com.ddiary.domain.insulin.InsulinCategory
+import com.ddiary.domain.insulin.InsulinUnits
 import com.ddiary.ui.theme.DdiaryTheme
 import java.time.LocalTime
 import kotlin.test.Test
@@ -146,6 +150,26 @@ class BasalScheduleScreenUiTest {
     }
 
     @Test
+    fun aHiddenCurrentInsulinShowsItsNameOnTheChip() {
+        val catalog = CatalogFakeRepository(
+            listOf(
+                catalogEntry("lantus", "Lantus", InsulinCategory.BASAL),
+                catalogEntry("hidden", "Hidden basal", InsulinCategory.BASAL, isBuiltIn = false)
+                    .copy(isHidden = true),
+            ),
+        )
+        val schedule = BasalSchedule("hidden", listOf(ScheduledBasalDose(15 * 60, InsulinUnits(14.0))))
+        showSchedule(
+            createBasalScheduleViewModel(
+                scheduleRepository = BasalScheduleFakeRepository(schedule),
+                catalogRepository = catalog,
+            ),
+        )
+
+        composeRule.onNodeWithText("Hidden basal").assertIsDisplayed()
+    }
+
+    @Test
     fun aStorageFailureKeepsTheFormAndShowsTheBanner() {
         val repository = BasalScheduleFakeRepository()
         val viewModel = showSchedule(createBasalScheduleViewModel(scheduleRepository = repository))
@@ -196,7 +220,7 @@ class BasalScheduleScreenUiTest {
         composeRule.waitForIdle()
         composeRule.waitUntil(5_000L) {
             val state = viewModel.state.value
-            state.insulinId != null || state.basalInsulins.isEmpty()
+            state.isLoaded && (state.insulinId != null || state.basalInsulins.isEmpty())
         }
         composeRule.waitForIdle()
         assertNotNull(viewModel.state.value.insulinId)

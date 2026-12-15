@@ -112,7 +112,7 @@ private fun frequencyChips(state: BasalScheduleUiState, onSelected: (BasalFreque
             FilterChip(
                 selected = state.frequency == frequency,
                 onClick = { onSelected(frequency) },
-                enabled = !state.isSaving,
+                enabled = state.isLoaded && !state.isSaving,
                 modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),
                 label = { Text(text = stringResource(frequency.labelRes), style = typography.label) },
             )
@@ -138,7 +138,7 @@ private fun doseFields(
         Column(verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2)) {
             settingRow(
                 label = stringResource(R.string.basal_dose_time, dose),
-                onClick = if (state.isSaving) null else ({ viewModel.onDoseTimeClicked(dose) }),
+                onClick = if (!state.isLoaded || state.isSaving) null else ({ viewModel.onDoseTimeClicked(dose) }),
             ) {
                 if (time != null) {
                     Text(text = formatter.formatTimeOfDay(time), style = typography.body, color = colors.glucoseUnit)
@@ -150,7 +150,7 @@ private fun doseFields(
                 modifier = Modifier
                     .fillMaxWidth()
                     .semantics { if (errorText.isNotEmpty()) error(errorText) },
-                enabled = !state.isSaving,
+                enabled = state.isLoaded && !state.isSaving,
                 label = { Text(text = stringResource(R.string.basal_standard_dose)) },
                 trailingIcon = {
                     Text(
@@ -202,7 +202,7 @@ private fun insulinChip(state: BasalScheduleUiState, onClick: () -> Unit) {
     )
     AssistChip(
         onClick = onClick,
-        enabled = !state.isSaving,
+        enabled = state.isLoaded && !state.isSaving,
         modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),
         label = {
             val name = state.basalInsulins.firstOrNull { it.id == state.insulinId }?.name
@@ -219,7 +219,7 @@ private fun saveButton(state: BasalScheduleUiState, onClick: () -> Unit) {
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     Button(
         onClick = onClick,
-        enabled = state.isValid && !state.isSaving,
+        enabled = state.isLoaded && state.isValid && !state.isSaving,
         modifier = Modifier
             .fillMaxWidth()
             .height(DdiaryDimensions.primaryActionHeight),

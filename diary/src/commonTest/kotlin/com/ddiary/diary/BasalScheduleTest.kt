@@ -4,6 +4,8 @@ import com.ddiary.domain.insulin.InsulinUnits
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class BasalScheduleTest {
     @Test
@@ -85,6 +87,18 @@ class BasalScheduleTest {
         )
 
         assertEquals(listOf(60, 23 * 60), schedule.doses.map { it.localMinuteOfDay })
+    }
+
+    @Test
+    fun dosesFarEnoughApartRequiresAtLeastTwoHoursAroundTheClock() {
+        assertTrue(BasalSchedule.dosesFarEnoughApart(8 * 60, 10 * 60))
+        assertTrue(BasalSchedule.dosesFarEnoughApart(10 * 60, 8 * 60))
+        assertFalse(BasalSchedule.dosesFarEnoughApart(8 * 60, 9 * 60 + 59))
+        assertFalse(BasalSchedule.dosesFarEnoughApart(9 * 60 + 59, 8 * 60))
+        assertTrue(BasalSchedule.dosesFarEnoughApart(23 * 60, 60))
+        assertTrue(BasalSchedule.dosesFarEnoughApart(60, 23 * 60))
+        assertFalse(BasalSchedule.dosesFarEnoughApart(23 * 60, 59))
+        assertFalse(BasalSchedule.dosesFarEnoughApart(59, 23 * 60))
     }
 
     private fun dose(localMinuteOfDay: Int, units: Double): ScheduledBasalDose =

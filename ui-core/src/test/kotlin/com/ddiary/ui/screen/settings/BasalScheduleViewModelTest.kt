@@ -45,6 +45,48 @@ class BasalScheduleViewModelTest {
     }
 
     @Test
+    fun saveBeforeLoadDoesNothingAndDoesNotCallTheSaveUseCase() = runBasalTest {
+        val repository = BasalScheduleFakeRepository()
+        val viewModel = createBasalScheduleViewModel(scheduleRepository = repository)
+        assertFalse(viewModel.state.value.isLoaded)
+
+        viewModel.onFrequencySelected(BasalFrequency.ONCE)
+        viewModel.onDoseTextChanged(1, "14")
+        viewModel.onDoseTimeClicked(1)
+        viewModel.onDoseTimeSelected(LocalTime.of(15, 0))
+        viewModel.onSaveClicked()
+
+        advanceUntilIdle()
+        assertEquals(BasalFrequency.OFF, viewModel.state.value.frequency)
+        assertTrue(viewModel.state.value.isLoaded)
+        assertTrue(repository.saved.isEmpty(), "Save before load must not write")
+    }
+
+    @Test
+    fun beforeLoadInputsAreIgnoredAndBackNeverShowsTheDiscardDialog() = runBasalTest {
+        val schedule = BasalSchedule("tresiba", listOf(ScheduledBasalDose(15 * 60, InsulinUnits(14.0))))
+        val viewModel = createBasalScheduleViewModel(scheduleRepository = BasalScheduleFakeRepository(schedule))
+        assertFalse(viewModel.state.value.isLoaded)
+
+        viewModel.onFrequencySelected(BasalFrequency.ONCE)
+        viewModel.onDoseTextChanged(1, "14")
+        viewModel.onDoseTimeClicked(1)
+        viewModel.onDoseTimeSelected(LocalTime.of(15, 0))
+        viewModel.onInsulinClicked()
+        viewModel.onInsulinSelected("lantus")
+
+        assertFalse(viewModel.onBackRequested())
+        assertFalse(viewModel.state.value.discardDialogVisible)
+        assertEquals(BasalFrequency.OFF, viewModel.state.value.frequency)
+        assertNull(viewModel.state.value.firstTime)
+
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.isLoaded)
+        assertEquals(BasalFrequency.ONCE, viewModel.state.value.frequency)
+        assertEquals("tresiba", viewModel.state.value.insulinId)
+    }
+
+    @Test
     fun onceRequiresATimeAndAValidDoseBeforeSaving() = runBasalTest {
         val repository = BasalScheduleFakeRepository()
         val viewModel = createBasalScheduleViewModel(scheduleRepository = repository)
@@ -245,6 +287,34 @@ class BasalScheduleViewModelTest {
     }
 
     @Test
+    fun aHiddenCurrentInsulinStaysInThePickerListUntilAnotherIsPicked() = runBasalTest {
+        val catalog = CatalogFakeRepository(
+            listOf(
+                catalogEntry("fiasp", "Fiasp", InsulinCategory.BOLUS),
+                catalogEntry("lantus", "Lantus", InsulinCategory.BASAL),
+                catalogEntry("tresiba", "Tresiba", InsulinCategory.BASAL),
+                catalogEntry("hidden", "Hidden basal", InsulinCategory.BASAL, isBuiltIn = false)
+                    .copy(isHidden = true),
+            ),
+        )
+        val schedule = BasalSchedule("hidden", listOf(ScheduledBasalDose(15 * 60, InsulinUnits(14.0))))
+        val viewModel = createBasalScheduleViewModel(
+            scheduleRepository = BasalScheduleFakeRepository(schedule),
+            catalogRepository = catalog,
+        )
+        advanceUntilIdle()
+
+        val state = viewModel.state.value
+        assertEquals("hidden", state.insulinId)
+        assertEquals(listOf("lantus", "tresiba", "hidden"), state.basalInsulins.map { it.id })
+
+        viewModel.onInsulinClicked()
+        viewModel.onInsulinSelected("lantus")
+        assertEquals("lantus", viewModel.state.value.insulinId)
+        assertEquals(listOf("lantus", "tresiba"), viewModel.state.value.basalInsulins.map { it.id })
+    }
+
+    @Test
     fun aSavedSchedulePrefillsTheForm() = runBasalTest {
         val schedule = BasalSchedule(
             insulinId = "tresiba",
@@ -263,6 +333,7 @@ class BasalScheduleViewModelTest {
         assertEquals("10", state.firstDoseText)
         assertEquals("14", state.secondDoseText)
         assertEquals("tresiba", state.insulinId)
+        assertTrue(state.isLoaded)
         assertTrue(state.isValid)
         assertFalse(viewModel.onBackRequested(), "an untouched saved schedule is clean")
     }
