@@ -28,9 +28,12 @@ Machine-readable ownership registry for canonical domain types (enforced by `:ar
 | `FoodDefaultsSource` | `:core:domain` | [T05.9](../tasks/C05/T05.9-refactor-meal-ai-onto-core-domain-meal-types.md) | `FoodDefaultsSource`, `EmptyFoodDefaultsSource` |
 | `FoodDefaultItem` | `:core:domain` | [T05.9](../tasks/C05/T05.9-refactor-meal-ai-onto-core-domain-meal-types.md) | `FoodDefaultItem` |
 | `PortionConversion` | `:core:domain` | [T05.9](../tasks/C05/T05.9-refactor-meal-ai-onto-core-domain-meal-types.md) | `PortionConversion` |
-| `PullSource` | `:core:domain` | [T01.7](../tasks/C01/T01.7-core-port-interfaces.md) | `PullSource`, `PullBatch` |
-| `PushSource` | `:core:domain` | [T01.7](../tasks/C01/T01.7-core-port-interfaces.md) | `PushSource` |
-| `SecureSecretStore` | `:core:common` | [T01.7](../tasks/C01/T01.7-core-port-interfaces.md) | `SecureSecretStore` |
+| `PullSource` | `:core:domain` | [T01.7](../tasks/C01/T01.7-core-port-interfaces.md) | `PullSource`, `PullBatch`, `PullResult`, `SourceEvent` |
+| `GlucoseSourceEvent` | `:core:domain` | [T01.7](../tasks/C01/T01.7-core-port-interfaces.md) | `GlucoseSourceEvent` |
+| `InsulinSourceEvent` | `:core:domain` | [T01.7](../tasks/C01/T01.7-core-port-interfaces.md) | `InsulinSourceEvent`, `InsulinKind`, `InsulinDeliveryStatus` |
+| `MealSourceEvent` | `:core:domain` | [T01.7](../tasks/C01/T01.7-core-port-interfaces.md) | `MealSourceEvent` |
+| `PushSource` | `:core:domain` | [T06.5](../tasks/C06/T06.5-ingest-xdrip-adapter.md) | `PushSource` |
+| `SecureSecretStore` | `:core:common` | [T06.2](../tasks/C06/T06.2-platform-keystore-adapter.md) | `SecureSecretStore` |
 | `InjectionSite` | `:core:domain` | [T01.9](../tasks/C01/T01.9-add-injection-site.md) | `InjectionSite` |
 | `InjectionSide` | `:core:domain` | [T01.9](../tasks/C01/T01.9-add-injection-site.md) | `InjectionSide` |
 | `InsulinUnits` | `:core:domain` | [T01.10](../tasks/C01/T01.10-add-insulin-units.md) | `InsulinUnits` |
@@ -45,7 +48,7 @@ Machine-readable ownership registry for canonical domain types (enforced by `:ar
 | `DosingAdviceGuardrail` | `:llm` | [T05.10](../tasks/C05/T05.10-extract-llm-module-and-rename-openai-compat.md) | `DosingAdviceGuardrail` |
 | `UntrustedText` | `:llm` | [T05.11](../tasks/C05/T05.11-meal-analysis-hardening.md) | `UntrustedText` |
 
-> **Code-move ownership updates ([ADR 0007](../adr/0007-layered-adapters-and-per-entity-entry-services.md), Accepted):** technical utilities (`ApiKey`, `AppLocale`, `SecureSecretStore`, `Clock`, `LocalOffsetResolver`, `IdGenerator`) are now registered under `:core:common` (`T01.13`, `T01.7`, `T01.12`), generic LLM types (`LlmClient`, `Llm*`, `LlmTransportException`, `DosingAdviceGuardrail`) are now registered under `:llm` (`T05.10`), `DomainError` stays in `:core:domain` root package (`com.ddiary.domain`), and meal-domain types (`MealDraft`, `FoodDefaultItem`, `PortionConversion`, alongside already-registered `NaturalUnit`, `MealComponent`, `FoodDefaultsSource`) are owned by `:core:domain` (`com.ddiary.domain.meal`; `T01.6`, `T03.12`, `T05.9`), with `MealRecord` and `CarbsSource` added there in `T01.18`. All of these code moves have landed.
+> **Code-move ownership updates ([ADR 0007](../adr/0007-layered-adapters-and-per-entity-entry-services.md), Accepted):** technical utilities (`ApiKey`, `AppLocale`, `SecureSecretStore`, `Clock`, `LocalOffsetResolver`, `IdGenerator`) are now registered under `:core:common` (`T01.13`, `T06.2`, `T01.12`), generic LLM types (`LlmClient`, `Llm*`, `LlmTransportException`, `DosingAdviceGuardrail`) are now registered under `:llm` (`T05.10`), `DomainError` stays in `:core:domain` root package (`com.ddiary.domain`), and meal-domain types (`MealDraft`, `FoodDefaultItem`, `PortionConversion`, alongside already-registered `NaturalUnit`, `MealComponent`, `FoodDefaultsSource`) are owned by `:core:domain` (`com.ddiary.domain.meal`; `T01.6`, `T03.12`, `T05.9`), with `MealRecord` and `CarbsSource` added there in `T01.18`. All of these code moves have landed.
 
 **Subpackage isolation (T02.27).** `:core:domain` is organized by subpackage (`com.ddiary.domain.glucose`, `.insulin`, `.meal`, and any future one). A subpackage must not import another subpackage; a type used by two subpackages lives in the `com.ddiary.domain` root package (enforced by `:arch-test` `DomainSubpackageIsolationTest`, which discovers subpackages from the sources). Subpackages stay in one module until a consumer must not see one of them (for example an edition or adapter that may not see meal types); that, not size, is the trigger to split a subpackage into its own Gradle module.
 
@@ -108,10 +111,16 @@ The approved UI prototype records more than the types above hold. These changes 
   - `message` and `toString()` never include the cause's message, any value, health data, or secrets.
 - `interface Clock { fun nowUtcEpochMs(): Long; fun currentUtcOffsetSeconds(): Int }`, `interface LocalOffsetResolver { fun offsetSecondsAt(utcEpochMs: Long): Int }`, and `interface IdGenerator { fun nextId(): String }` — **pure interfaces only** in `:core:common`. `LocalOffsetResolver` is intentionally separate from `Clock` so UTC-only external sources (such as `:ingest:local-events`, [ADR 0005](../adr/0005-local-companion-loopback-ingestion.md)) can resolve historical local offsets for `occurred_at` without mixing timezone-database lookup into `Clock`. No system clock (`System.currentTimeMillis()`, `Clock.System`), system timezone lookup, or platform UUID implementation may live in `:core:common` or `:core:domain` (enforced by `:arch-test` Konsist rules).
 
-### Core Port Interfaces *(T01.7; `PullSource` / `PushSource` in `com.ddiary.domain`, `SecureSecretStore` in `com.ddiary.common`)*
-- `interface PullSource<T, C>` — `suspend fun fetchSince(cursor: C?): PullBatch<T, C>` where `PullBatch(val items: List<T>, val nextCursor: C?)`.
-- `interface PushSource<T>` — exposes a reactive stream (`Flow<T>`) of incoming readings/events (requires owner-approved `kotlinx-coroutines-core` in `commonMain`).
-- `interface SecureSecretStore` — `suspend fun get(key: String): ApiKey?`, `suspend fun put(key: String, secret: ApiKey)`, `suspend fun delete(key: String)`.
+### Core Port Interfaces (`com.ddiary.domain`) *(T01.7)*
+- `interface SourceEvent` — provenance shared by every source-neutral pull event: `source: SourceId`, `externalId: String`, optional `sourceRevision: Long?`, `eventTime: EventTime`, and `isDeleted: Boolean`.
+- `data class PullBatch<C>(val events: List<SourceEvent>, val nextCursor: C?, val hasMore: Boolean)` — one page of events, the cursor to continue from, and whether more pages follow.
+- `sealed interface PullResult<out C>` — `Page(batch: PullBatch<C>)` for a page, or `NewSourceInstallation` when the pinned source installation changed (carries no cursor); source failures throw a typed `DomainError` without a cursor.
+- `interface PullSource<C>` — `suspend fun fetchSince(cursor: C?): PullResult<C>`; adapters convert their protocol into source-neutral events and never expose JSON or HTTP types.
+- Per-entity events live in their entity subpackages (`GlucoseSourceEvent` in `com.ddiary.domain.glucose`, `InsulinSourceEvent` in `com.ddiary.domain.insulin`, `MealSourceEvent` in `com.ddiary.domain.meal`): each is a sealed interface with an `Active` variant carrying the medical payload and a `Deleted` variant carrying only provenance and `EventTime` (no medical fields and no fake zeros), with `isDeleted` false/true respectively.
+  - `GlucoseSourceEvent.Active` carries canonical raw `mgDl: Double` and optional `sourceChannel: String?`.
+  - `InsulinSourceEvent.Active` carries `units: InsulinUnits`, `kind: InsulinKind` (`BOLUS`, `BASAL`, `PRIME`), `product: String`, and `deliveryStatus: InsulinDeliveryStatus` (`DELIVERED`).
+  - `MealSourceEvent.Active` carries verbatim `text: String`, optional `reportedCarbsGrams: Double?` with `carbsSource: CarbsSource?`, and optional opaque `analysis: String?` (absent `null` vs empty `""`).
+- `PushSource` and `SecureSecretStore` are not part of T01.7; they move to their first users ([T06.5](../tasks/C06/T06.5-ingest-xdrip-adapter.md) / [T06.6](../tasks/C06/T06.6-platform-nfc-pen-adapter.md) and [T06.2](../tasks/C06/T06.2-platform-keystore-adapter.md)).
 
 ### Logging Foundation (`com.ddiary.common`) *(T01.16; [ADR 0008](../adr/0008-error-logging-foundation.md))*
 - `interface Logger` — the single logging port all logging goes through; takes a `LogRecord` and requires an explicit `TraceId` (Option A propagation; [ADR 0008 Decision 3](../adr/0008-error-logging-foundation.md)). No free-text message field exists by construction.

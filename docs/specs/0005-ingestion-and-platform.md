@@ -25,7 +25,7 @@ Level A adapter modules implementing `:core:domain` ports (`PullSource`, `PushSo
 - **Tests:** JVM contract tests using `ktor-client-mock` against the examples in [local-events-api-v1.md](local-events-api-v1.md), including glucose/insulin/meal mapping, revisions & deletions, `prime` -> `is_air_shot = true`, absent vs empty `analysis`, `occurred_at` up to 30 s ahead of `received_at`, `source_id` mismatch halting sync for explicit user confirmation, and HTTP `410` with matching `source_id` restarting from `after=0`.
 
 ### 2. `:ingest:nightscout` (Level A, **KMP**)
-- Implements `PullSource<RawGlucoseReading, NightscoutCursor>` using Ktor HTTP client over TLS (never weakens TLS certificate or hostname verification).
+- Implements `PullSource<NightscoutCursor>` emitting `GlucoseSourceEvent`s using Ktor HTTP client over TLS (never weakens TLS certificate or hostname verification).
 - Parses Nightscout `/api/v1/entries.json` payloads strictly at the boundary: handles malformed JSON, missing fields, non-finite numbers, and unexpected units without crashing; preserves `SourceId.NIGHTSCOUT` and `externalId` (entry `_id`) plus source-provided delta/trend when present.
 - Reads optional API secret/token strictly from `SecureSecretStore`; never logs tokens or glucose values.
 - Tested on JVM with mocked Ktor engine and malformed/adversarial payload fixtures.
