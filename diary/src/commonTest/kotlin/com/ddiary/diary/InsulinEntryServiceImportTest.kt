@@ -28,17 +28,26 @@ class InsulinEntryServiceImportTest {
     private val repository = FakeInsulinRepository()
     private val traceId = TraceId("trace-1")
     private val eventTime = EventTime(utcEpochMs = 1_699_999_000_000L, utcOffsetSeconds = 7_200)
-    private val catalog = FixedInsulinCatalogRepository(
-        listOf(
-            entry("fiasp", "Fiasp", InsulinCategory.BOLUS, isBuiltIn = true),
-            entry("humalog", "Humalog", InsulinCategory.BOLUS, isBuiltIn = true),
-            entry("lantus", "Lantus", InsulinCategory.BASAL, isBuiltIn = true),
-            entry("custom-bolus", "Ünit Bolus", InsulinCategory.BOLUS, isBuiltIn = false),
-            entry("hidden-bolus", "Hidden Bolus", InsulinCategory.BOLUS, isBuiltIn = false, isHidden = true),
-            entry("custom-basal", "Тресиба", InsulinCategory.BASAL, isBuiltIn = false),
-        ),
+    private val entries = listOf(
+        entry("fiasp", "Fiasp", InsulinCategory.BOLUS, isBuiltIn = true),
+        entry("humalog", "Humalog", InsulinCategory.BOLUS, isBuiltIn = true),
+        entry("lantus", "Lantus", InsulinCategory.BASAL, isBuiltIn = true),
+        entry("custom-bolus", "Ünit Bolus", InsulinCategory.BOLUS, isBuiltIn = false),
+        entry("hidden-bolus", "Hidden Bolus", InsulinCategory.BOLUS, isBuiltIn = false, isHidden = true),
+        entry("custom-basal", "Тресиба", InsulinCategory.BASAL, isBuiltIn = false),
     )
-    private val service = InsulinEntryService(repository, catalog, clock, idGenerator, logger)
+    private val catalog = FixedInsulinCatalogRepository(entries)
+    private val service = serviceWith(catalog)
+
+    private fun serviceWith(catalogRepository: InsulinCatalogRepository): InsulinEntryService =
+        InsulinEntryService(
+            repository = repository,
+            catalogRepository = catalogRepository,
+            resolveDefaultInsulin = ResolveDefaultInsulinUseCase(catalogRepository, repository),
+            clock = clock,
+            idGenerator = idGenerator,
+            logger = logger,
+        )
 
     @Test
     fun importsBolusMatchingVisibleCatalogProductTrimmedAndCaseInsensitively() = runTest {
@@ -90,6 +99,30 @@ class InsulinEntryServiceImportTest {
     }
 
     @Test
+    fun nameMatchIsScopedToTheDoseCategory() = runTest {
+        val result = service.importBatch(
+            listOf(
+                active(product = "  LANTUS ", kind = InsulinKind.BOLUS, externalId = "bolus-with-basal-name"),
+                active(product = "fiasp", kind = InsulinKind.BASAL, externalId = "basal-with-bolus-name"),
+                active(product = "  Lantus ", kind = InsulinKind.BASAL, externalId = "basal-match"),
+                active(product = "fiasp", kind = InsulinKind.BOLUS, externalId = "bolus-match"),
+            ),
+            traceId,
+        )
+
+        assertEquals(InsulinImportResult(written = 4, ignored = 0, skipped = 0, unmatchedProduct = 2), result)
+        assertEquals(
+            listOf(
+                "fiasp" to InsulinCategory.BOLUS,
+                "lantus" to InsulinCategory.BASAL,
+                "lantus" to InsulinCategory.BASAL,
+                "fiasp" to InsulinCategory.BOLUS,
+            ),
+            repository.saved.map { it.insulinId to it.category },
+        )
+    }
+
+    @Test
     fun storesRawUnitsWithoutDisplayRounding() = runTest {
         val rawUnits = 4.123456789
 
@@ -106,7 +139,7 @@ class InsulinEntryServiceImportTest {
         repository.latestByCategory[InsulinCategory.BOLUS] = "humalog"
         repository.latestByCategory[InsulinCategory.BASAL] = "lantus"
 
-        service.importBatch(
+        val result = service.importBatch(
             listOf(
                 active(product = "Unknown Rapid", kind = InsulinKind.BOLUS, externalId = "bolus"),
                 active(product = "Unknown Basal", kind = InsulinKind.BASAL, externalId = "basal"),
@@ -114,6 +147,7 @@ class InsulinEntryServiceImportTest {
             traceId,
         )
 
+        assertEquals(InsulinImportResult(written = 2, ignored = 0, skipped = 0, unmatchedProduct = 2), result)
         assertEquals(
             listOf(
                 "humalog" to InsulinCategory.BOLUS,
@@ -142,7 +176,7 @@ class InsulinEntryServiceImportTest {
     }
 
     @Test
-    fun hiddenProductMatchIsSkippedForLatestOrBuiltInFallback() = runTest {
+    fun hiddenProductMatchIsNotAMatchAndUsesTheDefaultRule() = runTest {
         repository.latestByCategory[InsulinCategory.BOLUS] = "humalog"
 
         service.importBatch(
@@ -156,7 +190,7 @@ class InsulinEntryServiceImportTest {
 
     @Test
     fun primeIsStoredAsAnAirShotUsingTheMatchedProductCategory() = runTest {
-        service.importBatch(
+        val result = service.importBatch(
             listOf(
                 active(product = "Тресиба", kind = InsulinKind.PRIME, externalId = "matched"),
                 active(product = "unknown prime", kind = InsulinKind.PRIME, externalId = "fallback"),
@@ -164,6 +198,7 @@ class InsulinEntryServiceImportTest {
             traceId,
         )
 
+        assertEquals(InsulinImportResult(written = 2, ignored = 0, skipped = 0, unmatchedProduct = 1), result)
         val records = repository.saved
         assertEquals("custom-basal", records[0].insulinId)
         assertEquals(InsulinCategory.BASAL, records[0].category)
@@ -171,6 +206,57 @@ class InsulinEntryServiceImportTest {
         assertEquals("fiasp", records[1].insulinId)
         assertEquals(InsulinCategory.BOLUS, records[1].category)
         assertTrue(records[1].isAirShot)
+    }
+
+    @Test
+    fun unmatchedPrimeResolvesAsBolusDefaultWithAirShotEvenWhenBasalHasARecentInsulin() = runTest {
+        repository.latestByCategory[InsulinCategory.BASAL] = "lantus"
+        repository.latestByCategory[InsulinCategory.BOLUS] = "humalog"
+
+        val result = service.importBatch(
+            listOf(active(product = "unknown prime", kind = InsulinKind.PRIME, externalId = "prime")),
+            traceId,
+        )
+
+        assertEquals(InsulinImportResult(written = 1, ignored = 0, skipped = 0, unmatchedProduct = 1), result)
+        val record = repository.saved.single()
+        assertEquals("humalog", record.insulinId)
+        assertEquals(InsulinCategory.BOLUS, record.category)
+        assertTrue(record.isAirShot)
+    }
+
+    @Test
+    fun eventWithNoResolvableInsulinIsSkippedAndCounted() = runTest {
+        val emptyCatalogService = serviceWith(FixedInsulinCatalogRepository(emptyList()))
+
+        val result = emptyCatalogService.importBatch(
+            listOf(
+                active(product = "Unknown Rapid", kind = InsulinKind.BOLUS, externalId = "bolus"),
+                active(product = "Unknown Basal", kind = InsulinKind.BASAL, externalId = "basal"),
+                active(product = "Unknown Prime", kind = InsulinKind.PRIME, externalId = "prime"),
+            ),
+            traceId,
+        )
+
+        assertEquals(InsulinImportResult(written = 0, ignored = 0, skipped = 3, unmatchedProduct = 0), result)
+        assertTrue(repository.saved.isEmpty())
+        assertTrue(repository.importBatches.isEmpty())
+    }
+
+    @Test
+    fun unmatchedProductCountsOnlyActiveEventsWrittenWithTheDefault() = runTest {
+        val result = service.importBatch(
+            listOf(
+                active(product = "Fiasp", kind = InsulinKind.BOLUS, externalId = "matched-bolus"),
+                active(product = "Unknown Rapid", kind = InsulinKind.BOLUS, externalId = "unmatched-bolus"),
+                active(product = "Lantus", kind = InsulinKind.BASAL, externalId = "matched-basal"),
+                active(product = "Unknown Basal", kind = InsulinKind.BASAL, externalId = "unmatched-basal"),
+                active(product = "Unknown Rapid", kind = InsulinKind.BOLUS, externalId = "zero", units = 0.0),
+            ),
+            traceId,
+        )
+
+        assertEquals(InsulinImportResult(written = 4, ignored = 0, skipped = 1, unmatchedProduct = 2), result)
     }
 
     @Test
@@ -261,7 +347,7 @@ class InsulinEntryServiceImportTest {
             traceId,
         )
 
-        assertEquals(InsulinImportResult(written = 1, ignored = 1, skipped = 1), result)
+        assertEquals(InsulinImportResult(written = 1, ignored = 1, skipped = 1, unmatchedProduct = 0), result)
     }
 
     @Test
@@ -321,6 +407,50 @@ class InsulinEntryServiceImportTest {
         val record = logger.records.single()
         assertEquals("diary.insulin_write_failed", record.eventCode.value)
         assertFalse(record.toString().contains("6.5"))
+    }
+
+    @Test
+    fun catalogReadFailureLogsOnceWithoutProductNameAndSurfacesAsStorage() = runTest {
+        val cause = IllegalStateException("catalog read failed for Тресиба")
+        val failingCatalog = FixedInsulinCatalogRepository(entries, failure = cause)
+        val failingService = serviceWith(failingCatalog)
+
+        val error = assertFailsWith<DomainError.Storage> {
+            failingService.importBatch(
+                listOf(active(product = "Тресиба", kind = InsulinKind.BASAL, externalId = "ext-1")),
+                traceId,
+            )
+        }
+
+        assertSame(cause, error.cause)
+        val record = logger.records.single()
+        assertEquals(traceId, record.traceId)
+        assertEquals(Severity.ERROR, record.severity)
+        assertEquals("diary.insulin_write_failed", record.eventCode.value)
+        assertEquals("java.lang.IllegalStateException", record.error?.typeName)
+        val rendered = record.toString()
+        assertFalse(rendered.contains("Тресиба"))
+        assertFalse(rendered.contains("catalog read failed"))
+        assertTrue(repository.importBatches.isEmpty())
+    }
+
+    @Test
+    fun catalogReadCancellationRethrowsWithoutLoggingOrWrapping() = runTest {
+        val failingCatalog = FixedInsulinCatalogRepository(
+            entries,
+            failure = CancellationException("catalog cancelled"),
+        )
+        val failingService = serviceWith(failingCatalog)
+
+        assertFailsWith<CancellationException> {
+            failingService.importBatch(
+                listOf(active(product = "Fiasp", kind = InsulinKind.BOLUS, externalId = "ext-1")),
+                traceId,
+            )
+        }
+
+        assertTrue(logger.records.isEmpty())
+        assertTrue(repository.importBatches.isEmpty())
     }
 
     @Test

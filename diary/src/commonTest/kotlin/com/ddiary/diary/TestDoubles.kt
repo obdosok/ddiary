@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 
 internal class FakeGlucoseRepository : GlucoseRepository {
@@ -483,8 +484,10 @@ internal class FakeInsulinRepository : InsulinRepository {
 
 internal class FixedInsulinCatalogRepository(
     private val entries: List<InsulinCatalogEntry>,
+    private val failure: Throwable? = null,
 ) : InsulinCatalogRepository {
-    override fun observeEntries(): Flow<List<InsulinCatalogEntry>> = flowOf(entries)
+    override fun observeEntries(): Flow<List<InsulinCatalogEntry>> =
+        failure?.let { failure -> flow { throw failure } } ?: flowOf(entries)
 
     override suspend fun insertCustom(entry: InsulinCatalogEntry) = readOnly()
 

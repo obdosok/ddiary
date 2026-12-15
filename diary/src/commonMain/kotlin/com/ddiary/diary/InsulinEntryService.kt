@@ -27,6 +27,7 @@ import kotlin.coroutines.cancellation.CancellationException
 class InsulinEntryService(
     private val repository: InsulinRepository,
     private val catalogRepository: InsulinCatalogRepository,
+    private val resolveDefaultInsulin: ResolveDefaultInsulinUseCase,
     private val clock: Clock,
     private val idGenerator: IdGenerator,
     private val logger: Logger,
@@ -70,15 +71,28 @@ class InsulinEntryService(
     }
 
     suspend fun importBatch(events: List<InsulinSourceEvent>, traceId: TraceId): InsulinImportResult {
-        val builder = InsulinImportBuilder(catalogRepository, idGenerator)
-        val built = builder.build(events, clock.nowUtcEpochMs()) { category ->
-            persist(traceId) { repository.latestInsulinIdOf(category) }
-        }
+        val builder = InsulinImportBuilder(idGenerator)
+        val built = builder.build(
+            events = events,
+            now = clock.nowUtcEpochMs(),
+            catalogEntries = { persist(traceId) { catalogRepository.observeEntries().first() } },
+            resolveDefaultInsulin = { category -> persist(traceId) { resolveDefaultInsulin(category) } },
+        )
         if (built.writes.isEmpty()) {
-            return InsulinImportResult(written = 0, ignored = 0, skipped = built.skipped)
+            return InsulinImportResult(
+                written = 0,
+                ignored = 0,
+                skipped = built.skipped,
+                unmatchedProduct = built.unmatchedProduct,
+            )
         }
         val result = persist(traceId) { repository.importBatch(built.writes) }
-        return InsulinImportResult(result.written, result.ignored, built.skipped)
+        return InsulinImportResult(
+            written = result.written,
+            ignored = result.ignored,
+            skipped = built.skipped,
+            unmatchedProduct = built.unmatchedProduct,
+        )
     }
 
     suspend fun edit(id: String, input: InsulinEdit, traceId: TraceId): InsulinRecord {
