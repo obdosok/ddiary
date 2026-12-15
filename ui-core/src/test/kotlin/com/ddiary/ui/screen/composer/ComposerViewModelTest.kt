@@ -2,14 +2,21 @@ package com.ddiary.ui.screen.composer
 
 import com.ddiary.common.Severity
 import com.ddiary.diary.GlucoseEntryService
+import com.ddiary.diary.GlucoseReading
 import com.ddiary.diary.InsulinEntryService
+import com.ddiary.diary.InsulinRecord
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
 import com.ddiary.diary.ResolveDefaultInsulinUseCase
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
 import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
+import com.ddiary.domain.glucose.GlucoseValue
 import com.ddiary.domain.glucose.MIN_PLAUSIBLE_MG_DL
+import com.ddiary.domain.insulin.InjectionSide
+import com.ddiary.domain.insulin.InjectionSite
+import com.ddiary.domain.insulin.InsulinCategory
+import com.ddiary.domain.insulin.InsulinUnits
 import com.ddiary.ui.format.GlucoseFormatter
 import com.ddiary.ui.format.InsulinDoseFormatter
 import com.ddiary.ui.format.UnitLabels
@@ -341,6 +348,180 @@ class ComposerViewModelTest {
         assertFalse(error.stackTrace.contains("124"))
     }
 
+    @Test
+    fun opensGlucoseAndInsulinRecordsIntoLockedForms() = runComposerTest {
+        val glucose = openGlucose(FakeGlucoseRepository())
+        val glucoseState = glucose.state.value
+        assertEquals("g1", glucoseState.editingRecordId)
+        assertEquals(ComposerTab.GLUCOSE, glucoseState.selectedTab)
+        assertEquals("124", glucoseState.glucose.valueText)
+        assertEquals(glucoseReading().eventTime, glucoseState.time.selected)
+        glucose.onTabSelected(ComposerTab.INSULIN)
+        assertEquals(ComposerTab.GLUCOSE, glucose.state.value.selectedTab)
+
+        val record = insulinRecord().copy(dose = InsulinUnits(4.5), isAirShot = true)
+        val insulin = openInsulin(FakeInsulinRepository(), record)
+        val state = insulin.state.value
+        assertEquals("4.5", state.insulin.doseText)
+        assertEquals(FIASP, state.insulin.insulinId)
+        assertTrue(state.insulin.isAirShot)
+        insulin.insulinForm.onCategorySelected(InsulinCategory.BASAL)
+        assertEquals(InsulinCategory.BOLUS, insulin.state.value.insulin.category)
+    }
+
+    @Test
+    fun editorShiftsAccumulateKeepTheOffsetAndClampToNow() = runComposerTest {
+        val clock = FakeClock(epochMs(2026, 12, 14, 12, 30))
+        val repository = FakeGlucoseRepository()
+        val record = glucoseReading(hour = 11, minute = 0, offsetSeconds = 7_200)
+        val viewModel = openGlucose(repository, record, clock)
+        viewModel.timeChip.onEarlierClicked(30)
+        assertEquals(epochMs(2026, 12, 14, 10, 30), viewModel.state.value.time.selected.utcEpochMs)
+        assertEquals(7_200, viewModel.state.value.time.selected.utcOffsetSeconds)
+        repeat(4) { viewModel.timeChip.onLaterClicked(30) }
+        viewModel.timeChip.onLaterClicked(10)
+        val clamped = viewModel.state.value.time
+        assertEquals(clock.epochMs, clamped.selected.utcEpochMs)
+        assertEquals(7_200, clamped.selected.utcOffsetSeconds)
+        assertTrue(clamped.futureClamped)
+
+        viewModel.glucoseForm.onSaveClicked()
+        advanceUntilIdle()
+        assertEquals(clock.epochMs, repository.updated.single().eventTime.utcEpochMs)
+    }
+
+    @Test
+    fun savingAirShotDoseInsulinSiteAndSideNeverRunsTheDuplicateCheck() = runComposerTest {
+        val repository = FakeInsulinRepository()
+        val record = insulinRecord()
+        repository.duplicate = record
+        val viewModel = openInsulin(repository, record)
+
+        viewModel.insulinForm.onSiteSelected(null)
+        assertNull(viewModel.state.value.insulin.site)
+        assertNull(viewModel.state.value.insulin.side)
+        viewModel.insulinForm.onDoseChanged("5.5")
+        viewModel.insulinForm.onInsulinSelected(HUMALOG)
+        viewModel.insulinForm.onSiteSelected(InjectionSite.THIGH)
+        viewModel.insulinForm.onSideClicked(InjectionSide.RIGHT)
+        viewModel.insulinForm.onAirShotChanged(true)
+        viewModel.insulinForm.onSaveClicked()
+        advanceUntilIdle()
+
+        val updated = repository.updated.single()
+        assertEquals(5.5, updated.dose.units)
+        assertEquals(HUMALOG, updated.insulinId)
+        assertEquals(InjectionSite.THIGH, updated.injectionSite)
+        assertEquals(InjectionSide.RIGHT, updated.injectionSide)
+        assertTrue(updated.isAirShot)
+        assertEquals(0, repository.duplicateChecks)
+    }
+
+    @Test
+    fun savingUnchangedEditsClosesWithoutWriting() = runComposerTest {
+        val glucose = FakeGlucoseRepository()
+        val idGenerator = FakeIdGenerator()
+        val glucoseViewModel = openGlucose(glucose, idGenerator = idGenerator)
+        glucoseViewModel.timeChip.onEarlierClicked(10)
+        glucoseViewModel.timeChip.onLaterClicked(10)
+        glucoseViewModel.glucoseForm.onSaveClicked()
+        advanceUntilIdle()
+        assertFalse(glucoseViewModel.state.value.isOpen)
+        assertTrue(glucose.updated.isEmpty())
+        assertTrue(idGenerator.issued.isEmpty())
+    }
+
+    @Test
+    fun deletedRecordClosesOnSaveWithoutWriting() = runComposerTest {
+        val glucose = FakeGlucoseRepository()
+        val glucoseViewModel = openGlucose(glucose)
+        glucose.emit(emptyList())
+        glucoseViewModel.glucoseForm.onValueChanged("130")
+        glucoseViewModel.glucoseForm.onSaveClicked()
+        advanceUntilIdle()
+        assertFalse(glucoseViewModel.state.value.isOpen)
+        assertTrue(glucose.updated.isEmpty())
+    }
+
+    @Test
+    fun aFailedEditKeepsTheEditorValuesAndBanner() = runComposerTest {
+        val repository = FakeGlucoseRepository()
+        val viewModel = openGlucose(repository)
+        repository.saveFailure = IllegalStateException("disk full")
+        viewModel.glucoseForm.onValueChanged("130")
+        viewModel.glucoseForm.onSaveClicked()
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.isOpen)
+        assertTrue(viewModel.state.value.glucose.saveErrorVisible)
+        assertEquals("130", viewModel.state.value.glucose.valueText)
+    }
+
+    @Test
+    fun outOfRangeGlucoseEditAsksForConfirmationWithTheSameTrace() = runComposerTest {
+        val repository = FakeGlucoseRepository()
+        val idGenerator = FakeIdGenerator()
+        val viewModel = openGlucose(repository, idGenerator = idGenerator)
+
+        viewModel.glucoseForm.onValueChanged("29")
+        viewModel.glucoseForm.onSaveClicked()
+        advanceUntilIdle()
+        assertNotNull(viewModel.state.value.glucose.pendingOutOfRange)
+        assertTrue(repository.updated.isEmpty())
+        assertEquals(1, idGenerator.issued.size)
+
+        viewModel.glucoseForm.onOutOfRangeConfirmed()
+        advanceUntilIdle()
+        val updated = repository.updated.single()
+        assertEquals(29.0, updated.value.mgDl)
+        assertEquals(GlucosePlausibilityStatus.OUT_OF_RANGE, updated.status)
+    }
+
+    private suspend fun TestScope.openGlucose(
+        repository: FakeGlucoseRepository,
+        record: GlucoseReading = glucoseReading(),
+        clock: FakeClock = FakeClock(epochMs(2026, 12, 14, 12, 30)),
+        idGenerator: FakeIdGenerator = FakeIdGenerator(),
+    ): ComposerViewModel {
+        repository.emit(listOf(record))
+        val viewModel = createComposerViewModel(
+            clock = clock,
+            repository = repository,
+            idGenerator = idGenerator,
+        )
+        viewModel.onEditOpened(record.id)
+        advanceUntilIdle()
+        return viewModel
+    }
+
+    private suspend fun TestScope.openInsulin(
+        repository: FakeInsulinRepository,
+        record: InsulinRecord = insulinRecord(),
+    ): ComposerViewModel {
+        repository.emitDoses(listOf(record))
+        val viewModel = createComposerViewModel(insulin = InsulinFakes(repository = repository))
+        viewModel.onEditOpened(record.id)
+        advanceUntilIdle()
+        return viewModel
+    }
+
+    private fun glucoseReading(
+        id: String = "g1",
+        hour: Int = 10,
+        minute: Int = 30,
+        offsetSeconds: Int = 0,
+    ): GlucoseReading = GlucoseReading(
+        id = id,
+        value = GlucoseValue.fromMgDl(124.0),
+        status = GlucosePlausibilityStatus.OK,
+        eventTime = EventTime(epochMs(2026, 12, 14, hour, minute), utcOffsetSeconds = offsetSeconds),
+        source = SourceId.MANUAL,
+        externalId = null,
+        updatedAtMs = 0,
+    )
+
+    private fun insulinRecord(): InsulinRecord =
+        existingInsulinRecord(FakeClock(epochMs(2026, 12, 14, 14, 0)), hour = 12, minute = 0)
+
     private fun selectedLocalTime(viewModel: ComposerViewModel): LocalTime =
         viewModel.state.value.time.selected.localDateTime().toLocalTime()
 
@@ -364,6 +545,8 @@ class ComposerViewModelTest {
                 ),
                 observeInsulinCatalog = ObserveInsulinCatalogUseCase(insulinCatalog),
                 resolveDefaultInsulin = ResolveDefaultInsulinUseCase(insulinCatalog, insulinRepository),
+                glucoseRepository = repository,
+                insulinRepository = insulinRepository,
                 idGenerator = idGenerator,
                 logger = logger,
                 clock = clock,

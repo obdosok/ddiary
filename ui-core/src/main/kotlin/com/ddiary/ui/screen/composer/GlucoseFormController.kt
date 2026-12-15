@@ -4,9 +4,11 @@ import com.ddiary.common.IdGenerator
 import com.ddiary.common.LogEventCode
 import com.ddiary.common.Logger
 import com.ddiary.common.TraceId
+import com.ddiary.diary.GlucoseEdit
 import com.ddiary.diary.GlucoseEntryService
 import com.ddiary.diary.GlucoseInput
 import com.ddiary.domain.DomainError
+import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
 import com.ddiary.domain.glucose.MAX_PLAUSIBLE_MG_DL
 import com.ddiary.domain.glucose.MIN_PLAUSIBLE_MG_DL
@@ -56,14 +58,23 @@ class GlucoseFormController internal constructor(
             GlucoseInputParseResult.NotPositive ->
                 setValidationError(ManualGlucoseValidationError.NOT_POSITIVE)
 
-            is GlucoseInputParseResult.Valid -> save(
-                input = GlucoseInput(
-                    mgDl = parsed.value.mgDl,
-                    eventTime = snapshot.time.selected,
-                    source = SourceId.MANUAL,
-                ),
-                traceId = TraceId(idGenerator.nextId()),
-            )
+            is GlucoseInputParseResult.Valid -> {
+                val recordId = snapshot.editingRecordId
+                val unchanged = snapshot.glucose.valueText == snapshot.glucose.openingValueText &&
+                    snapshot.time.selected == snapshot.time.opening
+                if (recordId != null && unchanged) {
+                    store.update { it.closed() }
+                } else {
+                    save(
+                        PendingSave(
+                            recordId = recordId,
+                            mgDl = parsed.value.mgDl,
+                            eventTime = snapshot.time.selected,
+                            traceId = TraceId(idGenerator.nextId()),
+                        ),
+                    )
+                }
+            }
         }
     }
 
@@ -71,7 +82,7 @@ class GlucoseFormController internal constructor(
         val pending = pendingSave ?: return
         pendingSave = null
         updateGlucose { it.copy(pendingOutOfRange = null) }
-        save(pending.input.copy(outOfRangeConfirmed = true), pending.traceId)
+        save(pending.copy(confirmed = true))
     }
 
     fun onOutOfRangeDismissed() {
@@ -87,28 +98,58 @@ class GlucoseFormController internal constructor(
         updateGlucose { it.copy(validationError = error, saveErrorVisible = false) }
     }
 
-    private fun save(input: GlucoseInput, traceId: TraceId) {
+    private fun save(pending: PendingSave) {
         updateGlucose { it.copy(isSaving = true, validationError = null, saveErrorVisible = false) }
         scope.launch {
-            val failure = runCatching { entryService.record(input, traceId) }.exceptionOrNull()
+            val outcome = runCatching {
+                val recordId = pending.recordId
+                if (recordId == null) {
+                    entryService.record(
+                        GlucoseInput(
+                            mgDl = pending.mgDl,
+                            eventTime = pending.eventTime,
+                            source = SourceId.MANUAL,
+                            outOfRangeConfirmed = pending.confirmed,
+                        ),
+                        pending.traceId,
+                    )
+                } else {
+                    entryService.edit(
+                        id = recordId,
+                        input = GlucoseEdit(
+                            mgDl = pending.mgDl,
+                            eventTime = pending.eventTime,
+                            outOfRangeConfirmed = pending.confirmed,
+                        ),
+                        traceId = pending.traceId,
+                    )
+                }
+            }
             updateGlucose { it.copy(isSaving = false) }
+            val failure = outcome.exceptionOrNull()
             if (failure is CancellationException || failure is Error) throw failure
             if (failure == null) {
                 pendingSave = null
                 updateGlucose { it.copy(pendingOutOfRange = null) }
-                store.update { it.copy(isOpen = false, discardDialogVisible = false) }
+                store.update { it.closed() }
                 effectChannel.send(ComposerUiEffect.Saved)
             } else {
-                onSaveFailure(input = input, traceId = traceId, failure = failure)
+                onSaveFailure(pending = pending, failure = failure)
             }
         }
     }
 
-    private fun onSaveFailure(input: GlucoseInput, traceId: TraceId, failure: Throwable) {
+    private fun onSaveFailure(pending: PendingSave, failure: Throwable) {
         when (failure) {
+            is DomainError.NotFound -> {
+                pendingSave = null
+                updateGlucose { it.copy(pendingOutOfRange = null) }
+                store.update { it.closed() }
+            }
+
             is DomainError.Validation -> when (failure.field) {
                 DomainError.Field.OUT_OF_RANGE_CONFIRMATION -> {
-                    pendingSave = PendingSave(input, traceId)
+                    pendingSave = pending
                     val confirmation = ManualGlucoseOutOfRangeConfirmation(display.rangeText())
                     updateGlucose { it.copy(pendingOutOfRange = confirmation) }
                 }
@@ -132,7 +173,7 @@ class GlucoseFormController internal constructor(
                     logger = logger,
                     utcEpochMs = time.nowUtcEpochMs(),
                     eventCode = SAVE_FAILED,
-                    traceId = traceId,
+                    traceId = pending.traceId,
                     failure = failure,
                 )
                 updateGlucose { it.copy(saveErrorVisible = true) }
@@ -144,7 +185,13 @@ class GlucoseFormController internal constructor(
         store.update { it.copy(glucose = transform(it.glucose)) }
     }
 
-    private data class PendingSave(val input: GlucoseInput, val traceId: TraceId)
+    private data class PendingSave(
+        val recordId: String?,
+        val mgDl: Double,
+        val eventTime: EventTime,
+        val traceId: TraceId,
+        val confirmed: Boolean = false,
+    )
 
     private companion object {
         val SAVE_FAILED = LogEventCode("ui.manual_glucose_save_failed")

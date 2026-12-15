@@ -3,11 +3,9 @@ package com.ddiary.ui.screen.composer
 import com.ddiary.common.Clock
 import com.ddiary.common.IdGenerator
 import com.ddiary.common.LogEventCode
-import com.ddiary.common.LogRecord
 import com.ddiary.common.Logger
-import com.ddiary.common.RedactedError
-import com.ddiary.common.Severity
 import com.ddiary.common.TraceId
+import com.ddiary.diary.InsulinEdit
 import com.ddiary.diary.InsulinEntryService
 import com.ddiary.diary.InsulinInput
 import com.ddiary.diary.InsulinRecord
@@ -22,6 +20,7 @@ import com.ddiary.domain.insulin.InsulinCatalogEntry
 import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.ui.format.InsulinDoseFormatter
 import com.ddiary.ui.format.InsulinDoseParseResult
+import com.ddiary.ui.screen.manualglucose.logManualGlucoseFailure
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -58,11 +57,34 @@ class InsulinFormController internal constructor(
         }
     }
 
-    /** Clears a pending confirmation and re-applies the loaded catalog after the state was rebuilt. */
-    fun onOpened() {
+    /** Re-applies the loaded catalog after the state was rebuilt; an edit fills the saved record. */
+    fun onOpened(editRecord: InsulinRecord? = null) {
         pendingSave = null
-        store.updateInsulin { it.withCatalog(catalog) }
-        defaultInsulin.load(store.current().insulin.category)
+        if (editRecord == null) {
+            store.updateInsulin { it.withCatalog(catalog) }
+            defaultInsulin.load(store.current().insulin.category)
+            return
+        }
+        defaultInsulin.cancel()
+        val doseText = formatter.formatDose(editRecord.dose)
+        store.updateInsulin {
+            InsulinFormUiState(
+                doseText = doseText,
+                category = editRecord.category,
+                insulinId = editRecord.insulinId,
+                site = editRecord.injectionSite,
+                side = editRecord.injectionSide,
+                isAirShot = editRecord.isAirShot,
+                opening = InsulinFormOpening(
+                    category = editRecord.category,
+                    insulinId = editRecord.insulinId,
+                    doseText = doseText,
+                    site = editRecord.injectionSite,
+                    side = editRecord.injectionSide,
+                    isAirShot = editRecord.isAirShot,
+                ),
+            ).withCatalog(catalog)
+        }
     }
 
     fun onDoseChanged(doseText: String) {
@@ -70,6 +92,7 @@ class InsulinFormController internal constructor(
     }
 
     fun onCategorySelected(category: InsulinCategory) {
+        if (store.current().editingRecordId != null) return
         store.updateInsulin {
             it.copy(category = category, validationError = null, saveErrorVisible = false)
                 .withCatalog(catalog)
@@ -108,6 +131,10 @@ class InsulinFormController internal constructor(
         }
     }
 
+    val onAirShotChanged: (Boolean) -> Unit = { isAirShot ->
+        store.updateInsulin { it.copy(isAirShot = isAirShot, saveErrorVisible = false) }
+    }
+
     fun onSaveClicked() {
         val snapshot = store.current().insulin
         if (snapshot.isSaving || snapshot.pendingDuplicate != null) return
@@ -126,17 +153,40 @@ class InsulinFormController internal constructor(
                 if (insulinId == null) {
                     store.setDoseError(InsulinValidationError.CHOOSE_INSULIN)
                 } else {
-                    save(
-                        input = InsulinInput(
+                    val composer = store.current()
+                    val recordId = composer.editingRecordId
+                    if (recordId == null) {
+                        val input = InsulinInput(
                             insulinId = insulinId,
                             doseUnits = parsed.units.units,
-                            eventTime = store.current().time.selected,
+                            eventTime = composer.time.selected,
                             source = SourceId.MANUAL,
                             injectionSite = snapshot.site,
                             injectionSide = snapshot.side,
-                        ),
-                        traceId = TraceId(idGenerator.nextId()),
-                    )
+                        )
+                        val traceId = TraceId(idGenerator.nextId())
+                        write(traceId, pendingInput = input) { entryService.record(input, traceId) }
+                    } else if (!snapshot.differsFromOpening() && composer.time.selected == composer.time.opening) {
+                        store.update { it.closed() }
+                    } else {
+                        val traceId = TraceId(idGenerator.nextId())
+                        write(traceId, pendingInput = null) {
+                            InsulinRecordResult.Saved(
+                                entryService.edit(
+                                    id = recordId,
+                                    input = InsulinEdit(
+                                        insulinId = insulinId,
+                                        doseUnits = parsed.units.units,
+                                        eventTime = composer.time.selected,
+                                        injectionSite = snapshot.site,
+                                        injectionSide = snapshot.side,
+                                        isAirShot = snapshot.isAirShot,
+                                    ),
+                                    traceId = traceId,
+                                ),
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -146,50 +196,36 @@ class InsulinFormController internal constructor(
         val pending = pendingSave ?: return
         pendingSave = null
         store.updateInsulin { it.copy(pendingDuplicate = null) }
-        if (confirmed) save(pending.input.copy(duplicateConfirmed = true), pending.traceId)
+        if (confirmed) {
+            val input = pending.input.copy(duplicateConfirmed = true)
+            write(pending.traceId, pendingInput = input) { entryService.record(input, pending.traceId) }
+        }
     }
 
-    private fun save(input: InsulinInput, traceId: TraceId) {
+    private fun write(
+        traceId: TraceId,
+        pendingInput: InsulinInput?,
+        call: suspend () -> InsulinRecordResult,
+    ) {
         store.updateInsulin { it.copy(isSaving = true, validationError = null, saveErrorVisible = false) }
         scope.launch {
-            val outcome = runCatching { entryService.record(input, traceId) }
+            val outcome = runCatching { call() }
             store.updateInsulin { it.copy(isSaving = false) }
             val failure = outcome.exceptionOrNull()
             if (failure is CancellationException || failure is Error) throw failure
             val result = outcome.getOrNull()
             when {
-                failure is DomainError.Validation && failure.field == DomainError.Field.INSULIN_UNITS ->
-                    store.setDoseError(InsulinValidationError.NOT_POSITIVE)
-
-                failure is DomainError.Validation && failure.field == DomainError.Field.INSULIN_ID ->
-                    store.setDoseError(InsulinValidationError.CHOOSE_INSULIN)
-
-                failure is DomainError.Validation || failure is DomainError.Storage ->
-                    store.updateInsulin { it.copy(saveErrorVisible = true) }
-
-                failure != null -> {
-                    // A failure the entry service did not log: the form logs it once, redacted (ADR 0008).
-                    logger.log(
-                        LogRecord(
-                            traceId = traceId,
-                            utcEpochMs = time.nowUtcEpochMs(),
-                            severity = Severity.ERROR,
-                            eventCode = SAVE_FAILED,
-                            error = RedactedError.from(failure),
-                        ),
-                    )
-                    store.updateInsulin { it.copy(saveErrorVisible = true) }
-                }
+                failure != null -> handleInsulinWriteFailure(failure, traceId, store, logger, time)
 
                 result is InsulinRecordResult.Saved -> {
                     pendingSave = null
                     store.updateInsulin { it.copy(pendingDuplicate = null) }
-                    store.update { it.copy(isOpen = false, discardDialogVisible = false) }
+                    store.update { it.closed() }
                     effectChannel.send(ComposerUiEffect.Saved)
                 }
 
-                result is InsulinRecordResult.PossibleDuplicate -> {
-                    pendingSave = PendingInsulinSave(input, traceId)
+                result is InsulinRecordResult.PossibleDuplicate && pendingInput != null -> {
+                    pendingSave = PendingInsulinSave(pendingInput, traceId)
                     store.updateInsulin { it.withDuplicatePrompt(result.existing, formatter) }
                 }
             }
@@ -197,9 +233,40 @@ class InsulinFormController internal constructor(
     }
 
     private data class PendingInsulinSave(val input: InsulinInput, val traceId: TraceId)
+}
 
-    private companion object {
-        val SAVE_FAILED = LogEventCode("ui.insulin_save_failed")
+private val INSULIN_SAVE_FAILED = LogEventCode("ui.insulin_save_failed")
+
+private fun handleInsulinWriteFailure(
+    failure: Throwable,
+    traceId: TraceId,
+    store: ComposerStateStore,
+    logger: Logger,
+    time: Clock,
+) {
+    when {
+        failure is DomainError.NotFound -> store.update { it.closed() }
+
+        failure is DomainError.Validation && failure.field == DomainError.Field.INSULIN_UNITS ->
+            store.setDoseError(InsulinValidationError.NOT_POSITIVE)
+
+        failure is DomainError.Validation && failure.field == DomainError.Field.INSULIN_ID ->
+            store.setDoseError(InsulinValidationError.CHOOSE_INSULIN)
+
+        failure is DomainError.Validation || failure is DomainError.Storage ->
+            store.updateInsulin { it.copy(saveErrorVisible = true) }
+
+        else -> {
+            // A failure the entry service did not log: the form logs it once, redacted (ADR 0008).
+            logManualGlucoseFailure(
+                logger = logger,
+                utcEpochMs = time.nowUtcEpochMs(),
+                eventCode = INSULIN_SAVE_FAILED,
+                traceId = traceId,
+                failure = failure,
+            )
+            store.updateInsulin { it.copy(saveErrorVisible = true) }
+        }
     }
 }
 
@@ -244,7 +311,7 @@ private fun ComposerStateStore.setDoseError(error: InsulinValidationError) {
 private fun InsulinFormUiState.withCatalog(entries: List<InsulinCatalogEntry>): InsulinFormUiState {
     val ofCategory = entries.filter { it.category == category }
     return copy(
-        insulinId = insulinId?.takeIf { id -> ofCategory.any { it.id == id } },
+        insulinId = insulinId?.takeIf { id -> entries.isEmpty() || ofCategory.any { it.id == id } },
         insulinsOfCategory = ofCategory,
     )
 }

@@ -49,6 +49,8 @@ internal fun createComposerViewModel(
             ),
             observeInsulinCatalog = ObserveInsulinCatalogUseCase(insulin.catalog),
             resolveDefaultInsulin = ResolveDefaultInsulinUseCase(insulin.catalog, insulin.repository),
+            glucoseRepository = repository,
+            insulinRepository = insulin.repository,
             idGenerator = idGenerator,
             logger = logger,
             clock = clock,

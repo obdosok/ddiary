@@ -16,4 +16,5 @@ data class GlucoseFormUiState(
     val pendingOutOfRange: ManualGlucoseOutOfRangeConfirmation?,
     val displayUnit: DisplayUnit,
     val rangeText: String,
+    val openingValueText: String = "",
 )
