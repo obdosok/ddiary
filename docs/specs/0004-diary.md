@@ -49,6 +49,9 @@ Level A KMP module (`com.ddiary.diary`) depending only on `:core:domain` and `:c
 ### 6. Read Entry Point (`ObserveGlucoseReadingsUseCase`)
 - Returns `GlucoseRepository`'s standard observation unchanged (never the audit one) for the UI and read surfaces. Ordering (event time ascending, id as tie-break) and visibility (`IMPLAUSIBLE` and soft-deleted rows hidden) are the repository port's contract ([0003-core-data.md](0003-core-data.md); `T03.11`).
 
+### 7. Display Unit Setting (`SettingsRepository`, `ObserveDisplayUnitUseCase`, `UpdateDisplayUnitUseCase`)
+- **Display unit:** `SettingsRepository` persists the single `user_settings.display_unit` value; `ObserveDisplayUnitUseCase` observes it as `Flow<DisplayUnit>`, and `UpdateDisplayUnitUseCase` writes it with the caller's `TraceId`. A failed write is logged once as `diary.setting_write_failed` with the redacted error and no values, and surfaces as `DomainError.Storage` ([0003-core-data.md](0003-core-data.md); [UI spec 0005](ui/0005-settings-and-basal-reminder.md)).
+
 ## Constraints
 - Pure KMP Level A module: zero Android imports, zero Level B/F dependencies, zero system clock calls (uses `Clock` from `:core:common`), zero health-data logging.
 
