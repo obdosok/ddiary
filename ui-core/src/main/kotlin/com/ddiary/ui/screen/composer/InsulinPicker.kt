@@ -16,16 +16,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import com.ddiary.domain.insulin.InsulinCatalogEntry
 import com.ddiary.ui.R
 import com.ddiary.ui.theme.DdiaryDimensions
 import com.ddiary.ui.theme.DdiaryTypography
 
 /**
- * Catalog list of the selected insulin type; the current one is checked and an outside tap keeps
+ * Catalog list of the form's insulin choices; the current one is checked and an outside tap keeps
  * the previous selection (docs/specs/ui/0002-manual-insulin-logging.md section 4).
  */
 @Composable
-internal fun insulinPicker(state: InsulinFormUiState, onSelected: (String) -> Unit, onDismiss: () -> Unit) {
+internal fun insulinPicker(
+    insulins: List<InsulinCatalogEntry>,
+    selectedId: String?,
+    onSelected: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -35,7 +41,7 @@ internal fun insulinPicker(state: InsulinFormUiState, onSelected: (String) -> Un
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space1),
             ) {
-                state.insulinsOfCategory.forEach { entry ->
+                insulins.forEach { entry ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -43,7 +49,7 @@ internal fun insulinPicker(state: InsulinFormUiState, onSelected: (String) -> Un
                             .clickable { onSelected(entry.id) },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        RadioButton(selected = entry.id == state.insulinId, onClick = null)
+                        RadioButton(selected = entry.id == selectedId, onClick = null)
                         Text(text = entry.name, style = typography.body)
                     }
                 }

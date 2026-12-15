@@ -158,7 +158,7 @@ private fun InsulinFormUiState.insulinError(): InsulinValidationError? =
 private fun InsulinFormUiState.selectedInsulinName(): String? =
     insulinsOfCategory.firstOrNull { it.id == insulinId }?.name
 
-private val InsulinValidationError.messageRes: Int
+internal val InsulinValidationError.messageRes: Int
     get() = when (this) {
         InsulinValidationError.REQUIRED -> R.string.insulin_error_required
         InsulinValidationError.NOT_A_NUMBER -> R.string.insulin_error_not_a_number
