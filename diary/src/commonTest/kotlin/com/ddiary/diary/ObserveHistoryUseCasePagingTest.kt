@@ -113,11 +113,12 @@ class ObserveHistoryUseCasePagingTest {
     @Test
     fun reanchorsTheFirstPageToClockEachTimeItIsObservedAgain() = runTest {
         glucose.emit(listOf(reading("old", NOW - HOUR_MS)))
-        assertEquals(listOf("old"), useCase.observe().first().recordIds())
+        val history = useCase.observe()
+        assertEquals(listOf("old"), history.first().recordIds())
 
         clock.epochMs = NOW + 8 * DAY_MS
 
-        val feed = useCase.observe().first()
+        val feed = history.first()
         assertTrue(feed.recordIds().isEmpty())
         assertTrue(feed.hasMore)
     }
