@@ -1,0 +1,16 @@
+package com.ddiary.diary
+
+/** Outcome of the custom injection site write use cases (UI spec 0005). */
+sealed interface CustomSiteResult {
+    data class Saved(val site: CustomInjectionSite) : CustomSiteResult
+
+    data class Hidden(val site: CustomInjectionSite) : CustomSiteResult
+
+    data object NameRequired : CustomSiteResult
+
+    data object NameTooLong : CustomSiteResult
+
+    data object NameTaken : CustomSiteResult
+
+    data object NotCustom : CustomSiteResult
+}
