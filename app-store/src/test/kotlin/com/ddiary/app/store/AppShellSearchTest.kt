@@ -64,6 +64,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import com.ddiary.domain.insulin.InjectionSite
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "en-rUS-w411dp-h891dp")
@@ -335,6 +336,14 @@ class AppShellSearchTest {
 
         override suspend fun setDisplayUnit(unit: DisplayUnit) {
             this.unit.value = unit
+        }
+
+        private val defaultSite = MutableStateFlow<InjectionSite?>(null)
+
+        override fun observeDefaultInjectionSite(): Flow<InjectionSite?> = defaultSite
+
+        override suspend fun setDefaultInjectionSite(site: InjectionSite?) {
+            defaultSite.value = site
         }
     }
 }
