@@ -27,11 +27,13 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 private val LOADED_WINDOW_MS = ChartSpan.THREE_DAYS.millis
+private val DEFAULT_SPAN_MS = ChartSpan.SIX_HOURS.millis
 private val CHART_LOAD_FAILED = LogEventCode("ui.chart_load_failed")
 
 /**
  * State holder of the glucose chart: observes the 3 loaded days of readings, the display unit, and
- * the following viewport; a chip sets the span and returns the window to now (UI spec 0006).
+ * the viewport; chips and Now return to now, while pan, zoom, and minimap taps stop following
+ * unless the window still ends at now (UI spec 0006).
  */
 class ChartViewModel(private val dependencies: ChartDependencies) : ViewModel() {
     private val observeChartWindow = dependencies.observeChartWindow
@@ -61,6 +63,7 @@ class ChartViewModel(private val dependencies: ChartDependencies) : ViewModel() 
             it.copy(
                 span = span,
                 viewport = ChartViewport.endingAt(now, span),
+                followingNow = true,
                 loadError = false,
             )
         }
@@ -71,16 +74,41 @@ class ChartViewModel(private val dependencies: ChartDependencies) : ViewModel() 
         observeWindow()
     }
 
+    fun onPan(deltaMs: Long) {
+        val now = clock.nowUtcEpochMs()
+        val current = mutableState.value.viewport ?: return
+        applyViewport(current.panBy(deltaMs, now), now)
+    }
+
+    fun onZoom(factor: Double, anchorUtcMs: Long) {
+        val now = clock.nowUtcEpochMs()
+        val current = mutableState.value.viewport ?: return
+        applyViewport(current.zoomBy(factor, anchorUtcMs, now), now)
+    }
+
+    fun onNow() {
+        val now = clock.nowUtcEpochMs()
+        val spanMs = mutableState.value.viewport?.spanMillis ?: DEFAULT_SPAN_MS
+        applyViewport(ChartViewport.endingAt(now, spanMs), now)
+    }
+
+    fun onMinimapTap(utcMs: Long) {
+        val now = clock.nowUtcEpochMs()
+        val current = mutableState.value.viewport ?: return
+        val spanMs = current.spanMillis
+        val start = utcMs - spanMs / 2
+        val centred = ChartViewport(startUtcMs = start, endUtcMs = start + spanMs)
+        applyViewport(centred.panBy(deltaMs = 0L, nowUtcMs = now), now)
+    }
+
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun observeWindow() {
         observationJob?.cancel()
         val generation = ++observationGeneration
         val now = clock.nowUtcEpochMs()
-        val span = mutableState.value.span
         val traceId = TraceId(idGenerator.nextId())
         mutableState.update {
             it.copy(
-                viewport = ChartViewport.endingAt(now, span),
                 isLoading = true,
                 loadError = false,
             )
@@ -116,8 +144,14 @@ class ChartViewModel(private val dependencies: ChartDependencies) : ViewModel() 
     private fun applyObservation(generation: Long, observation: ChartObservation) {
         if (generation != observationGeneration) return
         val now = clock.nowUtcEpochMs()
-        val span = mutableState.value.span
-        val viewport = ChartViewport.endingAt(now, span)
+        val current = mutableState.value
+        val spanMs = current.viewport?.spanMillis ?: DEFAULT_SPAN_MS
+        val viewport = if (current.followingNow) {
+            ChartViewport.endingAt(now, spanMs)
+        } else {
+            current.viewport?.panBy(deltaMs = 0L, nowUtcMs = now)
+                ?: ChartViewport.endingAt(now, DEFAULT_SPAN_MS)
+        }
         val loadedFrom = now - LOADED_WINDOW_MS
         val points = observation.window.readings
             .filter { it.eventTime.utcEpochMs in loadedFrom..now }
@@ -133,7 +167,9 @@ class ChartViewModel(private val dependencies: ChartDependencies) : ViewModel() 
                 state
             } else {
                 state.copy(
+                    span = ChartSpan.matching(viewport.spanMillis),
                     viewport = viewport,
+                    followingNow = viewport.endUtcMs == now,
                     displayUnit = observation.displayUnit,
                     points = points,
                     emptyState = emptyState,
@@ -141,6 +177,27 @@ class ChartViewModel(private val dependencies: ChartDependencies) : ViewModel() 
                     loadError = false,
                 )
             }
+        }
+    }
+
+    private fun applyViewport(viewport: ChartViewport, now: Long) {
+        mutableState.update { state ->
+            val hasVisibleReading = state.points.any {
+                it.utcMs in viewport.startUtcMs..viewport.endUtcMs
+            }
+            val emptyState = when {
+                hasVisibleReading -> null
+                state.points.isEmpty() && state.emptyState == ChartEmptyState.NO_DATA_SOURCE ->
+                    ChartEmptyState.NO_DATA_SOURCE
+                state.isLoading -> state.emptyState
+                else -> ChartEmptyState.NO_READINGS_IN_WINDOW
+            }
+            state.copy(
+                span = ChartSpan.matching(viewport.spanMillis),
+                viewport = viewport,
+                followingNow = viewport.endUtcMs == now,
+                emptyState = emptyState,
+            )
         }
     }
 
