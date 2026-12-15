@@ -17,7 +17,11 @@ import com.ddiary.ui.theme.DdiaryDimensions
 /** Segmented form tabs of the composer sheet (docs/specs/ui/0013-home-and-app-shell.md section 2). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun typeTabs(selected: ComposerTab, onSelected: (ComposerTab) -> Unit) {
+internal fun typeTabs(
+    selected: ComposerTab,
+    onSelected: (ComposerTab) -> Unit,
+    enabled: Boolean = true,
+) {
     val tabs = ComposerTab.entries
     val colors = SegmentedButtonDefaults.colors(
         activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -28,6 +32,7 @@ internal fun typeTabs(selected: ComposerTab, onSelected: (ComposerTab) -> Unit) 
             SegmentedButton(
                 selected = tab == selected,
                 onClick = { onSelected(tab) },
+                enabled = enabled,
                 shape = SegmentedButtonDefaults.itemShape(index = index, count = tabs.size),
                 colors = colors,
                 modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),

@@ -95,6 +95,7 @@
 | `history_row_air_shot` | air shot | air-shot | Subtitle part |
 | `history_row_fingerstick` | Fingerstick | Глюкометр | Glucose subtitle |
 | `history_row_subtitle_separator` | ` · ` | ` · ` | Joins insulin subtitle parts in the order name, site, source, air shot |
+| `history_row_edit_action` | Edit | Изменить | Row action label on clickable History and Home rows |
 | `history_row_carbs_not_set` | Carbs not set | Углеводы не указаны | Imported meal (EP02b/EP03) |
 | `history_search_type_bolus`, `history_search_type_basal`, `history_search_type_insulin`, `history_search_type_glucose`, `history_search_type_fingerstick` | bolus, basal, insulin, glucose, fingerstick | болюс, базал, инсулин, глюкоза, глюкометр | Words search matches for each type, in the app language |
 | `editor_repeat_meal` | Repeat meal | Повторить еду | EP02b |

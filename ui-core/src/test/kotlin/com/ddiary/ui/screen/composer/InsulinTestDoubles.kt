@@ -16,6 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.resetMain
@@ -45,7 +46,9 @@ internal fun insulinCatalog(): List<InsulinCatalogEntry> = listOf(
 
 internal class FakeInsulinRepository : InsulinRepository {
     val saved = mutableListOf<InsulinRecord>()
+    val updated = mutableListOf<InsulinRecord>()
     var duplicate: InsulinRecord? = null
+    var duplicateChecks = 0
     var saveFailure: Throwable? = null
     var saveGate: CompletableDeferred<Unit>? = null
     var latestGate: CompletableDeferred<Unit>? = null
@@ -58,9 +61,14 @@ internal class FakeInsulinRepository : InsulinRepository {
         saved += record
     }
 
-    override suspend fun findActiveById(id: String): InsulinRecord? = null
+    override suspend fun findActiveById(id: String): InsulinRecord? =
+        (visibleDoses.value + saved + updated).lastOrNull { it.id == id }
 
-    override suspend fun update(record: InsulinRecord) = Unit
+    override suspend fun update(record: InsulinRecord) {
+        saveFailure?.let { throw it }
+        updated += record
+        visibleDoses.update { list -> list.map { if (it.id == record.id) record else it } }
+    }
 
     override fun observeVisibleDoses(): Flow<List<InsulinRecord>> = visibleDoses
 
@@ -83,7 +91,10 @@ internal class FakeInsulinRepository : InsulinRepository {
         fromUtcEpochMs: Long,
         toUtcEpochMs: Long,
         anchorUtcEpochMs: Long,
-    ): InsulinRecord? = duplicate
+    ): InsulinRecord? {
+        duplicateChecks++
+        return duplicate
+    }
 
     override suspend fun latestInsulinIdOf(category: InsulinCategory): String? {
         latestGate?.await()

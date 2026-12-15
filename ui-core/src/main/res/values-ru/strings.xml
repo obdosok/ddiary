@@ -133,4 +133,5 @@
     <string name="settings_section_general">Основное</string>
     <string name="settings_units">Единицы глюкозы</string>
     <string name="settings_save_error">Не удалось сохранить настройку.</string>
+    <string name="history_row_edit_action">Изменить</string>
 </resources>
