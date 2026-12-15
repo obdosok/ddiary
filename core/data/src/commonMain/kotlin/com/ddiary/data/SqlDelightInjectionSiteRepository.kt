@@ -12,11 +12,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
 /**
- * SQLDelight adapter for [InjectionSiteRepository]; the injected I/O dispatcher runs observations
- * and writes (docs/specs/0003-core-data.md; ADR 0007). Observations keep hidden sites in
- * `site_order`, inserts append after the current maximum, and hiding clears
- * `user_settings.default_injection_site` when it matches the hidden site id in the same
- * transaction (D130; UI spec 0005).
+ * SQLDelight adapter for [InjectionSiteRepository] on the injected I/O dispatcher (ADR 0007);
+ * hiding clears a matching `user_settings.default_injection_site` in the same transaction.
  */
 class SqlDelightInjectionSiteRepository(
     private val database: LevelADatabase,

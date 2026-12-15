@@ -24,11 +24,7 @@ internal fun List<CustomInjectionSite>.hasSiteNameTaken(
     excludingId: String? = null,
 ): Boolean = any { it.id != excludingId && it.name.equals(name, ignoreCase = true) }
 
-/**
- * Custom injection site failures are logged once with the caller's `TraceId` and no values, and
- * surface as [DomainError.Storage]; cancellation and fatal [Error] are control flow, never logged
- * (ADR 0008 Decision 7 amendment; UI spec 0005).
- */
+/** Logs site storage failures once redacted without values; cancellation and [Error] are rethrown (ADR 0008). */
 internal suspend fun <T> persistInjectionSite(
     traceId: TraceId,
     clock: Clock,

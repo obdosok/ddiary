@@ -5,9 +5,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 /**
- * Read entry point for injection sites: built-ins in fixed order (Abdomen, Thigh, Arm), then
- * custom sites in stored order. Hidden custom sites stay out of pickers unless [includeHidden] is
- * true, which History and the editor use to resolve labels (UI spec 0005; D130).
+ * Built-ins in fixed order (Abdomen, Thigh, Arm) then custom sites; [includeHidden] keeps hidden
+ * custom sites for History and editor labels (UI spec 0005; D130).
  */
 class ObserveInjectionSitesUseCase(private val repository: InjectionSiteRepository) {
     operator fun invoke(includeHidden: Boolean = false): Flow<List<InjectionSiteOption>> =
@@ -26,24 +25,9 @@ class ObserveInjectionSitesUseCase(private val repository: InjectionSiteReposito
 
     private companion object {
         val BUILT_IN_OPTIONS = listOf(
-            InjectionSiteOption(
-                site = InjectionSite.ABDOMEN,
-                name = null,
-                isBuiltIn = true,
-                isHidden = false,
-            ),
-            InjectionSiteOption(
-                site = InjectionSite.THIGH,
-                name = null,
-                isBuiltIn = true,
-                isHidden = false,
-            ),
-            InjectionSiteOption(
-                site = InjectionSite.ARM,
-                name = null,
-                isBuiltIn = true,
-                isHidden = false,
-            ),
+            InjectionSiteOption(InjectionSite.ABDOMEN, null, isBuiltIn = true, isHidden = false),
+            InjectionSiteOption(InjectionSite.THIGH, null, isBuiltIn = true, isHidden = false),
+            InjectionSiteOption(InjectionSite.ARM, null, isBuiltIn = true, isHidden = false),
         )
     }
 }

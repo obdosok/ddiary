@@ -1,9 +1,8 @@
 package com.ddiary.diary
 
 /**
- * A user-defined injection site persisted in `injection_site` (docs/specs/0003-core-data.md;
- * D130). [id] is stored on records as the site's `InjectionSite.value`, never its [name], so a
- * rename never changes existing records.
+ * A custom injection site; [id] is stored as `InjectionSite.value`, never [name], so renaming
+ * leaves existing records unchanged (D130).
  */
 data class CustomInjectionSite(
     val id: String,

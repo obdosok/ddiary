@@ -6,9 +6,8 @@ import com.ddiary.common.TraceId
 import kotlinx.coroutines.flow.first
 
 /**
- * Hides a custom injection site from pickers while keeping its row for existing records; custom
- * sites are never deleted, built-ins cannot be hidden, and the repository clears the NFC default
- * when it equals this site in the same transaction (UI spec 0005; D130).
+ * Hides a custom site without deleting it; built-ins are refused, and the repository clears a
+ * matching NFC default site in the same transaction (UI spec 0005; D130).
  */
 class HideCustomSiteUseCase(
     private val repository: InjectionSiteRepository,

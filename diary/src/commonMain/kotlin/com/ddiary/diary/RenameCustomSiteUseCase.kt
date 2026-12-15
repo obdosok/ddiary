@@ -5,10 +5,7 @@ import com.ddiary.common.Logger
 import com.ddiary.common.TraceId
 import kotlinx.coroutines.flow.first
 
-/**
- * Renames a custom injection site with the same name rules as adding one, excluding itself;
- * built-ins and unknown ids are refused (UI spec 0005; D130).
- */
+/** Renames a custom site with the add rules excluding itself; built-ins and unknown ids are refused (D130). */
 class RenameCustomSiteUseCase(
     private val repository: InjectionSiteRepository,
     private val clock: Clock,

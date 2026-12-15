@@ -6,10 +6,7 @@ import com.ddiary.common.Logger
 import com.ddiary.common.TraceId
 import kotlinx.coroutines.flow.first
 
-/**
- * Adds a custom injection site: trimmed name, 1–40 characters, unique among custom sites
- * case-insensitively including hidden ones (UI spec 0005; D130).
- */
+/** Adds a custom site: trimmed name, 1–40 characters, unique among custom sites case-insensitively (D130). */
 class AddCustomSiteUseCase(
     private val repository: InjectionSiteRepository,
     private val idGenerator: IdGenerator,

@@ -1,9 +1,6 @@
 package com.ddiary.diary
 
-/**
- * Outcome of the custom injection site write use cases: the saved or hidden site, or a validation
- * rejection shown inline by the site form (UI spec 0005; D130).
- */
+/** Outcome of the custom injection site write use cases (UI spec 0005). */
 sealed interface CustomSiteResult {
     data class Saved(val site: CustomInjectionSite) : CustomSiteResult
 

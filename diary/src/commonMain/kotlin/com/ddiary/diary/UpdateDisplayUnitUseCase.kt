@@ -5,11 +5,7 @@ import com.ddiary.common.Logger
 import com.ddiary.common.TraceId
 import com.ddiary.domain.glucose.DisplayUnit
 
-/**
- * Write path for the display-unit setting: a failed write is logged once with the caller's
- * `TraceId` and no values, and surfaces as [com.ddiary.domain.DomainError.Storage] (ADR 0008;
- * UI spec 0005).
- */
+/** Write path for the display-unit setting; failures log once redacted and surface as `Storage` (UI spec 0005). */
 class UpdateDisplayUnitUseCase(
     private val repository: SettingsRepository,
     private val clock: Clock,

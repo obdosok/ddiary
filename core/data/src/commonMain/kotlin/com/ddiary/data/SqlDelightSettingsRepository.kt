@@ -12,13 +12,10 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
 /**
- * SQLDelight adapter for [SettingsRepository]; the injected I/O dispatcher runs both writes and
- * observations (docs/specs/0003-core-data.md; ADR 0007). `user_settings` is a singleton row
- * (`id = 1`): a missing row reads as the defaults (`MG_DL`, no default site), and each write
- * upserts the row while leaving the other setting column untouched. Stored `display_unit` values
- * are the stable codes mapped in `DisplayUnitStorageCode.kt` rather than enum names; an unknown
- * code reads as `MG_DL`. `default_injection_site` stores an `InjectionSite.value` with no SQL
- * foreign key; `:diary` validates it and hiding a site clears it in the same transaction.
+ * SQLDelight adapter for [SettingsRepository] on the injected I/O dispatcher (ADR 0007). A missing
+ * row reads as defaults; each setting upserts its own column without touching the other. Stored
+ * `display_unit` codes map through `DisplayUnitStorageCode.kt`, and `default_injection_site` stores
+ * an `InjectionSite.value` (no SQL foreign key; validated and cleared by `:diary`).
  */
 class SqlDelightSettingsRepository(
     private val database: LevelADatabase,

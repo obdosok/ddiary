@@ -12,11 +12,7 @@ import kotlin.coroutines.cancellation.CancellationException
 
 private val SETTING_WRITE_FAILED = LogEventCode("diary.setting_write_failed")
 
-/**
- * Setting write failures are logged once with the caller's `TraceId` and no values, and surface
- * as [DomainError.Storage]; cancellation and fatal [Error] are control flow, never logged
- * (ADR 0008 Decision 7 amendment; UI spec 0005).
- */
+/** Logs setting write failures once redacted without values; cancellation and [Error] are rethrown (ADR 0008). */
 internal suspend fun <T> persistSetting(
     traceId: TraceId,
     clock: Clock,

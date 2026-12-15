@@ -7,9 +7,8 @@ import com.ddiary.domain.insulin.InjectionSite
 import kotlinx.coroutines.flow.first
 
 /**
- * Sets or clears the NFC default injection site: only `null`, a built-in, or a visible custom site
- * is accepted; anything else is rejected without writing. The value is applied only to NFC imports
- * (EP04), never to manual records (spec 3.1.1; UI spec 0005).
+ * Sets or clears the NFC default site: only `null`, a built-in, or a visible custom site is
+ * accepted; it applies only to NFC imports (EP04), never manual records (spec 3.1.1).
  */
 class SetDefaultInjectionSiteUseCase(
     private val siteRepository: InjectionSiteRepository,
