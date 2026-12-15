@@ -1,5 +1,8 @@
 package com.ddiary.insights
 
+import com.ddiary.common.LogEventCode
+import com.ddiary.common.LogRecord
+import com.ddiary.common.RedactedError
 import com.ddiary.common.Severity
 import com.ddiary.common.TraceId
 import com.ddiary.domain.glucose.GlucoseValue
@@ -31,23 +34,26 @@ class UpdateTargetRangeUseCaseTest {
 
     @Test
     fun storageFailureReturnsFailedAndLogsOnceWithoutValues() = runTest {
-        val cause = IllegalStateException("failed to save 80 to 160")
+        val cause = IllegalStateException("range-write-secret-marker")
         store.failure = cause
 
         val result = useCase(range, traceId)
 
         assertEquals(UpdateTargetRangeResult.StorageFailed, result)
         val record = logger.records.single()
-        assertEquals(traceId, record.traceId)
-        assertEquals(clock.nowUtcEpochMs(), record.utcEpochMs)
-        assertEquals(Severity.ERROR, record.severity)
-        assertEquals("insights.target_range_write_failed", record.eventCode.value)
-        assertEquals("java.lang.IllegalStateException", record.error?.typeName)
-        assertEquals(1, record.repeatCount)
+        assertEquals(
+            LogRecord(
+                traceId = traceId,
+                utcEpochMs = clock.nowUtcEpochMs(),
+                severity = Severity.ERROR,
+                eventCode = LogEventCode("insights.target_range_write_failed"),
+                error = RedactedError.from(cause),
+            ),
+            record,
+        )
         val rendered = record.toString()
-        assertFalse(rendered.contains("failed to save"), rendered)
-        assertFalse(rendered.contains("80"), rendered)
-        assertFalse(rendered.contains("160"), rendered)
+        assertFalse(rendered.contains("range-write-secret-marker"), rendered)
+        assertFalse(record.error?.stackTrace.orEmpty().contains("range-write-secret-marker"), rendered)
         assertTrue(store.saved.isEmpty())
     }
 
