@@ -61,6 +61,9 @@ function buildGradleArgs(env = process.env) {
         ":app-store:assembleDebug",
         ":app-full:assembleDebug",
         "--no-daemon",
+        // CI retries after a transient download failure set this: Gradle otherwise reuses the
+        // failed resolution it cached on the same runner and fails again in seconds (T02.40).
+        ...(env.DDIARY_GRADLE_REFRESH === "1" ? ["--refresh-dependencies"] : []),
       ]
     : [
         "checkModuleDependencies",

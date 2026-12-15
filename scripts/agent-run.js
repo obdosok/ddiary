@@ -105,11 +105,29 @@ function parseEvents(text) {
   return result;
 }
 
+/**
+ * The limit message counts only as a CLI error line or an `error` event: the phrase also appears in
+ * files the developer reads (this script, the agent-loop skill), and a tool output quoting it once
+ * moved a healthy run up the ladder.
+ */
+function usageLimitHit(output) {
+  return output.split(/\r?\n/).some((line) => {
+    if (!USAGE_LIMIT.test(line)) return false;
+    try {
+      const event = JSON.parse(line);
+      return Boolean(event) && event.type === "error";
+    } catch {
+      return true;
+    }
+  });
+}
+
 function classifyAttempt({ exitCode, output, stalled, timedOut }) {
   if (timedOut) return "timeout";
   if (stalled) return "stall";
-  if (USAGE_LIMIT.test(output)) return "usage-limit";
-  return exitCode === 0 && parseEvents(output).handoff ? "done" : "failed";
+  if (exitCode === 0 && parseEvents(output).handoff) return "done";
+  if (usageLimitHit(output)) return "usage-limit";
+  return "failed";
 }
 
 /** Model ladder and stall rerun policy; runAttempt({ model, session }) resolves to an attempt. */

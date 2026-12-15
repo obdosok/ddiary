@@ -56,6 +56,11 @@ describe("buildGradleArgs", () => {
     assert.deepEqual(buildGradleArgs({ CI: "true" }), [...tasks, "--no-daemon"]);
     assert.deepEqual(buildGradleArgs({ CI: "1" }), [...tasks, "--no-daemon"]);
   });
+
+  it("adds --refresh-dependencies on a CI retry after a transient download failure", () => {
+    assert.deepEqual(buildGradleArgs({ CI: "true", DDIARY_GRADLE_REFRESH: "1" }), [...tasks, "--no-daemon", "--refresh-dependencies"]);
+    assert.deepEqual(buildGradleArgs({ DDIARY_GRADLE_REFRESH: "1" }), tasks);
+  });
 });
 
 describe("resolveAndroidSdk", () => {
