@@ -31,7 +31,7 @@
     <string name="home_tile_insulin_24h">За 24 ч</string>
     <string name="home_tile_insulin_24h_secondary">инсулин</string>
     <string name="home_tile_insulin_content_description">Инсулин, %1$s, %2$s</string>
-    <string name="home_tile_insulin_content_description_no_dose">Инсулин, —</string>
+    <string name="home_tile_insulin_content_description_no_dose">Инсулин, доз пока нет</string>
     <string name="home_tile_insulin_24h_content_description">За 24 часа, %1$s инсулина</string>
     <string name="home_tile_insulin_24h_content_description_placeholder">За 24 часа, —</string>
     <plurals name="home_tile_insulin_units">

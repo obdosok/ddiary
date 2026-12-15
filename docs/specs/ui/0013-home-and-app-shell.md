@@ -116,7 +116,7 @@ Home has no input fields. Its read-only elements:
 | `home_tile_age_hours_minutes_ago` | %1$s %2$s ago | %1$s %2$s назад | Spoken age; `%1$s` = hours, `%2$s` = minutes |
 | `home_tile_insulin_units` | one: %1$s unit; other: %1$s units | one: %1$s единица; few: %1$s единицы; many: %1$s единиц; other: %1$s единицы | Spoken units in tile copy; use `<plurals>` |
 | `home_tile_insulin_content_description` | Insulin, %1$s, %2$s | Инсулин, %1$s, %2$s | Spoken Insulin tile; `%1$s` = units plural, `%2$s` = age |
-| `home_tile_insulin_content_description_no_dose` | Insulin, — | Инсулин, — | Spoken Insulin tile without a dose |
+| `home_tile_insulin_content_description_no_dose` | Insulin, no doses yet | Инсулин, доз пока нет | Spoken Insulin tile without a dose |
 | `home_tile_insulin_24h_content_description` | Last 24 hours, %1$s of insulin | За 24 часа, %1$s инсулина | Spoken Last 24 h tile; `%1$s` = units plural |
 | `home_tile_insulin_24h_content_description_placeholder` | Last 24 hours, — | За 24 часа, — | Spoken Last 24 h tile before the first emission |
 | `home_records_empty` | No records yet. Tap ＋ to add the first one. | Записей пока нет. Нажмите ＋, чтобы добавить первую. | Empty records |

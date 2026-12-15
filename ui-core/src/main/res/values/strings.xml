@@ -31,7 +31,7 @@
     <string name="home_tile_insulin_24h">Last 24 h</string>
     <string name="home_tile_insulin_24h_secondary">insulin</string>
     <string name="home_tile_insulin_content_description">Insulin, %1$s, %2$s</string>
-    <string name="home_tile_insulin_content_description_no_dose">Insulin, —</string>
+    <string name="home_tile_insulin_content_description_no_dose">Insulin, no doses yet</string>
     <string name="home_tile_insulin_24h_content_description">Last 24 hours, %1$s of insulin</string>
     <string name="home_tile_insulin_24h_content_description_placeholder">Last 24 hours, —</string>
     <plurals name="home_tile_insulin_units">
