@@ -3,6 +3,7 @@ package com.ddiary.data
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import com.ddiary.data.db.LevelADatabase
+import com.ddiary.diary.HistorySearchFilter
 import com.ddiary.diary.InsulinRecord
 import com.ddiary.diary.InsulinRepository
 import com.ddiary.domain.EventTime
@@ -127,6 +128,29 @@ class SqlDelightInsulinRepository(
             .asFlow()
             .mapToList(ioDispatcher)
             .map { counts -> counts.first() > 0L }
+
+    override fun observeSearchDoses(filter: HistorySearchFilter): Flow<List<InsulinRecord>> =
+        queries.selectSearchDoses(
+            match_bolus = if (filter.matchBolus) 1L else 0L,
+            match_basal = if (filter.matchBasal) 1L else 0L,
+            query = filter.query,
+            matched_sites = filter.matchedSites.ifEmpty { setOf("") },
+        ) { id, insulinId, doseUnits, timestampUtcMs, utcOffsetSec, injectionSite, injectionSide,
+            isAirShot, source, externalId, _, updatedAtMs, _, rowCategory ->
+            InsulinRecord(
+                id = id,
+                insulinId = insulinId,
+                category = InsulinCategory.valueOf(rowCategory),
+                dose = InsulinUnits(doseUnits),
+                eventTime = EventTime(utcEpochMs = timestampUtcMs, utcOffsetSeconds = utcOffsetSec.toInt()),
+                injectionSite = injectionSite?.let(::InjectionSite),
+                injectionSide = injectionSide?.let(InjectionSide::valueOf),
+                isAirShot = isAirShot != 0L,
+                source = SourceId(source),
+                externalId = externalId,
+                updatedAtMs = updatedAtMs,
+            )
+        }.asFlow().mapToList(ioDispatcher)
 
     override suspend fun findDuplicateInWindow(
         category: InsulinCategory,

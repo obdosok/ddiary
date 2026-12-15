@@ -3,6 +3,7 @@ package com.ddiary.data
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.ddiary.data.db.LevelADatabase
 import com.ddiary.diary.GlucoseReading
+import com.ddiary.diary.HistorySearchFilter
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
@@ -187,6 +188,21 @@ class SqlDelightGlucoseRepositoryTest {
     }
 
     @Test
+    fun searchReadingsReturnOnlyVisibleRowsOfTheSourceWhenTheTypeMatches() = runTest {
+        val repository = repository()
+        repository.save(TestReading(id = "manual", utcEpochMs = 1_000, source = SourceId.MANUAL).toReading())
+        repository.save(TestReading(id = "other", utcEpochMs = 1_500, source = SourceId.CGM_DIRECT).toReading())
+        insertRaw(id = "implausible", status = GlucosePlausibilityStatus.IMPLAUSIBLE, timestampUtcMs = 2_000)
+        insertRaw(id = "deleted", status = GlucosePlausibilityStatus.OK, timestampUtcMs = 3_000, deletedAtMs = 5_000)
+
+        val matched = repository.observeSearchReadings(SourceId.MANUAL, searchFilter("g", true)).first()
+        val missed = repository.observeSearchReadings(SourceId.MANUAL, searchFilter("x", false)).first()
+
+        assertEquals(listOf("manual"), matched.map { it.id })
+        assertTrue(missed.isEmpty())
+    }
+
+    @Test
     fun historyRangeQueriesRunOnTheInjectedDispatcher() = runTest {
         val dispatcher = RecordingDispatcher(StandardTestDispatcher(testScheduler))
         val repository = SqlDelightGlucoseRepository(database, dispatcher)
@@ -194,9 +210,12 @@ class SqlDelightGlucoseRepositoryTest {
         repository.observeReadingsFrom(0).first()
         val afterRange = dispatcher.dispatchCount
         repository.observeHasReadingsBefore(SourceId.MANUAL, 1).first()
+        val afterBefore = dispatcher.dispatchCount
+        repository.observeSearchReadings(SourceId.MANUAL, searchFilter("g", true)).first()
 
         assertTrue(afterRange > 0, "observeReadingsFrom() must use the injected I/O dispatcher")
-        assertTrue(dispatcher.dispatchCount > afterRange, "observeHasReadingsBefore() must use it too")
+        assertTrue(afterBefore > afterRange, "observeHasReadingsBefore() must use it too")
+        assertTrue(dispatcher.dispatchCount > afterBefore, "observeSearchReadings() must use it too")
     }
 
     @Test
@@ -246,6 +265,9 @@ class SqlDelightGlucoseRepositoryTest {
         assertEquals(126.0, audit.value.mgDl)
         assertEquals(1_700_000_001_000, audit.updatedAtMs)
     }
+
+    private fun searchFilter(query: String, matchGlucose: Boolean): HistorySearchFilter =
+        HistorySearchFilter(query, matchGlucose, matchBolus = false, matchBasal = false, matchedSites = emptySet())
 
     private class RecordingDispatcher(private val delegate: CoroutineDispatcher) : CoroutineDispatcher() {
         var dispatchCount = 0

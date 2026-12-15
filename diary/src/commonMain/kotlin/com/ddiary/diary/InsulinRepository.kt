@@ -30,6 +30,12 @@ interface InsulinRepository {
 
     fun observeHasDosesBefore(utcEpochMs: Long): Flow<Boolean>
 
+    /**
+     * Active doses (air shots kept, soft-deleted hidden) matching a History search by category
+     * word, catalog insulin name, or injection site name (docs/specs/0004-diary.md).
+     */
+    fun observeSearchDoses(filter: HistorySearchFilter): Flow<List<InsulinRecord>>
+
     suspend fun findDuplicateInWindow(
         category: InsulinCategory,
         dose: InsulinUnits,

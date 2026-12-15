@@ -10,6 +10,7 @@ import com.ddiary.common.TraceId
 import com.ddiary.diary.GlucoseInput
 import com.ddiary.diary.GlucoseReading
 import com.ddiary.diary.GlucoseRepository
+import com.ddiary.diary.HistorySearchFilter
 import com.ddiary.domain.DomainError
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
@@ -19,6 +20,7 @@ import java.time.ZoneId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
@@ -145,6 +147,9 @@ private class RecordingGlucoseRepository : GlucoseRepository {
         readings.map { list ->
             list.any { it.source == source && it.eventTime.utcEpochMs < utcEpochMs }
         }
+
+    override fun observeSearchReadings(source: SourceId, filter: HistorySearchFilter): Flow<List<GlucoseReading>> =
+        flowOf(emptyList())
 }
 
 private class SilentLogger : Logger {

@@ -6,12 +6,14 @@ import com.ddiary.common.LogRecord
 import com.ddiary.common.Logger
 import com.ddiary.diary.GlucoseReading
 import com.ddiary.diary.GlucoseRepository
+import com.ddiary.diary.HistorySearchFilter
 import com.ddiary.domain.SourceId
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 
@@ -77,6 +79,9 @@ internal class FakeGlucoseRepository : GlucoseRepository {
         readings.map { list ->
             list.any { it.source == source && it.eventTime.utcEpochMs < utcEpochMs }
         }
+
+    override fun observeSearchReadings(source: SourceId, filter: HistorySearchFilter): Flow<List<GlucoseReading>> =
+        flowOf(emptyList())
 
     fun emit(readingsToEmit: List<GlucoseReading>) {
         readings.value = readingsToEmit

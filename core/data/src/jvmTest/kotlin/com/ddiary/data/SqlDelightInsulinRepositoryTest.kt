@@ -2,6 +2,7 @@ package com.ddiary.data
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.ddiary.data.db.LevelADatabase
+import com.ddiary.diary.HistorySearchFilter
 import com.ddiary.diary.InsulinRecord
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
@@ -18,6 +19,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -233,6 +235,44 @@ class SqlDelightInsulinRepositoryTest {
     }
 
     @Test
+    fun searchDosesMatchTypeNameAndSiteKeepsAirShotsAndExcludesDeletedRows() = runTest {
+        val repository = repository()
+        repository.save(
+            TestRecord(id = "bolus", insulinId = "fiasp", utcEpochMs = BASE_MS, injectionSite = InjectionSite.ABDOMEN)
+                .toRecord(),
+        )
+        repository.save(
+            TestRecord(
+                id = "basal",
+                insulinId = "lantus",
+                category = InsulinCategory.BASAL,
+                utcEpochMs = BASE_MS + MINUTE_MS,
+                injectionSite = InjectionSite.THIGH,
+                isAirShot = true,
+            ).toRecord(),
+        )
+        repository.save(
+            TestRecord(id = "humalog", insulinId = "humalog", utcEpochMs = BASE_MS + 2 * MINUTE_MS)
+                .toRecord(),
+        )
+        insertRaw(id = "deleted", timestampUtcMs = BASE_MS + 3 * MINUTE_MS, deletedAtMs = 5_000)
+
+        assertEquals(listOf("bolus", "humalog"), search(repository, "bolus", matchBolus = true).first().map { it.id })
+        assertEquals(listOf("basal"), search(repository, "basal", matchBasal = true).first().map { it.id })
+        assertEquals(listOf("bolus"), search(repository, "fia").first().map { it.id })
+        assertEquals(listOf("basal"), search(repository, "lant").first().map { it.id })
+        assertEquals(listOf("bolus"), search(repository, "abd").first().map { it.id })
+        assertEquals(
+            listOf("basal"),
+            search(repository, "бедро", matchedSites = setOf("thigh")).first().map { it.id },
+        )
+        assertEquals(
+            listOf("bolus", "basal", "humalog"),
+            search(repository, "insulin", matchBolus = true, matchBasal = true).first().map { it.id },
+        )
+    }
+
+    @Test
     fun saveAndDuplicateQueryRunOnTheInjectedDispatcher() = runTest {
         val dispatcher = RecordingDispatcher(StandardTestDispatcher(testScheduler))
         val repository = SqlDelightInsulinRepository(database, dispatcher)
@@ -252,6 +292,9 @@ class SqlDelightInsulinRepositoryTest {
         repository.observeDosesFrom(0).first()
         val dispatchesAfterRange = dispatcher.dispatchCount
         repository.observeHasDosesBefore(1).first()
+        val dispatchesAfterBefore = dispatcher.dispatchCount
+        search(repository, "fia").first()
+        val dispatchesAfterSearch = dispatcher.dispatchCount
 
         assertTrue(dispatchesAfterSave > 0, "save() must run on the injected I/O dispatcher")
         assertTrue(dispatchesAfterFindById > dispatchesAfterSave, "findActiveById() must use it too")
@@ -260,7 +303,8 @@ class SqlDelightInsulinRepositoryTest {
         assertTrue(dispatchesAfterLatest > dispatchesAfterFind, "latestInsulinIdOf() must use it too")
         assertTrue(dispatchesAfterVisible > dispatchesAfterLatest, "observeVisibleDoses() must use it too")
         assertTrue(dispatchesAfterRange > dispatchesAfterVisible, "observeDosesFrom() must use it too")
-        assertTrue(dispatcher.dispatchCount > dispatchesAfterRange, "observeHasDosesBefore() must use it too")
+        assertTrue(dispatchesAfterBefore > dispatchesAfterRange, "observeHasDosesBefore() must use it too")
+        assertTrue(dispatchesAfterSearch > dispatchesAfterBefore, "observeSearchDoses() must use it too")
     }
 
     @Test
@@ -336,6 +380,16 @@ class SqlDelightInsulinRepositoryTest {
             deleted_at_ms = deletedAtMs,
         )
     }
+
+    private fun search(
+        repository: SqlDelightInsulinRepository,
+        query: String,
+        matchBolus: Boolean = false,
+        matchBasal: Boolean = false,
+        matchedSites: Set<String> = emptySet(),
+    ): Flow<List<InsulinRecord>> = repository.observeSearchDoses(
+        HistorySearchFilter(query, matchGlucose = false, matchBolus, matchBasal, matchedSites),
+    )
 
     private suspend fun SqlDelightInsulinRepository.find(
         category: InsulinCategory = InsulinCategory.BOLUS,

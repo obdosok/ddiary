@@ -60,6 +60,14 @@ WHERE plausibility_status IN ('OK', 'OUT_OF_RANGE', 'LO', 'HI')
   AND source = :source
   AND timestamp_utc_ms < :utc_epoch_ms;
 
+selectSearchReadingsBySource:
+SELECT *
+FROM glucose_reading
+WHERE plausibility_status IN ('OK', 'OUT_OF_RANGE', 'LO', 'HI')
+  AND deleted_at_ms IS NULL
+  AND source = :source
+ORDER BY timestamp_utc_ms ASC, id ASC;
+
 selectActiveById:
 SELECT *
 FROM glucose_reading
