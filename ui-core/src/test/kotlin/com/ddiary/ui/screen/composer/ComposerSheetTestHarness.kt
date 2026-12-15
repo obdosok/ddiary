@@ -2,10 +2,16 @@ package com.ddiary.ui.screen.composer
 
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import com.ddiary.diary.GlucoseEntryService
+import com.ddiary.diary.InsulinEntryService
+import com.ddiary.diary.ObserveInsulinCatalogUseCase
+import com.ddiary.diary.ResolveDefaultInsulinUseCase
 import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.ui.format.GlucoseFormatter
+import com.ddiary.ui.format.InsulinDoseFormatter
 import com.ddiary.ui.format.UnitLabels
 import com.ddiary.ui.screen.manualglucose.FakeClock
 import com.ddiary.ui.screen.manualglucose.FakeGlucoseRepository
@@ -15,10 +21,10 @@ import com.ddiary.ui.screen.manualglucose.ManualGlucoseDisplay
 import com.ddiary.ui.screen.manualglucose.ManualGlucoseTime
 import com.ddiary.ui.theme.DdiaryTheme
 import com.ddiary.ui.time.DeviceZoneLocalDateTimeConverter
-import com.ddiary.ui.time.LocalDateTimeConverter
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.util.Locale
+import org.robolectric.shadows.ShadowDialog
 
 internal fun epochMs(year: Int, month: Int, day: Int, hour: Int, minute: Int): Long =
     LocalDateTime.of(year, month, day, hour, minute).toInstant(ZoneOffset.UTC).toEpochMilli()
@@ -26,19 +32,36 @@ internal fun epochMs(year: Int, month: Int, day: Int, hour: Int, minute: Int): L
 internal fun createComposerViewModel(
     clock: FakeClock = FakeClock(epochMs(2026, 12, 14, 12, 30)),
     repository: FakeGlucoseRepository = FakeGlucoseRepository(),
+    insulin: InsulinFakes = InsulinFakes(),
     idGenerator: FakeIdGenerator = FakeIdGenerator(),
     logger: FakeLogger = FakeLogger(),
-    converter: LocalDateTimeConverter = DeviceZoneLocalDateTimeConverter(ZoneOffset.UTC),
-): ComposerViewModel = ComposerViewModel(
-    entryService = GlucoseEntryService(repository, clock, idGenerator, logger),
-    idGenerator = idGenerator,
-    logger = logger,
-    time = ManualGlucoseTime(clock, converter),
-    display = ManualGlucoseDisplay(
-        unit = DisplayUnit.MG_DL,
-        formatter = GlucoseFormatter(Locale.ENGLISH, UnitLabels(mgDl = "mg/dL", mmolL = "mmol/L")),
-    ),
-)
+): ComposerViewModel {
+    val converter = DeviceZoneLocalDateTimeConverter(ZoneOffset.UTC)
+    return ComposerViewModel(
+        dependencies = ComposerDependencies(
+            glucoseEntryService = GlucoseEntryService(repository, clock, idGenerator, logger),
+            insulinEntryService = InsulinEntryService(
+                insulin.repository,
+                insulin.catalog,
+                clock,
+                idGenerator,
+                logger,
+            ),
+            observeInsulinCatalog = ObserveInsulinCatalogUseCase(insulin.catalog),
+            resolveDefaultInsulin = ResolveDefaultInsulinUseCase(insulin.catalog, insulin.repository),
+            idGenerator = idGenerator,
+            logger = logger,
+            clock = clock,
+            localDateTimeConverter = converter,
+        ),
+        time = ManualGlucoseTime(clock, converter),
+        display = ManualGlucoseDisplay(
+            unit = DisplayUnit.MG_DL,
+            formatter = GlucoseFormatter(Locale.ENGLISH, UnitLabels(mgDl = "mg/dL", mmolL = "mmol/L")),
+        ),
+        insulinFormatter = InsulinDoseFormatter(Locale.US),
+    )
+}
 
 internal fun ComposeContentTestRule.showComposerSheet(
     viewModel: ComposerViewModel = createComposerViewModel().apply { onOpened() },
@@ -49,10 +72,36 @@ internal fun ComposeContentTestRule.showComposerSheet(
         }
     }
     waitForIdle()
+    // The default insulin is a storage read; assert against the settled chip, not the loading "…".
+    waitUntil(SETTLE_TIMEOUT_MS) {
+        val insulin = viewModel.state.value.insulin
+        insulin.insulinId != null || insulin.insulinsOfCategory.isEmpty()
+    }
+    waitForIdle()
     return viewModel
 }
 
+/** Dismisses the newest dialog the way the Android back gesture does. */
+internal fun ComposeContentTestRule.backOnTheLatestDialog() {
+    val dialog = requireNotNull(ShadowDialog.getLatestDialog()) { "no dialog is shown" }
+    dialog.onBackPressed()
+    waitForIdle()
+}
+
+private const val SETTLE_TIMEOUT_MS = 5_000L
+
+internal fun ComposeContentTestRule.selectGlucoseTab() {
+    onNodeWithText("Glucose").performClick()
+    waitForIdle()
+}
+
 internal fun ComposeContentTestRule.enterGlucoseValue(value: String) {
+    selectGlucoseTab()
+    onNode(hasSetTextAction()).performTextInput(value)
+    waitForIdle()
+}
+
+internal fun ComposeContentTestRule.enterInsulinDose(value: String) {
     onNode(hasSetTextAction()).performTextInput(value)
     waitForIdle()
 }

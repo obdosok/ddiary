@@ -5,7 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.ddiary.domain.glucose.DisplayUnit
-import com.ddiary.ui.screen.manualglucose.ManualGlucoseDependencies
+import com.ddiary.ui.format.InsulinDoseFormatter
 import com.ddiary.ui.screen.manualglucose.ManualGlucoseTime
 import com.ddiary.ui.screen.manualglucose.glucoseDisplay
 import java.util.Locale
@@ -13,7 +13,7 @@ import java.util.Locale
 /** Builds the composer sheet state holder without referencing `com.ddiary.ui.R` from the app. */
 fun composerViewModelFactory(
     resources: Resources,
-    dependencies: ManualGlucoseDependencies,
+    dependencies: ComposerDependencies,
     locale: Locale,
     displayUnit: DisplayUnit,
 ): ViewModelProvider.Factory {
@@ -21,11 +21,10 @@ fun composerViewModelFactory(
     return viewModelFactory {
         initializer {
             ComposerViewModel(
-                entryService = dependencies.entryService,
-                idGenerator = dependencies.idGenerator,
-                logger = dependencies.logger,
+                dependencies = dependencies,
                 time = ManualGlucoseTime(dependencies.clock, dependencies.localDateTimeConverter),
                 display = display,
+                insulinFormatter = InsulinDoseFormatter(locale),
             )
         }
     }

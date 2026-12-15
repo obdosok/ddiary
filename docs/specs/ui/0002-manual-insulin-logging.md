@@ -37,7 +37,7 @@
 
 - **Empty:** a new form has an empty dose, Bolus, the default insulin, site Not set, and time Now. The catalog always has built-in insulins, so the insulin list is never empty.
 - **Loading:** the catalog and the last-used insulin load from local storage; until they arrive the insulin chip shows "…" and Save stays enabled (validation then reports "Choose an insulin." if none is selected).
-- **Error:** inline dose errors under the field (text plus error colour, announced); storage failure shows "Couldn't save. Your entry is still here." above the footer and keeps every value; a second Save is a new action. `InsulinEntryService` logs write failures as `diary.insulin_write_failed`; the form logs only an unexpected failure the service did not log, as `ui.insulin_save_failed`, never with the dose, time, site, or insulin.
+- **Error:** inline dose errors under the field (text plus error colour, announced); the missing-insulin error shows under the insulin chip and leaves the dose field unmarked; storage failure shows "Couldn't save. Your entry is still here." above the footer and keeps every value; a second Save is a new action. `InsulinEntryService` logs write failures as `diary.insulin_write_failed`; the form logs only an unexpected failure the service did not log, as `ui.insulin_save_failed`, never with the dose, time, site, or insulin.
 - **Success:** the sheet closes, the "Saved" snackbar shows (Undo from T04.19), and Home and History update reactively.
 
 ## 4. Dialogs and Modals
@@ -67,6 +67,7 @@
 | :--- | :--- | :--- | :--- |
 | `insulin_dose_label` | Dose | Доза | Field label |
 | `insulin_dose_content_description` | Dose, units | Доза, единиц | Field |
+| `insulin_dose_hint` | 0 | 0 | Placeholder hint |
 | `insulin_unit` | U | ед | Suffix |
 | `insulin_type_label` | Type | Тип | Section |
 | `insulin_type_bolus` | Bolus | Болюс | Chip |

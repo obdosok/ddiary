@@ -1,0 +1,117 @@
+package com.ddiary.ui.screen.composer
+
+import com.ddiary.diary.InsulinCatalogRepository
+import com.ddiary.diary.InsulinRecord
+import com.ddiary.diary.InsulinRepository
+import com.ddiary.domain.EventTime
+import com.ddiary.domain.SourceId
+import com.ddiary.domain.insulin.InjectionSide
+import com.ddiary.domain.insulin.InjectionSite
+import com.ddiary.domain.insulin.InsulinCatalogEntry
+import com.ddiary.domain.insulin.InsulinCategory
+import com.ddiary.domain.insulin.InsulinUnits
+import com.ddiary.ui.screen.manualglucose.FakeClock
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+
+internal const val FIASP = "fiasp"
+internal const val LANTUS = "lantus"
+internal const val HUMALOG = "humalog"
+
+internal fun catalogEntry(id: String, category: InsulinCategory): InsulinCatalogEntry =
+    InsulinCatalogEntry(
+        id = id,
+        name = id.replaceFirstChar { it.uppercase() },
+        category = category,
+        onset = null,
+        peak = null,
+        totalDuration = null,
+        isBuiltIn = true,
+    )
+
+internal fun insulinCatalog(): List<InsulinCatalogEntry> = listOf(
+    catalogEntry(FIASP, InsulinCategory.BOLUS),
+    catalogEntry(LANTUS, InsulinCategory.BASAL),
+    catalogEntry(HUMALOG, InsulinCategory.BOLUS),
+)
+
+internal class FakeInsulinRepository : InsulinRepository {
+    val saved = mutableListOf<InsulinRecord>()
+    var duplicate: InsulinRecord? = null
+    var saveFailure: Throwable? = null
+    var saveGate: CompletableDeferred<Unit>? = null
+    var latestGate: CompletableDeferred<Unit>? = null
+    val latestByCategory = mutableMapOf<InsulinCategory, String>()
+
+    override suspend fun save(record: InsulinRecord) {
+        saveGate?.await()
+        saveFailure?.let { throw it }
+        saved += record
+    }
+
+    override suspend fun findDuplicateInWindow(
+        category: InsulinCategory,
+        dose: InsulinUnits,
+        fromUtcEpochMs: Long,
+        toUtcEpochMs: Long,
+        anchorUtcEpochMs: Long,
+    ): InsulinRecord? = duplicate
+
+    override suspend fun latestInsulinIdOf(category: InsulinCategory): String? {
+        latestGate?.await()
+        return latestByCategory[category]
+    }
+}
+
+internal class FakeInsulinCatalogRepository(
+    entries: List<InsulinCatalogEntry> = insulinCatalog(),
+) : InsulinCatalogRepository {
+    private val entriesFlow = MutableStateFlow(entries)
+
+    override fun observeEntries(): Flow<List<InsulinCatalogEntry>> = entriesFlow
+
+    fun emit(entries: List<InsulinCatalogEntry>) {
+        entriesFlow.value = entries
+    }
+}
+
+internal class InsulinFakes(
+    val repository: FakeInsulinRepository = FakeInsulinRepository(),
+    val catalog: FakeInsulinCatalogRepository = FakeInsulinCatalogRepository(),
+)
+
+internal fun existingInsulinRecord(
+    clock: FakeClock,
+    doseUnits: Double = 4.0,
+    hour: Int = 13,
+    minute: Int = 20,
+    source: SourceId = SourceId.MANUAL,
+): InsulinRecord = InsulinRecord(
+    id = "existing-1",
+    insulinId = FIASP,
+    category = InsulinCategory.BOLUS,
+    dose = InsulinUnits(doseUnits),
+    eventTime = EventTime(epochMs(2026, 12, 14, hour, minute), utcOffsetSeconds = 0),
+    injectionSite = InjectionSite.ABDOMEN,
+    injectionSide = InjectionSide.LEFT,
+    isAirShot = false,
+    source = source,
+    externalId = null,
+    updatedAtMs = clock.epochMs,
+)
+
+internal fun runInsulinFormTest(block: suspend TestScope.() -> Unit) = runTest {
+    Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+    try {
+        block()
+    } finally {
+        Dispatchers.resetMain()
+    }
+}

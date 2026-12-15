@@ -2,12 +2,16 @@ package com.ddiary.ui.screen.composer
 
 import com.ddiary.common.Severity
 import com.ddiary.diary.GlucoseEntryService
+import com.ddiary.diary.InsulinEntryService
+import com.ddiary.diary.ObserveInsulinCatalogUseCase
+import com.ddiary.diary.ResolveDefaultInsulinUseCase
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
 import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.glucose.MIN_PLAUSIBLE_MG_DL
 import com.ddiary.ui.format.GlucoseFormatter
+import com.ddiary.ui.format.InsulinDoseFormatter
 import com.ddiary.ui.format.UnitLabels
 import com.ddiary.ui.screen.manualglucose.FakeClock
 import com.ddiary.ui.screen.manualglucose.FakeGlucoseRepository
@@ -17,7 +21,6 @@ import com.ddiary.ui.screen.manualglucose.ManualGlucoseDisplay
 import com.ddiary.ui.screen.manualglucose.ManualGlucoseTime
 import com.ddiary.ui.screen.manualglucose.ManualGlucoseValidationError
 import com.ddiary.ui.time.DeviceZoneLocalDateTimeConverter
-import com.ddiary.ui.time.LocalDateTimeConverter
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -54,7 +57,7 @@ class ComposerViewModelTest {
         viewModel.onOpened()
         val state = viewModel.state.value
         assertTrue(state.isOpen)
-        assertEquals(ComposerTab.GLUCOSE, state.selectedTab)
+        assertEquals(ComposerTab.INSULIN, state.selectedTab)
         assertEquals(epochMs, state.time.anchor.utcEpochMs)
         assertEquals(LocalTime.of(14, 30), state.time.selected.localDateTime().toLocalTime())
         assertFalse(state.time.changed)
@@ -346,17 +349,34 @@ class ComposerViewModelTest {
         repository: FakeGlucoseRepository = FakeGlucoseRepository(),
         idGenerator: FakeIdGenerator = FakeIdGenerator(),
         logger: FakeLogger = FakeLogger(),
-        converter: LocalDateTimeConverter = DeviceZoneLocalDateTimeConverter(ZoneOffset.UTC),
-    ): ComposerViewModel = ComposerViewModel(
-        entryService = GlucoseEntryService(repository, clock, idGenerator, logger),
-        idGenerator = idGenerator,
-        logger = logger,
-        time = ManualGlucoseTime(clock, converter),
-        display = ManualGlucoseDisplay(
-            unit = DisplayUnit.MG_DL,
-            formatter = GlucoseFormatter(Locale.ENGLISH, UnitLabels(mgDl = "mg/dL", mmolL = "mmol/L")),
-        ),
-    )
+    ): ComposerViewModel {
+        val insulinRepository = FakeInsulinRepository()
+        val insulinCatalog = FakeInsulinCatalogRepository()
+        return ComposerViewModel(
+            dependencies = ComposerDependencies(
+                glucoseEntryService = GlucoseEntryService(repository, clock, idGenerator, logger),
+                insulinEntryService = InsulinEntryService(
+                    insulinRepository,
+                    insulinCatalog,
+                    clock,
+                    idGenerator,
+                    logger,
+                ),
+                observeInsulinCatalog = ObserveInsulinCatalogUseCase(insulinCatalog),
+                resolveDefaultInsulin = ResolveDefaultInsulinUseCase(insulinCatalog, insulinRepository),
+                idGenerator = idGenerator,
+                logger = logger,
+                clock = clock,
+                localDateTimeConverter = DeviceZoneLocalDateTimeConverter(ZoneOffset.UTC),
+            ),
+            time = ManualGlucoseTime(clock, DeviceZoneLocalDateTimeConverter(ZoneOffset.UTC)),
+            display = ManualGlucoseDisplay(
+                unit = DisplayUnit.MG_DL,
+                formatter = GlucoseFormatter(Locale.ENGLISH, UnitLabels(mgDl = "mg/dL", mmolL = "mmol/L")),
+            ),
+            insulinFormatter = InsulinDoseFormatter(Locale.US),
+        )
+    }
 
     private fun epochMs(year: Int, month: Int, day: Int, hour: Int, minute: Int): Long =
         LocalDateTime.of(year, month, day, hour, minute).toInstant(ZoneOffset.UTC).toEpochMilli()
@@ -366,6 +386,8 @@ class ComposerViewModelTest {
         try {
             block()
         } finally {
+            // The view model's catalog and default-insulin reads run on Main; let them finish first.
+            advanceUntilIdle()
             Dispatchers.resetMain()
         }
     }

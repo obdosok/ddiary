@@ -2,10 +2,8 @@ package com.ddiary.ui.screen.composer
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.ddiary.common.IdGenerator
-import com.ddiary.common.Logger
-import com.ddiary.diary.GlucoseEntryService
 import com.ddiary.domain.EventTime
+import com.ddiary.ui.format.InsulinDoseFormatter
 import com.ddiary.ui.screen.manualglucose.ManualGlucoseDisplay
 import com.ddiary.ui.screen.manualglucose.ManualGlucoseTime
 import kotlinx.coroutines.channels.Channel
@@ -17,15 +15,15 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 
 /**
- * State holder of the composer sheet: frame, tab, time chip, dirty state, and the Glucose form
- * (docs/specs/ui/0013-home-and-app-shell.md, docs/specs/ui/0001-manual-glucose.md).
+ * State holder of the composer sheet: frame, tab, time chip, dirty state, and the Insulin and
+ * Glucose forms (docs/specs/ui/0013-home-and-app-shell.md, docs/specs/ui/0001-manual-glucose.md,
+ * docs/specs/ui/0002-manual-insulin-logging.md).
  */
 class ComposerViewModel(
-    entryService: GlucoseEntryService,
-    idGenerator: IdGenerator,
-    logger: Logger,
+    dependencies: ComposerDependencies,
     private val time: ManualGlucoseTime,
     private val display: ManualGlucoseDisplay,
+    insulinFormatter: InsulinDoseFormatter,
 ) : ViewModel() {
     private val effectChannel = Channel<ComposerUiEffect>(Channel.BUFFERED)
     private val store = ComposerStateStore(freshState(anchor = time.nowEventTime(), isOpen = false))
@@ -36,11 +34,25 @@ class ComposerViewModel(
     val glucoseForm = GlucoseFormController(
         store = store,
         environment = GlucoseFormEnvironment(
-            entryService = entryService,
-            idGenerator = idGenerator,
-            logger = logger,
+            entryService = dependencies.glucoseEntryService,
+            idGenerator = dependencies.idGenerator,
+            logger = dependencies.logger,
             time = time,
             display = display,
+            scope = viewModelScope,
+            effectChannel = effectChannel,
+        ),
+    )
+    val insulinForm = InsulinFormController(
+        store = store,
+        environment = InsulinFormEnvironment(
+            entryService = dependencies.insulinEntryService,
+            observeCatalog = dependencies.observeInsulinCatalog,
+            resolveDefaultInsulin = dependencies.resolveDefaultInsulin,
+            idGenerator = dependencies.idGenerator,
+            logger = dependencies.logger,
+            time = dependencies.clock,
+            formatter = insulinFormatter,
             scope = viewModelScope,
             effectChannel = effectChannel,
         ),
@@ -49,6 +61,7 @@ class ComposerViewModel(
     fun onOpened() {
         glucoseForm.clearPendingSave()
         store.update { freshState(anchor = time.nowEventTime(), isOpen = true) }
+        insulinForm.onOpened()
     }
 
     fun onTabSelected(tab: ComposerTab) {
@@ -58,8 +71,10 @@ class ComposerViewModel(
     /** Returns true when the sheet must stay open, because the discard dialog took over the close. */
     fun onDismissRequested(): Boolean {
         val snapshot = store.current()
-        if (snapshot.glucose.isSaving) return true
-        val dirty = snapshot.glucose.valueText.isNotEmpty() || snapshot.time.selected != snapshot.time.anchor
+        if (snapshot.glucose.isSaving || snapshot.insulin.isSaving) return true
+        val dirty = snapshot.glucose.valueText.isNotEmpty() ||
+            snapshot.insulin.differsFromOpening() ||
+            snapshot.time.selected != snapshot.time.anchor
         if (dirty) {
             store.update { it.copy(discardDialogVisible = true) }
         } else {
@@ -83,7 +98,7 @@ class ComposerViewModel(
 
     private fun freshState(anchor: EventTime, isOpen: Boolean): ComposerUiState = ComposerUiState(
         isOpen = isOpen,
-        selectedTab = ComposerTab.GLUCOSE,
+        selectedTab = ComposerTab.INSULIN,
         time = TimeChipState(
             anchor = anchor,
             selected = anchor,
@@ -102,6 +117,7 @@ class ComposerViewModel(
             displayUnit = display.unit,
             rangeText = display.rangeText(),
         ),
+        insulin = InsulinFormUiState(),
         discardDialogVisible = false,
     )
 }

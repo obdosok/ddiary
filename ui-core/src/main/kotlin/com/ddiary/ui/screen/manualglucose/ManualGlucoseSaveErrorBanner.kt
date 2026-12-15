@@ -16,13 +16,13 @@ import com.ddiary.ui.theme.DdiaryDimensions
 import com.ddiary.ui.theme.DdiaryTypography
 
 @Composable
-internal fun saveErrorBanner(visible: Boolean) {
+internal fun saveErrorBanner(visible: Boolean, messageRes: Int = R.string.manual_glucose_save_error) {
     if (visible) {
         val colors = DdiaryColors.from(MaterialTheme.colorScheme)
         val typography = DdiaryTypography.from(MaterialTheme.typography)
         Surface(color = colors.validationErrorContainer, shape = MaterialTheme.shapes.small) {
             Text(
-                text = stringResource(R.string.manual_glucose_save_error),
+                text = stringResource(messageRes),
                 color = colors.validationErrorOnContainer,
                 style = typography.body,
                 modifier = Modifier

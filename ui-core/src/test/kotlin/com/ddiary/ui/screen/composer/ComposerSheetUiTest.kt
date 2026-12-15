@@ -30,11 +30,11 @@ class ComposerSheetUiTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun showsOnlyTheGlucoseTab() {
+    fun showsTheInsulinAndGlucoseTabs() {
         composeRule.showComposerSheet()
         composeRule.onNodeWithText("New entry").assertIsDisplayed()
         composeRule.onNodeWithText("Glucose").assertIsDisplayed()
-        composeRule.onNodeWithText("Insulin").assertDoesNotExist()
+        composeRule.onNodeWithText("Insulin").assertExists()
         composeRule.onNodeWithText("Meal").assertDoesNotExist()
     }
 

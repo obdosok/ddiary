@@ -19,16 +19,17 @@ class MainActivity : ComponentActivity() {
         // The composition root resolves the device locale and the EP01 display unit, so the
         // :ui-core state holders never read either (docs/specs/0006-ui-core.md).
         val locale = resolveLocale(AppLocale.SystemDefault, resources.configuration.locales[0])
-        val dependencies = (application as DdiaryApplication).manualGlucose
+        val homeDependencies = (application as DdiaryApplication).manualGlucose
+        val composerDependencies = (application as DdiaryApplication).composer
         val homeFactory = homeViewModelFactory(
             resources = resources,
-            dependencies = dependencies,
+            dependencies = homeDependencies,
             locale = locale,
             displayUnit = DisplayUnit.MG_DL,
         )
         val composerFactory = composerViewModelFactory(
             resources = resources,
-            dependencies = dependencies,
+            dependencies = composerDependencies,
             locale = locale,
             displayUnit = DisplayUnit.MG_DL,
         )

@@ -135,6 +135,53 @@ class SqlDelightInsulinRepositoryTest {
     }
 
     @Test
+    fun latestInsulinIdPicksTheMostRecentActiveDoseOfThatType() = runTest {
+        val repository = repository()
+        repository.save(
+            TestRecord(id = "humalog-old", insulinId = "humalog", utcEpochMs = BASE_MS - 10 * MINUTE_MS).toRecord(),
+        )
+        repository.save(TestRecord(id = "lantus", insulinId = "lantus", category = InsulinCategory.BASAL).toRecord())
+        repository.save(TestRecord(id = "apidra-newest", insulinId = "apidra").toRecord())
+
+        assertEquals("apidra", repository.latestInsulinIdOf(InsulinCategory.BOLUS))
+        assertEquals("lantus", repository.latestInsulinIdOf(InsulinCategory.BASAL))
+    }
+
+    @Test
+    fun latestInsulinIdIgnoresAirShotsAndSoftDeletedDoses() = runTest {
+        val repository = repository()
+        repository.save(TestRecord(id = "fiasp", insulinId = "fiasp", utcEpochMs = BASE_MS - 60 * MINUTE_MS).toRecord())
+        repository.save(
+            TestRecord(id = "priming", insulinId = "humalog", doseUnits = 0.5, isAirShot = true).toRecord(),
+        )
+        database.insulinDoseQueries.insert(
+            id = "deleted", insulin_id = "apidra", dose_units = 4.0, timestamp_utc_ms = BASE_MS + MINUTE_MS,
+            utc_offset_sec = 7200, injection_site = null, injection_side = null, is_air_shot = 0,
+            source = "manual", external_id = null, source_revision = null,
+            updated_at_ms = BASE_MS + MINUTE_MS, deleted_at_ms = BASE_MS + MINUTE_MS,
+        )
+
+        assertEquals("fiasp", repository.latestInsulinIdOf(InsulinCategory.BOLUS))
+    }
+
+    @Test
+    fun latestInsulinIdIsNullWithoutADoseOfThatType() = runTest {
+        val repository = repository()
+        repository.save(TestRecord(id = "lantus", insulinId = "lantus", category = InsulinCategory.BASAL).toRecord())
+
+        assertNull(repository.latestInsulinIdOf(InsulinCategory.BOLUS))
+    }
+
+    @Test
+    fun latestInsulinIdBreaksATimestampTieTheSameWayEveryTime() = runTest {
+        val repository = repository()
+        repository.save(TestRecord(id = "b-dose", insulinId = "humalog").toRecord())
+        repository.save(TestRecord(id = "a-dose", insulinId = "apidra").toRecord())
+
+        assertEquals("humalog", repository.latestInsulinIdOf(InsulinCategory.BOLUS))
+    }
+
+    @Test
     fun saveAndDuplicateQueryRunOnTheInjectedDispatcher() = runTest {
         val dispatcher = RecordingDispatcher(StandardTestDispatcher(testScheduler))
         val repository = SqlDelightInsulinRepository(database, dispatcher)
@@ -142,9 +189,12 @@ class SqlDelightInsulinRepositoryTest {
         repository.save(TestRecord(id = "id-1").toRecord())
         val dispatchesAfterSave = dispatcher.dispatchCount
         repository.find()
+        val dispatchesAfterFind = dispatcher.dispatchCount
+        repository.latestInsulinIdOf(InsulinCategory.BOLUS)
 
         assertTrue(dispatchesAfterSave > 0, "save() must run on the injected I/O dispatcher")
-        assertTrue(dispatcher.dispatchCount > dispatchesAfterSave, "findDuplicateInWindow() must use it too")
+        assertTrue(dispatchesAfterFind > dispatchesAfterSave, "findDuplicateInWindow() must use it too")
+        assertTrue(dispatcher.dispatchCount > dispatchesAfterFind, "latestInsulinIdOf() must use it too")
     }
 
     private suspend fun SqlDelightInsulinRepository.find(

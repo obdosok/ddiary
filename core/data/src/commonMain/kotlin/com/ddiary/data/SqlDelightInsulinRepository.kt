@@ -14,9 +14,10 @@ import kotlinx.coroutines.withContext
 
 /**
  * SQLDelight adapter for [InsulinRepository]; the injected I/O dispatcher runs both writes and
- * duplicate lookups, so composition roots keep SQLite off the main thread (docs/specs/0003-core-data.md).
+ * the reads, so composition roots keep SQLite off the main thread (docs/specs/0003-core-data.md).
  * The duplicate query joins the catalog for the category and reports the nearest active manual or
- * NFC dose in the inclusive window (docs/specs/0004-diary.md).
+ * NFC dose in the inclusive window; the latest-insulin query returns the insulin of the latest
+ * active non-air-shot dose of a category (docs/specs/0004-diary.md).
  */
 class SqlDelightInsulinRepository(
     private val database: LevelADatabase,
@@ -73,5 +74,10 @@ class SqlDelightInsulinRepository(
                 updatedAtMs = updatedAtMs,
             )
         }.executeAsOneOrNull()
+    }
+
+    override suspend fun latestInsulinIdOf(category: InsulinCategory): String? = withContext(ioDispatcher) {
+        queries.selectLatestInsulinIdOfCategory(category = category.name)
+            .executeAsOneOrNull()
     }
 }
