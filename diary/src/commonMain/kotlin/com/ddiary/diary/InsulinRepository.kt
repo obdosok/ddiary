@@ -20,11 +20,9 @@ import kotlinx.coroutines.flow.Flow
 interface InsulinRepository {
     suspend fun save(record: InsulinRecord)
 
-    suspend fun findActiveById(id: String): InsulinRecord? =
-        throw UnsupportedOperationException("findActiveById is not implemented")
+    suspend fun findActiveById(id: String): InsulinRecord?
 
-    suspend fun update(record: InsulinRecord): Unit =
-        throw UnsupportedOperationException("update is not implemented")
+    suspend fun update(record: InsulinRecord)
 
     fun observeVisibleDoses(): Flow<List<InsulinRecord>>
 

@@ -66,6 +66,10 @@ internal class FixedGlucoseRepository(
 ) : GlucoseRepository {
     override suspend fun save(reading: GlucoseReading) = Unit
 
+    override suspend fun findActiveById(id: String): GlucoseReading? = null
+
+    override suspend fun update(reading: GlucoseReading) = Unit
+
     override fun observeReadings(): Flow<List<GlucoseReading>> = flowOf(readings)
 
     override fun observeAuditReadings(): Flow<List<GlucoseReading>> = flowOf(auditReadings)
