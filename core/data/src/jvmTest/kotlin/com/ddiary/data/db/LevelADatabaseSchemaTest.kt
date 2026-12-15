@@ -20,12 +20,22 @@ class LevelADatabaseSchemaTest {
 
     @Test
     fun schemaVersionMatchesMigrations() {
-        assertEquals(9, LevelADatabase.Schema.version)
+        assertEquals(10, LevelADatabase.Schema.version)
     }
 
     @Test
     fun storesAllStreamReadyColumns() {
-        insertReading(NewReading(externalId = "ext-1", sourceRevision = 3, deletedAtMs = 5_000))
+        insertReading(
+            NewReading(
+                externalId = "ext-1",
+                sourceRevision = 3,
+                sourceChannel = "libre_ble",
+                sourceDeltaMgDl = 4.5,
+                sourceTrend = "Flat",
+                deletedAtMs = 5_000,
+                deletedBy = "user",
+            ),
+        )
 
         val row = queries.selectAllForAudit().executeAsList().single()
 
@@ -37,8 +47,12 @@ class LevelADatabaseSchemaTest {
         assertEquals("manual", row.source)
         assertEquals("ext-1", row.external_id)
         assertEquals(3, row.source_revision)
+        assertEquals("libre_ble", row.source_channel)
+        assertEquals(4.5, row.source_delta_mg_dl)
+        assertEquals("Flat", row.source_trend)
         assertEquals(1_700_000_001_000, row.updated_at_ms)
         assertEquals(5_000, row.deleted_at_ms)
+        assertEquals("user", row.deleted_by)
     }
 
     @Test
@@ -97,7 +111,11 @@ class LevelADatabaseSchemaTest {
         val source: String = "manual",
         val externalId: String? = null,
         val sourceRevision: Long? = null,
+        val sourceChannel: String? = null,
+        val sourceDeltaMgDl: Double? = null,
+        val sourceTrend: String? = null,
         val deletedAtMs: Long? = null,
+        val deletedBy: String? = null,
     )
 
     private fun insertReading(reading: NewReading = NewReading()) {
@@ -110,8 +128,12 @@ class LevelADatabaseSchemaTest {
             source = reading.source,
             external_id = reading.externalId,
             source_revision = reading.sourceRevision,
+            source_channel = reading.sourceChannel,
+            source_delta_mg_dl = reading.sourceDeltaMgDl,
+            source_trend = reading.sourceTrend,
             updated_at_ms = 1_700_000_001_000,
             deleted_at_ms = reading.deletedAtMs,
+            deleted_by = reading.deletedBy,
         )
     }
 }

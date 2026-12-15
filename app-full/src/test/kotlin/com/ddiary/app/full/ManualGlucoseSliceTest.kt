@@ -7,6 +7,8 @@ import com.ddiary.common.LogRecord
 import com.ddiary.common.Logger
 import com.ddiary.common.Severity
 import com.ddiary.common.TraceId
+import com.ddiary.diary.GlucoseImportWrite
+import com.ddiary.diary.GlucoseImportWriteResult
 import com.ddiary.diary.GlucoseInput
 import com.ddiary.diary.GlucoseReading
 import com.ddiary.diary.GlucoseRepository
@@ -14,6 +16,7 @@ import com.ddiary.diary.HistorySearchFilter
 import com.ddiary.domain.DomainError
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
+import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.platform.logging.LoggingComponents
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -113,6 +116,9 @@ private class RecordingGlucoseRepository : GlucoseRepository {
         readings.value = saved.toList()
     }
 
+    override suspend fun importBatch(writes: List<GlucoseImportWrite>): GlucoseImportWriteResult =
+        GlucoseImportWriteResult(written = 0, ignored = 0)
+
     override suspend fun findActiveById(id: String): GlucoseReading? = null
 
     override suspend fun update(reading: GlucoseReading) = Unit
@@ -128,6 +134,18 @@ private class RecordingGlucoseRepository : GlucoseRepository {
     override fun observeReadingsFrom(fromUtcEpochMs: Long): Flow<List<GlucoseReading>> =
         readings.map { list ->
             list.filter { it.eventTime.utcEpochMs >= fromUtcEpochMs }
+        }
+
+    override fun observeReadingsBetween(
+        fromUtcEpochMs: Long,
+        toUtcEpochMs: Long,
+    ): Flow<List<GlucoseReading>> =
+        readings.map { list ->
+            list.filter {
+                it.status != GlucosePlausibilityStatus.IMPLAUSIBLE &&
+                    it.eventTime.utcEpochMs >= fromUtcEpochMs &&
+                    it.eventTime.utcEpochMs < toUtcEpochMs
+            }
         }
 
     override fun observeHasReadingsBefore(source: SourceId, utcEpochMs: Long): Flow<Boolean> =

@@ -112,7 +112,7 @@ All timestamps are RFC 3339, **UTC**, always with milliseconds. No local UTC off
 
 This is the calibrated five-minute series the producer shows on its chart; historical and current values share one format.
 
-**No `LO`/`HI` markers.** Out-of-range sensor values arrive as plain numbers, including negative values and values far above any sensor range (seen on the real phone: below 0 and above 100 mmol/L). `ddiary` classifies them by its plausibility range like any automatic reading (`IMPLAUSIBLE`, hidden; [spec 2.2](../spec.md#22-storage-plausibility-and-refresh-frequency-level-a)), so `LO`/`HI` never come from this source ([D142](../journal.md)).
+**No `LO`/`HI` markers.** Out-of-range sensor values arrive as plain numbers (seen on the real phone: below 0 and above 100 mmol/L). On import, zero, negative, and non-finite values are skipped and counted in the sync result (never stored); positive values outside the plausible range are stored as `IMPLAUSIBLE` and hidden ([spec 2.2](../spec.md#22-storage-plausibility-and-refresh-frequency-level-a), [D142](../journal.md)), so `LO`/`HI` never come from this source.
 
 **Do not ignore `source`.** Values: `libre_ble`, `xdrip_sgv`, `xdrip_broadcast`, `libre_nfc`, `xdrip_import`. On some days two channels ran simultaneously with a constant offset between them; if they are not distinguished, a channel switch reads as a step change in the patient. On the real phone about 2% of readings have a reading of another channel within 60 s; `ddiary` stores every reading and its chart connects only readings of the same channel ([UI spec 0006](ui/0006-glucose-chart.md)).
 

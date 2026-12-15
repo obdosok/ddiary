@@ -1,0 +1,28 @@
+CREATE TABLE sync_cursor (
+    source TEXT PRIMARY KEY NOT NULL,
+    cursor_value TEXT NOT NULL,
+    pinned_source_id TEXT,
+    last_attempt_at_ms INTEGER,
+    last_success_at_ms INTEGER,
+    result_code TEXT,
+    updated_at_ms INTEGER NOT NULL
+);
+
+selectBySource:
+SELECT *
+FROM sync_cursor
+WHERE source = :source;
+
+insertIfMissing:
+INSERT OR IGNORE INTO sync_cursor(source, cursor_value, updated_at_ms)
+VALUES (:source, :cursor_value, :updated_at_ms);
+
+update:
+UPDATE sync_cursor
+SET cursor_value = :cursor_value,
+    pinned_source_id = :pinned_source_id,
+    last_attempt_at_ms = :last_attempt_at_ms,
+    last_success_at_ms = :last_success_at_ms,
+    result_code = :result_code,
+    updated_at_ms = :updated_at_ms
+WHERE source = :source;
