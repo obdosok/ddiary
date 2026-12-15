@@ -19,6 +19,43 @@ internal fun chartYFor(mgDl: Double, minMgDl: Double, maxMgDl: Double, height: F
 }
 
 /**
+ * Line strands shared by the chart canvas and the minimap: standard line points only (no manual
+ * readings, LO/HI or implausible readings), grouped by source-channel strand and split where two
+ * consecutive points are more than 15 minutes apart (UI spec 0006; D142).
+ */
+internal fun chartLineStrands(
+    points: List<ChartPoint>,
+    fromUtcMs: Long,
+    toUtcMs: Long,
+): List<List<ChartPoint>> {
+    val linePoints = points.filter {
+        (it.status == GlucosePlausibilityStatus.OK || it.status == GlucosePlausibilityStatus.OUT_OF_RANGE) &&
+            !it.isManual &&
+            it.utcMs in fromUtcMs..toUtcMs
+    }
+    return buildChartLineStrands(linePoints)
+}
+
+private fun buildChartLineStrands(linePoints: List<ChartPoint>): List<List<ChartPoint>> {
+    val segments = mutableListOf<List<ChartPoint>>()
+    for ((_, channelPoints) in linePoints.groupBy { it.strand }) {
+        val sorted = channelPoints.sortedBy { it.utcMs }
+        val current = mutableListOf<ChartPoint>()
+        for (point in sorted) {
+            if (current.isNotEmpty() && point.utcMs - current.last().utcMs > STRAND_GAP_LIMIT_MS) {
+                segments += current.toList()
+                current.clear()
+            }
+            current += point
+        }
+        if (current.isNotEmpty()) segments += current.toList()
+    }
+    return segments.sortedWith(
+        compareBy<List<ChartPoint>> { it.first().utcMs }.thenBy { it.first().strand },
+    )
+}
+
+/**
  * Pure chart geometry: time/value to pixels, source-channel strands with gaps, `LO`/`HI` edge
  * markers, nearest-point snap, and the dots rule; axes come from [ChartAxes]
  * (docs/specs/ui/0006-glucose-chart.md, docs/specs/0006-ui-core.md).
@@ -39,12 +76,6 @@ class ChartGeometry(
             it.utcMs in viewport.startUtcMs..viewport.endUtcMs
     }
 
-    private val strandPoints: List<ChartPoint> = points.filter {
-        (it.status == GlucosePlausibilityStatus.OK || it.status == GlucosePlausibilityStatus.OUT_OF_RANGE) &&
-            !it.isManual &&
-            it.utcMs in (viewport.startUtcMs - STRAND_EDGE_BUFFER_MS)..(viewport.endUtcMs + STRAND_EDGE_BUFFER_MS)
-    }
-
     val axes: ChartAxes = ChartAxes(
         size = size,
         viewport = viewport,
@@ -53,7 +84,11 @@ class ChartGeometry(
         offsetSecondsAt = offsetSecondsAt,
     )
 
-    val strands: List<List<ChartPoint>> = buildStrands()
+    val strands: List<List<ChartPoint>> = chartLineStrands(
+        points = points,
+        fromUtcMs = viewport.startUtcMs - STRAND_EDGE_BUFFER_MS,
+        toUtcMs = viewport.endUtcMs + STRAND_EDGE_BUFFER_MS,
+    )
 
     val manualPoints: List<ChartPoint> = visiblePoints.filter { it.isManual }.sortedBy { it.utcMs }
 
@@ -68,25 +103,6 @@ class ChartGeometry(
     fun nearestPoint(utcMs: Long): ChartPoint? = visiblePoints.minWithOrNull(
         compareBy<ChartPoint> { abs(it.utcMs - utcMs) }.thenBy { it.utcMs }.thenBy { it.strand },
     )
-
-    private fun buildStrands(): List<List<ChartPoint>> {
-        val segments = mutableListOf<List<ChartPoint>>()
-        for ((_, channelPoints) in strandPoints.groupBy { it.strand }) {
-            val sorted = channelPoints.sortedBy { it.utcMs }
-            val current = mutableListOf<ChartPoint>()
-            for (point in sorted) {
-                if (current.isNotEmpty() && point.utcMs - current.last().utcMs > STRAND_GAP_LIMIT_MS) {
-                    segments += current.toList()
-                    current.clear()
-                }
-                current += point
-            }
-            if (current.isNotEmpty()) segments += current.toList()
-        }
-        return segments.sortedWith(
-            compareBy<List<ChartPoint>> { it.first().utcMs }.thenBy { it.first().strand },
-        )
-    }
 
     private fun buildEdgeMarkers(): List<EdgeMarker> = visiblePoints
         .filter {

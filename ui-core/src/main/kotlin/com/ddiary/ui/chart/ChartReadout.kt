@@ -2,7 +2,6 @@ package com.ddiary.ui.chart
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,7 +17,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -49,7 +47,8 @@ internal data class ChartReadoutSnapshot(
 /**
  * Touch-and-hold readout (UI spec 0006 section 2): snaps to the nearest visible reading and shows
  * its own-offset time and value through the display formatter; hidden by default. When layered over
- * the canvas, pass the same [navigation] callbacks so pan and zoom stay active under the readout.
+ * the canvas, pass the same [navigation] callbacks so the one gesture pipeline keeps pan and zoom
+ * active under the readout.
  */
 @Composable
 fun chartReadout(
@@ -65,11 +64,28 @@ fun chartReadout(
     var snapshot by remember { mutableStateOf<ChartReadoutSnapshot?>(null) }
     val loLabel = stringResource(R.string.chart_lo)
     val hiLabel = stringResource(R.string.chart_hi)
-    val panZoomModifier = rememberChartPanZoomModifier(
+    val readoutGestures = geometry?.let { currentGeometry ->
+        fun update(offset: Offset) {
+            snapshot = chartReadoutAt(
+                xInPlot = offset.x - gutters.left,
+                geometry = currentGeometry,
+                formatting = content.formatting,
+                loLabel = loLabel,
+                hiLabel = hiLabel,
+            )
+        }
+        ChartReadoutGestures(
+            onStart = { offset -> update(offset) },
+            onMove = { offset -> update(offset) },
+            onEnd = { snapshot = null },
+        )
+    }
+    val gestureModifier = rememberChartPanZoomModifier(
         viewport = content.viewport,
         gutters = gutters,
         size = canvasSize,
         callbacks = navigation,
+        readout = readoutGestures,
     )
     Box(
         modifier = modifier
@@ -77,28 +93,7 @@ fun chartReadout(
             .heightIn(min = CHART_MIN_HEIGHT_DP.dp)
             .defaultMinSize(minHeight = CHART_MIN_HEIGHT_DP.dp)
             .onSizeChanged { canvasSize = it }
-            .pointerInput(content, geometry) {
-                val currentGeometry = geometry ?: return@pointerInput
-                fun update(x: Float) {
-                    snapshot = chartReadoutAt(
-                        xInPlot = x - gutters.left,
-                        geometry = currentGeometry,
-                        formatting = content.formatting,
-                        loLabel = loLabel,
-                        hiLabel = hiLabel,
-                    )
-                }
-                detectDragGesturesAfterLongPress(
-                    onDragStart = { offset -> update(offset.x) },
-                    onDrag = { change, _ ->
-                        change.consume()
-                        update(change.position.x)
-                    },
-                    onDragEnd = { snapshot = null },
-                    onDragCancel = { snapshot = null },
-                )
-            }
-            .then(panZoomModifier),
+            .then(gestureModifier),
     ) {
         Canvas(modifier = Modifier.matchParentSize()) {
             val currentGeometry = geometry ?: return@Canvas

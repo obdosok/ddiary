@@ -28,7 +28,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.ui.R
 import com.ddiary.ui.theme.DdiaryDimensions
 import com.ddiary.ui.theme.DdiaryTheme
@@ -136,16 +135,10 @@ private fun DrawScope.drawMinimapLine(
     color: Color,
     strokeWidth: Float,
 ) {
-    val visible = points.filter {
-        it.status != GlucosePlausibilityStatus.IMPLAUSIBLE &&
-            !it.isManual &&
-            it.utcMs in loadedFromUtcMs..loadedToUtcMs
-    }
-    for (strand in visible.groupBy { it.strand }.values) {
-        val sorted = strand.sortedBy { it.utcMs }
-        if (sorted.size < 2) continue
+    for (strand in chartLineStrands(points, loadedFromUtcMs, loadedToUtcMs)) {
+        if (strand.size < 2) continue
         val path = Path()
-        sorted.forEachIndexed { index, point ->
+        strand.forEachIndexed { index, point ->
             val x = chartMinimapFraction(point.utcMs, loadedFromUtcMs, loadedToUtcMs) * size.width
             val y = minimapY(point.value.mgDl, size.height)
             if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
