@@ -65,6 +65,8 @@
     <string name="basal_card_overdue">%1$s · %2$s по расписанию · время прошло %3$s назад</string>
     <string name="basal_card_add">Добавить</string>
     <string name="basal_card_add_content_description">Добавить дозу базала</string>
+    <string name="basal_card_content_description_due_in">%1$s, %2$s, %3$s по расписанию, через %4$s</string>
+    <string name="basal_card_content_description_overdue">%1$s, %2$s, %3$s по расписанию, %4$s назад</string>
     <string name="home_load_error">Не удалось загрузить дневник.</string>
     <string name="composer_title_new">Новая запись</string>
     <string name="composer_title_edit">Редактировать</string>

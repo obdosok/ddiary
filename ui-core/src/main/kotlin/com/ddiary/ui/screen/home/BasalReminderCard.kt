@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -39,10 +40,12 @@ internal fun basalReminderCard(
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     val addActionLabel = stringResource(R.string.basal_card_add_content_description)
+    val description = basalCardDescription(reminder)
     Surface(
         modifier = modifier
             .fillMaxWidth()
             .semantics(mergeDescendants = true) {
+                contentDescription = description
                 customActions = listOf(
                     CustomAccessibilityAction(label = addActionLabel) {
                         onAddClick()
@@ -87,4 +90,22 @@ internal fun basalReminderCard(
             }
         }
     }
+}
+
+@Composable
+private fun basalCardDescription(reminder: BasalReminderUi): String {
+    val spokenUnitsText = spokenUnits(reminder.dosePluralCount, reminder.doseText)
+    val spokenAgeText = spokenDuration(reminder.age)
+    val template = if (reminder.isOverdue) {
+        R.string.basal_card_content_description_overdue
+    } else {
+        R.string.basal_card_content_description_due_in
+    }
+    return stringResource(
+        template,
+        reminder.titleText,
+        reminder.insulinName,
+        spokenUnitsText,
+        spokenAgeText,
+    )
 }

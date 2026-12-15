@@ -239,6 +239,11 @@ class HomeScreenUiTest {
                 basalReminder = BasalReminderUi(
                     insulinId = "tresiba",
                     standardDose = InsulinUnits(14.0),
+                    insulinName = "Tresiba",
+                    doseText = "14",
+                    dosePluralCount = 14,
+                    age = HomeAge.Minutes(25),
+                    isOverdue = false,
                     titleText = "Basal at 15:00",
                     lineText = "Tresiba · 14 U as scheduled · in 25 min",
                 ),
@@ -250,6 +255,9 @@ class HomeScreenUiTest {
         )
         composeRule.onNodeWithText("Basal at 15:00").assertIsDisplayed()
         composeRule.onNodeWithText("Tresiba · 14 U as scheduled · in 25 min").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(
+            "Basal at 15:00, Tresiba, 14 units as scheduled, in 25 minutes",
+        ).assertIsDisplayed()
         val add = composeRule.onNodeWithText("Add")
         add.assertIsDisplayed()
             .assertWidthIsAtLeast(48.dp)
@@ -273,14 +281,19 @@ class HomeScreenUiTest {
                 basalReminder = BasalReminderUi(
                     insulinId = "tresiba",
                     standardDose = InsulinUnits(14.0),
+                    insulinName = "Tresiba",
+                    doseText = "14",
+                    dosePluralCount = 14,
+                    age = HomeAge.Minutes(10),
+                    isOverdue = true,
                     titleText = "Basal at 15:00",
                     lineText = "Tresiba · 14 U as scheduled · 10 min ago",
                 ),
             ),
             onBasalAddClick = { _, _ -> addCalls += 1 },
         )
-        val card = composeRule.onNode(
-            hasText("Basal at 15:00") and hasText("Tresiba · 14 U as scheduled · 10 min ago"),
+        val card = composeRule.onNodeWithContentDescription(
+            "Basal at 15:00, Tresiba, 14 units as scheduled, 10 minutes ago",
         )
         card.assertIsDisplayed()
         val customActions = card.fetchSemanticsNode().config[SemanticsActions.CustomActions]

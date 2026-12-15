@@ -10,7 +10,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -58,11 +57,7 @@ private fun insulinTileDescription(tiles: HomeTilesUi): String {
     if (doseText == null || age == null) {
         return stringResource(R.string.home_tile_insulin_content_description_no_dose)
     }
-    val units = pluralStringResource(
-        R.plurals.home_tile_insulin_units,
-        tiles.insulinDosePluralCount ?: 0,
-        doseText,
-    )
+    val units = spokenUnits(tiles.insulinDosePluralCount ?: 0, doseText)
     return stringResource(R.string.home_tile_insulin_content_description, units, spokenAge(age))
 }
 
@@ -70,29 +65,8 @@ private fun insulinTileDescription(tiles: HomeTilesUi): String {
 private fun last24hTileDescription(tiles: HomeTilesUi): String {
     val totalText = tiles.insulinLast24hText
         ?: return stringResource(R.string.home_tile_insulin_24h_content_description_placeholder)
-    val units = pluralStringResource(
-        R.plurals.home_tile_insulin_units,
-        tiles.insulinLast24hPluralCount ?: 0,
-        totalText,
-    )
+    val units = spokenUnits(tiles.insulinLast24hPluralCount ?: 0, totalText)
     return stringResource(R.string.home_tile_insulin_24h_content_description, units)
-}
-
-@Composable
-private fun spokenAge(age: HomeAge): String = when (age) {
-    is HomeAge.Minutes -> {
-        val minutes = pluralStringResource(R.plurals.home_tile_age_minutes, age.minutes, age.minutes)
-        stringResource(R.string.home_tile_age_ago, minutes)
-    }
-    is HomeAge.Hours -> {
-        val hours = pluralStringResource(R.plurals.home_tile_age_hours, age.hours, age.hours)
-        stringResource(R.string.home_tile_age_ago, hours)
-    }
-    is HomeAge.HoursMinutes -> {
-        val hours = pluralStringResource(R.plurals.home_tile_age_hours, age.hours, age.hours)
-        val minutes = pluralStringResource(R.plurals.home_tile_age_minutes, age.minutes, age.minutes)
-        stringResource(R.string.home_tile_age_hours_minutes_ago, hours, minutes)
-    }
 }
 
 @Composable

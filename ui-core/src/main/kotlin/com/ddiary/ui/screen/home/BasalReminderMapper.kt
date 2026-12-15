@@ -12,10 +12,8 @@ internal fun mapBasalReminder(
     if (reminder == null) return null
     val scheduledMs = reminder.scheduledAt.utcEpochMs
     val insulinName = catalog.firstOrNull { it.id == reminder.insulinId }?.name ?: reminder.insulinId
-    val doseText = formatTemplate(
-        display.insulinUnitTemplate,
-        display.insulinFormatter.formatDose(reminder.standardDose),
-    )
+    val doseValueText = display.insulinFormatter.formatDose(reminder.standardDose)
+    val doseText = formatTemplate(display.insulinUnitTemplate, doseValueText)
     val isOverdue = nowUtcEpochMs > scheduledMs
     val age = if (isOverdue) {
         ageBetweenUtcMs(scheduledMs, nowUtcEpochMs)
@@ -41,6 +39,11 @@ internal fun mapBasalReminder(
     return BasalReminderUi(
         insulinId = reminder.insulinId,
         standardDose = reminder.standardDose,
+        insulinName = insulinName,
+        doseText = doseValueText,
+        dosePluralCount = insulinPluralCount(reminder.standardDose),
+        age = age,
+        isOverdue = isOverdue,
         titleText = titleText,
         lineText = lineText,
     )

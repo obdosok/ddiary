@@ -171,6 +171,30 @@ class ComposerViewModelTest {
     }
 
     @Test
+    fun savingThePrefilledBasalEntryUsesTheEntryServiceAndTheDuplicateCheck() = runComposerTest {
+        val clock = FakeClock(epochMs(2026, 12, 14, 12, 30))
+        val repository = FakeInsulinRepository()
+        val viewModel = createComposerViewModel(
+            clock = clock,
+            insulin = InsulinFakes(repository = repository),
+        )
+        viewModel.onOpenedForBasal(LANTUS, InsulinUnits(13.75))
+        advanceUntilIdle()
+
+        viewModel.insulinForm.onSaveClicked()
+        advanceUntilIdle()
+
+        val saved = repository.saved.single()
+        assertEquals(InsulinCategory.BASAL, saved.category)
+        assertEquals(LANTUS, saved.insulinId)
+        assertEquals(13.75, saved.dose.units)
+        assertEquals(SourceId.MANUAL, saved.source)
+        assertEquals(clock.epochMs, saved.eventTime.utcEpochMs)
+        assertEquals(1, repository.duplicateChecks)
+        assertFalse(viewModel.state.value.isOpen)
+    }
+
+    @Test
     fun changingAPrefilledBasalFieldAsksBeforeDiscarding() = runComposerTest {
         val viewModel = createViewModel(clock = FakeClock(epochMs(2026, 12, 14, 12, 30)))
         viewModel.onOpenedForBasal(LANTUS, InsulinUnits(14.0))

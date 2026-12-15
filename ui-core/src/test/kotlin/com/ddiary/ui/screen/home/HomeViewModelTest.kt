@@ -362,6 +362,11 @@ class HomeViewModelTest {
         assertEquals("Tresiba · 13.75 U as scheduled · in 25 min", reminder.lineText)
         assertEquals("tresiba", reminder.insulinId)
         assertEquals(13.75, reminder.standardDose.units)
+        assertEquals("Tresiba", reminder.insulinName)
+        assertEquals("13.75", reminder.doseText)
+        assertEquals(2, reminder.dosePluralCount)
+        assertEquals(HomeAge.Minutes(25), reminder.age)
+        assertFalse(reminder.isOverdue)
     }
 
     @Test
@@ -379,6 +384,8 @@ class HomeViewModelTest {
 
         val reminder = assertNotNull(viewModel.state.value.basalReminder)
         assertEquals("Tresiba · 14 U as scheduled · 10 min ago", reminder.lineText)
+        assertEquals(HomeAge.Minutes(10), reminder.age)
+        assertTrue(reminder.isOverdue)
     }
 
     @Test

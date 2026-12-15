@@ -9,6 +9,11 @@ import com.ddiary.domain.insulin.InsulinUnits
 data class BasalReminderUi(
     val insulinId: String,
     val standardDose: InsulinUnits,
+    val insulinName: String,
+    val doseText: String,
+    val dosePluralCount: Int,
+    val age: HomeAge,
+    val isOverdue: Boolean,
     val titleText: String,
     val lineText: String,
 )
