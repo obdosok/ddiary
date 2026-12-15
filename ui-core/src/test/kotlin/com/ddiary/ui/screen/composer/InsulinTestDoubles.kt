@@ -89,6 +89,8 @@ internal class FakeInsulinRepository : InsulinRepository {
         latestGate?.await()
         return latestByCategory[category]
     }
+
+    override suspend fun isInsulinUsed(insulinId: String): Boolean = false
 }
 
 internal class FakeInsulinCatalogRepository(
@@ -97,6 +99,14 @@ internal class FakeInsulinCatalogRepository(
     private val entriesFlow = MutableStateFlow(entries)
 
     override fun observeEntries(): Flow<List<InsulinCatalogEntry>> = entriesFlow
+
+    override suspend fun insertCustom(entry: InsulinCatalogEntry) = unsupported()
+
+    override suspend fun updateCustom(entry: InsulinCatalogEntry, changeCategory: Boolean) = unsupported()
+
+    override suspend fun setHidden(id: String, hidden: Boolean) = unsupported()
+
+    private fun unsupported(): Nothing = error("Custom insulin writes are not exercised in composer UI tests")
 
     fun emit(entries: List<InsulinCatalogEntry>) {
         entriesFlow.value = entries

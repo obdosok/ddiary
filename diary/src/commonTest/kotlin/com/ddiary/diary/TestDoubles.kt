@@ -165,6 +165,14 @@ internal class FixedInsulinCatalogRepository(
     private val entries: List<InsulinCatalogEntry>,
 ) : InsulinCatalogRepository {
     override fun observeEntries(): Flow<List<InsulinCatalogEntry>> = flowOf(entries)
+
+    override suspend fun insertCustom(entry: InsulinCatalogEntry) = readOnly()
+
+    override suspend fun updateCustom(entry: InsulinCatalogEntry, changeCategory: Boolean) = readOnly()
+
+    override suspend fun setHidden(id: String, hidden: Boolean) = readOnly()
+
+    private fun readOnly(): Nothing = error("FixedInsulinCatalogRepository is read-only")
 }
 
 internal class FakeSettingsRepository(

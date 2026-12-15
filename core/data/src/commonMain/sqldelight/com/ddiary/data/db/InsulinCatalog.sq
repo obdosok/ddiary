@@ -6,7 +6,8 @@ CREATE TABLE insulin_catalog (
     peak TEXT,
     total_duration TEXT,
     is_builtin INTEGER NOT NULL,
-    catalog_order INTEGER NOT NULL
+    catalog_order INTEGER NOT NULL,
+    is_hidden INTEGER NOT NULL DEFAULT 0
 );
 
 -- Built-in defaults from docs/spec.md section 5.2; timings are kept verbatim and null where the spec states none.
@@ -44,3 +45,33 @@ selectAll:
 SELECT *
 FROM insulin_catalog
 ORDER BY catalog_order ASC, id ASC;
+
+insertCustom:
+INSERT INTO insulin_catalog(id, name, category, onset, peak, total_duration, is_builtin, catalog_order, is_hidden)
+SELECT :id, :name, :category, :onset, :peak, :total_duration, 0, COALESCE(MAX(catalog_order), 0) + 1, 0
+FROM insulin_catalog;
+
+updateCustomKeepCategory:
+UPDATE insulin_catalog
+SET name = :name,
+    onset = :onset,
+    peak = :peak,
+    total_duration = :total_duration
+WHERE id = :id
+  AND is_builtin = 0;
+
+updateCustomChangeCategory:
+UPDATE insulin_catalog
+SET name = :name,
+    category = :category,
+    onset = :onset,
+    peak = :peak,
+    total_duration = :total_duration
+WHERE id = :id
+  AND is_builtin = 0;
+
+setHidden:
+UPDATE insulin_catalog
+SET is_hidden = :is_hidden
+WHERE id = :id
+  AND is_builtin = 0;
