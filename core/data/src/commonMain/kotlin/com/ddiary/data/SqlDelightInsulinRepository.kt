@@ -29,9 +29,16 @@ import kotlinx.coroutines.withContext
  * soft-deleted rows (docs/specs/0004-diary.md).
  */
 class SqlDelightInsulinRepository(
-    private val database: LevelADatabase,
-    private val ioDispatcher: CoroutineDispatcher,
-) : InsulinRepository {
+    database: LevelADatabase,
+    ioDispatcher: CoroutineDispatcher,
+) : SqlDelightRecordActions(
+    database = database,
+    ioDispatcher = ioDispatcher,
+    softDeleteQuery = { id, deletedAtMs ->
+        database.insulinDoseQueries.softDeleteActive(deleted_at_ms = deletedAtMs, id = id)
+    },
+    restoreQuery = { id -> database.insulinDoseQueries.restoreDeleted(id = id) },
+), InsulinRepository {
     private val queries = database.insulinDoseQueries
 
     override suspend fun save(record: InsulinRecord): Unit = withContext(ioDispatcher) {

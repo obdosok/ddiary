@@ -70,6 +70,10 @@ internal class FakeGlucoseRepository : GlucoseRepository {
         readings.update { list -> list.map { if (it.id == reading.id) reading else it } }
     }
 
+    override suspend fun softDelete(id: String, deletedAtMs: Long): Boolean = false
+
+    override suspend fun restore(id: String): Boolean = false
+
     override fun observeReadings(): Flow<List<GlucoseReading>> =
         observationFailure?.let { failure -> flow<List<GlucoseReading>> { throw failure } }
             ?: readings.asStateFlow()

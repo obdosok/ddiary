@@ -11,10 +11,10 @@ import kotlinx.coroutines.flow.Flow
  * reports whether a visible reading from [source] is strictly older than [utcEpochMs].
  * [findActiveById] returns a non-deleted reading regardless of plausibility, and [update] changes an
  * active row's editable fields in place while leaving its provenance untouched (docs/specs/0003-core-data.md).
- * Soft delete and revision-aware upserts arrive with ingestion (T03.4, EP03); this port saves one
- * complete reading at a time.
+ * Soft delete and restore come from [RecordActionsRepository].
+ * Revision-aware upserts arrive with ingestion (T03.4, EP03); this port saves one complete reading at a time.
  */
-interface GlucoseRepository {
+interface GlucoseRepository : RecordActionsRepository {
     suspend fun save(reading: GlucoseReading)
 
     suspend fun findActiveById(id: String): GlucoseReading?

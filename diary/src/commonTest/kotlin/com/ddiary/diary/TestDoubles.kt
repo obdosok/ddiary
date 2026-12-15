@@ -23,6 +23,8 @@ internal class FakeGlucoseRepository : GlucoseRepository {
     val saved = mutableListOf<GlucoseReading>()
     val updated = mutableListOf<GlucoseReading>()
     val deletedIds = mutableSetOf<String>()
+    val softDeleteCalls = mutableListOf<Pair<String, Long>>()
+    val restoreCalls = mutableListOf<String>()
     var failure: Throwable? = null
     private val readings = MutableStateFlow<List<GlucoseReading>>(emptyList())
     private val auditReadings = MutableStateFlow<List<GlucoseReading>>(emptyList())
@@ -42,6 +44,22 @@ internal class FakeGlucoseRepository : GlucoseRepository {
         updated += reading
         readings.value = readings.value.map { if (it.id == reading.id) reading else it }
         auditReadings.value = auditReadings.value.map { if (it.id == reading.id) reading else it }
+    }
+
+    override suspend fun softDelete(id: String, deletedAtMs: Long): Boolean {
+        failure?.let { throw it }
+        softDeleteCalls += id to deletedAtMs
+        if (id in deletedIds || readings.value.none { it.id == id }) return false
+        deletedIds += id
+        return true
+    }
+
+    override suspend fun restore(id: String): Boolean {
+        failure?.let { throw it }
+        restoreCalls += id
+        if (id !in deletedIds) return false
+        deletedIds -= id
+        return true
     }
 
     override fun observeReadings(): Flow<List<GlucoseReading>> = readings.asStateFlow()
@@ -85,6 +103,10 @@ internal class FixedGlucoseRepository(
 
     override suspend fun update(reading: GlucoseReading) = Unit
 
+    override suspend fun softDelete(id: String, deletedAtMs: Long): Boolean = false
+
+    override suspend fun restore(id: String): Boolean = false
+
     override fun observeReadings(): Flow<List<GlucoseReading>> = flowOf(readings)
 
     override fun observeAuditReadings(): Flow<List<GlucoseReading>> = flowOf(auditReadings)
@@ -112,6 +134,8 @@ internal class FakeInsulinRepository : InsulinRepository {
     val updated = mutableListOf<InsulinRecord>()
     val existing = mutableListOf<InsulinRecord>()
     val deletedIds = mutableSetOf<String>()
+    val softDeleteCalls = mutableListOf<Pair<String, Long>>()
+    val restoreCalls = mutableListOf<String>()
     val latestByCategory = mutableMapOf<InsulinCategory, String>()
     val latestRequests = mutableListOf<InsulinCategory>()
     val usedInsulinIds = mutableSetOf<String>()
@@ -133,6 +157,22 @@ internal class FakeInsulinRepository : InsulinRepository {
         failure?.let { throw it }
         updated += record
         visibleDoses.value = visibleDoses.value.map { if (it.id == record.id) record else it }
+    }
+
+    override suspend fun softDelete(id: String, deletedAtMs: Long): Boolean {
+        failure?.let { throw it }
+        softDeleteCalls += id to deletedAtMs
+        if (id in deletedIds || (existing + saved + updated).none { it.id == id }) return false
+        deletedIds += id
+        return true
+    }
+
+    override suspend fun restore(id: String): Boolean {
+        failure?.let { throw it }
+        restoreCalls += id
+        if (id !in deletedIds) return false
+        deletedIds -= id
+        return true
     }
 
     override fun observeVisibleDoses(): Flow<List<InsulinRecord>> = visibleDoses.asStateFlow()

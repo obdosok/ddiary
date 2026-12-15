@@ -14,11 +14,12 @@ import kotlinx.coroutines.flow.Flow
  * instants lie at or after `fromUtcEpochMs`, with no upper bound; [observeHasDosesBefore] reports
  * whether an active dose (air shots included) is strictly older than [utcEpochMs].
  * [findActiveById] returns a non-deleted dose regardless of air-shot status, and [update] changes an
- * active row's editable fields in place while leaving its provenance untouched.
+ * active row's editable fields in place while leaving its provenance untouched. Soft delete and
+ * restore come from [RecordActionsRepository].
  * [isInsulinUsed] reports whether any non-deleted dose, air shots included, references the insulin
  * (docs/specs/0003-core-data.md, docs/specs/0004-diary.md).
  */
-interface InsulinRepository {
+interface InsulinRepository : RecordActionsRepository {
     suspend fun save(record: InsulinRecord)
 
     suspend fun findActiveById(id: String): InsulinRecord?

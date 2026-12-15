@@ -342,6 +342,10 @@ class SqlDelightInsulinRepositoryTest {
         val dispatchesAfterFindById = dispatcher.dispatchCount
         repository.update(TestRecord(id = "id-1").toRecord())
         val dispatchesAfterUpdate = dispatcher.dispatchCount
+        repository.softDelete("id-1", 5_000)
+        val dispatchesAfterSoftDelete = dispatcher.dispatchCount
+        repository.restore("id-1")
+        val dispatchesAfterRestore = dispatcher.dispatchCount
         repository.find()
         val dispatchesAfterFind = dispatcher.dispatchCount
         repository.latestInsulinIdOf(InsulinCategory.BOLUS)
@@ -360,7 +364,9 @@ class SqlDelightInsulinRepositoryTest {
         assertTrue(dispatchesAfterSave > 0, "save() must run on the injected I/O dispatcher")
         assertTrue(dispatchesAfterFindById > dispatchesAfterSave, "findActiveById() must use it too")
         assertTrue(dispatchesAfterUpdate > dispatchesAfterFindById, "update() must use it too")
-        assertTrue(dispatchesAfterFind > dispatchesAfterUpdate, "findDuplicateInWindow() must use it too")
+        assertTrue(dispatchesAfterSoftDelete > dispatchesAfterUpdate, "softDelete() must use it too")
+        assertTrue(dispatchesAfterRestore > dispatchesAfterSoftDelete, "restore() must use it too")
+        assertTrue(dispatchesAfterFind > dispatchesAfterRestore, "findDuplicateInWindow() must use it too")
         assertTrue(dispatchesAfterLatest > dispatchesAfterFind, "latestInsulinIdOf() must use it too")
         assertTrue(dispatchesAfterUsed > dispatchesAfterLatest, "isInsulinUsed() must use it too")
         assertTrue(dispatchesAfterVisible > dispatchesAfterUsed, "observeVisibleDoses() must use it too")
@@ -419,6 +425,68 @@ class SqlDelightInsulinRepositoryTest {
         assertEquals(4.0, audit.dose_units)
         assertEquals(0, audit.is_air_shot)
         assertEquals(BASE_MS + 1_000, audit.updated_at_ms)
+    }
+
+    @Test
+    fun softDeleteSetsDeletedAtFromTheArgumentAndRestoreClearsIt() = runTest {
+        val repository = repository()
+        repository.save(TestRecord(id = "id-1").toRecord())
+
+        assertTrue(repository.softDelete("id-1", 5_000))
+        assertFalse(repository.softDelete("id-1", 6_000))
+        assertFalse(repository.softDelete("missing", 6_000))
+        assertNull(repository.findActiveById("id-1"))
+        assertEquals(
+            5_000,
+            database.insulinDoseQueries.selectAllForAudit().executeAsList().single().deleted_at_ms,
+        )
+
+        assertTrue(repository.restore("id-1"))
+        assertFalse(repository.restore("id-1"))
+        assertFalse(repository.restore("missing"))
+        assertNull(database.insulinDoseQueries.selectAllForAudit().executeAsList().single().deleted_at_ms)
+        assertEquals("id-1", repository.findActiveById("id-1")?.id)
+    }
+
+    @Test
+    fun softDeletedDoseDisappearsFromEveryReadAndRestoredDoseComesBack() = runTest {
+        val repository = repository()
+        repository.save(
+            TestRecord(
+                id = "manual",
+                insulinId = "fiasp",
+                utcEpochMs = BASE_MS,
+                injectionSite = InjectionSite.ABDOMEN,
+            ).toRecord(),
+        )
+
+        suspend fun assertVisible() {
+            assertEquals(listOf("manual"), repository.observeVisibleDoses().first().map { it.id })
+            assertEquals(listOf("manual"), repository.observeDosesFrom(0).first().map { it.id })
+            assertTrue(repository.observeHasDosesBefore(BASE_MS + 1).first())
+            assertEquals(listOf("manual"), search(repository, "fia").first().map { it.id })
+            assertEquals("manual", repository.find()?.id)
+            assertEquals("fiasp", repository.latestInsulinIdOf(InsulinCategory.BOLUS))
+            assertTrue(repository.isInsulinUsed("fiasp"))
+            assertEquals("manual", repository.findActiveById("manual")?.id)
+        }
+
+        suspend fun assertHidden() {
+            assertTrue(repository.observeVisibleDoses().first().isEmpty())
+            assertTrue(repository.observeDosesFrom(0).first().isEmpty())
+            assertFalse(repository.observeHasDosesBefore(BASE_MS + 1).first())
+            assertTrue(search(repository, "fia").first().isEmpty())
+            assertNull(repository.find())
+            assertNull(repository.latestInsulinIdOf(InsulinCategory.BOLUS))
+            assertFalse(repository.isInsulinUsed("fiasp"))
+            assertNull(repository.findActiveById("manual"))
+        }
+
+        assertVisible()
+        assertTrue(repository.softDelete("manual", 5_000))
+        assertHidden()
+        assertTrue(repository.restore("manual"))
+        assertVisible()
     }
 
     private fun insertRaw(
