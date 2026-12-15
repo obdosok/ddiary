@@ -14,6 +14,9 @@ import com.ddiary.ui.screen.history.HistoryViewModel
 import com.ddiary.ui.screen.history.historyViewModelFactory
 import com.ddiary.ui.screen.home.HomeViewModel
 import com.ddiary.ui.screen.home.homeViewModelFactory
+import com.ddiary.ui.screen.settings.SettingsDependencies
+import com.ddiary.ui.screen.settings.SettingsViewModel
+import com.ddiary.ui.screen.settings.settingsViewModelFactory
 import com.ddiary.ui.theme.DdiaryTheme
 
 class MainActivity : ComponentActivity() {
@@ -27,6 +30,12 @@ class MainActivity : ComponentActivity() {
         val historyDependencies = application.history
         val composerDependencies = application.composer
         val displayUnitFlow = application.settings.observeDisplayUnit()
+        val settingsDependencies = SettingsDependencies(
+            observeDisplayUnit = application.settings.observeDisplayUnit,
+            updateDisplayUnit = application.settings.updateDisplayUnit,
+            idGenerator = application.logging.idGenerator,
+        )
+        val settingsFactory = settingsViewModelFactory(settingsDependencies)
         setContent {
             DdiaryTheme {
                 val displayUnit by displayUnitFlow.collectAsStateWithLifecycle(initialValue = null)
@@ -55,7 +64,8 @@ class MainActivity : ComponentActivity() {
                         viewModel(key = "history-${unit.name}", factory = historyFactory)
                     val composer: ComposerViewModel =
                         viewModel(key = "composer-${unit.name}", factory = composerFactory)
-                    appShell(home, history, composer)
+                    val settings: SettingsViewModel = viewModel(factory = settingsFactory)
+                    appShell(home, history, composer, settings)
                 }
             }
         }

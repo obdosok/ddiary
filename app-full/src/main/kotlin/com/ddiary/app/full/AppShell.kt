@@ -1,6 +1,7 @@
 package com.ddiary.app.full
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -8,6 +9,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -21,9 +23,12 @@ import com.ddiary.ui.screen.history.historyScreen
 import com.ddiary.ui.screen.home.HomeActions
 import com.ddiary.ui.screen.home.HomeViewModel
 import com.ddiary.ui.screen.home.homeScreen
+import com.ddiary.ui.screen.settings.SettingsAbout
+import com.ddiary.ui.screen.settings.SettingsActions
+import com.ddiary.ui.screen.settings.SettingsViewModel
+import com.ddiary.ui.screen.settings.settingsHost
 import com.ddiary.ui.shell.BottomBarConfig
 import com.ddiary.ui.shell.LevelABottomBarItems
-import com.ddiary.ui.shell.placeholderScreen
 import com.ddiary.ui.shell.shellScaffold
 
 /**
@@ -35,6 +40,7 @@ internal fun appShell(
     homeViewModel: HomeViewModel,
     historyViewModel: HistoryViewModel,
     composerViewModel: ComposerViewModel,
+    settingsViewModel: SettingsViewModel,
     shellViewModel: ShellViewModel = viewModel(),
 ) {
     val destination by shellViewModel.destination.collectAsStateWithLifecycle()
@@ -86,8 +92,8 @@ internal fun appShell(
                     ),
                     contentPadding = contentPadding,
                 )
-                ShellDestination.SETTINGS -> placeholderScreen(
-                    title = stringResource(LevelABottomBarItems.settings.labelRes),
+                ShellDestination.SETTINGS -> settingsDestination(
+                    settingsViewModel = settingsViewModel,
                     contentPadding = contentPadding,
                 )
             }
@@ -96,4 +102,26 @@ internal fun appShell(
     if (composerState.isOpen) {
         composerSheet(composerViewModel)
     }
+}
+
+@Composable
+private fun settingsDestination(
+    settingsViewModel: SettingsViewModel,
+    contentPadding: PaddingValues,
+) {
+    val state by settingsViewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    settingsHost(
+        state = state,
+        actions = SettingsActions(
+            onDisplayUnitSelected = settingsViewModel::onDisplayUnitSelected,
+            onLanguageClick = { openAppLanguageSettings(context) },
+        ),
+        language = currentSettingsLanguage(context),
+        about = SettingsAbout(
+            appName = stringResource(R.string.app_name),
+            versionText = appVersionText(context),
+        ),
+        contentPadding = contentPadding,
+    )
 }

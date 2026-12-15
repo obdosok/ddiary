@@ -129,4 +129,13 @@
     <string name="history_row_air_shot">air-shot</string>
     <string name="history_row_fingerstick">Глюкометр</string>
     <string name="history_row_subtitle_separator">" · "</string>
+    <string name="settings_title">Настройки</string>
+    <string name="settings_section_general">Основное</string>
+    <string name="settings_units">Единицы глюкозы</string>
+    <string name="settings_language">Язык</string>
+    <string name="settings_language_system">Как в телефоне</string>
+    <string name="settings_section_other">Прочее</string>
+    <string name="settings_about">О приложении</string>
+    <string name="settings_about_disclaimer">Не медицинское изделие.</string>
+    <string name="settings_save_error">Не удалось сохранить настройку.</string>
 </resources>

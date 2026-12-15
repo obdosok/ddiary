@@ -119,4 +119,13 @@
     <string name="history_row_air_shot">air shot</string>
     <string name="history_row_fingerstick">Fingerstick</string>
     <string name="history_row_subtitle_separator">" · "</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_general">General</string>
+    <string name="settings_units">Glucose units</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_system">Uses the phone language</string>
+    <string name="settings_section_other">Other</string>
+    <string name="settings_about">About ddiary</string>
+    <string name="settings_about_disclaimer">Not a medical device.</string>
+    <string name="settings_save_error">Couldn\'t save the setting.</string>
 </resources>
