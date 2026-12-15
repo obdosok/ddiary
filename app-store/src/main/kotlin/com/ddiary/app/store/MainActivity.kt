@@ -26,11 +26,10 @@ class MainActivity : ComponentActivity() {
         val homeDependencies = application.home
         val historyDependencies = application.history
         val composerDependencies = application.composer
-        val settings = application.settings
+        val displayUnitFlow = application.settings.observeDisplayUnit()
         setContent {
             DdiaryTheme {
-                val displayUnit by settings.observeDisplayUnit()
-                    .collectAsStateWithLifecycle(initialValue = null)
+                val displayUnit by displayUnitFlow.collectAsStateWithLifecycle(initialValue = null)
                 val unit = displayUnit
                 if (unit != null) {
                     val homeFactory = homeViewModelFactory(
