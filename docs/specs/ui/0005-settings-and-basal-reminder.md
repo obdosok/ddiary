@@ -81,7 +81,7 @@
 ## 5. Navigation
 
 - **Inbound:** the Settings destination; sub-screens Catalog, Add or edit insulin, Injection sites, Add or edit site, Basal schedule, About.
-- **Outbound:** back from a sub-screen returns to Settings; Language opens the system screen; the card's "Add" opens the composer (UI spec 0002).
+- **Outbound:** back from a sub-screen returns to Settings, and back from an Add or edit form returns to its list (Catalog or Injection sites); Language opens the system screen; the card's "Add" opens the composer (UI spec 0002).
 - **State preservation:** form values and open dialogs survive rotation; the Settings scroll position survives switching tabs; nothing partial is written on process death.
 
 **Planned files (D124)**
@@ -123,6 +123,9 @@
 | `catalog_hide_message` | Hide “%1$s”? It leaves the lists; records keep it. | Скрыть «%1$s»? Он пропадёт из списков, записи его сохранят. | Dialog; also for sites |
 | `catalog_error_name_required` | Enter a name. | Введите название. | Inline |
 | `catalog_error_name_taken` | This name is already in the list. | Такое название уже есть. | Inline |
+| `catalog_error_name_too_long` | Use no more than 40 characters. | Не более 40 символов. | Inline |
+| `catalog_error_type_required` | Choose a type. | Выберите тип. | Inline under the type chips |
+| `catalog_error_type_locked` | A dose already uses this insulin, so its type can't change. | Этот инсулин уже используется в записи, поэтому его тип нельзя изменить. | Inline under the type chips |
 | `sites_add` | Add site | Добавить место | Button |
 | `sites_nfc_default` | Default site for NFC pen imports | Место по умолчанию для NFC-ручки | Row |
 | `sites_nfc_default_not_set` | Not set | Не указано | Value |
@@ -134,9 +137,6 @@
 | `basal_card_due_in` | %1$s · %2$s as scheduled · in %3$s | %1$s · %2$s по расписанию · через %3$s | Insulin, dose with unit, age |
 | `basal_card_overdue` | %1$s · %2$s as scheduled · %3$s ago | %1$s · %2$s по расписанию · время прошло %3$s назад | Same placeholders |
 | `basal_card_add` | Add | Добавить | Button |
-| `basal_card_add_content_description` | Add basal dose | Добавить дозу базала | Custom accessibility action on the card |
-| `basal_card_content_description_due_in` | %1$s, %2$s, %3$s as scheduled, in %4$s | %1$s, %2$s, %3$s по расписанию, через %4$s | Spoken card: title, insulin, units plural, age plural |
-| `basal_card_content_description_overdue` | %1$s, %2$s, %3$s as scheduled, %4$s ago | %1$s, %2$s, %3$s по расписанию, %4$s назад | Spoken card: same placeholders |
 | `insulin_choose`, `insulin_error_required`, `insulin_error_not_positive`, `unit_insulin_value`, `age_minutes`, `common_save`, `common_cancel` | (existing) | (existing) | UI specs 0002, 0013, 0001 |
 
 ## 7. Accessibility
