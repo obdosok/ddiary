@@ -90,7 +90,7 @@ private fun sheetContent(state: ComposerUiState, viewModel: ComposerViewModel) {
         )
         timeChip(
             state = state.time,
-            enabled = !isSaving,
+            enabled = !isSaving && !state.isDeleting,
             controller = viewModel.timeChip,
         )
         Column(
@@ -129,6 +129,7 @@ private fun sheetFooter(state: ComposerUiState, viewModel: ComposerViewModel, ty
                 editing = editing,
                 save = FooterSave(
                     isSaving = state.insulin.isSaving,
+                    enabled = !state.isDeleting,
                     onSave = viewModel.insulinForm::onSaveClicked,
                     savingLabelRes = R.string.insulin_saving,
                 ),
@@ -143,6 +144,7 @@ private fun sheetFooter(state: ComposerUiState, viewModel: ComposerViewModel, ty
                 editing = editing,
                 save = FooterSave(
                     isSaving = state.glucose.isSaving,
+                    enabled = !state.isDeleting,
                     onSave = viewModel.glucoseForm::onSaveClicked,
                     savingLabelRes = R.string.manual_glucose_saving,
                 ),
@@ -155,6 +157,7 @@ private fun sheetFooter(state: ComposerUiState, viewModel: ComposerViewModel, ty
 
 private data class FooterSave(
     val isSaving: Boolean,
+    val enabled: Boolean,
     val onSave: () -> Unit,
     val savingLabelRes: Int,
 )
@@ -169,6 +172,7 @@ private fun footerActions(
     if (!editing) {
         saveButton(
             isSaving = save.isSaving,
+            enabled = save.enabled,
             onClick = save.onSave,
             typography = typography,
             savingLabelRes = save.savingLabelRes,
@@ -182,13 +186,14 @@ private fun footerActions(
     ) {
         TextButton(
             onClick = onDelete,
-            enabled = !save.isSaving,
+            enabled = save.enabled && !save.isSaving,
             modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),
         ) {
             Text(text = stringResource(R.string.composer_delete), style = typography.label)
         }
         saveButton(
             isSaving = save.isSaving,
+            enabled = save.enabled,
             onClick = save.onSave,
             typography = typography,
             savingLabelRes = save.savingLabelRes,
@@ -218,6 +223,7 @@ private fun sheetHeader(editing: Boolean, typography: DdiaryTypography, onCancel
 @Composable
 private fun saveButton(
     isSaving: Boolean,
+    enabled: Boolean,
     onClick: () -> Unit,
     typography: DdiaryTypography,
     savingLabelRes: Int,
@@ -225,7 +231,7 @@ private fun saveButton(
 ) {
     Button(
         onClick = onClick,
-        enabled = !isSaving,
+        enabled = enabled && !isSaving,
         modifier = modifier
             .height(DdiaryDimensions.primaryActionHeight)
             .semantics { if (isSaving) liveRegion = LiveRegionMode.Polite },

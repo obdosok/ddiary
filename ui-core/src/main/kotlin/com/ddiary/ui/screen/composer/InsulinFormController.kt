@@ -152,7 +152,9 @@ class InsulinFormController internal constructor(
     }
 
     fun onSaveClicked() {
-        val snapshot = store.current().insulin
+        val composer = store.current()
+        if (composer.isDeleting) return
+        val snapshot = composer.insulin
         if (snapshot.isSaving || snapshot.pendingDuplicate != null) return
         when (val parsed = formatter.parse(snapshot.doseText)) {
             InsulinDoseParseResult.Empty ->
@@ -169,7 +171,6 @@ class InsulinFormController internal constructor(
                 if (insulinId == null) {
                     store.setDoseError(InsulinValidationError.CHOOSE_INSULIN)
                 } else {
-                    val composer = store.current()
                     val recordId = composer.editingRecordId
                     if (recordId == null) {
                         val input = InsulinInput(

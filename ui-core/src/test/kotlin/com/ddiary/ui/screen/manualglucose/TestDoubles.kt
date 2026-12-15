@@ -41,8 +41,13 @@ internal class FakeIdGenerator(
 
 internal class FakeLogger : Logger {
     val records = mutableListOf<LogRecord>()
+    var failNextLogWith: Throwable? = null
 
     override fun log(record: LogRecord) {
+        failNextLogWith?.let { failure ->
+            failNextLogWith = null
+            throw failure
+        }
         records += record
     }
 }
@@ -54,6 +59,9 @@ internal class FakeGlucoseRepository : GlucoseRepository {
     val restored = mutableListOf<String>()
     var saveFailure: Throwable? = null
     var saveGate: CompletableDeferred<Unit>? = null
+    var updateGate: CompletableDeferred<Unit>? = null
+    var softDeleteGate: CompletableDeferred<Unit>? = null
+    var restoreGate: CompletableDeferred<Unit>? = null
     var observationFailure: Throwable? = null
     private val readings = MutableStateFlow<List<GlucoseReading>>(emptyList())
     private val deletedIds = MutableStateFlow<Set<String>>(emptySet())
@@ -72,12 +80,14 @@ internal class FakeGlucoseRepository : GlucoseRepository {
         (readings.value + updated).lastOrNull { it.id == id }
 
     override suspend fun update(reading: GlucoseReading) {
+        updateGate?.await()
         saveFailure?.let { throw it }
         updated += reading
         readings.update { list -> list.map { if (it.id == reading.id) reading else it } }
     }
 
     override suspend fun softDelete(id: String, deletedAtMs: Long): Boolean {
+        softDeleteGate?.await()
         saveFailure?.let { throw it }
         if (id in deletedIds.value || activeReading(id) == null) return false
         deletedIds.update { it + id }
@@ -86,6 +96,7 @@ internal class FakeGlucoseRepository : GlucoseRepository {
     }
 
     override suspend fun restore(id: String): Boolean {
+        restoreGate?.await()
         saveFailure?.let { throw it }
         if (id !in deletedIds.value) return false
         deletedIds.update { it - id }

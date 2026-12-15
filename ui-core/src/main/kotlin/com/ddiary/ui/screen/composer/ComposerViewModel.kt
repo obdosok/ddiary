@@ -138,7 +138,7 @@ class ComposerViewModel(
     /** Returns true when the sheet must stay open, because the discard dialog took over the close. */
     fun onDismissRequested(): Boolean {
         val snapshot = store.current()
-        if (snapshot.glucose.isSaving || snapshot.insulin.isSaving) return true
+        if (snapshot.glucose.isSaving || snapshot.insulin.isSaving || snapshot.isDeleting) return true
         val dirty = snapshot.glucose.valueText != snapshot.glucose.openingValueText ||
             snapshot.insulin.differsFromOpening() ||
             snapshot.time.selected != snapshot.time.opening
@@ -151,6 +151,7 @@ class ComposerViewModel(
     }
 
     fun onDiscardConfirmed() {
+        if (store.current().isDeleting) return
         close()
     }
 

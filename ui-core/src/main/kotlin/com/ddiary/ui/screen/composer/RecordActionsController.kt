@@ -34,10 +34,12 @@ internal class RecordActionsController(
     private val clock = dependencies.clock
     private var editingRecord: HistoryRecord? = null
     private var pendingUndo: PendingUndo? = null
-    private var deleting = false
+    private var deleteSequence = 0L
+    private var activeDelete: Long? = null
 
     fun onEditorOpened(record: HistoryRecord?) {
         editingRecord = record
+        activeDelete = null
     }
 
     fun onSaved(type: RecordType, id: String, edited: Boolean) {
@@ -52,7 +54,7 @@ internal class RecordActionsController(
     fun onDeleteRequested() {
         val snapshot = store.current()
         val record = editingRecord ?: return
-        if (snapshot.glucose.isSaving || snapshot.insulin.isSaving) return
+        if (snapshot.isDeleting || snapshot.glucose.isSaving || snapshot.insulin.isSaving) return
         val prompt = when (record) {
             is HistoryRecord.Glucose -> DeleteRecordPrompt.Glucose(
                 valueText = time.formatter.format(record.reading.value, time.unit),
@@ -74,34 +76,58 @@ internal class RecordActionsController(
     }
 
     fun onDeleteConfirmed() {
-        if (deleting || store.current().deletePrompt == null) return
+        val snapshot = store.current()
+        if (snapshot.isDeleting || snapshot.deletePrompt == null) return
         val record = editingRecord ?: return
         val type = when (record) {
             is HistoryRecord.Glucose -> RecordType.GLUCOSE
             is HistoryRecord.Insulin -> RecordType.INSULIN
         }
-        deleting = true
-        store.update { it.copy(deletePrompt = null, deleteErrorVisible = false) }
         val traceId = TraceId(idGenerator.nextId())
+        val operation = ++deleteSequence
+        activeDelete = operation
+        store.update { it.copy(isDeleting = true, deletePrompt = null, deleteErrorVisible = false) }
         scope.launch {
             val outcome = runCatching { dependencies.deleteRecord(type, record.id, traceId) }
-            deleting = false
             val failure = outcome.exceptionOrNull()
-            if (failure is CancellationException || failure is Error) throw failure
+            if (failure is CancellationException || failure is Error) {
+                clearDeletingIfCurrent(operation, record.id)
+                throw failure
+            }
+            val applies = isCurrentDelete(operation, record.id)
+            if (applies) activeDelete = null
             when {
-                failure != null -> onDeleteFailure(failure, traceId)
+                failure != null -> {
+                    if (failure !is DomainError.Storage) logFailure(RECORD_DELETE_FAILED, traceId, failure)
+                    if (applies) store.update { it.copy(isDeleting = false, deleteErrorVisible = true) }
+                }
                 outcome.getOrNull() == RecordActionResult.Done -> {
-                    editingRecord = null
                     pendingUndo = PendingUndo.Delete(type, record.id)
-                    store.update { it.closed() }
+                    if (applies) {
+                        editingRecord = null
+                        store.update { it.closed() }
+                    }
                     effectChannel.send(ComposerUiEffect.Deleted)
                 }
                 else -> {
-                    editingRecord = null
-                    store.update { it.closed() }
+                    if (applies) {
+                        editingRecord = null
+                        store.update { it.closed() }
+                    }
                 }
             }
         }
+    }
+
+    private fun isCurrentDelete(operation: Long, recordId: String): Boolean {
+        val current = store.current()
+        return activeDelete == operation && current.isDeleting && current.editingRecordId == recordId
+    }
+
+    private fun clearDeletingIfCurrent(operation: Long, recordId: String) {
+        if (!isCurrentDelete(operation, recordId)) return
+        activeDelete = null
+        store.update { it.copy(isDeleting = false) }
     }
 
     fun onUndo() {

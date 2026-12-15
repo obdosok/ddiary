@@ -11,6 +11,7 @@ data class ComposerUiState(
     val discardDialogVisible: Boolean,
     val deletePrompt: DeleteRecordPrompt? = null,
     val deleteErrorVisible: Boolean = false,
+    val isDeleting: Boolean = false,
 )
 
 internal fun ComposerUiState.closed(): ComposerUiState = copy(
@@ -19,4 +20,5 @@ internal fun ComposerUiState.closed(): ComposerUiState = copy(
     discardDialogVisible = false,
     deletePrompt = null,
     deleteErrorVisible = false,
+    isDeleting = false,
 )

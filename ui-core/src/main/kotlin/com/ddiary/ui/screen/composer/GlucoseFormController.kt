@@ -48,7 +48,7 @@ class GlucoseFormController internal constructor(
 
     fun onSaveClicked() {
         val snapshot = store.current()
-        if (snapshot.glucose.isSaving) return
+        if (snapshot.glucose.isSaving || snapshot.isDeleting) return
         val recordId = snapshot.editingRecordId
         val openingValue = snapshot.glucose.openingValue
         if (recordId != null && openingValue != null &&
