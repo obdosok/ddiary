@@ -5,6 +5,7 @@ import com.ddiary.data.AndroidDatabaseFactory
 import com.ddiary.data.SqlDelightGlucoseRepository
 import com.ddiary.data.SqlDelightInsulinCatalogRepository
 import com.ddiary.data.SqlDelightInsulinRepository
+import com.ddiary.data.SqlDelightSettingsRepository
 import com.ddiary.diary.ObserveHistoryUseCase
 import com.ddiary.diary.ObserveHomeUseCase
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
@@ -23,6 +24,7 @@ class DdiaryApplication : Application() {
     private var composerSlice: ComposerDependencies? = null
     private var homeSlice: HomeDependencies? = null
     private var historySlice: HistoryDependencies? = null
+    private var settingsComponents: SettingsSlice? = null
 
     val logging: LoggingComponents
         get() = requireNotNull(components) { "Logging components are created in onCreate" }
@@ -39,6 +41,9 @@ class DdiaryApplication : Application() {
     val history: HistoryDependencies
         get() = requireNotNull(historySlice) { "The History slice is created in onCreate" }
 
+    val settings: SettingsSlice
+        get() = requireNotNull(settingsComponents) { "The settings slice is created in onCreate" }
+
     override fun onCreate() {
         super.onCreate()
         // The :app-store composition root owns the system ports and the only logging wiring; the
@@ -51,6 +56,7 @@ class DdiaryApplication : Application() {
         val glucoseRepository = SqlDelightGlucoseRepository(database, Dispatchers.IO)
         val insulinRepository = SqlDelightInsulinRepository(database, Dispatchers.IO)
         val insulinCatalogRepository = SqlDelightInsulinCatalogRepository(database, Dispatchers.IO)
+        val settingsRepository = SqlDelightSettingsRepository(database, Dispatchers.IO)
         val localDateTimeConverter = SystemZoneLocalDateTimeConverter(ZoneId::systemDefault)
         val manualGlucose = manualGlucoseDependencies(
             repository = glucoseRepository,
@@ -78,6 +84,10 @@ class DdiaryApplication : Application() {
             insulinCatalogRepository = insulinCatalogRepository,
             logging = logging,
             localDateTimeConverter = localDateTimeConverter,
+        )
+        settingsComponents = settingsSlice(
+            repository = settingsRepository,
+            logging = logging,
         )
     }
 }
