@@ -60,7 +60,7 @@ fun homeScreen(
                 rows = state.latestRecords,
                 loading = state.isLoading,
                 loadFailed = state.loadError,
-                onFullHistoryClick = actions.onFullHistoryClick,
+                actions = actions,
             )
         }
     }

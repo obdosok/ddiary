@@ -73,7 +73,7 @@ class DdiaryApplication : Application() {
             clock = logging.clock,
         )
         composerSlice = composerDependencies(
-            glucoseEntryService = manualGlucose.entryService,
+            glucoseRepository = glucoseRepository,
             insulinRepository = insulinRepository,
             insulinCatalogRepository = insulinCatalogRepository,
             logging = logging,

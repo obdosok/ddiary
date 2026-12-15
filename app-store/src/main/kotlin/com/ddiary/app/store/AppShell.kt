@@ -75,6 +75,7 @@ internal fun appShell(
                         onRetryLoad = homeViewModel::onRetryLoad,
                         onFullHistoryClick = { shellViewModel.onDestinationSelected(ShellDestination.HISTORY) },
                         onMinuteTick = homeViewModel::onMinuteTick,
+                        onRecordClick = composerViewModel::onEditOpened,
                     ),
                     contentPadding = contentPadding,
                 )
@@ -85,6 +86,7 @@ internal fun appShell(
                         onLoadEarlier = historyViewModel::onLoadEarlier,
                     ),
                     contentPadding = contentPadding,
+                    onRecordClick = composerViewModel::onEditOpened,
                 )
                 ShellDestination.SETTINGS -> placeholderScreen(
                     title = stringResource(LevelABottomBarItems.settings.labelRes),
@@ -93,7 +95,5 @@ internal fun appShell(
             }
         }
     }
-    if (composerState.isOpen) {
-        composerSheet(composerViewModel)
-    }
+    if (composerState.isOpen) composerSheet(composerViewModel)
 }
