@@ -47,7 +47,10 @@ fun historyViewModelFactory(
         initializer {
             HistoryViewModel(
                 observeHistory = dependencies.observeHistory,
-                observeInsulinCatalog = dependencies.observeInsulinCatalog,
+                observations = HistoryObservations(
+                    insulinCatalog = dependencies.observeInsulinCatalog,
+                    injectionSites = dependencies.observeInjectionSites,
+                ),
                 idGenerator = dependencies.idGenerator,
                 logger = dependencies.logger,
                 clock = dependencies.clock,

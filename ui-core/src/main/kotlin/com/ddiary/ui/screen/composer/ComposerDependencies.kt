@@ -8,6 +8,7 @@ import com.ddiary.diary.GlucoseEntryService
 import com.ddiary.diary.GlucoseRepository
 import com.ddiary.diary.InsulinEntryService
 import com.ddiary.diary.InsulinRepository
+import com.ddiary.diary.ObserveInjectionSitesUseCase
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
 import com.ddiary.diary.ResolveDefaultInsulinUseCase
 import com.ddiary.diary.RestoreRecordUseCase
@@ -22,6 +23,7 @@ data class ComposerDependencies(
     val glucoseEntryService: GlucoseEntryService,
     val insulinEntryService: InsulinEntryService,
     val observeInsulinCatalog: ObserveInsulinCatalogUseCase,
+    val observeInjectionSites: ObserveInjectionSitesUseCase,
     val resolveDefaultInsulin: ResolveDefaultInsulinUseCase,
     val glucoseRepository: GlucoseRepository,
     val insulinRepository: InsulinRepository,

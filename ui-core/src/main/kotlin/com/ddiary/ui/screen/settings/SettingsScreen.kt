@@ -57,6 +57,11 @@ fun settingsScreen(
             onAddClick = { actions.onInsulinEdit(null) },
             onEntryClick = { id -> actions.onInsulinEdit(id) },
         )
+        SettingsRoute.SITES -> injectionSitesScreen(
+            state = state.sites,
+            actions = actions.sites,
+            contentPadding = contentPadding,
+        )
     }
 }
 
@@ -102,6 +107,8 @@ private fun settingsList(
                 insulinsSection(
                     catalogNames = state.visibleInsulinNames,
                     onCatalogClick = { actions.onRouteChange(SettingsRoute.CATALOG) },
+                    siteOptions = state.sites.sites,
+                    onSitesClick = { actions.onRouteChange(SettingsRoute.SITES) },
                 )
             }
             settingsGroup(heading = stringResource(R.string.settings_section_other)) {
@@ -155,7 +162,7 @@ private fun aboutRow(onClick: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun settingsSaveErrorBanner(modifier: Modifier = Modifier) {
+internal fun settingsSaveErrorBanner(modifier: Modifier = Modifier) {
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     Surface(

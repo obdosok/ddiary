@@ -3,6 +3,7 @@ package com.ddiary.ui.screen.history
 import com.ddiary.diary.GlucoseReading
 import com.ddiary.diary.InsulinRecord
 import com.ddiary.diary.ObserveHistoryUseCase
+import com.ddiary.diary.ObserveInjectionSitesUseCase
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
@@ -37,6 +38,7 @@ internal data class HistoryFakes(
     val glucose: HistoryFakeGlucoseRepository = HistoryFakeGlucoseRepository(),
     val insulin: HistoryFakeInsulinRepository = HistoryFakeInsulinRepository(),
     val catalog: HistoryFakeCatalogRepository = HistoryFakeCatalogRepository(),
+    val sites: HistoryFakeSiteRepository = HistoryFakeSiteRepository(),
 )
 
 internal data class HistoryRenderOptions(
@@ -53,7 +55,10 @@ internal fun createHistoryViewModel(
     render: HistoryRenderOptions = HistoryRenderOptions(),
 ): HistoryViewModel = HistoryViewModel(
     observeHistory = ObserveHistoryUseCase(fakes.glucose, fakes.insulin, clock),
-    observeInsulinCatalog = ObserveInsulinCatalogUseCase(fakes.catalog),
+    observations = HistoryObservations(
+        insulinCatalog = ObserveInsulinCatalogUseCase(fakes.catalog),
+        injectionSites = ObserveInjectionSitesUseCase(fakes.sites),
+    ),
     idGenerator = idGenerator,
     logger = logger,
     clock = clock,

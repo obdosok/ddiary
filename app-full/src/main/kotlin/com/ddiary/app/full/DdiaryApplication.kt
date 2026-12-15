@@ -10,10 +10,12 @@ import com.ddiary.data.SqlDelightInsulinRepository
 import com.ddiary.data.SqlDelightSettingsRepository
 import com.ddiary.diary.ObserveHistoryUseCase
 import com.ddiary.diary.ObserveHomeUseCase
+import com.ddiary.diary.ObserveInjectionSitesUseCase
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
 import com.ddiary.platform.logging.Logging
 import com.ddiary.platform.logging.LoggingComponents
 import com.ddiary.ui.screen.composer.ComposerDependencies
+import com.ddiary.ui.screen.composer.ComposerRepositories
 import com.ddiary.ui.screen.history.HistoryDependencies
 import com.ddiary.ui.screen.home.HomeDependencies
 import com.ddiary.ui.screen.manualglucose.ManualGlucoseDependencies
@@ -92,17 +94,15 @@ class DdiaryApplication : Application() {
         historySlice = HistoryDependencies(
             observeHistory = ObserveHistoryUseCase(glucoseRepository, insulinRepository, logging.clock),
             observeInsulinCatalog = ObserveInsulinCatalogUseCase(insulinCatalogRepository),
+            observeInjectionSites = ObserveInjectionSitesUseCase(injectionSiteRepository),
             idGenerator = logging.idGenerator,
             logger = logging.logger,
             clock = logging.clock,
         )
-        composerSlice = composerDependencies(
-            glucoseRepository = glucoseRepository,
-            insulinRepository = insulinRepository,
-            insulinCatalogRepository = insulinCatalogRepository,
-            logging = logging,
-            localDateTimeConverter = localDateTimeConverter,
+        val composerRepositories = ComposerRepositories(
+            glucoseRepository, insulinRepository, insulinCatalogRepository, injectionSiteRepository,
         )
+        composerSlice = composerDependencies(composerRepositories, logging, localDateTimeConverter)
         settingsComponents = settingsSlice(
             repository = settingsRepository,
             siteRepository = injectionSiteRepository,

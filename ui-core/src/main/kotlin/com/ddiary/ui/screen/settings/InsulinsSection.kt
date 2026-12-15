@@ -7,15 +7,18 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import com.ddiary.diary.InjectionSiteOption
 import com.ddiary.ui.R
 import com.ddiary.ui.theme.DdiaryColors
 import com.ddiary.ui.theme.DdiaryTypography
 
-/** Insulins Settings section: the Catalog row with a summary of the visible insulins (UI spec 0005). */
+/** Insulins Settings section: Catalog and Injection sites rows with visible summaries (UI spec 0005). */
 @Composable
 fun insulinsSection(
     catalogNames: List<String>,
     onCatalogClick: () -> Unit,
+    siteOptions: List<InjectionSiteOption> = emptyList(),
+    onSitesClick: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
@@ -28,7 +31,23 @@ fun insulinsSection(
                 color = colors.glucoseUnit,
             )
         }
+        settingRow(label = stringResource(R.string.settings_sites), onClick = onSitesClick) {
+            Text(
+                text = sitesSummary(siteOptions),
+                style = typography.body,
+                color = colors.glucoseUnit,
+            )
+        }
     }
+}
+
+@Composable
+private fun sitesSummary(options: List<InjectionSiteOption>): String {
+    val labels = mutableListOf<String>()
+    for (option in options) {
+        labels += injectionSiteLabel(option)
+    }
+    return labels.joinToString(", ")
 }
 
 @Composable

@@ -22,18 +22,23 @@ import com.ddiary.diary.AddCustomInsulinUseCase
 import com.ddiary.diary.BasalReminderUseCase
 import com.ddiary.diary.BasalSchedule
 import com.ddiary.diary.BasalScheduleRepository
+import com.ddiary.diary.CustomInjectionSite
 import com.ddiary.diary.EditCustomInsulinUseCase
 import com.ddiary.diary.GlucoseReading
 import com.ddiary.diary.GlucoseRepository
 import com.ddiary.diary.HideCustomInsulinUseCase
 import com.ddiary.diary.HistorySearchFilter
+import com.ddiary.diary.InjectionSiteRepository
 import com.ddiary.diary.InsulinCatalogRepository
 import com.ddiary.diary.InsulinRecord
 import com.ddiary.diary.InsulinRepository
+import com.ddiary.diary.ObserveDefaultInjectionSiteUseCase
 import com.ddiary.diary.ObserveDisplayUnitUseCase
 import com.ddiary.diary.ObserveHistoryUseCase
 import com.ddiary.diary.ObserveHomeUseCase
+import com.ddiary.diary.ObserveInjectionSitesUseCase
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
+import com.ddiary.diary.SetDefaultInjectionSiteUseCase
 import com.ddiary.diary.SettingsRepository
 import com.ddiary.diary.UpdateDisplayUnitUseCase
 import com.ddiary.domain.EventTime
@@ -45,6 +50,7 @@ import com.ddiary.domain.insulin.InsulinCatalogEntry
 import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.domain.insulin.InsulinUnits
 import com.ddiary.platform.logging.LoggingComponents
+import com.ddiary.ui.screen.composer.ComposerRepositories
 import com.ddiary.ui.screen.composer.ComposerViewModel
 import com.ddiary.ui.screen.composer.composerViewModelFactory
 import com.ddiary.ui.screen.history.HistoryDependencies
@@ -53,10 +59,12 @@ import com.ddiary.ui.screen.history.historyViewModelFactory
 import com.ddiary.ui.screen.home.HomeDependencies
 import com.ddiary.ui.screen.home.HomeViewModel
 import com.ddiary.ui.screen.home.homeViewModelFactory
+import com.ddiary.ui.screen.settings.InjectionSitesViewModel
 import com.ddiary.ui.screen.settings.InsulinCatalogViewModel
 import com.ddiary.ui.screen.settings.InsulinEditViewModel
 import com.ddiary.ui.screen.settings.SettingsDependencies
 import com.ddiary.ui.screen.settings.SettingsViewModel
+import com.ddiary.ui.screen.settings.injectionSitesViewModelFactory
 import com.ddiary.ui.screen.settings.insulinCatalogViewModelFactory
 import com.ddiary.ui.screen.settings.insulinEditViewModelFactory
 import com.ddiary.ui.screen.settings.settingsViewModelFactory
@@ -172,10 +180,11 @@ class AppShellSearchTest {
         val settings = settingsViewModel(deps)
         val catalog = insulinCatalogViewModel(deps)
         val edit = insulinEditViewModel(deps)
+        val sites = injectionSitesViewModel(deps)
         val shell = ShellViewModel()
         composeRule.setContent {
             DdiaryTheme(darkTheme = false) {
-                appShell(home, history, composer, SettingsViewModels(settings, catalog, edit), shell)
+                appShell(home, history, composer, SettingsViewModels(settings, catalog, edit, sites), shell)
             }
         }
         composeRule.waitForIdle()
@@ -209,6 +218,7 @@ class AppShellSearchTest {
             HistoryDependencies(
                 observeHistory = ObserveHistoryUseCase(deps.glucose, deps.insulin, deps.clock),
                 observeInsulinCatalog = ObserveInsulinCatalogUseCase(deps.catalog),
+                observeInjectionSites = ObserveInjectionSitesUseCase(deps.sites),
                 idGenerator = deps.idGenerator,
                 logger = deps.logger,
                 clock = deps.clock,
@@ -224,7 +234,11 @@ class AppShellSearchTest {
             composeRule.activity,
             composerViewModelFactory(
                 deps.resources,
-                composerDependencies(deps.glucose, deps.insulin, deps.catalog, logging, deps.converter),
+                composerDependencies(
+                    ComposerRepositories(deps.glucose, deps.insulin, deps.catalog, deps.sites),
+                    logging,
+                    deps.converter,
+                ),
                 deps.locale,
                 DisplayUnit.MG_DL,
             ),
@@ -246,6 +260,11 @@ class AppShellSearchTest {
         insulinEditViewModelFactory(settingsDependencies(deps)),
     )[InsulinEditViewModel::class.java]
 
+    private fun injectionSitesViewModel(deps: ShellTestDeps): InjectionSitesViewModel = ViewModelProvider(
+        composeRule.activity,
+        injectionSitesViewModelFactory(settingsDependencies(deps)),
+    )[InjectionSitesViewModel::class.java]
+
     private fun settingsDependencies(deps: ShellTestDeps) = SettingsDependencies(
         observeDisplayUnit = ObserveDisplayUnitUseCase(deps.settings),
         updateDisplayUnit = UpdateDisplayUnitUseCase(deps.settings, deps.clock, deps.logger),
@@ -259,6 +278,14 @@ class AppShellSearchTest {
             deps.logger,
         ),
         hideCustomInsulin = HideCustomInsulinUseCase(deps.catalog, deps.clock, deps.logger),
+        observeInjectionSites = ObserveInjectionSitesUseCase(deps.sites),
+        observeDefaultInjectionSite = ObserveDefaultInjectionSiteUseCase(deps.settings),
+        setDefaultInjectionSite = SetDefaultInjectionSiteUseCase(
+            deps.sites,
+            deps.settings,
+            deps.clock,
+            deps.logger,
+        ),
     )
 
     private data class Fixture(val history: HistoryViewModel, val shell: ShellViewModel)
@@ -283,6 +310,7 @@ class AppShellSearchTest {
         val insulin = FakeInsulinRepository()
         val catalog = FakeCatalogRepository()
         val settings = FakeSettingsRepository()
+        val sites = FakeSiteRepository()
         val converter = SystemZoneLocalDateTimeConverter { ZoneOffset.UTC }
     }
 
@@ -412,6 +440,24 @@ class AppShellSearchTest {
         override suspend fun setHidden(id: String, hidden: Boolean) = unsupported()
 
         private fun unsupported(): Nothing = error("Catalog writes are not used in the shell test")
+    }
+
+    private class FakeSiteRepository : InjectionSiteRepository {
+        private val sites = MutableStateFlow<List<CustomInjectionSite>>(emptyList())
+
+        override fun observeSites(): Flow<List<CustomInjectionSite>> = sites
+
+        override suspend fun insertCustom(site: CustomInjectionSite) {
+            sites.value = sites.value + site
+        }
+
+        override suspend fun renameCustom(id: String, name: String) {
+            sites.value = sites.value.map { if (it.id == id) it.copy(name = name) else it }
+        }
+
+        override suspend fun setHidden(id: String, hidden: Boolean) {
+            sites.value = sites.value.map { if (it.id == id) it.copy(isHidden = hidden) else it }
+        }
     }
 
     private class FakeSettingsRepository : SettingsRepository {

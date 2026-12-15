@@ -2,16 +2,15 @@ package com.ddiary.app.full
 
 import com.ddiary.diary.DeleteRecordUseCase
 import com.ddiary.diary.GlucoseEntryService
-import com.ddiary.diary.GlucoseRepository
-import com.ddiary.diary.InsulinCatalogRepository
 import com.ddiary.diary.InsulinEntryService
-import com.ddiary.diary.InsulinRepository
+import com.ddiary.diary.ObserveInjectionSitesUseCase
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
 import com.ddiary.diary.ResolveDefaultInsulinUseCase
 import com.ddiary.diary.RestoreRecordUseCase
 import com.ddiary.diary.UndoSaveUseCase
 import com.ddiary.platform.logging.LoggingComponents
 import com.ddiary.ui.screen.composer.ComposerDependencies
+import com.ddiary.ui.screen.composer.ComposerRepositories
 import com.ddiary.ui.time.LocalDateTimeConverter
 
 /**
@@ -20,12 +19,13 @@ import com.ddiary.ui.time.LocalDateTimeConverter
  * ADR 0007; journal D105).
  */
 internal fun composerDependencies(
-    glucoseRepository: GlucoseRepository,
-    insulinRepository: InsulinRepository,
-    insulinCatalogRepository: InsulinCatalogRepository,
+    repositories: ComposerRepositories,
     logging: LoggingComponents,
     localDateTimeConverter: LocalDateTimeConverter,
 ): ComposerDependencies {
+    val glucoseRepository = repositories.glucose
+    val insulinRepository = repositories.insulin
+    val insulinCatalogRepository = repositories.insulinCatalog
     val deleteRecord = DeleteRecordUseCase(
         glucoseRepository = glucoseRepository,
         insulinRepository = insulinRepository,
@@ -47,6 +47,7 @@ internal fun composerDependencies(
             logger = logging.logger,
         ),
         observeInsulinCatalog = ObserveInsulinCatalogUseCase(insulinCatalogRepository),
+        observeInjectionSites = ObserveInjectionSitesUseCase(repositories.injectionSites),
         resolveDefaultInsulin = ResolveDefaultInsulinUseCase(insulinCatalogRepository, insulinRepository),
         glucoseRepository = glucoseRepository,
         insulinRepository = insulinRepository,

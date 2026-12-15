@@ -1,6 +1,8 @@
 package com.ddiary.ui.screen.composer
 
+import com.ddiary.diary.CustomInjectionSite
 import com.ddiary.diary.HistorySearchFilter
+import com.ddiary.diary.InjectionSiteRepository
 import com.ddiary.diary.InsulinCatalogRepository
 import com.ddiary.diary.InsulinRecord
 import com.ddiary.diary.InsulinRepository
@@ -153,9 +155,30 @@ internal class FakeInsulinCatalogRepository(
     }
 }
 
+internal class FakeSiteRepository(
+    initial: List<CustomInjectionSite> = emptyList(),
+) : InjectionSiteRepository {
+    private val sites = MutableStateFlow(initial)
+
+    override fun observeSites(): Flow<List<CustomInjectionSite>> = sites
+
+    override suspend fun insertCustom(site: CustomInjectionSite): Unit = unsupported()
+
+    override suspend fun renameCustom(id: String, name: String): Unit = unsupported()
+
+    override suspend fun setHidden(id: String, hidden: Boolean): Unit = unsupported()
+
+    fun emit(newSites: List<CustomInjectionSite>) {
+        sites.value = newSites
+    }
+
+    private fun unsupported(): Nothing = error("Site writes are not exercised in composer tests")
+}
+
 internal class InsulinFakes(
     val repository: FakeInsulinRepository = FakeInsulinRepository(),
     val catalog: FakeInsulinCatalogRepository = FakeInsulinCatalogRepository(),
+    val sites: FakeSiteRepository = FakeSiteRepository(),
 )
 
 internal fun existingInsulinRecord(

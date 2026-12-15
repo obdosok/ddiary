@@ -4,6 +4,7 @@ import com.ddiary.common.Clock
 import com.ddiary.common.IdGenerator
 import com.ddiary.common.Logger
 import com.ddiary.diary.ObserveHistoryUseCase
+import com.ddiary.diary.ObserveInjectionSitesUseCase
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
 
 /**
@@ -13,6 +14,7 @@ import com.ddiary.diary.ObserveInsulinCatalogUseCase
 data class HistoryDependencies(
     val observeHistory: ObserveHistoryUseCase,
     val observeInsulinCatalog: ObserveInsulinCatalogUseCase,
+    val observeInjectionSites: ObserveInjectionSitesUseCase,
     val idGenerator: IdGenerator,
     val logger: Logger,
     val clock: Clock,

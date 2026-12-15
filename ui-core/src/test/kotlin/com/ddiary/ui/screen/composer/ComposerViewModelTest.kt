@@ -6,6 +6,7 @@ import com.ddiary.diary.GlucoseEntryService
 import com.ddiary.diary.GlucoseReading
 import com.ddiary.diary.InsulinEntryService
 import com.ddiary.diary.InsulinRecord
+import com.ddiary.diary.ObserveInjectionSitesUseCase
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
 import com.ddiary.diary.ResolveDefaultInsulinUseCase
 import com.ddiary.diary.RestoreRecordUseCase
@@ -661,6 +662,7 @@ class ComposerViewModelTest {
                     logger,
                 ),
                 observeInsulinCatalog = ObserveInsulinCatalogUseCase(insulinCatalog),
+                observeInjectionSites = ObserveInjectionSitesUseCase(FakeSiteRepository()),
                 resolveDefaultInsulin = ResolveDefaultInsulinUseCase(insulinCatalog, insulinRepository),
                 glucoseRepository = repository,
                 insulinRepository = insulinRepository,

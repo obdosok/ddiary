@@ -23,7 +23,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.ddiary.diary.InjectionSiteOption
 import com.ddiary.domain.glucose.DisplayUnit
+import com.ddiary.domain.insulin.InjectionSite
 import com.ddiary.ui.theme.DdiaryTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -187,6 +189,29 @@ class SettingsScreenUiTest {
             .assertTextContains("Fiasp, Tresiba")
         composeRule.onNodeWithText("Fiasp, Tresiba", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithText("Fiasp, Tresiba + 0").assertDoesNotExist()
+    }
+
+    @Test
+    fun theInsulinsSectionShowsTheLocalizedSitesSummaryAndOpensTheSitesScreen() {
+        val routes = mutableListOf<SettingsRoute>()
+        val sites = listOf(
+            InjectionSiteOption(InjectionSite.ABDOMEN, null, isBuiltIn = true, isHidden = false),
+            InjectionSiteOption(InjectionSite.THIGH, null, isBuiltIn = true, isHidden = false),
+            InjectionSiteOption(InjectionSite.ARM, null, isBuiltIn = true, isHidden = false),
+            InjectionSiteOption(InjectionSite("site-1"), "Lipodystrophy zone", isBuiltIn = false, isHidden = false),
+        )
+        showSettings(
+            state = SettingsUiState(sites = InjectionSitesUiState(sites = sites)),
+            onRouteChange = { routes += it },
+        )
+        composeRule.onNodeWithText("Injection sites")
+            .assertIsDisplayed()
+            .assertHasClickAction()
+            .assertTextContains("Abdomen, Thigh, Arm, Lipodystrophy zone")
+            .performClick()
+        composeRule.waitForIdle()
+        assertEquals(listOf<SettingsRoute>(SettingsRoute.SITES), routes)
+        composeRule.onNodeWithText("Default site for NFC pen imports").assertIsDisplayed()
     }
 
     private fun showSettings(

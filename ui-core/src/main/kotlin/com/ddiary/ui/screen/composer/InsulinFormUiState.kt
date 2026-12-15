@@ -1,5 +1,6 @@
 package com.ddiary.ui.screen.composer
 
+import com.ddiary.diary.InjectionSiteOption
 import com.ddiary.domain.insulin.InjectionSide
 import com.ddiary.domain.insulin.InjectionSite
 import com.ddiary.domain.insulin.InsulinCatalogEntry
@@ -15,6 +16,7 @@ data class InsulinFormUiState(
     val category: InsulinCategory = InsulinCategory.BOLUS,
     val insulinId: String? = null,
     val insulinsOfCategory: List<InsulinCatalogEntry> = emptyList(),
+    val customSites: List<InjectionSiteOption> = emptyList(),
     val site: InjectionSite? = null,
     val side: InjectionSide? = null,
     val isAirShot: Boolean = false,

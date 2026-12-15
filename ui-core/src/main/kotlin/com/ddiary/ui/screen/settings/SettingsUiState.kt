@@ -8,4 +8,5 @@ data class SettingsUiState(
     val saveError: Boolean = false,
     val visibleInsulinNames: List<String> = emptyList(),
     val catalog: InsulinCatalogUiState = InsulinCatalogUiState(),
+    val sites: InjectionSitesUiState = InjectionSitesUiState(),
 )

@@ -14,10 +14,11 @@ import com.ddiary.ui.screen.history.HistoryViewModel
 import com.ddiary.ui.screen.history.historyViewModelFactory
 import com.ddiary.ui.screen.home.HomeViewModel
 import com.ddiary.ui.screen.home.homeViewModelFactory
+import com.ddiary.ui.screen.settings.InjectionSitesViewModel
 import com.ddiary.ui.screen.settings.InsulinCatalogViewModel
 import com.ddiary.ui.screen.settings.InsulinEditViewModel
-import com.ddiary.ui.screen.settings.SettingsDependencies
 import com.ddiary.ui.screen.settings.SettingsViewModel
+import com.ddiary.ui.screen.settings.injectionSitesViewModelFactory
 import com.ddiary.ui.screen.settings.insulinCatalogViewModelFactory
 import com.ddiary.ui.screen.settings.insulinEditViewModelFactory
 import com.ddiary.ui.screen.settings.settingsViewModelFactory
@@ -34,18 +35,11 @@ class MainActivity : ComponentActivity() {
         val historyDependencies = application.history
         val composerDependencies = application.composer
         val displayUnitFlow = application.settings.observeDisplayUnit()
-        val settingsDependencies = SettingsDependencies(
-            observeDisplayUnit = application.settings.observeDisplayUnit,
-            updateDisplayUnit = application.settings.updateDisplayUnit,
-            observeInsulinCatalog = application.settings.observeInsulinCatalog,
-            idGenerator = application.logging.idGenerator,
-            addCustomInsulin = application.settings.addCustomInsulin,
-            editCustomInsulin = application.settings.editCustomInsulin,
-            hideCustomInsulin = application.settings.hideCustomInsulin,
-        )
+        val settingsDependencies = application.settings.settingsDependencies(application.logging.idGenerator)
         val settingsFactory = settingsViewModelFactory(settingsDependencies)
         val catalogFactory = insulinCatalogViewModelFactory(settingsDependencies)
         val editFactory = insulinEditViewModelFactory(settingsDependencies)
+        val sitesFactory = injectionSitesViewModelFactory(settingsDependencies)
         setContent {
             DdiaryTheme {
                 val displayUnit by displayUnitFlow.collectAsStateWithLifecycle(initialValue = null)
@@ -80,7 +74,9 @@ class MainActivity : ComponentActivity() {
                         viewModel(key = "insulin-catalog", factory = catalogFactory)
                     val edit: InsulinEditViewModel =
                         viewModel(key = "insulin-edit", factory = editFactory)
-                    appShell(home, history, composer, SettingsViewModels(settings, catalog, edit))
+                    val sites: InjectionSitesViewModel =
+                        viewModel(key = "injection-sites", factory = sitesFactory)
+                    appShell(home, history, composer, SettingsViewModels(settings, catalog, edit, sites))
                 }
             }
         }

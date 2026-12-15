@@ -8,6 +8,7 @@ import androidx.compose.ui.test.performTextInput
 import com.ddiary.diary.DeleteRecordUseCase
 import com.ddiary.diary.GlucoseEntryService
 import com.ddiary.diary.InsulinEntryService
+import com.ddiary.diary.ObserveInjectionSitesUseCase
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
 import com.ddiary.diary.ResolveDefaultInsulinUseCase
 import com.ddiary.diary.RestoreRecordUseCase
@@ -52,6 +53,7 @@ internal fun createComposerViewModel(
                 logger,
             ),
             observeInsulinCatalog = ObserveInsulinCatalogUseCase(insulin.catalog),
+            observeInjectionSites = ObserveInjectionSitesUseCase(insulin.sites),
             resolveDefaultInsulin = ResolveDefaultInsulinUseCase(insulin.catalog, insulin.repository),
             glucoseRepository = repository,
             insulinRepository = insulin.repository,

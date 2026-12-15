@@ -51,6 +51,15 @@ internal fun injectionSiteSection(
                 modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),
                 label = { Text(text = stringResource(R.string.insulin_site_not_set), style = typography.label) },
             )
+            state.customSites.forEach { option ->
+                FilterChip(
+                    selected = state.site == option.site,
+                    onClick = { onSiteSelected(option.site) },
+                    enabled = !state.isSaving,
+                    modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),
+                    label = { Text(text = option.name.orEmpty(), style = typography.label) },
+                )
+            }
         }
         if (state.site != null) {
             Text(text = stringResource(R.string.insulin_side_label), style = typography.label)

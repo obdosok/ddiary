@@ -2,7 +2,9 @@ package com.ddiary.ui.screen.history
 
 import com.ddiary.diary.GlucoseReading
 import com.ddiary.diary.GlucoseRepository
+import com.ddiary.diary.CustomInjectionSite
 import com.ddiary.diary.HistorySearchFilter
+import com.ddiary.diary.InjectionSiteRepository
 import com.ddiary.diary.InsulinCatalogRepository
 import com.ddiary.diary.InsulinRecord
 import com.ddiary.diary.InsulinRepository
@@ -155,6 +157,22 @@ internal class HistoryFakeCatalogRepository(
     fun emit(newEntries: List<InsulinCatalogEntry>) {
         entries.value = newEntries
     }
+}
+
+internal class HistoryFakeSiteRepository(
+    initial: List<CustomInjectionSite> = emptyList(),
+) : InjectionSiteRepository {
+    val sites = MutableStateFlow(initial)
+
+    override fun observeSites(): Flow<List<CustomInjectionSite>> = sites
+
+    override suspend fun insertCustom(site: CustomInjectionSite): Unit = unsupported()
+
+    override suspend fun renameCustom(id: String, name: String): Unit = unsupported()
+
+    override suspend fun setHidden(id: String, hidden: Boolean): Unit = unsupported()
+
+    private fun unsupported(): Nothing = error("Site writes are not exercised in history tests")
 }
 
 internal fun historyCatalog(): List<InsulinCatalogEntry> = listOf(
