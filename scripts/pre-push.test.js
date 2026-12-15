@@ -14,6 +14,7 @@ const {
   isDocsOnlyPush,
   makeWorktreePath,
   cleanGitEnv,
+  removeWorktree,
   verifyShas,
 } = require("./pre-push");
 
@@ -377,5 +378,35 @@ describe("verifyShas", () => {
       fs.rmSync(wtBase, { recursive: true, force: true });
       fs.rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe("removeWorktree", () => {
+  it("warns instead of throwing when the temporary folder cannot be removed (Windows file lock)", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dd-pp-test-"));
+    const warnings = [];
+    const locked = () => {
+      const error = new Error("ENOTEMPTY: directory not empty");
+      error.code = "ENOTEMPTY";
+      throw error;
+    };
+    try {
+      assert.doesNotThrow(() =>
+        removeWorktree(os.tmpdir(), dir, { rmFn: locked, warn: (message) => warnings.push(message) }),
+      );
+      assert.equal(warnings.length, 1);
+      assert.match(warnings[0], /ENOTEMPTY/);
+      assert.ok(warnings[0].includes(dir));
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("removes the folder when nothing locks it", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dd-pp-test-"));
+    const warnings = [];
+    removeWorktree(os.tmpdir(), dir, { warn: (message) => warnings.push(message) });
+    assert.equal(fs.existsSync(dir), false);
+    assert.deepEqual(warnings, []);
   });
 });
