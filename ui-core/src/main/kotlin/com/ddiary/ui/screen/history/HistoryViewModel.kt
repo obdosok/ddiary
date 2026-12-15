@@ -13,6 +13,7 @@ import com.ddiary.common.TraceId
 import com.ddiary.diary.HistoryDay
 import com.ddiary.diary.HistoryFeed
 import com.ddiary.diary.HistoryRecord
+import com.ddiary.diary.HistorySearchTerms
 import com.ddiary.diary.ObserveHistoryUseCase
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
 import com.ddiary.domain.EventTime
@@ -25,11 +26,14 @@ import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.ui.component.TimelineRecordKind
 import java.util.Locale
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -46,6 +50,19 @@ class HistoryViewModel(
     private val display: HistoryDisplay,
 ) : ViewModel() {
     private val loadedPages = MutableStateFlow(1)
+    private val searchQuery = MutableStateFlow("")
+    private val searchTerms = HistorySearchTerms(
+        bolus = display.searchTypeBolus,
+        basal = display.searchTypeBasal,
+        insulin = display.searchTypeInsulin,
+        glucose = display.searchTypeGlucose,
+        fingerstick = display.searchTypeFingerstick,
+        siteLabels = mapOf(
+            InjectionSite.ABDOMEN to display.siteAbdomen,
+            InjectionSite.ARM to display.siteArm,
+            InjectionSite.THIGH to display.siteThigh,
+        ),
+    )
     private val mutableState = MutableStateFlow(HistoryUiState())
     private var observationJob: Job? = null
 
@@ -55,6 +72,7 @@ class HistoryViewModel(
         onRetryLoad()
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     fun onRetryLoad() {
         observationJob?.cancel()
         val traceId = TraceId(idGenerator.nextId())
@@ -67,19 +85,31 @@ class HistoryViewModel(
         }
         observationJob = viewModelScope.launch {
             val failure = runCatching {
-                combine(observeHistory.observe(loadedPages), observeInsulinCatalog()) { feed, catalog ->
-                    feed to catalog
-                }.collect { (feed, catalog) ->
-                    mutableState.update { current ->
-                        current.copy(
-                            isLoading = false,
-                            days = mapFeed(feed, catalog),
-                            hasMore = feed.hasMore,
-                            isLoadingEarlier = false,
-                            loadError = false,
-                        )
+                val searchFeeds = searchQuery.flatMapLatest { raw ->
+                    val query = raw.trim()
+                    if (query.isEmpty()) {
+                        flowOf(null)
+                    } else {
+                        observeHistory.search(query, searchTerms)
                     }
                 }
+                combine(
+                    observeHistory.observe(loadedPages),
+                    searchFeeds,
+                    observeInsulinCatalog(),
+                ) { base, search, catalog -> Triple(base, search, catalog) }
+                    .collect { (base, search, catalog) ->
+                        val feed = search ?: base
+                        mutableState.update { current ->
+                            current.copy(
+                                isLoading = false,
+                                days = mapFeed(feed, catalog),
+                                hasMore = if (search == null) base.hasMore else false,
+                                isLoadingEarlier = false,
+                                loadError = false,
+                            )
+                        }
+                    }
             }.exceptionOrNull()
             if (failure is CancellationException || failure is Error) throw failure
             if (failure != null) {
@@ -95,10 +125,17 @@ class HistoryViewModel(
         }
     }
 
+    fun onSearchQueryChanged(query: String) {
+        if (mutableState.value.searchQuery == query) return
+        mutableState.update { it.copy(searchQuery = query) }
+        searchQuery.value = query
+        onRetryLoad()
+    }
+
     fun onLoadEarlier() {
         val current = mutableState.value
         if (current.loadError || current.isLoading || current.isLoadingEarlier) return
-        if (!current.hasMore) return
+        if (current.searchQuery.isNotBlank() || !current.hasMore) return
         mutableState.update { it.copy(isLoadingEarlier = true) }
         loadedPages.update { it + 1 }
     }
@@ -199,9 +236,6 @@ class HistoryViewModel(
         else -> null
     }
 
-    private fun formatTemplate(template: String, vararg args: String): String =
-        String.format(Locale.ROOT, template, *args)
-
     private fun logLoadFailure(traceId: TraceId, failure: Throwable) {
         logger.log(
             LogRecord(
@@ -218,3 +252,6 @@ class HistoryViewModel(
         val HISTORY_LOAD_FAILED = LogEventCode("ui.history_load_failed")
     }
 }
+
+private fun formatTemplate(template: String, vararg args: String): String =
+    String.format(Locale.ROOT, template, *args)

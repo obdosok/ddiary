@@ -2,10 +2,12 @@ package com.ddiary.ui.screen.history
 
 import com.ddiary.diary.GlucoseReading
 import com.ddiary.diary.GlucoseRepository
+import com.ddiary.diary.HistorySearchFilter
 import com.ddiary.diary.InsulinCatalogRepository
 import com.ddiary.diary.InsulinRecord
 import com.ddiary.diary.InsulinRepository
 import com.ddiary.domain.SourceId
+import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.insulin.InsulinCatalogEntry
 import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.domain.insulin.InsulinUnits
@@ -13,10 +15,12 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 internal class HistoryFakeGlucoseRepository : GlucoseRepository {
     var failure: Throwable? = null
+    var searchFailure: Throwable? = null
     private val readings = MutableStateFlow<List<GlucoseReading>>(emptyList())
 
     fun emit(records: List<GlucoseReading>) {
@@ -45,12 +49,27 @@ internal class HistoryFakeGlucoseRepository : GlucoseRepository {
         }
     }
 
-    private fun <T> failedOr(flowProvider: () -> Flow<T>): Flow<T> =
-        failure?.let { failure -> flow { throw failure } } ?: flowProvider()
+    override fun observeSearchReadings(
+        source: SourceId,
+        filter: HistorySearchFilter,
+    ): Flow<List<GlucoseReading>> =
+        if (!filter.matchGlucose) {
+            flowOf(emptyList())
+        } else {
+            failedOr(searchFailure) {
+                readings.map { list ->
+                    list.filter { it.source == source && it.status != GlucosePlausibilityStatus.IMPLAUSIBLE }
+                }
+            }
+        }
+
+    private fun <T> failedOr(error: Throwable? = failure, flowProvider: () -> Flow<T>): Flow<T> =
+        error?.let { failure -> flow { throw failure } } ?: flowProvider()
 }
 
 internal class HistoryFakeInsulinRepository : InsulinRepository {
     var failure: Throwable? = null
+    var searchFailure: Throwable? = null
     private val doses = MutableStateFlow<List<InsulinRecord>>(emptyList())
 
     fun emitDoses(records: List<InsulinRecord>) {
@@ -75,6 +94,25 @@ internal class HistoryFakeInsulinRepository : InsulinRepository {
         doses.map { list -> list.any { it.eventTime.utcEpochMs < utcEpochMs } }
     }
 
+    override fun observeSearchDoses(filter: HistorySearchFilter): Flow<List<InsulinRecord>> =
+        failedOr(searchFailure) {
+            doses.map { list ->
+                list.filter { record ->
+                    val site = record.injectionSite?.value
+                    (record.category == InsulinCategory.BOLUS && filter.matchBolus) ||
+                        (record.category == InsulinCategory.BASAL && filter.matchBasal) ||
+                        insulinName(record.insulinId).contains(filter.query) ||
+                        site != null && (site.contains(filter.query) || site in filter.matchedSites)
+                }
+            }
+        }
+
+    private fun insulinName(id: String): String = when (id) {
+        "fiasp" -> "fiasp"
+        "lantus" -> "lantus"
+        else -> id.lowercase()
+    }
+
     override suspend fun findDuplicateInWindow(
         category: InsulinCategory,
         dose: InsulinUnits,
@@ -87,8 +125,8 @@ internal class HistoryFakeInsulinRepository : InsulinRepository {
 
     override suspend fun isInsulinUsed(insulinId: String): Boolean = false
 
-    private fun <T> failedOr(flowProvider: () -> Flow<T>): Flow<T> =
-        failure?.let { failure -> flow { throw failure } } ?: flowProvider()
+    private fun <T> failedOr(error: Throwable? = failure, flowProvider: () -> Flow<T>): Flow<T> =
+        error?.let { failure -> flow { throw failure } } ?: flowProvider()
 }
 
 internal class HistoryFakeCatalogRepository(

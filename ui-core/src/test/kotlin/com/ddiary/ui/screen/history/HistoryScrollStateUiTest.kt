@@ -36,7 +36,7 @@ class HistoryScrollStateUiTest {
             DdiaryTheme(darkTheme = false) {
                 historyScreen(
                     state = longState(),
-                    actions = HistoryActions(onRetryLoad = {}, onLoadEarlier = {}),
+                    actions = HistoryActions(onRetryLoad = {}, onLoadEarlier = {}, onSearchQueryChanged = {}),
                     contentPadding = PaddingValues(),
                 )
             }
@@ -62,7 +62,7 @@ class HistoryScrollStateUiTest {
                     holder.SaveableStateProvider("history") {
                         historyScreen(
                             state = longState(),
-                            actions = HistoryActions(onRetryLoad = {}, onLoadEarlier = {}),
+                            actions = HistoryActions(onRetryLoad = {}, onLoadEarlier = {}, onSearchQueryChanged = {}),
                             contentPadding = PaddingValues(),
                         )
                     }

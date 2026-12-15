@@ -28,4 +28,11 @@ interface GlucoseRepository {
     fun observeReadingsFrom(fromUtcEpochMs: Long): Flow<List<GlucoseReading>>
 
     fun observeHasReadingsBefore(source: SourceId, utcEpochMs: Long): Flow<Boolean>
+
+    /**
+     * Standard-visible readings of [source] matching a History search: empty unless [filter]
+     * matches a glucose type word, since glucose has no other searchable text in EP02a
+     * (docs/specs/0004-diary.md).
+     */
+    fun observeSearchReadings(source: SourceId, filter: HistorySearchFilter): Flow<List<GlucoseReading>>
 }
