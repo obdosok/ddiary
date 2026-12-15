@@ -1,26 +1,27 @@
 package com.ddiary.ui.screen.home
 
 import com.ddiary.common.Severity
+import com.ddiary.diary.BasalReminderUseCase
+import com.ddiary.diary.BasalSchedule
 import com.ddiary.diary.GlucoseReading
 import com.ddiary.diary.InsulinRecord
 import com.ddiary.diary.ObserveHomeUseCase
+import com.ddiary.diary.ObserveInsulinCatalogUseCase
+import com.ddiary.diary.ScheduledBasalDose
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
-import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.ui.component.TimelineRecordKind
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.glucose.GlucoseValue
 import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.domain.insulin.InsulinUnits
-import com.ddiary.ui.format.GlucoseFormatter
 import com.ddiary.ui.format.InsulinDoseFormatter
-import com.ddiary.ui.format.UnitLabels
+import com.ddiary.ui.screen.composer.FakeInsulinCatalogRepository
 import com.ddiary.ui.screen.composer.FakeInsulinRepository
 import com.ddiary.ui.screen.manualglucose.FakeClock
 import com.ddiary.ui.screen.manualglucose.FakeGlucoseRepository
 import com.ddiary.ui.screen.manualglucose.FakeIdGenerator
 import com.ddiary.ui.screen.manualglucose.FakeLogger
-import com.ddiary.ui.screen.manualglucose.ManualGlucoseDisplay
 import com.ddiary.ui.screen.manualglucose.ManualGlucoseTime
 import com.ddiary.ui.time.DeviceZoneLocalDateTimeConverter
 import java.time.LocalDateTime
@@ -288,8 +289,7 @@ class HomeViewModelTest {
         val viewModel = createViewModel(
             repository,
             FakeClock(epochMs(2026, 12, 14, 12, 30)),
-            logger = logger,
-            idGenerator = idGenerator,
+            extra = HomeTestExtra(logger = logger, idGenerator = idGenerator),
         )
         advanceUntilIdle()
         assertEquals(true, viewModel.state.value.loadError)
@@ -321,8 +321,7 @@ class HomeViewModelTest {
         val viewModel = createViewModel(
             repository,
             FakeClock(epochMs(2026, 12, 14, 12, 30)),
-            logger = logger,
-            idGenerator = idGenerator,
+            extra = HomeTestExtra(logger = logger, idGenerator = idGenerator),
         )
         advanceUntilIdle()
         viewModel.onRetryLoad()
@@ -334,25 +333,165 @@ class HomeViewModelTest {
         assertTrue(viewModel.state.value.loadError)
     }
 
+    @Test
+    fun noBasalScheduleShowsNoBasalCard() = runHomeTest {
+        val viewModel = createViewModel(
+            FakeGlucoseRepository(),
+            FakeClock(epochMs(2026, 12, 14, 15, 0)),
+        )
+        advanceUntilIdle()
+        assertNull(viewModel.state.value.basalReminder)
+    }
+
+    @Test
+    fun dueBasalScheduleShowsTheCardWithDueInTextAndUnroundedDose() = runHomeTest {
+        val schedule = FakeBasalScheduleRepository(
+            BasalSchedule("tresiba", listOf(ScheduledBasalDose(15 * 60, InsulinUnits(13.75)))),
+        )
+        val clock = FakeClock(epochMs(2026, 12, 14, 14, 35))
+        val viewModel = createViewModel(
+            FakeGlucoseRepository(),
+            clock,
+            scheduleRepository = schedule,
+        )
+        advanceUntilIdle()
+
+        val reminder = assertNotNull(viewModel.state.value.basalReminder)
+        val time = InsulinDoseFormatter(Locale.ENGLISH).formatTime(EventTime(epochMs(2026, 12, 14, 15, 0), 0))
+        assertEquals("Basal at $time", reminder.titleText)
+        assertEquals("Tresiba · 13.75 U as scheduled · in 25 min", reminder.lineText)
+        assertEquals("tresiba", reminder.insulinId)
+        assertEquals(13.75, reminder.standardDose.units)
+        assertEquals("Tresiba", reminder.insulinName)
+        assertEquals("13.75", reminder.doseText)
+        assertEquals(2, reminder.dosePluralCount)
+        assertEquals(HomeAge.Minutes(25), reminder.age)
+        assertFalse(reminder.isOverdue)
+    }
+
+    @Test
+    fun afterTheScheduledTimeTheCardUsesTheOverdueText() = runHomeTest {
+        val schedule = FakeBasalScheduleRepository(
+            BasalSchedule("tresiba", listOf(ScheduledBasalDose(15 * 60, InsulinUnits(14.0)))),
+        )
+        val clock = FakeClock(epochMs(2026, 12, 14, 15, 10))
+        val viewModel = createViewModel(
+            FakeGlucoseRepository(),
+            clock,
+            scheduleRepository = schedule,
+        )
+        advanceUntilIdle()
+
+        val reminder = assertNotNull(viewModel.state.value.basalReminder)
+        assertEquals("Tresiba · 14 U as scheduled · 10 min ago", reminder.lineText)
+        assertEquals(HomeAge.Minutes(10), reminder.age)
+        assertTrue(reminder.isOverdue)
+    }
+
+    @Test
+    fun hiddenInsulinKeepsItsCatalogNameOnTheCard() = runHomeTest {
+        val catalog = FakeInsulinCatalogRepository(
+            homeCatalogEntries().map { if (it.id == "tresiba") it.copy(isHidden = true) else it },
+        )
+        val schedule = FakeBasalScheduleRepository(
+            BasalSchedule("tresiba", listOf(ScheduledBasalDose(15 * 60, InsulinUnits(14.0)))),
+        )
+        val viewModel = createViewModel(
+            FakeGlucoseRepository(),
+            FakeClock(epochMs(2026, 12, 14, 14, 35)),
+            scheduleRepository = schedule,
+            extra = HomeTestExtra(catalogRepository = catalog),
+        )
+        advanceUntilIdle()
+
+        assertEquals(
+            "Tresiba · 14 U as scheduled · in 25 min",
+            assertNotNull(viewModel.state.value.basalReminder).lineText,
+        )
+    }
+
+    @Test
+    fun minuteTickUpdatesTheBasalCardAge() = runHomeTest {
+        val schedule = FakeBasalScheduleRepository(
+            BasalSchedule("tresiba", listOf(ScheduledBasalDose(15 * 60, InsulinUnits(14.0)))),
+        )
+        val clock = FakeClock(epochMs(2026, 12, 14, 14, 35))
+        val viewModel = createViewModel(
+            FakeGlucoseRepository(),
+            clock,
+            scheduleRepository = schedule,
+        )
+        advanceUntilIdle()
+        assertEquals(
+            "Tresiba · 14 U as scheduled · in 25 min",
+            assertNotNull(viewModel.state.value.basalReminder).lineText,
+        )
+
+        clock.epochMs += MINUTE_MS
+        viewModel.onMinuteTick()
+        advanceUntilIdle()
+
+        assertEquals(
+            "Tresiba · 14 U as scheduled · in 24 min",
+            assertNotNull(viewModel.state.value.basalReminder).lineText,
+        )
+    }
+
+    @Test
+    fun loggingABasalDoseClearsTheCard() = runHomeTest {
+        val schedule = FakeBasalScheduleRepository(
+            BasalSchedule("tresiba", listOf(ScheduledBasalDose(15 * 60, InsulinUnits(14.0)))),
+        )
+        val clock = FakeClock(epochMs(2026, 12, 14, 14, 50))
+        val insulin = FakeInsulinRepository()
+        val viewModel = createViewModel(
+            FakeGlucoseRepository(),
+            clock,
+            insulinRepository = insulin,
+            scheduleRepository = schedule,
+        )
+        advanceUntilIdle()
+        assertNotNull(viewModel.state.value.basalReminder)
+
+        insulin.emitDoses(
+            listOf(
+                insulinRecord(
+                    "basal",
+                    epochMs(2026, 12, 14, 14, 55),
+                    doseUnits = 14.0,
+                    category = InsulinCategory.BASAL,
+                ),
+            ),
+        )
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.basalReminder)
+    }
+
+    private data class HomeTestExtra(
+        val catalogRepository: FakeInsulinCatalogRepository = FakeInsulinCatalogRepository(homeCatalogEntries()),
+        val logger: FakeLogger = FakeLogger(),
+        val idGenerator: FakeIdGenerator = FakeIdGenerator(),
+    )
+
     private fun createViewModel(
         repository: FakeGlucoseRepository,
         clock: FakeClock,
         insulinRepository: FakeInsulinRepository = FakeInsulinRepository(),
-        logger: FakeLogger = FakeLogger(),
-        idGenerator: FakeIdGenerator = FakeIdGenerator(),
+        scheduleRepository: FakeBasalScheduleRepository = FakeBasalScheduleRepository(),
+        extra: HomeTestExtra = HomeTestExtra(),
     ): HomeViewModel = HomeViewModel(
-        observeHome = ObserveHomeUseCase(repository, insulinRepository, clock),
-        idGenerator = idGenerator,
-        logger = logger,
-        time = ManualGlucoseTime(clock, DeviceZoneLocalDateTimeConverter(ZoneOffset.UTC)),
-        display = HomeDisplay(
-            glucose = ManualGlucoseDisplay(
-                unit = DisplayUnit.MG_DL,
-                formatter = GlucoseFormatter(Locale.ENGLISH, UnitLabels(mgDl = "mg/dL", mmolL = "mmol/L")),
-            ),
-            insulinFormatter = InsulinDoseFormatter(Locale.ENGLISH),
-            insulinUnitLabel = "U",
+        dependencies = HomeDependencies(
+            observeHome = ObserveHomeUseCase(repository, insulinRepository, clock),
+            basalReminder = BasalReminderUseCase(scheduleRepository, insulinRepository, clock, FixedOffsetResolver),
+            observeInsulinCatalog = ObserveInsulinCatalogUseCase(extra.catalogRepository),
+            idGenerator = extra.idGenerator,
+            logger = extra.logger,
+            clock = clock,
+            localDateTimeConverter = DeviceZoneLocalDateTimeConverter(ZoneOffset.UTC),
         ),
+        time = ManualGlucoseTime(clock, DeviceZoneLocalDateTimeConverter(ZoneOffset.UTC)),
+        display = homeDisplay(),
     )
 
     private fun reading(

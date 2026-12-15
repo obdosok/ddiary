@@ -149,6 +149,64 @@ class ComposerViewModelTest {
     }
 
     @Test
+    fun basalEntryOpensPrefilledAsBasalWithTheScheduledInsulinDoseAndNow() = runComposerTest {
+        val clock = FakeClock(epochMs(2026, 12, 14, 12, 30))
+        val viewModel = createViewModel(clock = clock)
+        viewModel.onOpenedForBasal(LANTUS, InsulinUnits(13.75))
+        advanceUntilIdle()
+
+        val state = viewModel.state.value
+        assertTrue(state.isOpen)
+        assertEquals(ComposerTab.INSULIN, state.selectedTab)
+        assertEquals(InsulinCategory.BASAL, state.insulin.category)
+        assertEquals(LANTUS, state.insulin.insulinId)
+        assertEquals("13.75", state.insulin.doseText)
+        assertEquals(clock.epochMs, state.time.selected.utcEpochMs)
+        assertEquals(state.time.anchor, state.time.selected)
+        assertFalse(state.time.changed)
+        assertFalse(state.discardDialogVisible)
+        assertFalse(viewModel.onDismissRequested())
+        assertFalse(viewModel.state.value.isOpen)
+        assertFalse(viewModel.state.value.discardDialogVisible)
+    }
+
+    @Test
+    fun savingThePrefilledBasalEntryUsesTheEntryServiceAndTheDuplicateCheck() = runComposerTest {
+        val clock = FakeClock(epochMs(2026, 12, 14, 12, 30))
+        val repository = FakeInsulinRepository()
+        val viewModel = createComposerViewModel(
+            clock = clock,
+            insulin = InsulinFakes(repository = repository),
+        )
+        viewModel.onOpenedForBasal(LANTUS, InsulinUnits(13.75))
+        advanceUntilIdle()
+
+        viewModel.insulinForm.onSaveClicked()
+        advanceUntilIdle()
+
+        val saved = repository.saved.single()
+        assertEquals(InsulinCategory.BASAL, saved.category)
+        assertEquals(LANTUS, saved.insulinId)
+        assertEquals(13.75, saved.dose.units)
+        assertEquals(SourceId.MANUAL, saved.source)
+        assertEquals(clock.epochMs, saved.eventTime.utcEpochMs)
+        assertEquals(1, repository.duplicateChecks)
+        assertFalse(viewModel.state.value.isOpen)
+    }
+
+    @Test
+    fun changingAPrefilledBasalFieldAsksBeforeDiscarding() = runComposerTest {
+        val viewModel = createViewModel(clock = FakeClock(epochMs(2026, 12, 14, 12, 30)))
+        viewModel.onOpenedForBasal(LANTUS, InsulinUnits(14.0))
+        advanceUntilIdle()
+
+        viewModel.insulinForm.onDoseChanged("15")
+        assertTrue(viewModel.onDismissRequested())
+        assertTrue(viewModel.state.value.discardDialogVisible)
+        assertTrue(viewModel.state.value.isOpen)
+    }
+
+    @Test
     fun aCleanSheetClosesWithoutTheDiscardDialog() = runComposerTest {
         val viewModel = createViewModel()
         viewModel.onOpened()

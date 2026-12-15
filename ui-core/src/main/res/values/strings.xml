@@ -54,6 +54,13 @@
     <string name="age_hours">%1$d h</string>
     <string name="home_records_empty">No records yet. Tap ＋ to add the first one.</string>
     <string name="home_full_history">Full history</string>
+    <string name="basal_card_title">Basal at %1$s</string>
+    <string name="basal_card_due_in">%1$s · %2$s as scheduled · in %3$s</string>
+    <string name="basal_card_overdue">%1$s · %2$s as scheduled · %3$s ago</string>
+    <string name="basal_card_add">Add</string>
+    <string name="basal_card_add_content_description">Add basal dose</string>
+    <string name="basal_card_content_description_due_in">%1$s, %2$s, %3$s as scheduled, in %4$s</string>
+    <string name="basal_card_content_description_overdue">%1$s, %2$s, %3$s as scheduled, %4$s ago</string>
     <string name="home_load_error">Couldn\'t load the diary.</string>
     <string name="composer_title_new">New entry</string>
     <string name="composer_title_edit">Edit</string>

@@ -73,8 +73,17 @@ class DdiaryApplication : Application() {
             localDateTimeConverter = localDateTimeConverter,
         )
         manualGlucoseSlice = manualGlucose
+        val basal = basalSlice(
+            repository = basalScheduleRepository,
+            insulinRepository = insulinRepository,
+            logging = logging,
+            offsetResolver = localOffsetResolver,
+        )
+        basalComponents = basal
         homeSlice = HomeDependencies(
             observeHome = ObserveHomeUseCase(glucoseRepository, insulinRepository, logging.clock),
+            basalReminder = basal.basalReminder,
+            observeInsulinCatalog = ObserveInsulinCatalogUseCase(insulinCatalogRepository),
             idGenerator = logging.idGenerator,
             logger = logging.logger,
             clock = logging.clock,
@@ -99,12 +108,6 @@ class DdiaryApplication : Application() {
             siteRepository = injectionSiteRepository,
             catalogRepository = insulinCatalogRepository,
             logging = logging,
-        )
-        basalComponents = basalSlice(
-            repository = basalScheduleRepository,
-            insulinRepository = insulinRepository,
-            logging = logging,
-            offsetResolver = localOffsetResolver,
         )
     }
 }

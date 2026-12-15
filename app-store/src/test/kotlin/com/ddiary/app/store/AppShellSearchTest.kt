@@ -14,8 +14,12 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.lifecycle.ViewModelProvider
 import com.ddiary.common.Clock
 import com.ddiary.common.IdGenerator
+import com.ddiary.common.LocalOffsetResolver
 import com.ddiary.common.LogRecord
 import com.ddiary.common.Logger
+import com.ddiary.diary.BasalReminderUseCase
+import com.ddiary.diary.BasalSchedule
+import com.ddiary.diary.BasalScheduleRepository
 import com.ddiary.diary.GlucoseReading
 import com.ddiary.diary.GlucoseRepository
 import com.ddiary.diary.HistorySearchFilter
@@ -147,6 +151,8 @@ class AppShellSearchTest {
             deps.resources,
             HomeDependencies(
                 observeHome = ObserveHomeUseCase(deps.glucose, deps.insulin, deps.clock),
+                basalReminder = BasalReminderUseCase(NoBasalSchedule, deps.insulin, deps.clock, UtcOffsetResolver),
+                observeInsulinCatalog = ObserveInsulinCatalogUseCase(deps.catalog),
                 idGenerator = deps.idGenerator,
                 logger = deps.logger,
                 clock = deps.clock,
@@ -204,6 +210,16 @@ class AppShellSearchTest {
     )
 
     private data class Fixture(val history: HistoryViewModel, val shell: ShellViewModel)
+
+    private object NoBasalSchedule : BasalScheduleRepository {
+        override fun observeSchedule(): Flow<BasalSchedule?> = flowOf(null)
+
+        override suspend fun save(schedule: BasalSchedule?) = Unit
+    }
+
+    private object UtcOffsetResolver : LocalOffsetResolver {
+        override fun offsetSecondsAt(utcEpochMs: Long): Int = 0
+    }
 
     private class ShellTestDeps {
         val resources = RuntimeEnvironment.getApplication().resources

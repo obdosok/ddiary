@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.ddiary.domain.insulin.InjectionSide
 import com.ddiary.domain.insulin.InjectionSite
 import com.ddiary.domain.insulin.InsulinCategory
+import com.ddiary.domain.insulin.InsulinUnits
 import com.ddiary.ui.screen.manualglucose.FakeClock
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -47,6 +48,22 @@ import org.robolectric.annotation.GraphicsMode
 class ComposerInsulinFormUiTest {
     @get:Rule
     val composeRule = createComposeRule()
+
+    @Test
+    fun aBasalEntryOpensPrefilledWithBasalInsulinDoseAndNow() {
+        val viewModel = composeRule.showComposerSheet(
+            createComposerViewModel().apply {
+                onOpenedForBasal(LANTUS, InsulinUnits(14.0))
+            },
+        )
+        composeRule.onNodeWithText("Basal").assertIsDisplayed()
+        composeRule.onNodeWithText("Lantus").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Dose, units").assertTextContains("14")
+        composeRule.onNodeWithText("Now").assertIsDisplayed()
+        composeRule.onNodeWithText("Cancel").performClick()
+        composeRule.onNodeWithText("Discard changes?").assertDoesNotExist()
+        assertFalse(viewModel.state.value.isOpen)
+    }
 
     @Test
     fun rendersAndSavesABolusWithSiteAndSide() {
