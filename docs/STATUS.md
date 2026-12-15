@@ -1,13 +1,11 @@
 # Current Status
 
 - **Branch:** `main`
-- **Active task:** EP02a — merged: PR1 (#41), PR2 (#43), Docs A (#42), PR5 (#44), PR3 composer (#46), PR3.5 Compose UI tests (#47, D127), PR4 Home and shell (#49, phone-checked), PR6 insulin catalog (#51), PR7 insulin write path (#53), PR8 Insulin form (#55), PR9 Home tiles (#57); process: dark-factory scripts (#54, #56); now Docs B (UI specs 0004 and 0005, owner review)
-- **Phase:** EP02a implementation
-- **Waiting on owner:**
-  - approve UI specs 0004 (History and edit) and 0005 (Settings and basal reminder) in Docs B
-  - turn off squash and rebase merges in the GitHub repository settings (merge commits only)
-- **Next:** after Docs B approval: T04.11 History list, T04.13 search, T04.14 record edit, T04.19 delete and undo, T04.12 Settings, T04.16 basal reminder; every screen task adds Compose UI tests test-first (D127); T02.38 developer-agent evaluation
-- **Open PRs:** `docs/ep02a-docs-b`
+- **Active task:** EP03 Real Data & Chart — specs approved (D143); EP02a done and accepted on the owner's phone ([D146](journal.md)): History, search, record edit, delete and Undo (#60, #61, #67, #76, #81, #84), Settings, insulin catalog, injection sites and basal reminder (#62–#89)
+- **Phase:** EP03 implementation
+- **Waiting on owner:** process PR #82 (D144, D145)
+- **Next:** EP03 streams A (ingestion) and B (chart), then Level B after chart slots (T10.2); deferred from EP02a: 12/24 h system time format in Settings, Settings reusing composer dose error copy, T02.38 developer-agent evaluation
+- **Open PRs:** process #82
 
 ## References
 - [docs/epics.md](epics.md) — vertical feature epics and delivery order (`EP01`–`EP05`+)
