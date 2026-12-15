@@ -69,7 +69,7 @@ node scripts/pr-size.js
 - **Dependencies (D132):** do without a dependency when the code stays small and clear; when one is really needed (function, architecture, security/privacy, performance, or avoiding a hand-rolled equivalent), never work around it — the lead approves it (a group already in the build, e.g. AndroidX, Kotlin, SQLDelight) and reports it, or escalates (a new group or any plugin); developer agents never add one on their own, and `gradle/verification-metadata.xml` changes only with an approved dependency.
 - **No Secret File Access:** never read, print, or commit `.env`, keystores, or other secrets.
 - **No Bypassing Checks:** never use `--no-verify` or weaken checks; never set `large-pr` or raise PR size limits.
-- **PR Size (D107):** plan each PR at ~500 changed lines; above the **1000-line** whole-branch hard limit, stop and propose a split, and never compress formatting or defer tests or review fixes to fit a size limit ([D107](docs/journal.md)).
+- **PR Size (D107, D133):** plan each PR at ~500 changed lines of main code and docs (test source sets do not count, D133); above the **1000-line** whole-branch hard limit, stop and propose a split, and never compress formatting or defer tests or review fixes to fit a size limit ([D107](docs/journal.md)).
 - **No Dynamic Eval or Weakened TLS:** never use `ScriptEngine`/dynamic code execution or disable TLS certificate/hostname verification.
 - **No Swallowing Exceptions:** never swallow exceptions to hide failures.
 - **Code Comments:** comment only a non-obvious "why" with a spec/ADR link; never restate code, tests, or spec.
