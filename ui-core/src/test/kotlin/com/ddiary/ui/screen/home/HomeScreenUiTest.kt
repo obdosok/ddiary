@@ -34,7 +34,7 @@ class HomeScreenUiTest {
     fun noReadingShowsPlaceholdersTheEmptyTilesTheEmptyRecordsTextAndNoHistoryButton() {
         showHome(emptyState())
         composeRule.onNode(hasText("—") and hasText("No readings yet")).assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Insulin, —").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Insulin, no doses yet").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Last 24 hours, 0 units of insulin").assertIsDisplayed()
         composeRule.onNodeWithText("Last 24 h", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithText("0 U", useUnmergedTree = true).assertIsDisplayed()
