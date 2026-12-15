@@ -2,6 +2,9 @@ name: Check
 
 on:
   pull_request:
+  # Runs on main after each merge so new PR branches can restore its Gradle cache (T02.40).
+  push:
+    branches: [main]
 
 permissions:
   contents: read
@@ -20,6 +23,9 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+          # Caches ~/.gradle/caches and ~/.gradle/wrapper keyed on the Gradle files; dependency
+          # verification still checks every cached artifact against gradle/verification-metadata.xml.
+          cache: gradle
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -42,12 +48,14 @@ jobs:
           gitleaks version
 
       - name: Scan PR commits for secrets
+        if: github.event_name == 'pull_request'
         shell: bash
         run: |
           gitleaks git --redact --no-banner --no-color -v \
             --log-opts="${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}"
 
       - name: Check PR size (advisory)
+        if: github.event_name == 'pull_request'
         shell: bash
         run: node scripts/pr-size.js --base "${{ github.event.pull_request.base.sha }}"
 
@@ -70,7 +78,20 @@ jobs:
 
       - name: Run project checks
         shell: bash
-        run: node scripts/check.js
+        # Retries only when the failure log shows a transient download or plugin-resolution error
+        # (Maven 429, 5xx, "Could not GET"); the last attempt's result is the job result (T02.40).
+        run: |
+          TRANSIENT='Received status code (429|5[0-9][0-9])|Too Many Requests|Could not (GET|HEAD) |Could not resolve plugin|Plugin \[id: .*\] was not found|Connection reset|Read timed out|Connect timed out'
+          for attempt in 1 2 3; do
+            set +e
+            node scripts/check.js 2>&1 | tee "${RUNNER_TEMP}/check.log"
+            status=${PIPESTATUS[0]}
+            set -e
+            if [ "${status}" -eq 0 ]; then exit 0; fi
+            if [ "${attempt}" -eq 3 ] || ! grep -qE "${TRANSIENT}" "${RUNNER_TEMP}/check.log"; then exit "${status}"; fi
+            echo "::warning::transient dependency download failure (attempt ${attempt}); retrying in $((attempt * 60)) s"
+            sleep $((attempt * 60))
+          done
 
   osv-scan:
     runs-on: ubuntu-latest
