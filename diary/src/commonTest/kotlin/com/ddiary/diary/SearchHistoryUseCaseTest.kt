@@ -72,7 +72,7 @@ class SearchHistoryUseCaseTest {
             listOf(
                 reading("older", utcMidnight - 30 * MINUTE_MS, offsetSeconds = 7_200),
                 reading("tie-a", utcMidnight + 30 * MINUTE_MS, offsetSeconds = -7_200),
-                reading("tie-b", utcMidnight + 60 * MINUTE_MS, offsetSeconds = -7_200),
+                reading("tie-b", utcMidnight + 30 * MINUTE_MS, offsetSeconds = -7_200),
             ),
         )
 
