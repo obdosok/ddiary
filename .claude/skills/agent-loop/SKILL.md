@@ -2,7 +2,7 @@
 name: agent-loop
 description: Runbook for the lead agent in the ddiary delivery loop (D108, D109) - plan with the owner, run the developer agent headless in a separate clone with scripts/agent-run.js, pre-review and review the branch, push, open the PR, merge feature PRs, and the scheduled lead loop.
 metadata:
-   version: 3.1.0
+   version: 3.2.0
 ---
 
 # Lead Runbook (ddiary)
@@ -24,7 +24,7 @@ The owner holds authority, the lead runs the loop, the developer writes the code
 
 - **Epic lead** (one session per epic): plans the epic and gets the owner's approval (section 4), splits the approved tasks into 2–3 streams where they do not depend on each other, starts one stream-lead session per stream with a short brief (its tasks in order, its branch names, which shared files it owns), and coordinates across streams. It is the only one who talks to the owner, and it reports per D131 (decided, deferred, blockers), collecting the stream leads' reports.
 - **Stream lead** (one session per stream): runs this runbook from section 5 for its own tasks — developer runs with `agent-run.js`, `pre-review.js`, its own review (spec check, mutation probes, section 9), push, PR, and merging feature PRs on green CI — and reports each merge, decision and blocker to the epic lead, not to the owner. Escalation items (section 1) go to the epic lead, who takes them to the owner.
-- **One clone per stream:** each stream lead uses its own developer clone (section 2), never another stream's; parallel runs never share a clone or a worktree of one clone.
+- **Clones per stream:** each stream lead has two developer clones of its own (section 2), never another stream's. While the lead reviews PR N from one clone, the developer builds the next independent PR N+1 in the other ([D144](../../../docs/journal.md)); a clone is pushed from only while its agent is idle, and parallel runs never share a clone or a worktree of one clone.
 - **Shared files:** one stream owns the database migrations (the next migration number is that stream's alone); another stream that needs a schema change asks that stream's lead through the epic lead. Strings and other shared resource files are only appended to, at the end of their block, and a stream rebases on `origin/main` before its PR so that conflicts show up in its own branch. A stream that must change another stream's files waits for that stream's PR to merge.
 - **Order inside a stream** follows `docs/epics.md`; a task that needs another stream's merged work waits, and the stream lead takes its next independent task meanwhile.
 
@@ -96,9 +96,18 @@ Commits approved; never push, never open a PR.
 
 Setup: you are in your own clone on branch <branch>, created from origin/main <sha>. Do not create or switch branches, do not fetch. Do not use web search.
 
-Run the touched modules' tests during TDD and the full `node scripts/check.js` once before hand-off.
+Run only the touched modules' tests: during TDD and once more before hand-off (for example `./gradlew :diary:jvmTest :core:data:jvmTest`, plus `node scripts/check.js --fast` for docs). Do not run the full `node scripts/check.js`: the pre-push full check is the gate.
 
-Hand-off (final message): commit list with line counts, `node scripts/check.js` result, `node scripts/pr-size.js` output, and an English PR description.
+First-round checklist (each item has come back in review before; check every one that applies before hand-off):
+- A test for every failure branch: storage failure logged once, unexpected failure logged once, cancellation rethrown.
+- In-flight state in the UiState: no double submit, no dismiss mid-write, and a late completion applies only to its own record.
+- Both record types (glucose and insulin, and meals when present) covered end to end.
+- Unicode-safe text matching: no SQLite `LOWER` for non-ASCII text.
+- New port methods are abstract and every fake implements them; fakes apply the same filters as the adapter (soft-deleted rows hidden).
+- Never write a display-rounded value back to storage.
+- Spec strings and specs updated in the same change as the code.
+
+Hand-off (final message): commit list with line counts, the touched modules' test results, the checklist items that applied, `node scripts/pr-size.js` output, and an English PR description.
 ```
 
 ## 7. Integrity check after every run (D108)
@@ -127,7 +136,7 @@ Review the diff with [code-review](../code-review/SKILL.md), depth by risk:
 | ordinary code | full diff + 1–2 mutation probes |
 | medical safety, time/zone, storage | full review + edge-case probes |
 
-Do not re-run the full `node scripts/check.js` as a separate step: the pre-push hook on the lead's own push is the proof, and CI runs the full check. The lead is the single reviewer. At most **2 review rounds**, then climb the model ladder.
+Nobody runs the full `node scripts/check.js` as a separate step: the pre-push hook on the lead's own push is the single full gate before CI ([D144](../../../docs/journal.md)). The lead is the single reviewer. At most **2 review rounds**, then climb the model ladder.
 
 Quality metric (D109): defects found after merge (phone acceptance, CI, later PRs), targeted at about zero. If the starting model needs escalation or lets defects through on two PRs in a row, move the starting rung up.
 
