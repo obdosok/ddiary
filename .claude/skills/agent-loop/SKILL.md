@@ -13,6 +13,13 @@ The lead drives one task, or one epic, to a merged PR: plan with the owner, run 
 
 The owner holds authority, the lead runs the loop, the developer writes the code. The owner approves epic plans and breakdowns and every architecture change, accepts ADRs, answers escalations, does the phone acceptance and merges process PRs; the lead turns approved plans into developer prompts, runs the developer headless, reviews every branch, pushes, opens PRs and merges feature PRs; the developer commits on the branch it was given and never pushes, opens a PR or merges. When a change is on the escalation list, stop and hand it to the owner instead of merging — the exact lists are in the **Roles** and **Escalate to the owner** bullets of [AGENTS.md](../../../AGENTS.md#workflow) and [D108](../../../docs/journal.md); never work from memory.
 
+**Decisions while an epic runs (owner, 2026-12-15, [D131](../../../docs/journal.md)).** The lead runs the whole epic this way:
+
+- **Stop and ask** only for a decision that is expensive to undo (architecture, a new or upgraded dependency, medical safety, a spec contradiction) **and** blocks the next planned work.
+- **Otherwise decide and keep going:** a default, a wording, a reading of an unclear spec line, or a draft spec the owner still has to approve does not stop the loop; a decision that can wait is deferred and the next task in the plan is taken. Never idle on a confirmation request.
+- **Every report to the owner** lists the decisions taken (for confirmation after the fact), the deferred decisions, and any blocker, each as its own short list.
+- **Between epics** the owner steps in: the epic close (section 12) and the next epic's plan and breakdown stay owner gates.
+
 ## 2. Local setup (machine-specific)
 
 Only this block is machine-specific. Keep the real paths in the lead's local notes, never in the repository; below, `<developer-clone>` and `<metrics-file>` stand for them.
