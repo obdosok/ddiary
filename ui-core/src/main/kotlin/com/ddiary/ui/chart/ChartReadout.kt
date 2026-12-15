@@ -48,12 +48,14 @@ internal data class ChartReadoutSnapshot(
 
 /**
  * Touch-and-hold readout (UI spec 0006 section 2): snaps to the nearest visible reading and shows
- * its own-offset time and value through the display formatter; hidden by default.
+ * its own-offset time and value through the display formatter; hidden by default. When layered over
+ * the canvas, pass the same [navigation] callbacks so pan and zoom stay active under the readout.
  */
 @Composable
 fun chartReadout(
     content: ChartCanvasState,
     modifier: Modifier = Modifier,
+    navigation: ChartNavigationCallbacks = ChartNavigationCallbacks(),
 ) {
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     val density = LocalDensity.current
@@ -63,6 +65,12 @@ fun chartReadout(
     var snapshot by remember { mutableStateOf<ChartReadoutSnapshot?>(null) }
     val loLabel = stringResource(R.string.chart_lo)
     val hiLabel = stringResource(R.string.chart_hi)
+    val panZoomModifier = rememberChartPanZoomModifier(
+        viewport = content.viewport,
+        gutters = gutters,
+        size = canvasSize,
+        callbacks = navigation,
+    )
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -89,7 +97,8 @@ fun chartReadout(
                     onDragEnd = { snapshot = null },
                     onDragCancel = { snapshot = null },
                 )
-            },
+            }
+            .then(panZoomModifier),
     ) {
         Canvas(modifier = Modifier.matchParentSize()) {
             val currentGeometry = geometry ?: return@Canvas

@@ -191,6 +191,10 @@
     <string name="chart_range_6h">6 h</string>
     <string name="chart_range_24h">24 h</string>
     <string name="chart_range_3d">3 d</string>
+    <string name="chart_now">Back to now</string>
+    <string name="chart_minimap">Overview of 3 days. Tap to move there.</string>
+    <string name="chart_action_earlier">Earlier</string>
+    <string name="chart_action_later">Later</string>
     <string name="chart_lo">LO</string>
     <string name="chart_hi">HI</string>
     <string name="chart_empty_window">No glucose readings in this period</string>
