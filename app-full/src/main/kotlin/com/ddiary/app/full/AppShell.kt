@@ -33,7 +33,6 @@ import com.ddiary.ui.screen.settings.SettingsActions
 import com.ddiary.ui.screen.settings.SettingsAppInfo
 import com.ddiary.ui.screen.settings.SettingsRoute
 import com.ddiary.ui.screen.settings.SettingsViewModel
-import com.ddiary.ui.screen.settings.insulinCatalogScreen
 import com.ddiary.ui.screen.settings.settingsScreen
 import com.ddiary.ui.shell.BottomBarConfig
 import com.ddiary.ui.shell.shellScaffold
@@ -129,14 +128,10 @@ private fun settingsDestination(
     onRouteChange: (SettingsRoute) -> Unit,
     contentPadding: PaddingValues,
 ) {
-    if (route == SettingsRoute.CATALOG) {
-        insulinCatalogScreen(state = catalogState, contentPadding = contentPadding)
-        return
-    }
     val state by settingsViewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     settingsScreen(
-        state = state,
+        state = state.copy(catalog = catalogState),
         actions = SettingsActions(
             onDisplayUnitSelected = settingsViewModel::onDisplayUnitSelected,
             onLanguageClick = { openAppLanguageSettings(context) },

@@ -170,6 +170,18 @@ class SettingsScreenUiTest {
             .performClick()
         composeRule.waitForIdle()
         assertEquals(listOf(SettingsRoute.CATALOG), routes)
+        composeRule.onNodeWithText("Bolus").assertIsDisplayed()
+        composeRule.onNodeWithText("Insulins").assertDoesNotExist()
+    }
+
+    @Test
+    fun theInsulinsSectionUsesTheShortSummaryForTwoVisibleNames() {
+        showSettings(state = SettingsUiState(visibleInsulinNames = listOf("Fiasp", "Tresiba")))
+        composeRule.onNodeWithText("Catalog")
+            .assertIsDisplayed()
+            .assertTextContains("Fiasp, Tresiba")
+        composeRule.onNodeWithText("Fiasp, Tresiba", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText("Fiasp, Tresiba + 0").assertDoesNotExist()
     }
 
     private fun showSettings(

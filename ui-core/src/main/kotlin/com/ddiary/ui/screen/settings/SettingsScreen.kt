@@ -29,7 +29,7 @@ import com.ddiary.ui.theme.DdiaryTypography
 
 /**
  * Settings per UI spec 0005: the list (General: units and language; Insulins: catalog; Other:
- * About) and the About screen; the hoisted route is owned by each app shell.
+ * About), the catalog screen, and the About screen; the hoisted route is owned by each app shell.
  */
 @Composable
 fun settingsScreen(
@@ -51,7 +51,10 @@ fun settingsScreen(
             versionText = appInfo.about.versionText,
             contentPadding = contentPadding,
         )
-        SettingsRoute.CATALOG -> Unit
+        SettingsRoute.CATALOG -> insulinCatalogScreen(
+            state = state.catalog,
+            contentPadding = contentPadding,
+        )
     }
 }
 

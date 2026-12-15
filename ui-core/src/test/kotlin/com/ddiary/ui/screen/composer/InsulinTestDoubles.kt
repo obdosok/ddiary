@@ -49,7 +49,6 @@ internal class FakeInsulinRepository : InsulinRepository {
     val updated = mutableListOf<InsulinRecord>()
     var duplicate: InsulinRecord? = null
     var duplicateChecks = 0
-    var insulinUsed = false
     var saveFailure: Throwable? = null
     var saveGate: CompletableDeferred<Unit>? = null
     var latestGate: CompletableDeferred<Unit>? = null
@@ -102,7 +101,7 @@ internal class FakeInsulinRepository : InsulinRepository {
         return latestByCategory[category]
     }
 
-    override suspend fun isInsulinUsed(insulinId: String): Boolean = insulinUsed
+    override suspend fun isInsulinUsed(insulinId: String): Boolean = false
 }
 
 internal class FakeInsulinCatalogRepository(

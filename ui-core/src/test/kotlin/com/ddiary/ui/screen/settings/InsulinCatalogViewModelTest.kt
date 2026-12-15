@@ -49,7 +49,56 @@ class InsulinCatalogViewModelTest {
     @Test
     fun settingsSummaryUsesTheFirstTwoVisibleNamesAndTheRestCount() = runCatalogTest {
         val repository = CatalogFakeRepository()
-        val viewModel = SettingsViewModel(
+        val viewModel = createSettingsViewModel(repository)
+        advanceUntilIdle()
+
+        assertEquals(listOf("Fiasp", "Lantus", "Tresiba"), viewModel.state.value.visibleInsulinNames)
+    }
+
+    @Test
+    fun settingsSummaryExcludesHiddenInsulinsFromNamesAndCount() = runCatalogTest {
+        val repository = CatalogFakeRepository(
+            listOf(
+                catalogEntry("fiasp", "Fiasp", InsulinCategory.BOLUS),
+                catalogEntry("tresiba", "Tresiba", InsulinCategory.BASAL),
+                catalogEntry("hidden", "Hidden", InsulinCategory.BOLUS).copy(isHidden = true),
+                catalogEntry("lantus", "Lantus", InsulinCategory.BASAL),
+            ),
+        )
+        val viewModel = createSettingsViewModel(repository)
+        advanceUntilIdle()
+
+        val names = viewModel.state.value.visibleInsulinNames
+        assertEquals(listOf("Fiasp", "Tresiba", "Lantus"), names)
+        assertEquals(1, names.drop(2).size)
+    }
+
+    @Test
+    fun settingsSummaryUpdatesWhenTheCatalogEmitsAgain() = runCatalogTest {
+        val repository = CatalogFakeRepository(
+            listOf(catalogEntry("fiasp", "Fiasp", InsulinCategory.BOLUS)),
+        )
+        val viewModel = createSettingsViewModel(repository)
+        advanceUntilIdle()
+        assertEquals(listOf("Fiasp"), viewModel.state.value.visibleInsulinNames)
+
+        repository.emit(
+            repository.entries.value + catalogEntry("tresiba", "Tresiba", InsulinCategory.BASAL),
+        )
+        advanceUntilIdle()
+        assertEquals(listOf("Fiasp", "Tresiba"), viewModel.state.value.visibleInsulinNames)
+
+        repository.emit(
+            repository.entries.value.map { entry ->
+                if (entry.id == "fiasp") entry.copy(isHidden = true) else entry
+            },
+        )
+        advanceUntilIdle()
+        assertEquals(listOf("Tresiba"), viewModel.state.value.visibleInsulinNames)
+    }
+
+    private fun createSettingsViewModel(repository: CatalogFakeRepository): SettingsViewModel =
+        SettingsViewModel(
             observeDisplayUnit = com.ddiary.diary.ObserveDisplayUnitUseCase(SettingsFakeRepository()),
             updateDisplayUnit = com.ddiary.diary.UpdateDisplayUnitUseCase(
                 repository = SettingsFakeRepository(),
@@ -59,10 +108,6 @@ class InsulinCatalogViewModelTest {
             observeInsulinCatalog = ObserveInsulinCatalogUseCase(repository),
             idGenerator = com.ddiary.ui.screen.manualglucose.FakeIdGenerator(),
         )
-        advanceUntilIdle()
-
-        assertEquals(listOf("Fiasp", "Lantus", "Tresiba"), viewModel.state.value.visibleInsulinNames)
-    }
 
     private fun runCatalogTest(block: suspend TestScope.() -> Unit) = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
