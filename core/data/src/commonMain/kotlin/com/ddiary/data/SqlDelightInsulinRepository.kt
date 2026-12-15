@@ -163,4 +163,8 @@ class SqlDelightInsulinRepository(
         queries.selectLatestInsulinIdOfCategory(category = category.name)
             .executeAsOneOrNull()
     }
+
+    override suspend fun isInsulinUsed(insulinId: String): Boolean = withContext(ioDispatcher) {
+        queries.countActiveDosesForInsulin(insulinId).executeAsOne() > 0L
+    }
 }

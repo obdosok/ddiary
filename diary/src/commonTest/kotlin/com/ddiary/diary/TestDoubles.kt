@@ -92,6 +92,8 @@ internal class FakeInsulinRepository : InsulinRepository {
     val deletedIds = mutableSetOf<String>()
     val latestByCategory = mutableMapOf<InsulinCategory, String>()
     val latestRequests = mutableListOf<InsulinCategory>()
+    val usedInsulinIds = mutableSetOf<String>()
+    var usageFailure: Throwable? = null
     var duplicateChecks = 0
     var failure: Throwable? = null
     private val visibleDoses = MutableStateFlow<List<InsulinRecord>>(emptyList())
@@ -151,6 +153,11 @@ internal class FakeInsulinRepository : InsulinRepository {
     override suspend fun latestInsulinIdOf(category: InsulinCategory): String? {
         latestRequests += category
         return latestByCategory[category]
+    }
+
+    override suspend fun isInsulinUsed(insulinId: String): Boolean {
+        usageFailure?.let { throw it }
+        return insulinId in usedInsulinIds
     }
 }
 

@@ -91,6 +91,12 @@ WHERE insulin_catalog.category = :category
 ORDER BY insulin_dose.timestamp_utc_ms DESC, insulin_dose.id DESC
 LIMIT 1;
 
+countActiveDosesForInsulin:
+SELECT COUNT(*)
+FROM insulin_dose
+WHERE insulin_id = :insulin_id
+  AND deleted_at_ms IS NULL;
+
 selectActiveById:
 SELECT insulin_dose.*, insulin_catalog.category AS category
 FROM insulin_dose

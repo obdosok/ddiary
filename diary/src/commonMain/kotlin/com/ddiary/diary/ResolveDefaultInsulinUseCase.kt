@@ -13,7 +13,8 @@ class ResolveDefaultInsulinUseCase(
     private val repository: InsulinRepository,
 ) {
     suspend operator fun invoke(category: InsulinCategory): String? {
-        val ofCategory = catalogRepository.observeEntries().first().filter { it.category == category }
+        val ofCategory = catalogRepository.observeEntries().first()
+            .filter { it.category == category && !it.isHidden }
         val recent = repository.latestInsulinIdOf(category)
         return ofCategory.firstOrNull { it.id == recent }?.id
             ?: ofCategory.firstOrNull { it.isBuiltIn }?.id
