@@ -38,7 +38,13 @@ class GlucoseEntryService(
     suspend fun edit(id: String, input: GlucoseEdit, traceId: TraceId): GlucoseReading {
         val existing = persist(traceId) { repository.findActiveById(id) } ?: throw DomainError.NotFound()
         validateEventTime(input.eventTime)
-        val status = classify(input.mgDl, existing.source, null, input.outOfRangeConfirmed)
+        // A time-only edit keeps the stored status, including LO/HI flags the edit input cannot carry
+        // (docs/specs/0004-diary.md).
+        val status = if (input.mgDl == existing.value.mgDl) {
+            existing.status
+        } else {
+            classify(input.mgDl, existing.source, null, input.outOfRangeConfirmed)
+        }
         val updated = existing.copy(
             value = GlucoseValue.fromMgDl(input.mgDl),
             status = status,

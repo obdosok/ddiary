@@ -227,6 +227,24 @@ class GlucoseEntryServiceTest {
     }
 
     @Test
+    fun editTimeOnlyKeepsStoredLoAndHiStatusAndValueEditReclassifies() = runTest {
+        val lo = service.record(automatic(45.0, GlucoseSourceFlag.LO), traceId)
+        val hi = service.record(automatic(45.0, GlucoseSourceFlag.HI), traceId)
+        val newTime = EventTime(
+            utcEpochMs = eventTime.utcEpochMs - 60_000,
+            utcOffsetSeconds = eventTime.utcOffsetSeconds,
+        )
+
+        val loTimeEdit = service.edit(lo.id, GlucoseEdit(mgDl = 45.0, eventTime = newTime), traceId)
+        val hiTimeEdit = service.edit(hi.id, GlucoseEdit(mgDl = 45.0, eventTime = newTime), traceId)
+        val valueEdit = service.edit(lo.id, GlucoseEdit(mgDl = 126.0, eventTime = newTime), traceId)
+
+        assertEquals(GlucosePlausibilityStatus.LO, loTimeEdit.status)
+        assertEquals(GlucosePlausibilityStatus.HI, hiTimeEdit.status)
+        assertEquals(GlucosePlausibilityStatus.OK, valueEdit.status)
+    }
+
+    @Test
     fun editRejectsInvalidValuesAndFutureTime() = runTest {
         val seeded = service.record(manual(126.0), traceId)
         for (mgDl in listOf(Double.NaN, Double.POSITIVE_INFINITY, 0.0, -1.0)) {
