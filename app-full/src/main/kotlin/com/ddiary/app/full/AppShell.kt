@@ -28,7 +28,6 @@ import com.ddiary.ui.screen.settings.SettingsRoute
 import com.ddiary.ui.screen.settings.SettingsViewModel
 import com.ddiary.ui.screen.settings.settingsScreen
 import com.ddiary.ui.shell.BottomBarConfig
-import com.ddiary.ui.shell.LevelABottomBarItems
 import com.ddiary.ui.shell.shellScaffold
 
 /**
@@ -51,9 +50,7 @@ internal fun appShell(
     val snackbarHostState = remember { SnackbarHostState() }
     val saveableStateHolder = rememberSaveableStateHolder()
     val savedText = composerSavedMessage()
-    val settingsRoute = rememberSaveable { mutableStateOf(SettingsRoute.LIST) }
-
-    backHandler(destination, composerState.isOpen, settingsRoute, shellViewModel::onBack)
+    val settingsRoute = rememberSettingsRoute(destination, composerState.isOpen, shellViewModel::onBack)
     LaunchedEffect(composerViewModel.effects, savedText) {
         composerViewModel.effects.collect { effect ->
             if (effect is ComposerUiEffect.Saved) {
@@ -93,8 +90,9 @@ internal fun appShell(
                     contentPadding = contentPadding,
                 )
                 ShellDestination.SETTINGS -> settingsScreen(
-                    settingsState, SettingsActions(settingsViewModel::onDisplayUnitSelected), settingsRoute.value,
-                    { settingsRoute.value = it }, contentPadding,
+                    state = settingsState, actions = SettingsActions(settingsViewModel::onDisplayUnitSelected),
+                    route = settingsRoute.value, onRouteChange = { settingsRoute.value = it },
+                    contentPadding = contentPadding,
                 )
             }
         }
@@ -105,13 +103,16 @@ internal fun appShell(
 }
 
 @Composable
-private fun backHandler(
+private fun rememberSettingsRoute(
     destination: ShellDestination,
     composerOpen: Boolean,
-    settingsRoute: MutableState<SettingsRoute>,
     onBack: () -> Unit,
-) = BackHandler(enabled = destination != ShellDestination.HOME && !composerOpen) {
-    if (destination == ShellDestination.SETTINGS && settingsRoute.value != SettingsRoute.LIST) {
-        settingsRoute.value = SettingsRoute.LIST
-    } else onBack()
+): MutableState<SettingsRoute> {
+    val settingsRoute = rememberSaveable { mutableStateOf(SettingsRoute.LIST) }
+    BackHandler(enabled = destination != ShellDestination.HOME && !composerOpen) {
+        if (destination == ShellDestination.SETTINGS && settingsRoute.value != SettingsRoute.LIST) {
+            settingsRoute.value = SettingsRoute.LIST
+        } else onBack()
+    }
+    return settingsRoute
 }
