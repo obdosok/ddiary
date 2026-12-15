@@ -4,8 +4,11 @@ import com.ddiary.common.IdGenerator
 import com.ddiary.diary.AddCustomInsulinUseCase
 import com.ddiary.diary.EditCustomInsulinUseCase
 import com.ddiary.diary.HideCustomInsulinUseCase
+import com.ddiary.diary.ObserveBasalScheduleUseCase
 import com.ddiary.diary.ObserveDisplayUnitUseCase
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
+import com.ddiary.diary.ResolveDefaultInsulinUseCase
+import com.ddiary.diary.SaveBasalScheduleUseCase
 import com.ddiary.diary.UpdateDisplayUnitUseCase
 
 /** Collaborators of Settings, built by the composition root (docs/specs/0006-ui-core.md, ADR 0007). */
@@ -17,4 +20,7 @@ data class SettingsDependencies(
     val addCustomInsulin: AddCustomInsulinUseCase,
     val editCustomInsulin: EditCustomInsulinUseCase,
     val hideCustomInsulin: HideCustomInsulinUseCase,
+    val observeBasalSchedule: ObserveBasalScheduleUseCase,
+    val saveBasalSchedule: SaveBasalScheduleUseCase,
+    val resolveDefaultInsulin: ResolveDefaultInsulinUseCase,
 )

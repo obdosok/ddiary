@@ -23,7 +23,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.ddiary.diary.BasalSchedule
+import com.ddiary.diary.ScheduledBasalDose
 import com.ddiary.domain.glucose.DisplayUnit
+import com.ddiary.domain.insulin.InsulinUnits
 import com.ddiary.ui.theme.DdiaryTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -189,6 +192,47 @@ class SettingsScreenUiTest {
         composeRule.onNodeWithText("Fiasp, Tresiba + 0").assertDoesNotExist()
     }
 
+    @Test
+    fun theBasalScheduleRowShowsOffReadsItsLabelAndValueAndOpensTheSchedule() {
+        val routes = mutableListOf<SettingsRoute>()
+        showSettings(onRouteChange = { routes += it })
+        composeRule.onNodeWithText("Basal schedule")
+            .assertIsDisplayed()
+            .assertHasClickAction()
+            .assertHeightIsAtLeast(48.dp)
+            .assertTextContains("Off · Set up a reminder")
+            .performClick()
+        composeRule.waitForIdle()
+        assertEquals(listOf<SettingsRoute>(SettingsRoute.BASAL_SCHEDULE), routes)
+    }
+
+    @Test
+    fun theBasalScheduleRowShowsTheOnceSummaryWithTimeAndUnroundedDose() {
+        val schedule = BasalSchedule(
+            "tresiba",
+            listOf(ScheduledBasalDose(15 * 60, InsulinUnits(13.75))),
+        )
+        showSettings(state = SettingsUiState(basalSchedule = schedule))
+        composeRule.onNodeWithText("Basal schedule")
+            .assertIsDisplayed()
+            .assertTextContains("1× a day · 3:00\u202FPM · 13.75 U")
+    }
+
+    @Test
+    fun theBasalScheduleRowShowsTheTwiceSummaryWithBothTimes() {
+        val schedule = BasalSchedule(
+            "tresiba",
+            listOf(
+                ScheduledBasalDose(15 * 60, InsulinUnits(14.0)),
+                ScheduledBasalDose(3 * 60, InsulinUnits(12.5)),
+            ),
+        )
+        showSettings(state = SettingsUiState(basalSchedule = schedule))
+        composeRule.onNodeWithText("Basal schedule")
+            .assertIsDisplayed()
+            .assertTextContains("2× a day · 3:00\u202FAM, 3:00\u202FPM")
+    }
+
     private fun showSettings(
         state: SettingsUiState = SettingsUiState(),
         language: SettingsLanguage? = SettingsLanguage("English"),
@@ -205,9 +249,9 @@ class SettingsScreenUiTest {
                     actions = SettingsActions(
                         onDisplayUnitSelected = onDisplayUnitSelected,
                         onLanguageClick = onLanguageClick,
-                        onRouteChange = {
-                            route = it
-                            onRouteChange(it)
+                        onRouteChange = { next ->
+                            if (next is SettingsRoute.Screen) route = next
+                            onRouteChange(next)
                         },
                         onInsulinEdit = { insulinEdits += it },
                     ),

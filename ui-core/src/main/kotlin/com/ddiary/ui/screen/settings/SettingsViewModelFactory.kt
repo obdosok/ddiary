@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.ddiary.ui.format.InsulinDoseFormatter
+import java.util.Locale
 
 /** Builds the Settings state holder without referencing `com.ddiary.ui.R` from the app. */
 fun settingsViewModelFactory(dependencies: SettingsDependencies): ViewModelProvider.Factory =
@@ -14,6 +16,7 @@ fun settingsViewModelFactory(dependencies: SettingsDependencies): ViewModelProvi
                 updateDisplayUnit = dependencies.updateDisplayUnit,
                 observeInsulinCatalog = dependencies.observeInsulinCatalog,
                 idGenerator = dependencies.idGenerator,
+                observeBasalSchedule = dependencies.observeBasalSchedule,
             )
         }
     }
@@ -35,6 +38,23 @@ fun insulinEditViewModelFactory(dependencies: SettingsDependencies): ViewModelPr
                 observeInsulinCatalog = dependencies.observeInsulinCatalog,
                 idGenerator = dependencies.idGenerator,
                 savedStateHandle = createSavedStateHandle(),
+            )
+        }
+    }
+
+fun basalScheduleViewModelFactory(
+    dependencies: SettingsDependencies,
+    locale: Locale,
+): ViewModelProvider.Factory =
+    viewModelFactory {
+        initializer {
+            BasalScheduleViewModel(
+                observeBasalSchedule = dependencies.observeBasalSchedule,
+                saveBasalSchedule = dependencies.saveBasalSchedule,
+                observeInsulinCatalog = dependencies.observeInsulinCatalog,
+                resolveDefaultInsulin = dependencies.resolveDefaultInsulin,
+                formatter = InsulinDoseFormatter(locale),
+                idGenerator = dependencies.idGenerator,
             )
         }
     }

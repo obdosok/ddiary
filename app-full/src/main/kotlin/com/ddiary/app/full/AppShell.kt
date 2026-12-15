@@ -23,12 +23,15 @@ import com.ddiary.ui.screen.history.historyScreen
 import com.ddiary.ui.screen.home.HomeActions
 import com.ddiary.ui.screen.home.HomeViewModel
 import com.ddiary.ui.screen.home.homeScreen
+import com.ddiary.ui.screen.settings.BasalScheduleUiState
+import com.ddiary.ui.screen.settings.BasalScheduleViewModel
 import com.ddiary.ui.screen.settings.InsulinEditUiState
 import com.ddiary.ui.screen.settings.InsulinEditViewModel
 import com.ddiary.ui.screen.settings.SettingsAbout
 import com.ddiary.ui.screen.settings.SettingsActions
 import com.ddiary.ui.screen.settings.SettingsAppInfo
 import com.ddiary.ui.screen.settings.SettingsRoute
+import com.ddiary.ui.screen.settings.basalScheduleScreen
 import com.ddiary.ui.screen.settings.insulinEditForm
 import com.ddiary.ui.screen.settings.settingsRouteSaver
 import com.ddiary.ui.screen.settings.settingsScreen
@@ -51,10 +54,9 @@ internal fun appShell(
     val homeState by homeViewModel.state.collectAsStateWithLifecycle()
     val historyState by historyViewModel.state.collectAsStateWithLifecycle()
     val composerState by composerViewModel.state.collectAsStateWithLifecycle()
-    val editState by settings.insulinEdit.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val saveableStateHolder = rememberSaveableStateHolder()
-    val settingsRoute = rememberSettingsRoute(destination, composerState.isOpen, settings.insulinEdit, editState) {
+    val settingsRoute = rememberSettingsRoute(destination, composerState.isOpen, settings) {
         if (destination == ShellDestination.HISTORY) historyViewModel.onSearchQueryChanged("")
         shellViewModel.onBack()
     }
@@ -113,6 +115,11 @@ private fun settingsRouteContent(
             onReturnToCatalog = { route.value = SettingsRoute.CATALOG },
             contentPadding = contentPadding,
         )
+        SettingsRoute.BASAL_SCHEDULE -> basalScheduleScreen(
+            viewModel = settings.basalSchedule,
+            contentPadding = contentPadding,
+            onNavigateBack = { route.value = SettingsRoute.LIST },
+        )
         is SettingsRoute.Screen -> settingsDestination(
             settings = settings,
             route = current,
@@ -161,21 +168,23 @@ private fun settingsDestination(
 private fun rememberSettingsRoute(
     destination: ShellDestination,
     composerOpen: Boolean,
-    insulinEdit: InsulinEditViewModel,
-    editState: InsulinEditUiState,
+    settings: SettingsViewModels,
     onBack: () -> Unit,
 ): MutableState<SettingsRoute> {
+    val editState by settings.insulinEdit.state.collectAsStateWithLifecycle()
+    val basalState by settings.basalSchedule.state.collectAsStateWithLifecycle()
     val settingsRoute = rememberSaveable(stateSaver = settingsRouteSaver()) {
         mutableStateOf<SettingsRoute>(SettingsRoute.LIST)
     }
     BackHandler(enabled = destination != ShellDestination.HOME && !composerOpen) {
         val route = settingsRoute.value
         when {
-            destination == ShellDestination.SETTINGS && route is SettingsRoute.InsulinEdit -> when {
-                editState.discardDialogVisible -> insulinEdit.onDiscardAnswered(false)
-                editState.hideDialogVisible -> insulinEdit.onHideAction(InsulinEditViewModel.HideAction.CANCEL)
-                else -> insulinEdit.onBackRequested()
-            }
+            destination == ShellDestination.SETTINGS && route is SettingsRoute.InsulinEdit ->
+                handleInsulinEditBack(settings.insulinEdit, editState)
+            destination == ShellDestination.SETTINGS && route is SettingsRoute.BASAL_SCHEDULE ->
+                if (!handleBasalScheduleBack(settings.basalSchedule, basalState)) {
+                    settingsRoute.value = SettingsRoute.LIST
+                }
             destination == ShellDestination.SETTINGS &&
                 route is SettingsRoute.Screen && route != SettingsRoute.LIST ->
                 settingsRoute.value = SettingsRoute.LIST
@@ -184,3 +193,20 @@ private fun rememberSettingsRoute(
     }
     return settingsRoute
 }
+
+private fun handleInsulinEditBack(viewModel: InsulinEditViewModel, state: InsulinEditUiState) {
+    when {
+        state.discardDialogVisible -> viewModel.onDiscardAnswered(false)
+        state.hideDialogVisible -> viewModel.onHideAction(InsulinEditViewModel.HideAction.CANCEL)
+        else -> viewModel.onBackRequested()
+    }
+}
+
+private fun handleBasalScheduleBack(viewModel: BasalScheduleViewModel, state: BasalScheduleUiState): Boolean =
+    when {
+        state.discardDialogVisible -> {
+            viewModel.onDiscardDecision(keepEditing = true)
+            true
+        }
+        else -> viewModel.onBackRequested()
+    }

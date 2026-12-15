@@ -12,6 +12,8 @@ sealed interface SettingsRoute {
     data object CATALOG : Screen
     data object ABOUT : Screen
 
+    data object BASAL_SCHEDULE : SettingsRoute
+
     data class InsulinEdit(val insulinId: String?) : SettingsRoute
 }
 
@@ -22,6 +24,7 @@ fun settingsRouteSaver(): Saver<SettingsRoute, Any> = listSaver(
             SettingsRoute.LIST -> listOf("LIST")
             SettingsRoute.CATALOG -> listOf("CATALOG")
             SettingsRoute.ABOUT -> listOf("ABOUT")
+            SettingsRoute.BASAL_SCHEDULE -> listOf("BASAL_SCHEDULE")
             is SettingsRoute.InsulinEdit -> listOf("INSULIN_EDIT", route.insulinId.orEmpty())
         }
     },
@@ -29,6 +32,7 @@ fun settingsRouteSaver(): Saver<SettingsRoute, Any> = listSaver(
         when (saved.firstOrNull()) {
             "CATALOG" -> SettingsRoute.CATALOG
             "ABOUT" -> SettingsRoute.ABOUT
+            "BASAL_SCHEDULE" -> SettingsRoute.BASAL_SCHEDULE
             "INSULIN_EDIT" -> SettingsRoute.InsulinEdit(saved.getOrNull(1)?.takeIf { it.isNotEmpty() })
             else -> SettingsRoute.LIST
         }

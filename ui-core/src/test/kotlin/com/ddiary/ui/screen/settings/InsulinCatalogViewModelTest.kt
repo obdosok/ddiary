@@ -107,6 +107,7 @@ class InsulinCatalogViewModelTest {
             ),
             observeInsulinCatalog = ObserveInsulinCatalogUseCase(repository),
             idGenerator = com.ddiary.ui.screen.manualglucose.FakeIdGenerator(),
+            observeBasalSchedule = com.ddiary.diary.ObserveBasalScheduleUseCase(BasalScheduleFakeRepository()),
         )
 
     private fun runCatalogTest(block: suspend TestScope.() -> Unit) = runTest {
