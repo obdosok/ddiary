@@ -28,8 +28,9 @@ import com.ddiary.ui.theme.DdiaryDimensions
 import com.ddiary.ui.theme.DdiaryTypography
 
 /**
- * Settings per UI spec 0005: the list (General: units and language; Insulins: catalog; Other:
- * About), the catalog screen, and the About screen; the hoisted route is owned by each app shell.
+ * Settings per UI spec 0005: the list (General: units and language; Insulins: catalog and basal
+ * schedule; Other: About), the catalog screen, and the About screen; the hoisted route is owned by
+ * each app shell.
  */
 @Composable
 fun settingsScreen(
@@ -106,9 +107,9 @@ private fun settingsList(
             settingsGroup(heading = stringResource(R.string.settings_section_insulins)) {
                 insulinsSection(
                     catalogNames = state.visibleInsulinNames,
-                    onCatalogClick = { actions.onRouteChange(SettingsRoute.CATALOG) },
                     siteOptions = state.sites.sites,
-                    onSitesClick = { actions.onRouteChange(SettingsRoute.SITES) },
+                    basalSchedule = state.basalSchedule,
+                    onRouteChange = actions.onRouteChange,
                 )
             }
             settingsGroup(heading = stringResource(R.string.settings_section_other)) {

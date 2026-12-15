@@ -32,12 +32,15 @@ import com.ddiary.diary.InjectionSiteRepository
 import com.ddiary.diary.InsulinCatalogRepository
 import com.ddiary.diary.InsulinRecord
 import com.ddiary.diary.InsulinRepository
+import com.ddiary.diary.ObserveBasalScheduleUseCase
 import com.ddiary.diary.ObserveDefaultInjectionSiteUseCase
 import com.ddiary.diary.ObserveDisplayUnitUseCase
 import com.ddiary.diary.ObserveHistoryUseCase
 import com.ddiary.diary.ObserveHomeUseCase
 import com.ddiary.diary.ObserveInjectionSitesUseCase
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
+import com.ddiary.diary.ResolveDefaultInsulinUseCase
+import com.ddiary.diary.SaveBasalScheduleUseCase
 import com.ddiary.diary.SetDefaultInjectionSiteUseCase
 import com.ddiary.diary.SettingsRepository
 import com.ddiary.diary.UpdateDisplayUnitUseCase
@@ -59,11 +62,13 @@ import com.ddiary.ui.screen.history.historyViewModelFactory
 import com.ddiary.ui.screen.home.HomeDependencies
 import com.ddiary.ui.screen.home.HomeViewModel
 import com.ddiary.ui.screen.home.homeViewModelFactory
+import com.ddiary.ui.screen.settings.BasalScheduleViewModel
 import com.ddiary.ui.screen.settings.InjectionSitesViewModel
 import com.ddiary.ui.screen.settings.InsulinCatalogViewModel
 import com.ddiary.ui.screen.settings.InsulinEditViewModel
 import com.ddiary.ui.screen.settings.SettingsDependencies
 import com.ddiary.ui.screen.settings.SettingsViewModel
+import com.ddiary.ui.screen.settings.basalScheduleViewModelFactory
 import com.ddiary.ui.screen.settings.injectionSitesViewModelFactory
 import com.ddiary.ui.screen.settings.insulinCatalogViewModelFactory
 import com.ddiary.ui.screen.settings.insulinEditViewModelFactory
@@ -162,6 +167,37 @@ class AppShellSearchTest {
         composeRule.onNodeWithText("Discard changes?").assertDoesNotExist()
     }
 
+    @Test
+    fun basalScheduleNavigationBackAndDirtyBackReturnToSettings() {
+        showAppShell()
+        composeRule.onNodeWithText("Settings").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Basal schedule").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("1× a day").assertIsDisplayed()
+
+        composeRule.runOnUiThread {
+            composeRule.activity.onBackPressedDispatcher.onBackPressed()
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Glucose units").assertIsDisplayed()
+        composeRule.onNodeWithText("1× a day").assertDoesNotExist()
+
+        composeRule.onNodeWithText("Basal schedule").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("1× a day").performClick()
+        composeRule.waitForIdle()
+        composeRule.runOnUiThread {
+            composeRule.activity.onBackPressedDispatcher.onBackPressed()
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Discard changes?").assertIsDisplayed()
+        composeRule.onNodeWithText("Discard").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Glucose units").assertIsDisplayed()
+        composeRule.onNodeWithText("Discard changes?").assertDoesNotExist()
+    }
+
     private fun openHistoryWithSearch(query: String): Fixture {
         val fixture = showAppShell()
         composeRule.onNodeWithText("History").performClick()
@@ -181,10 +217,17 @@ class AppShellSearchTest {
         val catalog = insulinCatalogViewModel(deps)
         val edit = insulinEditViewModel(deps)
         val sites = injectionSitesViewModel(deps)
+        val basalSchedule = basalScheduleViewModel(deps)
         val shell = ShellViewModel()
         composeRule.setContent {
             DdiaryTheme(darkTheme = false) {
-                appShell(home, history, composer, SettingsViewModels(settings, catalog, edit, sites), shell)
+                appShell(
+                    home,
+                    history,
+                    composer,
+                    SettingsViewModels(settings, catalog, edit, sites, basalSchedule),
+                    shell,
+                )
             }
         }
         composeRule.waitForIdle()
@@ -199,7 +242,7 @@ class AppShellSearchTest {
             deps.resources,
             HomeDependencies(
                 observeHome = ObserveHomeUseCase(deps.glucose, deps.insulin, deps.clock),
-                basalReminder = BasalReminderUseCase(NoBasalSchedule, deps.insulin, deps.clock, UtcOffsetResolver),
+                basalReminder = BasalReminderUseCase(deps.basal, deps.insulin, deps.clock, UtcOffsetResolver),
                 observeInsulinCatalog = ObserveInsulinCatalogUseCase(deps.catalog),
                 idGenerator = deps.idGenerator,
                 logger = deps.logger,
@@ -265,6 +308,11 @@ class AppShellSearchTest {
         injectionSitesViewModelFactory(settingsDependencies(deps)),
     )[InjectionSitesViewModel::class.java]
 
+    private fun basalScheduleViewModel(deps: ShellTestDeps): BasalScheduleViewModel = ViewModelProvider(
+        composeRule.activity,
+        basalScheduleViewModelFactory(settingsDependencies(deps), deps.locale),
+    )[BasalScheduleViewModel::class.java]
+
     private fun settingsDependencies(deps: ShellTestDeps) = SettingsDependencies(
         observeDisplayUnit = ObserveDisplayUnitUseCase(deps.settings),
         updateDisplayUnit = UpdateDisplayUnitUseCase(deps.settings, deps.clock, deps.logger),
@@ -286,14 +334,21 @@ class AppShellSearchTest {
             deps.clock,
             deps.logger,
         ),
+        observeBasalSchedule = ObserveBasalScheduleUseCase(deps.basal),
+        saveBasalSchedule = SaveBasalScheduleUseCase(deps.basal, deps.clock, deps.logger),
+        resolveDefaultInsulin = ResolveDefaultInsulinUseCase(deps.catalog, deps.insulin),
     )
 
     private data class Fixture(val history: HistoryViewModel, val shell: ShellViewModel)
 
-    private object NoBasalSchedule : BasalScheduleRepository {
-        override fun observeSchedule(): Flow<BasalSchedule?> = flowOf(null)
+    private class FakeBasalScheduleRepository : BasalScheduleRepository {
+        private val schedule = MutableStateFlow<BasalSchedule?>(null)
 
-        override suspend fun save(schedule: BasalSchedule?) = Unit
+        override fun observeSchedule(): Flow<BasalSchedule?> = schedule
+
+        override suspend fun save(schedule: BasalSchedule?) {
+            this.schedule.value = schedule
+        }
     }
 
     private object UtcOffsetResolver : LocalOffsetResolver {
@@ -311,6 +366,7 @@ class AppShellSearchTest {
         val catalog = FakeCatalogRepository()
         val settings = FakeSettingsRepository()
         val sites = FakeSiteRepository()
+        val basal = FakeBasalScheduleRepository()
         val converter = SystemZoneLocalDateTimeConverter { ZoneOffset.UTC }
     }
 

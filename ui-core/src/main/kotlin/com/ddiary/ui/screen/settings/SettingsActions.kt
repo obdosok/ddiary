@@ -6,7 +6,7 @@ import com.ddiary.domain.glucose.DisplayUnit
 data class SettingsActions(
     val onDisplayUnitSelected: (DisplayUnit) -> Unit,
     val onLanguageClick: () -> Unit = {},
-    val onRouteChange: (SettingsRoute.Screen) -> Unit = {},
+    val onRouteChange: (SettingsRoute) -> Unit = {},
     val onInsulinEdit: (String?) -> Unit = {},
     val sites: InjectionSitesActions = InjectionSitesActions(),
 )

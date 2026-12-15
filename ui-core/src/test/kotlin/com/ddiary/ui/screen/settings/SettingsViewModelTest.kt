@@ -1,9 +1,13 @@
 package com.ddiary.ui.screen.settings
 
+import com.ddiary.diary.BasalSchedule
+import com.ddiary.diary.ObserveBasalScheduleUseCase
 import com.ddiary.diary.ObserveDisplayUnitUseCase
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
+import com.ddiary.diary.ScheduledBasalDose
 import com.ddiary.diary.UpdateDisplayUnitUseCase
 import com.ddiary.domain.glucose.DisplayUnit
+import com.ddiary.domain.insulin.InsulinUnits
 import com.ddiary.ui.screen.manualglucose.FakeClock
 import com.ddiary.ui.screen.manualglucose.FakeIdGenerator
 import com.ddiary.ui.screen.manualglucose.FakeLogger
@@ -11,6 +15,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -97,10 +102,31 @@ class SettingsViewModelTest {
         assertTrue(logger.records.isEmpty())
     }
 
+    @Test
+    fun observesTheBasalScheduleForTheSummaryRow() = runSettingsTest {
+        val scheduleRepository = BasalScheduleFakeRepository()
+        val viewModel = createViewModel(
+            SettingsFakeRepository(),
+            scheduleRepository = scheduleRepository,
+        )
+        advanceUntilIdle()
+        assertNull(viewModel.state.value.basalSchedule)
+
+        val schedule = BasalSchedule(
+            "tresiba",
+            listOf(ScheduledBasalDose(15 * 60, InsulinUnits(14.0))),
+        )
+        scheduleRepository.emit(schedule)
+        advanceUntilIdle()
+
+        assertEquals(schedule, viewModel.state.value.basalSchedule)
+    }
+
     private fun createViewModel(
         repository: SettingsFakeRepository,
         logger: FakeLogger = FakeLogger(),
         idGenerator: FakeIdGenerator = FakeIdGenerator(),
+        scheduleRepository: BasalScheduleFakeRepository = BasalScheduleFakeRepository(),
     ): SettingsViewModel = SettingsViewModel(
         observeDisplayUnit = ObserveDisplayUnitUseCase(repository),
         updateDisplayUnit = UpdateDisplayUnitUseCase(
@@ -110,6 +136,7 @@ class SettingsViewModelTest {
         ),
         idGenerator = idGenerator,
         observeInsulinCatalog = ObserveInsulinCatalogUseCase(CatalogFakeRepository()),
+        observeBasalSchedule = ObserveBasalScheduleUseCase(scheduleRepository),
     )
 
     private fun runSettingsTest(block: suspend TestScope.() -> Unit) = runTest {

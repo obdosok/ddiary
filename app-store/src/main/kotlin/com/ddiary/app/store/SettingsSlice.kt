@@ -1,6 +1,5 @@
 package com.ddiary.app.store
 
-import com.ddiary.common.IdGenerator
 import com.ddiary.diary.AddCustomInsulinUseCase
 import com.ddiary.diary.AddCustomSiteUseCase
 import com.ddiary.diary.EditCustomInsulinUseCase
@@ -18,7 +17,6 @@ import com.ddiary.diary.SetDefaultInjectionSiteUseCase
 import com.ddiary.diary.SettingsRepository
 import com.ddiary.diary.UpdateDisplayUnitUseCase
 import com.ddiary.platform.logging.LoggingComponents
-import com.ddiary.ui.screen.settings.SettingsDependencies
 
 /** Shares the settings and injection site repositories and logging ports across the settings use cases (ADR 0007). */
 data class SettingsSlice(
@@ -92,17 +90,3 @@ internal fun settingsSlice(
         logger = logging.logger,
     ),
 )
-
-internal fun SettingsSlice.settingsDependencies(idGenerator: IdGenerator): SettingsDependencies =
-    SettingsDependencies(
-        observeDisplayUnit = observeDisplayUnit,
-        updateDisplayUnit = updateDisplayUnit,
-        observeInsulinCatalog = observeInsulinCatalog,
-        idGenerator = idGenerator,
-        addCustomInsulin = addCustomInsulin,
-        editCustomInsulin = editCustomInsulin,
-        hideCustomInsulin = hideCustomInsulin,
-        observeInjectionSites = observeInjectionSites,
-        observeDefaultInjectionSite = observeDefaultInjectionSite,
-        setDefaultInjectionSite = setDefaultInjectionSite,
-    )
