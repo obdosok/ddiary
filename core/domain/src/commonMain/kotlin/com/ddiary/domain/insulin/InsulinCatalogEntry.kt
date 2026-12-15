@@ -13,6 +13,7 @@ data class InsulinCatalogEntry(
     val peak: String?,
     val totalDuration: String?,
     val isBuiltIn: Boolean,
+    val isHidden: Boolean = false,
 ) {
     init {
         require(id.isNotBlank()) { "Catalog entry id must be non-blank" }
