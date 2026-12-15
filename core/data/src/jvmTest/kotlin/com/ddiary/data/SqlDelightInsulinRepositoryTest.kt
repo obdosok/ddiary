@@ -233,6 +233,22 @@ class SqlDelightInsulinRepositoryTest {
     }
 
     @Test
+    fun isInsulinUsedCountsActiveDosesIncludingAirShotsAndIgnoresDeletedAndOtherInsulins() = runTest {
+        val repository = repository()
+        assertFalse(repository.isInsulinUsed("fiasp"))
+
+        repository.save(TestRecord(id = "active", insulinId = "fiasp").toRecord())
+        assertTrue(repository.isInsulinUsed("fiasp"))
+        assertFalse(repository.isInsulinUsed("humalog"))
+
+        repository.save(TestRecord(id = "air-shot", insulinId = "humalog", isAirShot = true).toRecord())
+        assertTrue(repository.isInsulinUsed("humalog"))
+
+        insertRaw(id = "deleted", insulinId = "lantus", deletedAtMs = 5_000)
+        assertFalse(repository.isInsulinUsed("lantus"))
+    }
+
+    @Test
     fun saveAndDuplicateQueryRunOnTheInjectedDispatcher() = runTest {
         val dispatcher = RecordingDispatcher(StandardTestDispatcher(testScheduler))
         val repository = SqlDelightInsulinRepository(database, dispatcher)
@@ -247,6 +263,8 @@ class SqlDelightInsulinRepositoryTest {
         val dispatchesAfterFind = dispatcher.dispatchCount
         repository.latestInsulinIdOf(InsulinCategory.BOLUS)
         val dispatchesAfterLatest = dispatcher.dispatchCount
+        repository.isInsulinUsed("fiasp")
+        val dispatchesAfterUsed = dispatcher.dispatchCount
         repository.observeVisibleDoses().first()
         val dispatchesAfterVisible = dispatcher.dispatchCount
         repository.observeDosesFrom(0).first()
@@ -258,7 +276,8 @@ class SqlDelightInsulinRepositoryTest {
         assertTrue(dispatchesAfterUpdate > dispatchesAfterFindById, "update() must use it too")
         assertTrue(dispatchesAfterFind > dispatchesAfterUpdate, "findDuplicateInWindow() must use it too")
         assertTrue(dispatchesAfterLatest > dispatchesAfterFind, "latestInsulinIdOf() must use it too")
-        assertTrue(dispatchesAfterVisible > dispatchesAfterLatest, "observeVisibleDoses() must use it too")
+        assertTrue(dispatchesAfterUsed > dispatchesAfterLatest, "isInsulinUsed() must use it too")
+        assertTrue(dispatchesAfterVisible > dispatchesAfterUsed, "observeVisibleDoses() must use it too")
         assertTrue(dispatchesAfterRange > dispatchesAfterVisible, "observeDosesFrom() must use it too")
         assertTrue(dispatcher.dispatchCount > dispatchesAfterRange, "observeHasDosesBefore() must use it too")
     }
@@ -319,10 +338,11 @@ class SqlDelightInsulinRepositoryTest {
         id: String,
         timestampUtcMs: Long = BASE_MS,
         deletedAtMs: Long? = null,
+        insulinId: String = "fiasp",
     ) {
         database.insulinDoseQueries.insert(
             id = id,
-            insulin_id = "fiasp",
+            insulin_id = insulinId,
             dose_units = 4.0,
             timestamp_utc_ms = timestampUtcMs,
             utc_offset_sec = 7200,

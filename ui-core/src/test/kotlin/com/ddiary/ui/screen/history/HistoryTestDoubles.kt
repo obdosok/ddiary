@@ -85,6 +85,8 @@ internal class HistoryFakeInsulinRepository : InsulinRepository {
 
     override suspend fun latestInsulinIdOf(category: InsulinCategory): String? = null
 
+    override suspend fun isInsulinUsed(insulinId: String): Boolean = false
+
     private fun <T> failedOr(flowProvider: () -> Flow<T>): Flow<T> =
         failure?.let { failure -> flow { throw failure } } ?: flowProvider()
 }
@@ -95,6 +97,14 @@ internal class HistoryFakeCatalogRepository(
     private val entries = MutableStateFlow(entries)
 
     override fun observeEntries(): Flow<List<InsulinCatalogEntry>> = entries
+
+    override suspend fun insertCustom(entry: InsulinCatalogEntry) = unsupported()
+
+    override suspend fun updateCustom(entry: InsulinCatalogEntry, changeCategory: Boolean) = unsupported()
+
+    override suspend fun setHidden(id: String, hidden: Boolean) = unsupported()
+
+    private fun unsupported(): Nothing = error("Custom insulin writes are not exercised in history UI tests")
 
     fun emit(newEntries: List<InsulinCatalogEntry>) {
         entries.value = newEntries

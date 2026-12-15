@@ -92,6 +92,8 @@ internal class FakeInsulinRepository : InsulinRepository {
     val deletedIds = mutableSetOf<String>()
     val latestByCategory = mutableMapOf<InsulinCategory, String>()
     val latestRequests = mutableListOf<InsulinCategory>()
+    val usedInsulinIds = mutableSetOf<String>()
+    var usageFailure: Throwable? = null
     var duplicateChecks = 0
     var failure: Throwable? = null
     private val visibleDoses = MutableStateFlow<List<InsulinRecord>>(emptyList())
@@ -152,12 +154,25 @@ internal class FakeInsulinRepository : InsulinRepository {
         latestRequests += category
         return latestByCategory[category]
     }
+
+    override suspend fun isInsulinUsed(insulinId: String): Boolean {
+        usageFailure?.let { throw it }
+        return insulinId in usedInsulinIds
+    }
 }
 
 internal class FixedInsulinCatalogRepository(
     private val entries: List<InsulinCatalogEntry>,
 ) : InsulinCatalogRepository {
     override fun observeEntries(): Flow<List<InsulinCatalogEntry>> = flowOf(entries)
+
+    override suspend fun insertCustom(entry: InsulinCatalogEntry) = readOnly()
+
+    override suspend fun updateCustom(entry: InsulinCatalogEntry, changeCategory: Boolean) = readOnly()
+
+    override suspend fun setHidden(id: String, hidden: Boolean) = readOnly()
+
+    private fun readOnly(): Nothing = error("FixedInsulinCatalogRepository is read-only")
 }
 
 internal class FakeSettingsRepository(

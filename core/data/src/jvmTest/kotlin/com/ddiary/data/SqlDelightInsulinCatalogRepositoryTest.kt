@@ -9,6 +9,7 @@ import kotlin.coroutines.CoroutineContext
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.first
@@ -59,14 +60,134 @@ class SqlDelightInsulinCatalogRepositoryTest {
     }
 
     @Test
-    fun observationRunsOnTheInjectedDispatcher() = runTest {
+    fun insertsCustomEntriesAfterTheCurrentMaximumOrderAndKeepsBuiltInsIntact() = runTest {
+        val repository = repository()
+        val first = custom("custom-1", "Custom One", InsulinCategory.BOLUS, onset = "~5 min")
+        val second = custom("custom-2", "Custom Two", InsulinCategory.BASAL, isHidden = true)
+
+        repository.insertCustom(first)
+        repository.insertCustom(second)
+
+        val entries = repository.observeEntries().first()
+        assertEquals(12, entries.size)
+        assertEquals(EXPECTED_BUILT_INS, entries.take(10))
+        assertEquals(first.copy(isBuiltIn = false, isHidden = false), entries[10])
+        assertEquals(second.copy(isBuiltIn = false, isHidden = false), entries[11])
+        val rows = database.insulinCatalogQueries.selectAll().executeAsList()
+        val firstRow = rows.single { it.id == "custom-1" }
+        assertEquals(0L, firstRow.is_builtin)
+        assertEquals(11L, firstRow.catalog_order)
+        assertEquals(0L, firstRow.is_hidden)
+        val secondRow = rows.single { it.id == "custom-2" }
+        assertEquals(0L, secondRow.is_builtin)
+        assertEquals(12L, secondRow.catalog_order)
+        assertEquals(0L, secondRow.is_hidden)
+    }
+
+    @Test
+    fun updatesACustomEntryAndChangesItsCategoryOnlyWhenAllowed() = runTest {
+        val repository = repository()
+        val original = custom("custom-1", "Custom", InsulinCategory.BOLUS)
+        repository.insertCustom(original)
+        repository.setHidden("custom-1", hidden = true)
+
+        repository.updateCustom(
+            original.copy(
+                name = "Renamed",
+                category = InsulinCategory.BASAL,
+                onset = "  ~10 min ",
+                peak = "45 min",
+                totalDuration = "4 h",
+            ),
+            changeCategory = false,
+        )
+        val kept = repository.observeEntries().first().single { it.id == "custom-1" }
+        assertEquals("Renamed", kept.name)
+        assertEquals(InsulinCategory.BOLUS, kept.category)
+        assertEquals("  ~10 min ", kept.onset)
+        assertEquals("45 min", kept.peak)
+        assertEquals("4 h", kept.totalDuration)
+        assertTrue(kept.isHidden)
+
+        repository.updateCustom(kept.copy(category = InsulinCategory.BASAL), changeCategory = true)
+
+        val changed = repository.observeEntries().first().single { it.id == "custom-1" }
+        assertEquals(InsulinCategory.BASAL, changed.category)
+        val row = database.insulinCatalogQueries.selectAll().executeAsList().single { it.id == "custom-1" }
+        assertEquals(11L, row.catalog_order)
+        assertEquals(0L, row.is_builtin)
+        assertEquals(1L, row.is_hidden)
+    }
+
+    @Test
+    fun builtInRowsAreNeverChangedByCustomQueries() = runTest {
+        val repository = repository()
+        val fiasp = EXPECTED_BUILT_INS.first()
+
+        repository.updateCustom(
+            fiasp.copy(name = "Changed", category = InsulinCategory.BASAL, onset = "x"),
+            changeCategory = true,
+        )
+        repository.setHidden(fiasp.id, hidden = true)
+
+        val stored = repository.observeEntries().first().first()
+        assertEquals(fiasp, stored)
+    }
+
+    @Test
+    fun setHiddenKeepsTheRowInObservationsAndCanBeCleared() = runTest {
+        val repository = repository()
+        val entry = custom("custom-1", "Custom", InsulinCategory.BASAL)
+        repository.insertCustom(entry)
+
+        repository.setHidden("custom-1", hidden = true)
+
+        val hidden = repository.observeEntries().first().single { it.id == "custom-1" }
+        assertTrue(hidden.isHidden)
+        val row = database.insulinCatalogQueries.selectAll().executeAsList().single { it.id == "custom-1" }
+        assertEquals(1L, row.is_hidden)
+
+        repository.setHidden("custom-1", hidden = false)
+
+        assertFalse(repository.observeEntries().first().single { it.id == "custom-1" }.isHidden)
+    }
+
+    @Test
+    fun observationAndCustomWritesRunOnTheInjectedDispatcher() = runTest {
         val dispatcher = RecordingDispatcher(StandardTestDispatcher(testScheduler))
         val repository = SqlDelightInsulinCatalogRepository(database, dispatcher)
+        val entry = custom("custom-1", "Custom", InsulinCategory.BOLUS)
 
         repository.observeEntries().first()
+        val afterObserve = dispatcher.dispatchCount
+        repository.insertCustom(entry)
+        val afterInsert = dispatcher.dispatchCount
+        repository.updateCustom(entry.copy(name = "Renamed"), changeCategory = false)
+        val afterUpdate = dispatcher.dispatchCount
+        repository.setHidden(entry.id, hidden = true)
 
-        assertTrue(dispatcher.dispatchCount > 0, "observeEntries() must run on the injected I/O dispatcher")
+        assertTrue(afterObserve > 0, "observeEntries() must run on the injected I/O dispatcher")
+        assertTrue(afterInsert > afterObserve, "insertCustom() must use it too")
+        assertTrue(afterUpdate > afterInsert, "updateCustom() must use it too")
+        assertTrue(dispatcher.dispatchCount > afterUpdate, "setHidden() must use it too")
     }
+
+    private fun custom(
+        id: String,
+        name: String,
+        category: InsulinCategory,
+        onset: String? = null,
+        isHidden: Boolean = false,
+    ) = InsulinCatalogEntry(
+        id = id,
+        name = name,
+        category = category,
+        onset = onset,
+        peak = null,
+        totalDuration = null,
+        isBuiltIn = false,
+        isHidden = isHidden,
+    )
 
     private class RecordingDispatcher(private val delegate: CoroutineDispatcher) : CoroutineDispatcher() {
         var dispatchCount = 0

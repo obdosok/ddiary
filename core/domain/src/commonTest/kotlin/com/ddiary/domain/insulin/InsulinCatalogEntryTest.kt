@@ -3,7 +3,9 @@ package com.ddiary.domain.insulin
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class InsulinCatalogEntryTest {
     @Test
@@ -28,6 +30,12 @@ class InsulinCatalogEntryTest {
     fun rejectsBlankIdOrName() {
         assertFailsWith<IllegalArgumentException> { entry(id = " ") }
         assertFailsWith<IllegalArgumentException> { entry(name = "") }
+    }
+
+    @Test
+    fun isVisibleByDefaultAndCarriesTheHiddenFlagWhenSet() {
+        assertFalse(entry().isHidden)
+        assertTrue(entry().copy(isHidden = true).isHidden)
     }
 
     private fun entry(
