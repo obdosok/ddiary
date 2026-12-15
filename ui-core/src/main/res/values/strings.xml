@@ -10,6 +10,7 @@
     <string name="common_cancel">Cancel</string>
     <string name="common_ok">OK</string>
     <string name="common_retry">Try again</string>
+    <string name="common_refresh">Refresh</string>
     <string name="manual_glucose_error_required">Enter a glucose value.</string>
     <string name="manual_glucose_error_not_a_number">Enter a number.</string>
     <string name="manual_glucose_error_not_positive">Enter a value greater than 0.</string>
@@ -27,6 +28,19 @@
     <string name="nav_add_content_description">New entry</string>
     <string name="home_header_no_reading">No readings yet</string>
     <string name="home_header_source_fingerstick">fingerstick · %1$s ago</string>
+    <string name="header_source_companion">Companion · %1$s ago</string>
+    <string name="header_trend_from_source">trend from source</string>
+    <string name="header_stale">stale</string>
+    <string name="header_stale_card">Last value %1$s ago</string>
+    <string name="header_stale_waiting">waiting for a new value</string>
+    <string name="header_no_data_card">No CGM data for %1$s</string>
+    <string name="header_companion_not_responding">the companion is not responding</string>
+    <string name="header_no_new_readings">no new readings</string>
+    <string name="header_sources">Sources</string>
+    <string name="header_content_description">Glucose %1$s %2$s, %3$s, %4$s</string>
+    <string name="header_content_description_stale">Glucose %1$s %2$s, %3$s, %4$s, stale</string>
+    <string name="header_content_description_trend">Glucose %1$s %2$s, %3$s, %4$s, trend from source</string>
+    <string name="header_content_description_stale_trend">Glucose %1$s %2$s, %3$s, %4$s, stale, trend from source</string>
     <string name="home_tile_insulin">Insulin</string>
     <string name="home_tile_insulin_24h">Last 24 h</string>
     <string name="home_tile_insulin_24h_secondary">insulin</string>

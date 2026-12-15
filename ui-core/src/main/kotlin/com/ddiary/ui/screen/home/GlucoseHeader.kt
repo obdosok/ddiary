@@ -10,6 +10,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.ddiary.ui.R
 import com.ddiary.ui.component.outOfRangeMarker
@@ -18,63 +19,149 @@ import com.ddiary.ui.theme.DdiaryDimensions
 import com.ddiary.ui.theme.DdiaryTypography
 
 /**
- * Reading header: latest manual glucose reading with its age; no stale or no-data styling before
- * EP03 (docs/specs/ui/0013-home-and-app-shell.md section 2).
+ * Reading header with the source and age states of UI spec 0006 section 2: fresh, stale with a
+ * waiting card, no data with a sync-result card, and no reading yet.
  */
 @Composable
 internal fun glucoseHeader(
     reading: HomeHeaderReading?,
     showNoReading: Boolean,
-    modifier: Modifier = Modifier,
+    onRefresh: (() -> Unit)? = null,
+    onOpenSources: (() -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .semantics(mergeDescendants = true) {},
-        verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space1),
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
     ) {
         if (reading == null) {
-            Text(
-                text = NO_VALUE_PLACEHOLDER,
-                style = typography.valueHero,
-                color = colors.glucoseValue,
-            )
-            if (showNoReading) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics(mergeDescendants = true) {},
+                verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space1),
+            ) {
                 Text(
-                    text = stringResource(R.string.home_header_no_reading),
-                    style = typography.meta,
-                    color = colors.glucoseUnit,
-                )
-            }
-        } else {
-            Row {
-                Text(
-                    text = reading.valueText,
+                    text = NO_VALUE,
                     style = typography.valueHero,
                     color = colors.glucoseValue,
-                    modifier = Modifier.alignByBaseline(),
                 )
-                Text(
-                    text = reading.unitText,
-                    style = typography.meta,
-                    color = colors.glucoseUnit,
-                    modifier = Modifier
-                        .alignByBaseline()
-                        .padding(start = DdiaryDimensions.space1),
-                )
+                if (showNoReading) {
+                    Text(
+                        text = stringResource(R.string.home_header_no_reading),
+                        style = typography.meta,
+                        color = colors.glucoseUnit,
+                    )
+                }
             }
-            Text(
-                text = stringResource(R.string.home_header_source_fingerstick, ageText(reading.age)),
-                style = typography.meta,
-                color = colors.glucoseUnit,
-            )
-            if (reading.isOutOfRange) {
-                outOfRangeMarker()
+        } else {
+            val description = headerContentDescription(reading)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics(mergeDescendants = true) { contentDescription = description },
+                verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space1),
+            ) {
+                headerValueRow(reading, trailing)
+                headerMetaRow(reading)
+                if (reading.isOutOfRange) {
+                    outOfRangeMarker()
+                }
+            }
+            if (reading.freshness != HomeHeaderFreshness.FRESH) {
+                headerCard(
+                    reading = reading,
+                    onRefresh = onRefresh,
+                    onOpenSources = onOpenSources,
+                )
             }
         }
     }
 }
 
-private const val NO_VALUE_PLACEHOLDER = "\u2014"
+@Composable
+private fun headerValueRow(
+    reading: HomeHeaderReading,
+    trailing: (@Composable () -> Unit)?,
+) {
+    val colors = DdiaryColors.from(MaterialTheme.colorScheme)
+    val typography = DdiaryTypography.from(MaterialTheme.typography)
+    val showStale = reading.freshness == HomeHeaderFreshness.STALE
+    val muted = reading.freshness != HomeHeaderFreshness.FRESH
+    val valueText = if (reading.freshness == HomeHeaderFreshness.NO_DATA) NO_VALUE else reading.valueText
+    val trend = reading.sourceTrend.takeIf { reading.freshness != HomeHeaderFreshness.NO_DATA }
+    Row {
+        Text(
+            text = valueText,
+            style = typography.valueHero,
+            color = if (muted) colors.glucoseUnit else colors.glucoseValue,
+            modifier = Modifier.alignByBaseline(),
+        )
+        Text(
+            text = reading.unitText,
+            style = typography.meta,
+            color = colors.glucoseUnit,
+            modifier = Modifier
+                .alignByBaseline()
+                .padding(start = DdiaryDimensions.space1),
+        )
+        if (trend != null) {
+            Text(
+                text = trend.arrowText,
+                style = typography.title,
+                color = colors.glucoseValue,
+                modifier = Modifier
+                    .alignByBaseline()
+                    .padding(start = DdiaryDimensions.space2),
+            )
+            Text(
+                text = trend.deltaText,
+                style = typography.meta,
+                color = colors.glucoseUnit,
+                modifier = Modifier
+                    .alignByBaseline()
+                    .padding(start = DdiaryDimensions.space1),
+            )
+        }
+        if (showStale) {
+            Text(
+                text = stringResource(R.string.header_stale),
+                style = typography.meta,
+                color = colors.glucoseUnit,
+                modifier = Modifier
+                    .alignByBaseline()
+                    .padding(start = DdiaryDimensions.space1),
+            )
+        }
+        trailing?.invoke()
+    }
+}
+
+@Composable
+private fun headerMetaRow(reading: HomeHeaderReading) {
+    val colors = DdiaryColors.from(MaterialTheme.colorScheme)
+    val typography = DdiaryTypography.from(MaterialTheme.typography)
+    val age = ageText(reading.age)
+    val sourceAgeText = when (reading.source) {
+        HomeHeaderSource.COMPANION -> stringResource(R.string.header_source_companion, age)
+        HomeHeaderSource.FINGERSTICK -> stringResource(R.string.home_header_source_fingerstick, age)
+    }
+    val showTrend = reading.sourceTrend != null && reading.freshness != HomeHeaderFreshness.NO_DATA
+    Row {
+        Text(text = sourceAgeText, style = typography.meta, color = colors.glucoseUnit)
+        if (showTrend) {
+            Text(
+                text = stringResource(R.string.history_row_subtitle_separator),
+                style = typography.meta,
+                color = colors.glucoseUnit,
+            )
+            Text(
+                text = stringResource(R.string.header_trend_from_source),
+                style = typography.meta,
+                color = colors.glucoseUnit,
+            )
+        }
+    }
+}

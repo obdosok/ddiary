@@ -7,7 +7,6 @@ import com.ddiary.common.LogRecord
 import com.ddiary.common.RedactedError
 import com.ddiary.common.Severity
 import com.ddiary.common.TraceId
-import com.ddiary.diary.GlucoseReading
 import com.ddiary.diary.HomeRecord
 import com.ddiary.diary.HomeReadModel
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
@@ -16,10 +15,12 @@ import com.ddiary.ui.component.TimelineRecordKind
 import com.ddiary.ui.screen.manualglucose.ManualGlucoseTime
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -31,6 +32,7 @@ class HomeViewModel(
     dependencies: HomeDependencies,
     private val time: ManualGlucoseTime,
     private val display: HomeDisplay,
+    minuteTicks: Flow<Unit> = emptyFlow(),
 ) : ViewModel() {
     private val observeHome = dependencies.observeHome
     private val basalReminder = dependencies.basalReminder
@@ -60,6 +62,9 @@ class HomeViewModel(
 
     init {
         onRetryLoad()
+        viewModelScope.launch {
+            minuteTicks.collect { onMinuteTick() }
+        }
     }
 
     fun onRetryLoad() {
@@ -78,8 +83,8 @@ class HomeViewModel(
                         mutableState.update { current ->
                             current.copy(
                                 isLoading = false,
-                                latestReading = model.latestManualGlucose?.let { reading ->
-                                    headerReading(reading, now)
+                                latestReading = model.latestGlucose?.let { reading ->
+                                    mapHeaderReading(reading, now, display)
                                 },
                                 tiles = tiles(model, now),
                                 basalReminder = mapBasalReminder(reminder, catalog, now, display),
@@ -101,13 +106,6 @@ class HomeViewModel(
     fun onMinuteTick() {
         refreshTicks.value = refreshTicks.value + 1
     }
-
-    private fun headerReading(reading: GlucoseReading, now: Long): HomeHeaderReading = HomeHeaderReading(
-        valueText = display.glucose.formatter.formatValue(reading.value, display.glucose.unit),
-        unitText = display.glucose.formatter.formatUnit(display.glucose.unit),
-        age = ageAt(reading.eventTime.utcEpochMs, now),
-        isOutOfRange = reading.status == GlucosePlausibilityStatus.OUT_OF_RANGE,
-    )
 
     private fun tiles(model: HomeReadModel, now: Long): HomeTilesUi = HomeTilesUi(
         insulinDoseText = model.lastInsulin?.let { display.insulinFormatter.formatDose(it.dose) },

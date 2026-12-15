@@ -2,6 +2,7 @@ package com.ddiary.diary
 
 import com.ddiary.common.Clock
 import com.ddiary.domain.SourceId
+import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.insulin.InsulinUnits
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -32,6 +33,9 @@ class ObserveHomeUseCase(
         nowUtcEpochMs: Long,
     ): HomeReadModel {
         val manualGlucose = readings.filter { it.source == SourceId.MANUAL }
+        val latestGlucose = readings
+            .filter { it.status != GlucosePlausibilityStatus.IMPLAUSIBLE }
+            .maxWithOrNull(compareBy<GlucoseReading> { it.eventTime.utcEpochMs }.thenBy { it.id })
         val visibleDoses = doses.filterNot { it.isAirShot }
         val latestRecords = (
             manualGlucose.map(HomeRecord::Glucose) + visibleDoses.map(HomeRecord::Insulin)
@@ -50,6 +54,7 @@ class ObserveHomeUseCase(
         val windowStartMs = nowUtcEpochMs - DAY_MS
         val windowDoses = visibleDoses.filter { it.eventTime.utcEpochMs in windowStartMs..nowUtcEpochMs }
         return HomeReadModel(
+            latestGlucose = latestGlucose,
             latestManualGlucose = latestManualGlucose,
             lastInsulin = lastInsulin,
             insulinLast24h = sumDoses(windowDoses.map { it.dose }),

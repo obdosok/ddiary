@@ -209,9 +209,11 @@ class HomeViewModelTest {
         val state = viewModel.state.value
         assertEquals(listOf("newest", "middle", "second"), state.latestRecords.map { it.id })
         val latest = assertNotNull(state.latestReading)
-        assertTrue(latest.isOutOfRange)
+        assertFalse(latest.isOutOfRange)
+        assertEquals("130", latest.valueText)
+        assertEquals(HomeHeaderSource.COMPANION, latest.source)
         assertTrue(state.latestRecords.first().isOutOfRange)
-        assertEquals("150", latest.valueText)
+        assertEquals("150", state.latestRecords.first().valueText)
     }
 
     @Test
