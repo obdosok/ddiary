@@ -46,7 +46,7 @@ class LocalEventsMappingTest {
         )
         val source = sourceReturning(pageJson(nextAfter = 3, events = events))
 
-        val page = assertIs<PullResult.Page<Long>>(source.fetchSince(null)).batch
+        val page = assertIs<PullResult.Page<LocalEventsCursor>>(source.fetchSince(null)).batch
         val mapped = page.events.map { assertIs<InsulinSourceEvent.Active>(it) }
 
         assertEquals(0, page.skipped)
@@ -72,9 +72,9 @@ class LocalEventsMappingTest {
         )
         val source = sourceReturning(pageJson(nextAfter = 3, hasMore = true, events = events))
 
-        val page = assertIs<PullResult.Page<Long>>(source.fetchSince(null)).batch
+        val page = assertIs<PullResult.Page<LocalEventsCursor>>(source.fetchSince(null)).batch
 
-        assertEquals(3L, page.nextCursor)
+        assertEquals(LocalEventsCursor(after = 3, pinnedSourceId = TEST_SOURCE_ID), page.nextCursor)
         assertTrue(page.hasMore)
         assertEquals(2, page.skipped)
         val event = assertIs<InsulinSourceEvent.Active>(page.events.single())
@@ -94,7 +94,7 @@ class LocalEventsMappingTest {
         val source = sourceReturning(response)
 
         val event = assertIs<MealSourceEvent.Active>(
-            assertIs<PullResult.Page<Long>>(source.fetchSince(null)).batch.events.single(),
+            assertIs<PullResult.Page<LocalEventsCursor>>(source.fetchSince(null)).batch.events.single(),
         )
 
         assertEquals("  beet soup  ", event.text)
@@ -117,7 +117,7 @@ class LocalEventsMappingTest {
             """"deleted":false,"text":"beet soup","carbs_g":12.5,"carbs_source":"anchor","analysis":""}"""
         val source = sourceReturning(pageJson(nextAfter = 2, events = listOf(absent, empty)))
 
-        val mapped = assertIs<PullResult.Page<Long>>(source.fetchSince(null)).batch.events
+        val mapped = assertIs<PullResult.Page<LocalEventsCursor>>(source.fetchSince(null)).batch.events
             .map { assertIs<MealSourceEvent.Active>(it) }
 
         assertNull(mapped[0].reportedCarbsGrams)
@@ -141,7 +141,7 @@ class LocalEventsMappingTest {
         }
         val source = sourceReturning(pageJson(nextAfter = 5, events = events))
 
-        val page = assertIs<PullResult.Page<Long>>(source.fetchSince(null)).batch
+        val page = assertIs<PullResult.Page<LocalEventsCursor>>(source.fetchSince(null)).batch
         val mapped = page.events.map { assertIs<MealSourceEvent.Active>(it) }
 
         assertEquals(0, page.skipped)
@@ -164,7 +164,7 @@ class LocalEventsMappingTest {
         val source = sourceReturning(pageJson(nextAfter = 1, events = listOf(event)))
 
         val meal = assertIs<MealSourceEvent.Active>(
-            assertIs<PullResult.Page<Long>>(source.fetchSince(null)).batch.events.single(),
+            assertIs<PullResult.Page<LocalEventsCursor>>(source.fetchSince(null)).batch.events.single(),
         )
 
         assertNull(meal.reportedCarbsGrams)
@@ -183,7 +183,7 @@ class LocalEventsMappingTest {
         )
         val source = sourceReturning(pageJson(nextAfter = 2, events = listOf(withMacros, analysisOnly)))
 
-        val mapped = assertIs<PullResult.Page<Long>>(source.fetchSince(null)).batch.events
+        val mapped = assertIs<PullResult.Page<LocalEventsCursor>>(source.fetchSince(null)).batch.events
             .map { assertIs<MealSourceEvent.Active>(it) }
 
         assertEquals(12.5, mapped[0].reportedProteinGrams)
@@ -203,9 +203,9 @@ class LocalEventsMappingTest {
             pageJson(nextAfter = 42, hasMore = true, events = listOf(good, badCarbs, badProtein, badFat)),
         )
 
-        val page = assertIs<PullResult.Page<Long>>(source.fetchSince(null)).batch
+        val page = assertIs<PullResult.Page<LocalEventsCursor>>(source.fetchSince(null)).batch
 
-        assertEquals(42L, page.nextCursor)
+        assertEquals(LocalEventsCursor(after = 42, pinnedSourceId = TEST_SOURCE_ID), page.nextCursor)
         assertTrue(page.hasMore)
         assertEquals(3, page.skipped)
         val meal = assertIs<MealSourceEvent.Active>(page.events.single())
@@ -226,7 +226,7 @@ class LocalEventsMappingTest {
         )
         val source = sourceReturning(pageJson(nextAfter = 3, events = events))
 
-        val page = assertIs<PullResult.Page<Long>>(source.fetchSince(null)).batch
+        val page = assertIs<PullResult.Page<LocalEventsCursor>>(source.fetchSince(null)).batch
         val mapped: List<SourceEvent> = page.events
 
         val deletedGlucose = assertIs<GlucoseSourceEvent.Deleted>(mapped[0])
@@ -251,7 +251,7 @@ class LocalEventsMappingTest {
         )
         val source = sourceReturning(pageJson(nextAfter = 2, events = events))
 
-        val page = assertIs<PullResult.Page<Long>>(source.fetchSince(null)).batch
+        val page = assertIs<PullResult.Page<LocalEventsCursor>>(source.fetchSince(null)).batch
         val event = assertIs<MealSourceEvent.Deleted>(page.events.single())
 
         assertEquals(1, page.skipped)
