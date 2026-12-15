@@ -16,7 +16,6 @@ kotlin {
         commonMain.dependencies {
             implementation(project(":core:domain"))
             implementation(project(":core:common"))
-            implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
             implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.10.0")
             implementation("io.ktor:ktor-client-core:3.4.0")
         }

@@ -57,6 +57,8 @@ class PullSourceTest {
             reportedCarbsGrams = 41.0,
             carbsSource = CarbsSource.MANUAL,
             analysis = "",
+            reportedProteinGrams = 12.5,
+            reportedFatGrams = 3.0,
         ),
         MealSourceEvent.Deleted(
             source = SourceId.LOCAL_COMPANION,
@@ -71,7 +73,7 @@ class PullSourceTest {
         val events = sampleEvents()
         val source = FakePullSource {
             PullResult.Page(
-                PullBatch(events = events, nextCursor = 1055, hasMore = true),
+                PullBatch(events = events, nextCursor = 1055, hasMore = true, skipped = 0),
             )
         }
 
@@ -82,6 +84,7 @@ class PullSourceTest {
         assertEquals(events, page.events)
         assertEquals(1055, page.nextCursor)
         assertTrue(page.hasMore)
+        assertEquals(0, page.skipped)
         assertEquals(listOf(false, false, false, true), page.events.map { it.isDeleted })
         assertEquals(time, page.events.first().eventTime)
         assertEquals(SourceId.LOCAL_COMPANION, page.events.first().source)
@@ -100,13 +103,15 @@ class PullSourceTest {
         assertEquals(41.0, meal.reportedCarbsGrams)
         assertEquals(CarbsSource.MANUAL, meal.carbsSource)
         assertEquals("", meal.analysis)
+        assertEquals(12.5, meal.reportedProteinGrams)
+        assertEquals(3.0, meal.reportedFatGrams)
     }
 
     @Test
     fun returnsTheLastPageWithHasMoreFalse() = runTest {
         val source = FakePullSource {
             PullResult.Page(
-                PullBatch(events = emptyList(), nextCursor = 1055, hasMore = false),
+                PullBatch(events = emptyList(), nextCursor = 1055, hasMore = false, skipped = 2),
             )
         }
 
@@ -116,6 +121,21 @@ class PullSourceTest {
         assertTrue(page.events.isEmpty())
         assertEquals(1055, page.nextCursor)
         assertEquals(false, page.hasMore)
+        assertEquals(2, page.skipped)
+    }
+
+    @Test
+    fun mealSourceEventDefaultsReportedProteinAndFatToNull() {
+        val meal = MealSourceEvent.Active(
+            source = SourceId.LOCAL_COMPANION,
+            externalId = "meal:2",
+            sourceRevision = 1,
+            eventTime = time,
+            text = "beet soup",
+        )
+
+        assertNull(meal.reportedProteinGrams)
+        assertNull(meal.reportedFatGrams)
     }
 
     @Test

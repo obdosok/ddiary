@@ -46,9 +46,10 @@ class LocalEventsMappingTest {
         )
         val source = sourceReturning(pageJson(nextAfter = 3, events = events))
 
-        val mapped = assertIs<PullResult.Page<Long>>(source.fetchSince(null)).batch.events
-            .map { assertIs<InsulinSourceEvent.Active>(it) }
+        val page = assertIs<PullResult.Page<Long>>(source.fetchSince(null)).batch
+        val mapped = page.events.map { assertIs<InsulinSourceEvent.Active>(it) }
 
+        assertEquals(0, page.skipped)
         assertEquals(listOf(InsulinUnits(5.0), InsulinUnits(4.5), InsulinUnits(1.5)), mapped.map { it.units })
         assertEquals(listOf(InsulinKind.BOLUS, InsulinKind.BASAL, InsulinKind.PRIME), mapped.map { it.kind })
         assertEquals(
@@ -66,14 +67,16 @@ class LocalEventsMappingTest {
             """{"seq":1,"id":"activity:1","revision":1,"type":"activity",""" +
                 """"occurred_at":"2026-07-24T22:34:00.000Z","received_at":"2026-07-24T22:34:01.000Z",""" +
                 """"deleted":false,"steps":1200}""",
-            insulinEvent("insulin:unknown", "not-a-number", "pump", "ignored"),
+            insulinEvent("insulin:unknown", "2", "pump", "ignored"),
             insulinEvent("insulin:ok", "2", "bolus", "Rapid-Acting X"),
         )
-        val source = sourceReturning(pageJson(nextAfter = 3, events = events))
+        val source = sourceReturning(pageJson(nextAfter = 3, hasMore = true, events = events))
 
         val page = assertIs<PullResult.Page<Long>>(source.fetchSince(null)).batch
 
         assertEquals(3L, page.nextCursor)
+        assertTrue(page.hasMore)
+        assertEquals(2, page.skipped)
         val event = assertIs<InsulinSourceEvent.Active>(page.events.single())
         assertEquals("insulin:ok", event.externalId)
         assertEquals(InsulinUnits(2.0), event.units)
@@ -86,9 +89,9 @@ class LocalEventsMappingTest {
             """"occurred_at":"2026-07-25T20:33:21.293Z","received_at":"2026-07-29T13:05:33.012Z",""" +
             """"deleted":false,"text":"  beet soup  ","carbs_g":41,"carbs_source":"manual",""" +
             """"analysis":"Beet soup\nNAME: Beet soup\nGI: 45","carb_evidence":"ignored","future_field":{"a":1}}"""
-        val pageJson = """{"version":1,"source_id":"$TEST_SOURCE_ID","next_after":1055,"has_more":false,""" +
+        val response = """{"version":1,"source_id":"$TEST_SOURCE_ID","next_after":1055,"has_more":false,""" +
             """"future_root":true,"events":[$meal]}"""
-        val source = sourceReturning(pageJson)
+        val source = sourceReturning(response)
 
         val event = assertIs<MealSourceEvent.Active>(
             assertIs<PullResult.Page<Long>>(source.fetchSince(null)).batch.events.single(),
@@ -98,6 +101,8 @@ class LocalEventsMappingTest {
         assertEquals(41.0, event.reportedCarbsGrams)
         assertEquals(CarbsSource.MANUAL, event.carbsSource)
         assertEquals(analysis, event.analysis)
+        assertNull(event.reportedProteinGrams)
+        assertNull(event.reportedFatGrams)
         assertEquals(1_785_011_601_293L, event.eventTime.utcEpochMs)
         assertEquals("meal:207", event.externalId)
         assertEquals(1L, event.sourceRevision)
@@ -118,6 +123,8 @@ class LocalEventsMappingTest {
         assertNull(mapped[0].reportedCarbsGrams)
         assertNull(mapped[0].carbsSource)
         assertNull(mapped[0].analysis)
+        assertNull(mapped[0].reportedProteinGrams)
+        assertNull(mapped[0].reportedFatGrams)
         assertEquals(12.5, mapped[1].reportedCarbsGrams)
         assertEquals(CarbsSource.ANCHOR, mapped[1].carbsSource)
         assertEquals("", mapped[1].analysis)
@@ -134,9 +141,10 @@ class LocalEventsMappingTest {
         }
         val source = sourceReturning(pageJson(nextAfter = 5, events = events))
 
-        val mapped = assertIs<PullResult.Page<Long>>(source.fetchSince(null)).batch.events
-            .map { assertIs<MealSourceEvent.Active>(it) }
+        val page = assertIs<PullResult.Page<Long>>(source.fetchSince(null)).batch
+        val mapped = page.events.map { assertIs<MealSourceEvent.Active>(it) }
 
+        assertEquals(0, page.skipped)
         assertEquals(
             listOf(
                 CarbsSource.MANUAL,
@@ -151,6 +159,63 @@ class LocalEventsMappingTest {
     }
 
     @Test
+    fun ignoresCarbsSourceWhenCarbsGramsAreAbsent() = runTest {
+        val event = mealEvent("meal:no-grams", extra = ""","carbs_source":"manual"""")
+        val source = sourceReturning(pageJson(nextAfter = 1, events = listOf(event)))
+
+        val meal = assertIs<MealSourceEvent.Active>(
+            assertIs<PullResult.Page<Long>>(source.fetchSince(null)).batch.events.single(),
+        )
+
+        assertNull(meal.reportedCarbsGrams)
+        assertNull(meal.carbsSource)
+    }
+
+    @Test
+    fun mapsMealReportedProteinAndFatWhenPresentAndNeverParsesAnalysis() = runTest {
+        val withMacros = mealEvent(
+            id = "meal:macros",
+            extra = ""","protein_g":12.5,"fat_g":3""",
+        )
+        val analysisOnly = mealEvent(
+            id = "meal:analysis-only",
+            extra = ""","analysis":"PROTEIN: 99 g\nFAT: 88 g"""",
+        )
+        val source = sourceReturning(pageJson(nextAfter = 2, events = listOf(withMacros, analysisOnly)))
+
+        val mapped = assertIs<PullResult.Page<Long>>(source.fetchSince(null)).batch.events
+            .map { assertIs<MealSourceEvent.Active>(it) }
+
+        assertEquals(12.5, mapped[0].reportedProteinGrams)
+        assertEquals(3.0, mapped[0].reportedFatGrams)
+        assertNull(mapped[1].reportedProteinGrams)
+        assertNull(mapped[1].reportedFatGrams)
+        assertEquals("PROTEIN: 99 g\nFAT: 88 g", mapped[1].analysis)
+    }
+
+    @Test
+    fun skipsMealWithNegativeGramsAndKeepsPageAndCursor() = runTest {
+        val good = mealEvent("meal:ok", extra = ""","carbs_g":10,"protein_g":5,"fat_g":2""")
+        val badCarbs = mealEvent("meal:bad-carbs", extra = ""","carbs_g":-1""")
+        val badProtein = mealEvent("meal:bad-protein", extra = ""","protein_g":-1""")
+        val badFat = mealEvent("meal:bad-fat", extra = ""","fat_g":-1""")
+        val source = sourceReturning(
+            pageJson(nextAfter = 42, hasMore = true, events = listOf(good, badCarbs, badProtein, badFat)),
+        )
+
+        val page = assertIs<PullResult.Page<Long>>(source.fetchSince(null)).batch
+
+        assertEquals(42L, page.nextCursor)
+        assertTrue(page.hasMore)
+        assertEquals(3, page.skipped)
+        val meal = assertIs<MealSourceEvent.Active>(page.events.single())
+        assertEquals("meal:ok", meal.externalId)
+        assertEquals(10.0, meal.reportedCarbsGrams)
+        assertEquals(5.0, meal.reportedProteinGrams)
+        assertEquals(2.0, meal.reportedFatGrams)
+    }
+
+    @Test
     fun mapsDeletedRecordsOfEveryTypeWithoutReadingMedicalFields() = runTest {
         val common = """"occurred_at":"2026-07-24T22:34:00.000Z",""" +
             """"received_at":"2026-07-24T22:34:01.000Z","deleted":true"""
@@ -161,11 +226,13 @@ class LocalEventsMappingTest {
         )
         val source = sourceReturning(pageJson(nextAfter = 3, events = events))
 
-        val mapped: List<SourceEvent> = assertIs<PullResult.Page<Long>>(source.fetchSince(null)).batch.events
+        val page = assertIs<PullResult.Page<Long>>(source.fetchSince(null)).batch
+        val mapped: List<SourceEvent> = page.events
 
         val deletedGlucose = assertIs<GlucoseSourceEvent.Deleted>(mapped[0])
         val deletedInsulin = assertIs<InsulinSourceEvent.Deleted>(mapped[1])
         val deletedMeal = assertIs<MealSourceEvent.Deleted>(mapped[2])
+        assertEquals(0, page.skipped)
         assertTrue(mapped.all { it.isDeleted && it.source == SourceId.LOCAL_COMPANION })
         assertEquals(listOf("glucose:1", "insulin:1", "meal:1"), mapped.map { it.externalId })
         assertEquals(listOf(2L, 3L, 4L), mapped.map { it.sourceRevision })
@@ -184,10 +251,10 @@ class LocalEventsMappingTest {
         )
         val source = sourceReturning(pageJson(nextAfter = 2, events = events))
 
-        val event = assertIs<MealSourceEvent.Deleted>(
-            assertIs<PullResult.Page<Long>>(source.fetchSince(null)).batch.events.single(),
-        )
+        val page = assertIs<PullResult.Page<Long>>(source.fetchSince(null)).batch
+        val event = assertIs<MealSourceEvent.Deleted>(page.events.single())
 
+        assertEquals(1, page.skipped)
         assertEquals("meal:1", event.externalId)
         assertTrue(event.isDeleted)
         assertEquals(2L, event.sourceRevision)

@@ -68,6 +68,7 @@ class LocalEventsSource(
                 events = events,
                 nextCursor = page.nextAfter,
                 hasMore = page.hasMore,
+                skipped = page.skipped + (page.events.size - events.size),
             ),
         )
     } catch (e: WireFormatException) {
@@ -77,11 +78,11 @@ class LocalEventsSource(
     private fun mapEvent(event: WireEvent): SourceEvent? {
         val eventTime = resolveEventTime(event.occurredAtMs)
         if (event.deleted) return mapDeletedEvent(event, eventTime)
-        val payload = event.payload ?: throw WireFormatException("Missing event payload")
-        return when (payload) {
+        return when (val payload = event.payload) {
             is WirePayload.Glucose -> mapGlucose(event, eventTime, payload)
             is WirePayload.Insulin -> mapInsulin(event, eventTime, payload)
             is WirePayload.Meal -> mapMeal(event, eventTime, payload)
+            null -> null
         }
     }
 
@@ -115,12 +116,13 @@ class LocalEventsSource(
         )
     }
 
-    private fun mapGlucose(event: WireEvent, eventTime: EventTime, payload: WirePayload.Glucose): SourceEvent {
+    private fun mapGlucose(event: WireEvent, eventTime: EventTime, payload: WirePayload.Glucose): SourceEvent? {
         val mgDl = when (payload.unit) {
             UNIT_MMOL_L -> payload.value * GlucoseValue.MG_DL_PER_MMOL_L
             UNIT_MG_DL -> payload.value
-            else -> throw WireFormatException("Unsupported glucose unit")
+            else -> Double.NaN
         }
+        if (!mgDl.isFinite()) return null
         return GlucoseSourceEvent.Active(
             source = SourceId.LOCAL_COMPANION,
             externalId = event.id,
@@ -133,38 +135,59 @@ class LocalEventsSource(
 
     private fun mapInsulin(event: WireEvent, eventTime: EventTime, payload: WirePayload.Insulin): SourceEvent? {
         val kind = when (payload.kind) {
-            "bolus" -> InsulinKind.BOLUS
-            "basal" -> InsulinKind.BASAL
-            "prime" -> InsulinKind.PRIME
-            else -> return null
+            KIND_BOLUS -> InsulinKind.BOLUS
+            KIND_BASAL -> InsulinKind.BASAL
+            KIND_PRIME -> InsulinKind.PRIME
+            else -> null
         }
         val units = try {
             InsulinUnits(payload.units)
-        } catch (e: IllegalArgumentException) {
-            throw WireFormatException("Invalid insulin units", e)
+        } catch (ignored: IllegalArgumentException) {
+            null
         }
-        return InsulinSourceEvent.Active(
-            source = SourceId.LOCAL_COMPANION,
-            externalId = event.id,
-            sourceRevision = event.revision,
-            eventTime = eventTime,
-            units = units,
-            kind = kind,
-            product = payload.product,
-        )
+        return if (kind == null || units == null) {
+            null
+        } else {
+            InsulinSourceEvent.Active(
+                source = SourceId.LOCAL_COMPANION,
+                externalId = event.id,
+                sourceRevision = event.revision,
+                eventTime = eventTime,
+                units = units,
+                kind = kind,
+                product = payload.product,
+            )
+        }
     }
 
-    private fun mapMeal(event: WireEvent, eventTime: EventTime, payload: WirePayload.Meal): SourceEvent =
-        MealSourceEvent.Active(
+    private fun mapMeal(event: WireEvent, eventTime: EventTime, payload: WirePayload.Meal): SourceEvent? {
+        if (!isValidGrams(payload.carbsGrams) ||
+            !isValidGrams(payload.proteinGrams) ||
+            !isValidGrams(payload.fatGrams)
+        ) {
+            return null
+        }
+        val carbsSource = if (payload.carbsGrams != null) {
+            payload.carbsSource?.let(CarbsSource::fromCode)
+        } else {
+            null
+        }
+        return MealSourceEvent.Active(
             source = SourceId.LOCAL_COMPANION,
             externalId = event.id,
             sourceRevision = event.revision,
             eventTime = eventTime,
             text = payload.text,
             reportedCarbsGrams = payload.carbsGrams,
-            carbsSource = payload.carbsSource?.let(CarbsSource::fromCode),
+            carbsSource = carbsSource,
             analysis = payload.analysis,
+            reportedProteinGrams = payload.proteinGrams,
+            reportedFatGrams = payload.fatGrams,
         )
+    }
+
+    private fun isValidGrams(value: Double?): Boolean =
+        value == null || (value.isFinite() && value >= 0.0)
 
     private class UnexpectedStatusException(statusCode: Int) :
         Exception("Companion endpoint returned HTTP $statusCode")
@@ -176,5 +199,8 @@ class LocalEventsSource(
         private const val MAX_LIMIT = 1_000
         private const val UNIT_MMOL_L = "mmol/L"
         private const val UNIT_MG_DL = "mg/dL"
+        private const val KIND_BOLUS = "bolus"
+        private const val KIND_BASAL = "basal"
+        private const val KIND_PRIME = "prime"
     }
 }
