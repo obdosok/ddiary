@@ -16,11 +16,19 @@ class AddCustomSiteUseCase(
     suspend operator fun invoke(name: String, traceId: TraceId): CustomSiteResult {
         val normalizedName = name.trim()
         val nameProblem = validateCustomSiteName(normalizedName)
-        if (nameProblem != null) return nameProblem
-        val sites = persistInjectionSite(traceId, clock, logger) { repository.observeSites().first() }
-        if (sites.hasSiteNameTaken(normalizedName)) return CustomSiteResult.NameTaken
-        val site = CustomInjectionSite(id = idGenerator.nextId(), name = normalizedName)
-        persistInjectionSite(traceId, clock, logger) { repository.insertCustom(site) }
-        return CustomSiteResult.Saved(site)
+        return if (nameProblem != null) {
+            nameProblem
+        } else {
+            val sites = persistInjectionSite(traceId, clock, logger) {
+                repository.observeSites().first()
+            }
+            if (sites.hasSiteNameTaken(normalizedName)) {
+                CustomSiteResult.NameTaken
+            } else {
+                val site = CustomInjectionSite(id = idGenerator.nextId(), name = normalizedName)
+                persistInjectionSite(traceId, clock, logger) { repository.insertCustom(site) }
+                CustomSiteResult.Saved(site)
+            }
+        }
     }
 }
