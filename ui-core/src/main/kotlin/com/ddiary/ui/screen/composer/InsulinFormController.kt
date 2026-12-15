@@ -57,9 +57,24 @@ class InsulinFormController internal constructor(
         }
     }
 
-    /** Re-applies the loaded catalog after the state was rebuilt; an edit fills the saved record. */
-    fun onOpened(editRecord: InsulinRecord? = null) {
+    /**
+     * Re-applies the loaded catalog after the state was rebuilt; an edit fills the saved record,
+     * and [basalOpening] opens a prefilled Basal record whose opening values stay the discard baseline.
+     */
+    fun onOpened(editRecord: InsulinRecord? = null, basalOpening: InsulinFormOpening? = null) {
         pendingSave = null
+        if (basalOpening != null) {
+            defaultInsulin.cancel()
+            store.updateInsulin {
+                InsulinFormUiState(
+                    doseText = basalOpening.doseText,
+                    category = basalOpening.category,
+                    insulinId = basalOpening.insulinId,
+                    opening = basalOpening,
+                ).withCatalog(catalog)
+            }
+            return
+        }
         if (editRecord == null) {
             store.updateInsulin { it.withCatalog(catalog) }
             defaultInsulin.load(store.current().insulin.category)

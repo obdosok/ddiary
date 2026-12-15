@@ -132,6 +132,7 @@
 | `basal_card_due_in` | %1$s · %2$s as scheduled · in %3$s | %1$s · %2$s по расписанию · через %3$s | Insulin, dose with unit, age |
 | `basal_card_overdue` | %1$s · %2$s as scheduled · %3$s ago | %1$s · %2$s по расписанию · время прошло %3$s назад | Same placeholders |
 | `basal_card_add` | Add | Добавить | Button |
+| `basal_card_add_content_description` | Add basal dose | Добавить дозу базала | Custom accessibility action on the card |
 | `insulin_choose`, `insulin_error_required`, `insulin_error_not_positive`, `unit_insulin_value`, `age_minutes`, `common_save`, `common_cancel` | (existing) | (existing) | UI specs 0002, 0013, 0001 |
 
 ## 7. Accessibility

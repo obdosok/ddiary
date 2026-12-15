@@ -55,13 +55,7 @@ internal fun appShell(
     val saveableStateHolder = rememberSaveableStateHolder()
     val savedText = composerSavedMessage()
     val settingsRoute = rememberSettingsRoute(destination, composerState.isOpen, shellViewModel::onBack)
-    LaunchedEffect(composerViewModel.effects, savedText) {
-        composerViewModel.effects.collect { effect ->
-            if (effect is ComposerUiEffect.Saved) {
-                snackbarHostState.showSnackbar(message = savedText, duration = SnackbarDuration.Short)
-            }
-        }
-    }
+    composerSavedSnackbar(composerViewModel, snackbarHostState, savedText)
 
     shellScaffold(
         bottomBar = BottomBarConfig(
@@ -82,6 +76,7 @@ internal fun appShell(
                         onRetryLoad = homeViewModel::onRetryLoad,
                         onFullHistoryClick = { shellViewModel.onDestinationSelected(ShellDestination.HISTORY) },
                         onMinuteTick = homeViewModel::onMinuteTick,
+                        onBasalAddClick = composerViewModel::onOpenedForBasal,
                         onRecordClick = composerViewModel::onEditOpened,
                     ),
                     contentPadding = contentPadding,
@@ -105,6 +100,21 @@ internal fun appShell(
         }
     }
     if (composerState.isOpen) composerSheet(composerViewModel)
+}
+
+@Composable
+private fun composerSavedSnackbar(
+    composerViewModel: ComposerViewModel,
+    snackbarHostState: SnackbarHostState,
+    savedText: String,
+) {
+    LaunchedEffect(composerViewModel.effects, savedText) {
+        composerViewModel.effects.collect { effect ->
+            if (effect is ComposerUiEffect.Saved) {
+                snackbarHostState.showSnackbar(message = savedText, duration = SnackbarDuration.Short)
+            }
+        }
+    }
 }
 
 @Composable

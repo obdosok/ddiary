@@ -60,6 +60,11 @@
     <string name="age_hours">%1$d ч</string>
     <string name="home_records_empty">Записей пока нет. Нажмите ＋, чтобы добавить первую.</string>
     <string name="home_full_history">Вся история</string>
+    <string name="basal_card_title">Базал в %1$s</string>
+    <string name="basal_card_due_in">%1$s · %2$s по расписанию · через %3$s</string>
+    <string name="basal_card_overdue">%1$s · %2$s по расписанию · время прошло %3$s назад</string>
+    <string name="basal_card_add">Добавить</string>
+    <string name="basal_card_add_content_description">Добавить дозу базала</string>
     <string name="home_load_error">Не удалось загрузить дневник.</string>
     <string name="composer_title_new">Новая запись</string>
     <string name="composer_title_edit">Редактировать</string>

@@ -7,6 +7,8 @@ import com.ddiary.common.TraceId
 import com.ddiary.diary.HistoryRecord
 import com.ddiary.diary.ShiftRecordTimeUseCase
 import com.ddiary.domain.EventTime
+import com.ddiary.domain.insulin.InsulinCategory
+import com.ddiary.domain.insulin.InsulinUnits
 import com.ddiary.ui.format.InsulinDoseFormatter
 import com.ddiary.ui.screen.manualglucose.ManualGlucoseDisplay
 import com.ddiary.ui.screen.manualglucose.ManualGlucoseTime
@@ -31,10 +33,12 @@ class ComposerViewModel(
     dependencies: ComposerDependencies,
     private val time: ManualGlucoseTime,
     private val display: ManualGlucoseDisplay,
-    insulinFormatter: InsulinDoseFormatter,
+    private val insulinFormatter: InsulinDoseFormatter,
 ) : ViewModel() {
     private val effectChannel = Channel<ComposerUiEffect>(Channel.BUFFERED)
-    private val store = ComposerStateStore(freshState(anchor = time.nowEventTime(), isOpen = false))
+    private val store = ComposerStateStore(
+        freshState(anchor = time.nowEventTime(), isOpen = false, display = display),
+    )
     private val glucoseRepository = dependencies.glucoseRepository
     private val insulinRepository = dependencies.insulinRepository
     private val logger = dependencies.logger
@@ -79,8 +83,22 @@ class ComposerViewModel(
     fun onOpened() {
         loadJob?.cancel()
         glucoseForm.clearPendingSave()
-        store.update { freshState(anchor = time.nowEventTime(), isOpen = true) }
+        store.update { freshState(anchor = time.nowEventTime(), isOpen = true, display = display) }
         insulinForm.onOpened()
+    }
+
+    /** Opens the Insulin form for the basal reminder card with the user's scheduled values prefilled. */
+    fun onOpenedForBasal(insulinId: String, dose: InsulinUnits) {
+        loadJob?.cancel()
+        glucoseForm.clearPendingSave()
+        store.update { freshState(anchor = time.nowEventTime(), isOpen = true, display = display) }
+        insulinForm.onOpened(
+            basalOpening = InsulinFormOpening(
+                category = InsulinCategory.BASAL,
+                insulinId = insulinId,
+                doseText = insulinFormatter.formatDose(dose),
+            ),
+        )
     }
 
     fun onEditOpened(recordId: String) {
@@ -136,7 +154,7 @@ class ComposerViewModel(
     private fun openEdit(record: HistoryRecord) {
         glucoseForm.clearPendingSave()
         val now = time.nowEventTime()
-        val base = freshState(anchor = now, isOpen = true)
+        val base = freshState(anchor = now, isOpen = true, display = display)
         val glucoseRecord = record as? HistoryRecord.Glucose
         val valueText = glucoseRecord
             ?.let { display.formatter.formatValue(it.reading.value, display.unit) }
@@ -167,32 +185,36 @@ class ComposerViewModel(
         )
     }
 
-    private fun freshState(anchor: EventTime, isOpen: Boolean): ComposerUiState = ComposerUiState(
-        isOpen = isOpen,
-        editingRecordId = null,
-        selectedTab = ComposerTab.INSULIN,
-        time = TimeChipState(
-            anchor = anchor,
-            opening = anchor,
-            selected = anchor,
-        ),
-        glucose = GlucoseFormUiState(
-            valueText = "",
-            validationError = null,
-            isSaving = false,
-            saveErrorVisible = false,
-            pendingOutOfRange = null,
-            displayUnit = display.unit,
-            rangeText = display.rangeText(),
-        ),
-        insulin = InsulinFormUiState(),
-        discardDialogVisible = false,
-    )
-
     private companion object {
         val RECORD_LOAD_FAILED = LogEventCode("ui.composer_record_load_failed")
     }
 }
+
+private fun freshState(
+    anchor: EventTime,
+    isOpen: Boolean,
+    display: ManualGlucoseDisplay,
+): ComposerUiState = ComposerUiState(
+    isOpen = isOpen,
+    editingRecordId = null,
+    selectedTab = ComposerTab.INSULIN,
+    time = TimeChipState(
+        anchor = anchor,
+        opening = anchor,
+        selected = anchor,
+    ),
+    glucose = GlucoseFormUiState(
+        valueText = "",
+        validationError = null,
+        isSaving = false,
+        saveErrorVisible = false,
+        pendingOutOfRange = null,
+        displayUnit = display.unit,
+        rangeText = display.rangeText(),
+    ),
+    insulin = InsulinFormUiState(),
+    discardDialogVisible = false,
+)
 
 internal class ComposerStateStore(initial: ComposerUiState) {
     private val mutableState = MutableStateFlow(initial)
