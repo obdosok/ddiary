@@ -22,11 +22,12 @@ Level A Android/Compose library (`com.ddiary.ui`) consumed by `:app-store` and `
 | `com.ddiary.ui.component` | Shared accessible composables and modifiers (labels, error text, minimum touch target, list row). |
 | `com.ddiary.ui.screen.<screen>` | One package per screen: composable plus its `ViewModel`/state holder and screen-specific `UiState`/`UiEffect` types; `screen.home` holds Home, its reading header, latest records, and `HomeViewModel`. |
 | `com.ddiary.ui.shell` | Shared Level A shell building blocks: bottom bar items, placeholder screens, and the scaffold/inset layout (`shellScaffold`) used by each app's `AppShell`; each app owns its destination state and back handling. |
-| `com.ddiary.ui.extension` | Pure Level A extension-slot data and composable slot parameters for `:app-full`. |
+| `com.ddiary.ui.chart` | Pure chart logic (JVM-testable): `ChartSpan` (3 h / 6 h / 24 h / 3 d), `ChartViewport` (`endingAt`), `ChartPoint` mapping, and `ChartGeometry` (time/value pixels, display-unit Y ticks, span-specific X ticks and midnight lines via an injected UTC-offset function, source-channel strands with 15-minute gaps, `LO`/`HI` edge markers, nearest-point snap, dots rule). Built by T10.2 part 1. |
+| `com.ddiary.ui.extension` | Pure Level A extension-slot data and composable slot parameters for `:app-full`: `ChartSlots`, `ChartLineStyle`, and `ChartBackgroundLayer`. |
 | `src/main/res/values/strings.xml` | English copy (default resource set). |
 | `src/main/res/values-ru/strings.xml` | Russian copy. |
 
-The 3-day Compose `Canvas` chart will live in `com.ddiary.ui.chart` when [T10.2](../tasks/C10/T10.2-ui-core-glucose-chart-canvas.md) lands; it is out of scope here. `com.ddiary.ui.udf` and `com.ddiary.ui.extension` are not built by T10.1: they arrive with their first consumer, the state-holder contract in [T10.7](../tasks/C10/T10.7-screen-manual-glucose-entry-and-list.md) and the `:app-full` chart slot in [T10.2](../tasks/C10/T10.2-ui-core-glucose-chart-canvas.md).
+The chart's pure logic lives in `com.ddiary.ui.chart` (part 1 of [T10.2](../tasks/C10/T10.2-ui-core-glucose-chart-canvas.md)); the Compose `Canvas` drawing and chart UI arrive in the later T10.2 part and T10.29/T10.30. `com.ddiary.ui.extension` ships the chart extension slots with part 1 of T10.2. `com.ddiary.ui.udf` is not built by T10.1: it arrives with its first consumer, the state-holder contract in [T10.7](../tasks/C10/T10.7-screen-manual-glucose-entry-and-list.md).
 
 ## Build, Module, and Exact Dependencies
 
@@ -214,8 +215,8 @@ The reading header styles the value and unit with different typography tokens, s
 
 ## Level A Extension Slots for `:app-full`
 
-- `:ui-core` exposes **pure Level A** slots: a screen header/footer composable slot and, for the chart, a list of immutable Level A overlay descriptions (points in canonical `mg/dL`, a label, and a theme/style token). Defaults are empty/no-op.
-- `:app-store` passes the defaults. `:app-full` maps Level B target lines/delta and Level F forecast/What-if data into the generic overlay descriptions and composes the extra header content. `:ui-core` never imports a Level B/F type, never reads B/F data, and never branches on edition or a runtime feature flag.
+- `:ui-core` exposes **pure Level A** slots: plain composable parameters for screens that need header/footer content, and for the chart the immutable `com.ddiary.ui.extension.ChartSlots` data. `ChartSlots` has a neutral single-colour `lineStyle: (ChartPoint) -> ChartLineStyle` default (the Level A line; `ChartLineStyle` holds only `color` for now), a `background: ChartBackgroundLayer?` defaulting to `null` (a `fun interface` drawn behind the line over `DrawScope` with the viewport and geometry as parameters), and `headerTrailing: (@Composable () -> Unit)?` and `extraTiles: (@Composable () -> Unit)?` slots defaulting to `null`. Defaults are empty/no-op.
+- `:app-store` passes the defaults. `:app-full` maps Level B range colours/background and header content and Level F forecast/What-if rendering into the generic slots and composes the extra header and tile content ([T10.32](../tasks/C10/T10.32-ui-full-level-b-basics.md)). `:ui-core` never imports a Level B/F type, never reads B/F data, and never branches on edition or a runtime feature flag.
 - Slots receive render data from the caller; they never query repositories or services. A slot that needs B/F computation belongs in `:app-full`, not here.
 - A Level F history-event slot is **out of scope** until [architecture 7.4](../architecture.md#7-open-questions) is resolved.
 
