@@ -26,7 +26,7 @@ class InsulinCatalogMigrationTest {
         driver.execute(null, V1_GLUCOSE_TABLE_SQL, 0)
         driver.execute(null, V1_GLUCOSE_INDEX_SQL, 0)
 
-        LevelADatabase.Schema.migrate(driver, oldVersion = 1, newVersion = 2).value
+        LevelADatabase.Schema.migrate(driver, oldVersion = 1, newVersion = 8).value
 
         assertBuiltInCatalog(LevelADatabase(driver))
     }
