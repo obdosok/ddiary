@@ -31,7 +31,7 @@ class LocalEventsSource(
     private val offsetResolver: LocalOffsetResolver,
     baseUrl: String = DEFAULT_BASE_URL,
     private val pageLimit: Int = DEFAULT_LIMIT,
-) : PullSource<Long> {
+) : PullSource<LocalEventsCursor> {
     private val client: HttpClient = httpClient
     private val eventsUrl: String = "${baseUrl.trim().trimEnd('/')}/api/v1/events"
 
@@ -40,15 +40,25 @@ class LocalEventsSource(
         require(pageLimit in MIN_LIMIT..MAX_LIMIT) { "limit must be between $MIN_LIMIT and $MAX_LIMIT" }
     }
 
-    override suspend fun fetchSince(cursor: Long?): PullResult<Long> {
-        val after = cursor ?: 0L
+    override suspend fun fetchSince(cursor: LocalEventsCursor?): PullResult<LocalEventsCursor> {
+        val after = cursor?.after ?: 0L
+        val pinnedSourceId = cursor?.pinnedSourceId
         return try {
             val response = client.get(eventsUrl) {
                 parameter("after", after)
                 parameter("limit", pageLimit)
             }
-            ensureSuccessStatus(response.status)
-            parsePage(response.bodyAsText())
+            if (response.status == HttpStatusCode.Gone) {
+                val probe = client.get(eventsUrl) {
+                    parameter("after", 0L)
+                    parameter("limit", pageLimit)
+                }
+                ensureSuccessStatus(probe.status)
+                parsePage(probe.bodyAsText(), pinnedSourceId)
+            } else {
+                ensureSuccessStatus(response.status)
+                parsePage(response.bodyAsText(), pinnedSourceId)
+            }
         } catch (e: IOException) {
             throw DomainError.Network(e)
         }
@@ -60,17 +70,22 @@ class LocalEventsSource(
         }
     }
 
-    private fun parsePage(body: String): PullResult<Long> = try {
+    private fun parsePage(body: String, pinnedSourceId: String?): PullResult<LocalEventsCursor> = try {
         val page = LocalEventsWireCodec.decode(body)
-        val events = page.events.mapNotNull(::mapEvent)
-        PullResult.Page(
-            PullBatch(
-                events = events,
-                nextCursor = page.nextAfter,
-                hasMore = page.hasMore,
-                skipped = page.skipped + (page.events.size - events.size),
-            ),
-        )
+        val effectivePinnedSourceId = pinnedSourceId ?: page.sourceId
+        if (page.sourceId != effectivePinnedSourceId) {
+            PullResult.NewSourceInstallation
+        } else {
+            val events = page.events.mapNotNull(::mapEvent)
+            PullResult.Page(
+                PullBatch(
+                    events = events,
+                    nextCursor = LocalEventsCursor(after = page.nextAfter, pinnedSourceId = effectivePinnedSourceId),
+                    hasMore = page.hasMore,
+                    skipped = page.skipped + (page.events.size - events.size),
+                ),
+            )
+        }
     } catch (e: WireFormatException) {
         throw DomainError.Unavailable(e)
     }

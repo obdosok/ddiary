@@ -62,9 +62,9 @@ class LocalEventsSourceTest {
         val good = glucoseEvent("g:ok", "2026-07-26T18:17:00.000Z", "2026-07-29T13:05:33.352Z")
         val source = sourceReturning(pageJson(nextAfter = 42, hasMore = true, events = listOf(good, badEvent)))
 
-        val page = assertIs<PullResult.Page<Long>>(source.fetchSince(0L)).batch
+        val page = assertIs<PullResult.Page<LocalEventsCursor>>(source.fetchSince(null)).batch
 
-        assertEquals(42L, page.nextCursor)
+        assertEquals(LocalEventsCursor(after = 42, pinnedSourceId = TEST_SOURCE_ID), page.nextCursor)
         assertTrue(page.hasMore)
         assertEquals(1, page.skipped)
         assertEquals(listOf("g:ok"), page.events.map { it.externalId })
@@ -79,10 +79,10 @@ class LocalEventsSourceTest {
             requestedUrls = requestedUrls,
         )
 
-        val page = assertIs<PullResult.Page<Long>>(source.fetchSince(null)).batch
+        val page = assertIs<PullResult.Page<LocalEventsCursor>>(source.fetchSince(null)).batch
 
         assertEquals(listOf("http://127.0.0.1:29863/api/v1/events?after=0&limit=500"), requestedUrls)
-        assertEquals(1052L, page.nextCursor)
+        assertEquals(LocalEventsCursor(after = 1052, pinnedSourceId = TEST_SOURCE_ID), page.nextCursor)
         assertTrue(page.hasMore)
         assertEquals(0, page.skipped)
         assertEquals(1, page.events.size)
@@ -94,10 +94,12 @@ class LocalEventsSourceTest {
         val requestedUrls = mutableListOf<String>()
         val source = sourceReturning(pageJson(nextAfter = 1054, hasMore = false), requestedUrls = requestedUrls)
 
-        val page = assertIs<PullResult.Page<Long>>(source.fetchSince(1054L)).batch
+        val page = assertIs<PullResult.Page<LocalEventsCursor>>(
+            source.fetchSince(LocalEventsCursor(after = 1054, pinnedSourceId = TEST_SOURCE_ID)),
+        ).batch
 
         assertEquals(listOf("http://127.0.0.1:29863/api/v1/events?after=1054&limit=500"), requestedUrls)
-        assertEquals(1054L, page.nextCursor)
+        assertEquals(LocalEventsCursor(after = 1054, pinnedSourceId = TEST_SOURCE_ID), page.nextCursor)
         assertFalse(page.hasMore)
         assertTrue(page.events.isEmpty())
         assertEquals(0, page.skipped)
@@ -124,7 +126,7 @@ class LocalEventsSourceTest {
         val source = LocalEventsSource(HttpClient(engine), resolver)
 
         val event = assertIs<GlucoseSourceEvent.Active>(
-            assertIs<PullResult.Page<Long>>(source.fetchSince(0L)).batch.events.single(),
+            assertIs<PullResult.Page<LocalEventsCursor>>(source.fetchSince(null)).batch.events.single(),
         )
 
         assertEquals(130.32403843715804, event.mgDl)
@@ -157,7 +159,7 @@ class LocalEventsSourceTest {
         )
         val source = sourceReturning(pageJson(nextAfter = 3, events = events))
 
-        val page = assertIs<PullResult.Page<Long>>(source.fetchSince(null)).batch
+        val page = assertIs<PullResult.Page<LocalEventsCursor>>(source.fetchSince(null)).batch
 
         val mapped = page.events.map { assertIs<GlucoseSourceEvent.Active>(it) }
         assertEquals(listOf(112.5, -27.0273, 2702.73), mapped.map { it.mgDl })
@@ -253,7 +255,7 @@ class LocalEventsSourceTest {
         )
         val source = sourceReturning(pageJson(nextAfter = 1, events = listOf(atLimit)))
 
-        val page = assertIs<PullResult.Page<Long>>(source.fetchSince(null)).batch
+        val page = assertIs<PullResult.Page<LocalEventsCursor>>(source.fetchSince(null)).batch
 
         assertEquals("g:60", page.events.single().externalId)
         assertEquals(0, page.skipped)
@@ -270,7 +272,9 @@ class LocalEventsSourceTest {
             val responseBody = """{"error":"bad_request","message":"glucose 7.232911080860354"}"""
             val source = sourceReturning(responseBody, status = status)
 
-            val error = assertFailsWith<DomainError.Unavailable> { source.fetchSince(1054L) }
+            val error = assertFailsWith<DomainError.Unavailable> {
+                source.fetchSince(LocalEventsCursor(after = 1054, pinnedSourceId = TEST_SOURCE_ID))
+            }
 
             assertFalse(error.message.orEmpty().contains("7.232911080860354"))
             assertFalse(error.toString().contains("7.232911080860354"))
@@ -283,7 +287,9 @@ class LocalEventsSourceTest {
         val engine = MockEngine { throw failure }
         val source = LocalEventsSource(HttpClient(engine), RecordingOffsetResolver())
 
-        val error = assertFailsWith<DomainError.Network> { source.fetchSince(1054L) }
+        val error = assertFailsWith<DomainError.Network> {
+            source.fetchSince(LocalEventsCursor(after = 1054, pinnedSourceId = TEST_SOURCE_ID))
+        }
 
         assertIs<IOException>(error.cause)
     }
@@ -294,7 +300,9 @@ class LocalEventsSourceTest {
         val engine = MockEngine { throw cancellation }
         val source = LocalEventsSource(HttpClient(engine), RecordingOffsetResolver())
 
-        val thrown = assertFailsWith<CancellationException> { source.fetchSince(1054L) }
+        val thrown = assertFailsWith<CancellationException> {
+            source.fetchSince(LocalEventsCursor(after = 1054, pinnedSourceId = TEST_SOURCE_ID))
+        }
 
         assertEquals(cancellation.message, thrown.message)
     }
@@ -335,7 +343,7 @@ class LocalEventsSourceTest {
         )
         val source = sourceReturning(pageJson(nextAfter = 1, events = listOf(event)))
 
-        val mapped = assertIs<PullResult.Page<Long>>(source.fetchSince(null)).batch.events.single()
+        val mapped = assertIs<PullResult.Page<LocalEventsCursor>>(source.fetchSince(null)).batch.events.single()
 
         assertEquals(1_785_089_820_000L, mapped.eventTime.utcEpochMs)
     }
@@ -354,7 +362,7 @@ class LocalEventsSourceTest {
         )
         val source = sourceReturning(pageJson(nextAfter = 2, events = listOf(leapDay, yearEnd)))
 
-        val events = assertIs<PullResult.Page<Long>>(source.fetchSince(null)).batch.events
+        val events = assertIs<PullResult.Page<LocalEventsCursor>>(source.fetchSince(null)).batch.events
 
         assertEquals(listOf(1_709_208_000_000L, 1_798_761_599_999L), events.map { it.eventTime.utcEpochMs })
     }
