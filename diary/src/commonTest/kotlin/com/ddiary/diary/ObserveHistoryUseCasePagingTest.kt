@@ -1,0 +1,156 @@
+package com.ddiary.diary
+
+import com.ddiary.domain.EventTime
+import com.ddiary.domain.SourceId
+import com.ddiary.domain.glucose.GlucosePlausibilityStatus
+import com.ddiary.domain.glucose.GlucoseValue
+import com.ddiary.domain.insulin.InsulinCategory
+import com.ddiary.domain.insulin.InsulinUnits
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class ObserveHistoryUseCasePagingTest {
+    private val clock = FakeClock(epochMs = NOW)
+    private val glucose = FakeGlucoseRepository()
+    private val insulin = FakeInsulinRepository()
+    private val useCase = ObserveHistoryUseCase(glucose, insulin, clock)
+
+    @Test
+    fun firstPageIsTheLastSevenDaysFromClock() = runTest {
+        glucose.emit(
+            listOf(
+                reading("start-edge", NOW - WEEK_MS),
+                reading("too-old", NOW - WEEK_MS - 1),
+                reading("now", NOW),
+                reading("future", NOW + 1),
+            ),
+        )
+        insulin.emitDoses(listOf(dose("old-dose", NOW - WEEK_MS - 1)))
+
+        val feed = useCase.observe().first()
+
+        assertEquals(listOf("now", "start-edge"), feed.recordIds())
+        assertTrue(feed.hasMore)
+    }
+
+    @Test
+    fun noOlderRecordsMeansNoMorePages() = runTest {
+        glucose.emit(listOf(reading("recent", NOW - HOUR_MS)))
+
+        val feed = useCase.observe().first()
+
+        assertEquals(listOf("recent"), feed.recordIds())
+        assertFalse(feed.hasMore)
+    }
+
+    @Test
+    fun loadEarlierAddsThePreviousSevenDaysUntilNothingIsOlder() = runTest {
+        glucose.emit(
+            listOf(
+                reading("page1", NOW - DAY_MS),
+                reading("page2", NOW - 8 * DAY_MS),
+                reading("page3", NOW - 15 * DAY_MS),
+            ),
+        )
+        val pages = MutableStateFlow(1)
+        val emissions = mutableListOf<HistoryFeed>()
+        val job = launch(UnconfinedTestDispatcher(testScheduler)) {
+            useCase.observe(pages).collect { feed -> emissions += feed }
+        }
+
+        assertEquals(1, emissions.size)
+        assertEquals(listOf("page1"), emissions[0].recordIds())
+        assertTrue(emissions[0].hasMore)
+
+        pages.value = 2
+        assertEquals(listOf("page1", "page2"), emissions[1].recordIds())
+        assertTrue(emissions[1].hasMore)
+
+        pages.value = 3
+        assertEquals(listOf("page1", "page2", "page3"), emissions[2].recordIds())
+        assertFalse(emissions[2].hasMore)
+        job.cancel()
+    }
+
+    @Test
+    fun nonManualOlderReadingsDoNotCreateMorePages() = runTest {
+        glucose.emit(
+            listOf(
+                reading("cgm-old", NOW - 8 * DAY_MS, source = SourceId.CGM_DIRECT),
+                reading("manual", NOW - HOUR_MS),
+            ),
+        )
+
+        val feed = useCase.observe().first()
+
+        assertEquals(listOf("manual"), feed.recordIds())
+        assertFalse(feed.hasMore)
+    }
+
+    @Test
+    fun observationsAreReactive() = runTest {
+        val emissions = mutableListOf<HistoryFeed>()
+        val job = launch(UnconfinedTestDispatcher(testScheduler)) {
+            useCase.observe().collect { feed -> emissions += feed }
+        }
+
+        glucose.emit(listOf(reading("new", NOW - HOUR_MS)))
+
+        assertTrue(emissions.size >= 2)
+        assertEquals(listOf("new"), emissions.last().recordIds())
+        job.cancel()
+    }
+
+    private fun reading(
+        id: String,
+        utcEpochMs: Long,
+        source: SourceId = SourceId.MANUAL,
+    ): GlucoseReading = GlucoseReading(
+        id = id,
+        value = GlucoseValue.fromMgDl(124.0),
+        status = GlucosePlausibilityStatus.OK,
+        eventTime = EventTime(utcEpochMs, 0),
+        source = source,
+        externalId = null,
+        updatedAtMs = utcEpochMs,
+    )
+
+    private fun dose(id: String, utcEpochMs: Long): InsulinRecord = InsulinRecord(
+        id = id,
+        insulinId = "fiasp",
+        category = InsulinCategory.BOLUS,
+        dose = InsulinUnits(4.0),
+        eventTime = EventTime(utcEpochMs, 0),
+        injectionSite = null,
+        injectionSide = null,
+        isAirShot = false,
+        source = SourceId.MANUAL,
+        externalId = null,
+        updatedAtMs = utcEpochMs,
+    )
+
+    private companion object {
+        const val HOUR_MS = 60 * 60 * 1_000L
+        const val DAY_MS = 24 * HOUR_MS
+        const val WEEK_MS = 7 * DAY_MS
+        const val NOW = 1_800_000_000_000L
+    }
+}
+
+internal fun HistoryFeed.recordIds(): List<String> = days.flatMap { day ->
+    day.records.map { record ->
+        when (record) {
+            is HistoryRecord.Glucose -> record.reading.id
+            is HistoryRecord.Insulin -> record.record.id
+        }
+    }
+}

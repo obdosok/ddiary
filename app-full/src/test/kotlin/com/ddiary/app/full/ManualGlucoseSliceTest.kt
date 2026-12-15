@@ -19,6 +19,7 @@ import java.time.ZoneId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -113,6 +114,18 @@ private class RecordingGlucoseRepository : GlucoseRepository {
     override fun observeReadings(): Flow<List<GlucoseReading>> = readings
 
     override fun observeAuditReadings(): Flow<List<GlucoseReading>> = readings
+
+    override fun observeReadingsInRange(
+        fromUtcEpochMs: Long,
+        toUtcEpochMs: Long,
+    ): Flow<List<GlucoseReading>> = readings.map { list ->
+        list.filter { it.eventTime.utcEpochMs in fromUtcEpochMs until toUtcEpochMs }
+    }
+
+    override fun observeHasReadingsBefore(source: SourceId, utcEpochMs: Long): Flow<Boolean> =
+        readings.map { list ->
+            list.any { it.source == source && it.eventTime.utcEpochMs < utcEpochMs }
+        }
 }
 
 private class SilentLogger : Logger {

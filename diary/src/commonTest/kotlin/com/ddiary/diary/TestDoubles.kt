@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 
 internal class FakeGlucoseRepository : GlucoseRepository {
     val saved = mutableListOf<GlucoseReading>()
@@ -31,6 +32,18 @@ internal class FakeGlucoseRepository : GlucoseRepository {
 
     override fun observeAuditReadings(): Flow<List<GlucoseReading>> = auditReadings.asStateFlow()
 
+    override fun observeReadingsInRange(
+        fromUtcEpochMs: Long,
+        toUtcEpochMs: Long,
+    ): Flow<List<GlucoseReading>> = readings.map { list ->
+        list.filter { it.eventTime.utcEpochMs in fromUtcEpochMs until toUtcEpochMs }
+    }
+
+    override fun observeHasReadingsBefore(source: SourceId, utcEpochMs: Long): Flow<Boolean> =
+        readings.map { list ->
+            list.any { it.source == source && it.eventTime.utcEpochMs < utcEpochMs }
+        }
+
     fun emit(readings: List<GlucoseReading>) {
         this.readings.value = readings
         auditReadings.value = readings
@@ -46,6 +59,17 @@ internal class FixedGlucoseRepository(
     override fun observeReadings(): Flow<List<GlucoseReading>> = flowOf(readings)
 
     override fun observeAuditReadings(): Flow<List<GlucoseReading>> = flowOf(auditReadings)
+
+    override fun observeReadingsInRange(
+        fromUtcEpochMs: Long,
+        toUtcEpochMs: Long,
+    ): Flow<List<GlucoseReading>> = flowOf(
+        readings.filter { it.eventTime.utcEpochMs in fromUtcEpochMs until toUtcEpochMs },
+    )
+
+    override fun observeHasReadingsBefore(source: SourceId, utcEpochMs: Long): Flow<Boolean> = flowOf(
+        readings.any { it.source == source && it.eventTime.utcEpochMs < utcEpochMs },
+    )
 }
 
 internal class FakeInsulinRepository : InsulinRepository {
@@ -62,6 +86,17 @@ internal class FakeInsulinRepository : InsulinRepository {
     }
 
     override fun observeVisibleDoses(): Flow<List<InsulinRecord>> = visibleDoses.asStateFlow()
+
+    override fun observeDosesInRange(
+        fromUtcEpochMs: Long,
+        toUtcEpochMs: Long,
+    ): Flow<List<InsulinRecord>> = visibleDoses.map { list ->
+        list.filter { it.eventTime.utcEpochMs in fromUtcEpochMs until toUtcEpochMs }
+    }
+
+    override fun observeHasDosesBefore(utcEpochMs: Long): Flow<Boolean> = visibleDoses.map { list ->
+        list.any { it.eventTime.utcEpochMs < utcEpochMs }
+    }
 
     fun emitDoses(records: List<InsulinRecord>) {
         visibleDoses.value = records

@@ -12,6 +12,7 @@ import kotlin.coroutines.CoroutineContext
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.first
@@ -117,6 +118,57 @@ class SqlDelightGlucoseRepositoryTest {
     }
 
     @Test
+    fun observeReadingsInRangeIncludesFromExcludesToAndExcludesHiddenRows() = runTest {
+        val repository = repository()
+        repository.save(TestReading(id = "before", utcEpochMs = 999).toReading())
+        repository.save(TestReading(id = "b", utcEpochMs = 1_999).toReading())
+        repository.save(TestReading(id = "a", utcEpochMs = 1_999).toReading())
+        repository.save(TestReading(id = "from", utcEpochMs = 1_000).toReading())
+        repository.save(TestReading(id = "to", utcEpochMs = 2_000).toReading())
+        repository.save(
+            TestReading(
+                id = "implausible",
+                utcEpochMs = 1_500,
+                status = GlucosePlausibilityStatus.IMPLAUSIBLE,
+            ).toReading(),
+        )
+        insertRaw(id = "deleted", status = GlucosePlausibilityStatus.OK, timestampUtcMs = 1_600, deletedAtMs = 5_000)
+
+        val rows = repository.observeReadingsInRange(fromUtcEpochMs = 1_000, toUtcEpochMs = 2_000).first()
+
+        assertEquals(listOf("from", "a", "b"), rows.map { it.id })
+    }
+
+    @Test
+    fun observeReadingsInRangeEmitsAfterAWrite() = runTest {
+        val repository = repository()
+        val emissions = mutableListOf<List<GlucoseReading>>()
+        val collector = launch(UnconfinedTestDispatcher(testScheduler)) {
+            repository.observeReadingsInRange(1_000, 2_000).take(2).toList(emissions)
+        }
+
+        repository.save(TestReading(id = "id-1", utcEpochMs = 1_500).toReading())
+        collector.join()
+
+        assertEquals(2, emissions.size)
+        assertEquals(listOf("id-1"), emissions.last().map { it.id })
+    }
+
+    @Test
+    fun observeHasReadingsBeforeUsesTheSourceAndExcludesHiddenRows() = runTest {
+        val repository = repository()
+        repository.save(TestReading(id = "manual", utcEpochMs = 1_000).toReading())
+        repository.save(TestReading(id = "cgm", utcEpochMs = 500, source = SourceId.CGM_DIRECT).toReading())
+        insertRaw(id = "deleted", status = GlucosePlausibilityStatus.OK, timestampUtcMs = 100, deletedAtMs = 5_000)
+        insertRaw(id = "implausible", status = GlucosePlausibilityStatus.IMPLAUSIBLE, timestampUtcMs = 50)
+
+        assertFalse(repository.observeHasReadingsBefore(SourceId.MANUAL, 1_000).first())
+        assertTrue(repository.observeHasReadingsBefore(SourceId.MANUAL, 1_001).first())
+        assertTrue(repository.observeHasReadingsBefore(SourceId.CGM_DIRECT, 501).first())
+        assertFalse(repository.observeHasReadingsBefore(SourceId.CGM_DIRECT, 500).first())
+    }
+
+    @Test
     fun saveRunsOnTheInjectedDispatcher() = runTest {
         val dispatcher = RecordingDispatcher(StandardTestDispatcher(testScheduler))
         val repository = SqlDelightGlucoseRepository(database, dispatcher)
@@ -124,6 +176,19 @@ class SqlDelightGlucoseRepositoryTest {
         repository.save(TestReading(id = "id-1").toReading())
 
         assertTrue(dispatcher.dispatchCount > 0, "save() must run on the injected I/O dispatcher")
+    }
+
+    @Test
+    fun historyRangeQueriesRunOnTheInjectedDispatcher() = runTest {
+        val dispatcher = RecordingDispatcher(StandardTestDispatcher(testScheduler))
+        val repository = SqlDelightGlucoseRepository(database, dispatcher)
+
+        repository.observeReadingsInRange(0, 1).first()
+        val afterRange = dispatcher.dispatchCount
+        repository.observeHasReadingsBefore(SourceId.MANUAL, 1).first()
+
+        assertTrue(afterRange > 0, "observeReadingsInRange() must use the injected I/O dispatcher")
+        assertTrue(dispatcher.dispatchCount > afterRange, "observeHasReadingsBefore() must use it too")
     }
 
     private class RecordingDispatcher(private val delegate: CoroutineDispatcher) : CoroutineDispatcher() {
@@ -160,14 +225,16 @@ class SqlDelightGlucoseRepositoryTest {
         id: String,
         status: GlucosePlausibilityStatus,
         deletedAtMs: Long? = null,
+        source: String = "manual",
+        timestampUtcMs: Long = 1_700_000_000_000,
     ) {
         database.glucoseReadingQueries.insert(
             id = id,
-            timestamp_utc_ms = 1_700_000_000_000,
+            timestamp_utc_ms = timestampUtcMs,
             utc_offset_sec = 7200,
             mg_dl = 126.0,
             plausibility_status = status.name,
-            source = "manual",
+            source = source,
             external_id = null,
             source_revision = null,
             updated_at_ms = 1_700_000_001_000,

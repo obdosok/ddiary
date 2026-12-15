@@ -14,6 +14,7 @@ import kotlin.coroutines.CoroutineContext
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineDispatcher
@@ -203,6 +204,35 @@ class SqlDelightInsulinRepositoryTest {
     }
 
     @Test
+    fun observeDosesInRangeIncludesAirShotsAndExcludesDeletedAndOutside() = runTest {
+        val repository = repository()
+        repository.save(TestRecord(id = "before", utcEpochMs = 999).toRecord())
+        repository.save(TestRecord(id = "b", utcEpochMs = 1_999).toRecord())
+        repository.save(TestRecord(id = "a", utcEpochMs = 1_999).toRecord())
+        repository.save(TestRecord(id = "from", utcEpochMs = 1_000, injectionSite = InjectionSite.ARM).toRecord())
+        repository.save(TestRecord(id = "to", utcEpochMs = 2_000).toRecord())
+        repository.save(TestRecord(id = "air-shot", utcEpochMs = 1_500, isAirShot = true).toRecord())
+        insertRaw(id = "deleted", timestampUtcMs = 1_600, deletedAtMs = 5_000)
+
+        val rows = repository.observeDosesInRange(fromUtcEpochMs = 1_000, toUtcEpochMs = 2_000).first()
+
+        assertEquals(listOf("from", "air-shot", "a", "b"), rows.map { it.id })
+        assertEquals(InjectionSite.ARM, rows.first().injectionSite)
+        assertTrue(rows.single { it.id == "air-shot" }.isAirShot)
+        assertEquals(InsulinCategory.BOLUS, rows.first().category)
+    }
+
+    @Test
+    fun observeHasDosesBeforeCountsAirShotsAndExcludesDeletedRows() = runTest {
+        val repository = repository()
+        repository.save(TestRecord(id = "active", utcEpochMs = 1_000, isAirShot = true).toRecord())
+        insertRaw(id = "deleted", timestampUtcMs = 100, deletedAtMs = 5_000)
+
+        assertFalse(repository.observeHasDosesBefore(1_000).first())
+        assertTrue(repository.observeHasDosesBefore(1_001).first())
+    }
+
+    @Test
     fun saveAndDuplicateQueryRunOnTheInjectedDispatcher() = runTest {
         val dispatcher = RecordingDispatcher(StandardTestDispatcher(testScheduler))
         val repository = SqlDelightInsulinRepository(database, dispatcher)
@@ -214,11 +244,39 @@ class SqlDelightInsulinRepositoryTest {
         repository.latestInsulinIdOf(InsulinCategory.BOLUS)
         val dispatchesAfterLatest = dispatcher.dispatchCount
         repository.observeVisibleDoses().first()
+        val dispatchesAfterVisible = dispatcher.dispatchCount
+        repository.observeDosesInRange(0, 1).first()
+        val dispatchesAfterRange = dispatcher.dispatchCount
+        repository.observeHasDosesBefore(1).first()
 
         assertTrue(dispatchesAfterSave > 0, "save() must run on the injected I/O dispatcher")
         assertTrue(dispatchesAfterFind > dispatchesAfterSave, "findDuplicateInWindow() must use it too")
         assertTrue(dispatchesAfterLatest > dispatchesAfterFind, "latestInsulinIdOf() must use it too")
-        assertTrue(dispatcher.dispatchCount > dispatchesAfterLatest, "observeVisibleDoses() must use it too")
+        assertTrue(dispatchesAfterVisible > dispatchesAfterLatest, "observeVisibleDoses() must use it too")
+        assertTrue(dispatchesAfterRange > dispatchesAfterVisible, "observeDosesInRange() must use it too")
+        assertTrue(dispatcher.dispatchCount > dispatchesAfterRange, "observeHasDosesBefore() must use it too")
+    }
+
+    private fun insertRaw(
+        id: String,
+        timestampUtcMs: Long = BASE_MS,
+        deletedAtMs: Long? = null,
+    ) {
+        database.insulinDoseQueries.insert(
+            id = id,
+            insulin_id = "fiasp",
+            dose_units = 4.0,
+            timestamp_utc_ms = timestampUtcMs,
+            utc_offset_sec = 7200,
+            injection_site = null,
+            injection_side = null,
+            is_air_shot = 0,
+            source = "manual",
+            external_id = null,
+            source_revision = null,
+            updated_at_ms = BASE_MS + 1_000,
+            deleted_at_ms = deletedAtMs,
+        )
     }
 
     private suspend fun SqlDelightInsulinRepository.find(

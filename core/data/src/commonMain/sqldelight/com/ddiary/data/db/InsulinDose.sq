@@ -18,6 +18,9 @@ CREATE UNIQUE INDEX insulin_dose_source_external_id
 ON insulin_dose(source, external_id)
 WHERE external_id IS NOT NULL;
 
+CREATE INDEX insulin_dose_timestamp_utc_ms
+ON insulin_dose(timestamp_utc_ms);
+
 insert:
 INSERT INTO insulin_dose(
     id,
@@ -62,6 +65,22 @@ ORDER BY ABS(insulin_dose.timestamp_utc_ms - :anchor_utc_ms) ASC,
          insulin_dose.timestamp_utc_ms ASC,
          insulin_dose.id ASC
 LIMIT 1;
+
+selectDosesInRange:
+SELECT insulin_dose.*, insulin_catalog.category AS category
+FROM insulin_dose
+JOIN insulin_catalog ON insulin_catalog.id = insulin_dose.insulin_id
+WHERE insulin_dose.deleted_at_ms IS NULL
+  AND insulin_dose.timestamp_utc_ms >= :from_utc_ms
+  AND insulin_dose.timestamp_utc_ms < :to_utc_ms
+ORDER BY insulin_dose.timestamp_utc_ms ASC, insulin_dose.id ASC;
+
+selectHasDosesBefore:
+SELECT COUNT(*)
+FROM insulin_dose
+JOIN insulin_catalog ON insulin_catalog.id = insulin_dose.insulin_id
+WHERE insulin_dose.deleted_at_ms IS NULL
+  AND insulin_dose.timestamp_utc_ms < :utc_epoch_ms;
 
 selectLatestInsulinIdOfCategory:
 SELECT insulin_dose.insulin_id

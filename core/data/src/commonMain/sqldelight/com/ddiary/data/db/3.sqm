@@ -1,0 +1,5 @@
+CREATE INDEX glucose_reading_timestamp_utc_ms
+ON glucose_reading(timestamp_utc_ms);
+
+CREATE INDEX insulin_dose_timestamp_utc_ms
+ON insulin_dose(timestamp_utc_ms);
