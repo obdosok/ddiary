@@ -111,6 +111,10 @@ private class RecordingGlucoseRepository : GlucoseRepository {
         readings.value = saved.toList()
     }
 
+    override suspend fun findActiveById(id: String): GlucoseReading? = null
+
+    override suspend fun update(reading: GlucoseReading) = Unit
+
     override fun observeReadings(): Flow<List<GlucoseReading>> = readings
 
     override fun observeAuditReadings(): Flow<List<GlucoseReading>> = readings

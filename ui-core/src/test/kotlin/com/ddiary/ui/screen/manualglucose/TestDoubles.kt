@@ -58,6 +58,10 @@ internal class FakeGlucoseRepository : GlucoseRepository {
         readings.update { it + reading }
     }
 
+    override suspend fun findActiveById(id: String): GlucoseReading? = null
+
+    override suspend fun update(reading: GlucoseReading) = Unit
+
     override fun observeReadings(): Flow<List<GlucoseReading>> =
         observationFailure?.let { failure -> flow<List<GlucoseReading>> { throw failure } }
             ?: readings.asStateFlow()

@@ -43,6 +43,23 @@ class SqlDelightGlucoseRepository(
         }
     }
 
+    override suspend fun findActiveById(id: String): GlucoseReading? = withContext(ioDispatcher) {
+        queries.selectActiveById(id).executeAsOneOrNull()?.let(::toReading)
+    }
+
+    override suspend fun update(reading: GlucoseReading): Unit = withContext(ioDispatcher) {
+        database.transaction {
+            queries.updateActive(
+                id = reading.id,
+                timestamp_utc_ms = reading.eventTime.utcEpochMs,
+                utc_offset_sec = reading.eventTime.utcOffsetSeconds.toLong(),
+                mg_dl = reading.value.mgDl,
+                plausibility_status = reading.status.name,
+                updated_at_ms = reading.updatedAtMs,
+            )
+        }
+    }
+
     override fun observeReadings(): Flow<List<GlucoseReading>> =
         queries.selectVisible().asFlow().mapToList(ioDispatcher).map { rows -> rows.map(::toReading) }
 
