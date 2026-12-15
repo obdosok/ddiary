@@ -7,8 +7,8 @@ import com.ddiary.common.TraceId
 
 /**
  * Save "Undo": a new record is soft-deleted through [DeleteRecordUseCase], and an edited record is
- * written back as its full previous record through the update path with provenance unchanged
- * (spec 3.6; docs/specs/0004-diary.md).
+ * written back with its previous editable values through the update path, stamped by [Clock] with
+ * provenance unchanged (spec 3.6; docs/specs/0004-diary.md).
  */
 class UndoSaveUseCase(
     private val deleteRecord: DeleteRecordUseCase,
@@ -25,7 +25,7 @@ class UndoSaveUseCase(
             if (glucoseRepository.findActiveById(previous.id) == null) {
                 false
             } else {
-                glucoseRepository.update(previous)
+                glucoseRepository.update(previous.copy(updatedAtMs = clock.nowUtcEpochMs()))
                 true
             }
         }
@@ -37,7 +37,7 @@ class UndoSaveUseCase(
             if (insulinRepository.findActiveById(previous.id) == null) {
                 false
             } else {
-                insulinRepository.update(previous)
+                insulinRepository.update(previous.copy(updatedAtMs = clock.nowUtcEpochMs()))
                 true
             }
         }

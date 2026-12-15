@@ -80,7 +80,7 @@ class UndoSaveUseCaseTest {
     }
 
     @Test
-    fun undoOfAGlucoseEditWritesBackTheFullPreviousRecordKeepingIdAndProvenance() = runTest {
+    fun undoOfAGlucoseEditWritesBackThePreviousEditableValuesWithClockTimestamp() = runTest {
         glucoseRepository.emit(listOf(reading))
         val service = GlucoseEntryService(
             glucoseRepository,
@@ -97,12 +97,16 @@ class UndoSaveUseCaseTest {
             traceId,
         )
         assertEquals(180.0, edited.value.mgDl)
+        clock.epochMs += 60_000
+        val undoAtMs = clock.epochMs
 
         val result = useCase.undoEdit(reading, traceId)
 
+        val expected = reading.copy(updatedAtMs = undoAtMs)
         assertEquals(RecordActionResult.Done, result)
-        assertEquals(reading, glucoseRepository.updated.last())
-        assertEquals(reading, glucoseRepository.findActiveById(reading.id))
+        assertEquals(expected, glucoseRepository.updated.last())
+        assertEquals(expected, glucoseRepository.findActiveById(reading.id))
+        assertTrue(expected.updatedAtMs > edited.updatedAtMs)
         assertEquals(reading.id, glucoseRepository.findActiveById(reading.id)?.id)
         assertEquals(GlucosePlausibilityStatus.LO, glucoseRepository.findActiveById(reading.id)?.status)
         assertEquals(SourceId.XDRIP, glucoseRepository.findActiveById(reading.id)?.source)
@@ -111,7 +115,7 @@ class UndoSaveUseCaseTest {
     }
 
     @Test
-    fun undoOfAnInsulinEditWritesBackTheFullPreviousRecordKeepingIdAndProvenance() = runTest {
+    fun undoOfAnInsulinEditWritesBackThePreviousEditableValuesWithClockTimestamp() = runTest {
         insulinRepository.existing += dose
         val service = InsulinTestHarness(repository = insulinRepository).service
         val edited = service.edit(
@@ -128,12 +132,16 @@ class UndoSaveUseCaseTest {
         )
         assertEquals(6.5, edited.dose.units)
         assertEquals(true, edited.isAirShot)
+        clock.epochMs += 60_000
+        val undoAtMs = clock.epochMs
 
         val result = useCase.undoEdit(dose, traceId)
 
+        val expected = dose.copy(updatedAtMs = undoAtMs)
         assertEquals(RecordActionResult.Done, result)
-        assertEquals(dose, insulinRepository.updated.last())
-        assertEquals(dose, insulinRepository.findActiveById(dose.id))
+        assertEquals(expected, insulinRepository.updated.last())
+        assertEquals(expected, insulinRepository.findActiveById(dose.id))
+        assertTrue(expected.updatedAtMs > edited.updatedAtMs)
         assertEquals(dose.id, insulinRepository.findActiveById(dose.id)?.id)
         assertEquals(SourceId.NFC_PEN, insulinRepository.findActiveById(dose.id)?.source)
         assertEquals("ext-insulin-1", insulinRepository.findActiveById(dose.id)?.externalId)
