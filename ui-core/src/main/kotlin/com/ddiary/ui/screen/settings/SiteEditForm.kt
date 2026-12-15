@@ -58,6 +58,7 @@ fun siteEditForm(
             name = state.openingName,
             onCancel = { viewModel.onHideAction(SiteEditViewModel.HideAction.CANCEL) },
             onHide = { viewModel.onHideAction(SiteEditViewModel.HideAction.CONFIRM) },
+            messageRes = R.string.sites_hide_message,
         )
     }
     if (!state.isLoading && state.discardDialogVisible) {

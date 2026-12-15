@@ -68,7 +68,7 @@ class SiteEditFormUiTest {
             siteId = "site-1",
             onReturnToSites = { returned += 1 },
         )
-        val message = "Hide \u201CLipodystrophy zone\u201D? It leaves the lists; records keep it."
+        val message = "Hide \u201CLipodystrophy zone\u201D? The site leaves the lists; records keep it."
 
         composeRule.onNodeWithText("Hide").performClick()
         composeRule.waitForIdle()

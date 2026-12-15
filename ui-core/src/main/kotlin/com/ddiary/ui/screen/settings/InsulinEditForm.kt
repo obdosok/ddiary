@@ -241,12 +241,17 @@ private fun timingField(labelRes: Int, value: String, enabled: Boolean, onValueC
 
 /** Shared Hide confirmation of the insulin and site forms; Cancel is focused first (UI spec 0005). */
 @Composable
-internal fun hideEntryDialog(name: String, onCancel: () -> Unit, onHide: () -> Unit) {
+internal fun hideEntryDialog(
+    name: String,
+    onCancel: () -> Unit,
+    onHide: () -> Unit,
+    messageRes: Int = R.string.catalog_hide_message,
+) {
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     val cancelFocus = remember { FocusRequester() }
     AlertDialog(
         onDismissRequest = onCancel,
-        text = { Text(text = stringResource(R.string.catalog_hide_message, name)) },
+        text = { Text(text = stringResource(messageRes, name)) },
         confirmButton = {
             TextButton(
                 onClick = onHide,
