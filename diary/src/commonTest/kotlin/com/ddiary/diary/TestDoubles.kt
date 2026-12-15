@@ -194,11 +194,13 @@ internal class FakeLocalOffsetResolver(
 
 internal class FakeBasalScheduleRepository : BasalScheduleRepository {
     val saved = mutableListOf<BasalSchedule?>()
+    var failure: Throwable? = null
     private val schedule = MutableStateFlow<BasalSchedule?>(null)
 
     override fun observeSchedule(): Flow<BasalSchedule?> = schedule.asStateFlow()
 
     override suspend fun save(schedule: BasalSchedule?) {
+        failure?.let { throw it }
         saved += schedule
         this.schedule.value = schedule
     }

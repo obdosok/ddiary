@@ -2,6 +2,7 @@ package com.ddiary.app.store
 
 import android.app.Application
 import com.ddiary.data.AndroidDatabaseFactory
+import com.ddiary.data.SqlDelightBasalScheduleRepository
 import com.ddiary.data.SqlDelightGlucoseRepository
 import com.ddiary.data.SqlDelightInsulinCatalogRepository
 import com.ddiary.data.SqlDelightInsulinRepository
@@ -25,6 +26,7 @@ class DdiaryApplication : Application() {
     private var homeSlice: HomeDependencies? = null
     private var historySlice: HistoryDependencies? = null
     private var settingsComponents: SettingsSlice? = null
+    private var basalComponents: BasalSlice? = null
 
     val logging: LoggingComponents
         get() = requireNotNull(components) { "Logging components are created in onCreate" }
@@ -44,6 +46,9 @@ class DdiaryApplication : Application() {
     val settings: SettingsSlice
         get() = requireNotNull(settingsComponents) { "The settings slice is created in onCreate" }
 
+    val basal: BasalSlice
+        get() = requireNotNull(basalComponents) { "The basal slice is created in onCreate" }
+
     override fun onCreate() {
         super.onCreate()
         // The :app-store composition root owns the system ports and the only logging wiring; the
@@ -57,7 +62,9 @@ class DdiaryApplication : Application() {
         val insulinRepository = SqlDelightInsulinRepository(database, Dispatchers.IO)
         val insulinCatalogRepository = SqlDelightInsulinCatalogRepository(database, Dispatchers.IO)
         val settingsRepository = SqlDelightSettingsRepository(database, Dispatchers.IO)
+        val basalScheduleRepository = SqlDelightBasalScheduleRepository(database, Dispatchers.IO)
         val localDateTimeConverter = SystemZoneLocalDateTimeConverter(ZoneId::systemDefault)
+        val localOffsetResolver = SystemZoneLocalOffsetResolver(ZoneId::systemDefault)
         val manualGlucose = manualGlucoseDependencies(
             repository = glucoseRepository,
             logging = logging,
@@ -88,6 +95,12 @@ class DdiaryApplication : Application() {
         settingsComponents = settingsSlice(
             repository = settingsRepository,
             logging = logging,
+        )
+        basalComponents = basalSlice(
+            repository = basalScheduleRepository,
+            insulinRepository = insulinRepository,
+            logging = logging,
+            offsetResolver = localOffsetResolver,
         )
     }
 }

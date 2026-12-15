@@ -1,0 +1,18 @@
+CREATE TABLE basal_schedule (
+    dose_index INTEGER PRIMARY KEY NOT NULL CHECK (dose_index IN (0, 1)),
+    local_minute_of_day INTEGER NOT NULL CHECK (local_minute_of_day BETWEEN 0 AND 1439),
+    standard_dose_units REAL NOT NULL CHECK (standard_dose_units > 0),
+    insulin_id TEXT NOT NULL
+);
+
+selectAll:
+SELECT *
+FROM basal_schedule
+ORDER BY dose_index ASC;
+
+insertDose:
+INSERT INTO basal_schedule(dose_index, local_minute_of_day, standard_dose_units, insulin_id)
+VALUES (?, ?, ?, ?);
+
+deleteAll:
+DELETE FROM basal_schedule;
