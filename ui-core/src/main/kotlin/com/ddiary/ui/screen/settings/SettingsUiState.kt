@@ -10,4 +10,5 @@ data class SettingsUiState(
     val visibleInsulinNames: List<String> = emptyList(),
     val basalSchedule: BasalSchedule? = null,
     val catalog: InsulinCatalogUiState = InsulinCatalogUiState(),
+    val sites: InjectionSitesUiState = InjectionSitesUiState(),
 )

@@ -5,11 +5,13 @@ import com.ddiary.common.IdGenerator
 import com.ddiary.common.LogEventCode
 import com.ddiary.common.Logger
 import com.ddiary.common.TraceId
+import com.ddiary.diary.InjectionSiteOption
 import com.ddiary.diary.InsulinEdit
 import com.ddiary.diary.InsulinEntryService
 import com.ddiary.diary.InsulinInput
 import com.ddiary.diary.InsulinRecord
 import com.ddiary.diary.InsulinRecordResult
+import com.ddiary.diary.ObserveInjectionSitesUseCase
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
 import com.ddiary.diary.RecordType
 import com.ddiary.diary.ResolveDefaultInsulinUseCase
@@ -45,6 +47,7 @@ class InsulinFormController internal constructor(
     private val scope = environment.scope
     private val effectChannel = environment.effectChannel
     private var catalog: List<InsulinCatalogEntry> = emptyList()
+    private var siteOptions: List<InjectionSiteOption> = emptyList()
     private var pendingSave: PendingInsulinSave? = null
     private val defaultInsulin = DefaultInsulinLoader(scope, store, environment.resolveDefaultInsulin)
 
@@ -54,6 +57,12 @@ class InsulinFormController internal constructor(
                 catalog = entries
                 store.updateInsulin { it.withCatalog(entries) }
                 defaultInsulin.loadIfUnselected()
+            }
+        }
+        scope.launch {
+            environment.observeSites(includeHidden = true).collect { options ->
+                siteOptions = options
+                store.updateInsulin { it.withSites(options) }
             }
         }
     }
@@ -72,12 +81,12 @@ class InsulinFormController internal constructor(
                     category = basalOpening.category,
                     insulinId = basalOpening.insulinId,
                     opening = basalOpening,
-                ).withCatalog(catalog)
+                ).withCatalog(catalog).withSites(siteOptions)
             }
             return
         }
         if (editRecord == null) {
-            store.updateInsulin { it.withCatalog(catalog) }
+            store.updateInsulin { it.withCatalog(catalog).withSites(siteOptions) }
             defaultInsulin.load(store.current().insulin.category)
             return
         }
@@ -99,7 +108,7 @@ class InsulinFormController internal constructor(
                     side = editRecord.injectionSide,
                     isAirShot = editRecord.isAirShot,
                 ),
-            ).withCatalog(catalog)
+            ).withCatalog(catalog).withSites(siteOptions)
         }
     }
 
@@ -134,6 +143,7 @@ class InsulinFormController internal constructor(
     fun onSiteSelected(site: InjectionSite?) {
         store.updateInsulin {
             it.copy(site = site, side = if (site == null) null else it.side, saveErrorVisible = false)
+                .withSites(siteOptions)
         }
     }
 
@@ -336,6 +346,10 @@ private fun InsulinFormUiState.withCatalog(entries: List<InsulinCatalogEntry>): 
     )
 }
 
+private fun InsulinFormUiState.withSites(options: List<InjectionSiteOption>): InsulinFormUiState = copy(
+    customSites = options.filter { option -> !option.isBuiltIn && (!option.isHidden || option.site == site) },
+)
+
 private fun InsulinFormUiState.withDefaultInsulin(
     category: InsulinCategory,
     defaultId: String?,
@@ -369,6 +383,7 @@ private fun InsulinFormUiState.withDuplicatePrompt(
 internal data class InsulinFormEnvironment(
     val entryService: InsulinEntryService,
     val observeCatalog: ObserveInsulinCatalogUseCase,
+    val observeSites: ObserveInjectionSitesUseCase,
     val resolveDefaultInsulin: ResolveDefaultInsulinUseCase,
     val idGenerator: IdGenerator,
     val logger: Logger,

@@ -14,8 +14,8 @@ import com.ddiary.diary.HistoryDay
 import com.ddiary.diary.HistoryFeed
 import com.ddiary.diary.HistoryRecord
 import com.ddiary.diary.HistorySearchTerms
+import com.ddiary.diary.InjectionSiteOption
 import com.ddiary.diary.ObserveHistoryUseCase
-import com.ddiary.diary.ObserveInsulinCatalogUseCase
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
@@ -43,7 +43,7 @@ import kotlinx.coroutines.launch
  */
 class HistoryViewModel(
     private val observeHistory: ObserveHistoryUseCase,
-    private val observeInsulinCatalog: ObserveInsulinCatalogUseCase,
+    private val observations: HistoryObservations,
     private val idGenerator: IdGenerator,
     private val logger: Logger,
     private val clock: Clock,
@@ -51,18 +51,6 @@ class HistoryViewModel(
 ) : ViewModel() {
     private val loadedPages = MutableStateFlow(1)
     private val searchQuery = MutableStateFlow("")
-    private val searchTerms = HistorySearchTerms(
-        bolus = display.searchTypeBolus,
-        basal = display.searchTypeBasal,
-        insulin = display.searchTypeInsulin,
-        glucose = display.searchTypeGlucose,
-        fingerstick = display.searchTypeFingerstick,
-        siteLabels = mapOf(
-            InjectionSite.ABDOMEN to display.siteAbdomen,
-            InjectionSite.ARM to display.siteArm,
-            InjectionSite.THIGH to display.siteThigh,
-        ),
-    )
     private val mutableState = MutableStateFlow(HistoryUiState())
     private var observationJob: Job? = null
 
@@ -85,26 +73,32 @@ class HistoryViewModel(
         }
         observationJob = viewModelScope.launch {
             val failure = runCatching {
-                val searchFeeds = searchQuery.flatMapLatest { raw ->
+                val sites = observations.injectionSites(includeHidden = true)
+                val searchFeeds = combine(searchQuery, sites) { raw, currentSites ->
+                    raw to currentSites
+                }.flatMapLatest { (raw, currentSites) ->
                     val query = raw.trim()
                     if (query.isEmpty()) {
                         flowOf(null)
                     } else {
-                        observeHistory.search(query, searchTerms)
+                        observeHistory.search(query, historySearchTerms(display, currentSites))
                     }
                 }
                 combine(
                     observeHistory.observe(loadedPages),
                     searchFeeds,
-                    observeInsulinCatalog(),
-                ) { base, search, catalog -> Triple(base, search, catalog) }
-                    .collect { (base, search, catalog) ->
-                        val feed = search ?: base
+                    observations.insulinCatalog(),
+                    sites,
+                ) { base, search, catalog, currentSites ->
+                    HistoryLoad(base, search, catalog, currentSites)
+                }
+                    .collect { loaded ->
+                        val feed = loaded.search ?: loaded.base
                         mutableState.update { current ->
                             current.copy(
                                 isLoading = false,
-                                days = mapFeed(feed, catalog),
-                                hasMore = if (search == null) base.hasMore else false,
+                                days = mapFeed(feed, loaded.catalog, loaded.sites),
+                                hasMore = if (loaded.search == null) loaded.base.hasMore else false,
                                 isLoadingEarlier = false,
                                 loadError = false,
                             )
@@ -140,15 +134,21 @@ class HistoryViewModel(
         loadedPages.update { it + 1 }
     }
 
-    private fun mapFeed(feed: HistoryFeed, catalog: List<InsulinCatalogEntry>): List<HistoryDayUi> {
+    private fun mapFeed(
+        feed: HistoryFeed,
+        catalog: List<InsulinCatalogEntry>,
+        sites: List<InjectionSiteOption>,
+    ): List<HistoryDayUi> {
         val insulinNames = catalog.associate { it.id to it.name }
+        val siteNames = sites.filterNot { it.isBuiltIn }.associate { it.site to it.name.orEmpty() }
         val today = EventTime(clock.nowUtcEpochMs(), clock.currentUtcOffsetSeconds()).localEpochDay
-        return feed.days.map { day -> mapDay(day, insulinNames, today) }
+        return feed.days.map { day -> mapDay(day, insulinNames, siteNames, today) }
     }
 
     private fun mapDay(
         day: HistoryDay,
         insulinNames: Map<String, String>,
+        siteNames: Map<InjectionSite, String>,
         todayLocalEpochDay: Long,
     ): HistoryDayUi = HistoryDayUi(
         localEpochDay = day.localEpochDay,
@@ -160,7 +160,7 @@ class HistoryViewModel(
         rows = day.records.map { record ->
             when (record) {
                 is HistoryRecord.Glucose -> mapGlucose(record)
-                is HistoryRecord.Insulin -> mapInsulin(record, insulinNames)
+                is HistoryRecord.Insulin -> mapInsulin(record, insulinNames, siteNames)
             }
         },
     )
@@ -180,6 +180,7 @@ class HistoryViewModel(
     private fun mapInsulin(
         record: HistoryRecord.Insulin,
         insulinNames: Map<String, String>,
+        siteNames: Map<InjectionSite, String>,
     ): HistoryRowUi {
         val dose = record.record
         val doseWithUnit = formatTemplate(
@@ -192,7 +193,7 @@ class HistoryViewModel(
         }
         val subtitleParts = buildList {
             add(insulinNames[dose.insulinId] ?: dose.insulinId)
-            add(siteText(dose.injectionSite, dose.injectionSide))
+            add(siteText(dose.injectionSite, dose.injectionSide, siteNames))
             sourceLabel(dose.source)?.let(::add)
             if (dose.isAirShot) add(display.airShot)
         }
@@ -210,13 +211,17 @@ class HistoryViewModel(
         )
     }
 
-    private fun siteText(site: InjectionSite?, side: InjectionSide?): String {
+    private fun siteText(
+        site: InjectionSite?,
+        side: InjectionSide?,
+        siteNames: Map<InjectionSite, String>,
+    ): String {
         val siteName = when (site) {
             null -> display.siteNotSet
             InjectionSite.ABDOMEN -> display.siteAbdomen
             InjectionSite.ARM -> display.siteArm
             InjectionSite.THIGH -> display.siteThigh
-            else -> site.value
+            else -> siteNames[site] ?: site.value
         }
         val sideName = when (side) {
             null -> null
@@ -252,6 +257,34 @@ class HistoryViewModel(
         val HISTORY_LOAD_FAILED = LogEventCode("ui.history_load_failed")
     }
 }
+
+private data class HistoryLoad(
+    val base: HistoryFeed,
+    val search: HistoryFeed?,
+    val catalog: List<InsulinCatalogEntry>,
+    val sites: List<InjectionSiteOption>,
+)
+
+private fun historySearchTerms(
+    display: HistoryDisplay,
+    sites: List<InjectionSiteOption>,
+): HistorySearchTerms = HistorySearchTerms(
+    bolus = display.searchTypeBolus,
+    basal = display.searchTypeBasal,
+    insulin = display.searchTypeInsulin,
+    glucose = display.searchTypeGlucose,
+    fingerstick = display.searchTypeFingerstick,
+    siteLabels = buildMap {
+        put(InjectionSite.ABDOMEN, display.siteAbdomen)
+        put(InjectionSite.ARM, display.siteArm)
+        put(InjectionSite.THIGH, display.siteThigh)
+        for (option in sites) {
+            if (!option.isBuiltIn) {
+                option.name?.let { name -> put(option.site, name) }
+            }
+        }
+    },
+)
 
 private fun formatTemplate(template: String, vararg args: String): String =
     String.format(Locale.ROOT, template, *args)

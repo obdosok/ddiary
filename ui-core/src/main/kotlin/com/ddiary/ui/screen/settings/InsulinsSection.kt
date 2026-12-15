@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import com.ddiary.diary.BasalSchedule
+import com.ddiary.diary.InjectionSiteOption
 import com.ddiary.ui.R
 import com.ddiary.ui.format.InsulinDoseFormatter
 import com.ddiary.ui.theme.DdiaryColors
@@ -18,13 +19,13 @@ import java.time.LocalTime
 
 private const val MINUTES_PER_HOUR = 60
 
-/** Insulins Settings section: the Catalog row and the Basal schedule row with their summaries (UI spec 0005). */
+/** Insulins Settings section: Catalog, Injection sites and Basal schedule rows with summaries (UI spec 0005). */
 @Composable
 fun insulinsSection(
     catalogNames: List<String>,
+    siteOptions: List<InjectionSiteOption>,
     basalSchedule: BasalSchedule?,
-    onCatalogClick: () -> Unit,
-    onBasalScheduleClick: () -> Unit,
+    onRouteChange: (SettingsRoute) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
@@ -32,14 +33,30 @@ fun insulinsSection(
     val locale = LocalConfiguration.current.locales[0]
     val formatter = remember(locale) { InsulinDoseFormatter(locale) }
     Column(modifier = modifier.fillMaxWidth()) {
-        settingRow(label = stringResource(R.string.settings_catalog), onClick = onCatalogClick) {
+        settingRow(
+            label = stringResource(R.string.settings_catalog),
+            onClick = { onRouteChange(SettingsRoute.CATALOG) },
+        ) {
             Text(
                 text = catalogSummary(catalogNames),
                 style = typography.body,
                 color = colors.glucoseUnit,
             )
         }
-        settingRow(label = stringResource(R.string.settings_basal_schedule), onClick = onBasalScheduleClick) {
+        settingRow(
+            label = stringResource(R.string.settings_sites),
+            onClick = { onRouteChange(SettingsRoute.SITES) },
+        ) {
+            Text(
+                text = sitesSummary(siteOptions),
+                style = typography.body,
+                color = colors.glucoseUnit,
+            )
+        }
+        settingRow(
+            label = stringResource(R.string.settings_basal_schedule),
+            onClick = { onRouteChange(SettingsRoute.BASAL_SCHEDULE) },
+        ) {
             Text(
                 text = basalScheduleSummary(basalSchedule, formatter),
                 style = typography.body,
@@ -47,6 +64,13 @@ fun insulinsSection(
             )
         }
     }
+}
+
+@Composable
+private fun sitesSummary(options: List<InjectionSiteOption>): String {
+    val separator = stringResource(R.string.settings_sites_summary_separator)
+    val labels = options.map { injectionSiteLabel(it) }
+    return labels.joinToString(separator)
 }
 
 @Composable

@@ -154,6 +154,11 @@
     <string name="settings_catalog">Каталог</string>
     <string name="settings_catalog_summary_two">%1$s, %2$s</string>
     <string name="settings_catalog_summary_more">%1$s, %2$s + ещё %3$d</string>
+    <string name="settings_sites">Места уколов</string>
+    <string name="settings_sites_summary_separator">", "</string>
+    <string name="sites_add">Добавить место</string>
+    <string name="sites_nfc_default">Место по умолчанию для NFC-ручки</string>
+    <string name="sites_nfc_default_not_set">Не указано</string>
     <string name="settings_basal_schedule">Расписание базала</string>
     <string name="settings_basal_off">Выключено · Настроить напоминание</string>
     <string name="settings_basal_summary_once">1× в день · %1$s · %2$s</string>

@@ -25,6 +25,7 @@ import com.ddiary.ui.screen.home.HomeViewModel
 import com.ddiary.ui.screen.home.homeScreen
 import com.ddiary.ui.screen.settings.BasalScheduleUiState
 import com.ddiary.ui.screen.settings.BasalScheduleViewModel
+import com.ddiary.ui.screen.settings.InjectionSitesActions
 import com.ddiary.ui.screen.settings.InsulinEditUiState
 import com.ddiary.ui.screen.settings.InsulinEditViewModel
 import com.ddiary.ui.screen.settings.SettingsAbout
@@ -143,14 +144,20 @@ private fun settingsDestination(
 ) {
     val state by settings.settings.state.collectAsStateWithLifecycle()
     val catalogState by settings.insulinCatalog.state.collectAsStateWithLifecycle()
+    val sitesState by settings.sites.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     settingsScreen(
-        state = state.copy(catalog = catalogState),
+        state = state.copy(catalog = catalogState, sites = sitesState),
         actions = SettingsActions(
             onDisplayUnitSelected = settings.settings::onDisplayUnitSelected,
             onLanguageClick = { openAppLanguageSettings(context) },
             onRouteChange = onRouteChange,
             onInsulinEdit = onInsulinEdit,
+            sites = InjectionSitesActions(
+                onDefaultRowClick = settings.sites::onDefaultRowClick,
+                onDefaultSelected = settings.sites::onDefaultSelected,
+                onDefaultDismiss = settings.sites::onDefaultPickerDismissed,
+            ),
         ),
         route = route,
         appInfo = SettingsAppInfo(

@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasAnyAncestor
@@ -21,6 +22,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
+import com.ddiary.diary.CustomInjectionSite
 import com.ddiary.domain.insulin.InjectionSide
 import com.ddiary.domain.insulin.InjectionSite
 import com.ddiary.domain.insulin.InsulinCategory
@@ -237,6 +239,50 @@ class ComposerInsulinFormUiTest {
         assertTrue(composeRule.onAllNodesWithText("Fiasp").fetchSemanticsNodes().size >= 2)
         composeRule.backOnTheLatestDialog()
         composeRule.onNodeWithText("Fiasp").assertIsDisplayed()
+    }
+
+    @Test
+    fun customSitesAppearAfterBuiltInsAndAreSavedWithTheirId() {
+        val repository = FakeInsulinRepository()
+        val sites = FakeSiteRepository().apply {
+            emit(listOf(CustomInjectionSite("site-1", "Lipodystrophy zone")))
+        }
+        composeRule.showComposerSheet(
+            createComposerViewModel(
+                insulin = InsulinFakes(repository = repository, sites = sites),
+            ).apply { onOpened() },
+        )
+
+        composeRule.onNodeWithText("Lipodystrophy zone").assertIsDisplayed().performClick()
+        composeRule.enterInsulinDose("4")
+        composeRule.onNodeWithText("Save").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(InjectionSite("site-1"), repository.saved.single().injectionSite)
+    }
+
+    @Test
+    fun theHiddenSiteOfARecordBeingEditedStaysShownAndSelected() {
+        val repository = FakeInsulinRepository()
+        val hiddenSite = InjectionSite("site-hidden")
+        repository.emitDoses(
+            listOf(existingInsulinRecord(FakeClock(0L)).copy(injectionSite = hiddenSite)),
+        )
+        val sites = FakeSiteRepository().apply {
+            emit(listOf(CustomInjectionSite("site-hidden", "Old zone", isHidden = true)))
+        }
+        val viewModel = createComposerViewModel(
+            insulin = InsulinFakes(repository = repository, sites = sites),
+        )
+        viewModel.onEditOpened("existing-1")
+        composeRule.showComposerSheet(viewModel)
+        composeRule.waitUntil(5_000) {
+            val state = viewModel.state.value
+            state.editingRecordId == "existing-1" && state.insulin.customSites.isNotEmpty()
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Old zone").assertIsDisplayed().assertIsSelected()
     }
 
     @Test

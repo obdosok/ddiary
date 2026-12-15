@@ -42,6 +42,18 @@ fun insulinEditViewModelFactory(dependencies: SettingsDependencies): ViewModelPr
         }
     }
 
+fun injectionSitesViewModelFactory(dependencies: SettingsDependencies): ViewModelProvider.Factory =
+    viewModelFactory {
+        initializer {
+            InjectionSitesViewModel(
+                observeInjectionSites = dependencies.observeInjectionSites,
+                observeDefaultInjectionSite = dependencies.observeDefaultInjectionSite,
+                setDefaultInjectionSite = dependencies.setDefaultInjectionSite,
+                idGenerator = dependencies.idGenerator,
+            )
+        }
+    }
+
 fun basalScheduleViewModelFactory(
     dependencies: SettingsDependencies,
     locale: Locale,

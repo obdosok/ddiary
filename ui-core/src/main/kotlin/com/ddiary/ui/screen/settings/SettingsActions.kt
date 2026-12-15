@@ -8,4 +8,5 @@ data class SettingsActions(
     val onLanguageClick: () -> Unit = {},
     val onRouteChange: (SettingsRoute) -> Unit = {},
     val onInsulinEdit: (String?) -> Unit = {},
+    val sites: InjectionSitesActions = InjectionSitesActions(),
 )

@@ -166,6 +166,29 @@ class HistoryViewModelTest {
     }
 
     @Test
+    fun labelsAHiddenCustomSiteWithItsNameNotItsId() = runHistoryTest {
+        val insulin = HistoryFakeInsulinRepository().apply {
+            emitDoses(
+                listOf(
+                    historyInsulin("custom-site", historyEpochMs(2026, 12, 14, 13, 20)).copy(
+                        injectionSite = InjectionSite("site-1"),
+                    ),
+                ),
+            )
+        }
+        val sites = HistoryFakeSiteRepository().apply {
+            sites.value = listOf(com.ddiary.diary.CustomInjectionSite("site-1", "Old zone", isHidden = true))
+        }
+        val viewModel = createHistoryViewModel(fakes = HistoryFakes(insulin = insulin, sites = sites))
+        advanceUntilIdle()
+
+        assertEquals(
+            "Fiasp · Old zone",
+            viewModel.state.value.days.single().rows.single().subtitle,
+        )
+    }
+
+    @Test
     fun usesTheSubtitleSeparatorFromDisplayCopy() = runHistoryTest {
         val insulin = HistoryFakeInsulinRepository().apply {
             emitDoses(listOf(historyInsulin("dose", historyEpochMs(2026, 12, 14, 13, 20))))

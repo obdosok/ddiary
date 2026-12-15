@@ -15,11 +15,13 @@ import com.ddiary.ui.screen.history.historyViewModelFactory
 import com.ddiary.ui.screen.home.HomeViewModel
 import com.ddiary.ui.screen.home.homeViewModelFactory
 import com.ddiary.ui.screen.settings.BasalScheduleViewModel
+import com.ddiary.ui.screen.settings.InjectionSitesViewModel
 import com.ddiary.ui.screen.settings.InsulinCatalogViewModel
 import com.ddiary.ui.screen.settings.InsulinEditViewModel
 import com.ddiary.ui.screen.settings.SettingsDependencies
 import com.ddiary.ui.screen.settings.SettingsViewModel
 import com.ddiary.ui.screen.settings.basalScheduleViewModelFactory
+import com.ddiary.ui.screen.settings.injectionSitesViewModelFactory
 import com.ddiary.ui.screen.settings.insulinCatalogViewModelFactory
 import com.ddiary.ui.screen.settings.insulinEditViewModelFactory
 import com.ddiary.ui.screen.settings.settingsViewModelFactory
@@ -41,6 +43,7 @@ class MainActivity : ComponentActivity() {
         val catalogFactory = insulinCatalogViewModelFactory(settingsDependencies)
         val editFactory = insulinEditViewModelFactory(settingsDependencies)
         val basalScheduleFactory = basalScheduleViewModelFactory(settingsDependencies, locale)
+        val sitesFactory = injectionSitesViewModelFactory(settingsDependencies)
         setContent {
             DdiaryTheme {
                 val displayUnit by displayUnitFlow.collectAsStateWithLifecycle(initialValue = null)
@@ -75,9 +78,11 @@ class MainActivity : ComponentActivity() {
                         viewModel(key = "insulin-catalog", factory = catalogFactory)
                     val edit: InsulinEditViewModel =
                         viewModel(key = "insulin-edit", factory = editFactory)
+                    val sites: InjectionSitesViewModel =
+                        viewModel(key = "injection-sites", factory = sitesFactory)
                     val basalSchedule: BasalScheduleViewModel =
                         viewModel(key = "basal-schedule-${locale.toLanguageTag()}", factory = basalScheduleFactory)
-                    val settingsViewModels = SettingsViewModels(settings, catalog, edit, basalSchedule)
+                    val settingsViewModels = SettingsViewModels(settings, catalog, edit, sites, basalSchedule)
                     appShell(home, history, composer, settingsViewModels)
                 }
             }
@@ -96,4 +101,7 @@ private fun DdiaryApplication.settingsDependencies(): SettingsDependencies = Set
     observeBasalSchedule = basal.observeBasalSchedule,
     saveBasalSchedule = basal.saveBasalSchedule,
     resolveDefaultInsulin = composer.resolveDefaultInsulin,
+    observeInjectionSites = settings.observeInjectionSites,
+    observeDefaultInjectionSite = settings.observeDefaultInjectionSite,
+    setDefaultInjectionSite = settings.setDefaultInjectionSite,
 )

@@ -1,6 +1,7 @@
 package com.ddiary.ui.screen.history
 
 import com.ddiary.common.LogEventCode
+import com.ddiary.diary.CustomInjectionSite
 import com.ddiary.domain.SourceId
 import com.ddiary.domain.insulin.InjectionSite
 import com.ddiary.ui.screen.manualglucose.FakeClock
@@ -127,6 +128,85 @@ class HistorySearchViewModelTest {
         val record = logger.records.single()
         assertEquals(LogEventCode("ui.history_load_failed"), record.eventCode)
         assertFalse(record.toString().contains(query))
+    }
+
+    @Test
+    fun searchFindsADoseByACyrillicCustomSiteName() = runHistoryTest {
+        val insulin = HistoryFakeInsulinRepository().apply {
+            emitDoses(
+                listOf(
+                    historyInsulin("custom-dose", historyEpochMs(2026, 12, 14, 13, 20)).copy(
+                        injectionSite = InjectionSite("site-1"),
+                    ),
+                ),
+            )
+        }
+        val sites = HistoryFakeSiteRepository().apply {
+            sites.value = listOf(CustomInjectionSite("site-1", "Живот, зона липодистрофии"))
+        }
+        val viewModel = createHistoryViewModel(fakes = HistoryFakes(insulin = insulin, sites = sites))
+        advanceUntilIdle()
+
+        viewModel.onSearchQueryChanged("липо")
+        advanceUntilIdle()
+
+        assertOnlyIds(viewModel, "custom-dose")
+    }
+
+    @Test
+    fun searchFindsADoseAtAHiddenCustomSiteByName() = runHistoryTest {
+        val insulin = HistoryFakeInsulinRepository().apply {
+            emitDoses(
+                listOf(
+                    historyInsulin("custom-dose", historyEpochMs(2026, 12, 14, 13, 20)).copy(
+                        injectionSite = InjectionSite("site-1"),
+                    ),
+                ),
+            )
+        }
+        val sites = HistoryFakeSiteRepository().apply {
+            sites.value = listOf(
+                CustomInjectionSite("site-1", "Lipodystrophy zone", isHidden = true),
+            )
+        }
+        val viewModel = createHistoryViewModel(fakes = HistoryFakes(insulin = insulin, sites = sites))
+        advanceUntilIdle()
+
+        viewModel.onSearchQueryChanged("lipo")
+        advanceUntilIdle()
+
+        assertOnlyIds(viewModel, "custom-dose")
+    }
+
+    @Test
+    fun activeSearchReRunsWhenCustomSitesAreAddedOrRenamed() = runHistoryTest {
+        val insulin = HistoryFakeInsulinRepository().apply {
+            emitDoses(
+                listOf(
+                    historyInsulin("custom-dose", historyEpochMs(2026, 12, 14, 13, 20)).copy(
+                        injectionSite = InjectionSite("site-1"),
+                    ),
+                ),
+            )
+        }
+        val sites = HistoryFakeSiteRepository()
+        val viewModel = createHistoryViewModel(fakes = HistoryFakes(insulin = insulin, sites = sites))
+        advanceUntilIdle()
+        viewModel.onSearchQueryChanged("новая")
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.days.isEmpty())
+
+        sites.sites.value = listOf(CustomInjectionSite("site-1", "Новая зона"))
+        advanceUntilIdle()
+        assertOnlyIds(viewModel, "custom-dose")
+
+        sites.sites.value = listOf(CustomInjectionSite("site-1", "Рубцовая зона"))
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.days.isEmpty())
+
+        viewModel.onSearchQueryChanged("рубц")
+        advanceUntilIdle()
+        assertOnlyIds(viewModel, "custom-dose")
     }
 
     private fun assertOnlyIds(viewModel: HistoryViewModel, vararg ids: String) {

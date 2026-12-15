@@ -79,6 +79,7 @@ class ComposerViewModel(
         environment = InsulinFormEnvironment(
             entryService = dependencies.insulinEntryService,
             observeCatalog = dependencies.observeInsulinCatalog,
+            observeSites = dependencies.observeInjectionSites,
             resolveDefaultInsulin = dependencies.resolveDefaultInsulin,
             idGenerator = dependencies.idGenerator,
             logger = dependencies.logger,
