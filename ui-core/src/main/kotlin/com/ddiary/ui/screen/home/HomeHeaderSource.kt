@@ -4,4 +4,5 @@ package com.ddiary.ui.screen.home
 enum class HomeHeaderSource {
     COMPANION,
     FINGERSTICK,
+    OTHER,
 }

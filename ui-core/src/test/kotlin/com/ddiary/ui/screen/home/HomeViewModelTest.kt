@@ -211,7 +211,7 @@ class HomeViewModelTest {
         val latest = assertNotNull(state.latestReading)
         assertFalse(latest.isOutOfRange)
         assertEquals("130", latest.valueText)
-        assertEquals(HomeHeaderSource.COMPANION, latest.source)
+        assertEquals(HomeHeaderSource.OTHER, latest.source)
         assertTrue(state.latestRecords.first().isOutOfRange)
         assertEquals("150", state.latestRecords.first().valueText)
     }

@@ -147,6 +147,7 @@ private fun headerMetaRow(reading: HomeHeaderReading) {
     val sourceAgeText = when (reading.source) {
         HomeHeaderSource.COMPANION -> stringResource(R.string.header_source_companion, age)
         HomeHeaderSource.FINGERSTICK -> stringResource(R.string.home_header_source_fingerstick, age)
+        HomeHeaderSource.OTHER -> stringResource(R.string.home_tile_age_ago, age)
     }
     val showTrend = reading.sourceTrend != null && reading.freshness != HomeHeaderFreshness.NO_DATA
     Row {

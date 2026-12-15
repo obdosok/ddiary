@@ -41,6 +41,10 @@
     <string name="header_content_description_stale">Глюкоза %1$s %2$s, %3$s, %4$s, устарело</string>
     <string name="header_content_description_trend">Глюкоза %1$s %2$s, %3$s, %4$s, тренд от источника</string>
     <string name="header_content_description_stale_trend">Глюкоза %1$s %2$s, %3$s, %4$s, устарело, тренд от источника</string>
+    <string name="header_content_description_no_source">Глюкоза %1$s %2$s, %3$s</string>
+    <string name="header_content_description_no_source_stale">Глюкоза %1$s %2$s, %3$s, устарело</string>
+    <string name="header_content_description_no_source_trend">Глюкоза %1$s %2$s, %3$s, тренд от источника</string>
+    <string name="header_content_description_no_source_stale_trend">Глюкоза %1$s %2$s, %3$s, устарело, тренд от источника</string>
     <string name="home_tile_insulin">Инсулин</string>
     <string name="home_tile_insulin_24h">За 24 ч</string>
     <string name="home_tile_insulin_24h_secondary">инсулин</string>

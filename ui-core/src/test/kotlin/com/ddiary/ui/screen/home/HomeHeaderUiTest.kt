@@ -13,6 +13,12 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
+import com.ddiary.diary.GlucoseReading
+import com.ddiary.domain.EventTime
+import com.ddiary.domain.SourceId
+import com.ddiary.domain.glucose.DisplayUnit
+import com.ddiary.domain.glucose.GlucosePlausibilityStatus
+import com.ddiary.domain.glucose.GlucoseValue
 import com.ddiary.ui.theme.DdiaryTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -164,6 +170,101 @@ class HomeHeaderUiTest {
     }
 
     @Test
+    fun sourceTrendShowsArrowDeltaMetaAndDescriptionUsingDisplayUnitFormatting() {
+        val readAt = EPOCH_MS
+        val display = homeDisplay(unit = DisplayUnit.MMOL_L)
+        val deltaText = "+" + display.glucose.formatter.format(
+            GlucoseValue.fromMgDl(7.2),
+            DisplayUnit.MMOL_L,
+        )
+        assertEquals("+0.4\u00A0mmol/L", deltaText)
+        val reading = mapHeaderReading(
+            reading(readAt, mgDl = 124.0, source = SourceId.LOCAL_COMPANION),
+            readAt + 3 * MINUTE_MS,
+            display,
+            sourceTrend = HeaderSourceTrend(arrowText = "\u2197", deltaText = deltaText),
+        )
+        showHeader(reading)
+        composeRule.onNode(
+            hasText("6.9") and
+                hasText("mmol/L") and
+                hasText("\u2197") and
+                hasText(deltaText) and
+                hasText("Companion · 3 min ago") and
+                hasText("trend from source"),
+        ).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(
+            "Glucose 6.9 mmol/L, Companion, 3 minutes ago, trend from source",
+        ).assertIsDisplayed()
+    }
+
+    @Test
+    fun otherSourceShowsTheAgeOnlyWithoutASourceName() {
+        showHeader(
+            HomeHeaderReading(
+                valueText = "124",
+                unitText = "mg/dL",
+                age = HomeAge.Minutes(5),
+                isOutOfRange = false,
+                source = HomeHeaderSource.OTHER,
+            ),
+        )
+        composeRule.onNode(
+            hasText("124") and hasText("mg/dL") and hasText("5 min ago"),
+        ).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Glucose 124 mg/dL, 5 minutes ago").assertIsDisplayed()
+        composeRule.onNode(hasText("Companion", substring = true)).assertDoesNotExist()
+        composeRule.onNode(hasText("fingerstick", substring = true)).assertDoesNotExist()
+    }
+
+    @Test
+    fun manualFingerstickTwoHoursOldKeepsThePlainHeaderLook() {
+        val readAt = EPOCH_MS
+        val reading = mapHeaderReading(
+            reading(readAt, source = SourceId.MANUAL),
+            readAt + 2 * HOUR_MS,
+            homeDisplay(),
+        )
+        showHeader(reading)
+        composeRule.onNode(
+            hasText("124") and hasText("mg/dL") and hasText("fingerstick · 2 h ago"),
+        ).assertIsDisplayed()
+        composeRule.onNodeWithText("Last value 2 h ago").assertDoesNotExist()
+        composeRule.onNodeWithText("No CGM data for 2 h").assertDoesNotExist()
+        composeRule.onNode(hasText("stale")).assertDoesNotExist()
+    }
+
+    @Test
+    fun freshReadingAt14MinutesFormatsMmolL() {
+        showHeader(mappedAtMinutes(14, DisplayUnit.MMOL_L))
+        composeRule.onNode(
+            hasText("6.9") and hasText("mmol/L") and hasText("Companion · 14 min ago"),
+        ).assertIsDisplayed()
+        composeRule.onNodeWithText("stale").assertDoesNotExist()
+    }
+
+    @Test
+    fun staleReadingAt16MinutesFormatsMmolL() {
+        showHeader(mappedAtMinutes(16, DisplayUnit.MMOL_L))
+        composeRule.onNode(
+            hasText("6.9") and hasText("mmol/L") and hasText("stale"),
+        ).assertIsDisplayed()
+        composeRule.onNodeWithText("Companion · 16 min ago").assertIsDisplayed()
+        composeRule.onNodeWithText("Last value 16 min ago").assertIsDisplayed()
+        composeRule.onNodeWithText("waiting for a new value").assertIsDisplayed()
+    }
+
+    @Test
+    fun noDataAt61MinutesFormatsMmolL() {
+        showHeader(mappedAtMinutes(61, DisplayUnit.MMOL_L))
+        composeRule.onNode(
+            hasText("—") and hasText("mmol/L"),
+        ).assertIsDisplayed()
+        composeRule.onNodeWithText("Companion · 1 h 1 min ago").assertIsDisplayed()
+        composeRule.onNodeWithText("No CGM data for 1 h 1 min").assertIsDisplayed()
+    }
+
+    @Test
     fun trailingSlotRendersAfterTheValue() {
         showHeader(
             HomeHeaderReading("124", "mg/dL", HomeAge.Minutes(5), false),
@@ -179,6 +280,27 @@ class HomeHeaderUiTest {
             hasText("—") and hasText("No readings yet"),
         ).assertIsDisplayed()
     }
+
+    private fun mappedAtMinutes(minutes: Int, unit: DisplayUnit): HomeHeaderReading =
+        mapHeaderReading(
+            reading(EPOCH_MS, source = SourceId.LOCAL_COMPANION),
+            EPOCH_MS + minutes * MINUTE_MS,
+            homeDisplay(unit = unit),
+        )
+
+    private fun reading(
+        utcEpochMs: Long,
+        mgDl: Double = 124.0,
+        source: SourceId = SourceId.MANUAL,
+    ): GlucoseReading = GlucoseReading(
+        id = "reading-$utcEpochMs-$source",
+        value = GlucoseValue.fromMgDl(mgDl),
+        status = GlucosePlausibilityStatus.OK,
+        eventTime = EventTime(utcEpochMs, utcOffsetSeconds = 0),
+        source = source,
+        externalId = null,
+        updatedAtMs = utcEpochMs,
+    )
 
     private fun showHeader(
         reading: HomeHeaderReading?,
@@ -198,5 +320,11 @@ class HomeHeaderUiTest {
             }
         }
         composeRule.waitForIdle()
+    }
+
+    private companion object {
+        const val EPOCH_MS = 1_800_000_000_000L
+        const val MINUTE_MS = 60_000L
+        const val HOUR_MS = 60 * MINUTE_MS
     }
 }

@@ -32,9 +32,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -76,7 +80,7 @@ class HomeHeaderTest {
     }
 
     @Test
-    fun mapperMapsCompanionAndManualSourcesAndKeepsTheOutOfRangeMarker() {
+    fun mapperMapsOnlyCompanionAndManualSourcesAndKeepsTheOutOfRangeMarker() {
         val readAt = epochMs(2026, 12, 15, 10, 0)
         val display = homeDisplay()
         assertEquals(
@@ -90,7 +94,70 @@ class HomeHeaderTest {
         )
         assertEquals(HomeHeaderSource.FINGERSTICK, manual.source)
         assertTrue(manual.isOutOfRange)
+        assertEquals(
+            HomeHeaderSource.OTHER,
+            mapHeaderReading(reading(readAt, source = SourceId.CGM_DIRECT), readAt, display).source,
+        )
+        assertEquals(
+            HomeHeaderSource.OTHER,
+            mapHeaderReading(reading(readAt, source = SourceId.NFC_PEN), readAt, display).source,
+        )
         assertFalse(mapHeaderReading(reading(readAt), readAt, display).isOutOfRange)
+    }
+
+    @Test
+    fun oldManualFingerstickStaysFreshWhileOldCompanionAndOtherAreNoData() = runHeaderTest {
+        val now = epochMs(2026, 12, 15, 12, 0)
+        val readAt = now - 2 * HOUR_MS
+        val manualRepository = FakeGlucoseRepository().apply {
+            emit(listOf(reading(readAt, source = SourceId.MANUAL)))
+        }
+        val manualViewModel = createViewModel(manualRepository, FakeClock(now))
+        advanceUntilIdle()
+        val manual = assertNotNull(manualViewModel.state.value.latestReading)
+        assertEquals(HomeHeaderSource.FINGERSTICK, manual.source)
+        assertEquals(HomeHeaderFreshness.FRESH, manual.freshness)
+        assertEquals(HomeAge.Hours(2), manual.age)
+
+        val companionRepository = FakeGlucoseRepository().apply {
+            emit(listOf(reading(readAt, source = SourceId.LOCAL_COMPANION)))
+        }
+        val companionViewModel = createViewModel(companionRepository, FakeClock(now))
+        advanceUntilIdle()
+        val companion = assertNotNull(companionViewModel.state.value.latestReading)
+        assertEquals(HomeHeaderSource.COMPANION, companion.source)
+        assertEquals(HomeHeaderFreshness.NO_DATA, companion.freshness)
+        assertEquals(HomeAge.Hours(2), companion.age)
+
+        val otherRepository = FakeGlucoseRepository().apply {
+            emit(listOf(reading(readAt, source = SourceId.CGM_DIRECT)))
+        }
+        val otherViewModel = createViewModel(otherRepository, FakeClock(now))
+        advanceUntilIdle()
+        val other = assertNotNull(otherViewModel.state.value.latestReading)
+        assertEquals(HomeHeaderSource.OTHER, other.source)
+        assertEquals(HomeHeaderFreshness.NO_DATA, other.freshness)
+    }
+
+    @Test
+    fun mapperStatesAt14_16And61MinutesInMmolL() {
+        val readAt = epochMs(2026, 12, 15, 10, 0)
+        val display = homeDisplay(unit = DisplayUnit.MMOL_L)
+        val at14 = mapHeaderReading(reading(readAt, mgDl = 124.0), readAt + 14 * MINUTE_MS, display)
+        assertEquals("6.9", at14.valueText)
+        assertEquals("mmol/L", at14.unitText)
+        assertEquals(HomeHeaderFreshness.FRESH, at14.freshness)
+        assertEquals(HomeAge.Minutes(14), at14.age)
+        val at16 = mapHeaderReading(reading(readAt, mgDl = 124.0), readAt + 16 * MINUTE_MS, display)
+        assertEquals("6.9", at16.valueText)
+        assertEquals("mmol/L", at16.unitText)
+        assertEquals(HomeHeaderFreshness.STALE, at16.freshness)
+        assertEquals(HomeAge.Minutes(16), at16.age)
+        val at61 = mapHeaderReading(reading(readAt, mgDl = 124.0), readAt + 61 * MINUTE_MS, display)
+        assertEquals("6.9", at61.valueText)
+        assertEquals("mmol/L", at61.unitText)
+        assertEquals(HomeHeaderFreshness.NO_DATA, at61.freshness)
+        assertEquals(HomeAge.HoursMinutes(1, 1), at61.age)
     }
 
     @Test
@@ -169,6 +236,7 @@ class HomeHeaderTest {
             emit(listOf(reading(readAt, source = SourceId.LOCAL_COMPANION)))
         }
         val viewModel = createViewModel(repository, clock, ticks = ticks)
+        val collector = launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect() }
         advanceUntilIdle()
         assertEquals(HomeHeaderFreshness.FRESH, assertNotNull(viewModel.state.value.latestReading).freshness)
         assertEquals(HomeAge.Minutes(14), assertNotNull(viewModel.state.value.latestReading).age)
@@ -189,6 +257,47 @@ class HomeHeaderTest {
         advanceUntilIdle()
         assertEquals(HomeHeaderFreshness.NO_DATA, assertNotNull(viewModel.state.value.latestReading).freshness)
         assertEquals(HomeAge.HoursMinutes(1, 1), assertNotNull(viewModel.state.value.latestReading).age)
+        collector.cancel()
+        advanceUntilIdle()
+    }
+
+    @Test
+    fun minuteTicksRunOnlyWhileAStateCollectorIsActive() = runHeaderTest {
+        val readAt = epochMs(2026, 12, 15, 10, 0)
+        val clock = FakeClock(readAt + 14 * MINUTE_MS)
+        val ticks = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+        var collectedTicks = 0
+        val repository = FakeGlucoseRepository().apply {
+            emit(listOf(reading(readAt, source = SourceId.LOCAL_COMPANION)))
+        }
+        val viewModel = createViewModel(
+            repository,
+            clock,
+            ticks = ticks.onEach { collectedTicks += 1 },
+        )
+        advanceUntilIdle()
+        assertEquals(HomeHeaderFreshness.FRESH, assertNotNull(viewModel.state.value.latestReading).freshness)
+
+        clock.epochMs = readAt + 16 * MINUTE_MS
+        ticks.emit(Unit)
+        advanceUntilIdle()
+        assertEquals(0, collectedTicks)
+        assertEquals(HomeHeaderFreshness.FRESH, assertNotNull(viewModel.state.value.latestReading).freshness)
+
+        val collector = launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect() }
+        advanceUntilIdle()
+        ticks.emit(Unit)
+        advanceUntilIdle()
+        assertEquals(1, collectedTicks)
+        assertEquals(HomeHeaderFreshness.STALE, assertNotNull(viewModel.state.value.latestReading).freshness)
+        assertEquals(HomeAge.Minutes(16), assertNotNull(viewModel.state.value.latestReading).age)
+
+        collector.cancel()
+        advanceUntilIdle()
+        clock.epochMs = readAt + 61 * MINUTE_MS
+        ticks.emit(Unit)
+        advanceUntilIdle()
+        assertEquals(1, collectedTicks)
     }
 
     @Test

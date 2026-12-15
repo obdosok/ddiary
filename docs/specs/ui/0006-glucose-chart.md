@@ -20,10 +20,10 @@
 
 | State | Shows | Rule |
 | :--- | :--- | :--- |
-| Fresh | Value in `valueHero` + unit; "Companion · 3 min ago" | The latest standard-visible reading of any source (a newer fingerstick wins and reads "fingerstick · 3 min ago"); age updates every minute |
+| Fresh | Value in `valueHero` + unit; "Companion · 3 min ago" | The latest standard-visible reading of any source (a newer fingerstick wins and reads "fingerstick · 3 min ago"); age updates every minute. Only the local companion is "Companion" and only manual readings are "fingerstick"; another source shows the age only. A manual fingerstick always keeps this look at any age |
 | Source trend | Arrow and delta after the value, "trend from source" in the meta line | Only when the source sends delta or trend (spec 2.3); the companion sends none, so the Level A header shows none; never computed in Level A |
-| Stale | Value in the muted style, "stale" after the unit; card "Last value 22 min ago · waiting for a new value" with **Refresh** and **Sources** | The latest reading is older than 15 minutes |
-| No data | "—" instead of the value; card "No CGM data for 3 h · the companion is not responding" with **Refresh** and **Sources** | Older than 1 hour; the second line names the last sync result (not responding, or no new readings) and is omitted while the result is unknown; a passive display, not the Level B alert |
+| Stale | Value in the muted style, "stale" after the unit; card "Last value 22 min ago · waiting for a new value" with **Refresh** and **Sources** | The latest non-manual reading is older than 15 minutes |
+| No data | "—" instead of the value; card "No CGM data for 3 h · the companion is not responding" with **Refresh** and **Sources** | The latest non-manual reading is older than 1 hour; the second line names the last sync result (not responding, or no new readings) and is omitted while the result is unknown; a passive display, not the Level B alert |
 | No reading ever | "—" and "No readings yet" | As in EP02a |
 
 **Chart card** (Home) and **fullscreen chart**
@@ -104,6 +104,10 @@
 | `header_content_description_stale` | Glucose %1$s %2$s, %3$s, %4$s, stale | Глюкоза %1$s %2$s, %3$s, %4$s, устарело | Spoken header; adds stale |
 | `header_content_description_trend` | Glucose %1$s %2$s, %3$s, %4$s, trend from source | Глюкоза %1$s %2$s, %3$s, %4$s, тренд от источника | Spoken header; adds source trend |
 | `header_content_description_stale_trend` | Glucose %1$s %2$s, %3$s, %4$s, stale, trend from source | Глюкоза %1$s %2$s, %3$s, %4$s, устарело, тренд от источника | Spoken header; adds stale and source trend |
+| `header_content_description_no_source` | Glucose %1$s %2$s, %3$s | Глюкоза %1$s %2$s, %3$s | Spoken header for sources with no label; value, unit, age |
+| `header_content_description_no_source_stale` | Glucose %1$s %2$s, %3$s, stale | Глюкоза %1$s %2$s, %3$s, устарело | Spoken header with no source label; adds stale |
+| `header_content_description_no_source_trend` | Glucose %1$s %2$s, %3$s, trend from source | Глюкоза %1$s %2$s, %3$s, тренд от источника | Spoken header with no source label; adds source trend |
+| `header_content_description_no_source_stale_trend` | Glucose %1$s %2$s, %3$s, stale, trend from source | Глюкоза %1$s %2$s, %3$s, устарело, тренд от источника | Spoken header with no source label; adds stale and source trend |
 | `common_refresh` | Refresh | Обновить | Button |
 | `header_sources` | Sources | Источники | Button |
 | `chart_range_3h`, `chart_range_6h`, `chart_range_24h`, `chart_range_3d` | 3 h, 6 h, 24 h, 3 d | 3 ч, 6 ч, 24 ч, 3 д | Chips |

@@ -41,6 +41,10 @@
     <string name="header_content_description_stale">Glucose %1$s %2$s, %3$s, %4$s, stale</string>
     <string name="header_content_description_trend">Glucose %1$s %2$s, %3$s, %4$s, trend from source</string>
     <string name="header_content_description_stale_trend">Glucose %1$s %2$s, %3$s, %4$s, stale, trend from source</string>
+    <string name="header_content_description_no_source">Glucose %1$s %2$s, %3$s</string>
+    <string name="header_content_description_no_source_stale">Glucose %1$s %2$s, %3$s, stale</string>
+    <string name="header_content_description_no_source_trend">Glucose %1$s %2$s, %3$s, trend from source</string>
+    <string name="header_content_description_no_source_stale_trend">Glucose %1$s %2$s, %3$s, stale, trend from source</string>
     <string name="home_tile_insulin">Insulin</string>
     <string name="home_tile_insulin_24h">Last 24 h</string>
     <string name="home_tile_insulin_24h_secondary">insulin</string>

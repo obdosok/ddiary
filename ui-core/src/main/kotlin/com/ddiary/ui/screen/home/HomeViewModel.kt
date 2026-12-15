@@ -14,13 +14,17 @@ import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.ui.component.TimelineRecordKind
 import com.ddiary.ui.screen.manualglucose.ManualGlucoseTime
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -28,6 +32,7 @@ import kotlinx.coroutines.launch
  * State holder of Home: reading header, stat tiles, and the three latest mixed records
  * (docs/specs/ui/0013-home-and-app-shell.md).
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModel(
     dependencies: HomeDependencies,
     private val time: ManualGlucoseTime,
@@ -63,7 +68,14 @@ class HomeViewModel(
     init {
         onRetryLoad()
         viewModelScope.launch {
-            minuteTicks.collect { onMinuteTick() }
+            mutableState.subscriptionCount
+                .map { subscribers -> subscribers > 0 }
+                .distinctUntilChanged()
+                .collectLatest { collected ->
+                    if (collected) {
+                        minuteTicks.collect { onMinuteTick() }
+                    }
+                }
         }
     }
 
