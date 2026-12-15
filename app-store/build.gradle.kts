@@ -26,6 +26,12 @@ android {
         compose = true
     }
 
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -48,4 +54,7 @@ dependencies {
     implementation(project(":platform:logging"))
     implementation(project(":ui-core"))
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit:2.4.21")
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
+    testImplementation("org.robolectric:robolectric:4.18.1")
 }

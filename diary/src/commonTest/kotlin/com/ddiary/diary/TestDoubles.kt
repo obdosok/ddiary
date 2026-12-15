@@ -7,6 +7,7 @@ import com.ddiary.common.LogRecord
 import com.ddiary.common.Logger
 import com.ddiary.domain.SourceId
 import com.ddiary.domain.glucose.DisplayUnit
+import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.insulin.InjectionSite
 import com.ddiary.domain.insulin.InsulinCatalogEntry
 import com.ddiary.domain.insulin.InsulinCategory
@@ -57,6 +58,17 @@ internal class FakeGlucoseRepository : GlucoseRepository {
             list.any { it.source == source && it.eventTime.utcEpochMs < utcEpochMs }
         }
 
+    override fun observeSearchReadings(source: SourceId, filter: HistorySearchFilter): Flow<List<GlucoseReading>> =
+        if (!filter.matchGlucose) {
+            flowOf(emptyList())
+        } else {
+            readings.map { list ->
+                list.filter {
+                    it.source == source && it.id !in deletedIds && it.status != GlucosePlausibilityStatus.IMPLAUSIBLE
+                }
+            }
+        }
+
     fun emit(readings: List<GlucoseReading>) {
         this.readings.value = readings
         auditReadings.value = readings
@@ -84,6 +96,15 @@ internal class FixedGlucoseRepository(
     override fun observeHasReadingsBefore(source: SourceId, utcEpochMs: Long): Flow<Boolean> = flowOf(
         readings.any { it.source == source && it.eventTime.utcEpochMs < utcEpochMs },
     )
+
+    override fun observeSearchReadings(source: SourceId, filter: HistorySearchFilter): Flow<List<GlucoseReading>> =
+        flowOf(
+            if (filter.matchGlucose) {
+                readings.filter { it.source == source && it.status != GlucosePlausibilityStatus.IMPLAUSIBLE }
+            } else {
+                emptyList()
+            },
+        )
 }
 
 internal class FakeInsulinRepository : InsulinRepository {
@@ -123,6 +144,25 @@ internal class FakeInsulinRepository : InsulinRepository {
 
     override fun observeHasDosesBefore(utcEpochMs: Long): Flow<Boolean> = visibleDoses.map { list ->
         list.any { it.eventTime.utcEpochMs < utcEpochMs }
+    }
+
+    override fun observeSearchDoses(filter: HistorySearchFilter): Flow<List<InsulinRecord>> =
+        visibleDoses.map { list ->
+            list.filter { record ->
+                val site = record.injectionSite?.value
+                record.id !in deletedIds && (
+                    (record.category == InsulinCategory.BOLUS && filter.matchBolus) ||
+                        (record.category == InsulinCategory.BASAL && filter.matchBasal) ||
+                        insulinName(record.insulinId).contains(filter.query) ||
+                        site != null && (site.contains(filter.query) || site in filter.matchedSites)
+                    )
+            }
+        }
+
+    private fun insulinName(id: String): String = when (id) {
+        "fiasp" -> "fiasp"
+        "lantus" -> "lantus"
+        else -> id.lowercase()
     }
 
     fun emitDoses(records: List<InsulinRecord>) {

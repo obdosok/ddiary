@@ -6,12 +6,14 @@ import com.ddiary.data.db.Glucose_reading
 import com.ddiary.data.db.LevelADatabase
 import com.ddiary.diary.GlucoseReading
 import com.ddiary.diary.GlucoseRepository
+import com.ddiary.diary.HistorySearchFilter
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.glucose.GlucoseValue
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
@@ -77,6 +79,19 @@ class SqlDelightGlucoseRepository(
             .asFlow()
             .mapToList(ioDispatcher)
             .map { counts -> counts.first() > 0L }
+
+    override fun observeSearchReadings(
+        source: SourceId,
+        filter: HistorySearchFilter,
+    ): Flow<List<GlucoseReading>> =
+        if (!filter.matchGlucose) {
+            flowOf(emptyList())
+        } else {
+            queries.selectSearchReadingsBySource(source.value)
+                .asFlow()
+                .mapToList(ioDispatcher)
+                .map { rows -> rows.map(::toReading) }
+        }
 
     private fun toReading(row: Glucose_reading): GlucoseReading = GlucoseReading(
         id = row.id,

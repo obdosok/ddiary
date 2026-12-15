@@ -1,5 +1,6 @@
 package com.ddiary.ui.screen.composer
 
+import com.ddiary.diary.HistorySearchFilter
 import com.ddiary.diary.InsulinCatalogRepository
 import com.ddiary.diary.InsulinRecord
 import com.ddiary.diary.InsulinRepository
@@ -15,6 +16,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -80,6 +82,8 @@ internal class FakeInsulinRepository : InsulinRepository {
     override fun observeHasDosesBefore(utcEpochMs: Long): Flow<Boolean> = visibleDoses.map { list ->
         list.any { it.eventTime.utcEpochMs < utcEpochMs }
     }
+
+    override fun observeSearchDoses(filter: HistorySearchFilter): Flow<List<InsulinRecord>> = flowOf(emptyList())
 
     fun emitDoses(records: List<InsulinRecord>) {
         visibleDoses.value = records

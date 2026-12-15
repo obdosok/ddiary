@@ -21,7 +21,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.ddiary.ui.R
@@ -65,6 +67,7 @@ fun historyScreen(
                     .padding(horizontal = DdiaryDimensions.screenPadding, vertical = DdiaryDimensions.space2)
                     .semantics { heading() },
             )
+            historySearchSection(state = state, actions = actions)
             if (state.loadError) {
                 historyLoadErrorBanner(
                     onRetryLoad = actions.onRetryLoad,
@@ -87,15 +90,41 @@ fun historyScreen(
                     listState = listState,
                     onRecordClick = onRecordClick,
                 )
-                !state.loadError -> Text(
-                    text = stringResource(R.string.history_empty),
-                    style = typography.body,
-                    color = colors.glucoseUnit,
-                    modifier = Modifier.padding(DdiaryDimensions.screenPadding),
-                )
+                !state.loadError -> historyEmptyState(state, colors, typography)
             }
         }
     }
+}
+
+@Composable
+private fun historySearchSection(state: HistoryUiState, actions: HistoryActions) {
+    val showSearch = state.searchQuery.isNotBlank() || state.days.isNotEmpty() || state.hasMore
+    if (showSearch) {
+        historySearchField(
+            query = state.searchQuery,
+            onQueryChange = actions.onSearchQueryChanged,
+            modifier = Modifier.padding(
+                horizontal = DdiaryDimensions.screenPadding,
+                vertical = DdiaryDimensions.space2,
+            ),
+        )
+    }
+}
+
+@Composable
+private fun historyEmptyState(state: HistoryUiState, colors: DdiaryColors, typography: DdiaryTypography) {
+    Text(
+        text = if (state.searchQuery.isNotBlank()) {
+            stringResource(R.string.history_no_results, state.searchQuery.trim())
+        } else {
+            stringResource(R.string.history_empty)
+        },
+        style = typography.body,
+        color = colors.glucoseUnit,
+        modifier = Modifier
+            .padding(DdiaryDimensions.screenPadding)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+    )
 }
 
 @Composable

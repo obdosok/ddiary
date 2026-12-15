@@ -4,4 +4,5 @@ package com.ddiary.ui.screen.history
 data class HistoryActions(
     val onRetryLoad: () -> Unit,
     val onLoadEarlier: () -> Unit,
+    val onSearchQueryChanged: (String) -> Unit,
 )

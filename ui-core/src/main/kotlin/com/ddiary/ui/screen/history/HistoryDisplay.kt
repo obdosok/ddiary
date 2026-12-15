@@ -23,5 +23,10 @@ data class HistoryDisplay(
     val airShot: String,
     val fingerstick: String,
     val subtitleSeparator: String,
+    val searchTypeBolus: String,
+    val searchTypeBasal: String,
+    val searchTypeInsulin: String,
+    val searchTypeGlucose: String,
+    val searchTypeFingerstick: String,
     val dayFormatter: HistoryDateFormatter,
 )

@@ -85,6 +85,11 @@ internal fun historyDisplay(
     airShot = "air shot",
     fingerstick = "Fingerstick",
     subtitleSeparator = subtitleSeparator,
+    searchTypeBolus = "bolus",
+    searchTypeBasal = "basal",
+    searchTypeInsulin = "insulin",
+    searchTypeGlucose = "glucose",
+    searchTypeFingerstick = "fingerstick",
     dayFormatter = HistoryDateFormatter(locale),
 )
 

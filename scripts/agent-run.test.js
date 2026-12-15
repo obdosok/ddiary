@@ -16,6 +16,7 @@ const {
   runWithLadder,
   killTree,
   checkIntegrity,
+  ownRemoteRefs,
   formatMetricsRow,
   startAttempt,
 } = require("./agent-run");
@@ -178,6 +179,34 @@ describe("checkIntegrity", () => {
     const problems = checkIntegrity(clean, after, expected);
     assert.equal(problems.length, 5);
     assert.match(problems.join("\n"), /core.bare[\s\S]*Test <test@example.com>[\s\S]*branch changed[\s\S]*remote-tracking[\s\S]*other authors/);
+  });
+});
+
+describe("ownRemoteRefs", () => {
+  const refs = [
+    "refs/remotes/origin/HEAD aaa",
+    "refs/remotes/origin/main bbb",
+    "refs/remotes/origin/feature/x ccc",
+    "refs/remotes/origin/other/feature/x ddd",
+    "refs/remotes/fork/feature/x eee",
+  ].join("\n");
+
+  it("keeps only the run branch's ref on every remote", () => {
+    assert.equal(ownRemoteRefs(refs, "feature/x"), "refs/remotes/origin/feature/x ccc\nrefs/remotes/fork/feature/x eee");
+  });
+
+  it("ignores a lead's push of another branch from the same clone", () => {
+    const leadPushed = `${refs}\nrefs/remotes/origin/feature/y fff`;
+    assert.equal(ownRemoteRefs(leadPushed, "feature/x"), ownRemoteRefs(refs, "feature/x"));
+  });
+
+  it("sees a push of the run branch", () => {
+    assert.notEqual(ownRemoteRefs(`${refs}\nrefs/remotes/up/feature/x ggg`, "feature/x"), ownRemoteRefs(refs, "feature/x"));
+  });
+
+  it("returns an empty string for no refs or a detached HEAD", () => {
+    assert.equal(ownRemoteRefs(null, "feature/x"), "");
+    assert.equal(ownRemoteRefs(refs, ""), "");
   });
 });
 
