@@ -89,8 +89,9 @@ jobs:
             set -e
             if [ "${status}" -eq 0 ]; then exit 0; fi
             if [ "${attempt}" -eq 3 ] || ! grep -qE "${TRANSIENT}" "${RUNNER_TEMP}/check.log"; then exit "${status}"; fi
-            echo "::warning::transient dependency download failure (attempt ${attempt}); retrying in $((attempt * 60)) s"
+            echo "::warning::transient dependency download failure (attempt ${attempt}); retrying in $((attempt * 60)) s with --refresh-dependencies"
             sleep $((attempt * 60))
+            export DDIARY_GRADLE_REFRESH=1
           done
 
   osv-scan:
