@@ -10,6 +10,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 
@@ -49,6 +50,34 @@ class UpdateDisplayUnitUseCaseTest {
         val rendered = record.toString()
         assertFalse(rendered.contains("MMOL_L"), rendered)
         assertFalse(rendered.contains("secret-value"), rendered)
+        assertTrue(repository.saved.isEmpty())
+    }
+
+    @Test
+    fun rethrowsCancellationUnchangedAndLogsNothing() = runTest {
+        val cancellation = CancellationException("cancelled")
+        repository.failure = cancellation
+
+        val thrown = assertFailsWith<CancellationException> {
+            useCase(DisplayUnit.MMOL_L, traceId)
+        }
+
+        assertSame(cancellation, thrown)
+        assertTrue(logger.records.isEmpty())
+        assertTrue(repository.saved.isEmpty())
+    }
+
+    @Test
+    fun rethrowsErrorUnchangedAndLogsNothing() = runTest {
+        val fatal = Error("fatal")
+        repository.failure = fatal
+
+        val thrown = assertFailsWith<Error> {
+            useCase(DisplayUnit.MMOL_L, traceId)
+        }
+
+        assertSame(fatal, thrown)
+        assertTrue(logger.records.isEmpty())
         assertTrue(repository.saved.isEmpty())
     }
 }
