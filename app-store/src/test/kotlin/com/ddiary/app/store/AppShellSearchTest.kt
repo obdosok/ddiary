@@ -19,6 +19,7 @@ import com.ddiary.common.LocalOffsetResolver
 import com.ddiary.common.LogRecord
 import com.ddiary.common.Logger
 import com.ddiary.diary.AddCustomInsulinUseCase
+import com.ddiary.diary.AddCustomSiteUseCase
 import com.ddiary.diary.BasalReminderUseCase
 import com.ddiary.diary.BasalSchedule
 import com.ddiary.diary.BasalScheduleRepository
@@ -27,6 +28,7 @@ import com.ddiary.diary.EditCustomInsulinUseCase
 import com.ddiary.diary.GlucoseReading
 import com.ddiary.diary.GlucoseRepository
 import com.ddiary.diary.HideCustomInsulinUseCase
+import com.ddiary.diary.HideCustomSiteUseCase
 import com.ddiary.diary.HistorySearchFilter
 import com.ddiary.diary.InjectionSiteRepository
 import com.ddiary.diary.InsulinCatalogRepository
@@ -39,6 +41,7 @@ import com.ddiary.diary.ObserveHistoryUseCase
 import com.ddiary.diary.ObserveHomeUseCase
 import com.ddiary.diary.ObserveInjectionSitesUseCase
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
+import com.ddiary.diary.RenameCustomSiteUseCase
 import com.ddiary.diary.ResolveDefaultInsulinUseCase
 import com.ddiary.diary.SaveBasalScheduleUseCase
 import com.ddiary.diary.SetDefaultInjectionSiteUseCase
@@ -68,11 +71,13 @@ import com.ddiary.ui.screen.settings.InsulinCatalogViewModel
 import com.ddiary.ui.screen.settings.InsulinEditViewModel
 import com.ddiary.ui.screen.settings.SettingsDependencies
 import com.ddiary.ui.screen.settings.SettingsViewModel
+import com.ddiary.ui.screen.settings.SiteEditViewModel
 import com.ddiary.ui.screen.settings.basalScheduleViewModelFactory
 import com.ddiary.ui.screen.settings.injectionSitesViewModelFactory
 import com.ddiary.ui.screen.settings.insulinCatalogViewModelFactory
 import com.ddiary.ui.screen.settings.insulinEditViewModelFactory
 import com.ddiary.ui.screen.settings.settingsViewModelFactory
+import com.ddiary.ui.screen.settings.siteEditViewModelFactory
 import com.ddiary.ui.theme.DdiaryTheme
 import java.time.LocalDateTime
 import java.time.ZoneOffset
@@ -168,6 +173,38 @@ class AppShellSearchTest {
     }
 
     @Test
+    fun addSiteFormNavigationAndDirtyBackReturnToSites() {
+        showAppShell()
+        composeRule.onNodeWithText("Settings").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Injection sites").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Add site").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Name").assertIsDisplayed()
+
+        composeRule.runOnUiThread {
+            composeRule.activity.onBackPressedDispatcher.onBackPressed()
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Add site").assertIsDisplayed()
+        composeRule.onNodeWithText("Name").assertDoesNotExist()
+
+        composeRule.onNodeWithText("Add site").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Name").performTextInput("Draft")
+        composeRule.runOnUiThread {
+            composeRule.activity.onBackPressedDispatcher.onBackPressed()
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Discard changes?").assertIsDisplayed()
+        composeRule.onNodeWithText("Discard").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Add site").assertIsDisplayed()
+        composeRule.onNodeWithText("Discard changes?").assertDoesNotExist()
+    }
+
+    @Test
     fun basalScheduleNavigationBackAndDirtyBackReturnToSettings() {
         showAppShell()
         composeRule.onNodeWithText("Settings").performClick()
@@ -217,6 +254,7 @@ class AppShellSearchTest {
         val catalog = insulinCatalogViewModel(deps)
         val edit = insulinEditViewModel(deps)
         val sites = injectionSitesViewModel(deps)
+        val siteEdit = siteEditViewModel(deps)
         val basalSchedule = basalScheduleViewModel(deps)
         val shell = ShellViewModel()
         composeRule.setContent {
@@ -225,7 +263,7 @@ class AppShellSearchTest {
                     home,
                     history,
                     composer,
-                    SettingsViewModels(settings, catalog, edit, sites, basalSchedule),
+                    SettingsViewModels(settings, catalog, edit, sites, siteEdit, basalSchedule),
                     shell,
                 )
             }
@@ -308,6 +346,11 @@ class AppShellSearchTest {
         injectionSitesViewModelFactory(settingsDependencies(deps)),
     )[InjectionSitesViewModel::class.java]
 
+    private fun siteEditViewModel(deps: ShellTestDeps): SiteEditViewModel = ViewModelProvider(
+        composeRule.activity,
+        siteEditViewModelFactory(settingsDependencies(deps)),
+    )[SiteEditViewModel::class.java]
+
     private fun basalScheduleViewModel(deps: ShellTestDeps): BasalScheduleViewModel = ViewModelProvider(
         composeRule.activity,
         basalScheduleViewModelFactory(settingsDependencies(deps), deps.locale),
@@ -334,6 +377,9 @@ class AppShellSearchTest {
             deps.clock,
             deps.logger,
         ),
+        addCustomSite = AddCustomSiteUseCase(deps.sites, deps.idGenerator, deps.clock, deps.logger),
+        renameCustomSite = RenameCustomSiteUseCase(deps.sites, deps.clock, deps.logger),
+        hideCustomSite = HideCustomSiteUseCase(deps.sites, deps.clock, deps.logger),
         observeBasalSchedule = ObserveBasalScheduleUseCase(deps.basal),
         saveBasalSchedule = SaveBasalScheduleUseCase(deps.basal, deps.clock, deps.logger),
         resolveDefaultInsulin = ResolveDefaultInsulinUseCase(deps.catalog, deps.insulin),

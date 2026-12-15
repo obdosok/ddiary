@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
@@ -54,9 +55,17 @@ fun injectionSitesScreen(
                 color = colors.glucoseValue,
                 modifier = Modifier.semantics { heading() },
             )
+            Button(
+                onClick = actions.onAddClick,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = DdiaryDimensions.minTouchTarget),
+            ) {
+                Text(text = stringResource(R.string.sites_add), style = typography.label)
+            }
             if (state.saveError) settingsSaveErrorBanner()
             Column(verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2)) {
-                state.sites.forEach { option -> siteRow(option) }
+                state.sites.forEach { option -> siteRow(option, actions.onSiteClick) }
             }
             settingRow(
                 label = stringResource(R.string.sites_nfc_default),
@@ -84,13 +93,19 @@ fun injectionSitesScreen(
 }
 
 @Composable
-private fun siteRow(option: InjectionSiteOption) {
+private fun siteRow(option: InjectionSiteOption, onSiteClick: (String) -> Unit) {
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     val typography = DdiaryTypography.from(MaterialTheme.typography)
+    val clickModifier = if (option.isBuiltIn) {
+        Modifier
+    } else {
+        Modifier.clickable { onSiteClick(option.site.value) }
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = DdiaryDimensions.minTouchTarget)
+            .then(clickModifier)
             .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
     ) {

@@ -48,6 +48,32 @@ class InjectionSitesScreenUiTest {
     }
 
     @Test
+    fun addSiteOpensTheAddFormAndCustomRowsOpenRename() {
+        var addClicks = 0
+        val edits = mutableListOf<String>()
+        showScreen(
+            state = InjectionSitesUiState(sites = sites()),
+            actions = InjectionSitesActions(
+                onAddClick = { addClicks += 1 },
+                onSiteClick = { edits += it },
+            ),
+        )
+
+        composeRule.onNodeWithText("Add site")
+            .assertIsDisplayed()
+            .assertHasClickAction()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+        assertEquals(1, addClicks)
+
+        composeRule.onNodeWithText("Abdomen").assertHasNoClickAction()
+        composeRule.onNodeWithText("Lipodystrophy zone")
+            .assertHasClickAction()
+            .performClick()
+        assertEquals(listOf("site-1"), edits)
+    }
+
+    @Test
     fun defaultPickerShowsNotSetAndVisibleSitesAndSelectsOne() {
         val selected = mutableListOf<InjectionSite?>()
         var dismissals = 0

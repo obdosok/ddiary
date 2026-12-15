@@ -54,6 +54,20 @@ fun injectionSitesViewModelFactory(dependencies: SettingsDependencies): ViewMode
         }
     }
 
+fun siteEditViewModelFactory(dependencies: SettingsDependencies): ViewModelProvider.Factory =
+    viewModelFactory {
+        initializer {
+            SiteEditViewModel(
+                addCustomSite = dependencies.addCustomSite,
+                renameCustomSite = dependencies.renameCustomSite,
+                hideCustomSite = dependencies.hideCustomSite,
+                observeInjectionSites = dependencies.observeInjectionSites,
+                idGenerator = dependencies.idGenerator,
+                savedStateHandle = createSavedStateHandle(),
+            )
+        }
+    }
+
 fun basalScheduleViewModelFactory(
     dependencies: SettingsDependencies,
     locale: Locale,

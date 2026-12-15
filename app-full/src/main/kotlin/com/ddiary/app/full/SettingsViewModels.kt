@@ -5,11 +5,13 @@ import com.ddiary.ui.screen.settings.InjectionSitesViewModel
 import com.ddiary.ui.screen.settings.InsulinCatalogViewModel
 import com.ddiary.ui.screen.settings.InsulinEditViewModel
 import com.ddiary.ui.screen.settings.SettingsViewModel
+import com.ddiary.ui.screen.settings.SiteEditViewModel
 
 internal data class SettingsViewModels(
     val settings: SettingsViewModel,
     val insulinCatalog: InsulinCatalogViewModel,
     val insulinEdit: InsulinEditViewModel,
     val sites: InjectionSitesViewModel,
+    val siteEdit: SiteEditViewModel,
     val basalSchedule: BasalScheduleViewModel,
 )

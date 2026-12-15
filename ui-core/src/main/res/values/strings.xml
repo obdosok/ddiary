@@ -169,6 +169,7 @@
     <string name="catalog_duration">Duration (optional)</string>
     <string name="catalog_hide">Hide</string>
     <string name="catalog_hide_message">Hide “%1$s”? It leaves the lists; records keep it.</string>
+    <string name="sites_hide_message">Hide “%1$s”? The site leaves the lists; records keep it.</string>
     <string name="catalog_error_name_required">Enter a name.</string>
     <string name="catalog_error_name_taken">This name is already in the list.</string>
     <string name="catalog_error_name_too_long">Use no more than 40 characters.</string>

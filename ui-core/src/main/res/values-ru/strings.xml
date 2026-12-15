@@ -179,6 +179,7 @@
     <string name="catalog_duration">Длительность (необязательно)</string>
     <string name="catalog_hide">Скрыть</string>
     <string name="catalog_hide_message">Скрыть «%1$s»? Он пропадёт из списков, записи его сохранят.</string>
+    <string name="sites_hide_message">Скрыть «%1$s»? Место пропадёт из списков, записи его сохранят.</string>
     <string name="catalog_error_name_required">Введите название.</string>
     <string name="catalog_error_name_taken">Такое название уже есть.</string>
     <string name="catalog_error_name_too_long">Не более 40 символов.</string>

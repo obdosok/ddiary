@@ -121,12 +121,13 @@
 | `catalog_name` | Name | Название | Field |
 | `catalog_onset`, `catalog_peak`, `catalog_duration` | Onset (optional), Peak (optional), Duration (optional) | Начало (необязательно), Пик (необязательно), Длительность (необязательно) | Free text |
 | `catalog_hide` | Hide | Скрыть | Action |
-| `catalog_hide_message` | Hide “%1$s”? It leaves the lists; records keep it. | Скрыть «%1$s»? Он пропадёт из списков, записи его сохранят. | Dialog; also for sites |
+| `catalog_hide_message` | Hide “%1$s”? It leaves the lists; records keep it. | Скрыть «%1$s»? Он пропадёт из списков, записи его сохранят. | Dialog |
 | `catalog_error_name_required` | Enter a name. | Введите название. | Inline |
 | `catalog_error_name_taken` | This name is already in the list. | Такое название уже есть. | Inline |
 | `catalog_error_name_too_long` | Use no more than 40 characters. | Не более 40 символов. | Inline |
 | `catalog_error_type_required` | Choose a type. | Выберите тип. | Inline under the type chips |
 | `catalog_error_type_locked` | A dose already uses this insulin, so its type can't change. | Этот инсулин уже используется в записи, поэтому его тип нельзя изменить. | Inline under the type chips |
+| `sites_hide_message` | Hide “%1$s”? The site leaves the lists; records keep it. | Скрыть «%1$s»? Место пропадёт из списков, записи его сохранят. | Dialog |
 | `sites_add` | Add site | Добавить место | Button |
 | `sites_nfc_default` | Default site for NFC pen imports | Место по умолчанию для NFC-ручки | Row |
 | `sites_nfc_default_not_set` | Not set | Не указано | Value |
