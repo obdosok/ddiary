@@ -1,0 +1,99 @@
+package com.ddiary.diary
+
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+
+internal class FakeMealRepository : MealRepository {
+    val importBatches = mutableListOf<List<MealImportWrite>>()
+    var failure: Throwable? = null
+    private val rows = MutableStateFlow<List<Stored>>(emptyList())
+
+    val activeMeals: List<MealReading>
+        get() = rows.value.filter { it.deletedBy == null }.map { it.reading }
+
+    override suspend fun importBatch(writes: List<MealImportWrite>): MealImportWriteResult {
+        failure?.let { throw it }
+        importBatches += writes
+        var current = rows.value
+        var written = 0
+        var ignored = 0
+        for (write in writes) {
+            val (next, applied) = when (write) {
+                is MealImportWrite.Active -> applyActive(current, write.reading)
+                is MealImportWrite.Deleted -> applySourceDelete(current, write)
+            }
+            current = next
+            if (applied) written++ else ignored++
+        }
+        rows.value = current
+        return MealImportWriteResult(written = written, ignored = ignored)
+    }
+
+    override fun observeMealsBetween(fromUtcEpochMs: Long, toUtcEpochMs: Long): Flow<List<MealReading>> =
+        rows.map { list ->
+            list.filter { stored ->
+                stored.deletedBy == null &&
+                    stored.reading.eventTime.utcEpochMs in fromUtcEpochMs until toUtcEpochMs
+            }
+                .map { it.reading }
+                .sortedWith(compareBy<MealReading> { it.eventTime.utcEpochMs }.thenBy { it.id })
+        }
+
+    fun markDeletedByUser(id: String) {
+        rows.value = rows.value.map { stored ->
+            if (stored.reading.id == id) stored.copy(deletedBy = DELETED_BY_USER) else stored
+        }
+    }
+
+    private fun applyActive(rows: List<Stored>, reading: MealReading): Pair<List<Stored>, Boolean> {
+        val externalId = reading.externalId
+        val index = if (externalId == null) {
+            -1
+        } else {
+            rows.indexOfLast { stored ->
+                stored.reading.source == reading.source && stored.reading.externalId == externalId
+            }
+        }
+        return when {
+            index == -1 -> (rows + Stored(reading)) to true
+            isIgnored(rows[index], reading.sourceRevision) -> rows to false
+            else -> {
+                val next = rows.toMutableList()
+                next[index] = Stored(reading.copy(id = rows[index].reading.id))
+                next to true
+            }
+        }
+    }
+
+    private fun applySourceDelete(rows: List<Stored>, write: MealImportWrite.Deleted): Pair<List<Stored>, Boolean> {
+        val index = rows.indexOfLast { stored ->
+            stored.reading.source == write.source && stored.reading.externalId == write.externalId
+        }
+        return when {
+            index == -1 -> rows to false
+            isIgnored(rows[index], write.sourceRevision) -> rows to false
+            else -> {
+                val updated = rows[index].reading.copy(
+                    sourceRevision = write.sourceRevision,
+                    updatedAtMs = write.updatedAtMs,
+                )
+                val next = rows.toMutableList()
+                next[index] = Stored(updated, deletedBy = DELETED_BY_SOURCE)
+                next to true
+            }
+        }
+    }
+
+    private fun isIgnored(existing: Stored, incomingRevision: Long?): Boolean =
+        existing.deletedBy == DELETED_BY_USER ||
+            incomingRevision == null ||
+            (existing.reading.sourceRevision != null && incomingRevision <= existing.reading.sourceRevision)
+
+    private data class Stored(val reading: MealReading, val deletedBy: String? = null)
+
+    private companion object {
+        const val DELETED_BY_USER = "user"
+        const val DELETED_BY_SOURCE = "source"
+    }
+}
