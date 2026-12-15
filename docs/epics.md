@@ -182,21 +182,45 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
 ## EP03 — Real Data & Chart
 
 - **Status:** open
-- **Goal:** Connect the first real source of glucose, insulin, and meals via `:ingest:local-events` (the read-only loopback local companion events API on the same phone; [local-events-api-v1.md](specs/local-events-api-v1.md), [ADR 0005](adr/0005-local-companion-loopback-ingestion.md)), render the Compose `Canvas` glucose chart (6-hour default view over 3 loaded days, minimap) with event markers (`LO`/`HI` shown, `IMPLAUSIBLE` hidden), settle DI and background ingestion scheduling (`T02.19`), and enable multilingual localization (`en`/`ru`) and unit formatting (`mg/dL` / `mmol/L`).
-- **Components touched:** `C01`, `C02`, `C03`, `C06`, `C10`, `C11`
-- **Acceptance scenario:** Install `:app-full` on the owner's phone alongside the local companion app (and check that `:app-store` builds and shows the same Level A data); sync on app resume and manual refresh so real glucose, insulin, and meal history from the local companion app is ingested through `:core:data`'s single write path; verify the owner's phone displays the real history on the chart and in History, pinch-to-zoom and jump-to-date work, and switching locale (`en`/`ru`) and units (`mg/dL` ↔ `mmol/L`) updates the UI cleanly.
-- **Planning notes (audit of prototype v6):** amend T10.2, T10.12, and T11.10 for the 6-hour default view, the trend shown only when the source provides it (the companion sends none), and the stale and no-data header states ([spec 2.3](spec.md#23-chart-display-current-trend-and-navigation-mixed-levels-a-b-f)); decide open question 9 (deleted imported records) before planning. EP03 comes before EP02b ([D123](journal.md)), so it also takes the meal domain extension and the `meal` tables that imported meals need (moved from EP02b), and, for the `full` daily build, the Level B basics in `:ui-full`: target range, range colours, app-computed trend, and the TIR tile. Unit and language switching already arrive in EP02a (T04.12; [D125](journal.md)).
+- **Goal:** Connect the first real source of glucose, insulin, and meals via `:ingest:local-events` (the read-only loopback local companion events API on the same phone; [local-events-api-v1.md](specs/local-events-api-v1.md), [ADR 0005](adr/0005-local-companion-loopback-ingestion.md)) through one sync use case, render the Compose `Canvas` glucose chart (6-hour default view over 3 loaded days, minimap, zoom, jump to date) with event markers (`LO`/`HI` shown, `IMPLAUSIBLE` hidden) and the reading header's stale and no-data states, show imported records in History, and add the Level B basics to the `full` daily build.
+- **Components touched:** `C01`, `C03`, `C04`, `C06`, `C07`, `C10`, `C11`
+- **Acceptance scenario:** Install `:app-full` on the owner's phone alongside the local companion app; it syncs on opening and by Refresh, and real glucose, insulin, and meal history appears on the chart and (insulin and meals) in History; zoom, the minimap, and jump to date work; the header shows the source, age, and the stale state; a deleted imported dose does not come back after Refresh ([D135](journal.md)); switching units and language updates the chart; `full` shows the range colours, app-computed trend, and TIR tile. `:app-store` builds and shows the same Level A data without them.
+- **Planning notes:** breakdown approved by the owner on 2026-12-15 ([D139](journal.md)); decisions [D135](journal.md)–[D139](journal.md). Sync on app open and Refresh is temporary: the product needs continuous background updates, which EP05 plans (T11.29, [D137](journal.md)). DI stays manual (T02.19 done). The meal domain type and `meal` tables arrive here for imported meals; manual meals, meal editing, meal search, and the last-meal tile stay in EP02b ([D125](journal.md)). Before T03.4 and T06.8 the lead checks the companion's real format on the phone; fixtures stay synthetic. Streams: A (ingestion, owns all EP03 migrations), B (chart), and Level B last, after its specs are approved. PRs are sized at about 500 lines of code and docs (D107, D133).
 - **Tasks (delivery order):**
-  1. [T01.7](tasks/C01/T01.7-core-port-interfaces.md) — Define core port interfaces (`PullSource`, `PushSource`, `SecureSecretStore`)
-  2. [T03.4](tasks/C03/T03.4-single-write-path-and-plausibility-filtering.md) — Implement ingestion batch dedup, revision/deletion handling, plausibility filtering, and sync cursor persistence on single write path
-  3. [T03.5](tasks/C03/T03.5-reactive-db-change-stream.md) — Implement reactive `:core:data` DB change stream
-  4. [T06.8](tasks/C06/T06.8-ingest-local-events-adapter.md) — Implement `:ingest:local-events` KMP `PullSource` adapter for the local companion events API
-  5. [T02.19](tasks/C02/T02.19-decide-di-and-background-scheduling.md) — Settle architecture open questions 7.2 (background scheduling) and 7.3 (DI approach)
-  6. [T10.12](tasks/C10/T10.12-screen-spec-glucose-chart.md) — Write screen spec for 3-Day Glucose Chart (`docs/specs/ui/0006-glucose-chart.md`)
-  7. [T10.2](tasks/C10/T10.2-ui-core-glucose-chart-canvas.md) — Implement Level A Compose `Canvas` glucose chart with overlay extension slots
-  8. [T11.9](tasks/C11/T11.9-app-store-di-and-background-scheduling.md) — Wire DI and background ingestion scheduling in `:app-store`
-  9. [T11.24](tasks/C11/T11.24-app-store-wire-local-events-source.md) — Wire `:ingest:local-events` source, loopback-only network config, and source-pinning confirmation in `:app-store`
-  10. [T11.10](tasks/C11/T11.10-app-store-wire-3-day-chart.md) — Wire 3-day glucose chart in `:app-store`
+
+  **Specs (owner approval)**
+
+  1. [T10.12](tasks/C10/T10.12-screen-spec-glucose-chart.md) — Write screen spec for the glucose chart, the reading header and data sources (`docs/specs/ui/0006-glucose-chart.md`)
+
+  **Stream A — ingestion and sync**
+
+  2. [T01.18](tasks/C01/T01.18-meal-record-domain-type.md) — Add the stored meal record domain type for imported and manual meals
+  3. [T01.7](tasks/C01/T01.7-core-port-interfaces.md) — Define the `PullSource` port and per-entity source events
+  4. [T03.4](tasks/C03/T03.4-single-write-path-and-plausibility-filtering.md) — Import glucose on the single write path with revisions, deletions and the user-deletion marker
+  5. [T03.14](tasks/C03/T03.14-insulin-and-meal-import-storage.md) — Import insulin and meals on the single write path; add the `meal` tables
+  6. [T06.8](tasks/C06/T06.8-ingest-local-events-adapter.md) — Create `:ingest:local-events`: read and map one page of the local companion events API
+  7. [T06.11](tasks/C06/T06.11-local-events-source-pinning-and-gone.md) — Pin the companion installation and handle `410 Gone`
+  8. [T04.20](tasks/C04/T04.20-sync-source-use-case.md) — Sync a pull source through one use case (router, cursor, single flight, status)
+  9. [T11.9](tasks/C11/T11.9-app-store-di-and-background-scheduling.md) — Wire the companion source and sync on app open in both apps
+  10. [T11.24](tasks/C11/T11.24-app-store-wire-local-events-source.md) — Sync UI in both apps: status, Refresh, new-installation confirmation
+  11. [T04.21](tasks/C04/T04.21-imported-records-in-history-and-home.md) — Show imported insulin and meals in History and on Home
+
+  **Stream B — chart**
+
+  12. [T10.2](tasks/C10/T10.2-ui-core-glucose-chart-canvas.md) — Draw the Level A glucose chart: line, axes, ranges and readout
+  13. [T10.29](tasks/C10/T10.29-chart-navigation-minimap-and-jump-to-date.md) — Chart navigation: pan, pinch-to-zoom, minimap, Now, jump to date, fullscreen
+  14. [T10.30](tasks/C10/T10.30-chart-event-markers-and-reading-header.md) — Chart event markers and the reading header's CGM source states
+  15. [T11.10](tasks/C11/T11.10-app-store-wire-3-day-chart.md) — Put the chart on Home in both apps and wire Show on chart
+
+  **Level B basics in `full` (last; specs before code)**
+
+  16. [T07.4](tasks/C07/T07.4-spec-insights-module.md) — Write `:insights` module spec (`docs/specs/0007-insights.md`)
+  17. [T10.31](tasks/C10/T10.31-screen-spec-level-b-basics.md) — Write screen spec for the Level B basics in `full`
+  18. [T07.5](tasks/C07/T07.5-insights-scaffold-target-range-and-tir.md) — Scaffold `:insights` with the target range and 24-hour TIR
+  19. [T07.2](tasks/C07/T07.2-insights-delta-and-trend.md) — Implement app-computed 5-minute glucose delta and trend in `:insights`
+  20. [T10.32](tasks/C10/T10.32-ui-full-level-b-basics.md) — Show the Level B basics in `:ui-full` and wire them in `:app-full`
+
+  **Settled in planning:** [T02.19](tasks/C02/T02.19-decide-di-and-background-scheduling.md) (done: manual DI, background mechanism at EP05). **Moved to EP05:** [T03.5](tasks/C03/T03.5-reactive-db-change-stream.md).
 
 ---
 
@@ -241,14 +265,14 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
 - **Goal:** Add `full`-only Level B capabilities to `:app-full` (which exists from EP02a) in `:insights`: glycemic analytics (TIR/TBR/TAR/GMI and 24-hour AGP), app-computed 5-minute delta/trend, threshold alerts, and the "no glucose data" staleness alert (localized in `:app-full`), while `:app-store` remains strictly Level A.
 - **Components touched:** `C07`, `C10`, `C11`
 - **Acceptance scenario:** Verify `T02.2` edition fitness check passes (`:app-store` has zero Level B/F dependencies or permissions); install `:app-full` on the phone, inspect TIR/TBR/TAR/GMI and AGP bands over stored glucose data, verify 5-minute delta/trend and chart target lines render, and trigger a threshold and no-data notification.
-- **Planning notes (audit of prototype v6):** Analytics needs its own approved prototype version before T10.14 is ready (DoR 7); `full` UI lives in `:ui-full` and each app owns its shell ([ADR 0004](adr/0004-shared-level-a-ui-and-localization.md) amendment, D121); T11.12 keeps only the Level B wiring. Level B basics for the daily build (target range, range colours, app-computed trend, TIR tile) move into EP03; the Level F model comes after EP03, once real CGM data exists.
+- **Planning notes (audit of prototype v6):** Analytics needs its own approved prototype version before T10.14 is ready (DoR 7); `full` UI lives in `:ui-full` and each app owns its shell ([ADR 0004](adr/0004-shared-level-a-ui-and-localization.md) amendment, D121); T11.12 keeps only the Level B wiring. Level B basics for the daily build (target range, range colours, app-computed trend, TIR tile) move into EP03; the Level F model comes after EP03, once real CGM data exists. The `:insights` spec (T07.4), scaffold (T07.5), and delta and trend (T07.2) are delivered in EP03; EP05 extends T07.4's spec for its own tasks. Continuous background sync at the CGM cadence, alerts, and a current widget need the background mechanism decided at EP05 planning ([D137](journal.md)).
 - **Tasks (delivery order):**
-  1. [T07.4](tasks/C07/T07.4-spec-insights-module.md) — Write `:insights` module spec (`docs/specs/0007-insights.md`)
+  1. [T03.5](tasks/C03/T03.5-reactive-db-change-stream.md) — Implement reactive `:core:data` DB change stream
   2. [T07.1](tasks/C07/T07.1-insights-tir-gmi-and-agp.md) — Scaffold `:insights` (Level B) and implement TIR/TBR/TAR/GMI and AGP analytics
-  3. [T07.2](tasks/C07/T07.2-insights-delta-and-trend.md) — Implement app-computed 5-minute glucose delta and trend in `:insights`
-  4. [T07.3](tasks/C07/T07.3-insights-threshold-and-no-data-alerts.md) — Implement Level B threshold alerts and "no glucose data" alert in `:insights`
-  5. [T10.14](tasks/C10/T10.14-screen-spec-level-b-analytics-and-alerts.md) — Write screen spec for Level B Analytics & Alerts (`docs/specs/ui/0008-level-b-analytics-and-alerts.md`)
-  6. [T11.12](tasks/C11/T11.12-app-full-scaffold-and-level-b-wiring.md) — Scaffold `:app-full` and wire Level A + Level B analytics & alerts vertical slice
+  3. [T07.3](tasks/C07/T07.3-insights-threshold-and-no-data-alerts.md) — Implement Level B threshold alerts and "no glucose data" alert in `:insights`
+  4. [T10.14](tasks/C10/T10.14-screen-spec-level-b-analytics-and-alerts.md) — Write screen spec for Level B Analytics & Alerts (`docs/specs/ui/0008-level-b-analytics-and-alerts.md`)
+  5. [T11.12](tasks/C11/T11.12-app-full-scaffold-and-level-b-wiring.md) — Scaffold `:app-full` and wire Level A + Level B analytics & alerts vertical slice
+  6. [T11.29](tasks/C11/T11.29-continuous-background-sync.md) — Keep data current in the background at the CGM cadence
 
 ---
 
