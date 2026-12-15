@@ -166,6 +166,23 @@ class HistoryViewModelTest {
     }
 
     @Test
+    fun usesTheSubtitleSeparatorFromDisplayCopy() = runHistoryTest {
+        val insulin = HistoryFakeInsulinRepository().apply {
+            emitDoses(listOf(historyInsulin("dose", historyEpochMs(2026, 12, 14, 13, 20))))
+        }
+        val viewModel = createHistoryViewModel(
+            fakes = HistoryFakes(insulin = insulin),
+            render = HistoryRenderOptions(subtitleSeparator = " / "),
+        )
+        advanceUntilIdle()
+
+        assertEquals(
+            "Fiasp / site not set",
+            viewModel.state.value.days.single().rows.single().subtitle,
+        )
+    }
+
+    @Test
     fun localizesTheDateHeaderWithTheLocale() = runHistoryTest {
         val glucose = HistoryFakeGlucoseRepository().apply {
             emit(listOf(historyGlucose("g", historyEpochMs(2026, 12, 12, 8, 0))))

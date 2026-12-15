@@ -167,7 +167,7 @@ class HistoryViewModel(
                 TimelineRecordKind.INSULIN_BOLUS
             },
             title = formatTemplate(titleTemplate, doseWithUnit),
-            subtitle = subtitleParts.joinToString(SUBTITLE_SEPARATOR),
+            subtitle = subtitleParts.joinToString(display.subtitleSeparator),
             eventTimeText = display.insulinFormatter.formatTime(dose.eventTime),
             isOutOfRange = false,
         )
@@ -215,7 +215,6 @@ class HistoryViewModel(
     }
 
     private companion object {
-        const val SUBTITLE_SEPARATOR = " · "
         val HISTORY_LOAD_FAILED = LogEventCode("ui.history_load_failed")
     }
 }

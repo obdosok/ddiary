@@ -118,4 +118,5 @@
     <string name="history_source_companion">Companion</string>
     <string name="history_row_air_shot">air shot</string>
     <string name="history_row_fingerstick">Fingerstick</string>
+    <string name="history_row_subtitle_separator">" · "</string>
 </resources>

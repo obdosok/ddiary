@@ -128,4 +128,5 @@
     <string name="history_source_companion">Компаньон</string>
     <string name="history_row_air_shot">air-shot</string>
     <string name="history_row_fingerstick">Глюкометр</string>
+    <string name="history_row_subtitle_separator">" · "</string>
 </resources>

@@ -35,6 +35,7 @@ fun historyViewModelFactory(
         sourceCompanion = resources.getString(R.string.history_source_companion),
         airShot = resources.getString(R.string.history_row_air_shot),
         fingerstick = resources.getString(R.string.history_row_fingerstick),
+        subtitleSeparator = resources.getString(R.string.history_row_subtitle_separator),
         dayFormatter = HistoryDateFormatter(locale),
     )
     return viewModelFactory {

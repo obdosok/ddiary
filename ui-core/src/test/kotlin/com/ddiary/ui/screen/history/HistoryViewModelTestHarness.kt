@@ -42,6 +42,7 @@ internal data class HistoryFakes(
 internal data class HistoryRenderOptions(
     val locale: Locale = Locale.ENGLISH,
     val displayUnit: DisplayUnit = DisplayUnit.MG_DL,
+    val subtitleSeparator: String = " · ",
 )
 
 internal fun createHistoryViewModel(
@@ -56,12 +57,13 @@ internal fun createHistoryViewModel(
     idGenerator = idGenerator,
     logger = logger,
     clock = clock,
-    display = historyDisplay(render.locale, render.displayUnit),
+    display = historyDisplay(render.locale, render.displayUnit, render.subtitleSeparator),
 )
 
 internal fun historyDisplay(
     locale: Locale = Locale.ENGLISH,
     displayUnit: DisplayUnit = DisplayUnit.MG_DL,
+    subtitleSeparator: String = " · ",
 ): HistoryDisplay = HistoryDisplay(
     glucose = ManualGlucoseDisplay(
         unit = displayUnit,
@@ -82,6 +84,7 @@ internal fun historyDisplay(
     sourceCompanion = "Companion",
     airShot = "air shot",
     fingerstick = "Fingerstick",
+    subtitleSeparator = subtitleSeparator,
     dayFormatter = HistoryDateFormatter(locale),
 )
 

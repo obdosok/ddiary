@@ -22,5 +22,6 @@ data class HistoryDisplay(
     val sourceCompanion: String,
     val airShot: String,
     val fingerstick: String,
+    val subtitleSeparator: String,
     val dayFormatter: HistoryDateFormatter,
 )
