@@ -140,11 +140,12 @@ h2{font-size:16px;font-weight:500;margin:16px 0 4px}
 </head>
 <body>
 <div id="bar">
- <h1>ddiary · прототип <span class="meta">v7 · 2026-12-14</span></h1>
+ <h1>ddiary · прототип <span class="meta">v8 · 2026-12-15</span></h1>
  <span><span class="lab">Редакция</span><span class="seg" id="sEd"><button data-v="store">store</button><button data-v="full">full</button></span></span>
  <span><span class="lab">Этап</span><span class="seg" id="sPh"><button data-v="ep02">EP02</button><button data-v="ep03">EP03</button></span></span>
  <span><span class="lab">Тема</span><span class="seg" id="sTh"><button data-v="">авто</button><button data-v="light">светлая</button><button data-v="dark">тёмная</button></span></span>
  <span><span class="lab">Данные CGM</span><span class="seg" id="sDs"><button data-v="ok">свежие</button><button data-v="stale">устарели</button><button data-v="none">нет</button></span></span>
+ <span><span class="lab">Компаньон</span><button class="chip" data-act="newsrc">новая установка</button></span>
  <span><span class="lab">Метки A/B/F</span><span class="seg" id="sLv"><button data-v="1">вкл</button><button data-v="0">выкл</button></span></span>
 </div>
 <p id="note">Сгенерированные данные, не реальные. Метка B или F отмечает элемент, которого нет в store. Ползунок What-if — только визуальная симуляция, не совет по дозе.</p>
@@ -223,7 +224,7 @@ const toast=m=>{const e=$('#toast');e.textContent=m;e.style.display='block';clea
 const lastOf=ty=>EV.filter(e=>ty.includes(e.type)).sort((a,b)=>b.t-a.t)[0];
 function header(){
  const c=last();
- if(c&&NOW-c[0]>15*MIN){const old=NOW-c[0]>H;return '<div class="hdr"><span class="hero stale">'+(old?'—':fv(c[1]))+'</span><span class="meta">'+un()+(old?'':' · устарело')+'</span></div><div class="warn"><span style="flex:1"><b style="font-weight:500">'+(old?'Нет данных CGM '+age(c[0]):'Последнее значение '+age(c[0])+' назад')+'</b><br><span class="meta">Libre 2 через компаньон · '+(old?'компаньон не отвечает':'ожидаем новое значение')+'</span></span><button class="chip" data-tab="settings">Источники</button></div>'}
+ if(c&&NOW-c[0]>15*MIN){const old=NOW-c[0]>H;return '<div class="hdr"><span class="hero stale">'+(old?'—':fv(c[1]))+'</span><span class="meta">'+un()+(old?'':' · устарело')+'</span></div><div class="warn"><span style="flex:1"><b style="font-weight:500">'+(old?'Нет данных CGM '+age(c[0]):'Последнее значение '+age(c[0])+' назад')+'</b><br><span class="meta">Libre 2 через компаньон · '+(old?'компаньон не отвечает':'ожидаем новое значение')+'</span></span><button class="chip" data-act="sync">Обновить</button><button class="chip" data-tab="settings">Источники</button></div>'}
  if(!c){const f=lastOf(['finger']);return '<div class="hdr"><span class="hero">'+(f?fv(f.v):'—')+'</span><span class="meta">'+un()+' · глюкометр · '+(f?age(f.t)+' назад':'')+'</span></div><div class="meta">До EP03 шапка показывает последнее ручное измерение</div>'}
  const a=CG(),p=a[a.length-2],dl=c[1]-p[1],ar=dl>4?'↗':dl<-4?'↘':'→',k=cls(c[1]),F=S.ed==='full';
  const bd=S.ed==='full'&&k!=='in'?'<span class="badge" style="background:var(--'+k+'c);color:var(--on'+k+'c)">'+(k==='low'?'▼ Низко':'▲ Высоко')+lv('B')+'</span>':'';
@@ -270,7 +271,7 @@ function settings(){
  return '<div class="set"><h2 style="font-size:22px;margin:8px 0">Настройки</h2>'+
  '<h2>Основное</h2><div class="row"><span class="t">Единицы глюкозы</span><span class="seg" id="sUn"><button data-v="mg" aria-pressed="'+(S.unit==='mg')+'">мг/дл</button><button data-v="mmol" aria-pressed="'+(S.unit==='mmol')+'">ммоль/л</button></span></div>'+r('Язык','Русский')+
  '<h2>Еда</h2>'+r('Избранное','★ '+S.fav.length+' · ярлык на иконке приложения')+'<h2>Инсулины</h2>'+r('Каталог','Фиаспа, Тресиба')+r('Базал-расписание','1× в день · 15:00 · 14 ед')+r('Места уколов','Живот, бедро, плечо · сторона отдельно')+
- '<h2>Источники данных</h2>'+r('Локальный компаньон','EP03 · '+(S.ds==='none'?'не отвечает 3 ч':'подключён · Libre 2'))+r('Nightscout, xDrip+, Health Connect','позже')+
+ '<h2>Источники данных</h2><div class="row"><span class="t">Локальный компаньон<small>'+(S.ns?'Найдена новая установка · нужно подтверждение':S.ds==='none'?'Не отвечает · последняя синхронизация 3 ч назад':'Подключён · синхронизация '+tm(NOW-2*MIN)+', 2 мин назад')+'</small></span>'+(S.ns?'<button class="chip" data-act="newsrc">Проверить</button>':'<button class="chip" data-act="sync">Обновить</button>')+'</div>'+r('Nightscout, xDrip+, Health Connect','позже')+
  '<h2>ИИ</h2>'+r('Провайдер и свой ключ','EP04')+
  (S.ed==='full'?'<h2>Только full</h2>'+r('Целевой диапазон',fv(70)+'–'+fv(180)+' '+un(),'B')+r('Алерты','низкая, высокая, нет данных','B')+r('Профиль и модель','вес, ISF','F')+r('Libre 2 напрямую','позже','F'):'')+
  '<h2>Прочее</h2>'+r('Виджет и часы','позже')+r('О приложении','не медицинское изделие')+'</div>';}
@@ -416,6 +417,7 @@ document.addEventListener('click',ev=>{if(ev.target.closest('[data-photo]')){con
  else if(d.type){S.type=d.type}else if(d.kind){S.kind=d.kind}else if(d.site){S.site=d.site}else if(d.side){S.side=S.side===d.side?'':d.side}else if(d.off){S.off+=+d.off}else if(d.off0){S.off=0}
  else if(d.rep){const m=EV.find(e=>e.id==d.rep);S.edit=null;S.type='meal';S.sheet=1;S.off=0;S.d={name:m.name,comps:JSON.parse(JSON.stringify(m.comps)),por:m.por,photo:m.photo,src:'manual',dur:m.dur};render();toast('Новая запись на текущее время, можно поправить порцию');return}
  else if(d.dx!==undefined){$('#dlg').classList.remove('on');if(d.dx==='1'){S.sheet=null;S.edit=null;render()}return}
+ else if(d.ns!==undefined){$('#dlg').classList.remove('on');if(d.ns==='1'){S.ns=0;toast('Загружаем из новой установки')}render();return}
  else if(d.dup!==undefined){$('#dlg').classList.remove('on');if(d.dup==='1')doSave(1);return}
  else if(d.dl!==undefined){$('#dlg').classList.remove('on');if(d.dl==='1'){const e=S.edit;EV=EV.filter(x=>x!==e);S.sheet=null;S.edit=null;render();toastA('Запись удалена','Вернуть',()=>{EV.push(e);render()})}return}
  else if(d.por){setPor(Math.min(3,Math.max(0.25,S.d.por+ +d.por)));const r=$('#porr');if(r)r.value=S.d.por;return}
@@ -434,6 +436,8 @@ document.addEventListener('click',ev=>{if(ev.target.closest('[data-photo]')){con
   case'ai':{const n=($('#mname').value||'').toLowerCase();if(!n&&!S.d.photo){toast('Опишите блюдо или добавьте фото');return}
    const src=MEALS[n.includes('суп')?3:n.includes('паст')?2:1];S.d.comps=JSON.parse(JSON.stringify(src.comps));S.d.name=$('#mname').value||src.name;S.d.src='ai';const nm=n.match(/^\s*(\d+)/);S.d.por=1;if(nm&&!n.includes('суп')){S.d.por=Math.min(3,+nm[1]);S.d.comps=S.d.comps.slice(0,3)}if(n.includes('суп')){const b=S.d.comps[1];b.k=/одн|1 /.test(n)?1:/тр[её]х|3 /.test(n)?3:2}sheet();toast('Демо: ответ ИИ подставлен как черновик');return}
   case'close':closeSheet();return;
+  case'sync':toast(S.ds==='none'?'Компаньон не отвечает. Откройте приложение-компаньон':'Синхронизировано: 3 новые записи');return;
+  case'newsrc':{S.ns=1;const g=$('#dlg');g.innerHTML='<div><h3>Новая установка компаньона</h3><p class="meta" style="font-size:14px">Приложение-компаньон переустановлено или его данные сброшены. Загрузить записи из новой установки? Уже загруженные записи останутся в дневнике.</p><div class="chips" style="justify-content:flex-end;margin-top:12px"><button class="btn2" data-ns="0">Не сейчас</button><button class="btn" data-ns="1">Загрузить</button></div></div>';g.classList.add('on');g.querySelector('[data-ns="0"]').focus();render();return}
   case'basal':S.sheet=1;S.edit=null;S.d=NEWD();S.type='insulin';S.kind='basal';S.site='Бедро';S.side='Л';render();$('#val').value='14';return;
   case'now':S.end=NOW;break;
   case'cal':toast('Открылся бы выбор даты и времени');return;
