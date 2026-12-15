@@ -105,4 +105,17 @@
     <string name="insulin_duplicate_message_nfc">%1$s %2$s at %3$s already came from the NFC pen. Save another record?</string>
     <string name="insulin_duplicate_dont_save">Don\'t save</string>
     <string name="insulin_duplicate_save">Save</string>
+    <string name="history_title">History</string>
+    <string name="history_today">Today</string>
+    <string name="history_yesterday">Yesterday</string>
+    <string name="history_empty">No records yet. Tap ＋ to add the first one.</string>
+    <string name="history_load_error">Couldn\'t load the history.</string>
+    <string name="history_row_bolus">%1$s bolus</string>
+    <string name="history_row_basal">%1$s basal</string>
+    <string name="history_row_site_not_set">site not set</string>
+    <string name="history_row_site_side">%1$s, %2$s</string>
+    <string name="history_source_nfc">NFC pen</string>
+    <string name="history_source_companion">Companion</string>
+    <string name="history_row_air_shot">air shot</string>
+    <string name="history_row_fingerstick">Fingerstick</string>
 </resources>

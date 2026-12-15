@@ -1,0 +1,148 @@
+package com.ddiary.ui.screen.history
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.ddiary.ui.R
+import com.ddiary.ui.theme.DdiaryColors
+import com.ddiary.ui.theme.DdiaryDimensions
+import com.ddiary.ui.theme.DdiaryTypography
+
+private val EARLIER_INDICATOR_SIZE = 24.dp
+private val EARLIER_INDICATOR_STROKE = 2.dp
+
+/**
+ * History list per UI spec 0004: title, day headers, `TimelineRow` rows, empty/loading/error
+ * states, and an end-of-list indicator that loads the previous 7 days. Passing [onRecordClick]
+ * turns each row into the editor entry point (T04.14).
+ */
+@Composable
+fun historyScreen(
+    state: HistoryUiState,
+    actions: HistoryActions,
+    contentPadding: PaddingValues,
+    modifier: Modifier = Modifier,
+    onRecordClick: ((String) -> Unit)? = null,
+) {
+    val colors = DdiaryColors.from(MaterialTheme.colorScheme)
+    val typography = DdiaryTypography.from(MaterialTheme.typography)
+    val listState = rememberLazyListState()
+    Surface(
+        modifier = modifier.fillMaxSize(),
+        color = colors.screenBackground,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(contentPadding),
+        ) {
+            Text(
+                text = stringResource(R.string.history_title),
+                style = typography.title,
+                color = colors.glucoseValue,
+                modifier = Modifier
+                    .padding(horizontal = DdiaryDimensions.screenPadding, vertical = DdiaryDimensions.space2)
+                    .semantics { heading() },
+            )
+            if (state.loadError) {
+                historyLoadErrorBanner(
+                    onRetryLoad = actions.onRetryLoad,
+                    modifier = Modifier.padding(
+                        horizontal = DdiaryDimensions.screenPadding,
+                        vertical = DdiaryDimensions.space2,
+                    ),
+                )
+            }
+            when {
+                state.isLoading -> Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator()
+                }
+                state.days.isNotEmpty() -> historyList(
+                    state = state,
+                    actions = actions,
+                    listState = listState,
+                    onRecordClick = onRecordClick,
+                )
+                !state.loadError -> Text(
+                    text = stringResource(R.string.history_empty),
+                    style = typography.body,
+                    color = colors.glucoseUnit,
+                    modifier = Modifier.padding(DdiaryDimensions.screenPadding),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun historyList(
+    state: HistoryUiState,
+    actions: HistoryActions,
+    listState: LazyListState,
+    onRecordClick: ((String) -> Unit)?,
+) {
+    LazyColumn(
+        state = listState,
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(
+            start = DdiaryDimensions.screenPadding,
+            end = DdiaryDimensions.screenPadding,
+            top = DdiaryDimensions.space1,
+            bottom = DdiaryDimensions.space6,
+        ),
+    ) {
+        state.days.forEach { day ->
+            item(key = "day-${day.localEpochDay}") {
+                historyDayHeader(title = day.title)
+            }
+            items(day.rows, key = { "${it.kind}-${it.id}" }) { row ->
+                historyRow(
+                    row = row,
+                    onClick = onRecordClick?.let { click -> { click(row.id) } },
+                )
+            }
+        }
+        if (state.hasMore && !state.loadError) {
+            item(key = "earlier") {
+                LaunchedEffect(state.hasMore, state.isLoadingEarlier, state.days.size) {
+                    if (state.hasMore && !state.isLoadingEarlier) actions.onLoadEarlier()
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = DdiaryDimensions.minTouchTarget),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(EARLIER_INDICATOR_SIZE),
+                        strokeWidth = EARLIER_INDICATOR_STROKE,
+                    )
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,26 @@
+package com.ddiary.ui.screen.history
+
+import com.ddiary.ui.format.HistoryDateFormatter
+import com.ddiary.ui.format.InsulinDoseFormatter
+import com.ddiary.ui.screen.manualglucose.ManualGlucoseDisplay
+
+/** Localized formatters and copy History needs, built by the factory from resources. */
+data class HistoryDisplay(
+    val glucose: ManualGlucoseDisplay,
+    val insulinFormatter: InsulinDoseFormatter,
+    val insulinUnitTemplate: String,
+    val rowBolusTemplate: String,
+    val rowBasalTemplate: String,
+    val siteNotSet: String,
+    val siteSideTemplate: String,
+    val siteAbdomen: String,
+    val siteArm: String,
+    val siteThigh: String,
+    val sideLeft: String,
+    val sideRight: String,
+    val sourceNfc: String,
+    val sourceCompanion: String,
+    val airShot: String,
+    val fingerstick: String,
+    val dayFormatter: HistoryDateFormatter,
+)

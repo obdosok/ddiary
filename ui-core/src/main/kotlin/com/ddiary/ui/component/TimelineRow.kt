@@ -1,6 +1,7 @@
-package com.ddiary.ui.screen.home
+package com.ddiary.ui.component
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,18 +29,19 @@ private val GLYPH_SIZE = 20.dp
 private const val GLYPH_INSET = 2f
 private const val GLYPH_STROKE_WIDTH = 2f
 
-/**
- * One record row for Home (and later History) with its type glyph, value + unit, neutral
- * out-of-range marker, and trailing time (design system section 6).
- */
 @Composable
-internal fun timelineRow(row: HomeRecordRow, modifier: Modifier = Modifier) {
+internal fun timelineRow(
+    row: TimelineRowContent,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+) {
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     Row(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = DdiaryDimensions.listRowMinHeight)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .semantics(mergeDescendants = true) {}
             .padding(vertical = DdiaryDimensions.space2),
         verticalAlignment = Alignment.CenterVertically,
@@ -52,18 +54,27 @@ internal fun timelineRow(row: HomeRecordRow, modifier: Modifier = Modifier) {
         ) {
             Row {
                 Text(
-                    text = row.valueText,
+                    text = row.title,
                     style = typography.valueTile,
                     color = colors.glucoseValue,
                     modifier = Modifier.alignByBaseline(),
                 )
+                if (row.unitText != null) {
+                    Text(
+                        text = row.unitText,
+                        style = typography.meta,
+                        color = colors.glucoseUnit,
+                        modifier = Modifier
+                            .alignByBaseline()
+                            .padding(start = DdiaryDimensions.space1),
+                    )
+                }
+            }
+            if (row.subtitleText != null) {
                 Text(
-                    text = row.unitText,
+                    text = row.subtitleText,
                     style = typography.meta,
                     color = colors.glucoseUnit,
-                    modifier = Modifier
-                        .alignByBaseline()
-                        .padding(start = DdiaryDimensions.space1),
                 )
             }
             if (row.isOutOfRange) {
@@ -79,13 +90,13 @@ internal fun timelineRow(row: HomeRecordRow, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun recordGlyph(kind: HomeRecordKind, modifier: Modifier = Modifier) {
+private fun recordGlyph(kind: TimelineRecordKind, modifier: Modifier = Modifier) {
     val dataColors = DdiaryTheme.dataColors
-    val color = if (kind == HomeRecordKind.GLUCOSE) dataColors.dataFingerstick else dataColors.dataInsulin
+    val color = if (kind == TimelineRecordKind.GLUCOSE) dataColors.dataFingerstick else dataColors.dataInsulin
     Canvas(modifier = modifier.size(GLYPH_SIZE)) {
         val inset = GLYPH_INSET
         val path = Path()
-        if (kind == HomeRecordKind.GLUCOSE) {
+        if (kind == TimelineRecordKind.GLUCOSE) {
             path.moveTo(size.width / 2f, inset)
             path.lineTo(size.width - inset, size.height / 2f)
             path.lineTo(size.width / 2f, size.height - inset)
@@ -97,7 +108,7 @@ private fun recordGlyph(kind: HomeRecordKind, modifier: Modifier = Modifier) {
             path.lineTo(size.width - inset, inset)
             path.lineTo(size.width / 2f, size.height - inset)
             path.close()
-            val style = if (kind == HomeRecordKind.INSULIN_BOLUS) Fill else Stroke(width = GLYPH_STROKE_WIDTH)
+            val style = if (kind == TimelineRecordKind.INSULIN_BOLUS) Fill else Stroke(width = GLYPH_STROKE_WIDTH)
             drawPath(path = path, color = color, style = style)
         }
     }

@@ -115,4 +115,17 @@
     <string name="insulin_duplicate_message_nfc">%1$s %2$s в %3$s уже пришёл с NFC-ручки. Сохранить ещё одну запись?</string>
     <string name="insulin_duplicate_dont_save">Не сохранять</string>
     <string name="insulin_duplicate_save">Сохранить</string>
+    <string name="history_title">История</string>
+    <string name="history_today">Сегодня</string>
+    <string name="history_yesterday">Вчера</string>
+    <string name="history_empty">Записей пока нет. Нажмите ＋, чтобы добавить первую.</string>
+    <string name="history_load_error">Не удалось загрузить историю.</string>
+    <string name="history_row_bolus">%1$s болюс</string>
+    <string name="history_row_basal">%1$s базал</string>
+    <string name="history_row_site_not_set">место не указано</string>
+    <string name="history_row_site_side">%1$s, %2$s</string>
+    <string name="history_source_nfc">NFC-ручка</string>
+    <string name="history_source_companion">Компаньон</string>
+    <string name="history_row_air_shot">air-shot</string>
+    <string name="history_row_fingerstick">Глюкометр</string>
 </resources>
