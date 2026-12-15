@@ -30,6 +30,11 @@ internal class FakeGlucoseRepository : GlucoseRepository {
     override fun observeReadings(): Flow<List<GlucoseReading>> = readings.asStateFlow()
 
     override fun observeAuditReadings(): Flow<List<GlucoseReading>> = auditReadings.asStateFlow()
+
+    fun emit(readings: List<GlucoseReading>) {
+        this.readings.value = readings
+        auditReadings.value = readings
+    }
 }
 
 internal class FixedGlucoseRepository(
@@ -49,10 +54,17 @@ internal class FakeInsulinRepository : InsulinRepository {
     val latestByCategory = mutableMapOf<InsulinCategory, String>()
     val latestRequests = mutableListOf<InsulinCategory>()
     var failure: Throwable? = null
+    private val visibleDoses = MutableStateFlow<List<InsulinRecord>>(emptyList())
 
     override suspend fun save(record: InsulinRecord) {
         failure?.let { throw it }
         saved += record
+    }
+
+    override fun observeVisibleDoses(): Flow<List<InsulinRecord>> = visibleDoses.asStateFlow()
+
+    fun emitDoses(records: List<InsulinRecord>) {
+        visibleDoses.value = records
     }
 
     override suspend fun findDuplicateInWindow(

@@ -1,5 +1,7 @@
 package com.ddiary.data
 
+import app.cash.sqldelight.coroutines.asFlow
+import app.cash.sqldelight.coroutines.mapToList
 import com.ddiary.data.db.LevelADatabase
 import com.ddiary.diary.InsulinRecord
 import com.ddiary.diary.InsulinRepository
@@ -10,6 +12,7 @@ import com.ddiary.domain.insulin.InjectionSite
 import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.domain.insulin.InsulinUnits
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 
 /**
@@ -17,7 +20,8 @@ import kotlinx.coroutines.withContext
  * the reads, so composition roots keep SQLite off the main thread (docs/specs/0003-core-data.md).
  * The duplicate query joins the catalog for the category and reports the nearest active manual or
  * NFC dose in the inclusive window; the latest-insulin query returns the insulin of the latest
- * active non-air-shot dose of a category (docs/specs/0004-diary.md).
+ * active non-air-shot dose of a category; the visible observation hides air shots and
+ * soft-deleted rows (docs/specs/0004-diary.md).
  */
 class SqlDelightInsulinRepository(
     private val database: LevelADatabase,
@@ -44,6 +48,24 @@ class SqlDelightInsulinRepository(
             )
         }
     }
+
+    override fun observeVisibleDoses(): Flow<List<InsulinRecord>> = queries.selectVisibleDoses { id, insulinId,
+        doseUnits, timestampUtcMs, utcOffsetSec, injectionSite, injectionSide, isAirShot, source, externalId,
+        _, updatedAtMs, _, rowCategory ->
+        InsulinRecord(
+            id = id,
+            insulinId = insulinId,
+            category = InsulinCategory.valueOf(rowCategory),
+            dose = InsulinUnits(doseUnits),
+            eventTime = EventTime(utcEpochMs = timestampUtcMs, utcOffsetSeconds = utcOffsetSec.toInt()),
+            injectionSite = injectionSite?.let(::InjectionSite),
+            injectionSide = injectionSide?.let(InjectionSide::valueOf),
+            isAirShot = isAirShot != 0L,
+            source = SourceId(source),
+            externalId = externalId,
+            updatedAtMs = updatedAtMs,
+        )
+    }.asFlow().mapToList(ioDispatcher)
 
     override suspend fun findDuplicateInWindow(
         category: InsulinCategory,
