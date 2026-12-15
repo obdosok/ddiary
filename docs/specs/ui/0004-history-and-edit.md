@@ -1,6 +1,6 @@
 # UI Spec 0004: History, Search, and Record Edit
 
-- **Status:** Draft
+- **Status:** Approved (2026-12-15)
 - **Epic:** [EP02a](../../epics.md#ep02a--app-shell--diary) (meal rows and Repeat meal: EP02b; Show on chart: EP03)
 - **Functional spec:** [docs/spec.md 4.1](../../spec.md#41-display-and-data-loading-level-a), [4.2](../../spec.md#42-search-level-a-unexplained-rise-categories-are-level-f-full-only), [4.3](../../spec.md#43-actions-on-records-level-a-unexplained-rise-edits-are-level-f-full-only), [3.1.1](../../spec.md#311-record-fields-level-a), [3.1.3](../../spec.md#313-air-shot--priming-handling-level-a--data-hygiene)
 - **Module spec:** [docs/specs/0006-ui-core.md](../0006-ui-core.md), [docs/specs/0004-diary.md](../0004-diary.md)
