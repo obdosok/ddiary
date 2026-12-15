@@ -2,7 +2,7 @@
 name: agent-loop
 description: Runbook for the lead agent in the ddiary delivery loop (D108, D109) - plan with the owner, run the developer agent headless in a separate clone with scripts/agent-run.js, pre-review and review the branch, push, open the PR, merge feature PRs, and the scheduled lead loop.
 metadata:
-   version: 3.0.0
+   version: 3.1.0
 ---
 
 # Lead Runbook (ddiary)
@@ -19,6 +19,14 @@ The owner holds authority, the lead runs the loop, the developer writes the code
 - **Otherwise decide and keep going:** a default, a wording, a reading of an unclear spec line, or a draft spec the owner still has to approve does not stop the loop; a decision that can wait is deferred and the next task in the plan is taken. Never idle on a confirmation request.
 - **Every report to the owner** lists the decisions taken (for confirmation after the fact), the deferred decisions, and any blocker, each as its own short list.
 - **Between epics** the owner steps in: the epic close (section 12) and the next epic's plan and breakdown stay owner gates.
+
+**Epic lead and stream leads (owner, 2026-12-15, [D134](../../../docs/journal.md)).** An epic with independent parts runs as parallel streams:
+
+- **Epic lead** (one session per epic): plans the epic and gets the owner's approval (section 4), splits the approved tasks into 2–3 streams where they do not depend on each other, starts one stream-lead session per stream with a short brief (its tasks in order, its branch names, which shared files it owns), and coordinates across streams. It is the only one who talks to the owner, and it reports per D131 (decided, deferred, blockers), collecting the stream leads' reports.
+- **Stream lead** (one session per stream): runs this runbook from section 5 for its own tasks — developer runs with `agent-run.js`, `pre-review.js`, its own review (spec check, mutation probes, section 9), push, PR, and merging feature PRs on green CI — and reports each merge, decision and blocker to the epic lead, not to the owner. Escalation items (section 1) go to the epic lead, who takes them to the owner.
+- **One clone per stream:** each stream lead uses its own developer clone (section 2), never another stream's; parallel runs never share a clone or a worktree of one clone.
+- **Shared files:** one stream owns the database migrations (the next migration number is that stream's alone); another stream that needs a schema change asks that stream's lead through the epic lead. Strings and other shared resource files are only appended to, at the end of their block, and a stream rebases on `origin/main` before its PR so that conflicts show up in its own branch. A stream that must change another stream's files waits for that stream's PR to merge.
+- **Order inside a stream** follows `docs/epics.md`; a task that needs another stream's merged work waits, and the stream lead takes its next independent task meanwhile.
 
 ## 2. Local setup (machine-specific)
 
@@ -82,7 +90,7 @@ Hand-off (final message): commit list with line counts, `node scripts/check.js` 
 
 ## 7. Integrity check after every run (D108)
 
-`agent-run.js` checks after every run and exits `4` on any problem: `core.bare` is not `true`; the clone's local `user.name`/`user.email` are the owner's; every commit in `<base>..HEAD` is by the owner; the branch is the one the run started on; no remote-tracking ref changed (nothing pushed or fetched). On exit `4`, stop and repair the clone before anything else; also confirm the owner's own checkout config is untouched.
+`agent-run.js` checks after every run and exits `4` on any problem: `core.bare` is not `true`; the clone's local `user.name`/`user.email` are the owner's; every commit in `<base>..HEAD` is by the owner; the branch is the one the run started on; the run branch's remote-tracking ref did not change (nothing of the run was pushed or fetched; a lead's push of another branch from the same clone is not a problem). On exit `4`, stop and repair the clone before anything else; also confirm the owner's own checkout config is untouched.
 
 ## 8. Pre-review (D113)
 
@@ -118,6 +126,7 @@ gh pr create --base main --title "<title>" --body-file <body.md>
 gh run watch <run-id> --exit-status
 ```
 
+- Push from a developer clone only while its agent is idle (no `agent-run.js` running in it); a push or fetch during a run of the same branch fails the integrity check.
 - The pre-push hook runs the check; a docs-only push skips Gradle and says so (T02.34). CI always runs the full check.
 - Wait for CI with `gh run watch` in the background; never poll.
 - `agent-run.js` appends the metrics row; after the review fill in its rounds and the defects the lead's review caught (D109, D111). Keep these numbers out of the repository and PR bodies; the PR body carries only the change and the lead's review notes.

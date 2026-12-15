@@ -175,13 +175,29 @@ function fingerprint(git) {
   return [git(["rev-parse", "HEAD"]), git(["status", "--porcelain", "-uall"]), git(["diff", "HEAD", "--numstat"])].join("\0");
 }
 
+// Only the run branch's remote-tracking refs: a lead may push another branch from the same clone.
+function ownRemoteRefs(refs, branch) {
+  if (!refs || !branch) return "";
+  const prefix = "refs/remotes/";
+  return refs
+    .split("\n")
+    .filter((line) => {
+      const refname = line.split(" ")[0];
+      if (!refname.startsWith(prefix)) return false;
+      const rest = refname.slice(prefix.length);
+      return rest.slice(rest.indexOf("/") + 1) === branch;
+    })
+    .join("\n");
+}
+
 function snapshotClone(git, base) {
+  const branch = git(["branch", "--show-current"]);
   return {
     bare: git(["config", "--local", "--get", "core.bare"]),
     userName: git(["config", "--local", "--get", "user.name"]),
     userEmail: git(["config", "--local", "--get", "user.email"]),
-    branch: git(["branch", "--show-current"]),
-    remoteRefs: git(["for-each-ref", "--format=%(refname) %(objectname)", "refs/remotes"]),
+    branch,
+    remoteRefs: ownRemoteRefs(git(["for-each-ref", "--format=%(refname) %(objectname)", "refs/remotes"]), branch),
     authors: (git(["log", "--format=%an <%ae>", `${base}..HEAD`]) || "").split("\n").filter(Boolean),
   };
 }
@@ -193,7 +209,7 @@ function checkIntegrity(before, after, expected) {
     problems.push(`local identity is ${after.userName} <${after.userEmail}>`);
   }
   if (after.branch !== before.branch) problems.push(`branch changed from ${before.branch} to ${after.branch}`);
-  if (after.remoteRefs !== before.remoteRefs) problems.push("remote-tracking refs changed (push or fetch during the run)");
+  if (after.remoteRefs !== before.remoteRefs) problems.push("the run branch's remote-tracking ref changed (push or fetch during the run)");
   const identity = `${expected.userName} <${expected.userEmail}>`;
   const strangers = [...new Set(after.authors.filter((author) => author !== identity))];
   if (strangers.length > 0) problems.push(`commits by other authors: ${strangers.join(", ")}`);
@@ -322,6 +338,7 @@ module.exports = {
   killTree,
   makeGit,
   checkIntegrity,
+  ownRemoteRefs,
   formatMetricsRow,
   startAttempt,
 };
