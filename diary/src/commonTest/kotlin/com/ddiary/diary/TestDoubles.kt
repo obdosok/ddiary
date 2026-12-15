@@ -5,6 +5,7 @@ import com.ddiary.common.IdGenerator
 import com.ddiary.common.LogRecord
 import com.ddiary.common.Logger
 import com.ddiary.domain.SourceId
+import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.domain.insulin.InsulinCatalogEntry
 import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.domain.insulin.InsulinUnits
@@ -127,6 +128,22 @@ internal class FixedInsulinCatalogRepository(
     private val entries: List<InsulinCatalogEntry>,
 ) : InsulinCatalogRepository {
     override fun observeEntries(): Flow<List<InsulinCatalogEntry>> = flowOf(entries)
+}
+
+internal class FakeSettingsRepository(
+    initial: DisplayUnit = DisplayUnit.MG_DL,
+) : SettingsRepository {
+    val saved = mutableListOf<DisplayUnit>()
+    var failure: Throwable? = null
+    private val displayUnit = MutableStateFlow(initial)
+
+    override fun observeDisplayUnit(): Flow<DisplayUnit> = displayUnit.asStateFlow()
+
+    override suspend fun setDisplayUnit(unit: DisplayUnit) {
+        failure?.let { throw it }
+        saved += unit
+        displayUnit.value = unit
+    }
 }
 
 internal class FakeClock(var epochMs: Long, var offsetSeconds: Int = 0) : Clock {
