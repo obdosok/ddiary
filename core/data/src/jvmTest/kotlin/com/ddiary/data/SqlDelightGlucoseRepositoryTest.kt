@@ -13,6 +13,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.first
@@ -172,10 +173,17 @@ class SqlDelightGlucoseRepositoryTest {
     fun saveRunsOnTheInjectedDispatcher() = runTest {
         val dispatcher = RecordingDispatcher(StandardTestDispatcher(testScheduler))
         val repository = SqlDelightGlucoseRepository(database, dispatcher)
+        val reading = TestReading(id = "id-1").toReading()
 
-        repository.save(TestReading(id = "id-1").toReading())
+        repository.save(reading)
+        val afterSave = dispatcher.dispatchCount
+        repository.findActiveById("id-1")
+        val afterFind = dispatcher.dispatchCount
+        repository.update(reading.copy(value = GlucoseValue.fromMgDl(180.0)))
 
-        assertTrue(dispatcher.dispatchCount > 0, "save() must run on the injected I/O dispatcher")
+        assertTrue(afterSave > 0, "save() must run on the injected I/O dispatcher")
+        assertTrue(afterFind > afterSave, "findActiveById() must use it too")
+        assertTrue(dispatcher.dispatchCount > afterFind, "update() must use it too")
     }
 
     @Test
@@ -189,6 +197,54 @@ class SqlDelightGlucoseRepositoryTest {
 
         assertTrue(afterRange > 0, "observeReadingsFrom() must use the injected I/O dispatcher")
         assertTrue(dispatcher.dispatchCount > afterRange, "observeHasReadingsBefore() must use it too")
+    }
+
+    @Test
+    fun updateReplacesEditableFieldsByActiveIdAndKeepsProvenance() = runTest {
+        val repository = repository()
+        val original = TestReading(
+            id = "id-1",
+            status = GlucosePlausibilityStatus.OK,
+            source = SourceId.XDRIP,
+            externalId = "ext-1",
+        ).toReading()
+        repository.save(original)
+        val updated = original.copy(
+            value = GlucoseValue.fromMgDl(180.0),
+            status = GlucosePlausibilityStatus.OUT_OF_RANGE,
+            eventTime = EventTime(utcEpochMs = 1_700_000_050_000, utcOffsetSeconds = -3_600),
+            updatedAtMs = 1_700_000_099_000,
+        )
+
+        repository.update(updated)
+
+        val stored = repository.observeReadings().first().single()
+        assertEquals(updated, stored)
+        assertEquals(updated, repository.findActiveById("id-1"))
+        assertNull(repository.findActiveById("missing"))
+        assertEquals(SourceId.XDRIP, stored.source)
+        assertEquals("ext-1", stored.externalId)
+    }
+
+    @Test
+    fun updateIgnoresSoftDeletedRows() = runTest {
+        val repository = repository()
+        insertRaw(id = "deleted", status = GlucosePlausibilityStatus.OK, deletedAtMs = 5_000)
+        val updated = TestReading(
+            id = "deleted",
+            status = GlucosePlausibilityStatus.OUT_OF_RANGE,
+        ).toReading().copy(
+            value = GlucoseValue.fromMgDl(180.0),
+            status = GlucosePlausibilityStatus.OUT_OF_RANGE,
+            updatedAtMs = 1_700_000_099_000,
+        )
+
+        repository.update(updated)
+
+        assertNull(repository.findActiveById("deleted"))
+        val audit = repository.observeAuditReadings().first().single()
+        assertEquals(126.0, audit.value.mgDl)
+        assertEquals(1_700_000_001_000, audit.updatedAtMs)
     }
 
     private class RecordingDispatcher(private val delegate: CoroutineDispatcher) : CoroutineDispatcher() {
