@@ -1,14 +1,18 @@
 package com.ddiary.ui.screen.settings
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.ui.theme.DdiaryTheme
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -50,5 +54,39 @@ class InsulinCatalogScreenUiTest {
         composeRule.onNodeWithText("~5 min · 30–90 min · 3–5 h").assertIsDisplayed()
         composeRule.onNodeWithText("Custom").assertIsDisplayed()
         composeRule.onNodeWithText("Lantus").assertIsDisplayed()
+    }
+
+    @Test
+    fun addButtonAndCustomRowsAreClickableButBuiltInsAreNot() {
+        var addClicks = 0
+        val edits = mutableListOf<String>()
+        composeRule.setContent {
+            DdiaryTheme(darkTheme = false) {
+                insulinCatalogScreen(
+                    state = InsulinCatalogUiState(
+                        bolus = listOf(
+                            catalogEntry("fiasp", "Fiasp", InsulinCategory.BOLUS),
+                            catalogEntry("custom", "Custom", InsulinCategory.BOLUS, isBuiltIn = false),
+                        ),
+                        basal = emptyList(),
+                    ),
+                    onAddClick = { addClicks += 1 },
+                    onEntryClick = { edits += it },
+                    contentPadding = PaddingValues(),
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Add insulin")
+            .assertIsDisplayed()
+            .assertHasClickAction()
+            .performClick()
+        composeRule.onNodeWithText("Fiasp").assertHasNoClickAction()
+        composeRule.onNodeWithText("Custom").assertHasClickAction().performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(1, addClicks)
+        assertEquals(listOf("custom"), edits)
     }
 }

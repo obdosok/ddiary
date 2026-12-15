@@ -107,6 +107,7 @@ class DdiaryApplication : Application() {
             repository = settingsRepository,
             siteRepository = injectionSiteRepository,
             catalogRepository = insulinCatalogRepository,
+            insulinRepository = insulinRepository,
             logging = logging,
         )
     }

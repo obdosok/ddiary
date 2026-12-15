@@ -1,8 +1,36 @@
 package com.ddiary.ui.screen.settings
 
-/** Hoisted Settings sub-route owned by each app shell (UI spec 0013 section 5). */
-enum class SettingsRoute {
-    LIST,
-    CATALOG,
-    ABOUT,
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
+
+/** Hoisted Settings sub-route owned by each app shell (UI spec 0013 section 5; UI spec 0005). */
+sealed interface SettingsRoute {
+    /** Routes rendered by the Settings screen itself. */
+    sealed interface Screen : SettingsRoute
+
+    data object LIST : Screen
+    data object CATALOG : Screen
+    data object ABOUT : Screen
+
+    data class InsulinEdit(val insulinId: String?) : SettingsRoute
 }
+
+/** Saves the hoisted route across rotation; a blank id means the add form. */
+fun settingsRouteSaver(): Saver<SettingsRoute, Any> = listSaver(
+    save = { route ->
+        when (route) {
+            SettingsRoute.LIST -> listOf("LIST")
+            SettingsRoute.CATALOG -> listOf("CATALOG")
+            SettingsRoute.ABOUT -> listOf("ABOUT")
+            is SettingsRoute.InsulinEdit -> listOf("INSULIN_EDIT", route.insulinId.orEmpty())
+        }
+    },
+    restore = { saved ->
+        when (saved.firstOrNull()) {
+            "CATALOG" -> SettingsRoute.CATALOG
+            "ABOUT" -> SettingsRoute.ABOUT
+            "INSULIN_EDIT" -> SettingsRoute.InsulinEdit(saved.getOrNull(1)?.takeIf { it.isNotEmpty() })
+            else -> SettingsRoute.LIST
+        }
+    },
+)

@@ -15,9 +15,11 @@ import com.ddiary.ui.screen.history.historyViewModelFactory
 import com.ddiary.ui.screen.home.HomeViewModel
 import com.ddiary.ui.screen.home.homeViewModelFactory
 import com.ddiary.ui.screen.settings.InsulinCatalogViewModel
+import com.ddiary.ui.screen.settings.InsulinEditViewModel
 import com.ddiary.ui.screen.settings.SettingsDependencies
 import com.ddiary.ui.screen.settings.SettingsViewModel
 import com.ddiary.ui.screen.settings.insulinCatalogViewModelFactory
+import com.ddiary.ui.screen.settings.insulinEditViewModelFactory
 import com.ddiary.ui.screen.settings.settingsViewModelFactory
 import com.ddiary.ui.theme.DdiaryTheme
 
@@ -37,9 +39,13 @@ class MainActivity : ComponentActivity() {
             updateDisplayUnit = application.settings.updateDisplayUnit,
             observeInsulinCatalog = application.settings.observeInsulinCatalog,
             idGenerator = application.logging.idGenerator,
+            addCustomInsulin = application.settings.addCustomInsulin,
+            editCustomInsulin = application.settings.editCustomInsulin,
+            hideCustomInsulin = application.settings.hideCustomInsulin,
         )
         val settingsFactory = settingsViewModelFactory(settingsDependencies)
         val catalogFactory = insulinCatalogViewModelFactory(settingsDependencies)
+        val editFactory = insulinEditViewModelFactory(settingsDependencies)
         setContent {
             DdiaryTheme {
                 val displayUnit by displayUnitFlow.collectAsStateWithLifecycle(initialValue = null)
@@ -72,7 +78,9 @@ class MainActivity : ComponentActivity() {
                     val settings: SettingsViewModel = viewModel(factory = settingsFactory)
                     val catalog: InsulinCatalogViewModel =
                         viewModel(key = "insulin-catalog", factory = catalogFactory)
-                    appShell(home, history, composer, SettingsViewModels(settings, catalog))
+                    val edit: InsulinEditViewModel =
+                        viewModel(key = "insulin-edit", factory = editFactory)
+                    appShell(home, history, composer, SettingsViewModels(settings, catalog, edit))
                 }
             }
         }
