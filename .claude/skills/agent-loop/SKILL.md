@@ -59,6 +59,14 @@ Read [docs/STATUS.md](../../../docs/STATUS.md), `gh pr list`, `git -C <clone> st
 
 At an epic start, use [planning-and-task-breakdown](../planning-and-task-breakdown/SKILL.md) and get owner approval of the plan, the task files and the Placement table before any development starts ([AGENTS.md](../../../AGENTS.md#workflow)). One task per PR by default.
 
+Parallel developers are not capped; plan to keep merge conflicts low ([D145](../../../docs/journal.md)):
+- Give each stream, and each of a stream's two clones, disjoint files; the plan names who owns which shared file. A second clone's PR never touches the files of the first clone's open PR.
+- One stream owns all the epic's database migrations.
+- App shell wiring goes into per-feature files (a destination, its helpers and its wiring in the feature's own file), so streams never edit the same function in `AppShell.kt`.
+- String keys go in per-feature blocks in `strings.xml` (en and ru), not all at the file's end.
+- A PR that adds a port method updates every fake on main in the same PR; other branches merge origin/main before the final check and fix their own new fakes.
+- Merge each PR promptly after green CI; the next branch starts from fresh origin/main.
+
 ## 5. Developer run
 
 From the clone, create the branch from `origin/main`, write the prompt (section 6) to a file outside the repository, then run [`scripts/agent-run.js`](../../../scripts/agent-run.js) from the lead's checkout in the background:
