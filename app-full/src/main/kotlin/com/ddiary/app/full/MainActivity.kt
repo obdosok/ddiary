@@ -14,8 +14,10 @@ import com.ddiary.ui.screen.history.HistoryViewModel
 import com.ddiary.ui.screen.history.historyViewModelFactory
 import com.ddiary.ui.screen.home.HomeViewModel
 import com.ddiary.ui.screen.home.homeViewModelFactory
+import com.ddiary.ui.screen.settings.InsulinCatalogViewModel
 import com.ddiary.ui.screen.settings.SettingsDependencies
 import com.ddiary.ui.screen.settings.SettingsViewModel
+import com.ddiary.ui.screen.settings.insulinCatalogViewModelFactory
 import com.ddiary.ui.screen.settings.settingsViewModelFactory
 import com.ddiary.ui.theme.DdiaryTheme
 
@@ -33,9 +35,11 @@ class MainActivity : ComponentActivity() {
         val settingsDependencies = SettingsDependencies(
             observeDisplayUnit = application.settings.observeDisplayUnit,
             updateDisplayUnit = application.settings.updateDisplayUnit,
+            observeInsulinCatalog = application.settings.observeInsulinCatalog,
             idGenerator = application.logging.idGenerator,
         )
         val settingsFactory = settingsViewModelFactory(settingsDependencies)
+        val catalogFactory = insulinCatalogViewModelFactory(settingsDependencies)
         setContent {
             DdiaryTheme {
                 val displayUnit by displayUnitFlow.collectAsStateWithLifecycle(initialValue = null)
@@ -66,7 +70,9 @@ class MainActivity : ComponentActivity() {
                     val composer: ComposerViewModel =
                         viewModel(key = "composer-$localeKey", factory = composerFactory)
                     val settings: SettingsViewModel = viewModel(factory = settingsFactory)
-                    appShell(home, history, composer, settings)
+                    val catalog: InsulinCatalogViewModel =
+                        viewModel(key = "insulin-catalog", factory = catalogFactory)
+                    appShell(home, history, composer, settings, catalog)
                 }
             }
         }

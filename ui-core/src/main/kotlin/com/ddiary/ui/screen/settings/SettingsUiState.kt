@@ -6,4 +6,5 @@ import com.ddiary.domain.glucose.DisplayUnit
 data class SettingsUiState(
     val displayUnit: DisplayUnit = DisplayUnit.MG_DL,
     val saveError: Boolean = false,
+    val visibleInsulinNames: List<String> = emptyList(),
 )

@@ -11,7 +11,15 @@ fun settingsViewModelFactory(dependencies: SettingsDependencies): ViewModelProvi
             SettingsViewModel(
                 observeDisplayUnit = dependencies.observeDisplayUnit,
                 updateDisplayUnit = dependencies.updateDisplayUnit,
+                observeInsulinCatalog = dependencies.observeInsulinCatalog,
                 idGenerator = dependencies.idGenerator,
             )
+        }
+    }
+
+fun insulinCatalogViewModelFactory(dependencies: SettingsDependencies): ViewModelProvider.Factory =
+    viewModelFactory {
+        initializer {
+            InsulinCatalogViewModel(observeInsulinCatalog = dependencies.observeInsulinCatalog)
         }
     }

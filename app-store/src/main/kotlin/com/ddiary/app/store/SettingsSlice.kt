@@ -1,6 +1,8 @@
 package com.ddiary.app.store
 
+import com.ddiary.diary.InsulinCatalogRepository
 import com.ddiary.diary.ObserveDisplayUnitUseCase
+import com.ddiary.diary.ObserveInsulinCatalogUseCase
 import com.ddiary.diary.SettingsRepository
 import com.ddiary.diary.UpdateDisplayUnitUseCase
 import com.ddiary.platform.logging.LoggingComponents
@@ -9,10 +11,12 @@ import com.ddiary.platform.logging.LoggingComponents
 data class SettingsSlice(
     val observeDisplayUnit: ObserveDisplayUnitUseCase,
     val updateDisplayUnit: UpdateDisplayUnitUseCase,
+    val observeInsulinCatalog: ObserveInsulinCatalogUseCase,
 )
 
 internal fun settingsSlice(
     repository: SettingsRepository,
+    catalogRepository: InsulinCatalogRepository,
     logging: LoggingComponents,
 ): SettingsSlice = SettingsSlice(
     observeDisplayUnit = ObserveDisplayUnitUseCase(repository),
@@ -21,4 +25,5 @@ internal fun settingsSlice(
         clock = logging.clock,
         logger = logging.logger,
     ),
+    observeInsulinCatalog = ObserveInsulinCatalogUseCase(catalogRepository),
 )

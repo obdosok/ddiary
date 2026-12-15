@@ -26,18 +26,21 @@ import com.ddiary.ui.screen.history.historyScreen
 import com.ddiary.ui.screen.home.HomeActions
 import com.ddiary.ui.screen.home.HomeViewModel
 import com.ddiary.ui.screen.home.homeScreen
+import com.ddiary.ui.screen.settings.InsulinCatalogUiState
+import com.ddiary.ui.screen.settings.InsulinCatalogViewModel
 import com.ddiary.ui.screen.settings.SettingsAbout
 import com.ddiary.ui.screen.settings.SettingsActions
 import com.ddiary.ui.screen.settings.SettingsAppInfo
 import com.ddiary.ui.screen.settings.SettingsRoute
 import com.ddiary.ui.screen.settings.SettingsViewModel
+import com.ddiary.ui.screen.settings.insulinCatalogScreen
 import com.ddiary.ui.screen.settings.settingsScreen
 import com.ddiary.ui.shell.BottomBarConfig
 import com.ddiary.ui.shell.shellScaffold
 
 /**
  * Full edition shell: destination state, back handling, the composer sheet, and the Saved snackbar
- * (docs/specs/ui/0013-home-and-app-shell.md). Analytics joins in EP05 (T11.10).
+ * (docs/specs/ui/0013-home-and-app-shell.md). Level B/F destinations stay absent by build-time omission.
  */
 @Composable
 internal fun appShell(
@@ -45,24 +48,19 @@ internal fun appShell(
     historyViewModel: HistoryViewModel,
     composerViewModel: ComposerViewModel,
     settingsViewModel: SettingsViewModel,
-    shellViewModel: ShellViewModel = viewModel(),
+    insulinCatalogViewModel: InsulinCatalogViewModel,
 ) {
+    val shellViewModel: ShellViewModel = viewModel()
     val destination by shellViewModel.destination.collectAsStateWithLifecycle()
     val homeState by homeViewModel.state.collectAsStateWithLifecycle()
     val historyState by historyViewModel.state.collectAsStateWithLifecycle()
     val composerState by composerViewModel.state.collectAsStateWithLifecycle()
+    val catalogState by insulinCatalogViewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val saveableStateHolder = rememberSaveableStateHolder()
     val savedText = composerSavedMessage()
     val settingsRoute = rememberSettingsRoute(destination, composerState.isOpen, shellViewModel::onBack)
-    LaunchedEffect(composerViewModel.effects, savedText) {
-        composerViewModel.effects.collect { effect ->
-            if (effect is ComposerUiEffect.Saved) {
-                snackbarHostState.showSnackbar(message = savedText, duration = SnackbarDuration.Short)
-            }
-        }
-    }
-
+    savedSnackbar(composerViewModel, snackbarHostState, savedText)
     shellScaffold(
         bottomBar = BottomBarConfig(
             selectedItem = destination.barItem,
@@ -97,6 +95,7 @@ internal fun appShell(
                 )
                 ShellDestination.SETTINGS -> settingsDestination(
                     settingsViewModel = settingsViewModel,
+                    catalogState = catalogState,
                     route = settingsRoute.value,
                     onRouteChange = { settingsRoute.value = it },
                     contentPadding = contentPadding,
@@ -108,12 +107,32 @@ internal fun appShell(
 }
 
 @Composable
+private fun savedSnackbar(
+    composerViewModel: ComposerViewModel,
+    snackbarHostState: SnackbarHostState,
+    savedText: String,
+) {
+    LaunchedEffect(composerViewModel.effects, savedText) {
+        composerViewModel.effects.collect { effect ->
+            if (effect is ComposerUiEffect.Saved) {
+                snackbarHostState.showSnackbar(message = savedText, duration = SnackbarDuration.Short)
+            }
+        }
+    }
+}
+
+@Composable
 private fun settingsDestination(
     settingsViewModel: SettingsViewModel,
+    catalogState: InsulinCatalogUiState,
     route: SettingsRoute,
     onRouteChange: (SettingsRoute) -> Unit,
     contentPadding: PaddingValues,
 ) {
+    if (route == SettingsRoute.CATALOG) {
+        insulinCatalogScreen(state = catalogState, contentPadding = contentPadding)
+        return
+    }
     val state by settingsViewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     settingsScreen(

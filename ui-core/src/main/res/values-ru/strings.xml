@@ -135,6 +135,13 @@
     <string name="settings_language">Язык</string>
     <string name="settings_language_system">Как в телефоне</string>
     <string name="settings_section_other">Прочее</string>
+    <string name="settings_section_insulins">Инсулины</string>
+    <string name="settings_catalog">Каталог</string>
+    <string name="settings_catalog_summary_two">%1$s, %2$s</string>
+    <string name="settings_catalog_summary_more">%1$s, %2$s + ещё %3$d</string>
+    <string name="catalog_group_bolus">Болюс</string>
+    <string name="catalog_group_basal">Базал</string>
+    <string name="catalog_timings_separator">" · "</string>
     <string name="settings_about">О приложении</string>
     <string name="settings_about_disclaimer">Не медицинское изделие.</string>
     <string name="settings_save_error">Не удалось сохранить настройку.</string>
