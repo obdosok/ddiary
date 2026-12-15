@@ -58,6 +58,14 @@ describe("parseNumstat", () => {
     assert.equal(isExcludedFile("ios/Podfile.lock"), true);
     assert.equal(isExcludedFile("app/gradle.lockfile"), true);
     assert.equal(isExcludedFile("scripts/pr-size.js"), false);
+    // D133: test source sets do not count toward the PR size.
+    assert.equal(isExcludedFile("diary/src/commonTest/kotlin/com/ddiary/diary/FooTest.kt"), true);
+    assert.equal(isExcludedFile("core/data/src/jvmTest/kotlin/Foo.kt"), true);
+    assert.equal(isExcludedFile("app-full/src/test/kotlin/com/ddiary/app/full/AppShellSearchTest.kt"), true);
+    assert.equal(isExcludedFile("ui-core/src/androidUnitTest/kotlin/Foo.kt"), true);
+    assert.equal(isExcludedFile("scripts/pr-size.test.js"), true);
+    assert.equal(isExcludedFile("diary/src/commonMain/kotlin/com/ddiary/diary/Test.kt"), false);
+    assert.equal(isExcludedFile("docs/tasks/C02/T02.20-test.md"), false);
 
     const sample = [
       "10\t2\tscripts/pr-size.js",

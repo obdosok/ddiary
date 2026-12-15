@@ -4,7 +4,7 @@
 /**
  * Advisory PR size check for ddiary.
  * Counts added + deleted lines against the base branch (default: origin/main),
- * excluding generated/lock files. Warns per commit above 400 lines, for the
+ * excluding generated/lock files and test source sets (D133). Warns per commit above 400 lines, for the
  * whole-branch total above the ~500-line planning target, and above the
  * 1000-line hard limit (D107). All levels are advisory: the script exits 0
  * locally and in CI, and the 1000-line limit is enforced by the agents stopping
@@ -31,6 +31,9 @@ const EXCLUDED_FILE_PATTERNS = [
   /(?:^|\/)(?:package-lock\.json|yarn\.lock|pnpm-lock\.yaml|Cargo\.lock|Gemfile\.lock|poetry\.lock|composer\.lock|Podfile\.lock|Package\.resolved|gradle\.lockfile)$/,
   /\.lock$/,
   /\.lockfile$/,
+  // Test source sets do not count toward the PR size (D133).
+  /(?:^|\/)src\/(?:test|[A-Za-z]+Test)\//,
+  /\.test\.js$/,
 ];
 
 function isExcludedFile(filePath, excludedFiles = EXCLUDED_FILES) {

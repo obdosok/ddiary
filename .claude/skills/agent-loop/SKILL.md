@@ -89,7 +89,7 @@ Notes:
 
 - `--standalone` starts a private server, which is what loads the project `opencode.json` with the developer guardrails; `--auto` keeps the run from stopping for approvals. Never pass `-w`/`--worktree`.
 - Review rounds reuse the session: pass `--session <id>` from the previous hand-off.
-- Model comparison (D111, occasionally): run the same prompt on several models, each in its own checkout of the developer clone (`git -C <clone> worktree add ../ddiary-agent-<model> -b <branch>-<model> origin/main`, then `--clone` that checkout), review every branch with the same depth, open a PR only for the best branch, then remove the other checkouts and branches.
+- Model comparison (D111, occasionally): run the same prompt on several models, each in its own separate clone (never a worktree of the developer clone, section 2; `--clone` that clone), review every branch with the same depth, open a PR only for the best branch, then remove the other checkouts and branches.
 - The hand-off is a claim, not proof: read it and the diff, then run the pre-review (section 8).
 
 ## 6. Developer prompt template
@@ -104,7 +104,7 @@ Commits approved; never push, never open a PR.
 
 Setup: you are in your own clone on branch <branch>, created from origin/main <sha>. Do not create or switch branches, do not fetch. Do not use web search.
 
-Run only the touched modules' tests: during TDD and once more before hand-off (for example `./gradlew :diary:jvmTest :core:data:jvmTest`, plus `node scripts/check.js --fast` for docs). Do not run the full `node scripts/check.js`: the pre-push full check is the gate.
+A task's "`node scripts/check.js` passes" is proved by the pre-push hook and CI, not by you. Run only the touched modules' tests: during TDD and once more before hand-off (for example `./gradlew :diary:jvmTest :core:data:jvmTest`, plus `node scripts/check.js --fast` for docs). Do not run the full `node scripts/check.js`: the pre-push full check is the gate.
 
 First-round checklist (each item has come back in review before; check every one that applies before hand-off):
 - A test for every failure branch: storage failure logged once, unexpected failure logged once, cancellation rethrown.
