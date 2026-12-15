@@ -17,6 +17,7 @@ data class InsulinFormUiState(
     val insulinsOfCategory: List<InsulinCatalogEntry> = emptyList(),
     val site: InjectionSite? = null,
     val side: InjectionSide? = null,
+    val isAirShot: Boolean = false,
     val isSaving: Boolean = false,
     val saveErrorVisible: Boolean = false,
     val pickerVisible: Boolean = false,
@@ -29,8 +30,9 @@ data class InsulinFormUiState(
  * writing nothing (docs/specs/ui/0013-home-and-app-shell.md section 4).
  */
 internal fun InsulinFormUiState.differsFromOpening(): Boolean =
-    doseText.isNotEmpty() ||
-        site != null ||
-        side != null ||
+    doseText != opening.doseText ||
+        site != opening.site ||
+        side != opening.side ||
         category != opening.category ||
-        insulinId != opening.insulinId
+        insulinId != opening.insulinId ||
+        isAirShot != opening.isAirShot

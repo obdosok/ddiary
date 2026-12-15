@@ -1,6 +1,8 @@
 package com.ddiary.ui.screen.history
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -17,7 +19,17 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.unit.dp
+import com.ddiary.diary.GlucoseReading
+import com.ddiary.domain.EventTime
+import com.ddiary.domain.SourceId
+import com.ddiary.domain.glucose.GlucosePlausibilityStatus
+import com.ddiary.domain.glucose.GlucoseValue
 import com.ddiary.ui.component.TimelineRecordKind
+import com.ddiary.ui.screen.composer.ComposerViewModel
+import com.ddiary.ui.screen.composer.composerSheet
+import com.ddiary.ui.screen.composer.createComposerViewModel
+import com.ddiary.ui.screen.manualglucose.FakeClock
+import com.ddiary.ui.screen.manualglucose.FakeGlucoseRepository
 import com.ddiary.ui.theme.DdiaryTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -144,6 +156,46 @@ class HistoryScreenUiTest {
         assertEquals(1, loads)
     }
 
+    @Test
+    fun aClickableHistoryRowHasTheEditActionLabel() {
+        showHistory(sampleState(), onRecordClick = {})
+        val row = composeRule.onNode(
+            hasText("4 U bolus") and
+                hasText("Fiasp · Abdomen, left · NFC pen · air shot") and
+                hasText("13:20"),
+        )
+        assertEquals(
+            "Edit",
+            row.fetchSemanticsNode().config[SemanticsActions.OnClick].label,
+        )
+    }
+
+    @Test
+    fun aHistoryRowOpensTheEditor() {
+        val repository = FakeGlucoseRepository()
+        repository.emit(
+            listOf(
+                GlucoseReading(
+                    id = "glucose",
+                    value = GlucoseValue.fromMgDl(124.0),
+                    status = GlucosePlausibilityStatus.OK,
+                    eventTime = EventTime(1_800_000_000_000L, 0),
+                    source = SourceId.MANUAL,
+                    externalId = null,
+                    updatedAtMs = 0,
+                ),
+            ),
+        )
+        val viewModel = createComposerViewModel(clock = FakeClock(1_800_000_000_000L), repository = repository)
+        showHistory(sampleState(), onRecordClick = viewModel::onEditOpened, composer = viewModel)
+
+        composeRule.onNodeWithText("124 mg/dL").performClick()
+        composeRule.waitUntil(5_000L) { viewModel.state.value.isOpen }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Edit").assertIsDisplayed()
+    }
+
     private fun longState(
         hasMore: Boolean,
         isLoadingEarlier: Boolean,
@@ -236,6 +288,8 @@ class HistoryScreenUiTest {
         state: HistoryUiState,
         onRetryLoad: () -> Unit = {},
         onLoadEarlier: () -> Unit = {},
+        onRecordClick: ((String) -> Unit)? = null,
+        composer: ComposerViewModel? = null,
     ) {
         composeRule.setContent {
             DdiaryTheme(darkTheme = false) {
@@ -247,7 +301,12 @@ class HistoryScreenUiTest {
                         onSearchQueryChanged = {},
                     ),
                     contentPadding = PaddingValues(),
+                    onRecordClick = onRecordClick,
                 )
+                if (composer != null) {
+                    val composerState by composer.state.collectAsState()
+                    if (composerState.isOpen) composerSheet(composer)
+                }
             }
         }
         composeRule.waitForIdle()

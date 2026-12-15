@@ -87,6 +87,54 @@ class ResolveDefaultInsulinUseCaseTest {
     }
 
     @Test
+    fun skipsAHiddenMostRecentlyUsedInsulin() = runTest {
+        val repository = FakeInsulinRepository()
+        repository.latestByCategory[InsulinCategory.BOLUS] = "custom-hidden"
+        val entries = listOf(
+            entry("fiasp", InsulinCategory.BOLUS, order = 1),
+            entry("custom-hidden", InsulinCategory.BOLUS, order = 11, isBuiltIn = false, isHidden = true),
+        )
+        val useCase = ResolveDefaultInsulinUseCase(FixedInsulinCatalogRepository(entries), repository)
+
+        assertEquals("fiasp", useCase(InsulinCategory.BOLUS))
+    }
+
+    @Test
+    fun skipsAHiddenBuiltInWhenFallingBackToTheFirstBuiltIn() = runTest {
+        val entries = listOf(
+            entry("fiasp", InsulinCategory.BOLUS, order = 1, isHidden = true),
+            entry("humalog", InsulinCategory.BOLUS, order = 2),
+        )
+        val useCase = ResolveDefaultInsulinUseCase(FixedInsulinCatalogRepository(entries), FakeInsulinRepository())
+
+        assertEquals("humalog", useCase(InsulinCategory.BOLUS))
+    }
+
+    @Test
+    fun skipsHiddenEntriesWhenFallingBackToTheFirstEntryOfThatType() = runTest {
+        val entries = listOf(
+            entry("custom-hidden", InsulinCategory.BOLUS, order = 1, isBuiltIn = false, isHidden = true),
+            entry("custom-visible", InsulinCategory.BOLUS, order = 2, isBuiltIn = false),
+        )
+        val useCase = ResolveDefaultInsulinUseCase(FixedInsulinCatalogRepository(entries), FakeInsulinRepository())
+
+        assertEquals("custom-visible", useCase(InsulinCategory.BOLUS))
+    }
+
+    @Test
+    fun returnsNullWhenEveryInsulinOfThatTypeIsHidden() = runTest {
+        val repository = FakeInsulinRepository()
+        repository.latestByCategory[InsulinCategory.BOLUS] = "fiasp"
+        val entries = listOf(
+            entry("fiasp", InsulinCategory.BOLUS, order = 1, isHidden = true),
+            entry("humalog", InsulinCategory.BOLUS, order = 2, isHidden = true),
+        )
+        val useCase = ResolveDefaultInsulinUseCase(FixedInsulinCatalogRepository(entries), repository)
+
+        assertNull(useCase(InsulinCategory.BOLUS))
+    }
+
+    @Test
     fun returnsNullWhenTheCatalogHasNoInsulinOfThatType() = runTest {
         val repository = FakeInsulinRepository()
         repository.latestByCategory[InsulinCategory.BASAL] = "lantus"
@@ -110,6 +158,7 @@ class ResolveDefaultInsulinUseCaseTest {
         category: InsulinCategory,
         order: Int,
         isBuiltIn: Boolean = true,
+        isHidden: Boolean = false,
     ): InsulinCatalogEntry = InsulinCatalogEntry(
         id = id,
         name = "Name $order",
@@ -118,5 +167,6 @@ class ResolveDefaultInsulinUseCaseTest {
         peak = null,
         totalDuration = null,
         isBuiltIn = isBuiltIn,
+        isHidden = isHidden,
     )
 }

@@ -1,7 +1,7 @@
 package com.ddiary.data
 
 import app.cash.sqldelight.coroutines.asFlow
-import app.cash.sqldelight.coroutines.mapToList
+import app.cash.sqldelight.coroutines.mapToOneOrNull
 import com.ddiary.data.db.LevelADatabase
 import com.ddiary.diary.SettingsRepository
 import com.ddiary.domain.glucose.DisplayUnit
@@ -12,8 +12,11 @@ import kotlinx.coroutines.withContext
 
 /**
  * SQLDelight adapter for [SettingsRepository]; the injected I/O dispatcher runs both writes and
- * observations (docs/specs/0003-core-data.md; ADR 0007). The single `user_settings` row is seeded
- * by the schema and migration, so the observation always has a stored display unit.
+ * observations (docs/specs/0003-core-data.md; ADR 0007). `user_settings` is a singleton row
+ * (`id = 1`): a missing row reads as the defaults (`MG_DL`), and writes upsert the row while
+ * leaving `default_injection_site` untouched on conflict. Stored `display_unit` values are the
+ * stable codes mapped in `DisplayUnitStorageCode.kt` rather than enum names; an unknown code
+ * reads as `MG_DL`.
  */
 class SqlDelightSettingsRepository(
     private val database: LevelADatabase,
@@ -22,13 +25,17 @@ class SqlDelightSettingsRepository(
     private val queries = database.userSettingsQueries
 
     override fun observeDisplayUnit(): Flow<DisplayUnit> =
-        queries.selectDisplayUnit().asFlow().mapToList(ioDispatcher).map { rows ->
-            DisplayUnit.valueOf(rows.single())
+        queries.selectDisplayUnit().asFlow().mapToOneOrNull(ioDispatcher).map { code ->
+            displayUnitFromStorageCode(code)
         }
 
     override suspend fun setDisplayUnit(unit: DisplayUnit): Unit = withContext(ioDispatcher) {
+        val code = unit.toStorageCode()
         database.transaction {
-            queries.updateDisplayUnit(display_unit = unit.name)
+            // The SQLDelight sqlite_3_18 dialect does not parse ON CONFLICT DO UPDATE; insert-if-missing
+            // plus update in one transaction is the upsert and leaves default_injection_site untouched.
+            queries.insertDisplayUnitIfMissing(code = code)
+            queries.updateDisplayUnit(code = code)
         }
     }
 }

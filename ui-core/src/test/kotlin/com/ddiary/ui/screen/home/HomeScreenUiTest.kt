@@ -3,7 +3,10 @@ package com.ddiary.ui.screen.home
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsAtLeast
@@ -13,7 +16,17 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
+import com.ddiary.diary.GlucoseReading
+import com.ddiary.domain.EventTime
+import com.ddiary.domain.SourceId
+import com.ddiary.domain.glucose.GlucosePlausibilityStatus
+import com.ddiary.domain.glucose.GlucoseValue
 import com.ddiary.ui.component.TimelineRecordKind
+import com.ddiary.ui.screen.composer.ComposerViewModel
+import com.ddiary.ui.screen.composer.composerSheet
+import com.ddiary.ui.screen.composer.createComposerViewModel
+import com.ddiary.ui.screen.manualglucose.FakeClock
+import com.ddiary.ui.screen.manualglucose.FakeGlucoseRepository
 import com.ddiary.ui.theme.DdiaryTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -170,6 +183,54 @@ class HomeScreenUiTest {
     }
 
     @Test
+    fun aClickableLatestRecordRowHasTheEditActionLabel() {
+        showHome(
+            emptyState().copy(
+                latestRecords = listOf(HomeRecordRow("a", "124", "mg/dL", "14:10", false)),
+            ),
+            onRecordClick = {},
+        )
+        val row = composeRule.onNode(hasText("124") and hasText("14:10"))
+        assertEquals(
+            "Edit",
+            row.fetchSemanticsNode().config[SemanticsActions.OnClick].label,
+        )
+    }
+
+    @Test
+    fun aLatestRecordRowOpensTheEditorWithThatRecordId() {
+        val repository = FakeGlucoseRepository()
+        repository.emit(
+            listOf(
+                GlucoseReading(
+                    id = "home-glucose",
+                    value = GlucoseValue.fromMgDl(124.0),
+                    status = GlucosePlausibilityStatus.OK,
+                    eventTime = EventTime(1_800_000_000_000L, 0),
+                    source = SourceId.MANUAL,
+                    externalId = null,
+                    updatedAtMs = 0,
+                ),
+            ),
+        )
+        val viewModel = createComposerViewModel(clock = FakeClock(1_800_000_000_000L), repository = repository)
+        showHome(
+            emptyState().copy(
+                latestRecords = listOf(HomeRecordRow("home-glucose", "124", "mg/dL", "14:10", false)),
+            ),
+            onRecordClick = viewModel::onEditOpened,
+            composer = viewModel,
+        )
+
+        composeRule.onNode(hasText("124") and hasText("14:10")).performClick()
+        composeRule.waitUntil(5_000L) { viewModel.state.value.isOpen }
+        composeRule.waitForIdle()
+
+        assertEquals("home-glucose", viewModel.state.value.editingRecordId)
+        composeRule.onNodeWithText("Edit").assertIsDisplayed()
+    }
+
+    @Test
     fun loadErrorShowsTheBannerAndTryAgainWithATouchTarget() {
         var retries = 0
         showHome(
@@ -235,6 +296,8 @@ class HomeScreenUiTest {
         state: HomeUiState,
         onRetryLoad: () -> Unit = {},
         onFullHistoryClick: () -> Unit = {},
+        onRecordClick: ((String) -> Unit)? = null,
+        composer: ComposerViewModel? = null,
     ) {
         composeRule.setContent {
             DdiaryTheme(darkTheme = false) {
@@ -244,9 +307,14 @@ class HomeScreenUiTest {
                         onRetryLoad = onRetryLoad,
                         onFullHistoryClick = onFullHistoryClick,
                         onMinuteTick = {},
+                        onRecordClick = onRecordClick,
                     ),
                     contentPadding = PaddingValues(),
                 )
+                if (composer != null) {
+                    val composerState by composer.state.collectAsState()
+                    if (composerState.isOpen) composerSheet(composer)
+                }
             }
         }
         composeRule.waitForIdle()

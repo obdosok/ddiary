@@ -1,25 +1,63 @@
 package com.ddiary.ui.screen.composer
 
+import com.ddiary.diary.ShiftRecordTimeUseCase
+import com.ddiary.domain.DomainError
 import com.ddiary.ui.screen.manualglucose.ManualGlucoseTime
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 
 /**
- * Time-chip actions of a new record: cumulative earlier offsets, picker flow, and clamping a picked
- * future instant to now (docs/specs/ui/0013-home-and-app-shell.md section 2).
+ * Time-chip actions of a new record and of the editor: cumulative offsets, picker flow, clamping
+ * a picked or shifted future instant to now, and editor shifts that keep the record's UTC offset
+ * (docs/specs/ui/0013-home-and-app-shell.md section 2).
  */
 class TimeChipController internal constructor(
     private val store: ComposerStateStore,
     private val time: ManualGlucoseTime,
+    private val shiftRecordTime: ShiftRecordTimeUseCase,
 ) {
     fun onNowClicked() {
         updateTime { it.copy(selected = it.anchor, changed = false, futureClamped = false, pendingDate = null) }
     }
 
     fun onEarlierClicked(minutes: Int) {
+        if (store.current().time.editing) {
+            onLaterClicked(-minutes)
+            return
+        }
         val selectedLocal = store.current().time.selected.localDateTime()
         selectLocal(selectedLocal.minusMinutes(minutes.toLong()))
+    }
+
+    fun onLaterClicked(minutes: Int) {
+        val current = store.current().time
+        val shifted = try {
+            shiftRecordTime.shift(current.selected, minutes)
+        } catch (error: DomainError.Validation) {
+            if (error.field != DomainError.Field.EVENT_TIME) throw error
+            updateTime {
+                it.copy(
+                    selected = time.nowEventTime().copy(utcOffsetSeconds = current.selected.utcOffsetSeconds),
+                    changed = true,
+                    futureClamped = true,
+                    pendingDate = null,
+                    datePickerVisible = false,
+                    timePickerVisible = false,
+                )
+            }
+            return
+        }
+        updateTime {
+            it.copy(
+                selected = shifted,
+                changed = true,
+                futureClamped = false,
+                pendingDate = null,
+                datePickerVisible = false,
+                timePickerVisible = false,
+            )
+        }
     }
 
     fun onTimeChipClicked() {

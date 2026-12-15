@@ -1,5 +1,6 @@
 package com.ddiary.data
 
+import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.ddiary.data.db.LevelADatabase
 import com.ddiary.domain.glucose.DisplayUnit
@@ -58,6 +59,41 @@ class SqlDelightSettingsRepositoryTest {
     }
 
     @Test
+    fun persistsDisplayUnitAsStableStorageCodes() = runTest {
+        val repository = SqlDelightSettingsRepository(database, UnconfinedTestDispatcher(testScheduler))
+        assertEquals("mg_dl", storedDisplayUnit())
+
+        repository.setDisplayUnit(DisplayUnit.MMOL_L)
+        assertEquals("mmol_l", storedDisplayUnit())
+
+        repository.setDisplayUnit(DisplayUnit.MG_DL)
+        assertEquals("mg_dl", storedDisplayUnit())
+    }
+
+    @Test
+    fun missingRowReadsAsDefaultsAndIsRecreatedByAWrite() = runTest {
+        val repository = SqlDelightSettingsRepository(database, UnconfinedTestDispatcher(testScheduler))
+        driver.execute(null, "DELETE FROM user_settings", 0)
+
+        assertEquals(DisplayUnit.MG_DL, repository.observeDisplayUnit().first())
+
+        repository.setDisplayUnit(DisplayUnit.MMOL_L)
+        assertEquals(DisplayUnit.MMOL_L, repository.observeDisplayUnit().first())
+        assertEquals(1L, storedSettingsRowCount())
+    }
+
+    @Test
+    fun upsertKeepsDefaultInjectionSiteUntouched() = runTest {
+        val repository = SqlDelightSettingsRepository(database, UnconfinedTestDispatcher(testScheduler))
+        driver.execute(null, "UPDATE user_settings SET default_injection_site = 'arm-left' WHERE id = 1", 0)
+
+        repository.setDisplayUnit(DisplayUnit.MMOL_L)
+
+        assertEquals("mmol_l", storedDisplayUnit())
+        assertEquals("arm-left", storedDefaultInjectionSite())
+    }
+
+    @Test
     fun writeAndObservationRunOnTheInjectedDispatcher() = runTest {
         val dispatcher = RecordingDispatcher(StandardTestDispatcher(testScheduler))
         val repository = SqlDelightSettingsRepository(database, dispatcher)
@@ -68,6 +104,39 @@ class SqlDelightSettingsRepositoryTest {
 
         assertTrue(dispatchesAfterWrite > 0, "setDisplayUnit() must run on the injected I/O dispatcher")
         assertTrue(dispatcher.dispatchCount > dispatchesAfterWrite, "observeDisplayUnit() must use it too")
+    }
+
+    private fun storedDisplayUnit(): String? = querySingleString("SELECT display_unit FROM user_settings WHERE id = 1")
+
+    private fun storedDefaultInjectionSite(): String? =
+        querySingleString("SELECT default_injection_site FROM user_settings WHERE id = 1")
+
+    private fun storedSettingsRowCount(): Long {
+        var count = 0L
+        driver.executeQuery(
+            identifier = null,
+            sql = "SELECT COUNT(*) FROM user_settings",
+            mapper = { cursor ->
+                if (cursor.next().value) count = cursor.getLong(0) ?: 0L
+                QueryResult.Unit
+            },
+            parameters = 0,
+        ).value
+        return count
+    }
+
+    private fun querySingleString(sql: String): String? {
+        var value: String? = null
+        driver.executeQuery(
+            identifier = null,
+            sql = sql,
+            mapper = { cursor ->
+                if (cursor.next().value) value = cursor.getString(0)
+                QueryResult.Unit
+            },
+            parameters = 0,
+        ).value
+        return value
     }
 
     private class RecordingDispatcher(private val delegate: CoroutineDispatcher) : CoroutineDispatcher() {

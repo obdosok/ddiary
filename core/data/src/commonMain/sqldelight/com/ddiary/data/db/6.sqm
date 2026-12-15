@@ -1,0 +1,18 @@
+CREATE TABLE user_settings_new (
+    id INTEGER PRIMARY KEY NOT NULL CHECK (id = 1),
+    display_unit TEXT NOT NULL DEFAULT 'mg_dl' CHECK (display_unit IN ('mg_dl', 'mmol_l')),
+    default_injection_site TEXT
+);
+
+INSERT INTO user_settings_new(id, display_unit, default_injection_site)
+SELECT id,
+       CASE display_unit
+           WHEN 'MG_DL' THEN 'mg_dl'
+           WHEN 'MMOL_L' THEN 'mmol_l'
+           ELSE 'mg_dl'
+       END,
+       default_injection_site
+FROM user_settings;
+
+DROP TABLE user_settings;
+ALTER TABLE user_settings_new RENAME TO user_settings;

@@ -81,14 +81,20 @@ private fun sheetContent(state: ComposerUiState, viewModel: ComposerViewModel) {
             ),
         verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space4),
     ) {
-        sheetHeader(typography = typography, onCancel = { viewModel.onDismissRequested() })
-        typeTabs(selected = state.selectedTab, onSelected = viewModel::onTabSelected)
+        sheetHeader(
+            editing = state.editingRecordId != null,
+            typography = typography,
+            onCancel = { viewModel.onDismissRequested() },
+        )
+        typeTabs(
+            selected = state.selectedTab,
+            onSelected = viewModel::onTabSelected,
+            enabled = state.editingRecordId == null,
+        )
         timeChip(
             state = state.time,
             enabled = !isSaving,
-            onNowClicked = viewModel.timeChip::onNowClicked,
-            onEarlierClicked = viewModel.timeChip::onEarlierClicked,
-            onChipClicked = viewModel.timeChip::onTimeChipClicked,
+            controller = viewModel.timeChip,
         )
         Column(
             modifier = Modifier
@@ -100,6 +106,7 @@ private fun sheetContent(state: ComposerUiState, viewModel: ComposerViewModel) {
                 ComposerTab.INSULIN -> insulinForm(
                     state = state.insulin,
                     controller = viewModel.insulinForm,
+                    isEditing = state.editingRecordId != null,
                 )
 
                 ComposerTab.GLUCOSE -> glucoseForm(
@@ -138,10 +145,10 @@ private fun sheetFooter(state: ComposerUiState, viewModel: ComposerViewModel, ty
 }
 
 @Composable
-private fun sheetHeader(typography: DdiaryTypography, onCancel: () -> Unit) {
+private fun sheetHeader(editing: Boolean, typography: DdiaryTypography, onCancel: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
-            text = stringResource(R.string.composer_title_new),
+            text = stringResource(if (editing) R.string.composer_title_edit else R.string.composer_title_new),
             style = typography.title,
             modifier = Modifier
                 .weight(1f)
