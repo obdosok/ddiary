@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -14,6 +15,9 @@ import com.ddiary.ui.screen.composer.ComposerUiEffect
 import com.ddiary.ui.screen.composer.ComposerViewModel
 import com.ddiary.ui.screen.composer.composerSavedMessage
 import com.ddiary.ui.screen.composer.composerSheet
+import com.ddiary.ui.screen.history.HistoryActions
+import com.ddiary.ui.screen.history.HistoryViewModel
+import com.ddiary.ui.screen.history.historyScreen
 import com.ddiary.ui.screen.home.HomeActions
 import com.ddiary.ui.screen.home.HomeViewModel
 import com.ddiary.ui.screen.home.homeScreen
@@ -29,13 +33,16 @@ import com.ddiary.ui.shell.shellScaffold
 @Composable
 internal fun appShell(
     homeViewModel: HomeViewModel,
+    historyViewModel: HistoryViewModel,
     composerViewModel: ComposerViewModel,
     shellViewModel: ShellViewModel = viewModel(),
 ) {
     val destination by shellViewModel.destination.collectAsStateWithLifecycle()
     val homeState by homeViewModel.state.collectAsStateWithLifecycle()
+    val historyState by historyViewModel.state.collectAsStateWithLifecycle()
     val composerState by composerViewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val saveableStateHolder = rememberSaveableStateHolder()
     val savedText = composerSavedMessage()
 
     BackHandler(enabled = destination != ShellDestination.HOME && !composerState.isOpen) {
@@ -60,24 +67,30 @@ internal fun appShell(
         ),
         snackbarHostState = snackbarHostState,
     ) { contentPadding ->
-        when (destination) {
-            ShellDestination.HOME -> homeScreen(
-                state = homeState,
-                actions = HomeActions(
-                    onRetryLoad = homeViewModel::onRetryLoad,
-                    onFullHistoryClick = { shellViewModel.onDestinationSelected(ShellDestination.HISTORY) },
-                    onMinuteTick = homeViewModel::onMinuteTick,
-                ),
-                contentPadding = contentPadding,
-            )
-            ShellDestination.HISTORY -> placeholderScreen(
-                title = stringResource(LevelABottomBarItems.history.labelRes),
-                contentPadding = contentPadding,
-            )
-            ShellDestination.SETTINGS -> placeholderScreen(
-                title = stringResource(LevelABottomBarItems.settings.labelRes),
-                contentPadding = contentPadding,
-            )
+        saveableStateHolder.SaveableStateProvider(destination.name) {
+            when (destination) {
+                ShellDestination.HOME -> homeScreen(
+                    state = homeState,
+                    actions = HomeActions(
+                        onRetryLoad = homeViewModel::onRetryLoad,
+                        onFullHistoryClick = { shellViewModel.onDestinationSelected(ShellDestination.HISTORY) },
+                        onMinuteTick = homeViewModel::onMinuteTick,
+                    ),
+                    contentPadding = contentPadding,
+                )
+                ShellDestination.HISTORY -> historyScreen(
+                    state = historyState,
+                    actions = HistoryActions(
+                        onRetryLoad = historyViewModel::onRetryLoad,
+                        onLoadEarlier = historyViewModel::onLoadEarlier,
+                    ),
+                    contentPadding = contentPadding,
+                )
+                ShellDestination.SETTINGS -> placeholderScreen(
+                    title = stringResource(LevelABottomBarItems.settings.labelRes),
+                    contentPadding = contentPadding,
+                )
+            }
         }
     }
     if (composerState.isOpen) {
