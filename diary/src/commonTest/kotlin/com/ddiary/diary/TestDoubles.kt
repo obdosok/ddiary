@@ -17,6 +17,8 @@ import kotlinx.coroutines.flow.map
 
 internal class FakeGlucoseRepository : GlucoseRepository {
     val saved = mutableListOf<GlucoseReading>()
+    val updated = mutableListOf<GlucoseReading>()
+    val deletedIds = mutableSetOf<String>()
     var failure: Throwable? = null
     private val readings = MutableStateFlow<List<GlucoseReading>>(emptyList())
     private val auditReadings = MutableStateFlow<List<GlucoseReading>>(emptyList())
@@ -24,8 +26,18 @@ internal class FakeGlucoseRepository : GlucoseRepository {
     override suspend fun save(reading: GlucoseReading) {
         failure?.let { throw it }
         saved += reading
-        readings.value = saved.toList()
-        auditReadings.value = saved.toList()
+        readings.value = readings.value + reading
+        auditReadings.value = auditReadings.value + reading
+    }
+
+    override suspend fun findActiveById(id: String): GlucoseReading? =
+        readings.value.lastOrNull { it.id == id && it.id !in deletedIds }
+
+    override suspend fun update(reading: GlucoseReading) {
+        failure?.let { throw it }
+        updated += reading
+        readings.value = readings.value.map { if (it.id == reading.id) reading else it }
+        auditReadings.value = auditReadings.value.map { if (it.id == reading.id) reading else it }
     }
 
     override fun observeReadings(): Flow<List<GlucoseReading>> = readings.asStateFlow()
@@ -54,6 +66,10 @@ internal class FixedGlucoseRepository(
 ) : GlucoseRepository {
     override suspend fun save(reading: GlucoseReading) = Unit
 
+    override suspend fun findActiveById(id: String): GlucoseReading? = null
+
+    override suspend fun update(reading: GlucoseReading) = Unit
+
     override fun observeReadings(): Flow<List<GlucoseReading>> = flowOf(readings)
 
     override fun observeAuditReadings(): Flow<List<GlucoseReading>> = flowOf(auditReadings)
@@ -69,9 +85,12 @@ internal class FixedGlucoseRepository(
 
 internal class FakeInsulinRepository : InsulinRepository {
     val saved = mutableListOf<InsulinRecord>()
+    val updated = mutableListOf<InsulinRecord>()
     val existing = mutableListOf<InsulinRecord>()
+    val deletedIds = mutableSetOf<String>()
     val latestByCategory = mutableMapOf<InsulinCategory, String>()
     val latestRequests = mutableListOf<InsulinCategory>()
+    var duplicateChecks = 0
     var failure: Throwable? = null
     private val visibleDoses = MutableStateFlow<List<InsulinRecord>>(emptyList())
 
@@ -79,6 +98,15 @@ internal class FakeInsulinRepository : InsulinRepository {
         failure?.let { throw it }
         saved += record
         visibleDoses.value = visibleDoses.value + record
+    }
+
+    override suspend fun findActiveById(id: String): InsulinRecord? =
+        (existing + saved + updated).lastOrNull { it.id == id && it.id !in deletedIds }
+
+    override suspend fun update(record: InsulinRecord) {
+        failure?.let { throw it }
+        updated += record
+        visibleDoses.value = visibleDoses.value.map { if (it.id == record.id) record else it }
     }
 
     override fun observeVisibleDoses(): Flow<List<InsulinRecord>> = visibleDoses.asStateFlow()
@@ -103,6 +131,7 @@ internal class FakeInsulinRepository : InsulinRepository {
         toUtcEpochMs: Long,
         anchorUtcEpochMs: Long,
     ): InsulinRecord? {
+        duplicateChecks++
         return (existing + saved)
             .filter { record ->
                 record.category == category &&

@@ -9,7 +9,10 @@ import com.ddiary.common.RedactedError
 import com.ddiary.common.Severity
 import com.ddiary.common.TraceId
 import com.ddiary.domain.DomainError
+import com.ddiary.domain.EventTime
+import com.ddiary.domain.SourceId
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
+import com.ddiary.domain.glucose.GlucoseSourceFlag
 import com.ddiary.domain.glucose.GlucoseValue
 import com.ddiary.domain.glucose.RawGlucoseReading
 import com.ddiary.domain.glucose.classifyGlucosePlausibility
@@ -28,16 +31,33 @@ class GlucoseEntryService(
 ) {
     suspend fun record(input: GlucoseInput, traceId: TraceId): GlucoseReading {
         val reading = buildReading(input)
-        val failure = runCatching { repository.save(reading) }.exceptionOrNull()
-        if (failure != null) {
-            if (!isLoggableFailure(failure)) throw failure
-            throw storageFailure(failure, traceId)
-        }
+        persist(traceId) { repository.save(reading) }
         return reading
     }
 
+    suspend fun edit(id: String, input: GlucoseEdit, traceId: TraceId): GlucoseReading {
+        val existing = persist(traceId) { repository.findActiveById(id) } ?: throw DomainError.NotFound()
+        validateEventTime(input.eventTime)
+        // A time-only edit keeps the stored status, including LO/HI flags the edit input cannot carry
+        // (docs/specs/0004-diary.md).
+        val status = if (input.mgDl == existing.value.mgDl) {
+            existing.status
+        } else {
+            classify(input.mgDl, existing.source, null, input.outOfRangeConfirmed)
+        }
+        val updated = existing.copy(
+            value = GlucoseValue.fromMgDl(input.mgDl),
+            status = status,
+            eventTime = input.eventTime,
+            updatedAtMs = clock.nowUtcEpochMs(),
+        )
+        persist(traceId) { repository.update(updated) }
+        return updated
+    }
+
     private fun buildReading(input: GlucoseInput): GlucoseReading {
-        val status = classify(input)
+        validateEventTime(input.eventTime)
+        val status = classify(input.mgDl, input.source, input.sourceFlag, input.outOfRangeConfirmed)
         return GlucoseReading(
             id = idGenerator.nextId(),
             value = GlucoseValue.fromMgDl(input.mgDl),
@@ -49,19 +69,40 @@ class GlucoseEntryService(
         )
     }
 
-    private fun classify(input: GlucoseInput): GlucosePlausibilityStatus {
+    private fun validateEventTime(eventTime: EventTime) {
+        if (eventTime.utcEpochMs > clock.nowUtcEpochMs()) {
+            throw DomainError.Validation(DomainError.Field.EVENT_TIME)
+        }
+    }
+
+    private fun classify(
+        mgDl: Double,
+        source: SourceId,
+        sourceFlag: GlucoseSourceFlag?,
+        outOfRangeConfirmed: Boolean,
+    ): GlucosePlausibilityStatus {
         // A canonical GlucoseValue cannot represent these raw values for any source
         // (docs/specs/0001-core-domain.md), so rejection precedes LO/HI classification.
-        if (!input.mgDl.isFinite() || input.mgDl <= 0.0) {
+        if (!mgDl.isFinite() || mgDl <= 0.0) {
             throw DomainError.Validation(DomainError.Field.GLUCOSE_VALUE)
         }
         val status = classifyGlucosePlausibility(
-            RawGlucoseReading(mgDl = input.mgDl, source = input.source, sourceFlag = input.sourceFlag),
+            RawGlucoseReading(mgDl = mgDl, source = source, sourceFlag = sourceFlag),
         )
-        if (status == GlucosePlausibilityStatus.OUT_OF_RANGE && !input.outOfRangeConfirmed) {
+        if (status == GlucosePlausibilityStatus.OUT_OF_RANGE && !outOfRangeConfirmed) {
             throw DomainError.Validation(DomainError.Field.OUT_OF_RANGE_CONFIRMATION)
         }
         return status
+    }
+
+    private suspend fun <T> persist(traceId: TraceId, action: suspend () -> T): T {
+        val result = runCatching { action() }
+        val failure = result.exceptionOrNull()
+        if (failure != null) {
+            if (!isLoggableFailure(failure)) throw failure
+            throw storageFailure(failure, traceId)
+        }
+        return result.getOrThrow()
     }
 
     private fun storageFailure(failure: Throwable, traceId: TraceId): DomainError.Storage {

@@ -90,3 +90,23 @@ WHERE insulin_catalog.category = :category
   AND insulin_dose.deleted_at_ms IS NULL
 ORDER BY insulin_dose.timestamp_utc_ms DESC, insulin_dose.id DESC
 LIMIT 1;
+
+selectActiveById:
+SELECT insulin_dose.*, insulin_catalog.category AS category
+FROM insulin_dose
+JOIN insulin_catalog ON insulin_catalog.id = insulin_dose.insulin_id
+WHERE insulin_dose.id = :id
+  AND insulin_dose.deleted_at_ms IS NULL;
+
+updateActive:
+UPDATE insulin_dose
+SET insulin_id = :insulin_id,
+    dose_units = :dose_units,
+    timestamp_utc_ms = :timestamp_utc_ms,
+    utc_offset_sec = :utc_offset_sec,
+    injection_site = :injection_site,
+    injection_side = :injection_side,
+    is_air_shot = :is_air_shot,
+    updated_at_ms = :updated_at_ms
+WHERE id = :id
+  AND deleted_at_ms IS NULL;

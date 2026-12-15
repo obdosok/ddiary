@@ -239,6 +239,10 @@ class SqlDelightInsulinRepositoryTest {
 
         repository.save(TestRecord(id = "id-1").toRecord())
         val dispatchesAfterSave = dispatcher.dispatchCount
+        repository.findActiveById("id-1")
+        val dispatchesAfterFindById = dispatcher.dispatchCount
+        repository.update(TestRecord(id = "id-1").toRecord())
+        val dispatchesAfterUpdate = dispatcher.dispatchCount
         repository.find()
         val dispatchesAfterFind = dispatcher.dispatchCount
         repository.latestInsulinIdOf(InsulinCategory.BOLUS)
@@ -250,11 +254,65 @@ class SqlDelightInsulinRepositoryTest {
         repository.observeHasDosesBefore(1).first()
 
         assertTrue(dispatchesAfterSave > 0, "save() must run on the injected I/O dispatcher")
-        assertTrue(dispatchesAfterFind > dispatchesAfterSave, "findDuplicateInWindow() must use it too")
+        assertTrue(dispatchesAfterFindById > dispatchesAfterSave, "findActiveById() must use it too")
+        assertTrue(dispatchesAfterUpdate > dispatchesAfterFindById, "update() must use it too")
+        assertTrue(dispatchesAfterFind > dispatchesAfterUpdate, "findDuplicateInWindow() must use it too")
         assertTrue(dispatchesAfterLatest > dispatchesAfterFind, "latestInsulinIdOf() must use it too")
         assertTrue(dispatchesAfterVisible > dispatchesAfterLatest, "observeVisibleDoses() must use it too")
         assertTrue(dispatchesAfterRange > dispatchesAfterVisible, "observeDosesFrom() must use it too")
         assertTrue(dispatcher.dispatchCount > dispatchesAfterRange, "observeHasDosesBefore() must use it too")
+    }
+
+    @Test
+    fun updateReplacesEditableFieldsByActiveIdAndKeepsProvenance() = runTest {
+        val repository = repository()
+        val original = TestRecord(
+            id = "id-1",
+            source = SourceId.NFC_PEN,
+            externalId = "ext-1",
+            injectionSite = InjectionSite.ABDOMEN,
+            injectionSide = InjectionSide.LEFT,
+        ).toRecord()
+        repository.save(original)
+        val updated = original.copy(
+            insulinId = "humalog",
+            dose = InsulinUnits(6.5),
+            eventTime = EventTime(utcEpochMs = BASE_MS - MINUTE_MS, utcOffsetSeconds = -3_600),
+            injectionSite = null,
+            injectionSide = null,
+            isAirShot = true,
+            updatedAtMs = BASE_MS + 99_000,
+        )
+
+        repository.update(updated)
+
+        val stored = repository.observeDosesFrom(0).first().single()
+        assertEquals(updated, stored)
+        assertEquals(updated, repository.findActiveById("id-1"))
+        assertNull(repository.findActiveById("missing"))
+        assertEquals(SourceId.NFC_PEN, stored.source)
+        assertEquals("ext-1", stored.externalId)
+        assertTrue(stored.isAirShot)
+        assertNull(stored.injectionSite)
+    }
+
+    @Test
+    fun updateIgnoresSoftDeletedRows() = runTest {
+        val repository = repository()
+        insertRaw(id = "deleted", deletedAtMs = 5_000)
+        val updated = TestRecord(
+            id = "deleted",
+            doseUnits = 9.0,
+            isAirShot = true,
+        ).toRecord().copy(updatedAtMs = BASE_MS + 99_000)
+
+        repository.update(updated)
+
+        assertNull(repository.findActiveById("deleted"))
+        val audit = database.insulinDoseQueries.selectAllForAudit().executeAsList().single()
+        assertEquals(4.0, audit.dose_units)
+        assertEquals(0, audit.is_air_shot)
+        assertEquals(BASE_MS + 1_000, audit.updated_at_ms)
     }
 
     private fun insertRaw(

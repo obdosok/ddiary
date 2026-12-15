@@ -59,3 +59,19 @@ WHERE plausibility_status IN ('OK', 'OUT_OF_RANGE', 'LO', 'HI')
   AND deleted_at_ms IS NULL
   AND source = :source
   AND timestamp_utc_ms < :utc_epoch_ms;
+
+selectActiveById:
+SELECT *
+FROM glucose_reading
+WHERE id = :id
+  AND deleted_at_ms IS NULL;
+
+updateActive:
+UPDATE glucose_reading
+SET timestamp_utc_ms = :timestamp_utc_ms,
+    utc_offset_sec = :utc_offset_sec,
+    mg_dl = :mg_dl,
+    plausibility_status = :plausibility_status,
+    updated_at_ms = :updated_at_ms
+WHERE id = :id
+  AND deleted_at_ms IS NULL;
