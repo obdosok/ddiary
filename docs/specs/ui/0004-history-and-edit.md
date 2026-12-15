@@ -1,0 +1,127 @@
+# UI Spec 0004: History, Search, and Record Edit
+
+- **Status:** Draft
+- **Epic:** [EP02a](../../epics.md#ep02a--app-shell--diary) (meal rows and Repeat meal: EP02b; Show on chart: EP03)
+- **Functional spec:** [docs/spec.md 4.1](../../spec.md#41-display-and-data-loading-level-a), [4.2](../../spec.md#42-search-level-a-unexplained-rise-categories-are-level-f-full-only), [4.3](../../spec.md#43-actions-on-records-level-a-unexplained-rise-edits-are-level-f-full-only), [3.1.1](../../spec.md#311-record-fields-level-a), [3.1.3](../../spec.md#313-air-shot--priming-handling-level-a--data-hygiene)
+- **Module spec:** [docs/specs/0006-ui-core.md](../0006-ui-core.md), [docs/specs/0004-diary.md](../0004-diary.md)
+- **Edition / Level:** Level A (`store` + `full`); unexplained-rise categories are Level F (`full` only, later)
+- **Prototype:** [UI prototype v7](prototype/README.md) — History and the record editor (`index.html#history`); the sheet frame, time chip, Save undo, and discard dialog are in [UI spec 0013](0013-home-and-app-shell.md); the editor forms are [UI spec 0001](0001-manual-glucose.md) and [UI spec 0002](0002-manual-insulin-logging.md)
+
+---
+
+## 1. Purpose and Entry Points
+
+- **Purpose:** look through what was recorded, find a record, and correct or delete it. History lists manual events and manual glucose readings only; continuous sensor readings stay on the chart ([D118](../../journal.md)). In EP02a it holds glucose readings and insulin doses; meal rows join in EP02b and imported records in EP03.
+- **Entry points:** the History item of the bottom bar; "Full history" on Home; a latest-record row on Home and a History row open the record editor.
+
+## 2. Fields and Validation
+
+**History list**
+
+| Element | Control | Default | Rules | Mapping |
+| :--- | :--- | :--- | :--- | :--- |
+| Search | Text field with a search icon, hint "Search: “basal”, “Fiasp”" | Empty | Local only; case-insensitive substring match; no network | `SearchHistoryUseCase` (T04.13) |
+| Day header | Heading per local day: "Today", "Yesterday", then the date ("12 December") | — | Days follow the record's own UTC offset; empty days are not shown | Event local date |
+| Record row | `TimelineRow` (UI spec 0013): glyph, title, subtitle, local time | — | Newest first within a day; the whole row (at least 48 dp) opens the editor | `HistoryRecord` |
+
+- **What search matches in EP02a:** the event type words (bolus, basal, insulin, glucose, fingerstick, in the app language), the insulin name, and the injection site name. Meal description and component text join in EP02b ([D125](../../journal.md)). Search covers all of history, not only the loaded 7 days.
+- **Row content:**
+  - Insulin: title "4 U bolus" / "14 U basal"; subtitle "Fiasp · Abdomen, left · NFC pen · air shot" — the site part reads "site not set" when there is none; the source part appears for every record that is not manual (NFC pen, Companion, later AI estimate for meals); "air shot" only for an air shot.
+  - Glucose: title "124 mg/dL" in the current display unit; subtitle "Fingerstick", plus the neutral "Outside the usual range" mark from UI spec 0001 for a saved out-of-range value.
+  - Meal (EP02b): title "45 g carbs", subtitle name, portions, kcal, and the photo thumbnail; an imported meal without carbs reads "Carbs not set", never "0 g".
+- **Paging:** the first load shows the last 7 days; scrolling to the end loads the previous 7 days, until there is nothing older.
+
+**Record editor** — the composer sheet in edit mode (navigation map rule 1): the title "Edit", the type tabs show the record's type and are disabled, and the form is the same as the new-record form, filled with the record.
+
+| Element | Control | Rules | Mapping |
+| :--- | :--- | :--- | :--- |
+| Time | `TimeChip` with the editor chips −30 −10 +10 +30 (UI spec 0013) | Each tap shifts the time from its current value; never into the future; the record's UTC offset is kept | `ShiftRecordTimeUseCase` |
+| Glucose fields | UI spec 0001 | Same validation as a new reading, including the out-of-range confirmation | `GlucoseEntryService` |
+| Insulin fields | UI spec 0002, with the air-shot switch | Site and side can be changed or cleared; the duplicate check never runs on an edit | `InsulinEntryService` edit path, `ToggleAirShotUseCase` |
+| Repeat meal (EP02b) | Chip "Repeat meal" | Opens a new meal form at the current time with the same components | spec 4.3 |
+| Show on chart (EP03) | Chip "Show on chart" | Opens Home with the chart focused on the record time | spec 4.3 |
+| Delete | Text button "Delete" in the footer, left of Save | Opens the delete dialog (section 4) | `DeleteRecordUseCase` (T04.19) |
+
+- **Derived values:** none beyond the forms' own (kcal for meals in EP02b).
+- **Submission rules:** Save is enabled whenever the form is valid; saving with no change closes the sheet without writing. Save writes the edit with `SourceId` and `externalId` unchanged (an edited NFC dose is still an NFC dose), then shows "Saved" with Undo, which writes back the previous values (T04.19).
+
+## 3. States (Empty, Loading, Error, Success)
+
+- **Empty:** no records at all: "No records yet. Tap ＋ to add the first one." with no search field. Search with no match: "Nothing found for “paste”" and the search field keeps its text.
+- **Loading:** the first page shows a progress indicator in place of the list; loading earlier days shows a small indicator at the end of the list; the editor opens with the record already loaded from the row.
+- **Error:** a failed load shows "Couldn't load the history." with Retry and keeps what is already shown; a failed edit keeps the editor open with "Couldn't save. Your entry is still here." (the forms' banner); a failed delete shows "Couldn't delete the record." and the record stays.
+- **Success:** the list updates reactively after a save, an edit, a delete, or an Undo, without losing the scroll position; an edited record moves to its new day and time.
+
+## 4. Dialogs and Modals
+
+| Dialog | When | Content | Actions |
+| :--- | :--- | :--- | :--- |
+| Delete record | Delete in the editor | Title "Delete record?"; text names the record and its time: "Bolus 4 U · 13:20. It disappears from History and the chart." For a record from another source the text adds "It came from the NFC pen." (or "the companion app") and makes no promise about later reads (spec open question 9) | "Cancel" (focused first) closes the dialog; "Delete" soft-deletes, closes the editor, and shows "Record deleted" with "Undo", which restores it |
+| Discard changes, date and time pickers, possible duplicate, insulin picker, out-of-range glucose | — | UI specs 0013, 0002, 0001 | The duplicate dialog never appears for an edit |
+
+## 5. Navigation
+
+- **Inbound:** the History destination (no arguments); the editor with a record id from a History row, a Home row, or (EP03) a chart marker.
+- **Outbound:** a row opens the editor; Save, Delete, Cancel, back, or swipe close the editor back to where it was opened (with the discard dialog when there are unsaved changes); in EP03 "Show on chart" opens Home.
+- **State preservation:** the search text, the scroll position, and the loaded days survive rotation and switching bottom-bar tabs; leaving History by back clears the search. The editor keeps its values and open dialog on rotation; nothing is restored after process death and no partial edit is written.
+
+**Planned files (D124)**
+
+| Module | File responsibility |
+| :--- | :--- |
+| `:diary` | `ObserveHistoryUseCase` (7-day pages), `SearchHistoryUseCase`, `ShiftRecordTimeUseCase`, edit paths of the entry services, `ToggleAirShotUseCase`, `DeleteRecordUseCase` and `RestoreRecordUseCase` |
+| `:core:data` | the paged and search queries, update, soft-delete, and restore writes behind the ports |
+| `:ui-core` | `HistoryScreen` (list layout), `HistoryDayHeader`, `HistorySearchField`, `HistoryRow` mapping to `TimelineRow`, `HistoryViewModel` + `HistoryUiState` (paging, search), the editor frame and actions on the composer, `DeleteRecordDialog`, the undo snackbar handling |
+| tests | state-holder tests by concern: paging, day grouping across UTC offsets, search, edit, delete and undo; Compose UI tests for the list, empty and no-result states, the editor chips, and the delete dialog |
+
+## 6. String Keys for Localization
+
+| String key | English (`en`) | Russian (`ru`) | Notes |
+| :--- | :--- | :--- | :--- |
+| `history_title` | History | История | Screen heading |
+| `history_search_hint` | Search: “basal”, “Fiasp” | Поиск: «базал», «Фиаспа» | Field hint |
+| `history_search_content_description` | Search history | Поиск по истории | Field |
+| `history_today` | Today | Сегодня | Day header |
+| `history_yesterday` | Yesterday | Вчера | Day header |
+| `history_empty` | No records yet. Tap ＋ to add the first one. | Записей пока нет. Нажмите ＋, чтобы добавить первую. | Same copy as `home_records_empty` |
+| `history_no_results` | Nothing found for “%1$s” | Ничего не найдено по «%1$s» | `%1$s` = query |
+| `history_load_error` | Couldn't load the history. | Не удалось загрузить историю. | Banner with Retry |
+| `history_row_bolus` | %1$s bolus | %1$s болюс | `%1$s` = dose with unit |
+| `history_row_basal` | %1$s basal | %1$s базал | `%1$s` = dose with unit |
+| `history_row_site_not_set` | site not set | место не указано | Subtitle part |
+| `history_row_site_side` | %1$s, %2$s | %1$s, %2$s | `%1$s` site, `%2$s` side in lower case ("left") |
+| `history_source_nfc` | NFC pen | NFC-ручка | Subtitle part |
+| `history_source_companion` | Companion | Компаньон | Subtitle part (EP03) |
+| `history_row_air_shot` | air shot | air-shot | Subtitle part |
+| `history_row_fingerstick` | Fingerstick | Глюкометр | Glucose subtitle |
+| `history_row_carbs_not_set` | Carbs not set | Углеводы не указаны | Imported meal (EP02b/EP03) |
+| `history_search_type_bolus`, `history_search_type_basal`, `history_search_type_insulin`, `history_search_type_glucose`, `history_search_type_fingerstick` | bolus, basal, insulin, glucose, fingerstick | болюс, базал, инсулин, глюкоза, глюкометр | Words search matches for each type, in the app language |
+| `editor_repeat_meal` | Repeat meal | Повторить еду | EP02b |
+| `editor_show_on_chart` | Show on chart | Показать на графике | EP03 |
+| `delete_title` | Delete record? | Удалить запись? | Dialog |
+| `delete_message` | %1$s · %2$s. It disappears from History and the chart. | %1$s · %2$s. Запись исчезнет из истории и графика. | `%1$s` record ("Bolus 4 U"), `%2$s` time |
+| `delete_message_source_nfc` | It came from the NFC pen. | Она пришла с NFC-ручки. | Appended for an NFC record |
+| `delete_message_source_companion` | It came from the companion app. | Она пришла из приложения-компаньона. | Appended for a companion record (EP03) |
+| `delete_confirm` | Delete | Удалить | Destructive choice |
+| `delete_done` | Record deleted | Запись удалена | Snackbar |
+| `delete_error` | Couldn't delete the record. | Не удалось удалить запись. | Banner |
+| `composer_title_edit`, `composer_delete`, `composer_saved`, `common_undo`, `common_cancel`, `common_retry` | (existing) | (existing) | UI specs 0013 and 0001 |
+
+## 7. Accessibility
+
+- **Content descriptions:** each row is one merged node read as title, subtitle, and time ("4 units bolus, Fiasp, abdomen, left, NFC pen, 13:20"), with the action "Edit"; day headers are headings; the search field has its label.
+- **Touch targets:** rows, editor chips, Delete, and dialog buttons at least 48 dp; Save 56 dp.
+- **Dynamic text:** rows grow in height and wrap the subtitle instead of truncating it; the list scrolls; at font scale 2 the editor chips wrap.
+- **Semantics:** the no-result and error messages are announced (live region); the delete dialog focuses "Cancel" first; the out-of-range mark, the source, and the air shot are text, never colour alone.
+
+## 8. Edition and Level of Every Element
+
+| UI element | Level | Edition | Owner module | Notes |
+| :--- | :---: | :---: | :--- | :--- |
+| History list, day headers, rows, paging | A | `store + full` | `:ui-core` | Manual records only (D118) |
+| Search | A | `store + full` | `:ui-core` | Local only |
+| Record editor, time shifts, site and side edit, air-shot switch | A | `store + full` | `:ui-core` | Data hygiene; no dose suggestion |
+| Delete dialog and Undo | A | `store + full` | `:ui-core` | Soft delete (T04.19) |
+| Repeat meal | A | `store + full` | `:ui-core` | EP02b |
+| Show on chart | A | `store + full` | `:ui-core` | EP03 |
+| Unexplained-rise category in rows, search, and editor | F | `full` only | `:ui-full` | Later; never rendered in `store` |

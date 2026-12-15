@@ -1,0 +1,152 @@
+# UI Spec 0005: Settings (Level A) and the Basal Reminder
+
+- **Status:** Draft
+- **Epic:** [EP02a](../../epics.md#ep02a--app-shell--diary) (Food favourites: EP02b; data sources: EP03; AI: EP04; `full` rows: EP05)
+- **Functional spec:** [docs/spec.md 5.1](../../spec.md#51-global-units-target-range-and-language-mixed-levels-a-b), [5.2](../../spec.md#52-insulin-catalog-and-basal-schedule-mixed-levels-a-f), [3.1.1](../../spec.md#311-record-fields-level-a), [3.1.4](../../spec.md#314-basal-insulin-and-persistent-reminder-button-level-a)
+- **Module spec:** [docs/specs/0006-ui-core.md](../0006-ui-core.md), [docs/specs/0004-diary.md](../0004-diary.md)
+- **Edition / Level:** Level A (`store` + `full`); target range, alerts, profile, and model are Level B/F (`full` only, EP05)
+- **Prototype:** [UI prototype v7](prototype/README.md) — Settings (`index.html#settings`, medium fidelity) and the basal card on Home
+
+---
+
+## 1. Purpose and Entry Points
+
+- **Purpose:** set how the app shows glucose, which insulins and injection sites the forms offer, and the basal schedule behind the Home reminder; and remind the user to log a scheduled basal dose. Nothing here suggests or calculates a dose: the reminder's dose is the one the user typed into the schedule.
+- **Entry points:** the Settings item of the bottom bar. The basal reminder card appears on Home (UI spec 0013, section "Basal reminder slot").
+
+## 2. Fields and Validation
+
+**Settings list** — one section per heading, one file per section (D124). EP02a implements General and Insulins; the other headings are listed with their epic so the order is fixed.
+
+| Section | Row | Control | Default | Rules | Mapping |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| General | Glucose units | Segmented button mg/dL · mmol/L | mg/dL | Applies live everywhere (header, rows, forms, chart) from the observed setting; stored values never change (`1 mmol/L = 18.0182 mg/dL`, `GlucoseValue`) | `DisplayUnit` in `user_settings` |
+| General | Language | Row showing the current app language; tap opens the system per-app language screen (Android 13+); below Android 13 the row reads "Uses the phone language" and is not clickable | System language | No in-app language switch ([D125](../../journal.md)) | `localeConfig` resource |
+| Insulins | Catalog | Row "Catalog" with a summary ("Fiasp, Tresiba + 8"); opens the catalog screen | Built-ins (T04.18) | See below | `insulin_catalog` |
+| Insulins | Basal schedule | Row with a summary ("1× a day · 15:00 · 14 U" or "Off"); opens the schedule screen | Off | See below | `basal_schedule` (T04.16) |
+| Insulins | Injection sites | Row with a summary ("Abdomen, thigh, arm"); opens the sites screen | Built-ins | See below | `injection_site` (T04.12) |
+| Food (EP02b) | Favourites | Row with the count | — | Specified with the meal form | — |
+| Data sources (EP03) | Local companion · later Nightscout, xDrip+, Health Connect | Status rows | — | Specified in EP03, including source health ("not responding for 3 h") | — |
+| AI (EP04) | Provider and own key | Row | — | Specified in EP04 | — |
+| `full` only (EP05) | Target range, alerts (B) · profile and model (F) | Rows | — | Rendered only in `full`, from `:ui-full` | — |
+| Other | About | Row "About ddiary" opening the version and the disclaimer "Not a medical device." | — | Level A; from EP02a | — |
+
+**Insulin catalog screen**
+
+- Two groups, Bolus and Basal, each in catalog order; a built-in row shows its name and the manufacturer timings as stored ("~5 min · 30–90 min · 3–5 h", or nothing for basal), and cannot be edited or removed.
+- "Add insulin" opens a form: name (required, 1–40 characters, unique in the catalog, case-insensitive), type Bolus / Basal (required), and optional onset, peak, and duration as free text exactly as the user writes them (like the built-ins; no parsing, no calculation in Level A).
+- A custom insulin can be edited (name, timings; not its type once a dose uses it) and **hidden**: a hidden insulin leaves the pickers but stays on its records; a custom insulin is never deleted, so no record loses its insulin.
+
+**Injection sites screen**
+
+- Built-ins Abdomen, Thigh, Arm (cannot be removed). "Add site" takes a name (required, 1–40 characters, unique), for example "Abdomen, lipodystrophy zone"; a custom site can be renamed or hidden like a custom insulin and then appears after the built-ins in the Insulin form's site chips.
+- **Default site for NFC imports:** a row with Not set (default) or one of the sites; it is applied only to NFC-imported doses (EP04) and never to manual records (spec 3.1.1).
+- Sides stay a separate optional field in the form (Left / Right); sites carry no side.
+
+**Basal schedule screen**
+
+| Field | Control | Default | Rules | Mapping |
+| :--- | :--- | :--- | :--- | :--- |
+| Frequency | Chips Off · 1× a day · 2× a day | Off | Off removes the reminder | Schedule frequency |
+| Dose N time | Time picker per scheduled dose | 1×: none; the user sets it | Required when frequency is not Off; with 2× the two times differ by at least 2 hours | Local time of day |
+| Insulin | Chip opening the basal insulins of the catalog | The most recently used basal insulin, else the first built-in basal | Required | Catalog id |
+| Standard dose | `ValueInput` "U", per scheduled dose | Empty | Required; a finite number greater than 0; not rounded | `InsulinUnits` |
+
+- **Derived values:** none. The schedule stores what the user typed; the app never proposes a dose or a time.
+- **Submission rules:** Save on the schedule screen is enabled when the fields are valid; the reminder state follows the saved schedule at once.
+
+**Basal reminder card (Home)**
+
+- **When it shows:** for each scheduled dose, from 1 hour before its time until a basal dose (manual or NFC, not an air shot) is logged within that window; the window ends when the next scheduled dose's window opens. No snooze and no dismiss ([D118](../../journal.md)). There is no system notification in EP02a ([D125](../../journal.md)).
+- **Content:** title "Basal at 15:00"; secondary line "Tresiba · 14 U as scheduled · in 25 min", which after the time becomes "… · 10 min ago"; one button "Add".
+- **Action:** "Add" opens the composer on the Insulin form prefilled with Basal, the scheduled insulin, the standard dose, and time Now; every field stays editable and nothing is saved until the user taps Save. The duplicate check applies as for any new record.
+- **Confirmed state:** once a matching basal dose is logged, the card disappears; the Insulin tile and the latest records show the dose (prototype v7).
+
+## 3. States (Empty, Loading, Error, Success)
+
+- **Empty (first run):** units mg/dL, language from the phone, the built-in insulins and sites, the basal schedule Off, and no reminder card. The Basal schedule row reads "Off · Set up a reminder".
+- **Loading:** settings load from local storage; rows show their last known values and never a spinner longer than the first frame; a sub-screen opens with its data already loaded.
+- **Error:** a failed setting write keeps the previous value, shows "Couldn't save the setting." and logs a fixed event code without values; a failed schedule save keeps the form with "Couldn't save. Your entry is still here."; validation errors are inline (name required, name already used, dose required, times too close).
+- **Success:** changes apply at once and everywhere (the unit switch redraws Home and History; a new insulin or site appears in the forms; a saved schedule updates the card).
+
+## 4. Dialogs and Modals
+
+| Dialog | When | Content | Actions |
+| :--- | :--- | :--- | :--- |
+| Hide insulin / Hide site | "Hide" on a custom insulin or site | "Hide “Lantus pen 2”? It leaves the lists; records keep it." | "Cancel" (focused first), "Hide" |
+| Basal insulin picker | Insulin chip on the schedule screen | Basal insulins of the catalog, current one checked | Select sets it; back keeps the previous one |
+| Time picker | A scheduled time | Material time picker in 24 h or 12 h by phone setting | OK sets it; Cancel keeps the previous one |
+| Discard changes | Leaving the add-insulin, add-site, or schedule form with unsaved changes | UI spec 0013 discard dialog | As there |
+
+## 5. Navigation
+
+- **Inbound:** the Settings destination; sub-screens Catalog, Add or edit insulin, Injection sites, Add or edit site, Basal schedule, About.
+- **Outbound:** back from a sub-screen returns to Settings; Language opens the system screen; the card's "Add" opens the composer (UI spec 0002).
+- **State preservation:** form values and open dialogs survive rotation; the Settings scroll position survives switching tabs; nothing partial is written on process death.
+
+**Planned files (D124)**
+
+| Module | File responsibility |
+| :--- | :--- |
+| `:diary` | display-unit read and update, custom insulin add, edit, and hide, custom site add, rename, and hide, NFC default site, basal schedule read and save, `BasalReminderUseCase` (reminder state from `Clock`, the schedule, and logged basal doses) |
+| `:core:data` | `user_settings`, `injection_site`, `basal_schedule` tables and migrations, custom catalog rows |
+| `:ui-core` | `SettingsScreen` (list), `GeneralSection` (units, language), `InsulinsSection`, `InsulinCatalogScreen`, `InsulinEditForm`, `InjectionSitesScreen`, `SiteEditForm`, `BasalScheduleScreen`, `BasalReminderCard`, `AboutScreen`, one state holder per screen |
+| tests | state holders by concern (units, catalog, sites, schedule validation); `BasalReminderUseCase` window edges (exactly 1 h before, at the time, after, 2× schedule, a dose logged before the window does not count, an air shot does not count); Compose UI tests for the card and each section |
+
+## 6. String Keys for Localization
+
+| String key | English (`en`) | Russian (`ru`) | Notes |
+| :--- | :--- | :--- | :--- |
+| `settings_title` | Settings | Настройки | Screen heading |
+| `settings_section_general` | General | Основное | Heading |
+| `settings_units` | Glucose units | Единицы глюкозы | Row |
+| `settings_language` | Language | Язык | Row |
+| `settings_language_system` | Uses the phone language | Как в телефоне | Below Android 13 |
+| `settings_section_insulins` | Insulins | Инсулины | Heading |
+| `settings_catalog` | Catalog | Каталог | Row |
+| `settings_basal_schedule` | Basal schedule | Расписание базала | Row |
+| `settings_basal_off` | Off · Set up a reminder | Выключено · Настроить напоминание | Row summary |
+| `settings_basal_summary_once` | 1× a day · %1$s · %2$s | 1× в день · %1$s · %2$s | `%1$s` time, `%2$s` dose with unit |
+| `settings_basal_summary_twice` | 2× a day · %1$s, %2$s | 2× в день · %1$s, %2$s | Times |
+| `settings_sites` | Injection sites | Места уколов | Row |
+| `settings_about` | About ddiary | О приложении | Row |
+| `settings_about_disclaimer` | Not a medical device. | Не медицинское изделие. | About screen |
+| `settings_save_error` | Couldn't save the setting. | Не удалось сохранить настройку. | Banner |
+| `catalog_group_bolus`, `catalog_group_basal` | Bolus, Basal | Болюс, Базал | Group headings |
+| `catalog_add` | Add insulin | Добавить инсулин | Button |
+| `catalog_name` | Name | Название | Field |
+| `catalog_onset`, `catalog_peak`, `catalog_duration` | Onset (optional), Peak (optional), Duration (optional) | Начало (необязательно), Пик (необязательно), Длительность (необязательно) | Free text |
+| `catalog_hide` | Hide | Скрыть | Action |
+| `catalog_hide_message` | Hide “%1$s”? It leaves the lists; records keep it. | Скрыть «%1$s»? Он пропадёт из списков, записи его сохранят. | Dialog; also for sites |
+| `catalog_error_name_required` | Enter a name. | Введите название. | Inline |
+| `catalog_error_name_taken` | This name is already in the list. | Такое название уже есть. | Inline |
+| `sites_add` | Add site | Добавить место | Button |
+| `sites_nfc_default` | Default site for NFC pen imports | Место по умолчанию для NFC-ручки | Row |
+| `sites_nfc_default_not_set` | Not set | Не указано | Value |
+| `basal_frequency_off`, `basal_frequency_once`, `basal_frequency_twice` | Off, 1× a day, 2× a day | Выключено, 1× в день, 2× в день | Chips |
+| `basal_dose_time` | Time of dose %1$d | Время дозы %1$d | `%1$d` = 1 or 2 |
+| `basal_standard_dose` | Standard dose | Обычная доза | Field |
+| `basal_error_times_too_close` | Leave at least 2 hours between the doses. | Между дозами должно быть не меньше 2 часов. | Inline |
+| `basal_card_title` | Basal at %1$s | Базал в %1$s | `%1$s` = scheduled time |
+| `basal_card_due_in` | %1$s · %2$s as scheduled · in %3$s | %1$s · %2$s по расписанию · через %3$s | Insulin, dose with unit, age |
+| `basal_card_overdue` | %1$s · %2$s as scheduled · %3$s ago | %1$s · %2$s по расписанию · время прошло %3$s назад | Same placeholders |
+| `basal_card_add` | Add | Добавить | Button |
+| `insulin_choose`, `insulin_error_required`, `insulin_error_not_positive`, `unit_insulin_value`, `age_minutes`, `common_save`, `common_cancel` | (existing) | (existing) | UI specs 0002, 0013, 0001 |
+
+## 7. Accessibility
+
+- **Content descriptions:** the units control is a segmented button with its selected state announced; each Settings row reads its label and value ("Basal schedule, 1 time a day, 15:00, 14 units"); the card is one merged node ("Basal at 15:00, Tresiba, 14 units as scheduled, in 25 minutes") with the action "Add basal dose".
+- **Touch targets:** rows, chips, and the card button at least 48 dp; Save 56 dp.
+- **Dynamic text:** rows wrap their value under the label at large font scales; the card grows in height and never truncates the time.
+- **Semantics:** section headings are headings; inline errors are announced (live region); the overdue line uses words ("ago"), never colour alone; the card has no urgent styling beyond the reminder colour of the design system.
+
+## 8. Edition and Level of Every Element
+
+| UI element | Level | Edition | Owner module | Notes |
+| :--- | :---: | :---: | :--- | :--- |
+| Units, language, About and disclaimer | A | `store + full` | `:ui-core` | |
+| Insulin catalog, custom insulins, injection sites, NFC default site | A | `store + full` | `:ui-core` | Timings are stored text, never computed in Level A |
+| Basal schedule and reminder card | A | `store + full` | `:ui-core` | User-entered dose only; no recommendation; no snooze |
+| Food favourites, data sources, AI | A | `store + full` | `:ui-core` | EP02b, EP03, EP04 |
+| Target range, alerts | B | `full` only | `:ui-full` | EP05 |
+| Profile, model parameters, personal insulin timings | F | `full` only | `:ui-full` | EP05 and later |
