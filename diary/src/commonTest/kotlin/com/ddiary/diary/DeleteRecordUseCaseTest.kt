@@ -1,0 +1,126 @@
+package com.ddiary.diary
+
+import com.ddiary.common.Severity
+import com.ddiary.common.TraceId
+import com.ddiary.domain.DomainError
+import com.ddiary.domain.EventTime
+import com.ddiary.domain.SourceId
+import com.ddiary.domain.glucose.GlucosePlausibilityStatus
+import com.ddiary.domain.glucose.GlucoseValue
+import com.ddiary.domain.insulin.InsulinCategory
+import com.ddiary.domain.insulin.InsulinUnits
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
+import kotlinx.coroutines.test.runTest
+
+class DeleteRecordUseCaseTest {
+    private val clock = FakeClock(epochMs = 1_700_000_000_000L)
+    private val logger = FakeLogger()
+    private val glucoseRepository = FakeGlucoseRepository()
+    private val insulinRepository = FakeInsulinRepository()
+    private val useCase = DeleteRecordUseCase(glucoseRepository, insulinRepository, clock, logger)
+    private val traceId = TraceId("trace-1")
+    private val reading = GlucoseReading(
+        id = "glucose-1",
+        value = GlucoseValue.fromMgDl(126.0),
+        status = GlucosePlausibilityStatus.OK,
+        eventTime = EventTime(utcEpochMs = 1_699_999_000_000L, utcOffsetSeconds = 7200),
+        source = SourceId.NFC_PEN,
+        externalId = "ext-glucose-1",
+        updatedAtMs = 1_699_999_001_000L,
+    )
+    private val dose = InsulinRecord(
+        id = "insulin-1",
+        insulinId = "fiasp",
+        category = InsulinCategory.BOLUS,
+        dose = InsulinUnits(4.0),
+        eventTime = EventTime(utcEpochMs = 1_699_999_000_000L, utcOffsetSeconds = 7200),
+        injectionSite = null,
+        injectionSide = null,
+        isAirShot = false,
+        source = SourceId.LOCAL_COMPANION,
+        externalId = "ext-insulin-1",
+        updatedAtMs = 1_699_999_001_000L,
+    )
+
+    @Test
+    fun softDeletesAnyGlucoseOrInsulinSourceWithTheClockTimestamp() = runTest {
+        glucoseRepository.emit(listOf(reading))
+        insulinRepository.existing += dose
+
+        assertEquals(RecordActionResult.Done, useCase(RecordType.GLUCOSE, reading.id, traceId))
+        assertEquals(RecordActionResult.Done, useCase(RecordType.INSULIN, dose.id, traceId))
+
+        assertEquals(listOf(reading.id to clock.epochMs), glucoseRepository.softDeleteCalls)
+        assertEquals(listOf(dose.id to clock.epochMs), insulinRepository.softDeleteCalls)
+        assertTrue(glucoseRepository.findActiveById(reading.id) == null)
+        assertTrue(insulinRepository.findActiveById(dose.id) == null)
+        assertTrue(logger.records.isEmpty())
+    }
+
+    @Test
+    fun returnsNotFoundForMissingOrAlreadyDeletedRecords() = runTest {
+        assertEquals(
+            RecordActionResult.NotFound,
+            useCase(RecordType.GLUCOSE, "missing", traceId),
+        )
+        assertEquals(
+            RecordActionResult.NotFound,
+            useCase(RecordType.INSULIN, "missing", traceId),
+        )
+
+        glucoseRepository.emit(listOf(reading))
+        assertEquals(RecordActionResult.Done, useCase(RecordType.GLUCOSE, reading.id, traceId))
+        assertEquals(RecordActionResult.NotFound, useCase(RecordType.GLUCOSE, reading.id, traceId))
+        assertEquals(setOf(reading.id), glucoseRepository.deletedIds)
+        assertTrue(logger.records.isEmpty())
+    }
+
+    @Test
+    fun storageFailureLogsOnceWithFixedCodeAndTraceIdWithoutHealthData() = runTest {
+        glucoseRepository.emit(listOf(reading))
+        insulinRepository.existing += dose
+        val cause = IllegalStateException("row 126.5 dose 4.5 could not be updated")
+        glucoseRepository.failure = cause
+
+        val error = assertFailsWith<DomainError.Storage> {
+            useCase(RecordType.GLUCOSE, reading.id, traceId)
+        }
+
+        assertSame(cause, error.cause)
+        val record = logger.records.single()
+        assertEquals(traceId, record.traceId)
+        assertEquals(Severity.ERROR, record.severity)
+        assertEquals("diary.record_delete_failed", record.eventCode.value)
+        assertEquals("java.lang.IllegalStateException", record.error?.typeName)
+        assertEquals(1, record.repeatCount)
+        val rendered = record.toString()
+        assertFalse(rendered.contains("126.5"), rendered)
+        assertFalse(rendered.contains("4.5"), rendered)
+        assertFalse(rendered.contains("could not be updated"), rendered)
+
+        logger.records.clear()
+        insulinRepository.failure = IllegalStateException("row 4.5 could not be updated")
+        assertFailsWith<DomainError.Storage> { useCase(RecordType.INSULIN, dose.id, traceId) }
+        assertEquals("diary.record_delete_failed", logger.records.single().eventCode.value)
+        assertEquals(traceId, logger.records.single().traceId)
+    }
+
+    @Test
+    fun rethrowsCancellationAndFatalErrorWithoutLogging() = runTest {
+        glucoseRepository.emit(listOf(reading))
+        glucoseRepository.failure = CancellationException("cancelled")
+        assertFailsWith<CancellationException> { useCase(RecordType.GLUCOSE, reading.id, traceId) }
+
+        insulinRepository.existing += dose
+        insulinRepository.failure = AssertionError("fatal")
+        assertFailsWith<AssertionError> { useCase(RecordType.INSULIN, dose.id, traceId) }
+
+        assertTrue(logger.records.isEmpty())
+    }
+}

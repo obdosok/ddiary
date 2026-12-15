@@ -276,6 +276,10 @@ class AppShellSearchTest {
 
         override suspend fun update(reading: GlucoseReading) = Unit
 
+        override suspend fun softDelete(id: String, deletedAtMs: Long): Boolean = false
+
+        override suspend fun restore(id: String): Boolean = false
+
         override fun observeReadings(): Flow<List<GlucoseReading>> = readings
 
         override fun observeAuditReadings(): Flow<List<GlucoseReading>> = readings
@@ -305,6 +309,10 @@ class AppShellSearchTest {
         override suspend fun findActiveById(id: String): InsulinRecord? = null
 
         override suspend fun update(record: InsulinRecord) = Unit
+
+        override suspend fun softDelete(id: String, deletedAtMs: Long): Boolean = false
+
+        override suspend fun restore(id: String): Boolean = false
 
         override fun observeVisibleDoses(): Flow<List<InsulinRecord>> = flowOf(emptyList())
 

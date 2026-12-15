@@ -181,10 +181,16 @@ class SqlDelightGlucoseRepositoryTest {
         repository.findActiveById("id-1")
         val afterFind = dispatcher.dispatchCount
         repository.update(reading.copy(value = GlucoseValue.fromMgDl(180.0)))
+        val afterUpdate = dispatcher.dispatchCount
+        repository.softDelete("id-1", 5_000)
+        val afterSoftDelete = dispatcher.dispatchCount
+        repository.restore("id-1")
 
         assertTrue(afterSave > 0, "save() must run on the injected I/O dispatcher")
         assertTrue(afterFind > afterSave, "findActiveById() must use it too")
-        assertTrue(dispatcher.dispatchCount > afterFind, "update() must use it too")
+        assertTrue(afterUpdate > afterFind, "update() must use it too")
+        assertTrue(afterSoftDelete > afterUpdate, "softDelete() must use it too")
+        assertTrue(dispatcher.dispatchCount > afterSoftDelete, "restore() must use it too")
     }
 
     @Test
@@ -264,6 +270,60 @@ class SqlDelightGlucoseRepositoryTest {
         val audit = repository.observeAuditReadings().first().single()
         assertEquals(126.0, audit.value.mgDl)
         assertEquals(1_700_000_001_000, audit.updatedAtMs)
+    }
+
+    @Test
+    fun softDeleteSetsDeletedAtFromTheArgumentAndRestoreClearsIt() = runTest {
+        val repository = repository()
+        repository.save(TestReading(id = "id-1").toReading())
+
+        assertTrue(repository.softDelete("id-1", 5_000))
+        assertFalse(repository.softDelete("id-1", 6_000))
+        assertFalse(repository.softDelete("missing", 6_000))
+        assertNull(repository.findActiveById("id-1"))
+        assertEquals(
+            5_000,
+            database.glucoseReadingQueries.selectAllForAudit().executeAsList().single().deleted_at_ms,
+        )
+
+        assertTrue(repository.restore("id-1"))
+        assertFalse(repository.restore("id-1"))
+        assertFalse(repository.restore("missing"))
+        assertNull(database.glucoseReadingQueries.selectAllForAudit().executeAsList().single().deleted_at_ms)
+        assertEquals("id-1", repository.findActiveById("id-1")?.id)
+    }
+
+    @Test
+    fun softDeletedReadingDisappearsFromEveryReadAndRestoredReadingComesBack() = runTest {
+        val repository = repository()
+        repository.save(TestReading(id = "manual", utcEpochMs = 1_000, source = SourceId.MANUAL).toReading())
+
+        suspend fun assertVisible() {
+            assertEquals(listOf("manual"), repository.observeReadings().first().map { it.id })
+            assertEquals(listOf("manual"), repository.observeReadingsFrom(0).first().map { it.id })
+            assertTrue(repository.observeHasReadingsBefore(SourceId.MANUAL, 1_001).first())
+            assertEquals(
+                listOf("manual"),
+                repository.observeSearchReadings(SourceId.MANUAL, searchFilter("g", true)).first().map { it.id },
+            )
+            assertEquals("manual", repository.findActiveById("manual")?.id)
+        }
+
+        suspend fun assertHidden() {
+            assertTrue(repository.observeReadings().first().isEmpty())
+            assertTrue(repository.observeReadingsFrom(0).first().isEmpty())
+            assertFalse(repository.observeHasReadingsBefore(SourceId.MANUAL, 1_001).first())
+            assertTrue(
+                repository.observeSearchReadings(SourceId.MANUAL, searchFilter("g", true)).first().isEmpty(),
+            )
+            assertNull(repository.findActiveById("manual"))
+        }
+
+        assertVisible()
+        assertTrue(repository.softDelete("manual", 5_000))
+        assertHidden()
+        assertTrue(repository.restore("manual"))
+        assertVisible()
     }
 
     private fun searchFilter(query: String, matchGlucose: Boolean): HistorySearchFilter =

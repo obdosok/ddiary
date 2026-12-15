@@ -83,3 +83,15 @@ SET timestamp_utc_ms = :timestamp_utc_ms,
     updated_at_ms = :updated_at_ms
 WHERE id = :id
   AND deleted_at_ms IS NULL;
+
+softDeleteActive:
+UPDATE glucose_reading
+SET deleted_at_ms = :deleted_at_ms
+WHERE id = :id
+  AND deleted_at_ms IS NULL;
+
+restoreDeleted:
+UPDATE glucose_reading
+SET deleted_at_ms = NULL
+WHERE id = :id
+  AND deleted_at_ms IS NOT NULL;
