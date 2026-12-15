@@ -120,6 +120,82 @@ class AppShellSearchTest {
     }
 
     private fun showAppShell(): Fixture {
+        val deps = ShellTestDeps()
+        val home = homeViewModel(deps)
+        val history = historyViewModel(deps)
+        val composer = composerViewModel(deps)
+        val settings = settingsViewModel(deps)
+        val shell = ShellViewModel()
+        composeRule.setContent {
+            DdiaryTheme(darkTheme = false) {
+                appShell(home, history, composer, settings, shell)
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.waitUntil(5_000) { history.state.value.days.isNotEmpty() }
+        composeRule.waitForIdle()
+        return Fixture(history, shell)
+    }
+
+    private fun homeViewModel(deps: ShellTestDeps): HomeViewModel = ViewModelProvider(
+        composeRule.activity,
+        homeViewModelFactory(
+            deps.resources,
+            HomeDependencies(
+                observeHome = ObserveHomeUseCase(deps.glucose, deps.insulin, deps.clock),
+                idGenerator = deps.idGenerator,
+                logger = deps.logger,
+                clock = deps.clock,
+                localDateTimeConverter = deps.converter,
+            ),
+            deps.locale,
+            DisplayUnit.MG_DL,
+        ),
+    )[HomeViewModel::class.java]
+
+    private fun historyViewModel(deps: ShellTestDeps): HistoryViewModel = ViewModelProvider(
+        composeRule.activity,
+        historyViewModelFactory(
+            deps.resources,
+            HistoryDependencies(
+                observeHistory = ObserveHistoryUseCase(deps.glucose, deps.insulin, deps.clock),
+                observeInsulinCatalog = ObserveInsulinCatalogUseCase(deps.catalog),
+                idGenerator = deps.idGenerator,
+                logger = deps.logger,
+                clock = deps.clock,
+            ),
+            deps.locale,
+            DisplayUnit.MG_DL,
+        ),
+    )[HistoryViewModel::class.java]
+
+    private fun composerViewModel(deps: ShellTestDeps): ComposerViewModel {
+        val logging = LoggingComponents(logger = deps.logger, clock = deps.clock, idGenerator = deps.idGenerator)
+        return ViewModelProvider(
+            composeRule.activity,
+            composerViewModelFactory(
+                deps.resources,
+                composerDependencies(deps.glucose, deps.insulin, deps.catalog, logging, deps.converter),
+                deps.locale,
+                DisplayUnit.MG_DL,
+            ),
+        )[ComposerViewModel::class.java]
+    }
+
+    private fun settingsViewModel(deps: ShellTestDeps): SettingsViewModel = ViewModelProvider(
+        composeRule.activity,
+        settingsViewModelFactory(
+            SettingsDependencies(
+                observeDisplayUnit = ObserveDisplayUnitUseCase(deps.settings),
+                updateDisplayUnit = UpdateDisplayUnitUseCase(deps.settings, deps.clock, deps.logger),
+                idGenerator = deps.idGenerator,
+            ),
+        ),
+    )[SettingsViewModel::class.java]
+
+    private data class Fixture(val history: HistoryViewModel, val shell: ShellViewModel)
+
+    private class ShellTestDeps {
         val resources = RuntimeEnvironment.getApplication().resources
         val locale = Locale.ENGLISH
         val clock = FixedClock()
@@ -130,70 +206,7 @@ class AppShellSearchTest {
         val catalog = FakeCatalogRepository()
         val settings = FakeSettingsRepository()
         val converter = SystemZoneLocalDateTimeConverter { ZoneOffset.UTC }
-        val logging = LoggingComponents(logger = logger, clock = clock, idGenerator = idGenerator)
-        val owner = composeRule.activity
-        val home: HomeViewModel = ViewModelProvider(
-            owner,
-            homeViewModelFactory(
-                resources,
-                HomeDependencies(
-                    observeHome = ObserveHomeUseCase(glucose, insulin, clock),
-                    idGenerator = idGenerator,
-                    logger = logger,
-                    clock = clock,
-                    localDateTimeConverter = converter,
-                ),
-                locale,
-                DisplayUnit.MG_DL,
-            ),
-        )[HomeViewModel::class.java]
-        val history: HistoryViewModel = ViewModelProvider(
-            owner,
-            historyViewModelFactory(
-                resources,
-                HistoryDependencies(
-                    observeHistory = ObserveHistoryUseCase(glucose, insulin, clock),
-                    observeInsulinCatalog = ObserveInsulinCatalogUseCase(catalog),
-                    idGenerator = idGenerator,
-                    logger = logger,
-                    clock = clock,
-                ),
-                locale,
-                DisplayUnit.MG_DL,
-            ),
-        )[HistoryViewModel::class.java]
-        val composer: ComposerViewModel = ViewModelProvider(
-            owner,
-            composerViewModelFactory(
-                resources,
-                composerDependencies(glucose, insulin, catalog, logging, converter),
-                locale,
-                DisplayUnit.MG_DL,
-            ),
-        )[ComposerViewModel::class.java]
-        val settingsViewModel: SettingsViewModel = ViewModelProvider(
-            owner,
-            settingsViewModelFactory(
-                SettingsDependencies(
-                    observeDisplayUnit = ObserveDisplayUnitUseCase(settings),
-                    updateDisplayUnit = UpdateDisplayUnitUseCase(settings, clock, logger),
-                    idGenerator = idGenerator,
-                ),
-            ),
-        )[SettingsViewModel::class.java]
-        val shell = ShellViewModel()
-        composeRule.setContent {
-            DdiaryTheme(darkTheme = false) {
-                appShell(home, history, composer, settingsViewModel, shell)
-            }
-        }
-        composeRule.waitForIdle()
-        composeRule.waitUntil(5_000) { history.state.value.days.isNotEmpty() }
-        composeRule.waitForIdle()
-        return Fixture(history, shell)
     }
-
-    private data class Fixture(val history: HistoryViewModel, val shell: ShellViewModel)
 
     private companion object {
         val NOW_MS: Long = LocalDateTime.of(2026, 12, 14, 15, 0).toInstant(ZoneOffset.UTC).toEpochMilli()
