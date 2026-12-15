@@ -187,4 +187,15 @@
     <string name="delete_confirm">Delete</string>
     <string name="delete_done">Record deleted</string>
     <string name="delete_error">Couldn\'t delete the record.</string>
+    <string name="chart_range_3h">3 h</string>
+    <string name="chart_range_6h">6 h</string>
+    <string name="chart_range_24h">24 h</string>
+    <string name="chart_range_3d">3 d</string>
+    <string name="chart_lo">LO</string>
+    <string name="chart_hi">HI</string>
+    <string name="chart_empty_window">No glucose readings in this period</string>
+    <string name="chart_empty_no_source">Glucose readings appear here once a data source is connected.</string>
+    <string name="chart_summary">Glucose chart, %1$s: latest %2$s, lowest %3$s, highest %4$s %5$s. %6$s</string>
+    <string name="chart_readout">%1$s · %2$s</string>
+    <string name="sources_title">Data sources</string>
 </resources>

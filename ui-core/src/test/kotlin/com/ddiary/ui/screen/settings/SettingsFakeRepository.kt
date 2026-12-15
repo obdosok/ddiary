@@ -6,15 +6,18 @@ import com.ddiary.domain.insulin.InjectionSite
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flow
 
 internal class SettingsFakeRepository(initial: DisplayUnit = DisplayUnit.MG_DL) : SettingsRepository {
     val saved = mutableListOf<DisplayUnit>()
     val savedSites = mutableListOf<InjectionSite?>()
     var failure: Throwable? = null
+    var observeUnitFailure: Throwable? = null
     private val unit = MutableStateFlow(initial)
     private val defaultSite = MutableStateFlow<InjectionSite?>(null)
 
-    override fun observeDisplayUnit(): Flow<DisplayUnit> = unit.asStateFlow()
+    override fun observeDisplayUnit(): Flow<DisplayUnit> =
+        observeUnitFailure?.let { failure -> flow { throw failure } } ?: unit.asStateFlow()
 
     override suspend fun setDisplayUnit(unit: DisplayUnit) {
         failure?.let { throw it }

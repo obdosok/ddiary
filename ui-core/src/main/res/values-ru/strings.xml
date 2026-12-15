@@ -197,4 +197,15 @@
     <string name="delete_confirm">Удалить</string>
     <string name="delete_done">Запись удалена</string>
     <string name="delete_error">Не удалось удалить запись.</string>
+    <string name="chart_range_3h">3 ч</string>
+    <string name="chart_range_6h">6 ч</string>
+    <string name="chart_range_24h">24 ч</string>
+    <string name="chart_range_3d">3 д</string>
+    <string name="chart_lo">LO</string>
+    <string name="chart_hi">HI</string>
+    <string name="chart_empty_window">За этот период нет измерений глюкозы</string>
+    <string name="chart_empty_no_source">Измерения глюкозы появятся здесь после подключения источника данных.</string>
+    <string name="chart_summary">График глюкозы, %1$s: последнее %2$s, минимум %3$s, максимум %4$s %5$s. %6$s</string>
+    <string name="chart_readout">%1$s · %2$s</string>
+    <string name="sources_title">Источники данных</string>
 </resources>
