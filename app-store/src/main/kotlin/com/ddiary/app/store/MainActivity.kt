@@ -72,7 +72,7 @@ class MainActivity : ComponentActivity() {
                     val settings: SettingsViewModel = viewModel(factory = settingsFactory)
                     val catalog: InsulinCatalogViewModel =
                         viewModel(key = "insulin-catalog", factory = catalogFactory)
-                    appShell(home, history, composer, settings, catalog)
+                    appShell(home, history, composer, SettingsViewModels(settings, catalog))
                 }
             }
         }

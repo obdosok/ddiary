@@ -27,7 +27,6 @@ import com.ddiary.ui.screen.home.HomeActions
 import com.ddiary.ui.screen.home.HomeViewModel
 import com.ddiary.ui.screen.home.homeScreen
 import com.ddiary.ui.screen.settings.InsulinCatalogUiState
-import com.ddiary.ui.screen.settings.InsulinCatalogViewModel
 import com.ddiary.ui.screen.settings.SettingsAbout
 import com.ddiary.ui.screen.settings.SettingsActions
 import com.ddiary.ui.screen.settings.SettingsAppInfo
@@ -46,15 +45,14 @@ internal fun appShell(
     homeViewModel: HomeViewModel,
     historyViewModel: HistoryViewModel,
     composerViewModel: ComposerViewModel,
-    settingsViewModel: SettingsViewModel,
-    insulinCatalogViewModel: InsulinCatalogViewModel,
+    settings: SettingsViewModels,
+    shellViewModel: ShellViewModel = viewModel(),
 ) {
-    val shellViewModel: ShellViewModel = viewModel()
     val destination by shellViewModel.destination.collectAsStateWithLifecycle()
     val homeState by homeViewModel.state.collectAsStateWithLifecycle()
     val historyState by historyViewModel.state.collectAsStateWithLifecycle()
     val composerState by composerViewModel.state.collectAsStateWithLifecycle()
-    val catalogState by insulinCatalogViewModel.state.collectAsStateWithLifecycle()
+    val catalogState by settings.insulinCatalog.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val saveableStateHolder = rememberSaveableStateHolder()
     val settingsRoute = rememberSettingsRoute(destination, composerState.isOpen) {
@@ -96,7 +94,7 @@ internal fun appShell(
                     onRecordClick = composerViewModel::onEditOpened,
                 )
                 ShellDestination.SETTINGS -> settingsDestination(
-                    settingsViewModel = settingsViewModel,
+                    settingsViewModel = settings.settings,
                     catalogState = catalogState,
                     route = settingsRoute.value,
                     onRouteChange = { settingsRoute.value = it },
