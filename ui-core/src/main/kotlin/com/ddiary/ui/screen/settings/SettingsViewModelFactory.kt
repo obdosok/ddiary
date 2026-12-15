@@ -1,6 +1,7 @@
 package com.ddiary.ui.screen.settings
 
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 
@@ -21,5 +22,19 @@ fun insulinCatalogViewModelFactory(dependencies: SettingsDependencies): ViewMode
     viewModelFactory {
         initializer {
             InsulinCatalogViewModel(observeInsulinCatalog = dependencies.observeInsulinCatalog)
+        }
+    }
+
+fun insulinEditViewModelFactory(dependencies: SettingsDependencies): ViewModelProvider.Factory =
+    viewModelFactory {
+        initializer {
+            InsulinEditViewModel(
+                addCustomInsulin = dependencies.addCustomInsulin,
+                editCustomInsulin = dependencies.editCustomInsulin,
+                hideCustomInsulin = dependencies.hideCustomInsulin,
+                observeInsulinCatalog = dependencies.observeInsulinCatalog,
+                idGenerator = dependencies.idGenerator,
+                savedStateHandle = createSavedStateHandle(),
+            )
         }
     }

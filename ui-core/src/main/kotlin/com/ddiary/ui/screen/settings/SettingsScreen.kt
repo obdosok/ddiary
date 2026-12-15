@@ -35,7 +35,7 @@ import com.ddiary.ui.theme.DdiaryTypography
 fun settingsScreen(
     state: SettingsUiState,
     actions: SettingsActions,
-    route: SettingsRoute,
+    route: SettingsRoute.Screen,
     appInfo: SettingsAppInfo,
     contentPadding: PaddingValues,
 ) {
@@ -54,6 +54,8 @@ fun settingsScreen(
         SettingsRoute.CATALOG -> insulinCatalogScreen(
             state = state.catalog,
             contentPadding = contentPadding,
+            onAddClick = { actions.onInsulinEdit(null) },
+            onEntryClick = { id -> actions.onInsulinEdit(id) },
         )
     }
 }

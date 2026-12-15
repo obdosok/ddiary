@@ -4,6 +4,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -17,11 +18,14 @@ import com.ddiary.common.IdGenerator
 import com.ddiary.common.LocalOffsetResolver
 import com.ddiary.common.LogRecord
 import com.ddiary.common.Logger
+import com.ddiary.diary.AddCustomInsulinUseCase
 import com.ddiary.diary.BasalReminderUseCase
 import com.ddiary.diary.BasalSchedule
 import com.ddiary.diary.BasalScheduleRepository
+import com.ddiary.diary.EditCustomInsulinUseCase
 import com.ddiary.diary.GlucoseReading
 import com.ddiary.diary.GlucoseRepository
+import com.ddiary.diary.HideCustomInsulinUseCase
 import com.ddiary.diary.HistorySearchFilter
 import com.ddiary.diary.InsulinCatalogRepository
 import com.ddiary.diary.InsulinRecord
@@ -50,9 +54,11 @@ import com.ddiary.ui.screen.home.HomeDependencies
 import com.ddiary.ui.screen.home.HomeViewModel
 import com.ddiary.ui.screen.home.homeViewModelFactory
 import com.ddiary.ui.screen.settings.InsulinCatalogViewModel
+import com.ddiary.ui.screen.settings.InsulinEditViewModel
 import com.ddiary.ui.screen.settings.SettingsDependencies
 import com.ddiary.ui.screen.settings.SettingsViewModel
 import com.ddiary.ui.screen.settings.insulinCatalogViewModelFactory
+import com.ddiary.ui.screen.settings.insulinEditViewModelFactory
 import com.ddiary.ui.screen.settings.settingsViewModelFactory
 import com.ddiary.ui.theme.DdiaryTheme
 import java.time.LocalDateTime
@@ -116,6 +122,38 @@ class AppShellSearchTest {
         composeRule.onNodeWithContentDescription("Search history").assertTextContains("fiasp")
     }
 
+    @Test
+    fun addInsulinFormNavigationAndDirtyBackReturnToCatalog() {
+        showAppShell()
+        composeRule.onNodeWithText("Settings").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Catalog").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Add insulin").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Name").assertIsDisplayed()
+
+        composeRule.runOnUiThread {
+            composeRule.activity.onBackPressedDispatcher.onBackPressed()
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Add insulin").assertIsDisplayed()
+        composeRule.onNodeWithText("Name").assertDoesNotExist()
+
+        composeRule.onNodeWithText("Add insulin").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Name").performTextInput("Draft")
+        composeRule.runOnUiThread {
+            composeRule.activity.onBackPressedDispatcher.onBackPressed()
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Discard changes?").assertIsDisplayed()
+        composeRule.onNodeWithText("Discard").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Add insulin").assertIsDisplayed()
+        composeRule.onNodeWithText("Discard changes?").assertDoesNotExist()
+    }
+
     private fun openHistoryWithSearch(query: String): Fixture {
         val fixture = showAppShell()
         composeRule.onNodeWithText("History").performClick()
@@ -133,10 +171,11 @@ class AppShellSearchTest {
         val composer = composerViewModel(deps)
         val settings = settingsViewModel(deps)
         val catalog = insulinCatalogViewModel(deps)
+        val edit = insulinEditViewModel(deps)
         val shell = ShellViewModel()
         composeRule.setContent {
             DdiaryTheme(darkTheme = false) {
-                appShell(home, history, composer, SettingsViewModels(settings, catalog), shell)
+                appShell(home, history, composer, SettingsViewModels(settings, catalog, edit), shell)
             }
         }
         composeRule.waitForIdle()
@@ -202,11 +241,24 @@ class AppShellSearchTest {
         insulinCatalogViewModelFactory(settingsDependencies(deps)),
     )[InsulinCatalogViewModel::class.java]
 
+    private fun insulinEditViewModel(deps: ShellTestDeps): InsulinEditViewModel = ViewModelProvider(
+        composeRule.activity,
+        insulinEditViewModelFactory(settingsDependencies(deps)),
+    )[InsulinEditViewModel::class.java]
+
     private fun settingsDependencies(deps: ShellTestDeps) = SettingsDependencies(
         observeDisplayUnit = ObserveDisplayUnitUseCase(deps.settings),
         updateDisplayUnit = UpdateDisplayUnitUseCase(deps.settings, deps.clock, deps.logger),
         observeInsulinCatalog = ObserveInsulinCatalogUseCase(deps.catalog),
         idGenerator = deps.idGenerator,
+        addCustomInsulin = AddCustomInsulinUseCase(deps.catalog, deps.idGenerator, deps.clock, deps.logger),
+        editCustomInsulin = EditCustomInsulinUseCase(
+            deps.catalog,
+            deps.insulin,
+            deps.clock,
+            deps.logger,
+        ),
+        hideCustomInsulin = HideCustomInsulinUseCase(deps.catalog, deps.clock, deps.logger),
     )
 
     private data class Fixture(val history: HistoryViewModel, val shell: ShellViewModel)

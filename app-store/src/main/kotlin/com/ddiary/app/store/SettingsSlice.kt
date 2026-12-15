@@ -1,9 +1,13 @@
 package com.ddiary.app.store
 
+import com.ddiary.diary.AddCustomInsulinUseCase
 import com.ddiary.diary.AddCustomSiteUseCase
+import com.ddiary.diary.EditCustomInsulinUseCase
+import com.ddiary.diary.HideCustomInsulinUseCase
 import com.ddiary.diary.HideCustomSiteUseCase
 import com.ddiary.diary.InjectionSiteRepository
 import com.ddiary.diary.InsulinCatalogRepository
+import com.ddiary.diary.InsulinRepository
 import com.ddiary.diary.ObserveDefaultInjectionSiteUseCase
 import com.ddiary.diary.ObserveDisplayUnitUseCase
 import com.ddiary.diary.ObserveInjectionSitesUseCase
@@ -25,12 +29,16 @@ data class SettingsSlice(
     val observeDefaultInjectionSite: ObserveDefaultInjectionSiteUseCase,
     val setDefaultInjectionSite: SetDefaultInjectionSiteUseCase,
     val observeInsulinCatalog: ObserveInsulinCatalogUseCase,
+    val addCustomInsulin: AddCustomInsulinUseCase,
+    val editCustomInsulin: EditCustomInsulinUseCase,
+    val hideCustomInsulin: HideCustomInsulinUseCase,
 )
 
 internal fun settingsSlice(
     repository: SettingsRepository,
     siteRepository: InjectionSiteRepository,
     catalogRepository: InsulinCatalogRepository,
+    insulinRepository: InsulinRepository,
     logging: LoggingComponents,
 ): SettingsSlice = SettingsSlice(
     observeDisplayUnit = ObserveDisplayUnitUseCase(repository),
@@ -64,4 +72,21 @@ internal fun settingsSlice(
         logger = logging.logger,
     ),
     observeInsulinCatalog = ObserveInsulinCatalogUseCase(catalogRepository),
+    addCustomInsulin = AddCustomInsulinUseCase(
+        catalogRepository = catalogRepository,
+        idGenerator = logging.idGenerator,
+        clock = logging.clock,
+        logger = logging.logger,
+    ),
+    editCustomInsulin = EditCustomInsulinUseCase(
+        catalogRepository = catalogRepository,
+        insulinRepository = insulinRepository,
+        clock = logging.clock,
+        logger = logging.logger,
+    ),
+    hideCustomInsulin = HideCustomInsulinUseCase(
+        catalogRepository = catalogRepository,
+        clock = logging.clock,
+        logger = logging.logger,
+    ),
 )

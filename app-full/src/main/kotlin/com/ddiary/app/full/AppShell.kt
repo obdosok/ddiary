@@ -23,12 +23,14 @@ import com.ddiary.ui.screen.history.historyScreen
 import com.ddiary.ui.screen.home.HomeActions
 import com.ddiary.ui.screen.home.HomeViewModel
 import com.ddiary.ui.screen.home.homeScreen
-import com.ddiary.ui.screen.settings.InsulinCatalogUiState
+import com.ddiary.ui.screen.settings.InsulinEditUiState
+import com.ddiary.ui.screen.settings.InsulinEditViewModel
 import com.ddiary.ui.screen.settings.SettingsAbout
 import com.ddiary.ui.screen.settings.SettingsActions
 import com.ddiary.ui.screen.settings.SettingsAppInfo
 import com.ddiary.ui.screen.settings.SettingsRoute
-import com.ddiary.ui.screen.settings.SettingsViewModel
+import com.ddiary.ui.screen.settings.insulinEditForm
+import com.ddiary.ui.screen.settings.settingsRouteSaver
 import com.ddiary.ui.screen.settings.settingsScreen
 import com.ddiary.ui.shell.BottomBarConfig
 import com.ddiary.ui.shell.shellScaffold
@@ -49,10 +51,10 @@ internal fun appShell(
     val homeState by homeViewModel.state.collectAsStateWithLifecycle()
     val historyState by historyViewModel.state.collectAsStateWithLifecycle()
     val composerState by composerViewModel.state.collectAsStateWithLifecycle()
-    val catalogState by settings.insulinCatalog.state.collectAsStateWithLifecycle()
+    val editState by settings.insulinEdit.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val saveableStateHolder = rememberSaveableStateHolder()
-    val settingsRoute = rememberSettingsRoute(destination, composerState.isOpen) {
+    val settingsRoute = rememberSettingsRoute(destination, composerState.isOpen, settings.insulinEdit, editState) {
         if (destination == ShellDestination.HISTORY) historyViewModel.onSearchQueryChanged("")
         shellViewModel.onBack()
     }
@@ -91,13 +93,7 @@ internal fun appShell(
                     contentPadding = contentPadding,
                     onRecordClick = composerViewModel::onEditOpened,
                 )
-                ShellDestination.SETTINGS -> settingsDestination(
-                    settingsViewModel = settings.settings,
-                    catalogState = catalogState,
-                    route = settingsRoute.value,
-                    onRouteChange = { settingsRoute.value = it },
-                    contentPadding = contentPadding,
-                )
+                ShellDestination.SETTINGS -> settingsRouteContent(settingsRoute, settings, contentPadding)
             }
         }
     }
@@ -105,21 +101,49 @@ internal fun appShell(
 }
 
 @Composable
-private fun settingsDestination(
-    settingsViewModel: SettingsViewModel,
-    catalogState: InsulinCatalogUiState,
-    route: SettingsRoute,
-    onRouteChange: (SettingsRoute) -> Unit,
+private fun settingsRouteContent(
+    route: MutableState<SettingsRoute>,
+    settings: SettingsViewModels,
     contentPadding: PaddingValues,
 ) {
-    val state by settingsViewModel.state.collectAsStateWithLifecycle()
+    when (val current = route.value) {
+        is SettingsRoute.InsulinEdit -> insulinEditForm(
+            viewModel = settings.insulinEdit,
+            insulinId = current.insulinId,
+            onReturnToCatalog = { route.value = SettingsRoute.CATALOG },
+            contentPadding = contentPadding,
+        )
+        is SettingsRoute.Screen -> settingsDestination(
+            settings = settings,
+            route = current,
+            onRouteChange = { route.value = it },
+            onInsulinEdit = { id ->
+                settings.insulinEdit.onOpened(id)
+                route.value = SettingsRoute.InsulinEdit(id)
+            },
+            contentPadding = contentPadding,
+        )
+    }
+}
+
+@Composable
+private fun settingsDestination(
+    settings: SettingsViewModels,
+    route: SettingsRoute.Screen,
+    onRouteChange: (SettingsRoute) -> Unit,
+    onInsulinEdit: (String?) -> Unit,
+    contentPadding: PaddingValues,
+) {
+    val state by settings.settings.state.collectAsStateWithLifecycle()
+    val catalogState by settings.insulinCatalog.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     settingsScreen(
         state = state.copy(catalog = catalogState),
         actions = SettingsActions(
-            onDisplayUnitSelected = settingsViewModel::onDisplayUnitSelected,
+            onDisplayUnitSelected = settings.settings::onDisplayUnitSelected,
             onLanguageClick = { openAppLanguageSettings(context) },
             onRouteChange = onRouteChange,
+            onInsulinEdit = onInsulinEdit,
         ),
         route = route,
         appInfo = SettingsAppInfo(
@@ -137,13 +161,26 @@ private fun settingsDestination(
 private fun rememberSettingsRoute(
     destination: ShellDestination,
     composerOpen: Boolean,
+    insulinEdit: InsulinEditViewModel,
+    editState: InsulinEditUiState,
     onBack: () -> Unit,
 ): MutableState<SettingsRoute> {
-    val settingsRoute = rememberSaveable { mutableStateOf(SettingsRoute.LIST) }
+    val settingsRoute = rememberSaveable(stateSaver = settingsRouteSaver()) {
+        mutableStateOf<SettingsRoute>(SettingsRoute.LIST)
+    }
     BackHandler(enabled = destination != ShellDestination.HOME && !composerOpen) {
-        if (destination == ShellDestination.SETTINGS && settingsRoute.value != SettingsRoute.LIST) {
-            settingsRoute.value = SettingsRoute.LIST
-        } else onBack()
+        val route = settingsRoute.value
+        when {
+            destination == ShellDestination.SETTINGS && route is SettingsRoute.InsulinEdit -> when {
+                editState.discardDialogVisible -> insulinEdit.onDiscardAnswered(false)
+                editState.hideDialogVisible -> insulinEdit.onHideAction(InsulinEditViewModel.HideAction.CANCEL)
+                else -> insulinEdit.onBackRequested()
+            }
+            destination == ShellDestination.SETTINGS &&
+                route is SettingsRoute.Screen && route != SettingsRoute.LIST ->
+                settingsRoute.value = SettingsRoute.LIST
+            else -> onBack()
+        }
     }
     return settingsRoute
 }

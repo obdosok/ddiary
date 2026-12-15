@@ -41,6 +41,8 @@ class SettingsScreenUiTest {
     @get:Rule
     val composeRule = createComposeRule()
 
+    private val insulinEdits = mutableListOf<String?>()
+
     @Test
     fun showsBothUnitOptionsWithTheStoredOneSelectedAndSemanticHeadings() {
         showSettings(SettingsUiState(displayUnit = DisplayUnit.MMOL_L))
@@ -145,7 +147,7 @@ class SettingsScreenUiTest {
         showSettings(onRouteChange = { routes += it })
         composeRule.onNodeWithText("About ddiary").performClick()
         composeRule.waitForIdle()
-        assertEquals(listOf(SettingsRoute.ABOUT), routes)
+        assertEquals(listOf<SettingsRoute>(SettingsRoute.ABOUT), routes)
         val heading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
         composeRule.onNodeWithText("ddiary").assertIsDisplayed().assert(heading)
         composeRule.onNodeWithText("0.1.0").assertIsDisplayed()
@@ -169,9 +171,12 @@ class SettingsScreenUiTest {
             .assertTextContains("Fiasp, Tresiba + 1")
             .performClick()
         composeRule.waitForIdle()
-        assertEquals(listOf(SettingsRoute.CATALOG), routes)
+        assertEquals(listOf<SettingsRoute>(SettingsRoute.CATALOG), routes)
         composeRule.onNodeWithText("Bolus").assertIsDisplayed()
         composeRule.onNodeWithText("Insulins").assertDoesNotExist()
+        composeRule.onNodeWithText("Add insulin").performClick()
+        composeRule.waitForIdle()
+        assertEquals(listOf<String?>(null), insulinEdits)
     }
 
     @Test
@@ -191,8 +196,9 @@ class SettingsScreenUiTest {
         onLanguageClick: () -> Unit = {},
         onRouteChange: (SettingsRoute) -> Unit = {},
     ) {
+        insulinEdits.clear()
         composeRule.setContent {
-            var route by remember { mutableStateOf(SettingsRoute.LIST) }
+            var route by remember { mutableStateOf<SettingsRoute.Screen>(SettingsRoute.LIST) }
             DdiaryTheme(darkTheme = false) {
                 settingsScreen(
                     state = state,
@@ -203,6 +209,7 @@ class SettingsScreenUiTest {
                             route = it
                             onRouteChange(it)
                         },
+                        onInsulinEdit = { insulinEdits += it },
                     ),
                     route = route,
                     appInfo = SettingsAppInfo(

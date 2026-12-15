@@ -1,6 +1,9 @@
 package com.ddiary.ui.screen.settings
 
 import com.ddiary.common.IdGenerator
+import com.ddiary.diary.AddCustomInsulinUseCase
+import com.ddiary.diary.EditCustomInsulinUseCase
+import com.ddiary.diary.HideCustomInsulinUseCase
 import com.ddiary.diary.ObserveDisplayUnitUseCase
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
 import com.ddiary.diary.UpdateDisplayUnitUseCase
@@ -11,4 +14,7 @@ data class SettingsDependencies(
     val updateDisplayUnit: UpdateDisplayUnitUseCase,
     val observeInsulinCatalog: ObserveInsulinCatalogUseCase,
     val idGenerator: IdGenerator,
+    val addCustomInsulin: AddCustomInsulinUseCase,
+    val editCustomInsulin: EditCustomInsulinUseCase,
+    val hideCustomInsulin: HideCustomInsulinUseCase,
 )
