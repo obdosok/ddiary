@@ -1,0 +1,14 @@
+package com.ddiary.insights
+
+import kotlinx.coroutines.flow.Flow
+
+/**
+ * Level B settings port; Level B values stay out of `:core:data` (ADR 0003), and `:app-full`
+ * implements this with SharedPreferences (docs/specs/0007-insights.md §1, D143). EP05 adds the
+ * remaining Level B settings here. A `null` target range means the user never set one.
+ */
+interface LevelBSettingsStore {
+    fun observeTargetRange(): Flow<TargetRange?>
+
+    suspend fun saveTargetRange(range: TargetRange)
+}
