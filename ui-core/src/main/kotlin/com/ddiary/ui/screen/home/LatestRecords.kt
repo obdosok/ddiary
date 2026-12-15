@@ -31,14 +31,7 @@ internal fun latestRecords(
         verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
     ) {
         if (rows.isNotEmpty()) {
-            rows.forEach { row ->
-                timelineRow(
-                    valueText = row.valueText,
-                    unitText = row.unitText,
-                    eventTimeText = row.eventTimeText,
-                    isOutOfRange = row.isOutOfRange,
-                )
-            }
+            rows.forEach { row -> timelineRow(row = row) }
             OutlinedButton(
                 onClick = onFullHistoryClick,
                 modifier = Modifier

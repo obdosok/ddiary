@@ -19,8 +19,8 @@ import kotlinx.coroutines.delay
 private const val AGE_REFRESH_MS = 60_000L
 
 /**
- * Home layout before EP03: reading header, load-error banner, latest records, and Full history
- * (docs/specs/ui/0013-home-and-app-shell.md). Stat tiles arrive with T04.17.
+ * Home layout before EP03: reading header, stat tiles, load-error banner, latest records, and
+ * Full history (docs/specs/ui/0013-home-and-app-shell.md).
  */
 @Composable
 fun homeScreen(
@@ -52,6 +52,7 @@ fun homeScreen(
                 reading = state.latestReading,
                 showNoReading = !state.isLoading && !state.loadError,
             )
+            statTileGrid(tiles = state.tiles)
             if (state.loadError) {
                 homeLoadErrorBanner(onRetryLoad = actions.onRetryLoad)
             }

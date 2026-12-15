@@ -7,4 +7,5 @@ data class HomeRecordRow(
     val unitText: String,
     val eventTimeText: String,
     val isOutOfRange: Boolean,
+    val kind: HomeRecordKind = HomeRecordKind.GLUCOSE,
 )
