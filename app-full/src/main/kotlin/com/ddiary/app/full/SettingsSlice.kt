@@ -3,14 +3,13 @@ package com.ddiary.app.full
 import com.ddiary.diary.AddCustomSiteUseCase
 import com.ddiary.diary.HideCustomSiteUseCase
 import com.ddiary.diary.InjectionSiteRepository
+import com.ddiary.diary.InsulinCatalogRepository
 import com.ddiary.diary.ObserveDefaultInjectionSiteUseCase
 import com.ddiary.diary.ObserveDisplayUnitUseCase
 import com.ddiary.diary.ObserveInjectionSitesUseCase
+import com.ddiary.diary.ObserveInsulinCatalogUseCase
 import com.ddiary.diary.RenameCustomSiteUseCase
 import com.ddiary.diary.SetDefaultInjectionSiteUseCase
-import com.ddiary.diary.InsulinCatalogRepository
-import com.ddiary.diary.ObserveDisplayUnitUseCase
-import com.ddiary.diary.ObserveInsulinCatalogUseCase
 import com.ddiary.diary.SettingsRepository
 import com.ddiary.diary.UpdateDisplayUnitUseCase
 import com.ddiary.platform.logging.LoggingComponents
