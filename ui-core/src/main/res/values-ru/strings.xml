@@ -116,7 +116,7 @@
     <string name="insulin_duplicate_dont_save">Не сохранять</string>
     <string name="insulin_duplicate_save">Сохранить</string>
     <string name="history_title">История</string>
-    <string name="history_search_hint">Поиск: «базал», «Фиаспа»</string>
+    <string name="history_search_hint">Поиск: «базал», «Fiasp»</string>
     <string name="history_search_content_description">Поиск по истории</string>
     <string name="history_today">Сегодня</string>
     <string name="history_yesterday">Вчера</string>

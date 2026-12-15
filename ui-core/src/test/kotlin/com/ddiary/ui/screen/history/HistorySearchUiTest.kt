@@ -56,6 +56,14 @@ class HistorySearchUiTest {
     }
 
     @Test
+    @Config(qualifiers = "ru-rRU-w411dp-h891dp")
+    fun russianHintUsesTheCatalogNameFiasp() {
+        showSearchHistory(sampleState())
+
+        composeRule.onNodeWithText("Поиск: «базал», «Fiasp»").assertIsDisplayed()
+    }
+
+    @Test
     fun noResultsShowsMessageWithQueryAndKeepsFieldText() {
         showSearchHistory(
             HistoryUiState(isLoading = false, days = emptyList(), searchQuery = "paste"),
