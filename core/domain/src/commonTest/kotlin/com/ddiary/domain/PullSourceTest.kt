@@ -1,7 +1,6 @@
 package com.ddiary.domain
 
 import com.ddiary.domain.glucose.GlucoseSourceEvent
-import com.ddiary.domain.insulin.InsulinDeliveryStatus
 import com.ddiary.domain.insulin.InsulinKind
 import com.ddiary.domain.insulin.InsulinSourceEvent
 import com.ddiary.domain.insulin.InsulinUnits
@@ -50,7 +49,6 @@ class PullSourceTest {
                 units = InsulinUnits(4.5),
                 kind = InsulinKind.BOLUS,
                 product = "rapid-acting",
-                deliveryStatus = InsulinDeliveryStatus.DELIVERED,
             ),
             MealSourceEvent.Active(
                 source = SourceId.LOCAL_COMPANION,
@@ -95,7 +93,6 @@ class PullSourceTest {
         assertEquals(InsulinUnits(4.5), insulin.units)
         assertEquals(InsulinKind.BOLUS, insulin.kind)
         assertEquals("rapid-acting", insulin.product)
-        assertEquals(InsulinDeliveryStatus.DELIVERED, insulin.deliveryStatus)
         val meal = assertIs<MealSourceEvent.Active>(page.events[2])
         assertEquals("beet soup", meal.text)
         assertEquals(41.0, meal.reportedCarbsGrams)

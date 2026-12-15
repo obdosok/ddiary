@@ -14,7 +14,6 @@ sealed interface InsulinSourceEvent : SourceEvent {
         val units: InsulinUnits,
         val kind: InsulinKind,
         val product: String,
-        val deliveryStatus: InsulinDeliveryStatus,
     ) : InsulinSourceEvent {
         override val isDeleted: Boolean
             get() = false

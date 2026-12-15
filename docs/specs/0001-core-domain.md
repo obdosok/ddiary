@@ -30,7 +30,7 @@ Machine-readable ownership registry for canonical domain types (enforced by `:ar
 | `PortionConversion` | `:core:domain` | [T05.9](../tasks/C05/T05.9-refactor-meal-ai-onto-core-domain-meal-types.md) | `PortionConversion` |
 | `PullSource` | `:core:domain` | [T01.7](../tasks/C01/T01.7-core-port-interfaces.md) | `PullSource`, `PullBatch`, `PullResult`, `SourceEvent` |
 | `GlucoseSourceEvent` | `:core:domain` | [T01.7](../tasks/C01/T01.7-core-port-interfaces.md) | `GlucoseSourceEvent` |
-| `InsulinSourceEvent` | `:core:domain` | [T01.7](../tasks/C01/T01.7-core-port-interfaces.md) | `InsulinSourceEvent`, `InsulinKind`, `InsulinDeliveryStatus` |
+| `InsulinSourceEvent` | `:core:domain` | [T01.7](../tasks/C01/T01.7-core-port-interfaces.md) | `InsulinSourceEvent`, `InsulinKind` |
 | `MealSourceEvent` | `:core:domain` | [T01.7](../tasks/C01/T01.7-core-port-interfaces.md) | `MealSourceEvent` |
 | `PushSource` | `:core:domain` | [T06.5](../tasks/C06/T06.5-ingest-xdrip-adapter.md) | `PushSource` |
 | `SecureSecretStore` | `:core:common` | [T06.2](../tasks/C06/T06.2-platform-keystore-adapter.md) | `SecureSecretStore` |
@@ -118,7 +118,7 @@ The approved UI prototype records more than the types above hold. These changes 
 - `interface PullSource<C>` — `suspend fun fetchSince(cursor: C?): PullResult<C>`; adapters convert their protocol into source-neutral events and never expose JSON or HTTP types.
 - Per-entity events live in their entity subpackages (`GlucoseSourceEvent` in `com.ddiary.domain.glucose`, `InsulinSourceEvent` in `com.ddiary.domain.insulin`, `MealSourceEvent` in `com.ddiary.domain.meal`): each is a sealed interface with an `Active` variant carrying the medical payload and a `Deleted` variant carrying only provenance and `EventTime` (no medical fields and no fake zeros), with `isDeleted` false/true respectively.
   - `GlucoseSourceEvent.Active` carries canonical raw `mgDl: Double` and optional `sourceChannel: String?`.
-  - `InsulinSourceEvent.Active` carries `units: InsulinUnits`, `kind: InsulinKind` (`BOLUS`, `BASAL`, `PRIME`), `product: String`, and `deliveryStatus: InsulinDeliveryStatus` (`DELIVERED`).
+  - `InsulinSourceEvent.Active` carries `units: InsulinUnits`, `kind: InsulinKind` (`BOLUS`, `BASAL`, `PRIME`), and `product: String`.
   - `MealSourceEvent.Active` carries verbatim `text: String`, optional `reportedCarbsGrams: Double?` with `carbsSource: CarbsSource?`, and optional opaque `analysis: String?` (absent `null` vs empty `""`).
 - `PushSource` and `SecureSecretStore` are not part of T01.7; they move to their first users ([T06.5](../tasks/C06/T06.5-ingest-xdrip-adapter.md) / [T06.6](../tasks/C06/T06.6-platform-nfc-pen-adapter.md) and [T06.2](../tasks/C06/T06.2-platform-keystore-adapter.md)).
 

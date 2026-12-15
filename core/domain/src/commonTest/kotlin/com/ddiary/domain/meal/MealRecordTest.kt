@@ -43,14 +43,30 @@ class MealRecordTest {
     }
 
     @Test
-    fun rejectsImportedMealWithZeroComponentsWhenCarbsArePresent() {
+    fun rejectsEmptyComponentsWithReportedCarbsOnly() {
         assertFailsWith<IllegalArgumentException> {
             MealRecord(
                 text = "beet soup",
                 components = emptyList(),
                 reportedCarbsGrams = 41.0,
-                carbsSource = CarbsSource.MANUAL,
                 source = SourceId.LOCAL_COMPANION,
+            )
+        }
+    }
+
+    @Test
+    fun rejectsCarbsSourceWithoutReportedCarbsWithComponents() {
+        val component = MealComponent(
+            name = "Toast",
+            naturalUnit = NaturalUnit.SLICE,
+            unitCount = 1.0,
+            macrosPerUnit = Macronutrients(carbsGrams = 15.0, proteinGrams = 3.0, fatGrams = 1.0),
+        )
+        assertFailsWith<IllegalArgumentException> {
+            MealRecord(
+                text = "toast",
+                components = listOf(component),
+                carbsSource = CarbsSource.MANUAL,
             )
         }
     }
@@ -108,8 +124,29 @@ class MealRecordTest {
         // kcal = 30*4 + 5*4 + 2.5*9 = 120 + 20 + 22.5 = 162.5
         assertEquals(162.5, record.totalMacros.kcal, 1e-9)
         assertEquals(31.0, record.reportedCarbsGrams)
+        assertEquals(31.0, requireNotNull(record.carbsGrams))
         assertEquals(CarbsSource.LLM, record.carbsSource)
         assertTrue(record.isImported)
+    }
+
+    @Test
+    fun mealWithComponentsAndNoReportedCarbsReturnsComponentTotal() {
+        val component = MealComponent(
+            name = "Beet soup",
+            naturalUnit = NaturalUnit.G,
+            unitCount = 250.0,
+            macrosPerUnit = Macronutrients(carbsGrams = 0.12, proteinGrams = 0.02, fatGrams = 0.01),
+            totalGrams = 250.0,
+        )
+        val record = MealRecord(
+            text = "beet soup",
+            components = listOf(component),
+            source = SourceId.LOCAL_COMPANION,
+        )
+
+        assertNull(record.reportedCarbsGrams)
+        assertEquals(30.0, requireNotNull(record.carbsGrams), 1e-9)
+        assertEquals(30.0, record.totalMacros.carbsGrams, 1e-9)
     }
 
     @Test
@@ -131,7 +168,7 @@ class MealRecordTest {
     }
 
     @Test
-    fun rejectsInvalidReportedCarbsOrSourceWithoutValue() {
+    fun rejectsInvalidReportedCarbs() {
         val component = MealComponent(
             name = "Toast",
             naturalUnit = NaturalUnit.SLICE,
@@ -142,13 +179,6 @@ class MealRecordTest {
             assertFailsWith<IllegalArgumentException> {
                 MealRecord(text = "toast", components = listOf(component), reportedCarbsGrams = bad)
             }
-        }
-        assertFailsWith<IllegalArgumentException> {
-            MealRecord(
-                text = "toast",
-                components = listOf(component),
-                carbsSource = CarbsSource.MANUAL,
-            )
         }
     }
 }
