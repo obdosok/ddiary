@@ -4,6 +4,7 @@ import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.ddiary.data.db.LevelADatabase
 import com.ddiary.domain.glucose.DisplayUnit
+import com.ddiary.domain.insulin.InjectionSite
 import java.util.Properties
 import kotlin.coroutines.CoroutineContext
 import kotlin.test.AfterTest
@@ -91,6 +92,64 @@ class SqlDelightSettingsRepositoryTest {
 
         assertEquals("mmol_l", storedDisplayUnit())
         assertEquals("arm-left", storedDefaultInjectionSite())
+    }
+
+    @Test
+    fun observesNullDefaultInjectionSiteByDefaultAndPersistsChangesAcrossRepositoryInstances() =
+        runTest {
+            val repository = SqlDelightSettingsRepository(database, UnconfinedTestDispatcher(testScheduler))
+
+            assertEquals(null, repository.observeDefaultInjectionSite().first())
+
+            repository.setDefaultInjectionSite(InjectionSite.ABDOMEN)
+
+            val reopened = SqlDelightSettingsRepository(database, StandardTestDispatcher(testScheduler))
+            assertEquals(InjectionSite.ABDOMEN, reopened.observeDefaultInjectionSite().first())
+
+            reopened.setDefaultInjectionSite(InjectionSite("custom-site-id"))
+            assertEquals(InjectionSite("custom-site-id"), repository.observeDefaultInjectionSite().first())
+
+            reopened.setDefaultInjectionSite(null)
+            assertEquals(null, repository.observeDefaultInjectionSite().first())
+        }
+
+    @Test
+    fun defaultInjectionSiteUpsertKeepsDisplayUnitUntouchedAndEmitsUpdates() = runTest {
+        val repository = SqlDelightSettingsRepository(database, UnconfinedTestDispatcher(testScheduler))
+        repository.setDisplayUnit(DisplayUnit.MMOL_L)
+        val emissions = Channel<InjectionSite?>(Channel.UNLIMITED)
+        backgroundScope.launch {
+            repository.observeDefaultInjectionSite().collect { emissions.send(it) }
+        }
+        runCurrent()
+        assertEquals(null, emissions.receive())
+
+        repository.setDefaultInjectionSite(InjectionSite.THIGH)
+        runCurrent()
+
+        assertEquals(InjectionSite.THIGH, emissions.receive())
+        assertEquals(DisplayUnit.MMOL_L, repository.observeDisplayUnit().first())
+        assertEquals("mmol_l", storedDisplayUnit())
+        assertEquals("thigh", storedDefaultInjectionSite())
+
+        repository.setDisplayUnit(DisplayUnit.MG_DL)
+        assertEquals("thigh", storedDefaultInjectionSite())
+        repository.setDefaultInjectionSite(null)
+        assertEquals("mg_dl", storedDisplayUnit())
+        assertEquals(null, storedDefaultInjectionSite())
+    }
+
+    @Test
+    fun missingRowReadsAsNullDefaultSiteAndIsRecreatedByDefaultSiteWrite() = runTest {
+        val repository = SqlDelightSettingsRepository(database, UnconfinedTestDispatcher(testScheduler))
+        driver.execute(null, "DELETE FROM user_settings", 0)
+
+        assertEquals(null, repository.observeDefaultInjectionSite().first())
+
+        repository.setDefaultInjectionSite(InjectionSite.ARM)
+        assertEquals(InjectionSite.ARM, repository.observeDefaultInjectionSite().first())
+        assertEquals(DisplayUnit.MG_DL, repository.observeDisplayUnit().first())
+        assertEquals(1L, storedSettingsRowCount())
     }
 
     @Test

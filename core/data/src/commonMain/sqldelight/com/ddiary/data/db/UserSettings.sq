@@ -20,3 +20,23 @@ updateDisplayUnit:
 UPDATE user_settings
 SET display_unit = :code
 WHERE id = 1;
+
+selectDefaultInjectionSite:
+SELECT default_injection_site
+FROM user_settings
+WHERE id = 1;
+
+insertDefaultInjectionSiteIfMissing:
+INSERT OR IGNORE INTO user_settings(id, default_injection_site)
+VALUES (1, :site);
+
+updateDefaultInjectionSite:
+UPDATE user_settings
+SET default_injection_site = :site
+WHERE id = 1;
+
+clearDefaultInjectionSiteIfMatches:
+UPDATE user_settings
+SET default_injection_site = NULL
+WHERE id = 1
+  AND default_injection_site = :site_id;
