@@ -9,11 +9,13 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasProgressBarRangeInfo
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.unit.dp
 import com.ddiary.ui.component.TimelineRecordKind
 import com.ddiary.ui.theme.DdiaryTheme
@@ -124,13 +126,47 @@ class HistoryScreenUiTest {
     fun earlierDaysIndicatorAtTheEndRequestsTheNextPage() {
         var loads = 0
         showHistory(
-            sampleState(hasMore = true, isLoadingEarlier = false),
+            longState(hasMore = true, isLoadingEarlier = false),
             onLoadEarlier = { loads += 1 },
         )
 
-        composeRule.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertIsDisplayed()
+        assertEquals(0, loads)
+        composeRule.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate))
+            .assertDoesNotExist()
+
+        composeRule.onNode(hasScrollAction()).performScrollToIndex(41)
+        composeRule.waitForIdle()
+
+        composeRule.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate))
+            .assertIsDisplayed()
+        composeRule.waitForIdle()
         assertEquals(1, loads)
     }
+
+    private fun longState(
+        hasMore: Boolean,
+        isLoadingEarlier: Boolean,
+    ): HistoryUiState = HistoryUiState(
+        isLoading = false,
+        days = listOf(
+            HistoryDayUi(
+                localEpochDay = 20_804,
+                title = HistoryDayTitle.Today,
+                rows = (1..40).map { index ->
+                    HistoryRowUi(
+                        id = "row-$index",
+                        kind = TimelineRecordKind.GLUCOSE,
+                        title = "Record $index",
+                        subtitle = "Fingerstick",
+                        eventTimeText = "10:00",
+                    )
+                },
+            ),
+        ),
+        hasMore = hasMore,
+        isLoadingEarlier = isLoadingEarlier,
+        loadError = false,
+    )
 
     private fun sampleState(
         loadError: Boolean = false,
