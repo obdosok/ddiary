@@ -67,7 +67,8 @@ class HistorySearchViewModelTest {
     }
 
     @Test
-    fun searchFailureLogsOnceWithoutTheQueryAndRetryKeepsTheQuery() = runHistoryTest {
+    fun searchReadingsFailureShowsBannerKeepsRowsAndLogsOnceWithoutQuery() = runHistoryTest {
+        val query = "fingerstick"
         val glucose = HistoryFakeGlucoseRepository().apply {
             emit(listOf(historyGlucose("shown", historyEpochMs(2026, 12, 14, 9, 10))))
         }
@@ -75,27 +76,57 @@ class HistorySearchViewModelTest {
         val viewModel = createHistoryViewModel(fakes = HistoryFakes(glucose = glucose), logger = logger)
         advanceUntilIdle()
         val shown = viewModel.state.value.days
+        assertTrue(shown.isNotEmpty())
 
-        glucose.failure = IllegalStateException("disk failure pastexyz")
-        viewModel.onSearchQueryChanged("pastexyz")
+        glucose.searchFailure = IllegalStateException("search read failed for $query")
+        viewModel.onSearchQueryChanged(query)
         advanceUntilIdle()
 
         val failed = viewModel.state.value
-        assertTrue(failed.loadError)
-        assertEquals("pastexyz", failed.searchQuery)
+        assertTrue(failed.loadError, "the load-error banner is shown")
+        assertEquals(query, failed.searchQuery)
         assertEquals(shown, failed.days)
         val record = logger.records.single()
         assertEquals(LogEventCode("ui.history_load_failed"), record.eventCode)
-        assertFalse(record.toString().contains("pastexyz"))
+        assertFalse(record.toString().contains(query))
 
-        glucose.failure = null
+        glucose.searchFailure = null
         viewModel.onRetryLoad()
         advanceUntilIdle()
 
         val recovered = viewModel.state.value
         assertFalse(recovered.loadError)
-        assertEquals("pastexyz", recovered.searchQuery)
-        assertTrue(recovered.days.isEmpty())
+        assertEquals(query, recovered.searchQuery)
+        assertEquals(listOf("shown"), recovered.days.flatMap { day -> day.rows.map { row -> row.id } })
+    }
+
+    @Test
+    fun searchDosesFailureShowsBannerKeepsRowsAndLogsOnceWithoutQuery() = runHistoryTest {
+        val query = "bolus"
+        val glucose = HistoryFakeGlucoseRepository().apply {
+            emit(listOf(historyGlucose("shown", historyEpochMs(2026, 12, 14, 9, 10))))
+        }
+        val insulin = HistoryFakeInsulinRepository()
+        val logger = FakeLogger()
+        val viewModel = createHistoryViewModel(
+            fakes = HistoryFakes(glucose = glucose, insulin = insulin),
+            logger = logger,
+        )
+        advanceUntilIdle()
+        val shown = viewModel.state.value.days
+        assertTrue(shown.isNotEmpty())
+
+        insulin.searchFailure = IllegalStateException("search read failed for $query")
+        viewModel.onSearchQueryChanged(query)
+        advanceUntilIdle()
+
+        val failed = viewModel.state.value
+        assertTrue(failed.loadError, "the load-error banner is shown")
+        assertEquals(query, failed.searchQuery)
+        assertEquals(shown, failed.days)
+        val record = logger.records.single()
+        assertEquals(LogEventCode("ui.history_load_failed"), record.eventCode)
+        assertFalse(record.toString().contains(query))
     }
 
     private fun assertOnlyIds(viewModel: HistoryViewModel, vararg ids: String) {

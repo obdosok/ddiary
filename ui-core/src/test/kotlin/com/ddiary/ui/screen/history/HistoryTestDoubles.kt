@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.map
 
 internal class HistoryFakeGlucoseRepository : GlucoseRepository {
     var failure: Throwable? = null
+    var searchFailure: Throwable? = null
     private val readings = MutableStateFlow<List<GlucoseReading>>(emptyList())
 
     fun emit(records: List<GlucoseReading>) {
@@ -55,19 +56,20 @@ internal class HistoryFakeGlucoseRepository : GlucoseRepository {
         if (!filter.matchGlucose) {
             flowOf(emptyList())
         } else {
-            failedOr {
+            failedOr(searchFailure) {
                 readings.map { list ->
                     list.filter { it.source == source && it.status != GlucosePlausibilityStatus.IMPLAUSIBLE }
                 }
             }
         }
 
-    private fun <T> failedOr(flowProvider: () -> Flow<T>): Flow<T> =
-        failure?.let { failure -> flow { throw failure } } ?: flowProvider()
+    private fun <T> failedOr(error: Throwable? = failure, flowProvider: () -> Flow<T>): Flow<T> =
+        error?.let { failure -> flow { throw failure } } ?: flowProvider()
 }
 
 internal class HistoryFakeInsulinRepository : InsulinRepository {
     var failure: Throwable? = null
+    var searchFailure: Throwable? = null
     private val doses = MutableStateFlow<List<InsulinRecord>>(emptyList())
 
     fun emitDoses(records: List<InsulinRecord>) {
@@ -92,17 +94,18 @@ internal class HistoryFakeInsulinRepository : InsulinRepository {
         doses.map { list -> list.any { it.eventTime.utcEpochMs < utcEpochMs } }
     }
 
-    override fun observeSearchDoses(filter: HistorySearchFilter): Flow<List<InsulinRecord>> = failedOr {
-        doses.map { list ->
-            list.filter { record ->
-                val site = record.injectionSite?.value
-                (record.category == InsulinCategory.BOLUS && filter.matchBolus) ||
-                    (record.category == InsulinCategory.BASAL && filter.matchBasal) ||
-                    insulinName(record.insulinId).contains(filter.query) ||
-                    site != null && (site.contains(filter.query) || site in filter.matchedSites)
+    override fun observeSearchDoses(filter: HistorySearchFilter): Flow<List<InsulinRecord>> =
+        failedOr(searchFailure) {
+            doses.map { list ->
+                list.filter { record ->
+                    val site = record.injectionSite?.value
+                    (record.category == InsulinCategory.BOLUS && filter.matchBolus) ||
+                        (record.category == InsulinCategory.BASAL && filter.matchBasal) ||
+                        insulinName(record.insulinId).contains(filter.query) ||
+                        site != null && (site.contains(filter.query) || site in filter.matchedSites)
+                }
             }
         }
-    }
 
     private fun insulinName(id: String): String = when (id) {
         "fiasp" -> "fiasp"
@@ -122,8 +125,8 @@ internal class HistoryFakeInsulinRepository : InsulinRepository {
 
     override suspend fun isInsulinUsed(insulinId: String): Boolean = false
 
-    private fun <T> failedOr(flowProvider: () -> Flow<T>): Flow<T> =
-        failure?.let { failure -> flow { throw failure } } ?: flowProvider()
+    private fun <T> failedOr(error: Throwable? = failure, flowProvider: () -> Flow<T>): Flow<T> =
+        error?.let { failure -> flow { throw failure } } ?: flowProvider()
 }
 
 internal class HistoryFakeCatalogRepository(
