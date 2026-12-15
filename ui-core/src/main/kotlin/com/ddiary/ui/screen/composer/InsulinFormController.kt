@@ -309,7 +309,9 @@ private fun ComposerStateStore.setDoseError(error: InsulinValidationError) {
 }
 
 private fun InsulinFormUiState.withCatalog(entries: List<InsulinCatalogEntry>): InsulinFormUiState {
-    val ofCategory = entries.filter { it.category == category }
+    val ofCategory = entries.filter { entry ->
+        entry.category == category && (!entry.isHidden || entry.id == insulinId)
+    }
     return copy(
         insulinId = insulinId?.takeIf { id -> entries.isEmpty() || ofCategory.any { it.id == id } },
         insulinsOfCategory = ofCategory,

@@ -80,7 +80,7 @@ private fun unitsSegmentedButton(selected: DisplayUnit, onSelected: (DisplayUnit
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun settingRow(
+internal fun settingRow(
     label: String,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,

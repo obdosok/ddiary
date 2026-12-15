@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.ddiary.common.IdGenerator
 import com.ddiary.common.TraceId
 import com.ddiary.diary.ObserveDisplayUnitUseCase
+import com.ddiary.diary.ObserveInsulinCatalogUseCase
 import com.ddiary.diary.UpdateDisplayUnitUseCase
 import com.ddiary.domain.glucose.DisplayUnit
 import kotlin.coroutines.cancellation.CancellationException
@@ -18,6 +19,7 @@ import kotlinx.coroutines.launch
 class SettingsViewModel(
     private val observeDisplayUnit: ObserveDisplayUnitUseCase,
     private val updateDisplayUnit: UpdateDisplayUnitUseCase,
+    private val observeInsulinCatalog: ObserveInsulinCatalogUseCase,
     private val idGenerator: IdGenerator,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(SettingsUiState())
@@ -28,6 +30,14 @@ class SettingsViewModel(
         viewModelScope.launch {
             observeDisplayUnit().collect { unit ->
                 mutableState.update { it.copy(displayUnit = unit) }
+            }
+        }
+        viewModelScope.launch {
+            observeInsulinCatalog().collect { entries ->
+                val visibleNames = entries
+                    .filterNot { entry -> entry.isHidden }
+                    .map { entry -> entry.name }
+                mutableState.update { it.copy(visibleInsulinNames = visibleNames) }
             }
         }
     }

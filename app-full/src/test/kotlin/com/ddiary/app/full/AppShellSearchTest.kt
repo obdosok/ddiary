@@ -45,8 +45,10 @@ import com.ddiary.ui.screen.history.historyViewModelFactory
 import com.ddiary.ui.screen.home.HomeDependencies
 import com.ddiary.ui.screen.home.HomeViewModel
 import com.ddiary.ui.screen.home.homeViewModelFactory
+import com.ddiary.ui.screen.settings.InsulinCatalogViewModel
 import com.ddiary.ui.screen.settings.SettingsDependencies
 import com.ddiary.ui.screen.settings.SettingsViewModel
+import com.ddiary.ui.screen.settings.insulinCatalogViewModelFactory
 import com.ddiary.ui.screen.settings.settingsViewModelFactory
 import com.ddiary.ui.theme.DdiaryTheme
 import java.time.LocalDateTime
@@ -126,10 +128,11 @@ class AppShellSearchTest {
         val history = historyViewModel(deps)
         val composer = composerViewModel(deps)
         val settings = settingsViewModel(deps)
+        val catalog = insulinCatalogViewModel(deps)
         val shell = ShellViewModel()
         composeRule.setContent {
             DdiaryTheme(darkTheme = false) {
-                appShell(home, history, composer, settings, shell)
+                appShell(home, history, composer, SettingsViewModels(settings, catalog), shell)
             }
         }
         composeRule.waitForIdle()
@@ -185,14 +188,20 @@ class AppShellSearchTest {
 
     private fun settingsViewModel(deps: ShellTestDeps): SettingsViewModel = ViewModelProvider(
         composeRule.activity,
-        settingsViewModelFactory(
-            SettingsDependencies(
-                observeDisplayUnit = ObserveDisplayUnitUseCase(deps.settings),
-                updateDisplayUnit = UpdateDisplayUnitUseCase(deps.settings, deps.clock, deps.logger),
-                idGenerator = deps.idGenerator,
-            ),
-        ),
+        settingsViewModelFactory(settingsDependencies(deps)),
     )[SettingsViewModel::class.java]
+
+    private fun insulinCatalogViewModel(deps: ShellTestDeps): InsulinCatalogViewModel = ViewModelProvider(
+        composeRule.activity,
+        insulinCatalogViewModelFactory(settingsDependencies(deps)),
+    )[InsulinCatalogViewModel::class.java]
+
+    private fun settingsDependencies(deps: ShellTestDeps) = SettingsDependencies(
+        observeDisplayUnit = ObserveDisplayUnitUseCase(deps.settings),
+        updateDisplayUnit = UpdateDisplayUnitUseCase(deps.settings, deps.clock, deps.logger),
+        observeInsulinCatalog = ObserveInsulinCatalogUseCase(deps.catalog),
+        idGenerator = deps.idGenerator,
+    )
 
     private data class Fixture(val history: HistoryViewModel, val shell: ShellViewModel)
 

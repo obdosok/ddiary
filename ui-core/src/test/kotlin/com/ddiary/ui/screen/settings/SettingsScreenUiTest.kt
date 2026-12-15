@@ -48,7 +48,7 @@ class SettingsScreenUiTest {
         composeRule.onNodeWithText("Settings").assert(heading)
         composeRule.onNodeWithText("General").assert(heading)
         composeRule.onNodeWithText("Other").assert(heading)
-        composeRule.onNodeWithText("Insulins").assertDoesNotExist()
+        composeRule.onNodeWithText("Insulins").assert(heading)
         composeRule.onNodeWithText("mmol/L")
             .assertIsDisplayed()
             .assertIsSelected()
@@ -152,6 +152,36 @@ class SettingsScreenUiTest {
         composeRule.onNodeWithText("Not a medical device.").assertIsDisplayed()
         composeRule.onNodeWithText("General").assertDoesNotExist()
         composeRule.onNodeWithText("About ddiary").assertDoesNotExist()
+    }
+
+    @Test
+    fun theInsulinsSectionShowsTheCatalogSummaryAndOpensTheCatalog() {
+        val routes = mutableListOf<SettingsRoute>()
+        showSettings(
+            state = SettingsUiState(visibleInsulinNames = listOf("Fiasp", "Tresiba", "Lantus")),
+            onRouteChange = { routes += it },
+        )
+        composeRule.onNodeWithText("Insulins").assertIsDisplayed()
+        composeRule.onNodeWithText("Catalog")
+            .assertIsDisplayed()
+            .assertHasClickAction()
+            .assertHeightIsAtLeast(48.dp)
+            .assertTextContains("Fiasp, Tresiba + 1")
+            .performClick()
+        composeRule.waitForIdle()
+        assertEquals(listOf(SettingsRoute.CATALOG), routes)
+        composeRule.onNodeWithText("Bolus").assertIsDisplayed()
+        composeRule.onNodeWithText("Insulins").assertDoesNotExist()
+    }
+
+    @Test
+    fun theInsulinsSectionUsesTheShortSummaryForTwoVisibleNames() {
+        showSettings(state = SettingsUiState(visibleInsulinNames = listOf("Fiasp", "Tresiba")))
+        composeRule.onNodeWithText("Catalog")
+            .assertIsDisplayed()
+            .assertTextContains("Fiasp, Tresiba")
+        composeRule.onNodeWithText("Fiasp, Tresiba", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText("Fiasp, Tresiba + 0").assertDoesNotExist()
     }
 
     private fun showSettings(

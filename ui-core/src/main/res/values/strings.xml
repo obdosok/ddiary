@@ -133,6 +133,13 @@
     <string name="settings_language">Language</string>
     <string name="settings_language_system">Uses the phone language</string>
     <string name="settings_section_other">Other</string>
+    <string name="settings_section_insulins">Insulins</string>
+    <string name="settings_catalog">Catalog</string>
+    <string name="settings_catalog_summary_two">%1$s, %2$s</string>
+    <string name="settings_catalog_summary_more">%1$s, %2$s + %3$d</string>
+    <string name="catalog_group_bolus">Bolus</string>
+    <string name="catalog_group_basal">Basal</string>
+    <string name="catalog_timings_separator">" · "</string>
     <string name="settings_about">About ddiary</string>
     <string name="settings_about_disclaimer">Not a medical device.</string>
     <string name="settings_save_error">Couldn\'t save the setting.</string>

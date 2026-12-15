@@ -1,6 +1,7 @@
 package com.ddiary.ui.screen.settings
 
 import com.ddiary.diary.ObserveDisplayUnitUseCase
+import com.ddiary.diary.ObserveInsulinCatalogUseCase
 import com.ddiary.diary.UpdateDisplayUnitUseCase
 import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.ui.screen.manualglucose.FakeClock
@@ -108,6 +109,7 @@ class SettingsViewModelTest {
             logger = logger,
         ),
         idGenerator = idGenerator,
+        observeInsulinCatalog = ObserveInsulinCatalogUseCase(CatalogFakeRepository()),
     )
 
     private fun runSettingsTest(block: suspend TestScope.() -> Unit) = runTest {
