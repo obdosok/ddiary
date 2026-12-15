@@ -1,6 +1,6 @@
 # UI Spec 0006: Glucose Chart, Reading Header, and Data Sources
 
-- **Status:** Draft
+- **Status:** Approved (2026-12-15)
 - **Epic:** [EP03](../../epics.md#ep03--real-data--chart)
 - **Functional spec:** [docs/spec.md 2.2](../../spec.md#22-storage-plausibility-and-refresh-frequency-level-a), [2.3](../../spec.md#23-chart-display-current-trend-and-navigation-mixed-levels-a-b-f), [4.3](../../spec.md#43-actions-on-records-level-a-unexplained-rise-edits-are-level-f-full-only) (Show on chart, deleted imported records)
 - **Module spec:** [docs/specs/0006-ui-core.md](../0006-ui-core.md), [docs/specs/0004-diary.md](../0004-diary.md), [local-events-api-v1.md](../local-events-api-v1.md)
