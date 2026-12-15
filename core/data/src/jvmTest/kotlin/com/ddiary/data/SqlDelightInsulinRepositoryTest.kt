@@ -204,19 +204,19 @@ class SqlDelightInsulinRepositoryTest {
     }
 
     @Test
-    fun observeDosesInRangeIncludesAirShotsAndExcludesDeletedAndOutside() = runTest {
+    fun observeDosesFromIncludesAirShotsAndExcludesDeletedRowsAndEarlierDoses() = runTest {
         val repository = repository()
         repository.save(TestRecord(id = "before", utcEpochMs = 999).toRecord())
         repository.save(TestRecord(id = "b", utcEpochMs = 1_999).toRecord())
         repository.save(TestRecord(id = "a", utcEpochMs = 1_999).toRecord())
         repository.save(TestRecord(id = "from", utcEpochMs = 1_000, injectionSite = InjectionSite.ARM).toRecord())
-        repository.save(TestRecord(id = "to", utcEpochMs = 2_000).toRecord())
+        repository.save(TestRecord(id = "later", utcEpochMs = 2_000).toRecord())
         repository.save(TestRecord(id = "air-shot", utcEpochMs = 1_500, isAirShot = true).toRecord())
         insertRaw(id = "deleted", timestampUtcMs = 1_600, deletedAtMs = 5_000)
 
-        val rows = repository.observeDosesInRange(fromUtcEpochMs = 1_000, toUtcEpochMs = 2_000).first()
+        val rows = repository.observeDosesFrom(fromUtcEpochMs = 1_000).first()
 
-        assertEquals(listOf("from", "air-shot", "a", "b"), rows.map { it.id })
+        assertEquals(listOf("from", "air-shot", "a", "b", "later"), rows.map { it.id })
         assertEquals(InjectionSite.ARM, rows.first().injectionSite)
         assertTrue(rows.single { it.id == "air-shot" }.isAirShot)
         assertEquals(InsulinCategory.BOLUS, rows.first().category)
@@ -245,7 +245,7 @@ class SqlDelightInsulinRepositoryTest {
         val dispatchesAfterLatest = dispatcher.dispatchCount
         repository.observeVisibleDoses().first()
         val dispatchesAfterVisible = dispatcher.dispatchCount
-        repository.observeDosesInRange(0, 1).first()
+        repository.observeDosesFrom(0).first()
         val dispatchesAfterRange = dispatcher.dispatchCount
         repository.observeHasDosesBefore(1).first()
 
@@ -253,7 +253,7 @@ class SqlDelightInsulinRepositoryTest {
         assertTrue(dispatchesAfterFind > dispatchesAfterSave, "findDuplicateInWindow() must use it too")
         assertTrue(dispatchesAfterLatest > dispatchesAfterFind, "latestInsulinIdOf() must use it too")
         assertTrue(dispatchesAfterVisible > dispatchesAfterLatest, "observeVisibleDoses() must use it too")
-        assertTrue(dispatchesAfterRange > dispatchesAfterVisible, "observeDosesInRange() must use it too")
+        assertTrue(dispatchesAfterRange > dispatchesAfterVisible, "observeDosesFrom() must use it too")
         assertTrue(dispatcher.dispatchCount > dispatchesAfterRange, "observeHasDosesBefore() must use it too")
     }
 

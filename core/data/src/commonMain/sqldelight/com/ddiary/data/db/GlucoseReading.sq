@@ -44,13 +44,12 @@ SELECT *
 FROM glucose_reading
 ORDER BY timestamp_utc_ms ASC, id ASC;
 
-selectVisibleInRange:
+selectVisibleFrom:
 SELECT *
 FROM glucose_reading
 WHERE plausibility_status IN ('OK', 'OUT_OF_RANGE', 'LO', 'HI')
   AND deleted_at_ms IS NULL
   AND timestamp_utc_ms >= :from_utc_ms
-  AND timestamp_utc_ms < :to_utc_ms
 ORDER BY timestamp_utc_ms ASC, id ASC;
 
 selectHasVisibleBefore:

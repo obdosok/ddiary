@@ -68,26 +68,24 @@ class SqlDelightInsulinRepository(
         )
     }.asFlow().mapToList(ioDispatcher)
 
-    override fun observeDosesInRange(
-        fromUtcEpochMs: Long,
-        toUtcEpochMs: Long,
-    ): Flow<List<InsulinRecord>> = queries.selectDosesInRange(fromUtcEpochMs, toUtcEpochMs) {
-        id, insulinId, doseUnits, timestampUtcMs, utcOffsetSec, injectionSite, injectionSide, isAirShot,
-        source, externalId, _, updatedAtMs, _, rowCategory ->
-        InsulinRecord(
-            id = id,
-            insulinId = insulinId,
-            category = InsulinCategory.valueOf(rowCategory),
-            dose = InsulinUnits(doseUnits),
-            eventTime = EventTime(utcEpochMs = timestampUtcMs, utcOffsetSeconds = utcOffsetSec.toInt()),
-            injectionSite = injectionSite?.let(::InjectionSite),
-            injectionSide = injectionSide?.let(InjectionSide::valueOf),
-            isAirShot = isAirShot != 0L,
-            source = SourceId(source),
-            externalId = externalId,
-            updatedAtMs = updatedAtMs,
-        )
-    }.asFlow().mapToList(ioDispatcher)
+    override fun observeDosesFrom(fromUtcEpochMs: Long): Flow<List<InsulinRecord>> =
+        queries.selectDosesFrom(fromUtcEpochMs) {
+            id, insulinId, doseUnits, timestampUtcMs, utcOffsetSec, injectionSite, injectionSide, isAirShot,
+            source, externalId, _, updatedAtMs, _, rowCategory ->
+            InsulinRecord(
+                id = id,
+                insulinId = insulinId,
+                category = InsulinCategory.valueOf(rowCategory),
+                dose = InsulinUnits(doseUnits),
+                eventTime = EventTime(utcEpochMs = timestampUtcMs, utcOffsetSeconds = utcOffsetSec.toInt()),
+                injectionSite = injectionSite?.let(::InjectionSite),
+                injectionSide = injectionSide?.let(InjectionSide::valueOf),
+                isAirShot = isAirShot != 0L,
+                source = SourceId(source),
+                externalId = externalId,
+                updatedAtMs = updatedAtMs,
+            )
+        }.asFlow().mapToList(ioDispatcher)
 
     override fun observeHasDosesBefore(utcEpochMs: Long): Flow<Boolean> =
         queries.selectHasDosesBefore(utcEpochMs)

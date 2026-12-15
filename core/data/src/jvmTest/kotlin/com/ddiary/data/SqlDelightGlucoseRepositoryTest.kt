@@ -118,13 +118,13 @@ class SqlDelightGlucoseRepositoryTest {
     }
 
     @Test
-    fun observeReadingsInRangeIncludesFromExcludesToAndExcludesHiddenRows() = runTest {
+    fun observeReadingsFromIncludesFromAndLaterRowsAndExcludesHiddenRows() = runTest {
         val repository = repository()
         repository.save(TestReading(id = "before", utcEpochMs = 999).toReading())
         repository.save(TestReading(id = "b", utcEpochMs = 1_999).toReading())
         repository.save(TestReading(id = "a", utcEpochMs = 1_999).toReading())
         repository.save(TestReading(id = "from", utcEpochMs = 1_000).toReading())
-        repository.save(TestReading(id = "to", utcEpochMs = 2_000).toReading())
+        repository.save(TestReading(id = "later", utcEpochMs = 2_000).toReading())
         repository.save(
             TestReading(
                 id = "implausible",
@@ -134,17 +134,17 @@ class SqlDelightGlucoseRepositoryTest {
         )
         insertRaw(id = "deleted", status = GlucosePlausibilityStatus.OK, timestampUtcMs = 1_600, deletedAtMs = 5_000)
 
-        val rows = repository.observeReadingsInRange(fromUtcEpochMs = 1_000, toUtcEpochMs = 2_000).first()
+        val rows = repository.observeReadingsFrom(fromUtcEpochMs = 1_000).first()
 
-        assertEquals(listOf("from", "a", "b"), rows.map { it.id })
+        assertEquals(listOf("from", "a", "b", "later"), rows.map { it.id })
     }
 
     @Test
-    fun observeReadingsInRangeEmitsAfterAWrite() = runTest {
+    fun observeReadingsFromEmitsAfterAWrite() = runTest {
         val repository = repository()
         val emissions = mutableListOf<List<GlucoseReading>>()
         val collector = launch(UnconfinedTestDispatcher(testScheduler)) {
-            repository.observeReadingsInRange(1_000, 2_000).take(2).toList(emissions)
+            repository.observeReadingsFrom(1_000).take(2).toList(emissions)
         }
 
         repository.save(TestReading(id = "id-1", utcEpochMs = 1_500).toReading())
@@ -183,11 +183,11 @@ class SqlDelightGlucoseRepositoryTest {
         val dispatcher = RecordingDispatcher(StandardTestDispatcher(testScheduler))
         val repository = SqlDelightGlucoseRepository(database, dispatcher)
 
-        repository.observeReadingsInRange(0, 1).first()
+        repository.observeReadingsFrom(0).first()
         val afterRange = dispatcher.dispatchCount
         repository.observeHasReadingsBefore(SourceId.MANUAL, 1).first()
 
-        assertTrue(afterRange > 0, "observeReadingsInRange() must use the injected I/O dispatcher")
+        assertTrue(afterRange > 0, "observeReadingsFrom() must use the injected I/O dispatcher")
         assertTrue(dispatcher.dispatchCount > afterRange, "observeHasReadingsBefore() must use it too")
     }
 

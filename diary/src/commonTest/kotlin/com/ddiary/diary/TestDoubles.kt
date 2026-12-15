@@ -32,12 +32,10 @@ internal class FakeGlucoseRepository : GlucoseRepository {
 
     override fun observeAuditReadings(): Flow<List<GlucoseReading>> = auditReadings.asStateFlow()
 
-    override fun observeReadingsInRange(
-        fromUtcEpochMs: Long,
-        toUtcEpochMs: Long,
-    ): Flow<List<GlucoseReading>> = readings.map { list ->
-        list.filter { it.eventTime.utcEpochMs in fromUtcEpochMs until toUtcEpochMs }
-    }
+    override fun observeReadingsFrom(fromUtcEpochMs: Long): Flow<List<GlucoseReading>> =
+        readings.map { list ->
+            list.filter { it.eventTime.utcEpochMs >= fromUtcEpochMs }
+        }
 
     override fun observeHasReadingsBefore(source: SourceId, utcEpochMs: Long): Flow<Boolean> =
         readings.map { list ->
@@ -60,11 +58,8 @@ internal class FixedGlucoseRepository(
 
     override fun observeAuditReadings(): Flow<List<GlucoseReading>> = flowOf(auditReadings)
 
-    override fun observeReadingsInRange(
-        fromUtcEpochMs: Long,
-        toUtcEpochMs: Long,
-    ): Flow<List<GlucoseReading>> = flowOf(
-        readings.filter { it.eventTime.utcEpochMs in fromUtcEpochMs until toUtcEpochMs },
+    override fun observeReadingsFrom(fromUtcEpochMs: Long): Flow<List<GlucoseReading>> = flowOf(
+        readings.filter { it.eventTime.utcEpochMs >= fromUtcEpochMs },
     )
 
     override fun observeHasReadingsBefore(source: SourceId, utcEpochMs: Long): Flow<Boolean> = flowOf(
@@ -83,16 +78,15 @@ internal class FakeInsulinRepository : InsulinRepository {
     override suspend fun save(record: InsulinRecord) {
         failure?.let { throw it }
         saved += record
+        visibleDoses.value = visibleDoses.value + record
     }
 
     override fun observeVisibleDoses(): Flow<List<InsulinRecord>> = visibleDoses.asStateFlow()
 
-    override fun observeDosesInRange(
-        fromUtcEpochMs: Long,
-        toUtcEpochMs: Long,
-    ): Flow<List<InsulinRecord>> = visibleDoses.map { list ->
-        list.filter { it.eventTime.utcEpochMs in fromUtcEpochMs until toUtcEpochMs }
-    }
+    override fun observeDosesFrom(fromUtcEpochMs: Long): Flow<List<InsulinRecord>> =
+        visibleDoses.map { list ->
+            list.filter { it.eventTime.utcEpochMs >= fromUtcEpochMs }
+        }
 
     override fun observeHasDosesBefore(utcEpochMs: Long): Flow<Boolean> = visibleDoses.map { list ->
         list.any { it.eventTime.utcEpochMs < utcEpochMs }

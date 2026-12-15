@@ -29,12 +29,9 @@ internal class HistoryFakeGlucoseRepository : GlucoseRepository {
 
     override fun observeAuditReadings(): Flow<List<GlucoseReading>> = readings.asStateFlow()
 
-    override fun observeReadingsInRange(
-        fromUtcEpochMs: Long,
-        toUtcEpochMs: Long,
-    ): Flow<List<GlucoseReading>> = failedOr {
+    override fun observeReadingsFrom(fromUtcEpochMs: Long): Flow<List<GlucoseReading>> = failedOr {
         readings.map { list ->
-            list.filter { it.eventTime.utcEpochMs in fromUtcEpochMs until toUtcEpochMs }
+            list.filter { it.eventTime.utcEpochMs >= fromUtcEpochMs }
         }
     }
 
@@ -60,12 +57,9 @@ internal class HistoryFakeInsulinRepository : InsulinRepository {
 
     override fun observeVisibleDoses(): Flow<List<InsulinRecord>> = failedOr { doses.asStateFlow() }
 
-    override fun observeDosesInRange(
-        fromUtcEpochMs: Long,
-        toUtcEpochMs: Long,
-    ): Flow<List<InsulinRecord>> = failedOr {
+    override fun observeDosesFrom(fromUtcEpochMs: Long): Flow<List<InsulinRecord>> = failedOr {
         doses.map { list ->
-            list.filter { it.eventTime.utcEpochMs in fromUtcEpochMs until toUtcEpochMs }
+            list.filter { it.eventTime.utcEpochMs >= fromUtcEpochMs }
         }
     }
 

@@ -31,7 +31,6 @@ class ObserveHistoryUseCasePagingTest {
                 reading("start-edge", NOW - WEEK_MS),
                 reading("too-old", NOW - WEEK_MS - 1),
                 reading("now", NOW),
-                reading("future", NOW + 1),
             ),
         )
         insulin.emitDoses(listOf(dose("old-dose", NOW - WEEK_MS - 1)))
@@ -97,6 +96,21 @@ class ObserveHistoryUseCasePagingTest {
     }
 
     @Test
+    fun recordsSavedAtALaterTimeAfterObservationStartAppearOnTheFirstPage() = runTest {
+        val emissions = mutableListOf<HistoryFeed>()
+        val job = launch(UnconfinedTestDispatcher(testScheduler)) {
+            useCase.observe().collect { feed -> emissions += feed }
+        }
+
+        clock.epochMs = NOW + HOUR_MS
+        glucose.save(reading("saved-glucose", NOW + 10 * MINUTE_MS))
+        insulin.save(dose("saved-dose", NOW + 20 * MINUTE_MS))
+
+        assertEquals(listOf("saved-dose", "saved-glucose"), emissions.last().recordIds())
+        job.cancel()
+    }
+
+    @Test
     fun observationsAreReactive() = runTest {
         val emissions = mutableListOf<HistoryFeed>()
         val job = launch(UnconfinedTestDispatcher(testScheduler)) {
@@ -139,7 +153,8 @@ class ObserveHistoryUseCasePagingTest {
     )
 
     private companion object {
-        const val HOUR_MS = 60 * 60 * 1_000L
+        const val MINUTE_MS = 60 * 1_000L
+        const val HOUR_MS = 60 * MINUTE_MS
         const val DAY_MS = 24 * HOUR_MS
         const val WEEK_MS = 7 * DAY_MS
         const val NOW = 1_800_000_000_000L

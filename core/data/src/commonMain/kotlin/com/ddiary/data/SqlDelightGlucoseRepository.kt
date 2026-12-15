@@ -49,13 +49,11 @@ class SqlDelightGlucoseRepository(
     override fun observeAuditReadings(): Flow<List<GlucoseReading>> =
         queries.selectAllForAudit().asFlow().mapToList(ioDispatcher).map { rows -> rows.map(::toReading) }
 
-    override fun observeReadingsInRange(
-        fromUtcEpochMs: Long,
-        toUtcEpochMs: Long,
-    ): Flow<List<GlucoseReading>> = queries.selectVisibleInRange(fromUtcEpochMs, toUtcEpochMs)
-        .asFlow()
-        .mapToList(ioDispatcher)
-        .map { rows -> rows.map(::toReading) }
+    override fun observeReadingsFrom(fromUtcEpochMs: Long): Flow<List<GlucoseReading>> =
+        queries.selectVisibleFrom(fromUtcEpochMs)
+            .asFlow()
+            .mapToList(ioDispatcher)
+            .map { rows -> rows.map(::toReading) }
 
     override fun observeHasReadingsBefore(source: SourceId, utcEpochMs: Long): Flow<Boolean> =
         queries.selectHasVisibleBefore(source.value, utcEpochMs)

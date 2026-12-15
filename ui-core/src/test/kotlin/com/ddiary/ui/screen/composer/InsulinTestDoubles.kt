@@ -60,12 +60,10 @@ internal class FakeInsulinRepository : InsulinRepository {
 
     override fun observeVisibleDoses(): Flow<List<InsulinRecord>> = visibleDoses
 
-    override fun observeDosesInRange(
-        fromUtcEpochMs: Long,
-        toUtcEpochMs: Long,
-    ): Flow<List<InsulinRecord>> = visibleDoses.map { list ->
-        list.filter { it.eventTime.utcEpochMs in fromUtcEpochMs until toUtcEpochMs }
-    }
+    override fun observeDosesFrom(fromUtcEpochMs: Long): Flow<List<InsulinRecord>> =
+        visibleDoses.map { list ->
+            list.filter { it.eventTime.utcEpochMs >= fromUtcEpochMs }
+        }
 
     override fun observeHasDosesBefore(utcEpochMs: Long): Flow<Boolean> = visibleDoses.map { list ->
         list.any { it.eventTime.utcEpochMs < utcEpochMs }

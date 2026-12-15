@@ -115,12 +115,10 @@ private class RecordingGlucoseRepository : GlucoseRepository {
 
     override fun observeAuditReadings(): Flow<List<GlucoseReading>> = readings
 
-    override fun observeReadingsInRange(
-        fromUtcEpochMs: Long,
-        toUtcEpochMs: Long,
-    ): Flow<List<GlucoseReading>> = readings.map { list ->
-        list.filter { it.eventTime.utcEpochMs in fromUtcEpochMs until toUtcEpochMs }
-    }
+    override fun observeReadingsFrom(fromUtcEpochMs: Long): Flow<List<GlucoseReading>> =
+        readings.map { list ->
+            list.filter { it.eventTime.utcEpochMs >= fromUtcEpochMs }
+        }
 
     override fun observeHasReadingsBefore(source: SourceId, utcEpochMs: Long): Flow<Boolean> =
         readings.map { list ->

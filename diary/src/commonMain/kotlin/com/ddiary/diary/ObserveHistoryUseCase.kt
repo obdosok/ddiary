@@ -30,10 +30,9 @@ class ObserveHistoryUseCase(
             .distinctUntilChanged()
             .flatMapLatest { pages ->
                 val fromUtcEpochMs = nowUtcEpochMs - pages.toLong() * PAGE_MS
-                val toUtcEpochMsExclusive = nowUtcEpochMs + 1
                 combine(
-                    glucoseRepository.observeReadingsInRange(fromUtcEpochMs, toUtcEpochMsExclusive),
-                    insulinRepository.observeDosesInRange(fromUtcEpochMs, toUtcEpochMsExclusive),
+                    glucoseRepository.observeReadingsFrom(fromUtcEpochMs),
+                    insulinRepository.observeDosesFrom(fromUtcEpochMs),
                     glucoseRepository.observeHasReadingsBefore(SourceId.MANUAL, fromUtcEpochMs),
                     insulinRepository.observeHasDosesBefore(fromUtcEpochMs),
                 ) { readings, doses, hasOlderGlucose, hasOlderDose ->

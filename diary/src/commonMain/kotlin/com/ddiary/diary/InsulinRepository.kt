@@ -10,9 +10,9 @@ import kotlinx.coroutines.flow.Flow
  * the inclusive range, or `null` when there is none; [latestInsulinIdOf] returns the insulin of
  * the given type used most recently by an active, non-air-shot dose, or `null` when there is none.
  * [observeVisibleDoses] returns active, non-air-shot doses ordered by event time ascending, then
- * id. [observeDosesInRange] keeps air shots and hides only soft-deleted rows, returning doses whose
- * instants lie in `[fromUtcEpochMs, toUtcEpochMs)`; [observeHasDosesBefore] reports whether an
- * active dose (air shots included) is strictly older than [utcEpochMs]
+ * id. [observeDosesFrom] keeps air shots and hides only soft-deleted rows, returning doses whose
+ * instants lie at or after `fromUtcEpochMs`, with no upper bound; [observeHasDosesBefore] reports
+ * whether an active dose (air shots included) is strictly older than [utcEpochMs]
  * (docs/specs/0003-core-data.md, docs/specs/0004-diary.md).
  */
 interface InsulinRepository {
@@ -20,7 +20,7 @@ interface InsulinRepository {
 
     fun observeVisibleDoses(): Flow<List<InsulinRecord>>
 
-    fun observeDosesInRange(fromUtcEpochMs: Long, toUtcEpochMs: Long): Flow<List<InsulinRecord>>
+    fun observeDosesFrom(fromUtcEpochMs: Long): Flow<List<InsulinRecord>>
 
     fun observeHasDosesBefore(utcEpochMs: Long): Flow<Boolean>
 
