@@ -2,9 +2,11 @@ package com.ddiary.diary
 
 import com.ddiary.common.Clock
 import com.ddiary.common.IdGenerator
+import com.ddiary.common.LocalOffsetResolver
 import com.ddiary.common.LogRecord
 import com.ddiary.common.Logger
 import com.ddiary.domain.SourceId
+import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.domain.insulin.InsulinCatalogEntry
 import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.domain.insulin.InsulinUnits
@@ -158,10 +160,52 @@ internal class FixedInsulinCatalogRepository(
     override fun observeEntries(): Flow<List<InsulinCatalogEntry>> = flowOf(entries)
 }
 
+internal class FakeSettingsRepository(
+    initial: DisplayUnit = DisplayUnit.MG_DL,
+) : SettingsRepository {
+    val saved = mutableListOf<DisplayUnit>()
+    var failure: Throwable? = null
+    private val displayUnit = MutableStateFlow(initial)
+
+    override fun observeDisplayUnit(): Flow<DisplayUnit> = displayUnit.asStateFlow()
+
+    override suspend fun setDisplayUnit(unit: DisplayUnit) {
+        failure?.let { throw it }
+        saved += unit
+        displayUnit.value = unit
+    }
+}
+
 internal class FakeClock(var epochMs: Long, var offsetSeconds: Int = 0) : Clock {
     override fun nowUtcEpochMs(): Long = epochMs
 
     override fun currentUtcOffsetSeconds(): Int = offsetSeconds
+}
+
+/** One offset change at [transitionEpochMs], enough to model a DST switch. */
+internal class FakeLocalOffsetResolver(
+    private val transitionEpochMs: Long = Long.MAX_VALUE,
+    private val offsetBefore: Int = 0,
+    private val offsetFrom: Int = 0,
+) : LocalOffsetResolver {
+    override fun offsetSecondsAt(utcEpochMs: Long): Int =
+        if (utcEpochMs < transitionEpochMs) offsetBefore else offsetFrom
+}
+
+internal class FakeBasalScheduleRepository : BasalScheduleRepository {
+    val saved = mutableListOf<BasalSchedule?>()
+    private val schedule = MutableStateFlow<BasalSchedule?>(null)
+
+    override fun observeSchedule(): Flow<BasalSchedule?> = schedule.asStateFlow()
+
+    override suspend fun save(schedule: BasalSchedule?) {
+        saved += schedule
+        this.schedule.value = schedule
+    }
+
+    fun emit(schedule: BasalSchedule?) {
+        this.schedule.value = schedule
+    }
 }
 
 internal class SequentialIdGenerator : IdGenerator {
