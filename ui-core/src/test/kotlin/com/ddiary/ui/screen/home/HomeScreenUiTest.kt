@@ -31,27 +31,86 @@ class HomeScreenUiTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun noReadingShowsPlaceholdersTheEmptyRecordsTextAndNoHistoryButton() {
-        showHome(HomeUiState(isLoading = false, latestReading = null, latestRecords = emptyList(), loadError = false))
-        composeRule.onNodeWithText("—").assertIsDisplayed()
-        composeRule.onNodeWithText("No readings yet").assertIsDisplayed()
+    fun noReadingShowsPlaceholdersTheEmptyTilesTheEmptyRecordsTextAndNoHistoryButton() {
+        showHome(emptyState())
+        composeRule.onNode(hasText("—") and hasText("No readings yet")).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Insulin, —").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Last 24 hours, 0 units of insulin").assertIsDisplayed()
+        composeRule.onNodeWithText("Last 24 h", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText("0 U", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithText("No records yet. Tap ＋ to add the first one.").assertIsDisplayed()
         composeRule.onNodeWithText("Full history").assertDoesNotExist()
     }
 
     @Test
+    fun tilesShowLastDoseAgeAndTotalWithSpokenCopyInSpecOrder() {
+        showHome(
+            emptyState().copy(
+                latestReading = HomeHeaderReading("124", "mg/dL", HomeAge.Minutes(5), false),
+                tiles = HomeTilesUi(
+                    insulinDoseText = "4",
+                    insulinAge = HomeAge.Minutes(22),
+                    insulinLast24hText = "18",
+                    insulinDosePluralCount = 4,
+                    insulinLast24hPluralCount = 18,
+                ),
+            ),
+        )
+        val insulin = composeRule.onNodeWithContentDescription("Insulin, 4 units, 22 minutes ago")
+        val last24h = composeRule.onNodeWithContentDescription("Last 24 hours, 18 units of insulin")
+        insulin.assertIsDisplayed()
+        last24h.assertIsDisplayed()
+        composeRule.onNodeWithText("4 U", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText("22 min", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText("18 U", useUnmergedTree = true).assertIsDisplayed()
+        val insulinBounds = insulin.fetchSemanticsNode().boundsInRoot
+        val last24hBounds = last24h.fetchSemanticsNode().boundsInRoot
+        assertTrue(insulinBounds.left < last24hBounds.left, "Insulin tile must come before Last 24 h")
+    }
+
+    @Test
+    fun tileSpokenCopyUsesSingularUnitsAndMinutes() {
+        showHome(
+            emptyState().copy(
+                tiles = HomeTilesUi(
+                    insulinDoseText = "1",
+                    insulinAge = HomeAge.Minutes(1),
+                    insulinLast24hText = "1",
+                    insulinDosePluralCount = 1,
+                    insulinLast24hPluralCount = 1,
+                ),
+            ),
+        )
+        composeRule.onNodeWithContentDescription("Insulin, 1 unit, 1 minute ago").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Last 24 hours, 1 unit of insulin").assertIsDisplayed()
+    }
+
+    @Test
+    fun tileSpokenCopyFormatsHoursMinutesAndFractionalDose() {
+        showHome(
+            emptyState().copy(
+                tiles = HomeTilesUi(
+                    insulinDoseText = "4.5",
+                    insulinAge = HomeAge.HoursMinutes(2, 5),
+                    insulinLast24hText = "18",
+                    insulinDosePluralCount = 2,
+                    insulinLast24hPluralCount = 18,
+                ),
+            ),
+        )
+        composeRule.onNodeWithContentDescription("Insulin, 4.5 units, 2 hours 5 minutes ago").assertIsDisplayed()
+    }
+
+    @Test
     fun readingHeaderShowsValueUnitAgeAndTheNeutralOutOfRangeMarker() {
         showHome(
-            HomeUiState(
-                isLoading = false,
+            emptyState().copy(
                 latestReading = HomeHeaderReading(
                     valueText = "124",
                     unitText = "mg/dL",
                     age = HomeAge.Minutes(25),
                     isOutOfRange = true,
                 ),
-                latestRecords = emptyList(),
-                loadError = false,
             ),
         )
         composeRule.onNode(hasText("124") and hasText("mg/dL") and hasText("fingerstick · 25 min ago"))
@@ -63,11 +122,8 @@ class HomeScreenUiTest {
     @Test
     fun ageHoursAndMinutesAreFormattedFromTheStructuredAge() {
         showHome(
-            HomeUiState(
-                isLoading = false,
+            emptyState().copy(
                 latestReading = HomeHeaderReading("124", "mg/dL", HomeAge.HoursMinutes(2, 5), false),
-                latestRecords = emptyList(),
-                loadError = false,
             ),
         )
         composeRule.onNodeWithText("fingerstick · 2 h 5 min ago").assertIsDisplayed()
@@ -76,35 +132,34 @@ class HomeScreenUiTest {
     @Test
     fun wholeHoursUseTheHoursOnlyAgeString() {
         showHome(
-            HomeUiState(
-                isLoading = false,
+            emptyState().copy(
                 latestReading = HomeHeaderReading("124", "mg/dL", HomeAge.Hours(2), false),
-                latestRecords = emptyList(),
-                loadError = false,
             ),
         )
         composeRule.onNodeWithText("fingerstick · 2 h ago").assertIsDisplayed()
     }
 
     @Test
-    fun latestRecordsShowRowsAndFullHistoryNavigates() {
+    fun latestRecordsShowMixedGlucoseAndInsulinRowsAndFullHistoryNavigates() {
         var historyClicks = 0
         showHome(
-            HomeUiState(
-                isLoading = false,
+            emptyState().copy(
                 latestReading = HomeHeaderReading("124", "mg/dL", HomeAge.Minutes(5), false),
                 latestRecords = listOf(
-                    HomeRecordRow("a", "124", "mg/dL", "14:30", false),
+                    HomeRecordRow("i", "4", "U", "14:30", false, HomeRecordKind.INSULIN_BOLUS),
+                    HomeRecordRow("a", "124", "mg/dL", "14:10", false),
+                    HomeRecordRow("c", "12", "U", "13:40", false, HomeRecordKind.INSULIN_BASAL),
                     HomeRecordRow("b", "5.9", "mmol/L", "13:10", true),
-                    HomeRecordRow("c", "100", "mg/dL", "12:00", false),
                 ),
-                loadError = false,
             ),
             onFullHistoryClick = { historyClicks += 1 },
         )
-        composeRule.onNode(hasText("124") and hasText("14:30")).assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+        composeRule.onNode(hasText("4") and hasText("U") and hasText("14:30"))
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+        composeRule.onNode(hasText("124") and hasText("14:10")).assertIsDisplayed()
+        composeRule.onNode(hasText("12") and hasText("U") and hasText("13:40")).assertIsDisplayed()
         composeRule.onNode(hasText("5.9") and hasText("13:10")).assertIsDisplayed()
-        composeRule.onNode(hasText("100") and hasText("12:00")).assertIsDisplayed()
         composeRule.onNodeWithText("Full history")
             .assertIsDisplayed()
             .assertWidthIsAtLeast(48.dp)
@@ -117,7 +172,7 @@ class HomeScreenUiTest {
     fun loadErrorShowsTheBannerAndTryAgainWithATouchTarget() {
         var retries = 0
         showHome(
-            HomeUiState(isLoading = false, latestReading = null, latestRecords = emptyList(), loadError = true),
+            emptyState().copy(loadError = true),
             onRetryLoad = { retries += 1 },
         )
         composeRule.onNodeWithText("Couldn't load the diary.").assertIsDisplayed()
@@ -139,11 +194,9 @@ class HomeScreenUiTest {
             Box(modifier = Modifier.size(screenWidth, screenHeight)) {
                 DdiaryTheme(darkTheme = false) {
                     homeScreen(
-                        state = HomeUiState(
-                            isLoading = false,
+                        state = emptyState().copy(
                             latestReading = HomeHeaderReading("124", "mg/dL", HomeAge.Minutes(5), false),
                             latestRecords = listOf(HomeRecordRow("a", "100", "mg/dL", "14:30", false)),
-                            loadError = false,
                         ),
                         actions = HomeActions(onRetryLoad = {}, onFullHistoryClick = {}, onMinuteTick = {}),
                         contentPadding = PaddingValues(top = topInset, bottom = bottomInset),
@@ -162,6 +215,20 @@ class HomeScreenUiTest {
             )
         }
     }
+
+    private fun emptyState(): HomeUiState = HomeUiState(
+        isLoading = false,
+        latestReading = null,
+        tiles = HomeTilesUi(
+            insulinDoseText = null,
+            insulinAge = null,
+            insulinLast24hText = "0",
+            insulinDosePluralCount = null,
+            insulinLast24hPluralCount = 0,
+        ),
+        latestRecords = emptyList(),
+        loadError = false,
+    )
 
     private fun showHome(
         state: HomeUiState,

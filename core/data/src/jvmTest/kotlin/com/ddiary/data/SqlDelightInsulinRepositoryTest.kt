@@ -17,6 +17,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -182,6 +183,26 @@ class SqlDelightInsulinRepositoryTest {
     }
 
     @Test
+    fun observeVisibleDosesExcludesAirShotsAndSoftDeletedAndOrdersByUtcThenId() = runTest {
+        val repository = repository()
+        repository.save(TestRecord(id = "b", utcEpochMs = BASE_MS + MINUTE_MS).toRecord())
+        repository.save(TestRecord(id = "a", utcEpochMs = BASE_MS + MINUTE_MS).toRecord())
+        repository.save(TestRecord(id = "air-shot", utcEpochMs = BASE_MS + 2 * MINUTE_MS, isAirShot = true).toRecord())
+        database.insulinDoseQueries.insert(
+            id = "deleted", insulin_id = "fiasp", dose_units = 4.0, timestamp_utc_ms = BASE_MS + 3 * MINUTE_MS,
+            utc_offset_sec = 7200, injection_site = null, injection_side = null, is_air_shot = 0,
+            source = "manual", external_id = null, source_revision = null,
+            updated_at_ms = BASE_MS + 3 * MINUTE_MS, deleted_at_ms = BASE_MS + 3 * MINUTE_MS,
+        )
+
+        val visible = repository.observeVisibleDoses().first()
+
+        assertEquals(listOf("a", "b"), visible.map { it.id })
+        assertEquals(InsulinCategory.BOLUS, visible.first().category)
+        assertEquals(4.0, visible.first().dose.units)
+    }
+
+    @Test
     fun saveAndDuplicateQueryRunOnTheInjectedDispatcher() = runTest {
         val dispatcher = RecordingDispatcher(StandardTestDispatcher(testScheduler))
         val repository = SqlDelightInsulinRepository(database, dispatcher)
@@ -191,10 +212,13 @@ class SqlDelightInsulinRepositoryTest {
         repository.find()
         val dispatchesAfterFind = dispatcher.dispatchCount
         repository.latestInsulinIdOf(InsulinCategory.BOLUS)
+        val dispatchesAfterLatest = dispatcher.dispatchCount
+        repository.observeVisibleDoses().first()
 
         assertTrue(dispatchesAfterSave > 0, "save() must run on the injected I/O dispatcher")
         assertTrue(dispatchesAfterFind > dispatchesAfterSave, "findDuplicateInWindow() must use it too")
-        assertTrue(dispatcher.dispatchCount > dispatchesAfterFind, "latestInsulinIdOf() must use it too")
+        assertTrue(dispatchesAfterLatest > dispatchesAfterFind, "latestInsulinIdOf() must use it too")
+        assertTrue(dispatcher.dispatchCount > dispatchesAfterLatest, "observeVisibleDoses() must use it too")
     }
 
     private suspend fun SqlDelightInsulinRepository.find(

@@ -5,9 +5,11 @@ import com.ddiary.data.AndroidDatabaseFactory
 import com.ddiary.data.SqlDelightGlucoseRepository
 import com.ddiary.data.SqlDelightInsulinCatalogRepository
 import com.ddiary.data.SqlDelightInsulinRepository
+import com.ddiary.diary.ObserveHomeUseCase
 import com.ddiary.platform.logging.Logging
 import com.ddiary.platform.logging.LoggingComponents
 import com.ddiary.ui.screen.composer.ComposerDependencies
+import com.ddiary.ui.screen.home.HomeDependencies
 import com.ddiary.ui.screen.manualglucose.ManualGlucoseDependencies
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
@@ -16,6 +18,7 @@ class DdiaryApplication : Application() {
     private var components: LoggingComponents? = null
     private var manualGlucoseSlice: ManualGlucoseDependencies? = null
     private var composerSlice: ComposerDependencies? = null
+    private var homeSlice: HomeDependencies? = null
 
     val logging: LoggingComponents
         get() = requireNotNull(components) { "Logging components are created in onCreate" }
@@ -25,6 +28,9 @@ class DdiaryApplication : Application() {
 
     val composer: ComposerDependencies
         get() = requireNotNull(composerSlice) { "The composer slice is created in onCreate" }
+
+    val home: HomeDependencies
+        get() = requireNotNull(homeSlice) { "The Home slice is created in onCreate" }
 
     override fun onCreate() {
         super.onCreate()
@@ -36,6 +42,7 @@ class DdiaryApplication : Application() {
         // database (docs/architecture.md Section 6; ADR 0007).
         val database = AndroidDatabaseFactory(this).create()
         val glucoseRepository = SqlDelightGlucoseRepository(database, Dispatchers.IO)
+        val insulinRepository = SqlDelightInsulinRepository(database, Dispatchers.IO)
         val insulinCatalogRepository = SqlDelightInsulinCatalogRepository(database, Dispatchers.IO)
         val localDateTimeConverter = SystemZoneLocalDateTimeConverter(ZoneId::systemDefault)
         val manualGlucose = manualGlucoseDependencies(
@@ -44,9 +51,16 @@ class DdiaryApplication : Application() {
             localDateTimeConverter = localDateTimeConverter,
         )
         manualGlucoseSlice = manualGlucose
+        homeSlice = HomeDependencies(
+            observeHome = ObserveHomeUseCase(glucoseRepository, insulinRepository, logging.clock),
+            idGenerator = logging.idGenerator,
+            logger = logging.logger,
+            clock = logging.clock,
+            localDateTimeConverter = localDateTimeConverter,
+        )
         composerSlice = composerDependencies(
             glucoseEntryService = manualGlucose.entryService,
-            insulinRepository = SqlDelightInsulinRepository(database, Dispatchers.IO),
+            insulinRepository = insulinRepository,
             insulinCatalogRepository = insulinCatalogRepository,
             logging = logging,
             localDateTimeConverter = localDateTimeConverter,

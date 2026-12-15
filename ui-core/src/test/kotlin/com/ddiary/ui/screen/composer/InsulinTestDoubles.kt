@@ -49,11 +49,18 @@ internal class FakeInsulinRepository : InsulinRepository {
     var saveGate: CompletableDeferred<Unit>? = null
     var latestGate: CompletableDeferred<Unit>? = null
     val latestByCategory = mutableMapOf<InsulinCategory, String>()
+    private val visibleDoses = MutableStateFlow<List<InsulinRecord>>(emptyList())
 
     override suspend fun save(record: InsulinRecord) {
         saveGate?.await()
         saveFailure?.let { throw it }
         saved += record
+    }
+
+    override fun observeVisibleDoses(): Flow<List<InsulinRecord>> = visibleDoses
+
+    fun emitDoses(records: List<InsulinRecord>) {
+        visibleDoses.value = records
     }
 
     override suspend fun findDuplicateInWindow(

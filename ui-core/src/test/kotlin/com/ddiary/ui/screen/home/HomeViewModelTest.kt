@@ -2,14 +2,19 @@ package com.ddiary.ui.screen.home
 
 import com.ddiary.common.Severity
 import com.ddiary.diary.GlucoseReading
-import com.ddiary.diary.ObserveGlucoseReadingsUseCase
+import com.ddiary.diary.InsulinRecord
+import com.ddiary.diary.ObserveHomeUseCase
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
 import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.glucose.GlucoseValue
+import com.ddiary.domain.insulin.InsulinCategory
+import com.ddiary.domain.insulin.InsulinUnits
 import com.ddiary.ui.format.GlucoseFormatter
+import com.ddiary.ui.format.InsulinDoseFormatter
 import com.ddiary.ui.format.UnitLabels
+import com.ddiary.ui.screen.composer.FakeInsulinRepository
 import com.ddiary.ui.screen.manualglucose.FakeClock
 import com.ddiary.ui.screen.manualglucose.FakeGlucoseRepository
 import com.ddiary.ui.screen.manualglucose.FakeIdGenerator
@@ -22,6 +27,13 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -30,13 +42,6 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModelTest {
@@ -49,6 +54,16 @@ class HomeViewModelTest {
         assertNull(state.latestReading)
         assertTrue(state.latestRecords.isEmpty())
         assertFalse(state.loadError)
+        assertEquals(
+            HomeTilesUi(
+                insulinDoseText = null,
+                insulinAge = null,
+                insulinLast24hText = "0",
+                insulinDosePluralCount = null,
+                insulinLast24hPluralCount = 0,
+            ),
+            state.tiles,
+        )
     }
 
     @Test
@@ -78,6 +93,49 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun insulinTileShowsLastDoseAgeAndTheLast24HourTotal() = runHomeTest {
+        val now = epochMs(2026, 12, 14, 12, 30)
+        val clock = FakeClock(now)
+        val insulin = FakeInsulinRepository().apply {
+            emitDoses(
+                listOf(
+                    insulinRecord("last", now - 22 * MINUTE_MS, doseUnits = 4.0),
+                    insulinRecord("older", now - 2 * HOUR_MS, doseUnits = 14.0),
+                    insulinRecord("too-old", now - 25 * HOUR_MS, doseUnits = 9.0),
+                ),
+            )
+        }
+        val viewModel = createViewModel(FakeGlucoseRepository(), clock, insulin)
+        advanceUntilIdle()
+
+        val tiles = viewModel.state.value.tiles
+        assertEquals("4", tiles.insulinDoseText)
+        assertEquals(HomeAge.Minutes(22), tiles.insulinAge)
+        assertEquals("18", tiles.insulinLast24hText)
+        assertEquals(4, tiles.insulinDosePluralCount)
+        assertEquals(18, tiles.insulinLast24hPluralCount)
+    }
+
+    @Test
+    fun insulinTotalDoesNotDriftInDisplayedDecimal() = runHomeTest {
+        val now = epochMs(2026, 12, 14, 12, 30)
+        val insulin = FakeInsulinRepository().apply {
+            emitDoses(
+                listOf(
+                    insulinRecord("a", now - 3 * HOUR_MS, doseUnits = 0.1),
+                    insulinRecord("b", now - 2 * HOUR_MS, doseUnits = 0.2),
+                    insulinRecord("c", now - HOUR_MS, doseUnits = 1.1),
+                ),
+            )
+        }
+        val viewModel = createViewModel(FakeGlucoseRepository(), FakeClock(now), insulin)
+        advanceUntilIdle()
+
+        assertEquals("1.4", viewModel.state.value.tiles.insulinLast24hText)
+        assertEquals(2, viewModel.state.value.tiles.insulinLast24hPluralCount)
+    }
+
+    @Test
     fun ageTextMovesWithTheClockAndSplitsHoursAndMinutes() = runHomeTest {
         val readingTime = epochMs(2026, 12, 14, 12, 0)
         val clock = FakeClock(readingTime + 25 * MINUTE_MS)
@@ -89,15 +147,38 @@ class HomeViewModelTest {
 
         clock.epochMs += MINUTE_MS
         viewModel.onMinuteTick()
+        advanceUntilIdle()
         assertEquals(HomeAge.Minutes(26), assertNotNull(viewModel.state.value.latestReading).age)
 
         clock.epochMs = readingTime + 2 * HOUR_MS
         viewModel.onMinuteTick()
+        advanceUntilIdle()
         assertEquals(HomeAge.Hours(2), assertNotNull(viewModel.state.value.latestReading).age)
 
         clock.epochMs = readingTime + 2 * HOUR_MS + 5 * MINUTE_MS
         viewModel.onMinuteTick()
+        advanceUntilIdle()
         assertEquals(HomeAge.HoursMinutes(2, 5), assertNotNull(viewModel.state.value.latestReading).age)
+    }
+
+    @Test
+    fun minuteTickSlidesThe24HourWindow() = runHomeTest {
+        val now = epochMs(2026, 12, 14, 12, 0)
+        val clock = FakeClock(now)
+        val insulin = FakeInsulinRepository().apply {
+            emitDoses(listOf(insulinRecord("edge", now - 24 * HOUR_MS, doseUnits = 4.0)))
+        }
+        val viewModel = createViewModel(FakeGlucoseRepository(), clock, insulin)
+        advanceUntilIdle()
+        assertEquals("4", viewModel.state.value.tiles.insulinLast24hText)
+
+        clock.epochMs += MINUTE_MS
+        viewModel.onMinuteTick()
+        advanceUntilIdle()
+
+        assertEquals("4", viewModel.state.value.tiles.insulinDoseText)
+        assertEquals("0", viewModel.state.value.tiles.insulinLast24hText)
+        assertEquals(0, viewModel.state.value.tiles.insulinLast24hPluralCount)
     }
 
     @Test
@@ -125,9 +206,76 @@ class HomeViewModelTest {
         advanceUntilIdle()
         val state = viewModel.state.value
         assertEquals(listOf("newest", "middle", "second"), state.latestRecords.map { it.id })
-        assertTrue(assertNotNull(state.latestReading).isOutOfRange)
+        val latest = assertNotNull(state.latestReading)
+        assertTrue(latest.isOutOfRange)
         assertTrue(state.latestRecords.first().isOutOfRange)
-        assertEquals("150", state.latestReading?.valueText)
+        assertEquals("150", latest.valueText)
+    }
+
+    @Test
+    fun mixedLatestRecordsFormatGlucoseAndInsulinRows() = runHomeTest {
+        val base = epochMs(2026, 12, 14, 12, 0)
+        val repository = FakeGlucoseRepository()
+        repository.emit(listOf(reading("glucose", base - 30 * MINUTE_MS, 124.0)))
+        val insulin = FakeInsulinRepository().apply {
+            emitDoses(listOf(insulinRecord("bolus", base - 10 * MINUTE_MS, doseUnits = 4.5)))
+        }
+        val viewModel = createViewModel(repository, FakeClock(base), insulin)
+        advanceUntilIdle()
+
+        val rows = viewModel.state.value.latestRecords
+        assertEquals(listOf("bolus", "glucose"), rows.map { it.id })
+        val insulinRow = rows.first()
+        assertEquals(HomeRecordKind.INSULIN_BOLUS, insulinRow.kind)
+        assertEquals("4.5", insulinRow.valueText)
+        assertEquals("U", insulinRow.unitText)
+        assertEquals(
+            DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
+                .withLocale(Locale.ENGLISH)
+                .format(LocalDateTime.of(2026, 12, 14, 13, 50)),
+            insulinRow.eventTimeText,
+        )
+        assertEquals(HomeRecordKind.GLUCOSE, rows.last().kind)
+    }
+
+    @Test
+    fun basalInsulinRowsUseTheBasalKind() = runHomeTest {
+        val base = epochMs(2026, 12, 14, 12, 0)
+        val insulin = FakeInsulinRepository().apply {
+            emitDoses(
+                listOf(
+                    insulinRecord("basal", base - 20 * MINUTE_MS, doseUnits = 12.0, category = InsulinCategory.BASAL),
+                    insulinRecord("bolus", base - 10 * MINUTE_MS, doseUnits = 4.0),
+                ),
+            )
+        }
+        val viewModel = createViewModel(FakeGlucoseRepository(), FakeClock(base), insulin)
+        advanceUntilIdle()
+
+        val rows = viewModel.state.value.latestRecords
+        assertEquals(listOf("bolus", "basal"), rows.map { it.id })
+        assertEquals(HomeRecordKind.INSULIN_BOLUS, rows.first().kind)
+        assertEquals(HomeRecordKind.INSULIN_BASAL, rows.last().kind)
+    }
+
+    @Test
+    fun stateReEmitsWhenANewDoseIsSaved() = runHomeTest {
+        val now = epochMs(2026, 12, 14, 12, 30)
+        val older = insulinRecord("older", now - 2 * HOUR_MS, doseUnits = 4.0)
+        val insulin = FakeInsulinRepository().apply { emitDoses(listOf(older)) }
+        val viewModel = createViewModel(FakeGlucoseRepository(), FakeClock(now), insulin)
+        advanceUntilIdle()
+        assertEquals("4", viewModel.state.value.tiles.insulinLast24hText)
+
+        val saved = insulinRecord("saved", now - 5 * MINUTE_MS, doseUnits = 6.0)
+        insulin.emitDoses(listOf(older, saved))
+        advanceUntilIdle()
+
+        val state = viewModel.state.value
+        assertEquals("6", state.tiles.insulinDoseText)
+        assertEquals(HomeAge.Minutes(5), state.tiles.insulinAge)
+        assertEquals("10", state.tiles.insulinLast24hText)
+        assertEquals(listOf("saved", "older"), state.latestRecords.map { it.id })
     }
 
     @Test
@@ -136,7 +284,12 @@ class HomeViewModelTest {
         repository.observationFailure = IllegalStateException("disk broken 124 mg/dL")
         val logger = FakeLogger()
         val idGenerator = FakeIdGenerator()
-        val viewModel = createViewModel(repository, FakeClock(epochMs(2026, 12, 14, 12, 30)), logger, idGenerator)
+        val viewModel = createViewModel(
+            repository,
+            FakeClock(epochMs(2026, 12, 14, 12, 30)),
+            logger = logger,
+            idGenerator = idGenerator,
+        )
         advanceUntilIdle()
         assertEquals(true, viewModel.state.value.loadError)
         val first = logger.records.single()
@@ -164,7 +317,12 @@ class HomeViewModelTest {
         repository.observationFailure = IllegalStateException("read failed")
         val logger = FakeLogger()
         val idGenerator = FakeIdGenerator()
-        val viewModel = createViewModel(repository, FakeClock(epochMs(2026, 12, 14, 12, 30)), logger, idGenerator)
+        val viewModel = createViewModel(
+            repository,
+            FakeClock(epochMs(2026, 12, 14, 12, 30)),
+            logger = logger,
+            idGenerator = idGenerator,
+        )
         advanceUntilIdle()
         viewModel.onRetryLoad()
         advanceUntilIdle()
@@ -178,16 +336,21 @@ class HomeViewModelTest {
     private fun createViewModel(
         repository: FakeGlucoseRepository,
         clock: FakeClock,
+        insulinRepository: FakeInsulinRepository = FakeInsulinRepository(),
         logger: FakeLogger = FakeLogger(),
         idGenerator: FakeIdGenerator = FakeIdGenerator(),
     ): HomeViewModel = HomeViewModel(
-        observeReadings = ObserveGlucoseReadingsUseCase(repository),
+        observeHome = ObserveHomeUseCase(repository, insulinRepository, clock),
         idGenerator = idGenerator,
         logger = logger,
         time = ManualGlucoseTime(clock, DeviceZoneLocalDateTimeConverter(ZoneOffset.UTC)),
-        display = ManualGlucoseDisplay(
-            unit = DisplayUnit.MG_DL,
-            formatter = GlucoseFormatter(Locale.ENGLISH, UnitLabels(mgDl = "mg/dL", mmolL = "mmol/L")),
+        display = HomeDisplay(
+            glucose = ManualGlucoseDisplay(
+                unit = DisplayUnit.MG_DL,
+                formatter = GlucoseFormatter(Locale.ENGLISH, UnitLabels(mgDl = "mg/dL", mmolL = "mmol/L")),
+            ),
+            insulinFormatter = InsulinDoseFormatter(Locale.ENGLISH),
+            insulinUnitLabel = "U",
         ),
     )
 
@@ -201,6 +364,25 @@ class HomeViewModelTest {
         value = GlucoseValue.fromMgDl(mgDl),
         status = status,
         eventTime = EventTime(utcEpochMs, utcOffsetSeconds = 7_200),
+        source = SourceId.MANUAL,
+        externalId = null,
+        updatedAtMs = 0L,
+    )
+
+    private fun insulinRecord(
+        id: String,
+        utcEpochMs: Long,
+        doseUnits: Double,
+        category: InsulinCategory = InsulinCategory.BOLUS,
+    ): InsulinRecord = InsulinRecord(
+        id = id,
+        insulinId = "fiasp",
+        category = category,
+        dose = InsulinUnits(doseUnits),
+        eventTime = EventTime(utcEpochMs, utcOffsetSeconds = 7_200),
+        injectionSite = null,
+        injectionSide = null,
+        isAirShot = false,
         source = SourceId.MANUAL,
         externalId = null,
         updatedAtMs = 0L,

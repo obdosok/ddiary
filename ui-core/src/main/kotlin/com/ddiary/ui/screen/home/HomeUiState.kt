@@ -4,6 +4,7 @@ package com.ddiary.ui.screen.home
 data class HomeUiState(
     val isLoading: Boolean,
     val latestReading: HomeHeaderReading?,
+    val tiles: HomeTilesUi,
     val latestRecords: List<HomeRecordRow>,
     val loadError: Boolean,
 )

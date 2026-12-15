@@ -110,6 +110,15 @@ Home has no input fields. Its read-only elements:
 | `age_minutes` | %1$d min | %1$d мин | Age below 1 h |
 | `age_hours_minutes` | %1$d h %2$d min | %1$d ч %2$d мин | Age from 1 h |
 | `age_hours` | %1$d h | %1$d ч | Age with 0 minutes |
+| `home_tile_age_minutes` | one: %1$d minute; other: %1$d minutes | one: %1$d минута; few: %1$d минуты; many: %1$d минут; other: %1$d минуты | Spoken age part; use `<plurals>` |
+| `home_tile_age_hours` | one: %1$d hour; other: %1$d hours | one: %1$d час; few: %1$d часа; many: %1$d часов; other: %1$d часа | Spoken age part; use `<plurals>` |
+| `home_tile_age_ago` | %1$s ago | %1$s назад | Spoken age; `%1$s` = minutes/hours plural |
+| `home_tile_age_hours_minutes_ago` | %1$s %2$s ago | %1$s %2$s назад | Spoken age; `%1$s` = hours, `%2$s` = minutes |
+| `home_tile_insulin_units` | one: %1$s unit; other: %1$s units | one: %1$s единица; few: %1$s единицы; many: %1$s единиц; other: %1$s единицы | Spoken units in tile copy; use `<plurals>` |
+| `home_tile_insulin_content_description` | Insulin, %1$s, %2$s | Инсулин, %1$s, %2$s | Spoken Insulin tile; `%1$s` = units plural, `%2$s` = age |
+| `home_tile_insulin_content_description_no_dose` | Insulin, — | Инсулин, — | Spoken Insulin tile without a dose |
+| `home_tile_insulin_24h_content_description` | Last 24 hours, %1$s of insulin | За 24 часа, %1$s инсулина | Spoken Last 24 h tile; `%1$s` = units plural |
+| `home_tile_insulin_24h_content_description_placeholder` | Last 24 hours, — | За 24 часа, — | Spoken Last 24 h tile before the first emission |
 | `home_records_empty` | No records yet. Tap ＋ to add the first one. | Записей пока нет. Нажмите ＋, чтобы добавить первую. | Empty records |
 | `home_full_history` | Full history | Вся история | Button |
 | `home_load_error` | Couldn't load the diary. | Не удалось загрузить дневник. | Banner |
@@ -133,7 +142,7 @@ Home has no input fields. Its read-only elements:
 
 ## 7. Accessibility
 
-- **Content descriptions:** ＋ "New entry"; bar items use their labels; the header is one merged node ("Glucose 124 mg/dL, fingerstick, 25 minutes ago"); each tile is one merged node ("Insulin, 4 units, 22 minutes ago"); each `TimelineRow` is one merged node opening the editor.
+- **Content descriptions:** ＋ "New entry"; bar items use their labels; the header is one merged node ("Glucose 124 mg/dL, fingerstick, 25 minutes ago"); each tile is one merged node ("Insulin, 4 units, 22 minutes ago"; "Last 24 hours, 18 units of insulin"); each `TimelineRow` is one merged node opening the editor.
 - **Touch targets:** bar items, chips, and rows at least 48 dp; Save 56 dp high.
 - **Dynamic text:** at large font scales tiles wrap to two lines and Home may scroll (section 3); the bottom bar keeps labels on one line and ellipsizes them.
 - **Insets:** edge-to-edge per [design system 5](design-system.md#5-edge-to-edge-and-insets): the header starts below the status bar, the bottom bar sits above the navigation bar, the sheet applies `imePadding()` and keeps Save above the keyboard (this closes T10.21).
