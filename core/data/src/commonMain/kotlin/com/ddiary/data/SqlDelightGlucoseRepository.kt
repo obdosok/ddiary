@@ -85,6 +85,15 @@ class SqlDelightGlucoseRepository(
             .mapToList(ioDispatcher)
             .map { rows -> rows.map(::toReading) }
 
+    override fun observeReadingsBetween(
+        fromUtcEpochMs: Long,
+        toUtcEpochMs: Long,
+    ): Flow<List<GlucoseReading>> =
+        queries.selectVisibleBetween(from_utc_ms = fromUtcEpochMs, to_utc_ms = toUtcEpochMs)
+            .asFlow()
+            .mapToList(ioDispatcher)
+            .map { rows -> rows.map(::toReading) }
+
     override fun observeHasReadingsBefore(source: SourceId, utcEpochMs: Long): Flow<Boolean> =
         queries.selectHasVisibleBefore(source.value, utcEpochMs)
             .asFlow()
@@ -104,15 +113,16 @@ class SqlDelightGlucoseRepository(
                 .map { rows -> rows.map(::toReading) }
         }
 
-    private fun toReading(row: Glucose_reading): GlucoseReading = GlucoseReading(
-        id = row.id,
-        value = GlucoseValue.fromMgDl(row.mg_dl),
-        status = GlucosePlausibilityStatus.valueOf(row.plausibility_status),
-        eventTime = EventTime(utcEpochMs = row.timestamp_utc_ms, utcOffsetSeconds = row.utc_offset_sec.toInt()),
-        source = SourceId(row.source),
-        externalId = row.external_id,
-        updatedAtMs = row.updated_at_ms,
-        sourceRevision = row.source_revision,
-        sourceChannel = row.source_channel,
-    )
 }
+
+private fun toReading(row: Glucose_reading): GlucoseReading = GlucoseReading(
+    id = row.id,
+    value = GlucoseValue.fromMgDl(row.mg_dl),
+    status = GlucosePlausibilityStatus.valueOf(row.plausibility_status),
+    eventTime = EventTime(utcEpochMs = row.timestamp_utc_ms, utcOffsetSeconds = row.utc_offset_sec.toInt()),
+    source = SourceId(row.source),
+    externalId = row.external_id,
+    updatedAtMs = row.updated_at_ms,
+    sourceRevision = row.source_revision,
+    sourceChannel = row.source_channel,
+)

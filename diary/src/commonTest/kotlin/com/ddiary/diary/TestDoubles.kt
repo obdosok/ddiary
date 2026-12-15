@@ -35,7 +35,7 @@ internal class FakeGlucoseRepository : GlucoseRepository {
     override suspend fun save(reading: GlucoseReading) {
         failure?.let { throw it }
         saved += reading
-        if (reading.status != GlucosePlausibilityStatus.IMPLAUSIBLE) readings.value = readings.value + reading
+        readings.value = readings.value + reading
         auditReadings.value = auditReadings.value + reading
     }
 
@@ -61,9 +61,7 @@ internal class FakeGlucoseRepository : GlucoseRepository {
         return if (existing == null) {
             saved += reading
             auditReadings.value = auditReadings.value + reading
-            if (reading.status != GlucosePlausibilityStatus.IMPLAUSIBLE) {
-                readings.value = readings.value + reading
-            }
+            readings.value = readings.value + reading
             true
         } else {
             applyImportedRevision(existing, reading)
@@ -82,19 +80,18 @@ internal class FakeGlucoseRepository : GlucoseRepository {
             updated += updatedReading
             auditReadings.value = auditReadings.value.map { if (it.id == existing.id) updatedReading else it }
             deletedIds -= existing.id
-            replaceVisibleReading(updatedReading)
+            replaceActiveReading(updatedReading)
             deletedRevision.value += 1
             true
         }
     }
 
-    private fun replaceVisibleReading(updatedReading: GlucoseReading) {
-        val isVisible = updatedReading.status != GlucosePlausibilityStatus.IMPLAUSIBLE
-        val currentlyVisible = readings.value.any { it.id == updatedReading.id }
-        readings.value = when {
-            !isVisible -> readings.value.filterNot { it.id == updatedReading.id }
-            currentlyVisible -> readings.value.map { if (it.id == updatedReading.id) updatedReading else it }
-            else -> readings.value + updatedReading
+    private fun replaceActiveReading(updatedReading: GlucoseReading) {
+        val currentlyActive = readings.value.any { it.id == updatedReading.id }
+        readings.value = if (currentlyActive) {
+            readings.value.map { if (it.id == updatedReading.id) updatedReading else it }
+        } else {
+            readings.value + updatedReading
         }
     }
 
@@ -173,6 +170,19 @@ internal class FakeGlucoseRepository : GlucoseRepository {
             }
         }
 
+    override fun observeReadingsBetween(
+        fromUtcEpochMs: Long,
+        toUtcEpochMs: Long,
+    ): Flow<List<GlucoseReading>> =
+        combine(readings, deletedRevision) { list, _ ->
+            list.filter {
+                it.id !in deletedIds &&
+                    it.status != GlucosePlausibilityStatus.IMPLAUSIBLE &&
+                    it.eventTime.utcEpochMs >= fromUtcEpochMs &&
+                    it.eventTime.utcEpochMs < toUtcEpochMs
+            }.sortedWith(compareBy<GlucoseReading> { it.eventTime.utcEpochMs }.thenBy { it.id })
+        }
+
     override fun observeHasReadingsBefore(source: SourceId, utcEpochMs: Long): Flow<Boolean> =
         combine(readings, deletedRevision) { list, _ ->
             list.any {
@@ -223,6 +233,17 @@ internal class FixedGlucoseRepository(
 
     override fun observeReadingsFrom(fromUtcEpochMs: Long): Flow<List<GlucoseReading>> = flowOf(
         readings.filter { it.eventTime.utcEpochMs >= fromUtcEpochMs },
+    )
+
+    override fun observeReadingsBetween(
+        fromUtcEpochMs: Long,
+        toUtcEpochMs: Long,
+    ): Flow<List<GlucoseReading>> = flowOf(
+        readings.filter {
+            it.status != GlucosePlausibilityStatus.IMPLAUSIBLE &&
+                it.eventTime.utcEpochMs >= fromUtcEpochMs &&
+                it.eventTime.utcEpochMs < toUtcEpochMs
+        }.sortedWith(compareBy<GlucoseReading> { it.eventTime.utcEpochMs }.thenBy { it.id }),
     )
 
     override fun observeHasReadingsBefore(source: SourceId, utcEpochMs: Long): Flow<Boolean> = flowOf(

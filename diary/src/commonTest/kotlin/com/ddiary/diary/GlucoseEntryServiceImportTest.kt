@@ -12,6 +12,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
@@ -91,6 +92,40 @@ class GlucoseEntryServiceImportTest {
         assertEquals("valid", (imported.single() as GlucoseImportWrite.Active).reading.externalId)
         assertEquals(listOf(126.0), repository.saved.map { it.value.mgDl })
         assertEquals(loggerBefore, logger.records.size)
+    }
+
+    @Test
+    fun activeEventMoreThanSixtySecondsAheadIsSkippedAndCounted() = runTest {
+        val allowed = active(mgDl = 126.0, externalId = "allowed").copy(
+            eventTime = EventTime(utcEpochMs = clock.epochMs + 60_000, utcOffsetSeconds = 0),
+        )
+        val future = active(mgDl = 130.0, externalId = "future").copy(
+            eventTime = EventTime(utcEpochMs = clock.epochMs + 60_001, utcOffsetSeconds = 0),
+        )
+
+        val result = service.importBatch(listOf(future, allowed), traceId)
+
+        assertEquals(
+            GlucoseImportResult(written = 1, ignored = 0, skippedInvalid = 0, skippedFuture = 1),
+            result,
+        )
+        assertEquals(listOf("allowed"), repository.saved.map { it.externalId })
+        assertTrue(logger.records.isEmpty())
+    }
+
+    @Test
+    fun implausibleActiveRowIsFindableAndDeletableButHiddenFromStandardQueries() = runTest {
+        service.importBatch(listOf(active(mgDl = 900.0, externalId = "imp")), traceId)
+        val id = repository.saved.single().id
+
+        assertEquals(GlucosePlausibilityStatus.IMPLAUSIBLE, repository.findActiveById(id)?.status)
+        assertTrue(repository.observeReadings().first().isEmpty())
+        assertTrue(repository.observeReadingsBetween(0, clock.epochMs + 1).first().isEmpty())
+        assertTrue(repository.softDelete(id, 5_000))
+        assertNull(repository.findActiveById(id))
+        assertTrue(repository.restore(id))
+        assertEquals(id, repository.findActiveById(id)?.id)
+        assertTrue(repository.observeReadings().first().isEmpty())
     }
 
     @Test

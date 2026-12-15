@@ -209,18 +209,49 @@ class SqlDelightGlucoseRepositoryTest {
     }
 
     @Test
+    fun observeReadingsBetweenUsesInclusiveFromExclusiveToAndHidesSoftDeletedAndImplausible() = runTest {
+        val repository = repository()
+        repository.save(TestReading(id = "before", utcEpochMs = 999).toReading())
+        repository.save(TestReading(id = "from", utcEpochMs = 1_000).toReading())
+        repository.save(TestReading(id = "b", utcEpochMs = 1_500).toReading())
+        repository.save(TestReading(id = "a", utcEpochMs = 1_500).toReading())
+        repository.save(TestReading(id = "to", utcEpochMs = 2_000).toReading())
+        repository.save(
+            TestReading(
+                id = "implausible",
+                utcEpochMs = 1_200,
+                status = GlucosePlausibilityStatus.IMPLAUSIBLE,
+            ).toReading(),
+        )
+        insertRaw(id = "deleted", status = GlucosePlausibilityStatus.OK, timestampUtcMs = 1_300, deletedAtMs = 5_000)
+        insertRaw(id = "out-of-range", status = GlucosePlausibilityStatus.OUT_OF_RANGE, timestampUtcMs = 1_400)
+        insertRaw(id = "lo", status = GlucosePlausibilityStatus.LO, timestampUtcMs = 1_450)
+        insertRaw(id = "hi", status = GlucosePlausibilityStatus.HI, timestampUtcMs = 1_475)
+
+        val rows = repository.observeReadingsBetween(1_000, 2_000).first()
+
+        assertEquals(
+            listOf("from", "out-of-range", "lo", "hi", "a", "b"),
+            rows.map { it.id },
+        )
+    }
+
+    @Test
     fun historyRangeQueriesRunOnTheInjectedDispatcher() = runTest {
         val dispatcher = RecordingDispatcher(StandardTestDispatcher(testScheduler))
         val repository = SqlDelightGlucoseRepository(database, dispatcher)
 
         repository.observeReadingsFrom(0).first()
         val afterRange = dispatcher.dispatchCount
+        repository.observeReadingsBetween(0, 1).first()
+        val afterBetween = dispatcher.dispatchCount
         repository.observeHasReadingsBefore(SourceId.MANUAL, 1).first()
         val afterBefore = dispatcher.dispatchCount
         repository.observeSearchReadings(SourceId.MANUAL, searchFilter("g", true)).first()
 
         assertTrue(afterRange > 0, "observeReadingsFrom() must use the injected I/O dispatcher")
-        assertTrue(afterBefore > afterRange, "observeHasReadingsBefore() must use it too")
+        assertTrue(afterBetween > afterRange, "observeReadingsBetween() must use it too")
+        assertTrue(afterBefore > afterBetween, "observeHasReadingsBefore() must use it too")
         assertTrue(dispatcher.dispatchCount > afterBefore, "observeSearchReadings() must use it too")
     }
 

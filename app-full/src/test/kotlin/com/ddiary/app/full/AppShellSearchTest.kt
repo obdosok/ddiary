@@ -474,6 +474,18 @@ class AppShellSearchTest {
         override fun observeReadingsFrom(fromUtcEpochMs: Long): Flow<List<GlucoseReading>> =
             readings.map { list -> list.filter { it.eventTime.utcEpochMs >= fromUtcEpochMs } }
 
+        override fun observeReadingsBetween(
+            fromUtcEpochMs: Long,
+            toUtcEpochMs: Long,
+        ): Flow<List<GlucoseReading>> =
+            readings.map { list ->
+                list.filter {
+                    it.status != GlucosePlausibilityStatus.IMPLAUSIBLE &&
+                        it.eventTime.utcEpochMs >= fromUtcEpochMs &&
+                        it.eventTime.utcEpochMs < toUtcEpochMs
+                }
+            }
+
         override fun observeHasReadingsBefore(source: SourceId, utcEpochMs: Long): Flow<Boolean> =
             readings.map { list -> list.any { it.source == source && it.eventTime.utcEpochMs < utcEpochMs } }
 

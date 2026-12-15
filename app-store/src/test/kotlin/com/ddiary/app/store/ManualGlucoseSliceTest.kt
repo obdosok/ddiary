@@ -16,6 +16,7 @@ import com.ddiary.diary.HistorySearchFilter
 import com.ddiary.domain.DomainError
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
+import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.platform.logging.LoggingComponents
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -150,6 +151,18 @@ private class RecordingGlucoseRepository : GlucoseRepository {
     override fun observeReadingsFrom(fromUtcEpochMs: Long): Flow<List<GlucoseReading>> =
         readings.map { list ->
             list.filter { it.eventTime.utcEpochMs >= fromUtcEpochMs }
+        }
+
+    override fun observeReadingsBetween(
+        fromUtcEpochMs: Long,
+        toUtcEpochMs: Long,
+    ): Flow<List<GlucoseReading>> =
+        readings.map { list ->
+            list.filter {
+                it.status != GlucosePlausibilityStatus.IMPLAUSIBLE &&
+                    it.eventTime.utcEpochMs >= fromUtcEpochMs &&
+                    it.eventTime.utcEpochMs < toUtcEpochMs
+            }
         }
 
     override fun observeHasReadingsBefore(source: SourceId, utcEpochMs: Long): Flow<Boolean> =

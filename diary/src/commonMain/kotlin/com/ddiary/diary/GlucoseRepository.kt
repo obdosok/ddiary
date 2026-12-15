@@ -7,8 +7,10 @@ import kotlinx.coroutines.flow.Flow
  * Persistence port implemented by `:core:data` (ADR 0007). Both observations return readings ordered by
  * event time ascending, then id; the standard one hides `IMPLAUSIBLE` and soft-deleted rows, the audit one
  * keeps them (docs/specs/0003-core-data.md). [observeReadingsFrom] keeps the standard visibility and returns
- * readings whose instants lie at or after `fromUtcEpochMs`, with no upper bound. [observeHasReadingsBefore]
- * reports whether a visible reading from [source] is strictly older than [utcEpochMs].
+ * readings whose instants lie at or after `fromUtcEpochMs`, with no upper bound. [observeReadingsBetween]
+ * keeps the same standard visibility and ordering and returns readings in the half-open window
+ * `[fromUtcEpochMs, toUtcEpochMs)` — `fromUtcEpochMs` inclusive, `toUtcEpochMs` exclusive.
+ * [observeHasReadingsBefore] reports whether a visible reading from [source] is strictly older than [utcEpochMs].
  * [findActiveById] returns a non-deleted reading regardless of plausibility, and [update] changes an
  * active row's editable fields in place while leaving its provenance untouched (docs/specs/0003-core-data.md).
  * Soft delete and restore come from [RecordActionsRepository].
@@ -31,6 +33,8 @@ interface GlucoseRepository : RecordActionsRepository {
     fun observeAuditReadings(): Flow<List<GlucoseReading>>
 
     fun observeReadingsFrom(fromUtcEpochMs: Long): Flow<List<GlucoseReading>>
+
+    fun observeReadingsBetween(fromUtcEpochMs: Long, toUtcEpochMs: Long): Flow<List<GlucoseReading>>
 
     fun observeHasReadingsBefore(source: SourceId, utcEpochMs: Long): Flow<Boolean>
 
