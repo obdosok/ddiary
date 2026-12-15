@@ -1,0 +1,158 @@
+package com.ddiary.ui.chart
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import com.ddiary.domain.glucose.GlucosePlausibilityStatus
+import com.ddiary.ui.R
+import com.ddiary.ui.theme.DdiaryColors
+import com.ddiary.ui.theme.DdiaryDimensions
+import com.ddiary.ui.theme.DdiaryTypography
+import java.time.Instant
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import kotlin.math.roundToInt
+
+private const val CROSSHAIR_WIDTH_DP = 1
+private const val READOUT_GAP_DP = 4
+
+internal data class ChartReadoutSnapshot(
+    val point: ChartPoint,
+    val x: Float,
+    val timeText: String,
+    val valueText: String,
+)
+
+/**
+ * Touch-and-hold readout (UI spec 0006 section 2): snaps to the nearest visible reading and shows
+ * its own-offset time and value through the display formatter; hidden by default.
+ */
+@Composable
+fun chartReadout(
+    content: ChartCanvasState,
+    modifier: Modifier = Modifier,
+) {
+    val colors = DdiaryColors.from(MaterialTheme.colorScheme)
+    val typography = DdiaryTypography.from(MaterialTheme.typography)
+    val density = LocalDensity.current
+    val gutters = remember(density) { chartGutters(density) }
+    var canvasSize by remember { mutableStateOf(IntSize.Zero) }
+    val geometry = remember(canvasSize, gutters, content) { chartGeometry(canvasSize, gutters, content) }
+    var snapshot by remember { mutableStateOf<ChartReadoutSnapshot?>(null) }
+    val loLabel = stringResource(R.string.chart_lo)
+    val hiLabel = stringResource(R.string.chart_hi)
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = CHART_MIN_HEIGHT_DP.dp)
+            .defaultMinSize(minHeight = CHART_MIN_HEIGHT_DP.dp)
+            .onSizeChanged { canvasSize = it }
+            .pointerInput(content, geometry) {
+                val currentGeometry = geometry ?: return@pointerInput
+                fun update(x: Float) {
+                    snapshot = chartReadoutAt(
+                        xInPlot = x - gutters.left,
+                        geometry = currentGeometry,
+                        formatting = content.formatting,
+                        loLabel = loLabel,
+                        hiLabel = hiLabel,
+                    )
+                }
+                detectDragGesturesAfterLongPress(
+                    onDragStart = { offset -> update(offset.x) },
+                    onDrag = { change, _ ->
+                        change.consume()
+                        update(change.position.x)
+                    },
+                    onDragEnd = { snapshot = null },
+                    onDragCancel = { snapshot = null },
+                )
+            },
+    ) {
+        Canvas(modifier = Modifier.matchParentSize()) {
+            val currentGeometry = geometry ?: return@Canvas
+            val current = snapshot ?: return@Canvas
+            val x = gutters.left + current.x
+            drawLine(
+                color = colors.glucoseUnit,
+                start = Offset(x, gutters.top),
+                end = Offset(x, gutters.top + currentGeometry.size.height),
+                strokeWidth = CROSSHAIR_WIDTH_DP.dp.toPx(),
+            )
+        }
+        snapshot?.let { current ->
+            val gap = with(density) { READOUT_GAP_DP.dp.toPx() }
+            val labelX = (gutters.left + current.x + gap).roundToInt().coerceAtLeast(0)
+            val labelY = gutters.top.roundToInt().coerceAtLeast(0)
+            Text(
+                text = stringResource(R.string.chart_readout, current.timeText, current.valueText),
+                style = typography.label,
+                color = colors.glucoseValue,
+                modifier = Modifier
+                    .offset { IntOffset(labelX, labelY) }
+                    .background(MaterialTheme.colorScheme.surface)
+                    .padding(DdiaryDimensions.space1),
+            )
+        }
+    }
+}
+
+internal fun chartReadoutAt(
+    xInPlot: Float,
+    geometry: ChartGeometry,
+    formatting: ChartFormatting,
+    loLabel: String,
+    hiLabel: String,
+): ChartReadoutSnapshot? {
+    val width = geometry.size.width
+    if (width <= 0f) return null
+    val fraction = (xInPlot / width).coerceIn(0f, 1f)
+    val utcMs = geometry.viewport.startUtcMs +
+        (geometry.viewport.spanMillis * fraction.toDouble()).toLong()
+    val point = geometry.nearestPoint(utcMs)
+    return point?.let { nearest ->
+        val timeText = formatReadoutTime(nearest, formatting)
+        val valueText = when (nearest.status) {
+            GlucosePlausibilityStatus.LO -> loLabel
+            GlucosePlausibilityStatus.HI -> hiLabel
+            else -> formatting.formatter.format(nearest.value, formatting.unit)
+        }
+        ChartReadoutSnapshot(
+            point = nearest,
+            x = geometry.xFor(nearest.utcMs),
+            timeText = timeText,
+            valueText = valueText,
+        )
+    }
+}
+
+private fun formatReadoutTime(point: ChartPoint, formatting: ChartFormatting): String {
+    val offset = ZoneOffset.ofTotalSeconds(point.offsetSeconds)
+    val localTime = Instant.ofEpochMilli(point.utcMs).atOffset(offset).toLocalTime()
+    return DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
+        .withLocale(formatting.locale)
+        .format(localTime)
+}

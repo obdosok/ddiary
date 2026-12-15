@@ -1,0 +1,148 @@
+package com.ddiary.ui.chart
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import com.ddiary.ui.R
+import com.ddiary.ui.extension.ChartSlots
+import com.ddiary.ui.theme.DdiaryColors
+import com.ddiary.ui.theme.DdiaryDimensions
+import com.ddiary.ui.theme.DdiaryTheme
+import com.ddiary.ui.theme.DdiaryTypography
+
+private const val EMPTY_EVENTS_TEXT = ""
+
+/**
+ * Drawing-only glucose chart canvas (UI spec 0006 sections 2–3, 7): strands and dots, manual
+ * diamonds, grid and axes in the display unit, midnight lines, LO/HI edge labels, the slots
+ * background and line style, the empty chart-area states, and one TalkBack summary node.
+ */
+@Composable
+fun glucoseChartCanvas(
+    content: ChartCanvasState,
+    modifier: Modifier = Modifier,
+    slots: ChartSlots = ChartSlots(),
+    onOpenSources: (() -> Unit)? = null,
+) {
+    val colors = DdiaryColors.from(MaterialTheme.colorScheme)
+    val typography = DdiaryTypography.from(MaterialTheme.typography)
+    val dataColors = DdiaryTheme.dataColors
+    val density = LocalDensity.current
+    val gutters = remember(density) { chartGutters(density) }
+    var canvasSize by remember { mutableStateOf(IntSize.Zero) }
+    val geometry = remember(canvasSize, gutters, content) { chartGeometry(canvasSize, gutters, content) }
+    val summary = chartSummary(content)
+    val palette = ChartCanvasPalette(
+        lineColor = dataColors.dataGlucose,
+        fingerstickColor = dataColors.dataFingerstick,
+        gridColor = MaterialTheme.colorScheme.outlineVariant,
+        surfaceColor = MaterialTheme.colorScheme.surface,
+    )
+    val labels = ChartCanvasLabels(
+        lo = stringResource(R.string.chart_lo),
+        hi = stringResource(R.string.chart_hi),
+        style = typography.meta.copy(color = colors.glucoseUnit),
+        textMeasurer = rememberTextMeasurer(),
+    )
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = CHART_MIN_HEIGHT_DP.dp)
+            .defaultMinSize(minHeight = CHART_MIN_HEIGHT_DP.dp)
+            .onSizeChanged { canvasSize = it },
+    ) {
+        Canvas(
+            modifier = Modifier
+                .matchParentSize()
+                .semantics { contentDescription = summary },
+        ) {
+            val currentGeometry = geometry ?: return@Canvas
+            ChartCanvasPainter(
+                geometry = currentGeometry,
+                gutters = gutters,
+                content = content,
+                slots = slots,
+                palette = palette,
+                labels = labels,
+            ).paint(this)
+        }
+        content.emptyState?.let { empty ->
+            chartEmptyState(empty = empty, onOpenSources = onOpenSources)
+        }
+    }
+}
+
+@Composable
+private fun chartSummary(content: ChartCanvasState): String {
+    val values = chartSummaryValues(content.points, content.viewport, content.formatting)
+    return stringResource(
+        R.string.chart_summary,
+        stringResource(spanLabelRes(content.span)),
+        values.latest,
+        values.lowest,
+        values.highest,
+        values.unit,
+        EMPTY_EVENTS_TEXT,
+    )
+}
+
+@Composable
+private fun BoxScope.chartEmptyState(
+    empty: ChartEmptyState,
+    onOpenSources: (() -> Unit)?,
+) {
+    val colors = DdiaryColors.from(MaterialTheme.colorScheme)
+    val typography = DdiaryTypography.from(MaterialTheme.typography)
+    Column(
+        modifier = Modifier
+            .align(Alignment.Center)
+            .padding(DdiaryDimensions.space4),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
+    ) {
+        Text(
+            text = stringResource(emptyTextRes(empty)),
+            style = typography.body,
+            color = colors.glucoseValue,
+            textAlign = TextAlign.Center,
+        )
+        if (empty == ChartEmptyState.NO_DATA_SOURCE && onOpenSources != null) {
+            Button(
+                onClick = onOpenSources,
+                modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),
+            ) {
+                Text(text = stringResource(R.string.sources_title))
+            }
+        }
+    }
+}
+
+private fun emptyTextRes(empty: ChartEmptyState): Int = when (empty) {
+    ChartEmptyState.NO_DATA_SOURCE -> R.string.chart_empty_no_source
+    ChartEmptyState.NO_READINGS_IN_WINDOW -> R.string.chart_empty_window
+}

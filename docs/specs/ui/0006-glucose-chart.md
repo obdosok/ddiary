@@ -113,6 +113,7 @@
 | `chart_day_load_error` | Couldn't load this day. | Не удалось загрузить этот день. | With Retry |
 | `chart_summary` | Glucose chart, %1$s: latest %2$s, lowest %3$s, highest %4$s %5$s. %6$s | График глюкозы, %1$s: последнее %2$s, минимум %3$s, максимум %4$s %5$s. %6$s | `%1$s` span, `%2$s`–`%4$s` values, `%5$s` unit, `%6$s` event counts |
 | `chart_summary_events` | %1$d boluses, %2$d basal doses, %3$d meals, %4$d fingersticks. | Болюсов: %1$d, базала: %2$d, приёмов пищи: %3$d, измерений глюкометром: %4$d. | Event counts |
+| `chart_readout` | %1$s · %2$s | %1$s · %2$s | `%1$s` time, `%2$s` value |
 | `chart_marker_meal_no_carbs` | Carbs not set | Углеводы не указаны | Meal readout |
 | `sources_title` | Data sources | Источники данных | Section heading |
 | `sources_companion` | Local companion | Локальный компаньон | Row |
