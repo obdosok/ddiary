@@ -35,14 +35,15 @@ class HomeScreenUiTest {
         showHome(emptyState())
         composeRule.onNode(hasText("—") and hasText("No readings yet")).assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Insulin, —").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Last 24 h, 0 U, insulin").assertIsDisplayed()
-        composeRule.onNode(hasText("Last 24 h") and hasText("0 U") and hasText("insulin")).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Last 24 hours, 0 units of insulin").assertIsDisplayed()
+        composeRule.onNodeWithText("Last 24 h", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText("0 U", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithText("No records yet. Tap ＋ to add the first one.").assertIsDisplayed()
         composeRule.onNodeWithText("Full history").assertDoesNotExist()
     }
 
     @Test
-    fun tilesShowLastDoseAgeAndTotalWithContentDescriptionsInSpecOrder() {
+    fun tilesShowLastDoseAgeAndTotalWithSpokenCopyInSpecOrder() {
         showHome(
             emptyState().copy(
                 latestReading = HomeHeaderReading("124", "mg/dL", HomeAge.Minutes(5), false),
@@ -50,18 +51,54 @@ class HomeScreenUiTest {
                     insulinDoseText = "4",
                     insulinAge = HomeAge.Minutes(22),
                     insulinLast24hText = "18",
+                    insulinDosePluralCount = 4,
+                    insulinLast24hPluralCount = 18,
                 ),
             ),
         )
-        val insulin = composeRule.onNodeWithContentDescription("Insulin, 4 U, 22 min")
-        val last24h = composeRule.onNodeWithContentDescription("Last 24 h, 18 U, insulin")
+        val insulin = composeRule.onNodeWithContentDescription("Insulin, 4 units, 22 minutes ago")
+        val last24h = composeRule.onNodeWithContentDescription("Last 24 hours, 18 units of insulin")
         insulin.assertIsDisplayed()
         last24h.assertIsDisplayed()
-        composeRule.onNode(hasText("Insulin") and hasText("4 U") and hasText("22 min")).assertIsDisplayed()
-        composeRule.onNode(hasText("Last 24 h") and hasText("18 U") and hasText("insulin")).assertIsDisplayed()
+        composeRule.onNodeWithText("4 U", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText("22 min", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText("18 U", useUnmergedTree = true).assertIsDisplayed()
         val insulinBounds = insulin.fetchSemanticsNode().boundsInRoot
         val last24hBounds = last24h.fetchSemanticsNode().boundsInRoot
         assertTrue(insulinBounds.left < last24hBounds.left, "Insulin tile must come before Last 24 h")
+    }
+
+    @Test
+    fun tileSpokenCopyUsesSingularUnitsAndMinutes() {
+        showHome(
+            emptyState().copy(
+                tiles = HomeTilesUi(
+                    insulinDoseText = "1",
+                    insulinAge = HomeAge.Minutes(1),
+                    insulinLast24hText = "1",
+                    insulinDosePluralCount = 1,
+                    insulinLast24hPluralCount = 1,
+                ),
+            ),
+        )
+        composeRule.onNodeWithContentDescription("Insulin, 1 unit, 1 minute ago").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Last 24 hours, 1 unit of insulin").assertIsDisplayed()
+    }
+
+    @Test
+    fun tileSpokenCopyFormatsHoursMinutesAndFractionalDose() {
+        showHome(
+            emptyState().copy(
+                tiles = HomeTilesUi(
+                    insulinDoseText = "4.5",
+                    insulinAge = HomeAge.HoursMinutes(2, 5),
+                    insulinLast24hText = "18",
+                    insulinDosePluralCount = 2,
+                    insulinLast24hPluralCount = 18,
+                ),
+            ),
+        )
+        composeRule.onNodeWithContentDescription("Insulin, 4.5 units, 2 hours 5 minutes ago").assertIsDisplayed()
     }
 
     @Test
@@ -111,6 +148,7 @@ class HomeScreenUiTest {
                 latestRecords = listOf(
                     HomeRecordRow("i", "4", "U", "14:30", false, HomeRecordKind.INSULIN_BOLUS),
                     HomeRecordRow("a", "124", "mg/dL", "14:10", false),
+                    HomeRecordRow("c", "12", "U", "13:40", false, HomeRecordKind.INSULIN_BASAL),
                     HomeRecordRow("b", "5.9", "mmol/L", "13:10", true),
                 ),
             ),
@@ -120,6 +158,7 @@ class HomeScreenUiTest {
             .assertIsDisplayed()
             .assertHeightIsAtLeast(48.dp)
         composeRule.onNode(hasText("124") and hasText("14:10")).assertIsDisplayed()
+        composeRule.onNode(hasText("12") and hasText("U") and hasText("13:40")).assertIsDisplayed()
         composeRule.onNode(hasText("5.9") and hasText("13:10")).assertIsDisplayed()
         composeRule.onNodeWithText("Full history")
             .assertIsDisplayed()
@@ -180,7 +219,13 @@ class HomeScreenUiTest {
     private fun emptyState(): HomeUiState = HomeUiState(
         isLoading = false,
         latestReading = null,
-        tiles = HomeTilesUi(insulinDoseText = null, insulinAge = null, insulinLast24hText = "0"),
+        tiles = HomeTilesUi(
+            insulinDoseText = null,
+            insulinAge = null,
+            insulinLast24hText = "0",
+            insulinDosePluralCount = null,
+            insulinLast24hPluralCount = 0,
+        ),
         latestRecords = emptyList(),
         loadError = false,
     )

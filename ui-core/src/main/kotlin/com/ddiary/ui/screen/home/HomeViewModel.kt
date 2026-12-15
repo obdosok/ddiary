@@ -15,6 +15,7 @@ import com.ddiary.diary.HomeReadModel
 import com.ddiary.diary.ObserveHomeUseCase
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.insulin.InsulinCategory
+import com.ddiary.domain.insulin.InsulinUnits
 import com.ddiary.ui.screen.manualglucose.ManualGlucoseTime
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Job
@@ -40,7 +41,13 @@ class HomeViewModel(
         HomeUiState(
             isLoading = true,
             latestReading = null,
-            tiles = HomeTilesUi(insulinDoseText = null, insulinAge = null, insulinLast24hText = null),
+            tiles = HomeTilesUi(
+                insulinDoseText = null,
+                insulinAge = null,
+                insulinLast24hText = null,
+                insulinDosePluralCount = null,
+                insulinLast24hPluralCount = null,
+            ),
             latestRecords = emptyList(),
             loadError = false,
         ),
@@ -98,7 +105,16 @@ class HomeViewModel(
         insulinDoseText = model.lastInsulin?.let { display.insulinFormatter.formatDose(it.dose) },
         insulinAge = model.lastInsulin?.let { ageAt(it.eventTime.utcEpochMs, now) },
         insulinLast24hText = display.insulinFormatter.formatDose(model.insulinLast24h),
+        insulinDosePluralCount = model.lastInsulin?.let { pluralCount(it.dose) },
+        insulinLast24hPluralCount = pluralCount(model.insulinLast24h),
     )
+
+    // Android plural selection takes an Int; fractional doses use the few/other copy (spec 0013).
+    private fun pluralCount(units: InsulinUnits): Int {
+        val value = units.units
+        val whole = value.toInt()
+        return if (value == whole.toDouble()) whole else FRACTIONAL_PLURAL_COUNT
+    }
 
     private fun recordRow(record: HomeRecord): HomeRecordRow = when (record) {
         is HomeRecord.Glucose -> HomeRecordRow(
@@ -151,6 +167,7 @@ class HomeViewModel(
         const val MINUTES_PER_HOUR = 60
         const val MINUTE_MS = 60_000L
         const val HALF_MINUTE_MS = 30_000L
+        const val FRACTIONAL_PLURAL_COUNT = 2
         val HOME_LOAD_FAILED = LogEventCode("ui.home_load_failed")
     }
 }

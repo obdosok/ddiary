@@ -30,6 +30,30 @@
     <string name="home_tile_insulin">Инсулин</string>
     <string name="home_tile_insulin_24h">За 24 ч</string>
     <string name="home_tile_insulin_24h_secondary">инсулин</string>
+    <string name="home_tile_insulin_content_description">Инсулин, %1$s, %2$s</string>
+    <string name="home_tile_insulin_content_description_no_dose">Инсулин, —</string>
+    <string name="home_tile_insulin_24h_content_description">За 24 часа, %1$s инсулина</string>
+    <string name="home_tile_insulin_24h_content_description_placeholder">За 24 часа, —</string>
+    <plurals name="home_tile_insulin_units">
+        <item quantity="one">%1$s единица</item>
+        <item quantity="few">%1$s единицы</item>
+        <item quantity="many">%1$s единиц</item>
+        <item quantity="other">%1$s единицы</item>
+    </plurals>
+    <plurals name="home_tile_age_minutes">
+        <item quantity="one">%1$d минута</item>
+        <item quantity="few">%1$d минуты</item>
+        <item quantity="many">%1$d минут</item>
+        <item quantity="other">%1$d минуты</item>
+    </plurals>
+    <plurals name="home_tile_age_hours">
+        <item quantity="one">%1$d час</item>
+        <item quantity="few">%1$d часа</item>
+        <item quantity="many">%1$d часов</item>
+        <item quantity="other">%1$d часа</item>
+    </plurals>
+    <string name="home_tile_age_ago">%1$s назад</string>
+    <string name="home_tile_age_hours_minutes_ago">%1$s %2$s назад</string>
     <string name="unit_insulin_value">%1$s ед</string>
     <string name="age_minutes">%1$d мин</string>
     <string name="age_hours_minutes">%1$d ч %2$d мин</string>

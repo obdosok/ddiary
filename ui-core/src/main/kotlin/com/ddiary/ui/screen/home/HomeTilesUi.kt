@@ -5,4 +5,6 @@ data class HomeTilesUi(
     val insulinDoseText: String?,
     val insulinAge: HomeAge?,
     val insulinLast24hText: String?,
+    val insulinDosePluralCount: Int?,
+    val insulinLast24hPluralCount: Int?,
 )

@@ -54,7 +54,16 @@ class HomeViewModelTest {
         assertNull(state.latestReading)
         assertTrue(state.latestRecords.isEmpty())
         assertFalse(state.loadError)
-        assertEquals(HomeTilesUi(insulinDoseText = null, insulinAge = null, insulinLast24hText = "0"), state.tiles)
+        assertEquals(
+            HomeTilesUi(
+                insulinDoseText = null,
+                insulinAge = null,
+                insulinLast24hText = "0",
+                insulinDosePluralCount = null,
+                insulinLast24hPluralCount = 0,
+            ),
+            state.tiles,
+        )
     }
 
     @Test
@@ -103,6 +112,8 @@ class HomeViewModelTest {
         assertEquals("4", tiles.insulinDoseText)
         assertEquals(HomeAge.Minutes(22), tiles.insulinAge)
         assertEquals("18", tiles.insulinLast24hText)
+        assertEquals(4, tiles.insulinDosePluralCount)
+        assertEquals(18, tiles.insulinLast24hPluralCount)
     }
 
     @Test
@@ -121,6 +132,7 @@ class HomeViewModelTest {
         advanceUntilIdle()
 
         assertEquals("1.4", viewModel.state.value.tiles.insulinLast24hText)
+        assertEquals(2, viewModel.state.value.tiles.insulinLast24hPluralCount)
     }
 
     @Test
@@ -164,7 +176,9 @@ class HomeViewModelTest {
         viewModel.onMinuteTick()
         advanceUntilIdle()
 
+        assertEquals("4", viewModel.state.value.tiles.insulinDoseText)
         assertEquals("0", viewModel.state.value.tiles.insulinLast24hText)
+        assertEquals(0, viewModel.state.value.tiles.insulinLast24hPluralCount)
     }
 
     @Test
@@ -222,6 +236,46 @@ class HomeViewModelTest {
             insulinRow.eventTimeText,
         )
         assertEquals(HomeRecordKind.GLUCOSE, rows.last().kind)
+    }
+
+    @Test
+    fun basalInsulinRowsUseTheBasalKind() = runHomeTest {
+        val base = epochMs(2026, 12, 14, 12, 0)
+        val insulin = FakeInsulinRepository().apply {
+            emitDoses(
+                listOf(
+                    insulinRecord("basal", base - 20 * MINUTE_MS, doseUnits = 12.0, category = InsulinCategory.BASAL),
+                    insulinRecord("bolus", base - 10 * MINUTE_MS, doseUnits = 4.0),
+                ),
+            )
+        }
+        val viewModel = createViewModel(FakeGlucoseRepository(), FakeClock(base), insulin)
+        advanceUntilIdle()
+
+        val rows = viewModel.state.value.latestRecords
+        assertEquals(listOf("bolus", "basal"), rows.map { it.id })
+        assertEquals(HomeRecordKind.INSULIN_BOLUS, rows.first().kind)
+        assertEquals(HomeRecordKind.INSULIN_BASAL, rows.last().kind)
+    }
+
+    @Test
+    fun stateReEmitsWhenANewDoseIsSaved() = runHomeTest {
+        val now = epochMs(2026, 12, 14, 12, 30)
+        val older = insulinRecord("older", now - 2 * HOUR_MS, doseUnits = 4.0)
+        val insulin = FakeInsulinRepository().apply { emitDoses(listOf(older)) }
+        val viewModel = createViewModel(FakeGlucoseRepository(), FakeClock(now), insulin)
+        advanceUntilIdle()
+        assertEquals("4", viewModel.state.value.tiles.insulinLast24hText)
+
+        val saved = insulinRecord("saved", now - 5 * MINUTE_MS, doseUnits = 6.0)
+        insulin.emitDoses(listOf(older, saved))
+        advanceUntilIdle()
+
+        val state = viewModel.state.value
+        assertEquals("6", state.tiles.insulinDoseText)
+        assertEquals(HomeAge.Minutes(5), state.tiles.insulinAge)
+        assertEquals("10", state.tiles.insulinLast24hText)
+        assertEquals(listOf("saved", "older"), state.latestRecords.map { it.id })
     }
 
     @Test
