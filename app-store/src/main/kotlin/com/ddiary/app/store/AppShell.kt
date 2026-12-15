@@ -2,10 +2,8 @@ package com.ddiary.app.store
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,10 +14,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.ddiary.ui.screen.composer.ComposerUiEffect
 import com.ddiary.ui.screen.composer.ComposerViewModel
-import com.ddiary.ui.screen.composer.composerSavedMessage
 import com.ddiary.ui.screen.composer.composerSheet
+import com.ddiary.ui.screen.composer.composerSnackbarHost
 import com.ddiary.ui.screen.history.HistoryActions
 import com.ddiary.ui.screen.history.HistoryViewModel
 import com.ddiary.ui.screen.history.historyScreen
@@ -59,7 +56,7 @@ internal fun appShell(
         if (destination == ShellDestination.HISTORY) historyViewModel.onSearchQueryChanged("")
         shellViewModel.onBack()
     }
-    composerSavedSnackbar(composerViewModel, snackbarHostState)
+    composerSnackbarHost(composerViewModel, snackbarHostState)
     shellScaffold(
         bottomBar = BottomBarConfig(
             selectedItem = destination.barItem,
@@ -105,21 +102,6 @@ internal fun appShell(
         }
     }
     if (composerState.isOpen) composerSheet(composerViewModel)
-}
-
-@Composable
-private fun composerSavedSnackbar(
-    composerViewModel: ComposerViewModel,
-    snackbarHostState: SnackbarHostState,
-) {
-    val savedText = composerSavedMessage()
-    LaunchedEffect(composerViewModel.effects, savedText) {
-        composerViewModel.effects.collect { effect ->
-            if (effect is ComposerUiEffect.Saved) {
-                snackbarHostState.showSnackbar(message = savedText, duration = SnackbarDuration.Short)
-            }
-        }
-    }
 }
 
 @Composable

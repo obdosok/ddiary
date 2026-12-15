@@ -16,6 +16,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -58,10 +59,6 @@ fun composerSheet(viewModel: ComposerViewModel) {
     }
     composerDialogs(state = state, viewModel = viewModel)
 }
-
-/** Localized "Saved" snackbar text for the host shell; keeps the :ui-core R class out of the apps. */
-@Composable
-fun composerSavedMessage(): String = stringResource(R.string.composer_saved)
 
 @Composable
 private fun sheetContent(state: ComposerUiState, viewModel: ComposerViewModel) {
@@ -121,26 +118,82 @@ private fun sheetContent(state: ComposerUiState, viewModel: ComposerViewModel) {
 
 @Composable
 private fun sheetFooter(state: ComposerUiState, viewModel: ComposerViewModel, typography: DdiaryTypography) {
+    val editing = state.editingRecordId != null
+    if (editing) {
+        saveErrorBanner(visible = state.deleteErrorVisible, messageRes = R.string.delete_error)
+    }
     when (state.selectedTab) {
         ComposerTab.INSULIN -> {
             saveErrorBanner(visible = state.insulin.saveErrorVisible, messageRes = R.string.insulin_save_error)
-            saveButton(
-                isSaving = state.insulin.isSaving,
-                onClick = viewModel.insulinForm::onSaveClicked,
+            footerActions(
+                editing = editing,
+                save = FooterSave(
+                    isSaving = state.insulin.isSaving,
+                    onSave = viewModel.insulinForm::onSaveClicked,
+                    savingLabelRes = R.string.insulin_saving,
+                ),
+                onDelete = viewModel.recordActions::onDeleteRequested,
                 typography = typography,
-                savingLabelRes = R.string.insulin_saving,
             )
         }
 
         ComposerTab.GLUCOSE -> {
             saveErrorBanner(visible = state.glucose.saveErrorVisible)
-            saveButton(
-                isSaving = state.glucose.isSaving,
-                onClick = viewModel.glucoseForm::onSaveClicked,
+            footerActions(
+                editing = editing,
+                save = FooterSave(
+                    isSaving = state.glucose.isSaving,
+                    onSave = viewModel.glucoseForm::onSaveClicked,
+                    savingLabelRes = R.string.manual_glucose_saving,
+                ),
+                onDelete = viewModel.recordActions::onDeleteRequested,
                 typography = typography,
-                savingLabelRes = R.string.manual_glucose_saving,
             )
         }
+    }
+}
+
+private data class FooterSave(
+    val isSaving: Boolean,
+    val onSave: () -> Unit,
+    val savingLabelRes: Int,
+)
+
+@Composable
+private fun footerActions(
+    editing: Boolean,
+    save: FooterSave,
+    onDelete: () -> Unit,
+    typography: DdiaryTypography,
+) {
+    if (!editing) {
+        saveButton(
+            isSaving = save.isSaving,
+            onClick = save.onSave,
+            typography = typography,
+            savingLabelRes = save.savingLabelRes,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        return
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space4),
+    ) {
+        TextButton(
+            onClick = onDelete,
+            enabled = !save.isSaving,
+            modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),
+        ) {
+            Text(text = stringResource(R.string.composer_delete), style = typography.label)
+        }
+        saveButton(
+            isSaving = save.isSaving,
+            onClick = save.onSave,
+            typography = typography,
+            savingLabelRes = save.savingLabelRes,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 
@@ -168,12 +221,12 @@ private fun saveButton(
     onClick: () -> Unit,
     typography: DdiaryTypography,
     savingLabelRes: Int,
+    modifier: Modifier = Modifier,
 ) {
     Button(
         onClick = onClick,
         enabled = !isSaving,
-        modifier = Modifier
-            .fillMaxWidth()
+        modifier = modifier
             .height(DdiaryDimensions.primaryActionHeight)
             .semantics { if (isSaving) liveRegion = LiveRegionMode.Polite },
     ) {
@@ -224,5 +277,12 @@ private fun composerDialogs(state: ComposerUiState, viewModel: ComposerViewModel
     }
     if (state.discardDialogVisible) {
         discardDialog(onKeepEditing = viewModel::onDiscardDismissed, onDiscard = viewModel::onDiscardConfirmed)
+    }
+    state.deletePrompt?.let { prompt ->
+        deleteRecordDialog(
+            prompt = prompt,
+            onCancel = viewModel.recordActions::onDeleteDismissed,
+            onConfirm = viewModel.recordActions::onDeleteConfirmed,
+        )
     }
 }

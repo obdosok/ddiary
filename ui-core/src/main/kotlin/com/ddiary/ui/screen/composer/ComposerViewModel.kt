@@ -48,6 +48,14 @@ class ComposerViewModel(
 
     val state: StateFlow<ComposerUiState> = store.state
     val effects: Flow<ComposerUiEffect> = effectChannel.receiveAsFlow()
+    internal val recordActions = RecordActionsController(
+        store = store,
+        dependencies = dependencies,
+        time = display,
+        insulinFormatter = insulinFormatter,
+        scope = viewModelScope,
+        effectChannel = effectChannel,
+    )
     val timeChip = TimeChipController(
         store = store,
         time = time,
@@ -63,6 +71,7 @@ class ComposerViewModel(
             display = display,
             scope = viewModelScope,
             effectChannel = effectChannel,
+            onSaved = recordActions::onSaved,
         ),
     )
     val insulinForm = InsulinFormController(
@@ -77,12 +86,14 @@ class ComposerViewModel(
             formatter = insulinFormatter,
             scope = viewModelScope,
             effectChannel = effectChannel,
+            onSaved = recordActions::onSaved,
         ),
     )
 
     fun onOpened() {
         loadJob?.cancel()
         glucoseForm.clearPendingSave()
+        recordActions.onEditorOpened(null)
         store.update { freshState(anchor = time.nowEventTime(), isOpen = true, display = display) }
         insulinForm.onOpened()
     }
@@ -91,6 +102,7 @@ class ComposerViewModel(
     fun onOpenedForBasal(insulinId: String, dose: InsulinUnits) {
         loadJob?.cancel()
         glucoseForm.clearPendingSave()
+        recordActions.onEditorOpened(null)
         store.update { freshState(anchor = time.nowEventTime(), isOpen = true, display = display) }
         insulinForm.onOpened(
             basalOpening = InsulinFormOpening(
@@ -153,6 +165,7 @@ class ComposerViewModel(
 
     private fun openEdit(record: HistoryRecord) {
         glucoseForm.clearPendingSave()
+        recordActions.onEditorOpened(record)
         val now = time.nowEventTime()
         val base = freshState(anchor = now, isOpen = true, display = display)
         val glucoseRecord = record as? HistoryRecord.Glucose

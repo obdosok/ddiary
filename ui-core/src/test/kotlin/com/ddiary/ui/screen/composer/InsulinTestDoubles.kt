@@ -16,6 +16,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -49,6 +50,8 @@ internal fun insulinCatalog(): List<InsulinCatalogEntry> = listOf(
 internal class FakeInsulinRepository : InsulinRepository {
     val saved = mutableListOf<InsulinRecord>()
     val updated = mutableListOf<InsulinRecord>()
+    val softDeleted = mutableListOf<String>()
+    val restored = mutableListOf<String>()
     var duplicate: InsulinRecord? = null
     var duplicateChecks = 0
     var saveFailure: Throwable? = null
@@ -56,6 +59,7 @@ internal class FakeInsulinRepository : InsulinRepository {
     var latestGate: CompletableDeferred<Unit>? = null
     val latestByCategory = mutableMapOf<InsulinCategory, String>()
     private val visibleDoses = MutableStateFlow<List<InsulinRecord>>(emptyList())
+    private val deletedIds = MutableStateFlow<Set<String>>(emptySet())
 
     override suspend fun save(record: InsulinRecord) {
         saveGate?.await()
@@ -64,6 +68,9 @@ internal class FakeInsulinRepository : InsulinRepository {
     }
 
     override suspend fun findActiveById(id: String): InsulinRecord? =
+        if (id in deletedIds.value) null else activeRecord(id)
+
+    private fun activeRecord(id: String): InsulinRecord? =
         (visibleDoses.value + saved + updated).lastOrNull { it.id == id }
 
     override suspend fun update(record: InsulinRecord) {
@@ -72,20 +79,34 @@ internal class FakeInsulinRepository : InsulinRepository {
         visibleDoses.update { list -> list.map { if (it.id == record.id) record else it } }
     }
 
-    override suspend fun softDelete(id: String, deletedAtMs: Long): Boolean = false
+    override suspend fun softDelete(id: String, deletedAtMs: Long): Boolean {
+        saveFailure?.let { throw it }
+        if (id in deletedIds.value || activeRecord(id) == null) return false
+        deletedIds.update { it + id }
+        softDeleted += id
+        return true
+    }
 
-    override suspend fun restore(id: String): Boolean = false
+    override suspend fun restore(id: String): Boolean {
+        saveFailure?.let { throw it }
+        if (id !in deletedIds.value) return false
+        deletedIds.update { it - id }
+        restored += id
+        return true
+    }
 
-    override fun observeVisibleDoses(): Flow<List<InsulinRecord>> = visibleDoses
+    override fun observeVisibleDoses(): Flow<List<InsulinRecord>> =
+        combine(visibleDoses, deletedIds) { list, deleted -> list.filterNot { it.id in deleted } }
 
     override fun observeDosesFrom(fromUtcEpochMs: Long): Flow<List<InsulinRecord>> =
-        visibleDoses.map { list ->
-            list.filter { it.eventTime.utcEpochMs >= fromUtcEpochMs }
+        combine(visibleDoses, deletedIds) { list, deleted ->
+            list.filter { it.id !in deleted && it.eventTime.utcEpochMs >= fromUtcEpochMs }
         }
 
-    override fun observeHasDosesBefore(utcEpochMs: Long): Flow<Boolean> = visibleDoses.map { list ->
-        list.any { it.eventTime.utcEpochMs < utcEpochMs }
-    }
+    override fun observeHasDosesBefore(utcEpochMs: Long): Flow<Boolean> =
+        combine(visibleDoses, deletedIds) { list, deleted ->
+            list.any { it.id !in deleted && it.eventTime.utcEpochMs < utcEpochMs }
+        }
 
     override fun observeSearchDoses(filter: HistorySearchFilter): Flow<List<InsulinRecord>> = flowOf(emptyList())
 

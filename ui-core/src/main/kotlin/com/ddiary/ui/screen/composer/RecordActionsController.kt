@@ -1,0 +1,166 @@
+package com.ddiary.ui.screen.composer
+
+import com.ddiary.common.LogEventCode
+import com.ddiary.common.LogRecord
+import com.ddiary.common.RedactedError
+import com.ddiary.common.Severity
+import com.ddiary.common.TraceId
+import com.ddiary.diary.HistoryRecord
+import com.ddiary.diary.RecordActionResult
+import com.ddiary.diary.RecordType
+import com.ddiary.domain.DomainError
+import com.ddiary.ui.format.InsulinDoseFormatter
+import com.ddiary.ui.screen.manualglucose.ManualGlucoseDisplay
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.launch
+
+/**
+ * Record actions of the composer editor: the delete confirmation, its "Undo" restore, and the Save
+ * "Undo" of a new record or an edit. One pending undo follows the latest action; a later save or
+ * delete replaces it (docs/specs/ui/0004-history-and-edit.md; docs/specs/ui/0013-home-and-app-shell.md).
+ */
+internal class RecordActionsController(
+    private val store: ComposerStateStore,
+    private val dependencies: ComposerDependencies,
+    private val time: ManualGlucoseDisplay,
+    private val insulinFormatter: InsulinDoseFormatter,
+    private val scope: CoroutineScope,
+    private val effectChannel: Channel<ComposerUiEffect>,
+) {
+    private val idGenerator = dependencies.idGenerator
+    private val logger = dependencies.logger
+    private val clock = dependencies.clock
+    private var editingRecord: HistoryRecord? = null
+    private var pendingUndo: PendingUndo? = null
+    private var deleting = false
+
+    fun onEditorOpened(record: HistoryRecord?) {
+        editingRecord = record
+    }
+
+    fun onSaved(type: RecordType, id: String, edited: Boolean) {
+        if (!edited) {
+            pendingUndo = PendingUndo.SaveNew(type, id)
+            return
+        }
+        val previous = editingRecord?.takeIf { it.id == id }
+        pendingUndo = previous?.let(PendingUndo::SaveEdit)
+    }
+
+    fun onDeleteRequested() {
+        val snapshot = store.current()
+        val record = editingRecord ?: return
+        if (snapshot.glucose.isSaving || snapshot.insulin.isSaving) return
+        val prompt = when (record) {
+            is HistoryRecord.Glucose -> DeleteRecordPrompt.Glucose(
+                valueText = time.formatter.format(record.reading.value, time.unit),
+                timeText = insulinFormatter.formatTime(record.reading.eventTime),
+                source = record.reading.source,
+            )
+            is HistoryRecord.Insulin -> DeleteRecordPrompt.Insulin(
+                category = record.record.category,
+                doseText = insulinFormatter.formatDose(record.record.dose),
+                timeText = insulinFormatter.formatTime(record.record.eventTime),
+                source = record.record.source,
+            )
+        }
+        store.update { it.copy(deletePrompt = prompt, deleteErrorVisible = false) }
+    }
+
+    fun onDeleteDismissed() {
+        store.update { it.copy(deletePrompt = null) }
+    }
+
+    fun onDeleteConfirmed() {
+        if (deleting || store.current().deletePrompt == null) return
+        val record = editingRecord ?: return
+        val type = when (record) {
+            is HistoryRecord.Glucose -> RecordType.GLUCOSE
+            is HistoryRecord.Insulin -> RecordType.INSULIN
+        }
+        deleting = true
+        store.update { it.copy(deletePrompt = null, deleteErrorVisible = false) }
+        val traceId = TraceId(idGenerator.nextId())
+        scope.launch {
+            val outcome = runCatching { dependencies.deleteRecord(type, record.id, traceId) }
+            deleting = false
+            val failure = outcome.exceptionOrNull()
+            if (failure is CancellationException || failure is Error) throw failure
+            when {
+                failure != null -> onDeleteFailure(failure, traceId)
+                outcome.getOrNull() == RecordActionResult.Done -> {
+                    editingRecord = null
+                    pendingUndo = PendingUndo.Delete(type, record.id)
+                    store.update { it.closed() }
+                    effectChannel.send(ComposerUiEffect.Deleted)
+                }
+                else -> {
+                    editingRecord = null
+                    store.update { it.closed() }
+                }
+            }
+        }
+    }
+
+    fun onUndo() {
+        val undo = pendingUndo ?: return
+        pendingUndo = null
+        val traceId = TraceId(idGenerator.nextId())
+        val failureCode = when (undo) {
+            is PendingUndo.Delete -> RECORD_RESTORE_FAILED
+            is PendingUndo.SaveNew, is PendingUndo.SaveEdit -> RECORD_UNDO_FAILED
+        }
+        scope.launch {
+            val outcome = runCatching {
+                when (undo) {
+                    is PendingUndo.SaveNew -> dependencies.undoSave.undoNew(undo.type, undo.id, traceId)
+                    is PendingUndo.Delete -> dependencies.restoreRecord(undo.type, undo.id, traceId)
+                    is PendingUndo.SaveEdit -> when (val previous = undo.previous) {
+                        is HistoryRecord.Glucose ->
+                            dependencies.undoSave.undoEdit(previous.reading, traceId)
+                        is HistoryRecord.Insulin ->
+                            dependencies.undoSave.undoEdit(previous.record, traceId)
+                    }
+                }
+            }
+            val failure = outcome.exceptionOrNull()
+            if (failure is CancellationException || failure is Error) throw failure
+            if (failure != null && failure !is DomainError.Storage) {
+                logFailure(failureCode, traceId, failure)
+            }
+        }
+    }
+
+    private fun onDeleteFailure(failure: Throwable, traceId: TraceId) {
+        if (failure !is DomainError.Storage) logFailure(RECORD_DELETE_FAILED, traceId, failure)
+        store.update { it.copy(deleteErrorVisible = true) }
+    }
+
+    private fun logFailure(eventCode: LogEventCode, traceId: TraceId, failure: Throwable) {
+        logger.log(
+            LogRecord(
+                traceId = traceId,
+                utcEpochMs = clock.nowUtcEpochMs(),
+                severity = Severity.ERROR,
+                eventCode = eventCode,
+                error = RedactedError.from(failure),
+            ),
+        )
+    }
+
+    private sealed interface PendingUndo {
+        data class SaveNew(val type: RecordType, val id: String) : PendingUndo
+
+        data class SaveEdit(val previous: HistoryRecord) : PendingUndo
+
+        data class Delete(val type: RecordType, val id: String) : PendingUndo
+    }
+
+    private companion object {
+        val RECORD_DELETE_FAILED = LogEventCode("ui.record_delete_failed")
+        val RECORD_RESTORE_FAILED = LogEventCode("ui.record_restore_failed")
+        val RECORD_UNDO_FAILED = LogEventCode("ui.record_undo_failed")
+    }
+}

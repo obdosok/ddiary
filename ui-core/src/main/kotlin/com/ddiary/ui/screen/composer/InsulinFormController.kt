@@ -11,6 +11,7 @@ import com.ddiary.diary.InsulinInput
 import com.ddiary.diary.InsulinRecord
 import com.ddiary.diary.InsulinRecordResult
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
+import com.ddiary.diary.RecordType
 import com.ddiary.diary.ResolveDefaultInsulinUseCase
 import com.ddiary.domain.DomainError
 import com.ddiary.domain.SourceId
@@ -235,6 +236,7 @@ class InsulinFormController internal constructor(
                 result is InsulinRecordResult.Saved -> {
                     pendingSave = null
                     store.updateInsulin { it.copy(pendingDuplicate = null) }
+                    environment.onSaved(RecordType.INSULIN, result.record.id, pendingInput == null)
                     store.update { it.closed() }
                     effectChannel.send(ComposerUiEffect.Saved)
                 }
@@ -373,4 +375,5 @@ internal data class InsulinFormEnvironment(
     val formatter: InsulinDoseFormatter,
     val scope: CoroutineScope,
     val effectChannel: Channel<ComposerUiEffect>,
+    val onSaved: (RecordType, String, Boolean) -> Unit,
 )

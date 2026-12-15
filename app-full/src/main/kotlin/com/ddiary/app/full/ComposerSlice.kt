@@ -1,5 +1,6 @@
 package com.ddiary.app.full
 
+import com.ddiary.diary.DeleteRecordUseCase
 import com.ddiary.diary.GlucoseEntryService
 import com.ddiary.diary.GlucoseRepository
 import com.ddiary.diary.InsulinCatalogRepository
@@ -7,6 +8,8 @@ import com.ddiary.diary.InsulinEntryService
 import com.ddiary.diary.InsulinRepository
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
 import com.ddiary.diary.ResolveDefaultInsulinUseCase
+import com.ddiary.diary.RestoreRecordUseCase
+import com.ddiary.diary.UndoSaveUseCase
 import com.ddiary.platform.logging.LoggingComponents
 import com.ddiary.ui.screen.composer.ComposerDependencies
 import com.ddiary.ui.time.LocalDateTimeConverter
@@ -22,26 +25,48 @@ internal fun composerDependencies(
     insulinCatalogRepository: InsulinCatalogRepository,
     logging: LoggingComponents,
     localDateTimeConverter: LocalDateTimeConverter,
-): ComposerDependencies = ComposerDependencies(
-    glucoseEntryService = GlucoseEntryService(
-        repository = glucoseRepository,
+): ComposerDependencies {
+    val deleteRecord = DeleteRecordUseCase(
+        glucoseRepository = glucoseRepository,
+        insulinRepository = insulinRepository,
         clock = logging.clock,
+        logger = logging.logger,
+    )
+    return ComposerDependencies(
+        glucoseEntryService = GlucoseEntryService(
+            repository = glucoseRepository,
+            clock = logging.clock,
+            idGenerator = logging.idGenerator,
+            logger = logging.logger,
+        ),
+        insulinEntryService = InsulinEntryService(
+            repository = insulinRepository,
+            catalogRepository = insulinCatalogRepository,
+            clock = logging.clock,
+            idGenerator = logging.idGenerator,
+            logger = logging.logger,
+        ),
+        observeInsulinCatalog = ObserveInsulinCatalogUseCase(insulinCatalogRepository),
+        resolveDefaultInsulin = ResolveDefaultInsulinUseCase(insulinCatalogRepository, insulinRepository),
+        glucoseRepository = glucoseRepository,
+        insulinRepository = insulinRepository,
+        deleteRecord = deleteRecord,
+        restoreRecord = RestoreRecordUseCase(
+            glucoseRepository = glucoseRepository,
+            insulinRepository = insulinRepository,
+            clock = logging.clock,
+            logger = logging.logger,
+        ),
+        undoSave = UndoSaveUseCase(
+            deleteRecord = deleteRecord,
+            glucoseRepository = glucoseRepository,
+            insulinRepository = insulinRepository,
+            clock = logging.clock,
+            logger = logging.logger,
+        ),
         idGenerator = logging.idGenerator,
         logger = logging.logger,
-    ),
-    insulinEntryService = InsulinEntryService(
-        repository = insulinRepository,
-        catalogRepository = insulinCatalogRepository,
         clock = logging.clock,
-        idGenerator = logging.idGenerator,
-        logger = logging.logger,
-    ),
-    observeInsulinCatalog = ObserveInsulinCatalogUseCase(insulinCatalogRepository),
-    resolveDefaultInsulin = ResolveDefaultInsulinUseCase(insulinCatalogRepository, insulinRepository),
-    glucoseRepository = glucoseRepository,
-    insulinRepository = insulinRepository,
-    idGenerator = logging.idGenerator,
-    logger = logging.logger,
-    clock = logging.clock,
-    localDateTimeConverter = localDateTimeConverter,
-)
+        localDateTimeConverter = localDateTimeConverter,
+    )
+}
