@@ -154,6 +154,16 @@
     <string name="settings_catalog">Каталог</string>
     <string name="settings_catalog_summary_two">%1$s, %2$s</string>
     <string name="settings_catalog_summary_more">%1$s, %2$s + ещё %3$d</string>
+    <string name="settings_basal_schedule">Расписание базала</string>
+    <string name="settings_basal_off">Выключено · Настроить напоминание</string>
+    <string name="settings_basal_summary_once">1× в день · %1$s · %2$s</string>
+    <string name="settings_basal_summary_twice">2× в день · %1$s, %2$s</string>
+    <string name="basal_frequency_off">Выключено</string>
+    <string name="basal_frequency_once">1× в день</string>
+    <string name="basal_frequency_twice">2× в день</string>
+    <string name="basal_dose_time">Время дозы %1$d</string>
+    <string name="basal_standard_dose">Обычная доза</string>
+    <string name="basal_error_times_too_close">Между дозами должно быть не меньше 2 часов.</string>
     <string name="catalog_group_bolus">Болюс</string>
     <string name="catalog_group_basal">Базал</string>
     <string name="catalog_timings_separator">" · "</string>
