@@ -56,7 +56,7 @@
 
 | Dialog | When | Content | Actions |
 | :--- | :--- | :--- | :--- |
-| Delete record | Delete in the editor | Title "Delete record?"; text names the record and its time: "Bolus 4 U · 13:20. It disappears from History and the chart." For a record from another source the text adds "It came from the NFC pen." (or "the companion app") and makes no promise about later reads (spec open question 9) | "Cancel" (focused first) closes the dialog; "Delete" soft-deletes, closes the editor, and shows "Record deleted" with "Undo", which restores it |
+| Delete record | Delete in the editor | Title "Delete record?"; text names the record and its time: "Bolus 4 U · 13:20. It disappears from History and the chart." For a record from another source the text adds "It came from the NFC pen." (or "the companion app") and that the next sync or read will not bring it back ([D135](../../journal.md)) | "Cancel" (focused first) closes the dialog; "Delete" soft-deletes, closes the editor, and shows "Record deleted" with "Undo", which restores it |
 | Discard changes, date and time pickers, possible duplicate, insulin picker, out-of-range glucose | — | UI specs 0013, 0002, 0001 | The duplicate dialog never appears for an edit |
 
 ## 5. Navigation
@@ -102,8 +102,8 @@
 | `editor_show_on_chart` | Show on chart | Показать на графике | EP03 |
 | `delete_title` | Delete record? | Удалить запись? | Dialog |
 | `delete_message` | %1$s · %2$s. It disappears from History and the chart. | %1$s · %2$s. Запись исчезнет из истории и графика. | `%1$s` record ("Bolus 4 U"), `%2$s` time |
-| `delete_message_source_nfc` | It came from the NFC pen. | Она пришла с NFC-ручки. | Appended for an NFC record |
-| `delete_message_source_companion` | It came from the companion app. | Она пришла из приложения-компаньона. | Appended for a companion record (EP03) |
+| `delete_message_source_nfc` | It came from the NFC pen and won't come back on the next read. | Она пришла с NFC-ручки и не вернётся при следующем считывании. | Appended for an NFC record (D135) |
+| `delete_message_source_companion` | It came from the companion app and won't come back on the next sync. | Она пришла из приложения-компаньона и не вернётся при следующей синхронизации. | Appended for a companion record (EP03, D135) |
 | `delete_confirm` | Delete | Удалить | Destructive choice |
 | `delete_done` | Record deleted | Запись удалена | Snackbar |
 | `delete_error` | Couldn't delete the record. | Не удалось удалить запись. | Banner |

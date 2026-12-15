@@ -67,7 +67,7 @@
 - **Empty (first run):** units mg/dL, language from the phone, the built-in insulins and sites, the basal schedule Off, and no reminder card. The Basal schedule row reads "Off · Set up a reminder".
 - **Loading:** settings load from local storage; rows show their last known values and never a spinner longer than the first frame; a sub-screen opens with its data already loaded.
 - **Error:** a failed setting write keeps the previous value, shows "Couldn't save the setting." and logs a fixed event code without values; a failed schedule save keeps the form with "Couldn't save. Your entry is still here."; validation errors are inline (name required, name already used, dose required, times too close).
-- **Success:** changes apply at once and everywhere (the unit switch redraws Home and History; a new insulin or site appears in the forms; a saved schedule updates the card).
+- **Success:** changes apply at once and everywhere (the unit switch redraws Home and History; a new insulin or site appears in the forms; a saved schedule updates the card); a language change from the system screen recreates the app UI in the new language, Home and History included.
 
 ## 4. Dialogs and Modals
 
@@ -99,6 +99,7 @@
 | :--- | :--- | :--- | :--- |
 | `settings_title` | Settings | Настройки | Screen heading |
 | `settings_section_general` | General | Основное | Heading |
+| `settings_section_other` | Other | Прочее | Heading |
 | `settings_units` | Glucose units | Единицы глюкозы | Row |
 | `settings_language` | Language | Язык | Row |
 | `settings_language_system` | Uses the phone language | Как в телефоне | Below Android 13 |
