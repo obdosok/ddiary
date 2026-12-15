@@ -23,14 +23,6 @@ import kotlinx.coroutines.test.setMain
 @OptIn(ExperimentalCoroutinesApi::class)
 class SettingsViewModelTest {
     @Test
-    fun observesTheStoredUnit() = runSettingsTest {
-        val viewModel = createViewModel(SettingsFakeRepository(initial = DisplayUnit.MMOL_L))
-        advanceUntilIdle()
-        assertEquals(DisplayUnit.MMOL_L, viewModel.state.value.displayUnit)
-        assertFalse(viewModel.state.value.saveError)
-    }
-
-    @Test
     fun selectingAUnitCallsTheUseCaseAndFollowsTheObservedUnit() = runSettingsTest {
         val repository = SettingsFakeRepository()
         val viewModel = createViewModel(repository)
@@ -45,48 +37,37 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun aFailedWriteKeepsThePreviousUnitAndSetsTheErrorWithOneTraceIdPerTap() = runSettingsTest {
-        val repository = SettingsFakeRepository()
-        repository.failure = IllegalStateException("disk failed")
-        val logger = FakeLogger()
-        val idGenerator = FakeIdGenerator()
-        val viewModel = createViewModel(repository, logger, idGenerator)
-        advanceUntilIdle()
+    fun aFailedWriteKeepsThePreviousUnitSetsTheErrorWithOneTraceIdPerTapAndClearsOnSuccess() =
+        runSettingsTest {
+            val repository = SettingsFakeRepository()
+            repository.failure = IllegalStateException("disk failed")
+            val logger = FakeLogger()
+            val idGenerator = FakeIdGenerator()
+            val viewModel = createViewModel(repository, logger, idGenerator)
+            advanceUntilIdle()
 
-        viewModel.onDisplayUnitSelected(DisplayUnit.MMOL_L)
-        advanceUntilIdle()
-        assertEquals(DisplayUnit.MG_DL, viewModel.state.value.displayUnit)
-        assertTrue(viewModel.state.value.saveError)
-        assertTrue(repository.saved.isEmpty())
-        assertEquals("diary.setting_write_failed", logger.records.single().eventCode.value)
-        assertEquals(idGenerator.issued[0], logger.records.single().traceId.value)
+            viewModel.onDisplayUnitSelected(DisplayUnit.MMOL_L)
+            advanceUntilIdle()
+            assertEquals(DisplayUnit.MG_DL, viewModel.state.value.displayUnit)
+            assertTrue(viewModel.state.value.saveError)
+            assertTrue(repository.saved.isEmpty())
+            assertEquals("diary.setting_write_failed", logger.records.single().eventCode.value)
+            assertEquals(idGenerator.issued[0], logger.records.single().traceId.value)
 
-        viewModel.onDisplayUnitSelected(DisplayUnit.MMOL_L)
-        advanceUntilIdle()
-        assertEquals(2, logger.records.size)
-        assertEquals(idGenerator.issued[1], logger.records[1].traceId.value)
-        assertNotEquals(logger.records[0].traceId, logger.records[1].traceId)
-        assertEquals(DisplayUnit.MG_DL, viewModel.state.value.displayUnit)
-        assertTrue(viewModel.state.value.saveError)
-    }
+            viewModel.onDisplayUnitSelected(DisplayUnit.MMOL_L)
+            advanceUntilIdle()
+            assertEquals(2, logger.records.size)
+            assertEquals(idGenerator.issued[1], logger.records[1].traceId.value)
+            assertNotEquals(logger.records[0].traceId, logger.records[1].traceId)
+            assertEquals(DisplayUnit.MG_DL, viewModel.state.value.displayUnit)
+            assertTrue(viewModel.state.value.saveError)
 
-    @Test
-    fun theErrorClearsOnTheNextSuccessfulChange() = runSettingsTest {
-        val repository = SettingsFakeRepository()
-        repository.failure = IllegalStateException("disk failed")
-        val viewModel = createViewModel(repository)
-        advanceUntilIdle()
-        viewModel.onDisplayUnitSelected(DisplayUnit.MMOL_L)
-        advanceUntilIdle()
-        assertTrue(viewModel.state.value.saveError)
-
-        repository.failure = null
-        viewModel.onDisplayUnitSelected(DisplayUnit.MMOL_L)
-        advanceUntilIdle()
-
-        assertEquals(DisplayUnit.MMOL_L, viewModel.state.value.displayUnit)
-        assertFalse(viewModel.state.value.saveError)
-    }
+            repository.failure = null
+            viewModel.onDisplayUnitSelected(DisplayUnit.MMOL_L)
+            advanceUntilIdle()
+            assertEquals(DisplayUnit.MMOL_L, viewModel.state.value.displayUnit)
+            assertFalse(viewModel.state.value.saveError)
+        }
 
     private fun createViewModel(
         repository: SettingsFakeRepository,

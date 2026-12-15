@@ -14,10 +14,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/**
- * State holder of Settings: observes the stored display unit and forwards unit changes
- * (docs/specs/ui/0005-settings-and-basal-reminder.md). Failed writes are logged by the use case.
- */
+/** State holder of Settings: observes the display unit and forwards unit changes (UI spec 0005). */
 class SettingsViewModel(
     private val observeDisplayUnit: ObserveDisplayUnitUseCase,
     private val updateDisplayUnit: UpdateDisplayUnitUseCase,
