@@ -14,10 +14,12 @@ import com.ddiary.ui.screen.history.HistoryViewModel
 import com.ddiary.ui.screen.history.historyViewModelFactory
 import com.ddiary.ui.screen.home.HomeViewModel
 import com.ddiary.ui.screen.home.homeViewModelFactory
+import com.ddiary.ui.screen.settings.BasalScheduleViewModel
 import com.ddiary.ui.screen.settings.InsulinCatalogViewModel
 import com.ddiary.ui.screen.settings.InsulinEditViewModel
 import com.ddiary.ui.screen.settings.SettingsDependencies
 import com.ddiary.ui.screen.settings.SettingsViewModel
+import com.ddiary.ui.screen.settings.basalScheduleViewModelFactory
 import com.ddiary.ui.screen.settings.insulinCatalogViewModelFactory
 import com.ddiary.ui.screen.settings.insulinEditViewModelFactory
 import com.ddiary.ui.screen.settings.settingsViewModelFactory
@@ -34,18 +36,11 @@ class MainActivity : ComponentActivity() {
         val historyDependencies = application.history
         val composerDependencies = application.composer
         val displayUnitFlow = application.settings.observeDisplayUnit()
-        val settingsDependencies = SettingsDependencies(
-            observeDisplayUnit = application.settings.observeDisplayUnit,
-            updateDisplayUnit = application.settings.updateDisplayUnit,
-            observeInsulinCatalog = application.settings.observeInsulinCatalog,
-            idGenerator = application.logging.idGenerator,
-            addCustomInsulin = application.settings.addCustomInsulin,
-            editCustomInsulin = application.settings.editCustomInsulin,
-            hideCustomInsulin = application.settings.hideCustomInsulin,
-        )
+        val settingsDependencies = application.settingsDependencies()
         val settingsFactory = settingsViewModelFactory(settingsDependencies)
         val catalogFactory = insulinCatalogViewModelFactory(settingsDependencies)
         val editFactory = insulinEditViewModelFactory(settingsDependencies)
+        val basalScheduleFactory = basalScheduleViewModelFactory(settingsDependencies, locale)
         setContent {
             DdiaryTheme {
                 val displayUnit by displayUnitFlow.collectAsStateWithLifecycle(initialValue = null)
@@ -80,9 +75,25 @@ class MainActivity : ComponentActivity() {
                         viewModel(key = "insulin-catalog", factory = catalogFactory)
                     val edit: InsulinEditViewModel =
                         viewModel(key = "insulin-edit", factory = editFactory)
-                    appShell(home, history, composer, SettingsViewModels(settings, catalog, edit))
+                    val basalSchedule: BasalScheduleViewModel =
+                        viewModel(key = "basal-schedule-${locale.toLanguageTag()}", factory = basalScheduleFactory)
+                    val settingsViewModels = SettingsViewModels(settings, catalog, edit, basalSchedule)
+                    appShell(home, history, composer, settingsViewModels)
                 }
             }
         }
     }
 }
+
+private fun DdiaryApplication.settingsDependencies(): SettingsDependencies = SettingsDependencies(
+    observeDisplayUnit = settings.observeDisplayUnit,
+    updateDisplayUnit = settings.updateDisplayUnit,
+    observeInsulinCatalog = settings.observeInsulinCatalog,
+    idGenerator = logging.idGenerator,
+    addCustomInsulin = settings.addCustomInsulin,
+    editCustomInsulin = settings.editCustomInsulin,
+    hideCustomInsulin = settings.hideCustomInsulin,
+    observeBasalSchedule = basal.observeBasalSchedule,
+    saveBasalSchedule = basal.saveBasalSchedule,
+    resolveDefaultInsulin = composer.resolveDefaultInsulin,
+)
