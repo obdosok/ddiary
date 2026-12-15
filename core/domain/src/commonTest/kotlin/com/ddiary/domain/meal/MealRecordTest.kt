@@ -43,15 +43,62 @@ class MealRecordTest {
     }
 
     @Test
-    fun rejectsEmptyComponentsWithReportedCarbsOnly() {
-        assertFailsWith<IllegalArgumentException> {
+    fun allowsImportedMealWithZeroComponentsAndReportedCarbsOnlyWithoutKcal() {
+        val record = MealRecord(
+            text = "beet soup",
+            components = emptyList(),
+            reportedCarbsGrams = 41.0,
+            carbsSource = CarbsSource.MANUAL,
+            reportedProteinGrams = 12.0,
+            source = SourceId.LOCAL_COMPANION,
+        )
+
+        assertEquals(41.0, record.reportedCarbsGrams)
+        assertEquals(12.0, record.reportedProteinGrams)
+        assertNull(record.reportedFatGrams)
+        assertEquals(41.0, record.carbsGrams)
+        assertEquals(CarbsSource.MANUAL, record.carbsSource)
+        assertNull(record.kcal)
+    }
+
+    @Test
+    fun computesKcalFromReportedGramsOnlyWhenAllThreeAreReported() {
+        val complete = MealRecord(
+            text = "beet soup",
+            components = emptyList(),
+            reportedCarbsGrams = 41.0,
+            reportedProteinGrams = 12.5,
+            reportedFatGrams = 3.0,
+            source = SourceId.LOCAL_COMPANION,
+        )
+        val missingFat = complete.copy(reportedFatGrams = null)
+
+        // kcal = 41*4 + 12.5*4 + 3*9 = 164 + 50 + 27 = 241
+        assertEquals(241.0, requireNotNull(complete.kcal), 1e-9)
+        assertNull(missingFat.kcal)
+        assertNull(
             MealRecord(
                 text = "beet soup",
                 components = emptyList(),
-                reportedCarbsGrams = 41.0,
                 source = SourceId.LOCAL_COMPANION,
-            )
-        }
+            ).kcal,
+        )
+    }
+
+    @Test
+    fun allowsImportedMealWithZeroComponentsAndProteinOrFatWithoutCarbs() {
+        val record = MealRecord(
+            text = "beet soup",
+            components = emptyList(),
+            reportedProteinGrams = 12.0,
+            reportedFatGrams = 3.0,
+            source = SourceId.LOCAL_COMPANION,
+        )
+
+        assertNull(record.carbsGrams)
+        assertNull(record.kcal)
+        assertEquals(12.0, record.reportedProteinGrams)
+        assertEquals(3.0, record.reportedFatGrams)
     }
 
     @Test
@@ -178,6 +225,29 @@ class MealRecordTest {
         for (bad in listOf(-1.0, Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY)) {
             assertFailsWith<IllegalArgumentException> {
                 MealRecord(text = "toast", components = listOf(component), reportedCarbsGrams = bad)
+            }
+        }
+    }
+
+    @Test
+    fun rejectsInvalidReportedProteinAndFat() {
+        val badValues = listOf(-1.0, Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY)
+        for (bad in badValues) {
+            assertFailsWith<IllegalArgumentException> {
+                MealRecord(
+                    text = "beet soup",
+                    components = emptyList(),
+                    reportedProteinGrams = bad,
+                    source = SourceId.LOCAL_COMPANION,
+                )
+            }
+            assertFailsWith<IllegalArgumentException> {
+                MealRecord(
+                    text = "beet soup",
+                    components = emptyList(),
+                    reportedFatGrams = bad,
+                    source = SourceId.LOCAL_COMPANION,
+                )
             }
         }
     }
