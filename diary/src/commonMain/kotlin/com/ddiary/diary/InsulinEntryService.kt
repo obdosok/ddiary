@@ -9,7 +9,11 @@ import com.ddiary.common.RedactedError
 import com.ddiary.common.Severity
 import com.ddiary.common.TraceId
 import com.ddiary.domain.DomainError
+import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
+import com.ddiary.domain.insulin.InjectionSide
+import com.ddiary.domain.insulin.InjectionSite
+import com.ddiary.domain.insulin.InsulinCatalogEntry
 import com.ddiary.domain.insulin.InsulinUnits
 import kotlinx.coroutines.flow.first
 import kotlin.coroutines.cancellation.CancellationException
@@ -27,11 +31,13 @@ class InsulinEntryService(
     private val logger: Logger,
 ) {
     suspend fun record(input: InsulinInput, traceId: TraceId): InsulinRecordResult {
-        val dose = validatedDose(input)
-        validateSiteAndAirShot(input)
-        val entries = catalogRepository.observeEntries().first()
-        val catalogEntry = entries.firstOrNull { it.id == input.insulinId }
-        if (catalogEntry == null) throw DomainError.Validation(DomainError.Field.INSULIN_ID)
+        val dose = validatedDose(input.doseUnits, input.eventTime)
+        validateSite(input.injectionSite, input.injectionSide)
+        // A new manual record is never an air shot; only the editor toggles the flag (UI spec 0002).
+        if (input.source == SourceId.MANUAL && input.isAirShot) {
+            throw DomainError.Validation(DomainError.Field.AIR_SHOT)
+        }
+        val catalogEntry = catalogEntry(catalogRepository.observeEntries().first(), input.insulinId)
         val category = catalogEntry.category
         if (input.source == SourceId.MANUAL && !input.duplicateConfirmed) {
             val duplicate = persist(traceId) {
@@ -62,25 +68,48 @@ class InsulinEntryService(
         return InsulinRecordResult.Saved(record)
     }
 
-    private fun validatedDose(input: InsulinInput): InsulinUnits {
-        if (!input.doseUnits.isFinite() || input.doseUnits <= 0.0) {
-            throw DomainError.Validation(DomainError.Field.INSULIN_UNITS)
+    suspend fun edit(id: String, input: InsulinEdit, traceId: TraceId): InsulinRecord {
+        val existing = persist(traceId) { repository.findActiveById(id) } ?: throw DomainError.NotFound()
+        val dose = validatedDose(input.doseUnits, input.eventTime)
+        validateSite(input.injectionSite, input.injectionSide)
+        val catalogEntry = catalogEntry(catalogRepository.observeEntries().first(), input.insulinId)
+        // The editor's type tabs are disabled, so an edit keeps the record's category (UI spec 0004).
+        if (catalogEntry.category != existing.category) {
+            throw DomainError.Validation(DomainError.Field.INSULIN_ID)
         }
-        if (input.eventTime.utcEpochMs > clock.nowUtcEpochMs()) {
-            throw DomainError.Validation(DomainError.Field.EVENT_TIME)
-        }
-        return InsulinUnits(input.doseUnits)
+        val updated = existing.copy(
+            insulinId = input.insulinId,
+            category = catalogEntry.category,
+            dose = dose,
+            eventTime = input.eventTime,
+            injectionSite = input.injectionSite,
+            injectionSide = input.injectionSide,
+            isAirShot = input.isAirShot,
+            updatedAtMs = clock.nowUtcEpochMs(),
+        )
+        persist(traceId) { repository.update(updated) }
+        return updated
     }
 
-    private fun validateSiteAndAirShot(input: InsulinInput) {
-        if (input.injectionSide != null && input.injectionSite == null) {
+    private fun validatedDose(doseUnits: Double, eventTime: EventTime): InsulinUnits {
+        if (!doseUnits.isFinite() || doseUnits <= 0.0) {
+            throw DomainError.Validation(DomainError.Field.INSULIN_UNITS)
+        }
+        if (eventTime.utcEpochMs > clock.nowUtcEpochMs()) {
+            throw DomainError.Validation(DomainError.Field.EVENT_TIME)
+        }
+        return InsulinUnits(doseUnits)
+    }
+
+    private fun validateSite(site: InjectionSite?, side: InjectionSide?) {
+        if (side != null && site == null) {
             throw DomainError.Validation(DomainError.Field.INJECTION_SIDE)
         }
-        // A new manual record is never an air shot; only the editor toggles the flag (UI spec 0002).
-        if (input.source == SourceId.MANUAL && input.isAirShot) {
-            throw DomainError.Validation(DomainError.Field.AIR_SHOT)
-        }
     }
+
+    private fun catalogEntry(entries: List<InsulinCatalogEntry>, insulinId: String): InsulinCatalogEntry =
+        entries.firstOrNull { it.id == insulinId }
+            ?: throw DomainError.Validation(DomainError.Field.INSULIN_ID)
 
     private suspend fun <T> persist(traceId: TraceId, action: suspend () -> T): T {
         val result = runCatching { action() }

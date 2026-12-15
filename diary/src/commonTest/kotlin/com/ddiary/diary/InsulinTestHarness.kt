@@ -16,7 +16,11 @@ internal class InsulinTestHarness(
     val service = InsulinEntryService(
         repository,
         FixedInsulinCatalogRepository(
-            listOf(entry(FIASP, InsulinCategory.BOLUS), entry(LANTUS, InsulinCategory.BASAL)),
+            listOf(
+                entry(FIASP, InsulinCategory.BOLUS),
+                entry(HUMALOG, InsulinCategory.BOLUS),
+                entry(LANTUS, InsulinCategory.BASAL),
+            ),
         ),
         clock,
         idGenerator,
@@ -64,6 +68,7 @@ internal class InsulinTestHarness(
 
     companion object {
         const val FIASP = "fiasp"
+        const val HUMALOG = "humalog"
         const val LANTUS = "lantus"
         const val DUPLICATE_WINDOW_MS = 45 * 60_000L
     }

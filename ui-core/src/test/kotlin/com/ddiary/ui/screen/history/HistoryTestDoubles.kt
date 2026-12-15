@@ -25,6 +25,10 @@ internal class HistoryFakeGlucoseRepository : GlucoseRepository {
 
     override suspend fun save(reading: GlucoseReading) = Unit
 
+    override suspend fun findActiveById(id: String): GlucoseReading? = null
+
+    override suspend fun update(reading: GlucoseReading) = Unit
+
     override fun observeReadings(): Flow<List<GlucoseReading>> = failedOr { readings.asStateFlow() }
 
     override fun observeAuditReadings(): Flow<List<GlucoseReading>> = readings.asStateFlow()
@@ -54,6 +58,10 @@ internal class HistoryFakeInsulinRepository : InsulinRepository {
     }
 
     override suspend fun save(record: InsulinRecord) = Unit
+
+    override suspend fun findActiveById(id: String): InsulinRecord? = null
+
+    override suspend fun update(record: InsulinRecord) = Unit
 
     override fun observeVisibleDoses(): Flow<List<InsulinRecord>> = failedOr { doses.asStateFlow() }
 

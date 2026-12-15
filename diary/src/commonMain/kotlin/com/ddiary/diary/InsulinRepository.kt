@@ -12,11 +12,17 @@ import kotlinx.coroutines.flow.Flow
  * [observeVisibleDoses] returns active, non-air-shot doses ordered by event time ascending, then
  * id. [observeDosesFrom] keeps air shots and hides only soft-deleted rows, returning doses whose
  * instants lie at or after `fromUtcEpochMs`, with no upper bound; [observeHasDosesBefore] reports
- * whether an active dose (air shots included) is strictly older than [utcEpochMs]
+ * whether an active dose (air shots included) is strictly older than [utcEpochMs].
+ * [findActiveById] returns a non-deleted dose regardless of air-shot status, and [update] changes an
+ * active row's editable fields in place while leaving its provenance untouched
  * (docs/specs/0003-core-data.md, docs/specs/0004-diary.md).
  */
 interface InsulinRepository {
     suspend fun save(record: InsulinRecord)
+
+    suspend fun findActiveById(id: String): InsulinRecord?
+
+    suspend fun update(record: InsulinRecord)
 
     fun observeVisibleDoses(): Flow<List<InsulinRecord>>
 

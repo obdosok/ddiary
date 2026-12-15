@@ -138,4 +138,155 @@ class InsulinEntryServiceTest {
         assertFalse(rendered.contains("out of bounds"), rendered)
         assertTrue(repository.saved.isEmpty())
     }
+
+    @Test
+    fun editChangesDoseInsulinSiteSideTimeAndAirShotKeepingIdentityAndProvenance() = runTest {
+        val seeded = harness.existing(source = SourceId.NFC_PEN).copy(externalId = "ext-1")
+        repository.existing += seeded
+        clock.epochMs += 5_000
+        val newTime = EventTime(utcEpochMs = harness.baseEventTime.utcEpochMs - 60_000, utcOffsetSeconds = 7200)
+
+        val updated = service.edit(
+            id = seeded.id,
+            input = InsulinEdit(
+                insulinId = InsulinTestHarness.HUMALOG,
+                doseUnits = 6.5,
+                eventTime = newTime,
+                injectionSite = InjectionSite.THIGH,
+                injectionSide = InjectionSide.RIGHT,
+                isAirShot = true,
+            ),
+            traceId = harness.traceId,
+        )
+
+        assertEquals("existing-1", updated.id)
+        assertEquals(SourceId.NFC_PEN, updated.source)
+        assertEquals("ext-1", updated.externalId)
+        assertEquals(InsulinTestHarness.HUMALOG, updated.insulinId)
+        assertEquals(InsulinCategory.BOLUS, updated.category)
+        assertEquals(InsulinUnits(6.5), updated.dose)
+        assertEquals(newTime, updated.eventTime)
+        assertEquals(InjectionSite.THIGH, updated.injectionSite)
+        assertEquals(InjectionSide.RIGHT, updated.injectionSide)
+        assertTrue(updated.isAirShot)
+        assertEquals(clock.epochMs, updated.updatedAtMs)
+        assertTrue(repository.saved.isEmpty())
+
+        val cleared = service.edit(
+            id = seeded.id,
+            input = InsulinEdit(InsulinTestHarness.FIASP, 4.0, harness.baseEventTime),
+            traceId = harness.traceId,
+        )
+
+        assertNull(cleared.injectionSite)
+        assertNull(cleared.injectionSide)
+        assertEquals(listOf(updated, cleared), repository.updated)
+    }
+
+    @Test
+    fun editNeverRunsTheDuplicateCheck() = runTest {
+        val seeded = harness.existing()
+        repository.existing += seeded
+        repository.existing += harness.existing().copy(id = "existing-2")
+
+        val updated = service.edit(
+            id = seeded.id,
+            input = InsulinEdit(
+                insulinId = InsulinTestHarness.FIASP,
+                doseUnits = 4.0,
+                eventTime = harness.baseEventTime,
+            ),
+            traceId = harness.traceId,
+        )
+
+        assertEquals(seeded.id, updated.id)
+        assertEquals(0, repository.duplicateChecks)
+        assertEquals(listOf(updated), repository.updated)
+    }
+
+    @Test
+    fun editValidatesDoseInsulinSiteAndFutureTime() = runTest {
+        repository.existing += harness.existing()
+        val base = InsulinEdit(InsulinTestHarness.FIASP, 4.0, harness.baseEventTime)
+        for (dose in listOf(0.0, -1.0, Double.NaN, Double.POSITIVE_INFINITY)) {
+            val error = assertFailsWith<DomainError.Validation> {
+                service.edit("existing-1", base.copy(doseUnits = dose), harness.traceId)
+            }
+            assertEquals(DomainError.Field.INSULIN_UNITS, error.field)
+        }
+        val unknown = assertFailsWith<DomainError.Validation> {
+            service.edit("existing-1", base.copy(insulinId = "unknown"), harness.traceId)
+        }
+        assertEquals(DomainError.Field.INSULIN_ID, unknown.field)
+        val category = assertFailsWith<DomainError.Validation> {
+            service.edit("existing-1", base.copy(insulinId = InsulinTestHarness.LANTUS), harness.traceId)
+        }
+        assertEquals(DomainError.Field.INSULIN_ID, category.field)
+        val side = assertFailsWith<DomainError.Validation> {
+            service.edit("existing-1", base.copy(injectionSide = InjectionSide.LEFT), harness.traceId)
+        }
+        assertEquals(DomainError.Field.INJECTION_SIDE, side.field)
+        val future = EventTime(utcEpochMs = clock.epochMs + 1, utcOffsetSeconds = 0)
+        val time = assertFailsWith<DomainError.Validation> {
+            service.edit("existing-1", base.copy(eventTime = future), harness.traceId)
+        }
+        assertEquals(DomainError.Field.EVENT_TIME, time.field)
+        assertTrue(repository.updated.isEmpty())
+        assertTrue(logger.records.isEmpty())
+    }
+
+    @Test
+    fun editMissingOrSoftDeletedDoseReturnsNotFound() = runTest {
+        assertFailsWith<DomainError.NotFound> {
+            service.edit(
+                "missing",
+                InsulinEdit(InsulinTestHarness.FIASP, 4.0, harness.baseEventTime),
+                harness.traceId,
+            )
+        }
+
+        repository.existing += harness.existing()
+        repository.deletedIds += "existing-1"
+        assertFailsWith<DomainError.NotFound> {
+            service.edit(
+                "existing-1",
+                InsulinEdit(InsulinTestHarness.FIASP, 4.0, harness.baseEventTime),
+                harness.traceId,
+            )
+        }
+        assertTrue(repository.updated.isEmpty())
+        assertTrue(logger.records.isEmpty())
+    }
+
+    @Test
+    fun editStorageFailureLogsOnceWithTraceIdAndNoHealthData() = runTest {
+        repository.existing += harness.existing()
+        val cause = IllegalStateException("row 6.5 thigh out of bounds")
+        repository.failure = cause
+
+        val error = assertFailsWith<DomainError.Storage> {
+            service.edit(
+                "existing-1",
+                InsulinEdit(
+                    insulinId = InsulinTestHarness.FIASP,
+                    doseUnits = 6.5,
+                    eventTime = harness.baseEventTime,
+                    injectionSite = InjectionSite.THIGH,
+                ),
+                harness.traceId,
+            )
+        }
+
+        assertSame(cause, error.cause)
+        val record = logger.records.single()
+        assertEquals(harness.traceId, record.traceId)
+        assertEquals(Severity.ERROR, record.severity)
+        assertEquals("diary.insulin_write_failed", record.eventCode.value)
+        assertEquals("java.lang.IllegalStateException", record.error?.typeName)
+        val rendered = record.toString()
+        assertFalse(rendered.contains("6.5"), rendered)
+        assertFalse(rendered.contains("thigh"), rendered)
+        assertFalse(rendered.contains("out of bounds"), rendered)
+        assertTrue(repository.updated.isEmpty())
+    }
 }

@@ -58,6 +58,10 @@ internal class FakeInsulinRepository : InsulinRepository {
         saved += record
     }
 
+    override suspend fun findActiveById(id: String): InsulinRecord? = null
+
+    override suspend fun update(record: InsulinRecord) = Unit
+
     override fun observeVisibleDoses(): Flow<List<InsulinRecord>> = visibleDoses
 
     override fun observeDosesFrom(fromUtcEpochMs: Long): Flow<List<InsulinRecord>> =

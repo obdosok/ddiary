@@ -111,6 +111,19 @@ class ObserveHistoryUseCasePagingTest {
     }
 
     @Test
+    fun reanchorsTheFirstPageToClockEachTimeItIsObservedAgain() = runTest {
+        glucose.emit(listOf(reading("old", NOW - HOUR_MS)))
+        val history = useCase.observe()
+        assertEquals(listOf("old"), history.first().recordIds())
+
+        clock.epochMs = NOW + 8 * DAY_MS
+
+        val feed = history.first()
+        assertTrue(feed.recordIds().isEmpty())
+        assertTrue(feed.hasMore)
+    }
+
+    @Test
     fun observationsAreReactive() = runTest {
         val emissions = mutableListOf<HistoryFeed>()
         val job = launch(UnconfinedTestDispatcher(testScheduler)) {

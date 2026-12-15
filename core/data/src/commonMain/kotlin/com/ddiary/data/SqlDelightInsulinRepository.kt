@@ -50,6 +50,41 @@ class SqlDelightInsulinRepository(
         }
     }
 
+    override suspend fun findActiveById(id: String): InsulinRecord? = withContext(ioDispatcher) {
+        queries.selectActiveById(id) { rowId, insulinId, doseUnits, timestampUtcMs, utcOffsetSec,
+            injectionSite, injectionSide, isAirShot, source, externalId, _, updatedAtMs, _, rowCategory ->
+            InsulinRecord(
+                id = rowId,
+                insulinId = insulinId,
+                category = InsulinCategory.valueOf(rowCategory),
+                dose = InsulinUnits(doseUnits),
+                eventTime = EventTime(utcEpochMs = timestampUtcMs, utcOffsetSeconds = utcOffsetSec.toInt()),
+                injectionSite = injectionSite?.let(::InjectionSite),
+                injectionSide = injectionSide?.let(InjectionSide::valueOf),
+                isAirShot = isAirShot != 0L,
+                source = SourceId(source),
+                externalId = externalId,
+                updatedAtMs = updatedAtMs,
+            )
+        }.executeAsOneOrNull()
+    }
+
+    override suspend fun update(record: InsulinRecord): Unit = withContext(ioDispatcher) {
+        database.transaction {
+            queries.updateActive(
+                id = record.id,
+                insulin_id = record.insulinId,
+                dose_units = record.dose.units,
+                timestamp_utc_ms = record.eventTime.utcEpochMs,
+                utc_offset_sec = record.eventTime.utcOffsetSeconds.toLong(),
+                injection_site = record.injectionSite?.value,
+                injection_side = record.injectionSide?.name,
+                is_air_shot = if (record.isAirShot) 1L else 0L,
+                updated_at_ms = record.updatedAtMs,
+            )
+        }
+    }
+
     override fun observeVisibleDoses(): Flow<List<InsulinRecord>> = queries.selectVisibleDoses { id, insulinId,
         doseUnits, timestampUtcMs, utcOffsetSec, injectionSite, injectionSide, isAirShot, source, externalId,
         _, updatedAtMs, _, rowCategory ->
