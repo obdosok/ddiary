@@ -1,6 +1,7 @@
 package com.ddiary.app.full
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -11,6 +12,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ddiary.ui.screen.composer.ComposerUiEffect
@@ -23,7 +26,9 @@ import com.ddiary.ui.screen.history.historyScreen
 import com.ddiary.ui.screen.home.HomeActions
 import com.ddiary.ui.screen.home.HomeViewModel
 import com.ddiary.ui.screen.home.homeScreen
+import com.ddiary.ui.screen.settings.SettingsAbout
 import com.ddiary.ui.screen.settings.SettingsActions
+import com.ddiary.ui.screen.settings.SettingsAppInfo
 import com.ddiary.ui.screen.settings.SettingsRoute
 import com.ddiary.ui.screen.settings.SettingsViewModel
 import com.ddiary.ui.screen.settings.settingsScreen
@@ -46,7 +51,6 @@ internal fun appShell(
     val homeState by homeViewModel.state.collectAsStateWithLifecycle()
     val historyState by historyViewModel.state.collectAsStateWithLifecycle()
     val composerState by composerViewModel.state.collectAsStateWithLifecycle()
-    val settingsState by settingsViewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val saveableStateHolder = rememberSaveableStateHolder()
     val savedText = composerSavedMessage()
@@ -91,15 +95,44 @@ internal fun appShell(
                     contentPadding = contentPadding,
                     onRecordClick = composerViewModel::onEditOpened,
                 )
-                ShellDestination.SETTINGS -> settingsScreen(
-                    state = settingsState, actions = SettingsActions(settingsViewModel::onDisplayUnitSelected),
-                    route = settingsRoute.value, onRouteChange = { settingsRoute.value = it },
+                ShellDestination.SETTINGS -> settingsDestination(
+                    settingsViewModel = settingsViewModel,
+                    route = settingsRoute.value,
+                    onRouteChange = { settingsRoute.value = it },
                     contentPadding = contentPadding,
                 )
             }
         }
     }
     if (composerState.isOpen) composerSheet(composerViewModel)
+}
+
+@Composable
+private fun settingsDestination(
+    settingsViewModel: SettingsViewModel,
+    route: SettingsRoute,
+    onRouteChange: (SettingsRoute) -> Unit,
+    contentPadding: PaddingValues,
+) {
+    val state by settingsViewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    settingsScreen(
+        state = state,
+        actions = SettingsActions(
+            onDisplayUnitSelected = settingsViewModel::onDisplayUnitSelected,
+            onLanguageClick = { openAppLanguageSettings(context) },
+            onRouteChange = onRouteChange,
+        ),
+        route = route,
+        appInfo = SettingsAppInfo(
+            language = currentSettingsLanguage(context),
+            about = SettingsAbout(
+                appName = stringResource(R.string.app_name),
+                versionText = appVersionText(context),
+            ),
+        ),
+        contentPadding = contentPadding,
+    )
 }
 
 @Composable

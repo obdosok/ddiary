@@ -99,6 +99,7 @@
 | :--- | :--- | :--- | :--- |
 | `settings_title` | Settings | Настройки | Screen heading |
 | `settings_section_general` | General | Основное | Heading |
+| `settings_section_other` | Other | Прочее | Heading |
 | `settings_units` | Glucose units | Единицы глюкозы | Row |
 | `settings_language` | Language | Язык | Row |
 | `settings_language_system` | Uses the phone language | Как в телефоне | Below Android 13 |
