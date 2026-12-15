@@ -8,6 +8,7 @@ import com.ddiary.common.Logger
 import com.ddiary.domain.SourceId
 import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
+import com.ddiary.domain.insulin.InjectionSite
 import com.ddiary.domain.insulin.InsulinCatalogEntry
 import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.domain.insulin.InsulinUnits
@@ -217,10 +218,14 @@ internal class FixedInsulinCatalogRepository(
 
 internal class FakeSettingsRepository(
     initial: DisplayUnit = DisplayUnit.MG_DL,
+    initialSite: InjectionSite? = null,
 ) : SettingsRepository {
     val saved = mutableListOf<DisplayUnit>()
+    val savedSites = mutableListOf<InjectionSite?>()
     var failure: Throwable? = null
+    var siteFailure: Throwable? = null
     private val displayUnit = MutableStateFlow(initial)
+    private val defaultSite = MutableStateFlow(initialSite)
 
     override fun observeDisplayUnit(): Flow<DisplayUnit> = displayUnit.asStateFlow()
 
@@ -228,6 +233,14 @@ internal class FakeSettingsRepository(
         failure?.let { throw it }
         saved += unit
         displayUnit.value = unit
+    }
+
+    override fun observeDefaultInjectionSite(): Flow<InjectionSite?> = defaultSite.asStateFlow()
+
+    override suspend fun setDefaultInjectionSite(site: InjectionSite?) {
+        (siteFailure ?: failure)?.let { throw it }
+        savedSites += site
+        defaultSite.value = site
     }
 }
 

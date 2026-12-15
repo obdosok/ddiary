@@ -2,14 +2,17 @@ package com.ddiary.ui.screen.settings
 
 import com.ddiary.diary.SettingsRepository
 import com.ddiary.domain.glucose.DisplayUnit
+import com.ddiary.domain.insulin.InjectionSite
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 internal class SettingsFakeRepository(initial: DisplayUnit = DisplayUnit.MG_DL) : SettingsRepository {
     val saved = mutableListOf<DisplayUnit>()
+    val savedSites = mutableListOf<InjectionSite?>()
     var failure: Throwable? = null
     private val unit = MutableStateFlow(initial)
+    private val defaultSite = MutableStateFlow<InjectionSite?>(null)
 
     override fun observeDisplayUnit(): Flow<DisplayUnit> = unit.asStateFlow()
 
@@ -17,5 +20,13 @@ internal class SettingsFakeRepository(initial: DisplayUnit = DisplayUnit.MG_DL) 
         failure?.let { throw it }
         saved += unit
         this.unit.value = unit
+    }
+
+    override fun observeDefaultInjectionSite(): Flow<InjectionSite?> = defaultSite.asStateFlow()
+
+    override suspend fun setDefaultInjectionSite(site: InjectionSite?) {
+        failure?.let { throw it }
+        savedSites += site
+        defaultSite.value = site
     }
 }
