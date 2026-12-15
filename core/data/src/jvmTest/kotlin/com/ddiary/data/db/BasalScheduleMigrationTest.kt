@@ -50,7 +50,11 @@ class BasalScheduleMigrationTest {
         val rejectedMinute = runCatching {
             database.basalScheduleQueries.insertDose(1, 1_440, 13.75, "tresiba")
         }.isFailure
+        val rejectedZeroDose = runCatching {
+            database.basalScheduleQueries.insertDose(1, 900, 0.0, "tresiba")
+        }.isFailure
         assertTrue(rejectedIndex, "dose_index must be 0 or 1")
         assertTrue(rejectedMinute, "local_minute_of_day must be within 0..1439")
+        assertTrue(rejectedZeroDose, "standard_dose_units must be greater than 0")
     }
 }
