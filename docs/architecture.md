@@ -349,8 +349,8 @@ Machine-readable library placement rules enforced by `:arch-test` (`T02.24`):
 ## 7. Open Questions
 
 1. **Cross-source deduplication:** source priority rules and time-matching window (e.g., ±60 s) when overlapping sources report the same reading.
-2. **Android background scheduling mechanism:** choice and combination of `WorkManager`, `ForegroundService`, and exact alarms for ingestion, watch server, and the `full` live loop.
-3. **DI approach:** manual composition root vs lightweight KMP-friendly DI (e.g., Koin) for wiring `:app-store` and `:app-full`.
+2. **Android background scheduling mechanism:** choice and combination of `WorkManager`, `ForegroundService`, and exact alarms for ingestion, watch server, and the `full` live loop. The requirement is continuous updates at the CGM cadence (about 5 minutes) for monitoring, alerts, and the widget; EP03 syncs only on app open and by Refresh through one `:diary` sync use case that the scheduler will call unchanged; the mechanism is decided at EP05 planning ([D136](journal.md), [D137](journal.md)).
+3. **DI approach:** resolved — manual composition roots in `:app-store` and `:app-full`, no DI library ([D136](journal.md)).
 4. **Level F events in Level A timeline/history:** how `full`-only events (such as unexplained rises from `:data-f`) are merged into the Level A chart, history list, and search without Level A depending on Level F (e.g., an event-feed extension point in Level A wired by `:app-full`).
 5. **Shared Level A UI module:** resolved — `:ui-core` accepted in [ADR 0004](adr/0004-shared-level-a-ui-and-localization.md) (starts as one Level A module without depending on `:core:data`; chart extracts to its own Level A module when it grows).
 6. **Operational tuning constants:** concrete LLM timeouts, retry limits, `max_tokens`, macro upper bounds, flat-trend thresholds, and unexplained-rise thresholds.
