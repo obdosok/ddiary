@@ -178,11 +178,13 @@ A meal the patient recorded themselves.
 | `text` | what the patient wrote, verbatim |
 | `carbs_g` | carbohydrates in grams, as recorded |
 | `carbs_source` | where the grams came from |
+| `protein_g` | protein in grams for the whole meal, as recorded *(planned additive field, [D147](../journal.md))* |
+| `fat_g` | fat in grams for the whole meal, as recorded *(planned additive field, D147)* |
 | `analysis` | LLM free-text analysis of the dish |
 
 `occurred_at` is the time of the meal itself (set manually by the patient and editable retroactively), not when the record was made.
 
-**`carbs_g`, `carbs_source`, and `analysis` may be absent.** They are then simply missing from the object — `null` is never sent. An absent analysis and an empty analysis are different things.
+**`carbs_g`, `protein_g`, `fat_g`, `carbs_source`, and `analysis` may be absent.** They are then simply missing from the object — `null` is never sent. An absent analysis and an empty analysis are different things. The producer sends no `kcal`: a consumer computes it from the grams. `protein_g` and `fat_g` are planned: the producer already knows them (whole-meal totals in its analysis text) and adds them without a version bump; until then they are absent, and the analysis text is never parsed for them.
 
 ### `carbs_source`
 
