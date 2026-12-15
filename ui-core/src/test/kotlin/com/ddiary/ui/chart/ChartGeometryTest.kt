@@ -20,7 +20,7 @@ class ChartGeometryTest {
     @Test
     fun mapsTimeAndValueIntoThePlotArea() {
         val viewport = ChartViewport(utc(2026, 12, 15, 10, 0), utc(2026, 12, 15, 16, 0))
-        val geometry = geometry(viewport = viewport, width = 300f, height = 200f)
+        val geometry = geometry(viewport = viewport, size = ChartSize(width = 300f, height = 200f))
 
         assertEquals(0f, geometry.xFor(utc(2026, 12, 15, 10, 0)))
         assertEquals(150f, geometry.xFor(utc(2026, 12, 15, 13, 0)))
@@ -34,18 +34,18 @@ class ChartGeometryTest {
     fun mgDlGridlinesRunFromFiftyToThreeHundredByDefault() {
         val geometry = geometry(unit = DisplayUnit.MG_DL)
 
-        assertEquals(40.0, geometry.minMgDl)
-        assertEquals(300.0, geometry.maxMgDl)
-        assertEquals((50..300 step 50).map { it.toDouble() }, geometry.yTicks.map { it.mgDl })
-        assertEquals((50..300 step 50).map { it.toString() }, geometry.yTicks.map { it.label })
+        assertEquals(40.0, geometry.axes.minMgDl)
+        assertEquals(300.0, geometry.axes.maxMgDl)
+        assertEquals((50..300 step 50).map { it.toDouble() }, geometry.axes.yTicks.map { it.mgDl })
+        assertEquals((50..300 step 50).map { it.toString() }, geometry.axes.yTicks.map { it.label })
     }
 
     @Test
     fun mgDlAxisExtendsUpwardsInFiftyStepsToFiveHundredWhenAVisibleValueIsHigher() {
         val geometry = geometry(points = listOf(point(utc(2026, 12, 15, 11, 0), 480.0)))
 
-        assertEquals(500.0, geometry.maxMgDl)
-        assertEquals((50..500 step 50).map { it.toDouble() }, geometry.yTicks.map { it.mgDl })
+        assertEquals(500.0, geometry.axes.maxMgDl)
+        assertEquals((50..500 step 50).map { it.toDouble() }, geometry.axes.yTicks.map { it.mgDl })
         assertEquals(0f, geometry.yFor(500.0))
     }
 
@@ -54,23 +54,23 @@ class ChartGeometryTest {
         val high = geometry(points = listOf(point(utc(2026, 12, 15, 11, 0), 600.0)))
         val low = geometry(points = listOf(point(utc(2026, 12, 15, 11, 0), 35.0)))
 
-        assertEquals(500.0, high.maxMgDl)
-        assertEquals(40.0, low.minMgDl)
-        assertEquals(300.0, low.maxMgDl)
+        assertEquals(500.0, high.axes.maxMgDl)
+        assertEquals(40.0, low.axes.minMgDl)
+        assertEquals(300.0, low.axes.maxMgDl)
         assertEquals(200f, low.yFor(35.0))
-        assertEquals(50.0, low.yTicks.first().mgDl)
+        assertEquals(50.0, low.axes.yTicks.first().mgDl)
     }
 
     @Test
     fun mmolLTicksRunFromThreeToFifteenInTheSameMgDlBounds() {
         val geometry = geometry(unit = DisplayUnit.MMOL_L)
 
-        assertEquals(40.0, geometry.minMgDl)
-        assertEquals(300.0, geometry.maxMgDl)
-        assertEquals(listOf("3.0", "6.0", "9.0", "12.0", "15.0"), geometry.yTicks.map { it.label })
+        assertEquals(40.0, geometry.axes.minMgDl)
+        assertEquals(300.0, geometry.axes.maxMgDl)
+        assertEquals(listOf("3.0", "6.0", "9.0", "12.0", "15.0"), geometry.axes.yTicks.map { it.label })
         assertEquals(
             listOf(3, 6, 9, 12, 15).map { mmol -> GlucoseValue.fromMmolL(mmol.toDouble()).mgDl },
-            geometry.yTicks.map { it.mgDl },
+            geometry.axes.yTicks.map { it.mgDl },
         )
     }
 
@@ -81,8 +81,8 @@ class ChartGeometryTest {
             unit = DisplayUnit.MMOL_L,
         )
 
-        assertEquals(400.0, geometry.maxMgDl)
-        assertEquals(listOf("3.0", "6.0", "9.0", "12.0", "15.0", "18.0", "21.0"), geometry.yTicks.map { it.label })
+        assertEquals(400.0, geometry.axes.maxMgDl)
+        assertEquals(listOf("3.0", "6.0", "9.0", "12.0", "15.0", "18.0", "21.0"), geometry.axes.yTicks.map { it.label })
     }
 
     @Test
@@ -93,9 +93,9 @@ class ChartGeometryTest {
 
         assertEquals(
             listOf(utc(2026, 12, 15, 11, 0), utc(2026, 12, 15, 12, 0), utc(2026, 12, 15, 13, 0)),
-            geometry.xTicks.map { it.utcMs },
+            geometry.axes.xTicks.map { it.utcMs },
         )
-        assertTrue(geometry.xTicks.all { it.label.isNotEmpty() })
+        assertTrue(geometry.axes.xTicks.all { it.label.isNotEmpty() })
     }
 
     @Test
@@ -111,7 +111,7 @@ class ChartGeometryTest {
                 utc(2026, 12, 16, 0, 0),
                 utc(2026, 12, 16, 6, 0),
             ),
-            geometry.xTicks.map { it.utcMs },
+            geometry.axes.xTicks.map { it.utcMs },
         )
     }
 
@@ -128,9 +128,9 @@ class ChartGeometryTest {
             utc(2026, 12, 16, 22, 0),
             utc(2026, 12, 17, 22, 0),
         )
-        assertEquals(midnights, geometry.xTicks.map { it.utcMs })
-        assertEquals(listOf("16 December", "17 December", "18 December"), geometry.xTicks.map { it.label })
-        assertEquals(midnights.map { geometry.xFor(it) }, geometry.midnightLinesX)
+        assertEquals(midnights, geometry.axes.xTicks.map { it.utcMs })
+        assertEquals(listOf("16 December", "17 December", "18 December"), geometry.axes.xTicks.map { it.label })
+        assertEquals(midnights.map { geometry.xFor(it) }, geometry.axes.midnightLinesX)
     }
 
     @Test
@@ -141,7 +141,7 @@ class ChartGeometryTest {
             offsetSecondsAt = { offsetSeconds },
         )
 
-        assertEquals(listOf(geometry.xFor(utc(2026, 12, 15, 22, 0))), geometry.midnightLinesX)
+        assertEquals(listOf(geometry.xFor(utc(2026, 12, 15, 22, 0))), geometry.axes.midnightLinesX)
     }
 
     @Test
@@ -187,8 +187,7 @@ class ChartGeometryTest {
         val viewport = ChartViewport(utc(2026, 12, 15, 10, 0), utc(2026, 12, 15, 16, 0))
         val geometry = geometry(
             viewport = viewport,
-            width = 300f,
-            height = 200f,
+            size = ChartSize(width = 300f, height = 200f),
             points = listOf(
                 point(utc(2026, 12, 15, 11, 0), 120.0),
                 point(utc(2026, 12, 15, 12, 0), 40.0, status = GlucosePlausibilityStatus.LO),
@@ -261,7 +260,7 @@ class ChartGeometryTest {
 
         assertEquals(1, geometry.strands.size)
         assertEquals(listOf(tenBefore, atStart), geometry.strands.single())
-        assertEquals(300.0, geometry.maxMgDl)
+        assertEquals(300.0, geometry.axes.maxMgDl)
         assertTrue(geometry.edgeMarkers.isEmpty())
         assertEquals(atStart, geometry.nearestPoint(twentyBefore.utcMs))
     }
@@ -273,7 +272,7 @@ class ChartGeometryTest {
             viewport = ChartViewport(utc(2026, 3, 29, 0, 0), utc(2026, 3, 29, 4, 0)),
             offsetSecondsAt = { if (it >= transition) 3_600 else 0 },
         )
-        val tickInstants = geometry.xTicks.map { it.utcMs }
+        val tickInstants = geometry.axes.xTicks.map { it.utcMs }
 
         assertEquals(tickInstants.distinct(), tickInstants)
         assertEquals(
@@ -302,16 +301,12 @@ class ChartGeometryTest {
         points: List<ChartPoint> = emptyList(),
         unit: DisplayUnit = DisplayUnit.MG_DL,
         offsetSecondsAt: (Long) -> Int = { 0 },
-        width: Float = 300f,
-        height: Float = 200f,
+        size: ChartSize = ChartSize(width = 300f, height = 200f),
     ) = ChartGeometry(
-        width = width,
-        height = height,
+        size = size,
         viewport = viewport,
         points = points,
-        unit = unit,
-        formatter = formatter,
-        locale = Locale.ENGLISH,
+        formatting = ChartFormatting(unit = unit, formatter = formatter, locale = Locale.ENGLISH),
         offsetSecondsAt = offsetSecondsAt,
     )
 
