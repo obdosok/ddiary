@@ -145,6 +145,7 @@
     <string name="settings_catalog_summary_two">%1$s, %2$s</string>
     <string name="settings_catalog_summary_more">%1$s, %2$s + %3$d</string>
     <string name="settings_sites">Injection sites</string>
+    <string name="settings_sites_summary_separator">", "</string>
     <string name="sites_add">Add site</string>
     <string name="sites_nfc_default">Default site for NFC pen imports</string>
     <string name="sites_nfc_default_not_set">Not set</string>

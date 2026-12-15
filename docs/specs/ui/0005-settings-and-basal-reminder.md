@@ -111,6 +111,7 @@
 | `settings_basal_summary_once` | 1× a day · %1$s · %2$s | 1× в день · %1$s · %2$s | `%1$s` time, `%2$s` dose with unit |
 | `settings_basal_summary_twice` | 2× a day · %1$s, %2$s | 2× в день · %1$s, %2$s | Times |
 | `settings_sites` | Injection sites | Места уколов | Row |
+| `settings_sites_summary_separator` | `", "` | `", "` | Joins the site names in the row summary |
 | `settings_about` | About ddiary | О приложении | Row |
 | `settings_about_disclaimer` | Not a medical device. | Не медицинское изделие. | About screen |
 | `settings_save_error` | Couldn't save the setting. | Не удалось сохранить настройку. | Banner |

@@ -43,11 +43,9 @@ fun insulinsSection(
 
 @Composable
 private fun sitesSummary(options: List<InjectionSiteOption>): String {
-    val labels = mutableListOf<String>()
-    for (option in options) {
-        labels += injectionSiteLabel(option)
-    }
-    return labels.joinToString(", ")
+    val separator = stringResource(R.string.settings_sites_summary_separator)
+    val labels = options.map { injectionSiteLabel(it) }
+    return labels.joinToString(separator)
 }
 
 @Composable

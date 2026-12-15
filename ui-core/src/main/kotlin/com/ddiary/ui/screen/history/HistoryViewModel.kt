@@ -51,18 +51,6 @@ class HistoryViewModel(
 ) : ViewModel() {
     private val loadedPages = MutableStateFlow(1)
     private val searchQuery = MutableStateFlow("")
-    private val searchTerms = HistorySearchTerms(
-        bolus = display.searchTypeBolus,
-        basal = display.searchTypeBasal,
-        insulin = display.searchTypeInsulin,
-        glucose = display.searchTypeGlucose,
-        fingerstick = display.searchTypeFingerstick,
-        siteLabels = mapOf(
-            InjectionSite.ABDOMEN to display.siteAbdomen,
-            InjectionSite.ARM to display.siteArm,
-            InjectionSite.THIGH to display.siteThigh,
-        ),
-    )
     private val mutableState = MutableStateFlow(HistoryUiState())
     private var observationJob: Job? = null
 
@@ -85,20 +73,25 @@ class HistoryViewModel(
         }
         observationJob = viewModelScope.launch {
             val failure = runCatching {
-                val searchFeeds = searchQuery.flatMapLatest { raw ->
+                val sites = observations.injectionSites(includeHidden = true)
+                val searchFeeds = combine(searchQuery, sites) { raw, currentSites ->
+                    raw to currentSites
+                }.flatMapLatest { (raw, currentSites) ->
                     val query = raw.trim()
                     if (query.isEmpty()) {
                         flowOf(null)
                     } else {
-                        observeHistory.search(query, searchTerms)
+                        observeHistory.search(query, searchTerms(currentSites))
                     }
                 }
                 combine(
                     observeHistory.observe(loadedPages),
                     searchFeeds,
                     observations.insulinCatalog(),
-                    observations.injectionSites(includeHidden = true),
-                ) { base, search, catalog, sites -> HistoryLoad(base, search, catalog, sites) }
+                    sites,
+                ) { base, search, catalog, currentSites ->
+                    HistoryLoad(base, search, catalog, currentSites)
+                }
                     .collect { loaded ->
                         val feed = loaded.search ?: loaded.base
                         mutableState.update { current ->
@@ -140,6 +133,25 @@ class HistoryViewModel(
         mutableState.update { it.copy(isLoadingEarlier = true) }
         loadedPages.update { it + 1 }
     }
+
+    private fun searchTerms(sites: List<InjectionSiteOption>): HistorySearchTerms =
+        HistorySearchTerms(
+            bolus = display.searchTypeBolus,
+            basal = display.searchTypeBasal,
+            insulin = display.searchTypeInsulin,
+            glucose = display.searchTypeGlucose,
+            fingerstick = display.searchTypeFingerstick,
+            siteLabels = buildMap {
+                put(InjectionSite.ABDOMEN, display.siteAbdomen)
+                put(InjectionSite.ARM, display.siteArm)
+                put(InjectionSite.THIGH, display.siteThigh)
+                for (option in sites) {
+                    if (!option.isBuiltIn) {
+                        option.name?.let { name -> put(option.site, name) }
+                    }
+                }
+            },
+        )
 
     private fun mapFeed(
         feed: HistoryFeed,
