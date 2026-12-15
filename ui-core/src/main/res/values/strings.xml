@@ -119,5 +119,9 @@
     <string name="history_row_air_shot">air shot</string>
     <string name="history_row_fingerstick">Fingerstick</string>
     <string name="history_row_subtitle_separator">" · "</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_general">General</string>
+    <string name="settings_units">Glucose units</string>
+    <string name="settings_save_error">Couldn\'t save the setting.</string>
     <string name="history_row_edit_action">Edit</string>
 </resources>
