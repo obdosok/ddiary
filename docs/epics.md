@@ -108,7 +108,7 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
 
 ## EP02a — App Shell & Diary
 
-- **Status:** open
+- **Status:** done (accepted on the owner's phone 2026-12-15, [D146](journal.md))
 - **Goal:** Build `:app-full` as the owner's daily app from this epic on ([D121](journal.md)) and turn both apps into the app of the approved [UI prototype v7](specs/ui/prototype/README.md): Home (reading header with the latest manual glucose until EP03, stat tiles with the 24-hour insulin total, basal reminder, the three latest records), bottom navigation, the ＋ composer sheet with the Insulin and Glucose forms (the EP01 glucose form moves into it), manual insulin with optional site and side and the duplicate prompt, 7-day History with search, edit, time shifts, air-shot toggle, delete and undo, Level A settings, and the basal reminder per scheduled dose; the `:ui-core` theme takes the design-system tokens ([D118](journal.md)).
 - **Components touched:** `C01`, `C03`, `C04`, `C10`, `C11`
 - **Acceptance scenario:** Install `:app-full` on the phone (and check that `:app-store` builds and opens); Home opens with the header, tiles, and basal reminder; log a bolus with site and side through ＋ and confirm the duplicate prompt on a second identical bolus; log a manual glucose reading and see it in the header; log the basal from the reminder and see the reminder disappear; find, edit (time shift, side, air shot), delete, and undo records in History; restart and confirm everything persists.
