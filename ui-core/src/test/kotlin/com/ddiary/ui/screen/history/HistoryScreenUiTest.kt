@@ -86,6 +86,7 @@ class HistoryScreenUiTest {
 
         composeRule.onNodeWithText("No records yet. Tap ＋ to add the first one.").assertIsDisplayed()
         composeRule.onNodeWithText("History").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Search history").assertDoesNotExist()
     }
 
     @Test
@@ -243,6 +244,7 @@ class HistoryScreenUiTest {
                     actions = HistoryActions(
                         onRetryLoad = onRetryLoad,
                         onLoadEarlier = onLoadEarlier,
+                        onSearchQueryChanged = {},
                     ),
                     contentPadding = PaddingValues(),
                 )

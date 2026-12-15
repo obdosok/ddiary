@@ -7,4 +7,5 @@ data class HistoryUiState(
     val hasMore: Boolean = false,
     val isLoadingEarlier: Boolean = false,
     val loadError: Boolean = false,
+    val searchQuery: String = "",
 )

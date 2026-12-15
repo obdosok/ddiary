@@ -39,13 +39,12 @@ internal fun appShell(
 ) {
     val destination by shellViewModel.destination.collectAsStateWithLifecycle()
     val homeState by homeViewModel.state.collectAsStateWithLifecycle()
-    val historyState by historyViewModel.state.collectAsStateWithLifecycle()
     val composerState by composerViewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
-    val saveableStateHolder = rememberSaveableStateHolder()
     val savedText = composerSavedMessage()
 
     BackHandler(enabled = destination != ShellDestination.HOME && !composerState.isOpen) {
+        if (destination == ShellDestination.HISTORY) historyViewModel.onSearchQueryChanged("")
         shellViewModel.onBack()
     }
     LaunchedEffect(composerViewModel.effects, savedText) {
@@ -67,7 +66,7 @@ internal fun appShell(
         ),
         snackbarHostState = snackbarHostState,
     ) { contentPadding ->
-        saveableStateHolder.SaveableStateProvider(destination.name) {
+        rememberSaveableStateHolder().SaveableStateProvider(destination.name) {
             when (destination) {
                 ShellDestination.HOME -> homeScreen(
                     state = homeState,
@@ -79,10 +78,11 @@ internal fun appShell(
                     contentPadding = contentPadding,
                 )
                 ShellDestination.HISTORY -> historyScreen(
-                    state = historyState,
+                    state = historyViewModel.state.collectAsStateWithLifecycle().value,
                     actions = HistoryActions(
                         onRetryLoad = historyViewModel::onRetryLoad,
                         onLoadEarlier = historyViewModel::onLoadEarlier,
+                        onSearchQueryChanged = historyViewModel::onSearchQueryChanged,
                     ),
                     contentPadding = contentPadding,
                 )

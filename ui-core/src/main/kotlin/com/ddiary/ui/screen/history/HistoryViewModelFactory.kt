@@ -36,6 +36,11 @@ fun historyViewModelFactory(
         airShot = resources.getString(R.string.history_row_air_shot),
         fingerstick = resources.getString(R.string.history_row_fingerstick),
         subtitleSeparator = resources.getString(R.string.history_row_subtitle_separator),
+        searchTypeBolus = resources.getString(R.string.history_search_type_bolus),
+        searchTypeBasal = resources.getString(R.string.history_search_type_basal),
+        searchTypeInsulin = resources.getString(R.string.history_search_type_insulin),
+        searchTypeGlucose = resources.getString(R.string.history_search_type_glucose),
+        searchTypeFingerstick = resources.getString(R.string.history_search_type_fingerstick),
         dayFormatter = HistoryDateFormatter(locale),
     )
     return viewModelFactory {
