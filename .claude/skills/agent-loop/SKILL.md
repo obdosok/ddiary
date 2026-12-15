@@ -15,7 +15,7 @@ The owner holds authority, the lead runs the loop, the developer writes the code
 
 **Decisions while an epic runs (owner, 2026-12-15, [D131](../../../docs/journal.md)).** The lead runs the whole epic this way:
 
-- **Stop and ask** only for a decision that is expensive to undo (architecture, a new or upgraded dependency, medical safety, a spec contradiction) **and** blocks the next planned work.
+- **Stop and ask** only for a decision that is expensive to undo (architecture, a dependency from a new group or any plugin — D132, medical safety, a spec contradiction) **and** blocks the next planned work.
 - **Otherwise decide and keep going:** a default, a wording, a reading of an unclear spec line, or a draft spec the owner still has to approve does not stop the loop; a decision that can wait is deferred and the next task in the plan is taken. Never idle on a confirmation request.
 - **Every report to the owner** lists the decisions taken (for confirmation after the fact), the deferred decisions, and any blocker, each as its own short list.
 - **Between epics** the owner steps in: the epic close (section 12) and the next epic's plan and breakdown stay owner gates.
@@ -144,7 +144,7 @@ Each run, in order, and one task per run:
 3. **Review.** Run `pre-review.js` (section 8), then review (section 9). At most 2 review rounds through `agent-run.js --session`; after that the ladder rule applies.
 4. **Push and merge.** Push and open the PR (section 10); wait for CI with `gh run watch` in the background; merge a feature PR with `gh pr merge <n> --merge` only after green CI and a closed review (section 11). Update STATUS and the task file, then stop: the next run takes the next task.
 
-**Stop and notify** (a push notification with the PR or task and the reason, then end the run without merging) on every escalation item: an architecture change (new module, boundary or ADR); a new or upgraded dependency or a `gradle/verification-metadata.xml` change; anything touching medical safety (Level B/F, out-of-range handling, wording that could read as advice); a spec contradiction; the model ladder exhausted; a branch over the 1000-line hard limit; any change to process files (`AGENTS.md`, `.claude/`, `opencode.json`, `.githooks/`, `.github/`, `scripts/check.js`, `config/detekt/`); a task that needs a phone acceptance or closes an epic (section 12); and any failure the run cannot explain. Also notify when a feature PR is merged.
+**Stop and notify** (a push notification with the PR or task and the reason, then end the run without merging) on every escalation item: an architecture change (new module, boundary or ADR); a dependency from a group not yet in the build or any plugin (D132); anything touching medical safety (Level B/F, out-of-range handling, wording that could read as advice); a spec contradiction; the model ladder exhausted; a branch over the 1000-line hard limit; any change to process files (`AGENTS.md`, `.claude/`, `opencode.json`, `.githooks/`, `.github/`, `scripts/check.js`, `config/detekt/`); a task that needs a phone acceptance or closes an epic (section 12); and any failure the run cannot explain. Also notify when a feature PR is merged.
 
 **Pause.** The owner turns the task off in the desktop app's scheduled tasks list (or asks any session to set it to disabled); a run in progress finishes its current step and stops. Nothing in the repository enables it.
 
