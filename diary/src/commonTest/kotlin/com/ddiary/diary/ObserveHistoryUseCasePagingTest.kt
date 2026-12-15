@@ -1,5 +1,6 @@
 package com.ddiary.diary
 
+import com.ddiary.common.TraceId
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
@@ -134,6 +135,35 @@ class ObserveHistoryUseCasePagingTest {
 
         assertTrue(emissions.size >= 2)
         assertEquals(listOf("new"), emissions.last().recordIds())
+        job.cancel()
+    }
+
+    @Test
+    fun aDeletedRecordLeavesTheHistoryFeedAndARestoredOneReturns() = runTest {
+        glucose.save(reading("glucose", NOW - HOUR_MS))
+        insulin.save(dose("insulin", NOW - 2 * HOUR_MS))
+        val logger = FakeLogger()
+        val deleteRecord = DeleteRecordUseCase(glucose, insulin, clock, logger)
+        val restoreRecord = RestoreRecordUseCase(glucose, insulin, clock, logger)
+        val traceId = TraceId("trace-1")
+        val emissions = mutableListOf<HistoryFeed>()
+        val job = launch(UnconfinedTestDispatcher(testScheduler)) {
+            useCase.observe().collect { feed -> emissions += feed }
+        }
+        assertEquals(listOf("glucose", "insulin"), emissions.last().recordIds())
+
+        assertEquals(RecordActionResult.Done, deleteRecord(RecordType.GLUCOSE, "glucose", traceId))
+        assertEquals(listOf("insulin"), emissions.last().recordIds())
+
+        assertEquals(RecordActionResult.Done, deleteRecord(RecordType.INSULIN, "insulin", traceId))
+        assertTrue(emissions.last().recordIds().isEmpty())
+
+        assertEquals(RecordActionResult.Done, restoreRecord(RecordType.GLUCOSE, "glucose", traceId))
+        assertEquals(listOf("glucose"), emissions.last().recordIds())
+
+        assertEquals(RecordActionResult.Done, restoreRecord(RecordType.INSULIN, "insulin", traceId))
+        assertEquals(listOf("glucose", "insulin"), emissions.last().recordIds())
+        assertTrue(logger.records.isEmpty())
         job.cancel()
     }
 

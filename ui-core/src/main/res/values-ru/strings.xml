@@ -60,6 +60,13 @@
     <string name="age_hours">%1$d ч</string>
     <string name="home_records_empty">Записей пока нет. Нажмите ＋, чтобы добавить первую.</string>
     <string name="home_full_history">Вся история</string>
+    <string name="basal_card_title">Базал в %1$s</string>
+    <string name="basal_card_due_in">%1$s · %2$s по расписанию · через %3$s</string>
+    <string name="basal_card_overdue">%1$s · %2$s по расписанию · время прошло %3$s назад</string>
+    <string name="basal_card_add">Добавить</string>
+    <string name="basal_card_add_content_description">Добавить дозу базала</string>
+    <string name="basal_card_content_description_due_in">%1$s, %2$s, %3$s по расписанию, через %4$s</string>
+    <string name="basal_card_content_description_overdue">%1$s, %2$s, %3$s по расписанию, %4$s назад</string>
     <string name="home_load_error">Не удалось загрузить дневник.</string>
     <string name="composer_title_new">Новая запись</string>
     <string name="composer_title_edit">Редактировать</string>
@@ -143,6 +150,13 @@
     <string name="settings_language">Язык</string>
     <string name="settings_language_system">Как в телефоне</string>
     <string name="settings_section_other">Прочее</string>
+    <string name="settings_section_insulins">Инсулины</string>
+    <string name="settings_catalog">Каталог</string>
+    <string name="settings_catalog_summary_two">%1$s, %2$s</string>
+    <string name="settings_catalog_summary_more">%1$s, %2$s + ещё %3$d</string>
+    <string name="catalog_group_bolus">Болюс</string>
+    <string name="catalog_group_basal">Базал</string>
+    <string name="catalog_timings_separator">" · "</string>
     <string name="settings_about">О приложении</string>
     <string name="settings_about_disclaimer">Не медицинское изделие.</string>
     <string name="settings_save_error">Не удалось сохранить настройку.</string>

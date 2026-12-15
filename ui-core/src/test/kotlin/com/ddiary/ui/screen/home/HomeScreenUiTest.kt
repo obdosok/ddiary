@@ -21,6 +21,7 @@ import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.glucose.GlucoseValue
+import com.ddiary.domain.insulin.InsulinUnits
 import com.ddiary.ui.component.TimelineRecordKind
 import com.ddiary.ui.screen.composer.ComposerViewModel
 import com.ddiary.ui.screen.composer.composerSheet
@@ -214,11 +215,10 @@ class HomeScreenUiTest {
             ),
         )
         val viewModel = createComposerViewModel(clock = FakeClock(1_800_000_000_000L), repository = repository)
-        showHome(
-            emptyState().copy(
+        showHomeWithComposer(
+            state = emptyState().copy(
                 latestRecords = listOf(HomeRecordRow("home-glucose", "124", "mg/dL", "14:10", false)),
             ),
-            onRecordClick = viewModel::onEditOpened,
             composer = viewModel,
         )
 
@@ -228,6 +228,85 @@ class HomeScreenUiTest {
 
         assertEquals("home-glucose", viewModel.state.value.editingRecordId)
         composeRule.onNodeWithText("Edit").assertIsDisplayed()
+    }
+
+    @Test
+    fun basalCardShowsTitleLineAndAddButtonAfterTheTiles() {
+        var addedInsulinId: String? = null
+        var addedDose: Double? = null
+        showHome(
+            emptyState().copy(
+                basalReminder = BasalReminderUi(
+                    insulinId = "tresiba",
+                    standardDose = InsulinUnits(14.0),
+                    insulinName = "Tresiba",
+                    doseText = "14",
+                    dosePluralCount = 14,
+                    age = HomeAge.Minutes(25),
+                    isOverdue = false,
+                    titleText = "Basal at 15:00",
+                    lineText = "Tresiba · 14 U as scheduled · in 25 min",
+                ),
+            ),
+            onBasalAddClick = { insulinId, dose ->
+                addedInsulinId = insulinId
+                addedDose = dose.units
+            },
+        )
+        composeRule.onNodeWithText("Basal at 15:00").assertIsDisplayed()
+        composeRule.onNodeWithText("Tresiba · 14 U as scheduled · in 25 min").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(
+            "Basal at 15:00, Tresiba, 14 units as scheduled, in 25 minutes",
+        ).assertIsDisplayed()
+        val add = composeRule.onNodeWithText("Add")
+        add.assertIsDisplayed()
+            .assertWidthIsAtLeast(48.dp)
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+        assertEquals("tresiba", addedInsulinId)
+        assertEquals(14.0, addedDose)
+
+        val cardTop = composeRule.onNodeWithText("Basal at 15:00", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot.top
+        val tilesBottom = composeRule.onNodeWithContentDescription("Insulin, no doses yet")
+            .fetchSemanticsNode().boundsInRoot.bottom
+        assertTrue(cardTop >= tilesBottom, "the basal card must sit after the stat tiles")
+    }
+
+    @Test
+    fun basalCardIsOneMergedNodeWithTheAddBasalDoseCustomAction() {
+        var addCalls = 0
+        showHome(
+            emptyState().copy(
+                basalReminder = BasalReminderUi(
+                    insulinId = "tresiba",
+                    standardDose = InsulinUnits(14.0),
+                    insulinName = "Tresiba",
+                    doseText = "14",
+                    dosePluralCount = 14,
+                    age = HomeAge.Minutes(10),
+                    isOverdue = true,
+                    titleText = "Basal at 15:00",
+                    lineText = "Tresiba · 14 U as scheduled · 10 min ago",
+                ),
+            ),
+            onBasalAddClick = { _, _ -> addCalls += 1 },
+        )
+        val card = composeRule.onNodeWithContentDescription(
+            "Basal at 15:00, Tresiba, 14 units as scheduled, 10 minutes ago",
+        )
+        card.assertIsDisplayed()
+        val customActions = card.fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        val addAction = customActions.single { it.label == "Add basal dose" }
+        assertTrue(addAction.action())
+        assertEquals(1, addCalls)
+    }
+
+    @Test
+    fun basalCardIsAbsentWhenThereIsNoReminder() {
+        showHome(emptyState())
+        composeRule.onNodeWithText("Basal at 15:00").assertDoesNotExist()
+        composeRule.onNodeWithText("Add").assertDoesNotExist()
     }
 
     @Test
@@ -288,6 +367,7 @@ class HomeScreenUiTest {
             insulinDosePluralCount = null,
             insulinLast24hPluralCount = 0,
         ),
+        basalReminder = null,
         latestRecords = emptyList(),
         loadError = false,
     )
@@ -296,8 +376,8 @@ class HomeScreenUiTest {
         state: HomeUiState,
         onRetryLoad: () -> Unit = {},
         onFullHistoryClick: () -> Unit = {},
+        onBasalAddClick: (String, InsulinUnits) -> Unit = { _, _ -> },
         onRecordClick: ((String) -> Unit)? = null,
-        composer: ComposerViewModel? = null,
     ) {
         composeRule.setContent {
             DdiaryTheme(darkTheme = false) {
@@ -307,14 +387,31 @@ class HomeScreenUiTest {
                         onRetryLoad = onRetryLoad,
                         onFullHistoryClick = onFullHistoryClick,
                         onMinuteTick = {},
+                        onBasalAddClick = onBasalAddClick,
                         onRecordClick = onRecordClick,
                     ),
                     contentPadding = PaddingValues(),
                 )
-                if (composer != null) {
-                    val composerState by composer.state.collectAsState()
-                    if (composerState.isOpen) composerSheet(composer)
-                }
+            }
+        }
+        composeRule.waitForIdle()
+    }
+
+    private fun showHomeWithComposer(state: HomeUiState, composer: ComposerViewModel) {
+        composeRule.setContent {
+            DdiaryTheme(darkTheme = false) {
+                homeScreen(
+                    state = state,
+                    actions = HomeActions(
+                        onRetryLoad = {},
+                        onFullHistoryClick = {},
+                        onMinuteTick = {},
+                        onRecordClick = composer::onEditOpened,
+                    ),
+                    contentPadding = PaddingValues(),
+                )
+                val composerState by composer.state.collectAsState()
+                if (composerState.isOpen) composerSheet(composer)
             }
         }
         composeRule.waitForIdle()

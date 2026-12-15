@@ -33,6 +33,10 @@ internal class HistoryFakeGlucoseRepository : GlucoseRepository {
 
     override suspend fun update(reading: GlucoseReading) = Unit
 
+    override suspend fun softDelete(id: String, deletedAtMs: Long): Boolean = false
+
+    override suspend fun restore(id: String): Boolean = false
+
     override fun observeReadings(): Flow<List<GlucoseReading>> = failedOr { readings.asStateFlow() }
 
     override fun observeAuditReadings(): Flow<List<GlucoseReading>> = readings.asStateFlow()
@@ -81,6 +85,10 @@ internal class HistoryFakeInsulinRepository : InsulinRepository {
     override suspend fun findActiveById(id: String): InsulinRecord? = null
 
     override suspend fun update(record: InsulinRecord) = Unit
+
+    override suspend fun softDelete(id: String, deletedAtMs: Long): Boolean = false
+
+    override suspend fun restore(id: String): Boolean = false
 
     override fun observeVisibleDoses(): Flow<List<InsulinRecord>> = failedOr { doses.asStateFlow() }
 

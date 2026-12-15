@@ -54,6 +54,13 @@
     <string name="age_hours">%1$d h</string>
     <string name="home_records_empty">No records yet. Tap ＋ to add the first one.</string>
     <string name="home_full_history">Full history</string>
+    <string name="basal_card_title">Basal at %1$s</string>
+    <string name="basal_card_due_in">%1$s · %2$s as scheduled · in %3$s</string>
+    <string name="basal_card_overdue">%1$s · %2$s as scheduled · %3$s ago</string>
+    <string name="basal_card_add">Add</string>
+    <string name="basal_card_add_content_description">Add basal dose</string>
+    <string name="basal_card_content_description_due_in">%1$s, %2$s, %3$s as scheduled, in %4$s</string>
+    <string name="basal_card_content_description_overdue">%1$s, %2$s, %3$s as scheduled, %4$s ago</string>
     <string name="home_load_error">Couldn\'t load the diary.</string>
     <string name="composer_title_new">New entry</string>
     <string name="composer_title_edit">Edit</string>
@@ -133,6 +140,13 @@
     <string name="settings_language">Language</string>
     <string name="settings_language_system">Uses the phone language</string>
     <string name="settings_section_other">Other</string>
+    <string name="settings_section_insulins">Insulins</string>
+    <string name="settings_catalog">Catalog</string>
+    <string name="settings_catalog_summary_two">%1$s, %2$s</string>
+    <string name="settings_catalog_summary_more">%1$s, %2$s + %3$d</string>
+    <string name="catalog_group_bolus">Bolus</string>
+    <string name="catalog_group_basal">Basal</string>
+    <string name="catalog_timings_separator">" · "</string>
     <string name="settings_about">About ddiary</string>
     <string name="settings_about_disclaimer">Not a medical device.</string>
     <string name="settings_save_error">Couldn\'t save the setting.</string>

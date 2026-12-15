@@ -134,6 +134,10 @@ private class RecordingGlucoseRepository : GlucoseRepository {
 
     override suspend fun update(reading: GlucoseReading) = Unit
 
+    override suspend fun softDelete(id: String, deletedAtMs: Long): Boolean = false
+
+    override suspend fun restore(id: String): Boolean = false
+
     override fun observeReadings(): Flow<List<GlucoseReading>> = readings
 
     override fun observeAuditReadings(): Flow<List<GlucoseReading>> = readings

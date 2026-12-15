@@ -14,8 +14,12 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.lifecycle.ViewModelProvider
 import com.ddiary.common.Clock
 import com.ddiary.common.IdGenerator
+import com.ddiary.common.LocalOffsetResolver
 import com.ddiary.common.LogRecord
 import com.ddiary.common.Logger
+import com.ddiary.diary.BasalReminderUseCase
+import com.ddiary.diary.BasalSchedule
+import com.ddiary.diary.BasalScheduleRepository
 import com.ddiary.diary.GlucoseReading
 import com.ddiary.diary.GlucoseRepository
 import com.ddiary.diary.HistorySearchFilter
@@ -45,8 +49,10 @@ import com.ddiary.ui.screen.history.historyViewModelFactory
 import com.ddiary.ui.screen.home.HomeDependencies
 import com.ddiary.ui.screen.home.HomeViewModel
 import com.ddiary.ui.screen.home.homeViewModelFactory
+import com.ddiary.ui.screen.settings.InsulinCatalogViewModel
 import com.ddiary.ui.screen.settings.SettingsDependencies
 import com.ddiary.ui.screen.settings.SettingsViewModel
+import com.ddiary.ui.screen.settings.insulinCatalogViewModelFactory
 import com.ddiary.ui.screen.settings.settingsViewModelFactory
 import com.ddiary.ui.theme.DdiaryTheme
 import java.time.LocalDateTime
@@ -126,10 +132,11 @@ class AppShellSearchTest {
         val history = historyViewModel(deps)
         val composer = composerViewModel(deps)
         val settings = settingsViewModel(deps)
+        val catalog = insulinCatalogViewModel(deps)
         val shell = ShellViewModel()
         composeRule.setContent {
             DdiaryTheme(darkTheme = false) {
-                appShell(home, history, composer, settings, shell)
+                appShell(home, history, composer, SettingsViewModels(settings, catalog), shell)
             }
         }
         composeRule.waitForIdle()
@@ -144,6 +151,8 @@ class AppShellSearchTest {
             deps.resources,
             HomeDependencies(
                 observeHome = ObserveHomeUseCase(deps.glucose, deps.insulin, deps.clock),
+                basalReminder = BasalReminderUseCase(NoBasalSchedule, deps.insulin, deps.clock, UtcOffsetResolver),
+                observeInsulinCatalog = ObserveInsulinCatalogUseCase(deps.catalog),
                 idGenerator = deps.idGenerator,
                 logger = deps.logger,
                 clock = deps.clock,
@@ -185,16 +194,32 @@ class AppShellSearchTest {
 
     private fun settingsViewModel(deps: ShellTestDeps): SettingsViewModel = ViewModelProvider(
         composeRule.activity,
-        settingsViewModelFactory(
-            SettingsDependencies(
-                observeDisplayUnit = ObserveDisplayUnitUseCase(deps.settings),
-                updateDisplayUnit = UpdateDisplayUnitUseCase(deps.settings, deps.clock, deps.logger),
-                idGenerator = deps.idGenerator,
-            ),
-        ),
+        settingsViewModelFactory(settingsDependencies(deps)),
     )[SettingsViewModel::class.java]
 
+    private fun insulinCatalogViewModel(deps: ShellTestDeps): InsulinCatalogViewModel = ViewModelProvider(
+        composeRule.activity,
+        insulinCatalogViewModelFactory(settingsDependencies(deps)),
+    )[InsulinCatalogViewModel::class.java]
+
+    private fun settingsDependencies(deps: ShellTestDeps) = SettingsDependencies(
+        observeDisplayUnit = ObserveDisplayUnitUseCase(deps.settings),
+        updateDisplayUnit = UpdateDisplayUnitUseCase(deps.settings, deps.clock, deps.logger),
+        observeInsulinCatalog = ObserveInsulinCatalogUseCase(deps.catalog),
+        idGenerator = deps.idGenerator,
+    )
+
     private data class Fixture(val history: HistoryViewModel, val shell: ShellViewModel)
+
+    private object NoBasalSchedule : BasalScheduleRepository {
+        override fun observeSchedule(): Flow<BasalSchedule?> = flowOf(null)
+
+        override suspend fun save(schedule: BasalSchedule?) = Unit
+    }
+
+    private object UtcOffsetResolver : LocalOffsetResolver {
+        override fun offsetSecondsAt(utcEpochMs: Long): Int = 0
+    }
 
     private class ShellTestDeps {
         val resources = RuntimeEnvironment.getApplication().resources
@@ -251,6 +276,10 @@ class AppShellSearchTest {
 
         override suspend fun update(reading: GlucoseReading) = Unit
 
+        override suspend fun softDelete(id: String, deletedAtMs: Long): Boolean = false
+
+        override suspend fun restore(id: String): Boolean = false
+
         override fun observeReadings(): Flow<List<GlucoseReading>> = readings
 
         override fun observeAuditReadings(): Flow<List<GlucoseReading>> = readings
@@ -280,6 +309,10 @@ class AppShellSearchTest {
         override suspend fun findActiveById(id: String): InsulinRecord? = null
 
         override suspend fun update(record: InsulinRecord) = Unit
+
+        override suspend fun softDelete(id: String, deletedAtMs: Long): Boolean = false
+
+        override suspend fun restore(id: String): Boolean = false
 
         override fun observeVisibleDoses(): Flow<List<InsulinRecord>> = flowOf(emptyList())
 

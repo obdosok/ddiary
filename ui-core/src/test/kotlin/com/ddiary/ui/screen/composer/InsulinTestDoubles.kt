@@ -72,6 +72,10 @@ internal class FakeInsulinRepository : InsulinRepository {
         visibleDoses.update { list -> list.map { if (it.id == record.id) record else it } }
     }
 
+    override suspend fun softDelete(id: String, deletedAtMs: Long): Boolean = false
+
+    override suspend fun restore(id: String): Boolean = false
+
     override fun observeVisibleDoses(): Flow<List<InsulinRecord>> = visibleDoses
 
     override fun observeDosesFrom(fromUtcEpochMs: Long): Flow<List<InsulinRecord>> =

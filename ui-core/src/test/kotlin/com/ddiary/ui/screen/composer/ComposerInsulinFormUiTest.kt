@@ -16,12 +16,15 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import com.ddiary.domain.insulin.InjectionSide
 import com.ddiary.domain.insulin.InjectionSite
+import com.ddiary.domain.insulin.InsulinCategory
+import com.ddiary.domain.insulin.InsulinUnits
 import com.ddiary.ui.screen.manualglucose.FakeClock
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -45,6 +48,22 @@ import org.robolectric.annotation.GraphicsMode
 class ComposerInsulinFormUiTest {
     @get:Rule
     val composeRule = createComposeRule()
+
+    @Test
+    fun aBasalEntryOpensPrefilledWithBasalInsulinDoseAndNow() {
+        val viewModel = composeRule.showComposerSheet(
+            createComposerViewModel().apply {
+                onOpenedForBasal(LANTUS, InsulinUnits(14.0))
+            },
+        )
+        composeRule.onNodeWithText("Basal").assertIsDisplayed()
+        composeRule.onNodeWithText("Lantus").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Dose, units").assertTextContains("14")
+        composeRule.onNodeWithText("Now").assertIsDisplayed()
+        composeRule.onNodeWithText("Cancel").performClick()
+        composeRule.onNodeWithText("Discard changes?").assertDoesNotExist()
+        assertFalse(viewModel.state.value.isOpen)
+    }
 
     @Test
     fun rendersAndSavesABolusWithSiteAndSide() {
@@ -177,6 +196,47 @@ class ComposerInsulinFormUiTest {
 
         composeRule.onNodeWithText("Fiasp").assertDoesNotExist()
         composeRule.onNodeWithText("Humalog").assertIsDisplayed()
+    }
+
+    @Test
+    fun hiddenInsulinsAreNotOfferedInThePickerOrAsTheDefault() {
+        val catalog = listOf(
+            catalogEntry(FIASP, InsulinCategory.BOLUS).copy(isHidden = true),
+            catalogEntry(HUMALOG, InsulinCategory.BOLUS),
+            catalogEntry(LANTUS, InsulinCategory.BASAL),
+        )
+        composeRule.showComposerSheet(
+            createComposerViewModel(
+                insulin = InsulinFakes(catalog = FakeInsulinCatalogRepository(catalog)),
+            ).apply { onOpened() },
+        )
+
+        composeRule.onNodeWithText("Humalog").assertIsDisplayed().performClick()
+        composeRule.onNodeWithText("Fiasp").assertDoesNotExist()
+        composeRule.backOnTheLatestDialog()
+        composeRule.onNodeWithText("Humalog").assertIsDisplayed()
+    }
+
+    @Test
+    fun theHiddenInsulinOfARecordBeingEditedStaysInThePicker() {
+        val repository = FakeInsulinRepository()
+        repository.emitDoses(listOf(existingInsulinRecord(FakeClock(0L))))
+        val catalog = listOf(
+            catalogEntry(FIASP, InsulinCategory.BOLUS).copy(isHidden = true),
+            catalogEntry(HUMALOG, InsulinCategory.BOLUS),
+        )
+        val viewModel = createComposerViewModel(
+            insulin = InsulinFakes(repository = repository, catalog = FakeInsulinCatalogRepository(catalog)),
+        )
+        viewModel.onEditOpened("existing-1")
+        composeRule.showComposerSheet(viewModel)
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Fiasp").assertIsDisplayed().performClick()
+        composeRule.onNodeWithText("Humalog").assertIsDisplayed()
+        assertTrue(composeRule.onAllNodesWithText("Fiasp").fetchSemanticsNodes().size >= 2)
+        composeRule.backOnTheLatestDialog()
+        composeRule.onNodeWithText("Fiasp").assertIsDisplayed()
     }
 
     @Test

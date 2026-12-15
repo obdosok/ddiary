@@ -53,6 +53,12 @@ fun homeScreen(
                 showNoReading = !state.isLoading && !state.loadError,
             )
             statTileGrid(tiles = state.tiles)
+            state.basalReminder?.let { reminder ->
+                basalReminderCard(
+                    reminder = reminder,
+                    onAddClick = { actions.onBasalAddClick(reminder.insulinId, reminder.standardDose) },
+                )
+            }
             if (state.loadError) {
                 homeLoadErrorBanner(onRetryLoad = actions.onRetryLoad)
             }

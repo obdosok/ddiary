@@ -2,20 +2,16 @@ package com.ddiary.ui.screen.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.ddiary.common.IdGenerator
 import com.ddiary.common.LogEventCode
 import com.ddiary.common.LogRecord
-import com.ddiary.common.Logger
 import com.ddiary.common.RedactedError
 import com.ddiary.common.Severity
 import com.ddiary.common.TraceId
 import com.ddiary.diary.GlucoseReading
 import com.ddiary.diary.HomeRecord
 import com.ddiary.diary.HomeReadModel
-import com.ddiary.diary.ObserveHomeUseCase
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.insulin.InsulinCategory
-import com.ddiary.domain.insulin.InsulinUnits
 import com.ddiary.ui.component.TimelineRecordKind
 import com.ddiary.ui.screen.manualglucose.ManualGlucoseTime
 import kotlin.coroutines.cancellation.CancellationException
@@ -23,6 +19,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -31,12 +28,15 @@ import kotlinx.coroutines.launch
  * (docs/specs/ui/0013-home-and-app-shell.md).
  */
 class HomeViewModel(
-    private val observeHome: ObserveHomeUseCase,
-    private val idGenerator: IdGenerator,
-    private val logger: Logger,
+    dependencies: HomeDependencies,
     private val time: ManualGlucoseTime,
     private val display: HomeDisplay,
 ) : ViewModel() {
+    private val observeHome = dependencies.observeHome
+    private val basalReminder = dependencies.basalReminder
+    private val observeInsulinCatalog = dependencies.observeInsulinCatalog
+    private val idGenerator = dependencies.idGenerator
+    private val logger = dependencies.logger
     private val refreshTicks = MutableStateFlow(0L)
     private val mutableState = MutableStateFlow(
         HomeUiState(
@@ -49,6 +49,7 @@ class HomeViewModel(
                 insulinDosePluralCount = null,
                 insulinLast24hPluralCount = null,
             ),
+            basalReminder = null,
             latestRecords = emptyList(),
             loadError = false,
         ),
@@ -67,20 +68,26 @@ class HomeViewModel(
         mutableState.update { it.copy(loadError = false) }
         observationJob = viewModelScope.launch {
             val failure = runCatching {
-                observeHome(refreshTicks).collect { model ->
-                    val now = time.nowUtcEpochMs()
-                    mutableState.update { current ->
-                        current.copy(
-                            isLoading = false,
-                            latestReading = model.latestManualGlucose?.let { reading ->
-                                headerReading(reading, now)
-                            },
-                            tiles = tiles(model, now),
-                            latestRecords = model.latestRecords.map(::recordRow),
-                            loadError = false,
-                        )
+                combine(
+                    observeHome(refreshTicks),
+                    basalReminder(refreshTicks),
+                    observeInsulinCatalog(),
+                ) { model, reminder, catalog -> Triple(model, reminder, catalog) }
+                    .collect { (model, reminder, catalog) ->
+                        val now = time.nowUtcEpochMs()
+                        mutableState.update { current ->
+                            current.copy(
+                                isLoading = false,
+                                latestReading = model.latestManualGlucose?.let { reading ->
+                                    headerReading(reading, now)
+                                },
+                                tiles = tiles(model, now),
+                                basalReminder = mapBasalReminder(reminder, catalog, now, display),
+                                latestRecords = model.latestRecords.map(::recordRow),
+                                loadError = false,
+                            )
+                        }
                     }
-                }
             }.exceptionOrNull()
             if (failure is CancellationException || failure is Error) throw failure
             if (failure != null) {
@@ -106,16 +113,9 @@ class HomeViewModel(
         insulinDoseText = model.lastInsulin?.let { display.insulinFormatter.formatDose(it.dose) },
         insulinAge = model.lastInsulin?.let { ageAt(it.eventTime.utcEpochMs, now) },
         insulinLast24hText = display.insulinFormatter.formatDose(model.insulinLast24h),
-        insulinDosePluralCount = model.lastInsulin?.let { pluralCount(it.dose) },
-        insulinLast24hPluralCount = pluralCount(model.insulinLast24h),
+        insulinDosePluralCount = model.lastInsulin?.let { insulinPluralCount(it.dose) },
+        insulinLast24hPluralCount = insulinPluralCount(model.insulinLast24h),
     )
-
-    // Android plural selection takes an Int; fractional doses use the few/other copy (spec 0013).
-    private fun pluralCount(units: InsulinUnits): Int {
-        val value = units.units
-        val whole = value.toInt()
-        return if (value == whole.toDouble()) whole else FRACTIONAL_PLURAL_COUNT
-    }
 
     private fun recordRow(record: HomeRecord): HomeRecordRow = when (record) {
         is HomeRecord.Glucose -> HomeRecordRow(
@@ -140,17 +140,7 @@ class HomeViewModel(
         )
     }
 
-    private fun ageAt(eventMs: Long, nowMs: Long): HomeAge {
-        val elapsedMs = (nowMs - eventMs).coerceAtLeast(0L)
-        val totalMinutes = ((elapsedMs + HALF_MINUTE_MS) / MINUTE_MS).toInt()
-        val hours = totalMinutes / MINUTES_PER_HOUR
-        val minutes = totalMinutes % MINUTES_PER_HOUR
-        return when {
-            hours == 0 -> HomeAge.Minutes(minutes)
-            minutes == 0 -> HomeAge.Hours(hours)
-            else -> HomeAge.HoursMinutes(hours, minutes)
-        }
-    }
+    private fun ageAt(eventMs: Long, nowMs: Long): HomeAge = ageBetweenUtcMs(eventMs, nowMs)
 
     private fun logLoadFailure(traceId: TraceId, failure: Throwable) {
         logger.log(
@@ -165,10 +155,6 @@ class HomeViewModel(
     }
 
     private companion object {
-        const val MINUTES_PER_HOUR = 60
-        const val MINUTE_MS = 60_000L
-        const val HALF_MINUTE_MS = 30_000L
-        const val FRACTIONAL_PLURAL_COUNT = 2
         val HOME_LOAD_FAILED = LogEventCode("ui.home_load_failed")
     }
 }

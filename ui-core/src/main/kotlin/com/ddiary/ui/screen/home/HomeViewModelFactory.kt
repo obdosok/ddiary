@@ -22,13 +22,18 @@ fun homeViewModelFactory(
         glucose = glucoseDisplay(resources, locale, displayUnit),
         insulinFormatter = InsulinDoseFormatter(locale),
         insulinUnitLabel = resources.getString(R.string.insulin_unit),
+        insulinUnitTemplate = resources.getString(R.string.unit_insulin_value),
+        basalCardTitleTemplate = resources.getString(R.string.basal_card_title),
+        basalCardDueInTemplate = resources.getString(R.string.basal_card_due_in),
+        basalCardOverdueTemplate = resources.getString(R.string.basal_card_overdue),
+        ageMinutesTemplate = resources.getString(R.string.age_minutes),
+        ageHoursTemplate = resources.getString(R.string.age_hours),
+        ageHoursMinutesTemplate = resources.getString(R.string.age_hours_minutes),
     )
     return viewModelFactory {
         initializer {
             HomeViewModel(
-                observeHome = dependencies.observeHome,
-                idGenerator = dependencies.idGenerator,
-                logger = dependencies.logger,
+                dependencies = dependencies,
                 time = ManualGlucoseTime(dependencies.clock, dependencies.localDateTimeConverter),
                 display = display,
             )

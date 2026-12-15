@@ -105,6 +105,7 @@
 | `settings_language_system` | Uses the phone language | Как в телефоне | Below Android 13 |
 | `settings_section_insulins` | Insulins | Инсулины | Heading |
 | `settings_catalog` | Catalog | Каталог | Row |
+| `settings_catalog_summary_two`, `settings_catalog_summary_more` | `%1$s, %2$s`, `%1$s, %2$s + %3$d` | `%1$s, %2$s`, `%1$s, %2$s + ещё %3$d` | Row summary: first two visible names and the count of the rest |
 | `settings_basal_schedule` | Basal schedule | Расписание базала | Row |
 | `settings_basal_off` | Off · Set up a reminder | Выключено · Настроить напоминание | Row summary |
 | `settings_basal_summary_once` | 1× a day · %1$s · %2$s | 1× в день · %1$s · %2$s | `%1$s` time, `%2$s` dose with unit |
@@ -115,6 +116,7 @@
 | `settings_save_error` | Couldn't save the setting. | Не удалось сохранить настройку. | Banner |
 | `catalog_group_bolus`, `catalog_group_basal` | Bolus, Basal | Болюс, Базал | Group headings |
 | `catalog_add` | Add insulin | Добавить инсулин | Button |
+| `catalog_timings_separator` | `" · "` | `" · "` | Joins stored timings |
 | `catalog_name` | Name | Название | Field |
 | `catalog_onset`, `catalog_peak`, `catalog_duration` | Onset (optional), Peak (optional), Duration (optional) | Начало (необязательно), Пик (необязательно), Длительность (необязательно) | Free text |
 | `catalog_hide` | Hide | Скрыть | Action |
@@ -132,6 +134,9 @@
 | `basal_card_due_in` | %1$s · %2$s as scheduled · in %3$s | %1$s · %2$s по расписанию · через %3$s | Insulin, dose with unit, age |
 | `basal_card_overdue` | %1$s · %2$s as scheduled · %3$s ago | %1$s · %2$s по расписанию · время прошло %3$s назад | Same placeholders |
 | `basal_card_add` | Add | Добавить | Button |
+| `basal_card_add_content_description` | Add basal dose | Добавить дозу базала | Custom accessibility action on the card |
+| `basal_card_content_description_due_in` | %1$s, %2$s, %3$s as scheduled, in %4$s | %1$s, %2$s, %3$s по расписанию, через %4$s | Spoken card: title, insulin, units plural, age plural |
+| `basal_card_content_description_overdue` | %1$s, %2$s, %3$s as scheduled, %4$s ago | %1$s, %2$s, %3$s по расписанию, %4$s назад | Spoken card: same placeholders |
 | `insulin_choose`, `insulin_error_required`, `insulin_error_not_positive`, `unit_insulin_value`, `age_minutes`, `common_save`, `common_cancel` | (existing) | (existing) | UI specs 0002, 0013, 0001 |
 
 ## 7. Accessibility

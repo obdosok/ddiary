@@ -23,9 +23,16 @@ import kotlinx.coroutines.withContext
  * (docs/specs/0003-core-data.md; ADR 0007).
  */
 class SqlDelightGlucoseRepository(
-    private val database: LevelADatabase,
-    private val ioDispatcher: CoroutineDispatcher,
-) : GlucoseRepository {
+    database: LevelADatabase,
+    ioDispatcher: CoroutineDispatcher,
+) : SqlDelightRecordActions(
+    database = database,
+    ioDispatcher = ioDispatcher,
+    softDeleteQuery = { id, deletedAtMs ->
+        database.glucoseReadingQueries.softDeleteActive(deleted_at_ms = deletedAtMs, id = id)
+    },
+    restoreQuery = { id -> database.glucoseReadingQueries.restoreDeleted(id = id) },
+), GlucoseRepository {
     private val queries = database.glucoseReadingQueries
 
     override suspend fun save(reading: GlucoseReading): Unit = withContext(ioDispatcher) {
