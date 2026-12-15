@@ -4,6 +4,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
@@ -34,6 +37,7 @@ import java.time.ZoneOffset
 import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -117,6 +121,67 @@ class ChartUiTest {
     }
 
     @Test
+    fun theTalkBackSummaryNeverShowsLoOrHiReadingsAsNumbers() {
+        val now = utc(2026, 12, 15, 16, 0)
+        val content = canvasState(
+            now = now,
+            points = listOf(
+                point(utc(2026, 12, 15, 11, 0), 100.0),
+                point(utc(2026, 12, 15, 12, 0), 150.0),
+                point(utc(2026, 12, 15, 13, 0), 120.0),
+                point(utc(2026, 12, 15, 14, 0), 40.0, GlucosePlausibilityStatus.LO),
+                point(utc(2026, 12, 15, 15, 0), 400.0, GlucosePlausibilityStatus.HI),
+            ),
+        )
+        composeRule.setContent {
+            DdiaryTheme(darkTheme = false) {
+                glucoseChartCanvas(content = content)
+            }
+        }
+        composeRule.waitForIdle()
+        val summary = "Glucose chart, 6 h: latest 120, lowest 100, highest 150 mg/dL. "
+        composeRule.onAllNodesWithContentDescription(summary).assertCountEquals(1)
+        assertFalse(summary.contains("40"))
+        assertFalse(summary.contains("400"))
+    }
+
+    @Test
+    fun theTalkBackSummaryShowsEmDashesWhenThereAreNoReadings() {
+        val now = utc(2026, 12, 15, 16, 0)
+        val content = canvasState(now = now, points = emptyList())
+        composeRule.setContent {
+            DdiaryTheme(darkTheme = false) {
+                glucoseChartCanvas(content = content)
+            }
+        }
+        composeRule.waitForIdle()
+        val summary = "Glucose chart, 6 h: latest \u2014, lowest \u2014, highest \u2014 mg/dL. "
+        composeRule.onAllNodesWithContentDescription(summary).assertCountEquals(1)
+    }
+
+    @Test
+    fun theTalkBackSummaryFormatsMmolPerLitre() {
+        val now = utc(2026, 12, 15, 16, 0)
+        val content = canvasState(
+            now = now,
+            points = listOf(
+                point(utc(2026, 12, 15, 11, 0), 100.0),
+                point(utc(2026, 12, 15, 12, 0), 150.0),
+                point(utc(2026, 12, 15, 13, 0), 120.0),
+            ),
+            unit = DisplayUnit.MMOL_L,
+        )
+        composeRule.setContent {
+            DdiaryTheme(darkTheme = false) {
+                glucoseChartCanvas(content = content)
+            }
+        }
+        composeRule.waitForIdle()
+        val summary = "Glucose chart, 6 h: latest 6.7, lowest 5.5, highest 8.3 mmol/L. "
+        composeRule.onAllNodesWithContentDescription(summary).assertCountEquals(1)
+    }
+
+    @Test
     fun readoutIsHiddenByDefaultAndShowsTheSnappedReadingAfterLongPressDrag() {
         val now = utc(2026, 12, 15, 16, 0)
         val target = point(utc(2026, 12, 15, 13, 20), 124.0)
@@ -148,16 +213,58 @@ class ChartUiTest {
     }
 
     @Test
+    fun theReadoutLabelStaysInsideTheChartAtTheRightEdgeWithALargeFontScale() {
+        val now = utc(2026, 12, 15, 16, 0)
+        val target = point(now, 124.0)
+        val content = canvasState(now = now, points = listOf(target), locale = Locale.UK)
+        composeRule.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 2f)) {
+                DdiaryTheme(darkTheme = false) {
+                    Box(modifier = Modifier.size(360.dp, 240.dp).testTag("chart")) {
+                        glucoseChartCanvas(content = content, modifier = Modifier.matchParentSize())
+                        chartReadout(content = content, modifier = Modifier.matchParentSize())
+                    }
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("chart").performTouchInput {
+            val start = Offset(right - 1f, centerY)
+            down(start)
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100L)
+            moveTo(start + Offset(-4f, 0f))
+        }
+        composeRule.waitForIdle()
+        val readoutText = "16:00 · 124\u00A0mg/dL"
+        composeRule.onNodeWithText(readoutText).assertIsDisplayed()
+        val chartBounds = composeRule.onNodeWithTag("chart").fetchSemanticsNode().boundsInRoot
+        val readoutBounds = composeRule.onNodeWithText(readoutText).fetchSemanticsNode().boundsInRoot
+        assertTrue(readoutBounds.left >= chartBounds.left)
+        assertTrue(readoutBounds.right <= chartBounds.right)
+    }
+
+    @Test
     fun theEmptyWindowTextAndNoSourceTextRenderWithAnOptionalSourcesButton() {
         val now = utc(2026, 12, 15, 16, 0)
+        var emptyState by mutableStateOf(ChartEmptyState.NO_READINGS_IN_WINDOW)
         val empty = canvasState(now = now, points = emptyList())
         composeRule.setContent {
             DdiaryTheme(darkTheme = false) {
-                glucoseChartCanvas(content = empty.copy(emptyState = ChartEmptyState.NO_READINGS_IN_WINDOW))
+                glucoseChartCanvas(content = empty.copy(emptyState = emptyState))
             }
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithText("No glucose readings in this period").assertIsDisplayed()
+        composeRule.onNodeWithText("Glucose readings appear here once a data source is connected.")
+            .assertDoesNotExist()
+        composeRule.onNodeWithText("Data sources").assertDoesNotExist()
+
+        emptyState = ChartEmptyState.NO_DATA_SOURCE
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Glucose readings appear here once a data source is connected.")
+            .assertIsDisplayed()
+        composeRule.onNodeWithText("No glucose readings in this period").assertDoesNotExist()
         composeRule.onNodeWithText("Data sources").assertDoesNotExist()
     }
 
@@ -200,8 +307,11 @@ class ChartUiTest {
         composeRule.onNodeWithText("Data sources").assertDoesNotExist()
     }
 
-    private fun formatting(locale: Locale = Locale.ENGLISH): ChartFormatting = ChartFormatting(
-        unit = DisplayUnit.MG_DL,
+    private fun formatting(
+        locale: Locale = Locale.ENGLISH,
+        unit: DisplayUnit = DisplayUnit.MG_DL,
+    ): ChartFormatting = ChartFormatting(
+        unit = unit,
         formatter = GlucoseFormatter(
             locale,
             UnitLabels(mgDl = "mg/dL", mmolL = "mmol/L"),
@@ -213,11 +323,12 @@ class ChartUiTest {
         now: Long,
         points: List<ChartPoint>,
         locale: Locale = Locale.ENGLISH,
+        unit: DisplayUnit = DisplayUnit.MG_DL,
     ): ChartCanvasState = ChartCanvasState(
         points = points,
         viewport = ChartViewport.endingAt(now, ChartSpan.SIX_HOURS),
         span = ChartSpan.SIX_HOURS,
-        formatting = formatting(locale),
+        formatting = formatting(locale, unit),
         offsetSecondsAt = { 0 },
     )
 

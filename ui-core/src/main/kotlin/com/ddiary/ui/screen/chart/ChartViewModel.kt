@@ -8,18 +8,21 @@ import com.ddiary.common.RedactedError
 import com.ddiary.common.Severity
 import com.ddiary.common.TraceId
 import com.ddiary.diary.ChartWindow
-import com.ddiary.diary.GlucoseReading
 import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.ui.chart.ChartEmptyState
 import com.ddiary.ui.chart.ChartPoint
 import com.ddiary.ui.chart.ChartSpan
 import com.ddiary.ui.chart.ChartViewport
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -68,6 +71,7 @@ class ChartViewModel(private val dependencies: ChartDependencies) : ViewModel() 
         observeWindow()
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     private fun observeWindow() {
         observationJob?.cancel()
         val generation = ++observationGeneration
@@ -88,9 +92,17 @@ class ChartViewModel(private val dependencies: ChartDependencies) : ViewModel() 
                     // The upper bound stays open so readings arriving after the subscription reach
                     // the following window; the state holder keeps only the 3 loaded days.
                     observeChartWindow(fromUtcMs, Long.MAX_VALUE),
-                    observeReadings(),
                     observeDisplayUnit(),
-                ) { window, allReadings, unit -> ChartObservation(window, allReadings, unit) }
+                ) { window, unit -> window to unit }
+                    .flatMapLatest { (window, unit) ->
+                        if (window.readings.isEmpty()) {
+                            observeReadings().map { allReadings ->
+                                ChartObservation(window, unit, hasAnyReadings = allReadings.isNotEmpty())
+                            }
+                        } else {
+                            flowOf(ChartObservation(window, unit, hasAnyReadings = null))
+                        }
+                    }
                     .collect { observation -> applyObservation(generation, observation) }
             }.exceptionOrNull()
             if (failure is CancellationException || failure is Error) throw failure
@@ -113,7 +125,7 @@ class ChartViewModel(private val dependencies: ChartDependencies) : ViewModel() 
         val hasWindowReading = points.any { it.utcMs in viewport.startUtcMs..viewport.endUtcMs }
         val emptyState = when {
             hasWindowReading -> null
-            observation.allReadings.isEmpty() -> ChartEmptyState.NO_DATA_SOURCE
+            observation.hasAnyReadings == false -> ChartEmptyState.NO_DATA_SOURCE
             else -> ChartEmptyState.NO_READINGS_IN_WINDOW
         }
         mutableState.update { state ->
@@ -147,6 +159,6 @@ class ChartViewModel(private val dependencies: ChartDependencies) : ViewModel() 
 
 private data class ChartObservation(
     val window: ChartWindow,
-    val allReadings: List<GlucoseReading>,
     val displayUnit: DisplayUnit,
+    val hasAnyReadings: Boolean?,
 )

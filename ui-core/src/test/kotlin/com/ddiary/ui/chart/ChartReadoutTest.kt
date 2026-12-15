@@ -11,6 +11,7 @@ import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class ChartReadoutTest {
     private val formatting = ChartFormatting(
@@ -108,6 +109,44 @@ class ChartReadoutTest {
                 hiLabel = "HI",
             ),
         )
+    }
+
+    @Test
+    fun theReadoutLabelStaysInsideTheChartAtTheRightEdge() {
+        val labelX = chartReadoutLabelX(
+            anchorX = 296f,
+            gapPx = 4f,
+            labelWidthPx = 80,
+            chartWidthPx = 300,
+        )
+
+        assertEquals(220, labelX)
+        assertTrue(labelX + 80 <= 300)
+    }
+
+    @Test
+    fun theReadoutLabelClampsAgainstTheLeftEdge() {
+        val labelX = chartReadoutLabelX(
+            anchorX = -20f,
+            gapPx = 4f,
+            labelWidthPx = 80,
+            chartWidthPx = 300,
+        )
+
+        assertEquals(0, labelX)
+    }
+
+    @Test
+    fun theReadoutLabelStaysInsideTheChartWithALargeFontScale() {
+        val labelX = chartReadoutLabelX(
+            anchorX = 290f,
+            gapPx = 8f,
+            labelWidthPx = 220,
+            chartWidthPx = 300,
+        )
+
+        assertEquals(80, labelX)
+        assertTrue(labelX + 220 <= 300)
     }
 
     private fun geometry(viewport: ChartViewport, points: List<ChartPoint>): ChartGeometry =

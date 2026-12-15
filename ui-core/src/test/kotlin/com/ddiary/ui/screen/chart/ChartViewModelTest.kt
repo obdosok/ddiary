@@ -101,14 +101,42 @@ class ChartViewModelTest {
     }
 
     @Test
+    fun withReadingsInTheWindowTheAllReadingsFlowIsNotSubscribed() = runChartTest {
+        val now = epochMs(2026, 12, 15, 16, 0)
+        val repository = ChartFakeGlucoseRepository().apply {
+            emit(listOf(reading("a", now - HOUR_MS, 124.0)))
+        }
+        val viewModel = createViewModel(repository, clock = FakeClock(now))
+        advanceUntilIdle()
+
+        assertEquals(0, repository.allReadingsSubscriptions)
+        assertNull(viewModel.state.value.emptyState)
+    }
+
+    @Test
     fun noReadingsAtAllShowsTheNoDataSourceEmptyState() = runChartTest {
+        val repository = ChartFakeGlucoseRepository()
         val viewModel = createViewModel(
-            ChartFakeGlucoseRepository(),
+            repository,
             clock = FakeClock(epochMs(2026, 12, 15, 16, 0)),
         )
         advanceUntilIdle()
 
         assertEquals(ChartEmptyState.NO_DATA_SOURCE, viewModel.state.value.emptyState)
+        assertEquals(1, repository.allReadingsSubscriptions)
+    }
+
+    @Test
+    fun anEmptyWindowWithOnlyOlderReadingsShowsTheNoReadingsInWindowState() = runChartTest {
+        val now = epochMs(2026, 12, 15, 16, 0)
+        val repository = ChartFakeGlucoseRepository().apply {
+            emit(listOf(reading("older", now - 4 * DAY_MS, 120.0)))
+        }
+        val viewModel = createViewModel(repository, clock = FakeClock(now))
+        advanceUntilIdle()
+
+        assertEquals(ChartEmptyState.NO_READINGS_IN_WINDOW, viewModel.state.value.emptyState)
+        assertEquals(1, repository.allReadingsSubscriptions)
     }
 
     @Test
@@ -194,6 +222,74 @@ class ChartViewModelTest {
         val error = assertNotNull(record.error)
         assertFalse(error.stackTrace.contains("124"))
         assertFalse(error.stackTrace.contains("boom"))
+    }
+
+    @Test
+    fun onRetryLoadAfterAFailureClearsTheErrorAndLoadsAgain() = runChartTest {
+        val now = epochMs(2026, 12, 15, 16, 0)
+        val repository = ChartFakeGlucoseRepository().apply {
+            windowFailure = IllegalStateException("first failed")
+        }
+        val logger = FakeLogger()
+        val viewModel = createViewModel(repository, clock = FakeClock(now), logger = logger)
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.loadError)
+
+        repository.windowFailure = null
+        val loaded = reading("a", now - HOUR_MS, 124.0)
+        repository.emit(listOf(loaded))
+        viewModel.onRetryLoad()
+        advanceUntilIdle()
+
+        val state = viewModel.state.value
+        assertFalse(state.loadError)
+        assertFalse(state.isLoading)
+        assertNull(state.emptyState)
+        assertEquals(listOf(ChartPoint.from(loaded)), state.points)
+        assertEquals(1, logger.records.size)
+    }
+
+    @Test
+    fun aFailureOfTheAllReadingsObservationIsLoggedOnceAndSetsTheLoadError() = runChartTest {
+        val repository = ChartFakeGlucoseRepository().apply {
+            readingsFailure = DomainError.Storage(IllegalStateException("all readings broken 124"))
+        }
+        val logger = FakeLogger()
+        val viewModel = createViewModel(
+            repository,
+            clock = FakeClock(epochMs(2026, 12, 15, 16, 0)),
+            logger = logger,
+        )
+        advanceUntilIdle()
+
+        assertTrue(viewModel.state.value.loadError)
+        assertFalse(viewModel.state.value.isLoading)
+        val record = logger.records.single()
+        assertEquals("ui.chart_load_failed", record.eventCode.value)
+    }
+
+    @Test
+    fun aFailureOfTheDisplayUnitObservationIsLoggedOnceAndSetsTheLoadError() = runChartTest {
+        val now = epochMs(2026, 12, 15, 16, 0)
+        val repository = ChartFakeGlucoseRepository().apply {
+            emit(listOf(reading("a", now - HOUR_MS, 124.0)))
+        }
+        val settings = SettingsFakeRepository().apply {
+            observeUnitFailure = DomainError.Storage(IllegalStateException("unit broken 124"))
+        }
+        val logger = FakeLogger()
+        val viewModel = createViewModel(
+            repository,
+            clock = FakeClock(now),
+            settings = settings,
+            logger = logger,
+        )
+        advanceUntilIdle()
+
+        assertTrue(viewModel.state.value.loadError)
+        assertFalse(viewModel.state.value.isLoading)
+        val record = logger.records.single()
+        assertEquals("ui.chart_load_failed", record.eventCode.value)
     }
 
     @Test

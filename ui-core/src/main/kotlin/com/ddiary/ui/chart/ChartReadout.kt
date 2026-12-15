@@ -56,7 +56,6 @@ fun chartReadout(
     modifier: Modifier = Modifier,
 ) {
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
-    val typography = DdiaryTypography.from(MaterialTheme.typography)
     val density = LocalDensity.current
     val gutters = remember(density) { chartGutters(density) }
     var canvasSize by remember { mutableStateOf(IntSize.Zero) }
@@ -104,20 +103,53 @@ fun chartReadout(
             )
         }
         snapshot?.let { current ->
-            val gap = with(density) { READOUT_GAP_DP.dp.toPx() }
-            val labelX = (gutters.left + current.x + gap).roundToInt().coerceAtLeast(0)
-            val labelY = gutters.top.roundToInt().coerceAtLeast(0)
-            Text(
-                text = stringResource(R.string.chart_readout, current.timeText, current.valueText),
-                style = typography.label,
-                color = colors.glucoseValue,
-                modifier = Modifier
-                    .offset { IntOffset(labelX, labelY) }
-                    .background(MaterialTheme.colorScheme.surface)
-                    .padding(DdiaryDimensions.space1),
+            chartReadoutLabel(
+                current = current,
+                gutters = gutters,
+                chartWidthPx = canvasSize.width,
+                gapPx = with(density) { READOUT_GAP_DP.dp.toPx() },
             )
         }
     }
+}
+
+@Composable
+private fun chartReadoutLabel(
+    current: ChartReadoutSnapshot,
+    gutters: ChartGutters,
+    chartWidthPx: Int,
+    gapPx: Float,
+) {
+    val colors = DdiaryColors.from(MaterialTheme.colorScheme)
+    val typography = DdiaryTypography.from(MaterialTheme.typography)
+    var labelWidthPx by remember { mutableStateOf(0) }
+    val labelX = chartReadoutLabelX(
+        anchorX = gutters.left + current.x,
+        gapPx = gapPx,
+        labelWidthPx = labelWidthPx,
+        chartWidthPx = chartWidthPx,
+    )
+    val labelY = gutters.top.roundToInt().coerceAtLeast(0)
+    Text(
+        text = stringResource(R.string.chart_readout, current.timeText, current.valueText),
+        style = typography.label,
+        color = colors.glucoseValue,
+        modifier = Modifier
+            .onSizeChanged { labelWidthPx = it.width }
+            .offset { IntOffset(labelX, labelY) }
+            .background(MaterialTheme.colorScheme.surface)
+            .padding(DdiaryDimensions.space1),
+    )
+}
+
+internal fun chartReadoutLabelX(
+    anchorX: Float,
+    gapPx: Float,
+    labelWidthPx: Int,
+    chartWidthPx: Int,
+): Int {
+    val maxX = (chartWidthPx - labelWidthPx).coerceAtLeast(0)
+    return (anchorX + gapPx).roundToInt().coerceIn(0, maxX)
 }
 
 internal fun chartReadoutAt(
