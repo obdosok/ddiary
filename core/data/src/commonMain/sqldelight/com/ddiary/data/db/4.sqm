@@ -1,0 +1,8 @@
+CREATE TABLE user_settings (
+    id INTEGER PRIMARY KEY NOT NULL CHECK (id = 1),
+    display_unit TEXT NOT NULL DEFAULT 'MG_DL',
+    default_injection_site TEXT
+);
+
+INSERT INTO user_settings(id, display_unit, default_injection_site)
+VALUES (1, 'MG_DL', NULL);
