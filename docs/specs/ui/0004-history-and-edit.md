@@ -79,7 +79,7 @@
 | String key | English (`en`) | Russian (`ru`) | Notes |
 | :--- | :--- | :--- | :--- |
 | `history_title` | History | История | Screen heading |
-| `history_search_hint` | Search: “basal”, “Fiasp” | Поиск: «базал», «Фиаспа» | Field hint |
+| `history_search_hint` | Search: “basal”, “Fiasp” | Поиск: «базал», «Fiasp» | Field hint |
 | `history_search_content_description` | Search history | Поиск по истории | Field |
 | `history_today` | Today | Сегодня | Day header |
 | `history_yesterday` | Yesterday | Вчера | Day header |

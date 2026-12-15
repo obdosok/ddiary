@@ -81,6 +81,28 @@ JOIN insulin_catalog ON insulin_catalog.id = insulin_dose.insulin_id
 WHERE insulin_dose.deleted_at_ms IS NULL
   AND insulin_dose.timestamp_utc_ms < :utc_epoch_ms;
 
+selectDistinctSites:
+SELECT DISTINCT injection_site
+FROM insulin_dose
+WHERE injection_site IS NOT NULL
+  AND deleted_at_ms IS NULL;
+
+selectSearchDoses:
+SELECT insulin_dose.*, insulin_catalog.category AS category
+FROM insulin_dose
+JOIN insulin_catalog ON insulin_catalog.id = insulin_dose.insulin_id
+WHERE insulin_dose.deleted_at_ms IS NULL
+  AND (
+    (:match_bolus = 1 AND insulin_catalog.category = 'BOLUS')
+    OR (:match_basal = 1 AND insulin_catalog.category = 'BASAL')
+    OR insulin_dose.insulin_id IN :matched_insulins
+    OR (
+      insulin_dose.injection_site IS NOT NULL
+      AND insulin_dose.injection_site IN :matched_sites
+    )
+  )
+ORDER BY insulin_dose.timestamp_utc_ms ASC, insulin_dose.id ASC;
+
 selectLatestInsulinIdOfCategory:
 SELECT insulin_dose.insulin_id
 FROM insulin_dose

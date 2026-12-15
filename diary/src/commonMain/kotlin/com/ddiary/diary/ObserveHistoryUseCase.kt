@@ -25,6 +25,11 @@ class ObserveHistoryUseCase(
     private val insulinRepository: InsulinRepository,
     private val clock: Clock,
 ) {
+    private val searchHistory = SearchHistoryUseCase(glucoseRepository, insulinRepository)
+
+    fun search(query: String, terms: HistorySearchTerms): Flow<HistoryFeed> =
+        searchHistory.search(query, terms)
+
     fun observe(loadedPages: Flow<Int> = flowOf(1)): Flow<HistoryFeed> = flow {
         val nowUtcEpochMs = clock.nowUtcEpochMs()
         emitAll(feedFrom(nowUtcEpochMs, loadedPages))
@@ -51,21 +56,9 @@ class ObserveHistoryUseCase(
                         )
                         addAll(doses.map(HistoryRecord::Insulin))
                     }
-                    buildFeed(records, hasMore = hasOlderGlucose || hasOlderDose)
+                    buildHistoryFeed(records, hasMore = hasOlderGlucose || hasOlderDose)
                 }
             }
-
-    private fun buildFeed(records: List<HistoryRecord>, hasMore: Boolean): HistoryFeed {
-        val sorted = records.sortedWith(
-            compareByDescending<HistoryRecord> { it.eventTime.utcEpochMs }
-                .thenByDescending { it.id },
-        )
-        val days = sorted
-            .groupBy { it.eventTime.localEpochDay }
-            .map { (localEpochDay, dayRecords) -> HistoryDay(localEpochDay, dayRecords) }
-            .sortedByDescending { it.localEpochDay }
-        return HistoryFeed(days = days, hasMore = hasMore)
-    }
 
     private companion object {
         const val PAGE_MS = 7L * 24 * 60 * 60 * 1_000

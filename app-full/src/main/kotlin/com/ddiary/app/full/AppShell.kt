@@ -26,6 +26,7 @@ import com.ddiary.ui.screen.history.historyScreen
 import com.ddiary.ui.screen.home.HomeActions
 import com.ddiary.ui.screen.home.HomeViewModel
 import com.ddiary.ui.screen.home.homeScreen
+import com.ddiary.ui.screen.settings.InsulinCatalogUiState
 import com.ddiary.ui.screen.settings.SettingsAbout
 import com.ddiary.ui.screen.settings.SettingsActions
 import com.ddiary.ui.screen.settings.SettingsAppInfo
@@ -37,26 +38,28 @@ import com.ddiary.ui.shell.shellScaffold
 
 /**
  * Full edition shell: destination state, back handling, the composer sheet, and the Saved snackbar
- * (docs/specs/ui/0013-home-and-app-shell.md). Analytics joins in EP05 (T11.10).
+ * (docs/specs/ui/0013-home-and-app-shell.md). Level B/F destinations stay absent by build-time omission.
  */
 @Composable
 internal fun appShell(
     homeViewModel: HomeViewModel,
     historyViewModel: HistoryViewModel,
     composerViewModel: ComposerViewModel,
-    settingsViewModel: SettingsViewModel,
+    settings: SettingsViewModels,
     shellViewModel: ShellViewModel = viewModel(),
 ) {
     val destination by shellViewModel.destination.collectAsStateWithLifecycle()
     val homeState by homeViewModel.state.collectAsStateWithLifecycle()
     val historyState by historyViewModel.state.collectAsStateWithLifecycle()
     val composerState by composerViewModel.state.collectAsStateWithLifecycle()
+    val catalogState by settings.insulinCatalog.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val saveableStateHolder = rememberSaveableStateHolder()
-    val savedText = composerSavedMessage()
-    val settingsRoute = rememberSettingsRoute(destination, composerState.isOpen, shellViewModel::onBack)
-    composerSavedSnackbar(composerViewModel, snackbarHostState, savedText)
-
+    val settingsRoute = rememberSettingsRoute(destination, composerState.isOpen) {
+        if (destination == ShellDestination.HISTORY) historyViewModel.onSearchQueryChanged("")
+        shellViewModel.onBack()
+    }
+    composerSavedSnackbar(composerViewModel, snackbarHostState)
     shellScaffold(
         bottomBar = BottomBarConfig(
             selectedItem = destination.barItem,
@@ -86,12 +89,14 @@ internal fun appShell(
                     actions = HistoryActions(
                         onRetryLoad = historyViewModel::onRetryLoad,
                         onLoadEarlier = historyViewModel::onLoadEarlier,
+                        onSearchQueryChanged = historyViewModel::onSearchQueryChanged,
                     ),
                     contentPadding = contentPadding,
                     onRecordClick = composerViewModel::onEditOpened,
                 )
                 ShellDestination.SETTINGS -> settingsDestination(
-                    settingsViewModel = settingsViewModel,
+                    settingsViewModel = settings.settings,
+                    catalogState = catalogState,
                     route = settingsRoute.value,
                     onRouteChange = { settingsRoute.value = it },
                     contentPadding = contentPadding,
@@ -106,8 +111,8 @@ internal fun appShell(
 private fun composerSavedSnackbar(
     composerViewModel: ComposerViewModel,
     snackbarHostState: SnackbarHostState,
-    savedText: String,
 ) {
+    val savedText = composerSavedMessage()
     LaunchedEffect(composerViewModel.effects, savedText) {
         composerViewModel.effects.collect { effect ->
             if (effect is ComposerUiEffect.Saved) {
@@ -120,6 +125,7 @@ private fun composerSavedSnackbar(
 @Composable
 private fun settingsDestination(
     settingsViewModel: SettingsViewModel,
+    catalogState: InsulinCatalogUiState,
     route: SettingsRoute,
     onRouteChange: (SettingsRoute) -> Unit,
     contentPadding: PaddingValues,
@@ -127,7 +133,7 @@ private fun settingsDestination(
     val state by settingsViewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     settingsScreen(
-        state = state,
+        state = state.copy(catalog = catalogState),
         actions = SettingsActions(
             onDisplayUnitSelected = settingsViewModel::onDisplayUnitSelected,
             onLanguageClick = { openAppLanguageSettings(context) },

@@ -79,6 +79,8 @@ The first full sync takes several requests: recent data arrives first, then the 
 
 All timestamps are RFC 3339, **UTC**, always with milliseconds. No local UTC offset is provided.
 
+**Unknown fields and values.** The producer adds fields and enum values without bumping `version` (seen on the real phone on 2026-12-15: the meal object `carb_evidence` and `carbs_source: "portion-scaled"`). Consumers ignore fields they do not know and never fail a page on them; `ddiary` stores an unknown `carbs_source` as not recorded and keeps the grams.
+
 `occurred_at` and `received_at` are different things and never substitute for each other; the gap between them marks retroactive data.
 
 > **Do not rely on `received_at >= occurred_at`.** For `source: "libre_ble"` points the measurement time is rounded to the nearest minute, so `occurred_at` may be **ahead** of `received_at` — in practice by seconds, by design by at most 30 s. A "received not before measured" check needs a one-minute tolerance.
@@ -110,7 +112,9 @@ All timestamps are RFC 3339, **UTC**, always with milliseconds. No local UTC off
 
 This is the calibrated five-minute series the producer shows on its chart; historical and current values share one format.
 
-**Do not ignore `source`.** Values: `libre_ble`, `xdrip_sgv`, `xdrip_broadcast`, `libre_nfc`, `xdrip_import`. On some days two channels ran simultaneously with a constant offset between them; if they are not distinguished, a channel switch reads as a step change in the patient.
+**No `LO`/`HI` markers.** Out-of-range sensor values arrive as plain numbers, including negative values and values far above any sensor range (seen on the real phone: below 0 and above 100 mmol/L). `ddiary` classifies them by its plausibility range like any automatic reading (`IMPLAUSIBLE`, hidden; [spec 2.2](../spec.md#22-storage-plausibility-and-refresh-frequency-level-a)), so `LO`/`HI` never come from this source ([D142](../journal.md)).
+
+**Do not ignore `source`.** Values: `libre_ble`, `xdrip_sgv`, `xdrip_broadcast`, `libre_nfc`, `xdrip_import`. On some days two channels ran simultaneously with a constant offset between them; if they are not distinguished, a channel switch reads as a step change in the patient. On the real phone about 2% of readings have a reading of another channel within 60 s; `ddiary` stores every reading and its chart connects only readings of the same channel ([UI spec 0006](ui/0006-glucose-chart.md)).
 
 ---
 
