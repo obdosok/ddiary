@@ -11,7 +11,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.ddiary.ui.R
-import com.ddiary.ui.component.TimelineRecordKind
 import com.ddiary.ui.component.TimelineRowContent
 import com.ddiary.ui.component.timelineRow
 import com.ddiary.ui.theme.DdiaryColors
@@ -57,11 +56,7 @@ internal fun latestRecords(
 }
 
 private fun HomeRecordRow.toTimelineRowContent(): TimelineRowContent = TimelineRowContent(
-    kind = when (kind) {
-        HomeRecordKind.GLUCOSE -> TimelineRecordKind.GLUCOSE
-        HomeRecordKind.INSULIN_BOLUS -> TimelineRecordKind.INSULIN_BOLUS
-        HomeRecordKind.INSULIN_BASAL -> TimelineRecordKind.INSULIN_BASAL
-    },
+    kind = kind,
     title = valueText,
     eventTimeText = eventTimeText,
     unitText = unitText,

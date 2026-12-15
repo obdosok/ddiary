@@ -16,6 +16,7 @@ import com.ddiary.diary.ObserveHomeUseCase
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.domain.insulin.InsulinUnits
+import com.ddiary.ui.component.TimelineRecordKind
 import com.ddiary.ui.screen.manualglucose.ManualGlucoseTime
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Job
@@ -123,7 +124,7 @@ class HomeViewModel(
             unitText = display.glucose.formatter.formatUnit(display.glucose.unit),
             eventTimeText = display.glucose.formatter.formatEventTime(record.reading.eventTime),
             isOutOfRange = record.reading.status == GlucosePlausibilityStatus.OUT_OF_RANGE,
-            kind = HomeRecordKind.GLUCOSE,
+            kind = TimelineRecordKind.GLUCOSE,
         )
         is HomeRecord.Insulin -> HomeRecordRow(
             id = record.record.id,
@@ -132,9 +133,9 @@ class HomeViewModel(
             eventTimeText = display.insulinFormatter.formatTime(record.record.eventTime),
             isOutOfRange = false,
             kind = if (record.record.category == InsulinCategory.BASAL) {
-                HomeRecordKind.INSULIN_BASAL
+                TimelineRecordKind.INSULIN_BASAL
             } else {
-                HomeRecordKind.INSULIN_BOLUS
+                TimelineRecordKind.INSULIN_BOLUS
             },
         )
     }

@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
+import com.ddiary.ui.component.TimelineRecordKind
 import com.ddiary.ui.theme.DdiaryTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -146,9 +147,9 @@ class HomeScreenUiTest {
             emptyState().copy(
                 latestReading = HomeHeaderReading("124", "mg/dL", HomeAge.Minutes(5), false),
                 latestRecords = listOf(
-                    HomeRecordRow("i", "4", "U", "14:30", false, HomeRecordKind.INSULIN_BOLUS),
+                    HomeRecordRow("i", "4", "U", "14:30", false, TimelineRecordKind.INSULIN_BOLUS),
                     HomeRecordRow("a", "124", "mg/dL", "14:10", false),
-                    HomeRecordRow("c", "12", "U", "13:40", false, HomeRecordKind.INSULIN_BASAL),
+                    HomeRecordRow("c", "12", "U", "13:40", false, TimelineRecordKind.INSULIN_BASAL),
                     HomeRecordRow("b", "5.9", "mmol/L", "13:10", true),
                 ),
             ),

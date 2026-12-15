@@ -7,6 +7,7 @@ import com.ddiary.diary.ObserveHomeUseCase
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
 import com.ddiary.domain.glucose.DisplayUnit
+import com.ddiary.ui.component.TimelineRecordKind
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.glucose.GlucoseValue
 import com.ddiary.domain.insulin.InsulinCategory
@@ -226,7 +227,7 @@ class HomeViewModelTest {
         val rows = viewModel.state.value.latestRecords
         assertEquals(listOf("bolus", "glucose"), rows.map { it.id })
         val insulinRow = rows.first()
-        assertEquals(HomeRecordKind.INSULIN_BOLUS, insulinRow.kind)
+        assertEquals(TimelineRecordKind.INSULIN_BOLUS, insulinRow.kind)
         assertEquals("4.5", insulinRow.valueText)
         assertEquals("U", insulinRow.unitText)
         assertEquals(
@@ -235,7 +236,7 @@ class HomeViewModelTest {
                 .format(LocalDateTime.of(2026, 12, 14, 13, 50)),
             insulinRow.eventTimeText,
         )
-        assertEquals(HomeRecordKind.GLUCOSE, rows.last().kind)
+        assertEquals(TimelineRecordKind.GLUCOSE, rows.last().kind)
     }
 
     @Test
@@ -254,8 +255,8 @@ class HomeViewModelTest {
 
         val rows = viewModel.state.value.latestRecords
         assertEquals(listOf("bolus", "basal"), rows.map { it.id })
-        assertEquals(HomeRecordKind.INSULIN_BOLUS, rows.first().kind)
-        assertEquals(HomeRecordKind.INSULIN_BASAL, rows.last().kind)
+        assertEquals(TimelineRecordKind.INSULIN_BOLUS, rows.first().kind)
+        assertEquals(TimelineRecordKind.INSULIN_BASAL, rows.last().kind)
     }
 
     @Test
