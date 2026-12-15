@@ -4,7 +4,10 @@ import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceEvent
 import com.ddiary.domain.SourceId
 
-/** Source-neutral glucose event: an active reading or a deletion carrying no medical fields (docs/specs/0001-core-domain.md). */
+/**
+ * Source-neutral glucose event: an active reading or a deletion carrying no medical fields
+ * (docs/specs/0001-core-domain.md).
+ */
 sealed interface GlucoseSourceEvent : SourceEvent {
     data class Active(
         override val source: SourceId,

@@ -4,7 +4,10 @@ import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceEvent
 import com.ddiary.domain.SourceId
 
-/** Source-neutral meal event: an active meal or a deletion carrying no medical fields (docs/specs/0001-core-domain.md). */
+/**
+ * Source-neutral meal event: an active meal or a deletion carrying no medical fields
+ * (docs/specs/0001-core-domain.md).
+ */
 sealed interface MealSourceEvent : SourceEvent {
     data class Active(
         override val source: SourceId,

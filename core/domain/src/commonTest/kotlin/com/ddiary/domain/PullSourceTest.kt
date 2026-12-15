@@ -30,43 +30,45 @@ class PullSourceTest {
 
     private val time = EventTime(utcEpochMs = 1_785_089_820_000L, utcOffsetSeconds = 7_200)
 
+    private fun sampleEvents(): List<SourceEvent> = listOf(
+        GlucoseSourceEvent.Active(
+            source = SourceId.LOCAL_COMPANION,
+            externalId = "glucose:1",
+            sourceRevision = 1,
+            eventTime = time,
+            mgDl = 130.293_458_254_141,
+            sourceChannel = "libre_ble",
+        ),
+        InsulinSourceEvent.Active(
+            source = SourceId.LOCAL_COMPANION,
+            externalId = "insulin:1",
+            sourceRevision = 2,
+            eventTime = time,
+            units = InsulinUnits(4.5),
+            kind = InsulinKind.BOLUS,
+            product = "rapid-acting",
+        ),
+        MealSourceEvent.Active(
+            source = SourceId.LOCAL_COMPANION,
+            externalId = "meal:1",
+            sourceRevision = 1,
+            eventTime = time,
+            text = "beet soup",
+            reportedCarbsGrams = 41.0,
+            carbsSource = CarbsSource.MANUAL,
+            analysis = "",
+        ),
+        MealSourceEvent.Deleted(
+            source = SourceId.LOCAL_COMPANION,
+            externalId = "meal:2",
+            sourceRevision = 3,
+            eventTime = time,
+        ),
+    )
+
     @Test
     fun emitsAPageOfSourceNeutralEventsForEveryEntity() = runTest {
-        val events = listOf(
-            GlucoseSourceEvent.Active(
-                source = SourceId.LOCAL_COMPANION,
-                externalId = "glucose:1",
-                sourceRevision = 1,
-                eventTime = time,
-                mgDl = 130.293_458_254_141,
-                sourceChannel = "libre_ble",
-            ),
-            InsulinSourceEvent.Active(
-                source = SourceId.LOCAL_COMPANION,
-                externalId = "insulin:1",
-                sourceRevision = 2,
-                eventTime = time,
-                units = InsulinUnits(4.5),
-                kind = InsulinKind.BOLUS,
-                product = "rapid-acting",
-            ),
-            MealSourceEvent.Active(
-                source = SourceId.LOCAL_COMPANION,
-                externalId = "meal:1",
-                sourceRevision = 1,
-                eventTime = time,
-                text = "beet soup",
-                reportedCarbsGrams = 41.0,
-                carbsSource = CarbsSource.MANUAL,
-                analysis = "",
-            ),
-            MealSourceEvent.Deleted(
-                source = SourceId.LOCAL_COMPANION,
-                externalId = "meal:2",
-                sourceRevision = 3,
-                eventTime = time,
-            ),
-        )
+        val events = sampleEvents()
         val source = FakePullSource {
             PullResult.Page(
                 PullBatch(events = events, nextCursor = 1055, hasMore = true),
