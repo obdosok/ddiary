@@ -25,6 +25,8 @@ import com.ddiary.diary.BasalSchedule
 import com.ddiary.diary.BasalScheduleRepository
 import com.ddiary.diary.CustomInjectionSite
 import com.ddiary.diary.EditCustomInsulinUseCase
+import com.ddiary.diary.GlucoseImportWrite
+import com.ddiary.diary.GlucoseImportWriteResult
 import com.ddiary.diary.GlucoseReading
 import com.ddiary.diary.GlucoseRepository
 import com.ddiary.diary.HideCustomInsulinUseCase
@@ -453,6 +455,9 @@ class AppShellSearchTest {
         )
 
         override suspend fun save(reading: GlucoseReading) = Unit
+
+        override suspend fun importBatch(writes: List<GlucoseImportWrite>): GlucoseImportWriteResult =
+            GlucoseImportWriteResult(written = 0, ignored = 0)
 
         override suspend fun findActiveById(id: String): GlucoseReading? = null
 

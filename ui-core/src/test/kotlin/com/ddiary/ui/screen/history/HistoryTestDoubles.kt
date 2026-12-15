@@ -1,5 +1,7 @@
 package com.ddiary.ui.screen.history
 
+import com.ddiary.diary.GlucoseImportWrite
+import com.ddiary.diary.GlucoseImportWriteResult
 import com.ddiary.diary.GlucoseReading
 import com.ddiary.diary.GlucoseRepository
 import com.ddiary.diary.CustomInjectionSite
@@ -30,6 +32,9 @@ internal class HistoryFakeGlucoseRepository : GlucoseRepository {
     }
 
     override suspend fun save(reading: GlucoseReading) = Unit
+
+    override suspend fun importBatch(writes: List<GlucoseImportWrite>): GlucoseImportWriteResult =
+        GlucoseImportWriteResult(written = 0, ignored = 0)
 
     override suspend fun findActiveById(id: String): GlucoseReading? = null
 

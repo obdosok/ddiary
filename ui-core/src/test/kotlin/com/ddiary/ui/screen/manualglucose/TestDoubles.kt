@@ -4,6 +4,8 @@ import com.ddiary.common.Clock
 import com.ddiary.common.IdGenerator
 import com.ddiary.common.LogRecord
 import com.ddiary.common.Logger
+import com.ddiary.diary.GlucoseImportWrite
+import com.ddiary.diary.GlucoseImportWriteResult
 import com.ddiary.diary.GlucoseReading
 import com.ddiary.diary.GlucoseRepository
 import com.ddiary.diary.HistorySearchFilter
@@ -72,6 +74,9 @@ internal class FakeGlucoseRepository : GlucoseRepository {
         saved += reading
         readings.update { it + reading }
     }
+
+    override suspend fun importBatch(writes: List<GlucoseImportWrite>): GlucoseImportWriteResult =
+        GlucoseImportWriteResult(written = 0, ignored = 0)
 
     override suspend fun findActiveById(id: String): GlucoseReading? =
         if (id in deletedIds.value) null else activeReading(id)

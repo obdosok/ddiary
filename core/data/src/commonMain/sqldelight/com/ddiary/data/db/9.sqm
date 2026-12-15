@@ -1,0 +1,18 @@
+ALTER TABLE glucose_reading ADD COLUMN source_channel TEXT;
+ALTER TABLE glucose_reading ADD COLUMN source_delta_mg_dl REAL;
+ALTER TABLE glucose_reading ADD COLUMN source_trend TEXT;
+ALTER TABLE glucose_reading ADD COLUMN deleted_by TEXT;
+UPDATE glucose_reading SET deleted_by = 'user' WHERE deleted_at_ms IS NOT NULL;
+
+ALTER TABLE insulin_dose ADD COLUMN deleted_by TEXT;
+UPDATE insulin_dose SET deleted_by = 'user' WHERE deleted_at_ms IS NOT NULL;
+
+CREATE TABLE sync_cursor (
+    source TEXT PRIMARY KEY NOT NULL,
+    cursor_value TEXT NOT NULL,
+    pinned_source_id TEXT,
+    last_attempt_at_ms INTEGER,
+    last_success_at_ms INTEGER,
+    result_code TEXT,
+    updated_at_ms INTEGER NOT NULL
+);

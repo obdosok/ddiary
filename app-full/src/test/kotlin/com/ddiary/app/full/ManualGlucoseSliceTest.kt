@@ -7,6 +7,8 @@ import com.ddiary.common.LogRecord
 import com.ddiary.common.Logger
 import com.ddiary.common.Severity
 import com.ddiary.common.TraceId
+import com.ddiary.diary.GlucoseImportWrite
+import com.ddiary.diary.GlucoseImportWriteResult
 import com.ddiary.diary.GlucoseInput
 import com.ddiary.diary.GlucoseReading
 import com.ddiary.diary.GlucoseRepository
@@ -112,6 +114,9 @@ private class RecordingGlucoseRepository : GlucoseRepository {
         saved += reading
         readings.value = saved.toList()
     }
+
+    override suspend fun importBatch(writes: List<GlucoseImportWrite>): GlucoseImportWriteResult =
+        GlucoseImportWriteResult(written = 0, ignored = 0)
 
     override suspend fun findActiveById(id: String): GlucoseReading? = null
 

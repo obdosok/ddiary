@@ -12,10 +12,15 @@ import kotlinx.coroutines.flow.Flow
  * [findActiveById] returns a non-deleted reading regardless of plausibility, and [update] changes an
  * active row's editable fields in place while leaving its provenance untouched (docs/specs/0003-core-data.md).
  * Soft delete and restore come from [RecordActionsRepository].
- * Revision-aware upserts arrive with ingestion (T03.4, EP03); this port saves one complete reading at a time.
+ * [importBatch] applies a whole batch of source readings/deletions in one transaction:
+ * `(source, external_id)` dedup with higher `source_revision` wins, source deletions soft-delete
+ * with the source marker, and a user-deleted row is never restored by any import
+ * (docs/specs/0003-core-data.md; D135).
  */
 interface GlucoseRepository : RecordActionsRepository {
     suspend fun save(reading: GlucoseReading)
+
+    suspend fun importBatch(writes: List<GlucoseImportWrite>): GlucoseImportWriteResult
 
     suspend fun findActiveById(id: String): GlucoseReading?
 

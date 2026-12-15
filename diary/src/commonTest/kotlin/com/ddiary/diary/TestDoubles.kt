@@ -22,7 +22,9 @@ import kotlinx.coroutines.flow.flowOf
 internal class FakeGlucoseRepository : GlucoseRepository {
     val saved = mutableListOf<GlucoseReading>()
     val updated = mutableListOf<GlucoseReading>()
+    val importBatches = mutableListOf<List<GlucoseImportWrite>>()
     val deletedIds = mutableSetOf<String>()
+    val userDeletedIds = mutableSetOf<String>()
     val softDeleteCalls = mutableListOf<Pair<String, Long>>()
     val restoreCalls = mutableListOf<String>()
     var failure: Throwable? = null
@@ -33,8 +35,96 @@ internal class FakeGlucoseRepository : GlucoseRepository {
     override suspend fun save(reading: GlucoseReading) {
         failure?.let { throw it }
         saved += reading
-        readings.value = readings.value + reading
+        if (reading.status != GlucosePlausibilityStatus.IMPLAUSIBLE) readings.value = readings.value + reading
         auditReadings.value = auditReadings.value + reading
+    }
+
+    override suspend fun importBatch(writes: List<GlucoseImportWrite>): GlucoseImportWriteResult {
+        failure?.let { throw it }
+        importBatches += writes
+        var written = 0
+        var ignored = 0
+        for (write in writes) {
+            val applied = when (write) {
+                is GlucoseImportWrite.Active -> applyImportedReading(write.reading)
+                is GlucoseImportWrite.Deleted -> applyImportedDeletion(write)
+            }
+            if (applied) written++ else ignored++
+        }
+        return GlucoseImportWriteResult(written = written, ignored = ignored)
+    }
+
+    private fun applyImportedReading(reading: GlucoseReading): Boolean {
+        val existing = auditReadings.value.lastOrNull {
+            it.source == reading.source && reading.externalId != null && it.externalId == reading.externalId
+        }
+        return if (existing == null) {
+            saved += reading
+            auditReadings.value = auditReadings.value + reading
+            if (reading.status != GlucosePlausibilityStatus.IMPLAUSIBLE) {
+                readings.value = readings.value + reading
+            }
+            true
+        } else {
+            applyImportedRevision(existing, reading)
+        }
+    }
+
+    private fun applyImportedRevision(existing: GlucoseReading, reading: GlucoseReading): Boolean {
+        val revision = reading.sourceRevision
+        val ignored = existing.id in userDeletedIds ||
+            revision == null ||
+            (existing.sourceRevision != null && revision <= existing.sourceRevision)
+        return if (ignored) {
+            false
+        } else {
+            val updatedReading = reading.copy(id = existing.id)
+            updated += updatedReading
+            auditReadings.value = auditReadings.value.map { if (it.id == existing.id) updatedReading else it }
+            deletedIds -= existing.id
+            replaceVisibleReading(updatedReading)
+            deletedRevision.value += 1
+            true
+        }
+    }
+
+    private fun replaceVisibleReading(updatedReading: GlucoseReading) {
+        val isVisible = updatedReading.status != GlucosePlausibilityStatus.IMPLAUSIBLE
+        val currentlyVisible = readings.value.any { it.id == updatedReading.id }
+        readings.value = when {
+            !isVisible -> readings.value.filterNot { it.id == updatedReading.id }
+            currentlyVisible -> readings.value.map { if (it.id == updatedReading.id) updatedReading else it }
+            else -> readings.value + updatedReading
+        }
+    }
+
+    private fun applyImportedDeletion(write: GlucoseImportWrite.Deleted): Boolean {
+        val existing = auditReadings.value.lastOrNull {
+            it.source == write.source && it.externalId == write.externalId
+        }
+        return if (existing == null) false else applyDeletionTo(existing, write)
+    }
+
+    private fun applyDeletionTo(existing: GlucoseReading, write: GlucoseImportWrite.Deleted): Boolean {
+        val revision = write.sourceRevision
+        val ignored = existing.id in userDeletedIds ||
+            revision == null ||
+            (existing.sourceRevision != null && revision <= existing.sourceRevision)
+        return if (ignored) {
+            false
+        } else {
+            val updatedExisting = existing.copy(
+                sourceRevision = revision,
+                updatedAtMs = write.updatedAtMs,
+            )
+            auditReadings.value = auditReadings.value.map {
+                if (it.id == existing.id) updatedExisting else it
+            }
+            deletedIds += existing.id
+            readings.value = readings.value.filterNot { it.id == existing.id }
+            deletedRevision.value += 1
+            true
+        }
     }
 
     override suspend fun findActiveById(id: String): GlucoseReading? =
@@ -52,6 +142,7 @@ internal class FakeGlucoseRepository : GlucoseRepository {
         softDeleteCalls += id to deletedAtMs
         if (id in deletedIds || readings.value.none { it.id == id }) return false
         deletedIds += id
+        userDeletedIds += id
         deletedRevision.value += 1
         return true
     }
@@ -61,25 +152,35 @@ internal class FakeGlucoseRepository : GlucoseRepository {
         restoreCalls += id
         if (id !in deletedIds) return false
         deletedIds -= id
+        userDeletedIds -= id
         deletedRevision.value += 1
         return true
     }
 
     override fun observeReadings(): Flow<List<GlucoseReading>> =
         combine(readings, deletedRevision) { list, _ ->
-            list.filter { it.id !in deletedIds }
+            list.filter { it.id !in deletedIds && it.status != GlucosePlausibilityStatus.IMPLAUSIBLE }
         }
 
     override fun observeAuditReadings(): Flow<List<GlucoseReading>> = auditReadings.asStateFlow()
 
     override fun observeReadingsFrom(fromUtcEpochMs: Long): Flow<List<GlucoseReading>> =
         combine(readings, deletedRevision) { list, _ ->
-            list.filter { it.id !in deletedIds && it.eventTime.utcEpochMs >= fromUtcEpochMs }
+            list.filter {
+                it.id !in deletedIds &&
+                    it.status != GlucosePlausibilityStatus.IMPLAUSIBLE &&
+                    it.eventTime.utcEpochMs >= fromUtcEpochMs
+            }
         }
 
     override fun observeHasReadingsBefore(source: SourceId, utcEpochMs: Long): Flow<Boolean> =
         combine(readings, deletedRevision) { list, _ ->
-            list.any { it.id !in deletedIds && it.source == source && it.eventTime.utcEpochMs < utcEpochMs }
+            list.any {
+                it.id !in deletedIds &&
+                    it.status != GlucosePlausibilityStatus.IMPLAUSIBLE &&
+                    it.source == source &&
+                    it.eventTime.utcEpochMs < utcEpochMs
+            }
         }
 
     override fun observeSearchReadings(source: SourceId, filter: HistorySearchFilter): Flow<List<GlucoseReading>> =
@@ -104,6 +205,9 @@ internal class FixedGlucoseRepository(
     private val auditReadings: List<GlucoseReading> = readings,
 ) : GlucoseRepository {
     override suspend fun save(reading: GlucoseReading) = Unit
+
+    override suspend fun importBatch(writes: List<GlucoseImportWrite>): GlucoseImportWriteResult =
+        GlucoseImportWriteResult(written = 0, ignored = 0)
 
     override suspend fun findActiveById(id: String): GlucoseReading? = null
 

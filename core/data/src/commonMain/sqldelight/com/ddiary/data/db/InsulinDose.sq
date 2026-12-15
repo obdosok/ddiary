@@ -11,7 +11,8 @@ CREATE TABLE insulin_dose (
     external_id TEXT,
     source_revision INTEGER,
     updated_at_ms INTEGER NOT NULL,
-    deleted_at_ms INTEGER
+    deleted_at_ms INTEGER,
+    deleted_by TEXT
 );
 
 CREATE UNIQUE INDEX insulin_dose_source_external_id
@@ -141,12 +142,14 @@ WHERE id = :id
 
 softDeleteActive:
 UPDATE insulin_dose
-SET deleted_at_ms = :deleted_at_ms
+SET deleted_at_ms = :deleted_at_ms,
+    deleted_by = 'user'
 WHERE id = :id
   AND deleted_at_ms IS NULL;
 
 restoreDeleted:
 UPDATE insulin_dose
-SET deleted_at_ms = NULL
+SET deleted_at_ms = NULL,
+    deleted_by = NULL
 WHERE id = :id
   AND deleted_at_ms IS NOT NULL;

@@ -8,7 +8,11 @@ CREATE TABLE glucose_reading (
     external_id TEXT,
     source_revision INTEGER,
     updated_at_ms INTEGER NOT NULL,
-    deleted_at_ms INTEGER
+    deleted_at_ms INTEGER,
+    source_channel TEXT,
+    source_delta_mg_dl REAL,
+    source_trend TEXT,
+    deleted_by TEXT
 );
 
 CREATE UNIQUE INDEX glucose_reading_source_external_id
@@ -28,10 +32,14 @@ INSERT INTO glucose_reading(
     source,
     external_id,
     source_revision,
+    source_channel,
+    source_delta_mg_dl,
+    source_trend,
     updated_at_ms,
-    deleted_at_ms
+    deleted_at_ms,
+    deleted_by
 )
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 selectVisible:
 SELECT *
@@ -74,6 +82,12 @@ FROM glucose_reading
 WHERE id = :id
   AND deleted_at_ms IS NULL;
 
+selectBySourceAndExternalId:
+SELECT *
+FROM glucose_reading
+WHERE source = :source
+  AND external_id = :external_id;
+
 updateActive:
 UPDATE glucose_reading
 SET timestamp_utc_ms = :timestamp_utc_ms,
@@ -84,14 +98,38 @@ SET timestamp_utc_ms = :timestamp_utc_ms,
 WHERE id = :id
   AND deleted_at_ms IS NULL;
 
+updateImported:
+UPDATE glucose_reading
+SET timestamp_utc_ms = :timestamp_utc_ms,
+    utc_offset_sec = :utc_offset_sec,
+    mg_dl = :mg_dl,
+    plausibility_status = :plausibility_status,
+    source_revision = :source_revision,
+    source_channel = :source_channel,
+    updated_at_ms = :updated_at_ms,
+    deleted_at_ms = NULL,
+    deleted_by = NULL
+WHERE id = :id;
+
+applySourceDelete:
+UPDATE glucose_reading
+SET deleted_at_ms = :deleted_at_ms,
+    deleted_by = 'source',
+    source_revision = :source_revision,
+    updated_at_ms = :updated_at_ms
+WHERE id = :id
+  AND (deleted_by IS NULL OR deleted_by = 'source');
+
 softDeleteActive:
 UPDATE glucose_reading
-SET deleted_at_ms = :deleted_at_ms
+SET deleted_at_ms = :deleted_at_ms,
+    deleted_by = 'user'
 WHERE id = :id
   AND deleted_at_ms IS NULL;
 
 restoreDeleted:
 UPDATE glucose_reading
-SET deleted_at_ms = NULL
+SET deleted_at_ms = NULL,
+    deleted_by = NULL
 WHERE id = :id
   AND deleted_at_ms IS NOT NULL;

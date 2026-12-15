@@ -4,6 +4,8 @@ import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import com.ddiary.data.db.Glucose_reading
 import com.ddiary.data.db.LevelADatabase
+import com.ddiary.diary.GlucoseImportWrite
+import com.ddiary.diary.GlucoseImportWriteResult
 import com.ddiary.diary.GlucoseReading
 import com.ddiary.diary.GlucoseRepository
 import com.ddiary.diary.HistorySearchFilter
@@ -34,23 +36,25 @@ class SqlDelightGlucoseRepository(
     restoreQuery = { id -> database.glucoseReadingQueries.restoreDeleted(id = id) },
 ), GlucoseRepository {
     private val queries = database.glucoseReadingQueries
+    private val importWriter = GlucoseImportWriter(queries)
 
     override suspend fun save(reading: GlucoseReading): Unit = withContext(ioDispatcher) {
         database.transaction {
-            queries.insert(
-                id = reading.id,
-                timestamp_utc_ms = reading.eventTime.utcEpochMs,
-                utc_offset_sec = reading.eventTime.utcOffsetSeconds.toLong(),
-                mg_dl = reading.value.mgDl,
-                plausibility_status = reading.status.name,
-                source = reading.source.value,
-                external_id = reading.externalId,
-                source_revision = null,
-                updated_at_ms = reading.updatedAtMs,
-                deleted_at_ms = null,
-            )
+            importWriter.insertReading(reading, reading.externalId)
         }
     }
+
+    override suspend fun importBatch(writes: List<GlucoseImportWrite>): GlucoseImportWriteResult =
+        withContext(ioDispatcher) {
+            var written = 0
+            var ignored = 0
+            database.transaction {
+                for (write in writes) {
+                    if (importWriter.apply(write)) written++ else ignored++
+                }
+            }
+            GlucoseImportWriteResult(written = written, ignored = ignored)
+        }
 
     override suspend fun findActiveById(id: String): GlucoseReading? = withContext(ioDispatcher) {
         queries.selectActiveById(id).executeAsOneOrNull()?.let(::toReading)
@@ -108,5 +112,7 @@ class SqlDelightGlucoseRepository(
         source = SourceId(row.source),
         externalId = row.external_id,
         updatedAtMs = row.updated_at_ms,
+        sourceRevision = row.source_revision,
+        sourceChannel = row.source_channel,
     )
 }
