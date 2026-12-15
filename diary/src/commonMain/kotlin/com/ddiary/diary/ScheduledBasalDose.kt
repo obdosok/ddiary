@@ -11,6 +11,9 @@ data class ScheduledBasalDose(
         require(localMinuteOfDay in 0 until MINUTES_PER_DAY) {
             "Local minute of day must be within 0..1439"
         }
+        require(standardDose.units > 0.0) {
+            "Standard basal dose must be greater than 0"
+        }
     }
 
     private companion object {

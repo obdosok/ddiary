@@ -32,6 +32,17 @@ class BasalScheduleTest {
     }
 
     @Test
+    fun rejectsBlankInsulinId() {
+        assertFailsWith<IllegalArgumentException> { BasalSchedule("", listOf(dose(15 * 60, 10.0))) }
+        assertFailsWith<IllegalArgumentException> { BasalSchedule("   ", listOf(dose(15 * 60, 10.0))) }
+    }
+
+    @Test
+    fun rejectsZeroStandardDose() {
+        assertFailsWith<IllegalArgumentException> { ScheduledBasalDose(15 * 60, InsulinUnits(0.0)) }
+    }
+
+    @Test
     fun rejectsNoDoses() {
         assertFailsWith<IllegalArgumentException> { BasalSchedule("tresiba", emptyList()) }
     }

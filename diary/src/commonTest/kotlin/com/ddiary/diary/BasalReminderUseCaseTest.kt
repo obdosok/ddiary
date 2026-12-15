@@ -10,7 +10,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -148,6 +150,17 @@ class BasalReminderUseCaseTest {
     }
 
     @Test
+    fun qualifyingBasalDoseClearsTheWindowRegardlessOfInsulinId() = runTest {
+        scheduleRepository.emit(schedule(dose(15 * 60)))
+        insulinRepository.emitDoses(
+            listOf(record("other-insulin", utcMs(0, 14 * 60 + 30)).copy(insulinId = "lantus")),
+        )
+        clock.epochMs = utcMs(0, 15 * 60 + 10)
+
+        assertNull(reminderFlow().first())
+    }
+
+    @Test
     fun nextDayOpensANewWindow() = runTest {
         scheduleRepository.emit(schedule(dose(15 * 60)))
         insulinRepository.emitDoses(listOf(record("today", utcMs(0, 15 * 60 + 5))))
@@ -218,6 +231,29 @@ class BasalReminderUseCaseTest {
     }
 
     @Test
+    fun refreshReevaluatesTheClockAcrossWindowEdges() = runTest {
+        scheduleRepository.emit(schedule(dose(15 * 60)))
+        insulinRepository.emitDoses(listOf(record("previous-day", utcMs(-1, 15 * 60))))
+        clock.epochMs = utcMs(0, 13 * 60 + 59)
+        val refresh = MutableStateFlow(0L)
+        val emissions = mutableListOf<BasalReminder?>()
+        val job = launch(UnconfinedTestDispatcher(testScheduler)) {
+            reminderFlow(refresh = refresh).collect { emissions += it }
+        }
+
+        assertNull(emissions.last())
+
+        clock.epochMs = utcMs(0, 14 * 60)
+        refresh.value = 1
+        assertEquals(EventTime(utcMs(0, 15 * 60), 0), emissions.last()?.scheduledAt)
+
+        clock.epochMs = utcMs(1, 14 * 60)
+        refresh.value = 2
+        assertEquals(EventTime(utcMs(1, 15 * 60), 0), emissions.last()?.scheduledAt)
+        job.cancel()
+    }
+
+    @Test
     fun reminderCarriesTheUserStandardDoseUnchanged() = runTest {
         val standardDose = InsulinUnits(13.7)
         scheduleRepository.emit(
@@ -234,12 +270,13 @@ class BasalReminderUseCaseTest {
 
     private fun reminderFlow(
         resolver: LocalOffsetResolver = FakeLocalOffsetResolver(),
+        refresh: Flow<Long> = flowOf(0L),
     ): Flow<BasalReminder?> = BasalReminderUseCase(
         scheduleRepository = scheduleRepository,
         insulinRepository = insulinRepository,
         clock = clock,
         offsetResolver = resolver,
-    )()
+    )(refresh)
 
     private fun schedule(vararg doses: ScheduledBasalDose): BasalSchedule =
         BasalSchedule("tresiba", doses.toList())

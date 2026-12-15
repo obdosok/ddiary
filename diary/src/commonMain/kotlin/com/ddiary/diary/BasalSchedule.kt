@@ -11,6 +11,7 @@ data class BasalSchedule private constructor(
     val doses: List<ScheduledBasalDose>,
 ) {
     init {
+        require(insulinId.isNotBlank()) { "Basal schedule insulin id must be non-blank" }
         require(doses.size in 1..2) { "A basal schedule has 1 or 2 doses" }
         if (doses.size == 2) {
             val forward = doses[1].localMinuteOfDay - doses[0].localMinuteOfDay
