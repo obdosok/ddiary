@@ -260,6 +260,7 @@ class SqlDelightInsulinRepositoryTest {
         assertEquals(listOf("bolus", "humalog"), search(repository, "bolus", matchBolus = true).first().map { it.id })
         assertEquals(listOf("basal"), search(repository, "basal", matchBasal = true).first().map { it.id })
         assertEquals(listOf("bolus"), search(repository, "fia").first().map { it.id })
+        assertEquals(listOf("bolus"), search(repository, "FIA").first().map { it.id })
         assertEquals(listOf("basal"), search(repository, "lant").first().map { it.id })
         assertEquals(listOf("bolus"), search(repository, "abd").first().map { it.id })
         assertEquals(
@@ -270,6 +271,48 @@ class SqlDelightInsulinRepositoryTest {
             listOf("bolus", "basal", "humalog"),
             search(repository, "insulin", matchBolus = true, matchBasal = true).first().map { it.id },
         )
+    }
+
+    @Test
+    fun searchDosesMatchCyrillicInsulinNamesCaseInsensitively() = runTest {
+        driver.execute(
+            null,
+            "INSERT INTO insulin_catalog(id, name, category, onset, peak, total_duration, is_builtin, catalog_order) " +
+                "VALUES ('tresiba-custom', 'Тресиба', 'BASAL', NULL, NULL, NULL, 0, 11)",
+            0,
+        )
+        val repository = repository()
+        repository.save(
+            TestRecord(
+                id = "custom",
+                insulinId = "tresiba-custom",
+                category = InsulinCategory.BASAL,
+                utcEpochMs = BASE_MS,
+            ).toRecord(),
+        )
+        repository.save(TestRecord(id = "fiasp", insulinId = "fiasp", utcEpochMs = BASE_MS + MINUTE_MS).toRecord())
+
+        assertEquals(listOf("custom"), search(repository, "тресиба").first().map { it.id })
+        assertEquals(listOf("custom"), search(repository, "ТРЕС").first().map { it.id })
+    }
+
+    @Test
+    fun searchDosesMatchStoredSiteValuesWithCyrillicCapitalsCaseInsensitively() = runTest {
+        val repository = repository()
+        repository.save(
+            TestRecord(id = "site", injectionSite = InjectionSite("Бедро"), utcEpochMs = BASE_MS).toRecord(),
+        )
+        repository.save(
+            TestRecord(
+                id = "other",
+                injectionSite = InjectionSite.ARM,
+                utcEpochMs = BASE_MS + MINUTE_MS,
+            ).toRecord(),
+        )
+
+        assertEquals(listOf("site"), search(repository, "бедро").first().map { it.id })
+        assertEquals(listOf("site"), search(repository, "БЕД").first().map { it.id })
+        assertEquals(listOf("other"), search(repository, "ARM").first().map { it.id })
     }
 
     @Test

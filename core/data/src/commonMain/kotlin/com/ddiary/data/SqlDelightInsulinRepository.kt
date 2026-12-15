@@ -13,7 +13,10 @@ import com.ddiary.domain.insulin.InjectionSite
 import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.domain.insulin.InsulinUnits
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
@@ -129,28 +132,47 @@ class SqlDelightInsulinRepository(
             .mapToList(ioDispatcher)
             .map { counts -> counts.first() > 0L }
 
-    override fun observeSearchDoses(filter: HistorySearchFilter): Flow<List<InsulinRecord>> =
-        queries.selectSearchDoses(
-            match_bolus = if (filter.matchBolus) 1L else 0L,
-            match_basal = if (filter.matchBasal) 1L else 0L,
-            query = filter.query,
-            matched_sites = filter.matchedSites.ifEmpty { setOf("") },
-        ) { id, insulinId, doseUnits, timestampUtcMs, utcOffsetSec, injectionSite, injectionSide,
-            isAirShot, source, externalId, _, updatedAtMs, _, rowCategory ->
-            InsulinRecord(
-                id = id,
-                insulinId = insulinId,
-                category = InsulinCategory.valueOf(rowCategory),
-                dose = InsulinUnits(doseUnits),
-                eventTime = EventTime(utcEpochMs = timestampUtcMs, utcOffsetSeconds = utcOffsetSec.toInt()),
-                injectionSite = injectionSite?.let(::InjectionSite),
-                injectionSide = injectionSide?.let(InjectionSide::valueOf),
-                isAirShot = isAirShot != 0L,
-                source = SourceId(source),
-                externalId = externalId,
-                updatedAtMs = updatedAtMs,
-            )
-        }.asFlow().mapToList(ioDispatcher)
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun observeSearchDoses(filter: HistorySearchFilter): Flow<List<InsulinRecord>> {
+        val query = filter.query.lowercase()
+        val matchedInsulinIds = database.insulinCatalogQueries.selectAll()
+            .asFlow()
+            .mapToList(ioDispatcher)
+            .map { rows ->
+                rows.filter { row -> row.name.lowercase().contains(query) }.map { row -> row.id }.toSet()
+            }
+        val matchedStoredSites = queries.selectDistinctSites()
+            .asFlow()
+            .mapToList(ioDispatcher)
+            .map { sites ->
+                sites.filterNotNull().filter { site -> site.lowercase().contains(query) }.toSet()
+            }
+        return combine(matchedInsulinIds, matchedStoredSites) { insulinIds, storedSites ->
+            insulinIds to (filter.matchedSites + storedSites)
+        }.flatMapLatest { (insulinIds, sites) ->
+            queries.selectSearchDoses(
+                match_bolus = if (filter.matchBolus) 1L else 0L,
+                match_basal = if (filter.matchBasal) 1L else 0L,
+                matched_insulins = insulinIds.ifEmpty { setOf("") },
+                matched_sites = sites.ifEmpty { setOf("") },
+            ) { id, insulinId, doseUnits, timestampUtcMs, utcOffsetSec, injectionSite, injectionSide,
+                isAirShot, source, externalId, _, updatedAtMs, _, rowCategory ->
+                InsulinRecord(
+                    id = id,
+                    insulinId = insulinId,
+                    category = InsulinCategory.valueOf(rowCategory),
+                    dose = InsulinUnits(doseUnits),
+                    eventTime = EventTime(utcEpochMs = timestampUtcMs, utcOffsetSeconds = utcOffsetSec.toInt()),
+                    injectionSite = injectionSite?.let(::InjectionSite),
+                    injectionSide = injectionSide?.let(InjectionSide::valueOf),
+                    isAirShot = isAirShot != 0L,
+                    source = SourceId(source),
+                    externalId = externalId,
+                    updatedAtMs = updatedAtMs,
+                )
+            }.asFlow().mapToList(ioDispatcher)
+        }
+    }
 
     override suspend fun findDuplicateInWindow(
         category: InsulinCategory,
