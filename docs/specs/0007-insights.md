@@ -11,13 +11,13 @@ Level B KMP module (`com.ddiary.insights`, `full` only) depending only on `:diar
 
 ## Public Types & Behavior (`com.ddiary.insights`)
 
-### 1. Target range (`TargetRange`, `TargetRangeStore`, `ObserveTargetRangeUseCase`, `UpdateTargetRangeUseCase`)
+### 1. Target range (`TargetRange`, `LevelBSettingsStore`, `ObserveTargetRangeUseCase`, `UpdateTargetRangeUseCase`)
 
 - `TargetRange(low, high)` holds two `GlucoseValue`s ([T01.3](../tasks/C01/T01.3-fix-glucose-value-mmol-rounding.md)). Default **70–180 mg/dL** (`research`: the international consensus target range for time in range, Battelino et al., Diabetes Care 2019, doi:10.2337/dci19-0028).
 - Validation: both bounds inside the plausible range (30–500 mg/dL, spec 2.2), `low < high`. Nothing else is enforced: the range is the user's choice and is never presented as a recommendation.
-- **Storage — owner decision.** [ADR 0003](../adr/0003-storage.md) keeps Level B values out of `:core:data`, so the range is stored behind a `TargetRangeStore` port declared here. Options:
+- **Storage — owner decision.** [ADR 0003](../adr/0003-storage.md) keeps Level B values out of `:core:data`. The range is the first of a small group of Level B settings (EP05 adds the target level, alert thresholds, the no-data alert interval, alert behaviour, and the analytics period), so the port is a Level B settings store declared here (`LevelBSettingsStore`), not a range-only one. Options:
   1. **Recommended:** `:app-full` implements the port with Android `SharedPreferences` (no new dependency, one small file, `full` only). `:app-store` never sees it.
-  2. A Level B SQLDelight database module (`:data-b`, mirroring `:data-f`): a new module and migrations for two numbers; worth it only once EP05 stores alert history.
+  2. A Level B SQLDelight database module (`:data-b`, mirroring `:data-f`): a new module and migrations for a few settings; reconsidered at EP05 planning if alert history needs storing (moving the settings then is cheap).
   3. Amend ADR 0003 to allow Level B settings columns in `:core:data`: simplest code, but `:app-store`'s database would carry Level B values.
 - The display unit only formats the range; stored values stay in mg/dL.
 
@@ -32,9 +32,12 @@ Level B KMP module (`com.ddiary.insights`, `full` only) depending only on `:diar
 ### 3. App-computed delta and trend (`ObserveGlucoseTrendUseCase`)
 
 - Used only when the latest reading has no source delta or trend (spec 2.3); a source trend always wins and is shown by Level A.
-- Inputs: the latest standard-visible automatic reading and the previous reading **of the same source channel** taken 3 to 15 minutes earlier. Without one, or when the latest reading is older than 15 minutes (stale), there is no trend.
-- `delta5` = (latest − previous) ÷ minutes between them × 5, in mg/dL; formatted in the display unit with a sign (`+0.2 mmol/L`, `−4 mg/dL`).
-- `TrendArrow` from the rate in mg/dL per minute (a display convention, not a clinical claim; thresholds for the owner to confirm): below 1 → `FLAT` (→); 1 to 2 → `RISING` / `FALLING` (↗ ↘); 2 to 3 → `RISING_FAST` / `FALLING_FAST` (↑ ↓); above 3 → `RISING_VERY_FAST` / `FALLING_VERY_FAST` (⇈ ⇊).
+- **A factual 5-minute difference, never a fitted slope.** A regression or endpoint-tangent fit overshoots on sensor noise and on kinks in the curve and shows steep arrows on a flat line (`observation`: the owner's experience with a previous CGM app, where fits were replaced by this difference).
+- Inputs: readings **of the latest reading's source channel** from the last 16 minutes, each smoothed as the median of itself and its two neighbours (median of 3; the newest uses the two before it).
+- `delta5` = smoothed(latest) − smoothed(reading at latest − 5 min, within ±150 s), in mg/dL; no such reading → no delta and no trend (no interpolation over gaps).
+- Freshness: no trend when the latest reading is older than 6 minutes (one missed 5-minute point), even though the header only turns stale at 15 minutes.
+- Formatted in the display unit with a sign: whole mg/dL (`−4 mg/dL`) or one decimal mmol/L (`+0.2 mmol/L`).
+- `TrendArrow` from `delta5` in mg/dL per 5 minutes (the xDrip+ display convention, not a clinical claim): |d| < 5 → `FLAT` (→); 5 ≤ |d| < 9 → `RISING` / `FALLING` (↗ ↘); 9 ≤ |d| < 18 → `RISING_FAST` / `FALLING_FAST` (↑ ↓); |d| ≥ 18 → `RISING_VERY_FAST` / `FALLING_VERY_FAST` (⇈ ⇊). No hysteresis.
 - No extrapolation: the module never states where glucose will be.
 
 ### 4. Range status (`RangeStatus`)

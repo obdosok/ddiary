@@ -23,7 +23,7 @@
 | Range band | Shaded band between the bounds behind the line, bound labels at the right edge | — | Background slot of the chart (UI spec 0006); drawn under gridlines' labels | `TargetRange` |
 | Range colours | Line and dots coloured per value: below = `low` colour, in range = `glucose` colour, above = `high` colour; below and above drawn 30% thicker | — | Line-style slot; colour is never the only cue (the badge and band carry it too) | `RangeStatus` |
 | Low/High badge | Badge after the header value: "▼ Low" or "▲ High" on the low/high container colours | Hidden in range | Only for a fresh reading (not stale or no data); `LO`/`HI` readings show it too | `RangeStatus` |
-| App-computed trend | Arrow after the value and "+0.2 mmol/L · app-computed trend" in the meta line | — | Only when the source sends no trend and the reading is fresh; hidden when the module returns none; a source trend (Level A) wins | `ObserveGlucoseTrendUseCase` |
+| App-computed trend | Arrow after the value and "+0.2 mmol/L · app-computed trend" in the meta line | — | Only when the source sends no trend and the latest reading is at most 6 minutes old; hidden when the module returns none; a source trend (Level A) wins | `ObserveGlucoseTrendUseCase` |
 | TIR tile | Tile "TIR 24 h" with "88%" and the range "70–180" in the meta line | — | "—" when no data; when coverage is below 70% the meta line reads "data 45%" instead (consensus coverage minimum, `research`, see spec 0007) | `ObserveTimeInRangeUseCase` |
 
 - **Derived values:** unit conversion only; every number comes from `:insights`.
@@ -52,9 +52,9 @@
 
 | Module | File responsibility |
 | :--- | :--- |
-| `:insights` | `TargetRange`, `TargetRangeStore` port, `ObserveTargetRangeUseCase`, `UpdateTargetRangeUseCase`, `ObserveTimeInRangeUseCase`, `ObserveGlucoseTrendUseCase`, `RangeStatus` (T07.5, T07.2) |
+| `:insights` | `TargetRange`, `LevelBSettingsStore` port, `ObserveTargetRangeUseCase`, `UpdateTargetRangeUseCase`, `ObserveTimeInRangeUseCase`, `ObserveGlucoseTrendUseCase`, `RangeStatus` (T07.5, T07.2) |
 | `:ui-full` | `RangeBandLayer`, `RangeLineStyle`, `RangeBadge`, `AppTrend`, `TimeInRangeTile`, `TargetRangeRow` + `TargetRangeDialog`, `LevelBHomeSlots` (T10.32) |
-| `:app-full` | the `TargetRangeStore` implementation chosen in spec 0007 and the slot wiring |
+| `:app-full` | the `LevelBSettingsStore` implementation chosen in spec 0007 and the slot wiring |
 | tests | `:insights` JVM tests; Compose UI tests in `:ui-full` for the badge, trend, tile states, and the dialog's validation |
 
 ## 6. String Keys for Localization
