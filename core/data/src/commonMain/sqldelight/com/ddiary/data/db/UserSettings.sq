@@ -1,18 +1,22 @@
 CREATE TABLE user_settings (
     id INTEGER PRIMARY KEY NOT NULL CHECK (id = 1),
-    display_unit TEXT NOT NULL DEFAULT 'MG_DL',
+    display_unit TEXT NOT NULL DEFAULT 'mg_dl' CHECK (display_unit IN ('mg_dl', 'mmol_l')),
     default_injection_site TEXT
 );
 
 INSERT INTO user_settings(id, display_unit, default_injection_site)
-VALUES (1, 'MG_DL', NULL);
+VALUES (1, 'mg_dl', NULL);
 
 selectDisplayUnit:
 SELECT display_unit
 FROM user_settings
 WHERE id = 1;
 
+insertDisplayUnitIfMissing:
+INSERT OR IGNORE INTO user_settings(id, display_unit)
+VALUES (1, :code);
+
 updateDisplayUnit:
 UPDATE user_settings
-SET display_unit = :display_unit
+SET display_unit = :code
 WHERE id = 1;
