@@ -32,10 +32,13 @@ import com.ddiary.ui.screen.settings.SettingsAbout
 import com.ddiary.ui.screen.settings.SettingsActions
 import com.ddiary.ui.screen.settings.SettingsAppInfo
 import com.ddiary.ui.screen.settings.SettingsRoute
+import com.ddiary.ui.screen.settings.SiteEditUiState
+import com.ddiary.ui.screen.settings.SiteEditViewModel
 import com.ddiary.ui.screen.settings.basalScheduleScreen
 import com.ddiary.ui.screen.settings.insulinEditForm
 import com.ddiary.ui.screen.settings.settingsRouteSaver
 import com.ddiary.ui.screen.settings.settingsScreen
+import com.ddiary.ui.screen.settings.siteEditForm
 import com.ddiary.ui.shell.BottomBarConfig
 import com.ddiary.ui.shell.shellScaffold
 
@@ -116,6 +119,12 @@ private fun settingsRouteContent(
             onReturnToCatalog = { route.value = SettingsRoute.CATALOG },
             contentPadding = contentPadding,
         )
+        is SettingsRoute.SiteEdit -> siteEditForm(
+            viewModel = settings.siteEdit,
+            siteId = current.siteId,
+            onReturnToSites = { route.value = SettingsRoute.SITES },
+            contentPadding = contentPadding,
+        )
         SettingsRoute.BASAL_SCHEDULE -> basalScheduleScreen(
             viewModel = settings.basalSchedule,
             contentPadding = contentPadding,
@@ -125,10 +134,6 @@ private fun settingsRouteContent(
             settings = settings,
             route = current,
             onRouteChange = { route.value = it },
-            onInsulinEdit = { id ->
-                settings.insulinEdit.onOpened(id)
-                route.value = SettingsRoute.InsulinEdit(id)
-            },
             contentPadding = contentPadding,
         )
     }
@@ -139,7 +144,6 @@ private fun settingsDestination(
     settings: SettingsViewModels,
     route: SettingsRoute.Screen,
     onRouteChange: (SettingsRoute) -> Unit,
-    onInsulinEdit: (String?) -> Unit,
     contentPadding: PaddingValues,
 ) {
     val state by settings.settings.state.collectAsStateWithLifecycle()
@@ -152,8 +156,10 @@ private fun settingsDestination(
             onDisplayUnitSelected = settings.settings::onDisplayUnitSelected,
             onLanguageClick = { openAppLanguageSettings(context) },
             onRouteChange = onRouteChange,
-            onInsulinEdit = onInsulinEdit,
+            onInsulinEdit = { onRouteChange(SettingsRoute.InsulinEdit(it)) },
             sites = InjectionSitesActions(
+                onAddClick = { onRouteChange(SettingsRoute.SiteEdit(null)) },
+                onSiteClick = { id -> onRouteChange(SettingsRoute.SiteEdit(id)) },
                 onDefaultRowClick = settings.sites::onDefaultRowClick,
                 onDefaultSelected = settings.sites::onDefaultSelected,
                 onDefaultDismiss = settings.sites::onDefaultPickerDismissed,
@@ -179,6 +185,7 @@ private fun rememberSettingsRoute(
     onBack: () -> Unit,
 ): MutableState<SettingsRoute> {
     val editState by settings.insulinEdit.state.collectAsStateWithLifecycle()
+    val siteEditState by settings.siteEdit.state.collectAsStateWithLifecycle()
     val basalState by settings.basalSchedule.state.collectAsStateWithLifecycle()
     val settingsRoute = rememberSaveable(stateSaver = settingsRouteSaver()) {
         mutableStateOf<SettingsRoute>(SettingsRoute.LIST)
@@ -188,6 +195,8 @@ private fun rememberSettingsRoute(
         when {
             destination == ShellDestination.SETTINGS && route is SettingsRoute.InsulinEdit ->
                 handleInsulinEditBack(settings.insulinEdit, editState)
+            destination == ShellDestination.SETTINGS && route is SettingsRoute.SiteEdit ->
+                handleSiteEditBack(settings.siteEdit, siteEditState)
             destination == ShellDestination.SETTINGS && route is SettingsRoute.BASAL_SCHEDULE ->
                 if (!handleBasalScheduleBack(settings.basalSchedule, basalState)) {
                     settingsRoute.value = SettingsRoute.LIST
@@ -205,6 +214,14 @@ private fun handleInsulinEditBack(viewModel: InsulinEditViewModel, state: Insuli
     when {
         state.discardDialogVisible -> viewModel.onDiscardAnswered(false)
         state.hideDialogVisible -> viewModel.onHideAction(InsulinEditViewModel.HideAction.CANCEL)
+        else -> viewModel.onBackRequested()
+    }
+}
+
+private fun handleSiteEditBack(viewModel: SiteEditViewModel, state: SiteEditUiState) {
+    when {
+        state.discardDialogVisible -> viewModel.onDiscardAnswered(false)
+        state.hideDialogVisible -> viewModel.onHideAction(SiteEditViewModel.HideAction.CANCEL)
         else -> viewModel.onBackRequested()
     }
 }

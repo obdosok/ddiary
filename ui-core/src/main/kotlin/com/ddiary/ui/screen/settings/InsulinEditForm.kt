@@ -66,7 +66,7 @@ fun insulinEditForm(
     }
     insulinEditContent(state = state, viewModel = viewModel, contentPadding = contentPadding, modifier = modifier)
     if (!state.isLoading && state.hideDialogVisible) {
-        hideInsulinDialog(
+        hideEntryDialog(
             name = state.openingName,
             onCancel = { viewModel.onHideAction(InsulinEditViewModel.HideAction.CANCEL) },
             onHide = { viewModel.onHideAction(InsulinEditViewModel.HideAction.CONFIRM) },
@@ -239,8 +239,9 @@ private fun timingField(labelRes: Int, value: String, enabled: Boolean, onValueC
     )
 }
 
+/** Shared Hide confirmation of the insulin and site forms; Cancel is focused first (UI spec 0005). */
 @Composable
-private fun hideInsulinDialog(name: String, onCancel: () -> Unit, onHide: () -> Unit) {
+internal fun hideEntryDialog(name: String, onCancel: () -> Unit, onHide: () -> Unit) {
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     val cancelFocus = remember { FocusRequester() }
     AlertDialog(

@@ -20,11 +20,13 @@ import com.ddiary.ui.screen.settings.InsulinCatalogViewModel
 import com.ddiary.ui.screen.settings.InsulinEditViewModel
 import com.ddiary.ui.screen.settings.SettingsDependencies
 import com.ddiary.ui.screen.settings.SettingsViewModel
+import com.ddiary.ui.screen.settings.SiteEditViewModel
 import com.ddiary.ui.screen.settings.basalScheduleViewModelFactory
 import com.ddiary.ui.screen.settings.injectionSitesViewModelFactory
 import com.ddiary.ui.screen.settings.insulinCatalogViewModelFactory
 import com.ddiary.ui.screen.settings.insulinEditViewModelFactory
 import com.ddiary.ui.screen.settings.settingsViewModelFactory
+import com.ddiary.ui.screen.settings.siteEditViewModelFactory
 import com.ddiary.ui.theme.DdiaryTheme
 
 class MainActivity : ComponentActivity() {
@@ -35,7 +37,6 @@ class MainActivity : ComponentActivity() {
         val locale = resolveLocale(AppLocale.SystemDefault, resources.configuration.locales[0])
         val application = application as DdiaryApplication
         val homeDependencies = application.home
-        val historyDependencies = application.history
         val composerDependencies = application.composer
         val displayUnitFlow = application.settings.observeDisplayUnit()
         val settingsDependencies = application.settingsDependencies()
@@ -44,6 +45,7 @@ class MainActivity : ComponentActivity() {
         val editFactory = insulinEditViewModelFactory(settingsDependencies)
         val basalScheduleFactory = basalScheduleViewModelFactory(settingsDependencies, locale)
         val sitesFactory = injectionSitesViewModelFactory(settingsDependencies)
+        val siteEditFactory = siteEditViewModelFactory(settingsDependencies)
         setContent {
             DdiaryTheme {
                 val displayUnit by displayUnitFlow.collectAsStateWithLifecycle(initialValue = null)
@@ -57,7 +59,7 @@ class MainActivity : ComponentActivity() {
                     )
                     val historyFactory = historyViewModelFactory(
                         resources = resources,
-                        dependencies = historyDependencies,
+                        dependencies = application.history,
                         locale = locale,
                         displayUnit = unit,
                     )
@@ -80,9 +82,10 @@ class MainActivity : ComponentActivity() {
                         viewModel(key = "insulin-edit", factory = editFactory)
                     val sites: InjectionSitesViewModel =
                         viewModel(key = "injection-sites", factory = sitesFactory)
+                    val siteEdit: SiteEditViewModel = viewModel(key = "site-edit", factory = siteEditFactory)
                     val basalSchedule: BasalScheduleViewModel =
                         viewModel(key = "basal-schedule-${locale.toLanguageTag()}", factory = basalScheduleFactory)
-                    val settingsViewModels = SettingsViewModels(settings, catalog, edit, sites, basalSchedule)
+                    val settingsViewModels = SettingsViewModels(settings, catalog, edit, sites, siteEdit, basalSchedule)
                     appShell(home, history, composer, settingsViewModels)
                 }
             }
@@ -104,4 +107,7 @@ private fun DdiaryApplication.settingsDependencies(): SettingsDependencies = Set
     observeInjectionSites = settings.observeInjectionSites,
     observeDefaultInjectionSite = settings.observeDefaultInjectionSite,
     setDefaultInjectionSite = settings.setDefaultInjectionSite,
+    addCustomSite = settings.addCustomSite,
+    renameCustomSite = settings.renameCustomSite,
+    hideCustomSite = settings.hideCustomSite,
 )
