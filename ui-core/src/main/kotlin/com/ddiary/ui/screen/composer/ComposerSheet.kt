@@ -171,11 +171,8 @@ private fun footerActions(
 ) {
     if (!editing) {
         saveButton(
-            isSaving = save.isSaving,
-            enabled = save.enabled,
-            onClick = save.onSave,
+            save = save,
             typography = typography,
-            savingLabelRes = save.savingLabelRes,
             modifier = Modifier.fillMaxWidth(),
         )
         return
@@ -192,11 +189,8 @@ private fun footerActions(
             Text(text = stringResource(R.string.composer_delete), style = typography.label)
         }
         saveButton(
-            isSaving = save.isSaving,
-            enabled = save.enabled,
-            onClick = save.onSave,
+            save = save,
             typography = typography,
-            savingLabelRes = save.savingLabelRes,
             modifier = Modifier.weight(1f),
         )
     }
@@ -222,22 +216,19 @@ private fun sheetHeader(editing: Boolean, typography: DdiaryTypography, onCancel
 
 @Composable
 private fun saveButton(
-    isSaving: Boolean,
-    enabled: Boolean,
-    onClick: () -> Unit,
+    save: FooterSave,
     typography: DdiaryTypography,
-    savingLabelRes: Int,
     modifier: Modifier = Modifier,
 ) {
     Button(
-        onClick = onClick,
-        enabled = enabled && !isSaving,
+        onClick = save.onSave,
+        enabled = save.enabled && !save.isSaving,
         modifier = modifier
             .height(DdiaryDimensions.primaryActionHeight)
-            .semantics { if (isSaving) liveRegion = LiveRegionMode.Polite },
+            .semantics { if (save.isSaving) liveRegion = LiveRegionMode.Polite },
     ) {
         Text(
-            text = stringResource(if (isSaving) savingLabelRes else R.string.common_save),
+            text = stringResource(if (save.isSaving) save.savingLabelRes else R.string.common_save),
             style = typography.label,
         )
     }

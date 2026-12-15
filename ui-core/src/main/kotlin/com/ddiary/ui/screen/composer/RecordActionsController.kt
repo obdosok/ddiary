@@ -1,7 +1,9 @@
 package com.ddiary.ui.screen.composer
 
+import com.ddiary.common.Clock
 import com.ddiary.common.LogEventCode
 import com.ddiary.common.LogRecord
+import com.ddiary.common.Logger
 import com.ddiary.common.RedactedError
 import com.ddiary.common.Severity
 import com.ddiary.common.TraceId
@@ -79,10 +81,7 @@ internal class RecordActionsController(
         val snapshot = store.current()
         if (snapshot.isDeleting || snapshot.deletePrompt == null) return
         val record = editingRecord ?: return
-        val type = when (record) {
-            is HistoryRecord.Glucose -> RecordType.GLUCOSE
-            is HistoryRecord.Insulin -> RecordType.INSULIN
-        }
+        val type = record.type()
         val traceId = TraceId(idGenerator.nextId())
         val operation = ++deleteSequence
         activeDelete = operation
@@ -94,27 +93,33 @@ internal class RecordActionsController(
                 clearDeletingIfCurrent(operation, record.id)
                 throw failure
             }
-            val applies = isCurrentDelete(operation, record.id)
-            if (applies) activeDelete = null
-            when {
-                failure != null -> {
-                    if (failure !is DomainError.Storage) logFailure(RECORD_DELETE_FAILED, traceId, failure)
-                    if (applies) store.update { it.copy(isDeleting = false, deleteErrorVisible = true) }
+            finishDelete(operation, record, type, traceId, outcome)
+        }
+    }
+
+    private suspend fun finishDelete(
+        operation: Long,
+        record: HistoryRecord,
+        type: RecordType,
+        traceId: TraceId,
+        outcome: Result<RecordActionResult>,
+    ) {
+        val applies = isCurrentDelete(operation, record.id)
+        if (applies) activeDelete = null
+        val failure = outcome.exceptionOrNull()
+        when {
+            failure != null -> onDeleteFailure(failure, traceId, applies)
+            outcome.getOrNull() == RecordActionResult.Done -> {
+                pendingUndo = PendingUndo.Delete(type, record.id)
+                if (applies) {
+                    editingRecord = null
+                    store.update { it.closed() }
                 }
-                outcome.getOrNull() == RecordActionResult.Done -> {
-                    pendingUndo = PendingUndo.Delete(type, record.id)
-                    if (applies) {
-                        editingRecord = null
-                        store.update { it.closed() }
-                    }
-                    effectChannel.send(ComposerUiEffect.Deleted)
-                }
-                else -> {
-                    if (applies) {
-                        editingRecord = null
-                        store.update { it.closed() }
-                    }
-                }
+                effectChannel.send(ComposerUiEffect.Deleted)
+            }
+            applies -> {
+                editingRecord = null
+                store.update { it.closed() }
             }
         }
     }
@@ -154,26 +159,16 @@ internal class RecordActionsController(
             val failure = outcome.exceptionOrNull()
             if (failure is CancellationException || failure is Error) throw failure
             if (failure != null && failure !is DomainError.Storage) {
-                logFailure(failureCode, traceId, failure)
+                logRecordFailure(logger, clock, failureCode, traceId, failure)
             }
         }
     }
 
-    private fun onDeleteFailure(failure: Throwable, traceId: TraceId) {
-        if (failure !is DomainError.Storage) logFailure(RECORD_DELETE_FAILED, traceId, failure)
-        store.update { it.copy(deleteErrorVisible = true) }
-    }
-
-    private fun logFailure(eventCode: LogEventCode, traceId: TraceId, failure: Throwable) {
-        logger.log(
-            LogRecord(
-                traceId = traceId,
-                utcEpochMs = clock.nowUtcEpochMs(),
-                severity = Severity.ERROR,
-                eventCode = eventCode,
-                error = RedactedError.from(failure),
-            ),
-        )
+    private fun onDeleteFailure(failure: Throwable, traceId: TraceId, applies: Boolean) {
+        if (failure !is DomainError.Storage) {
+            logRecordFailure(logger, clock, RECORD_DELETE_FAILED, traceId, failure)
+        }
+        if (applies) store.update { it.copy(isDeleting = false, deleteErrorVisible = true) }
     }
 
     private sealed interface PendingUndo {
@@ -189,4 +184,27 @@ internal class RecordActionsController(
         val RECORD_RESTORE_FAILED = LogEventCode("ui.record_restore_failed")
         val RECORD_UNDO_FAILED = LogEventCode("ui.record_undo_failed")
     }
+}
+
+private fun HistoryRecord.type(): RecordType = when (this) {
+    is HistoryRecord.Glucose -> RecordType.GLUCOSE
+    is HistoryRecord.Insulin -> RecordType.INSULIN
+}
+
+private fun logRecordFailure(
+    logger: Logger,
+    clock: Clock,
+    eventCode: LogEventCode,
+    traceId: TraceId,
+    failure: Throwable,
+) {
+    logger.log(
+        LogRecord(
+            traceId = traceId,
+            utcEpochMs = clock.nowUtcEpochMs(),
+            severity = Severity.ERROR,
+            eventCode = eventCode,
+            error = RedactedError.from(failure),
+        ),
+    )
 }
