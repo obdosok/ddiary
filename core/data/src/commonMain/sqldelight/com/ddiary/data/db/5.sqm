@@ -1,0 +1,6 @@
+CREATE TABLE basal_schedule (
+    dose_index INTEGER PRIMARY KEY NOT NULL CHECK (dose_index IN (0, 1)),
+    local_minute_of_day INTEGER NOT NULL CHECK (local_minute_of_day BETWEEN 0 AND 1439),
+    standard_dose_units REAL NOT NULL,
+    insulin_id TEXT NOT NULL
+);
