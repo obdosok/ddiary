@@ -23,7 +23,7 @@ internal fun latestRecords(
     rows: List<HomeRecordRow>,
     loading: Boolean,
     loadFailed: Boolean,
-    onFullHistoryClick: () -> Unit,
+    actions: HomeActions,
     modifier: Modifier = Modifier,
 ) {
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
@@ -33,9 +33,15 @@ internal fun latestRecords(
         verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
     ) {
         if (rows.isNotEmpty()) {
-            rows.forEach { row -> timelineRow(row = row.toTimelineRowContent()) }
+            rows.forEach { row ->
+                timelineRow(
+                    row = row.toTimelineRowContent(),
+                    onClick = actions.onRecordClick?.let { click -> { click(row.id) } },
+                    onClickLabel = stringResource(R.string.history_row_edit_action),
+                )
+            }
             OutlinedButton(
-                onClick = onFullHistoryClick,
+                onClick = actions.onFullHistoryClick,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = DdiaryDimensions.minTouchTarget),

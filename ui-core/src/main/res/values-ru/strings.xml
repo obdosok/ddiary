@@ -129,4 +129,5 @@
     <string name="history_row_air_shot">air-shot</string>
     <string name="history_row_fingerstick">Глюкометр</string>
     <string name="history_row_subtitle_separator">" · "</string>
+    <string name="history_row_edit_action">Изменить</string>
 </resources>

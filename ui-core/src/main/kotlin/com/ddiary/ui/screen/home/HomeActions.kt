@@ -5,4 +5,5 @@ data class HomeActions(
     val onRetryLoad: () -> Unit,
     val onFullHistoryClick: () -> Unit,
     val onMinuteTick: () -> Unit,
+    val onRecordClick: ((String) -> Unit)? = null,
 )

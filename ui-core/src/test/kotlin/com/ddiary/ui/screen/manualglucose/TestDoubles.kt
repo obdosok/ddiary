@@ -46,6 +46,7 @@ internal class FakeLogger : Logger {
 
 internal class FakeGlucoseRepository : GlucoseRepository {
     val saved = mutableListOf<GlucoseReading>()
+    val updated = mutableListOf<GlucoseReading>()
     var saveFailure: Throwable? = null
     var saveGate: CompletableDeferred<Unit>? = null
     var observationFailure: Throwable? = null
@@ -58,9 +59,14 @@ internal class FakeGlucoseRepository : GlucoseRepository {
         readings.update { it + reading }
     }
 
-    override suspend fun findActiveById(id: String): GlucoseReading? = null
+    override suspend fun findActiveById(id: String): GlucoseReading? =
+        (readings.value + updated).lastOrNull { it.id == id }
 
-    override suspend fun update(reading: GlucoseReading) = Unit
+    override suspend fun update(reading: GlucoseReading) {
+        saveFailure?.let { throw it }
+        updated += reading
+        readings.update { list -> list.map { if (it.id == reading.id) reading else it } }
+    }
 
     override fun observeReadings(): Flow<List<GlucoseReading>> =
         observationFailure?.let { failure -> flow<List<GlucoseReading>> { throw failure } }
