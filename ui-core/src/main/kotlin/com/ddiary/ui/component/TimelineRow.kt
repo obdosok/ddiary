@@ -34,6 +34,7 @@ internal fun timelineRow(
     row: TimelineRowContent,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
+    onClickLabel: String? = null,
 ) {
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     val typography = DdiaryTypography.from(MaterialTheme.typography)
@@ -41,7 +42,7 @@ internal fun timelineRow(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = DdiaryDimensions.listRowMinHeight)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick, onClickLabel = onClickLabel) else Modifier)
             .semantics(mergeDescendants = true) {}
             .padding(vertical = DdiaryDimensions.space2),
         verticalAlignment = Alignment.CenterVertically,

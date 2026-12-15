@@ -1,6 +1,7 @@
 package com.ddiary.app.full
 
 import com.ddiary.diary.GlucoseEntryService
+import com.ddiary.diary.GlucoseRepository
 import com.ddiary.diary.InsulinCatalogRepository
 import com.ddiary.diary.InsulinEntryService
 import com.ddiary.diary.InsulinRepository
@@ -16,13 +17,18 @@ import com.ddiary.ui.time.LocalDateTimeConverter
  * ADR 0007; journal D105).
  */
 internal fun composerDependencies(
-    glucoseEntryService: GlucoseEntryService,
+    glucoseRepository: GlucoseRepository,
     insulinRepository: InsulinRepository,
     insulinCatalogRepository: InsulinCatalogRepository,
     logging: LoggingComponents,
     localDateTimeConverter: LocalDateTimeConverter,
 ): ComposerDependencies = ComposerDependencies(
-    glucoseEntryService = glucoseEntryService,
+    glucoseEntryService = GlucoseEntryService(
+        repository = glucoseRepository,
+        clock = logging.clock,
+        idGenerator = logging.idGenerator,
+        logger = logging.logger,
+    ),
     insulinEntryService = InsulinEntryService(
         repository = insulinRepository,
         catalogRepository = insulinCatalogRepository,
@@ -32,6 +38,8 @@ internal fun composerDependencies(
     ),
     observeInsulinCatalog = ObserveInsulinCatalogUseCase(insulinCatalogRepository),
     resolveDefaultInsulin = ResolveDefaultInsulinUseCase(insulinCatalogRepository, insulinRepository),
+    glucoseRepository = glucoseRepository,
+    insulinRepository = insulinRepository,
     idGenerator = logging.idGenerator,
     logger = logging.logger,
     clock = logging.clock,

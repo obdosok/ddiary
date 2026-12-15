@@ -42,6 +42,7 @@ internal fun insulinDoseAndTypeSection(
     onDoseChange: (String) -> Unit,
     onCategorySelected: (InsulinCategory) -> Unit,
     onInsulinClicked: () -> Unit,
+    categoryEnabled: Boolean = true,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2)) {
         insulinDoseField(state = state, onDoseChange = onDoseChange)
@@ -53,6 +54,7 @@ internal fun insulinDoseAndTypeSection(
             state = state,
             onCategorySelected = onCategorySelected,
             onInsulinClicked = onInsulinClicked,
+            categoryEnabled = categoryEnabled,
         )
     }
 }
@@ -105,6 +107,7 @@ private fun typeAndInsulinChips(
     state: InsulinFormUiState,
     onCategorySelected: (InsulinCategory) -> Unit,
     onInsulinClicked: () -> Unit,
+    categoryEnabled: Boolean,
 ) {
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
@@ -118,7 +121,7 @@ private fun typeAndInsulinChips(
             FilterChip(
                 selected = state.category == category,
                 onClick = { onCategorySelected(category) },
-                enabled = !state.isSaving,
+                enabled = !state.isSaving && categoryEnabled,
                 modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),
                 label = { Text(text = stringResource(category.labelRes), style = typography.label) },
             )
