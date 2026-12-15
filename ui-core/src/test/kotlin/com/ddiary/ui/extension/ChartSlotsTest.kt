@@ -10,22 +10,20 @@ import kotlin.test.assertNull
 
 class ChartSlotsTest {
     @Test
-    fun defaultLineStyleUsesOneNeutralColourForEveryPoint() {
-        val slots = ChartSlots()
-        val first = point(100.0)
-        val second = point(250.0).copy(status = GlucosePlausibilityStatus.OUT_OF_RANGE)
-
-        assertEquals(ChartLineStyle(Color(0xFF2B3036)), slots.lineStyle(first))
-        assertEquals(slots.lineStyle(first), slots.lineStyle(second))
-    }
-
-    @Test
     fun defaultLevelAEmptySlotsAreNull() {
         val slots = ChartSlots()
 
+        assertNull(slots.lineStyle)
         assertNull(slots.background)
         assertNull(slots.headerTrailing)
         assertNull(slots.extraTiles)
+    }
+
+    @Test
+    fun aProvidedLineStyleAppliesToEachPoint() {
+        val slots = ChartSlots(lineStyle = { ChartLineStyle(Color.Red) })
+
+        assertEquals(ChartLineStyle(Color.Red), slots.lineStyle?.invoke(point(100.0)))
     }
 
     private fun point(mgDl: Double): ChartPoint = ChartPoint(

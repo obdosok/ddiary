@@ -21,6 +21,7 @@ private const val SIX_HOURS_MS = 6 * MILLIS_PER_HOUR
 private const val TWENTY_FOUR_HOURS_MS = 24 * MILLIS_PER_HOUR
 private const val SIX_HOUR_TICK_STEP_MS = 6 * MILLIS_PER_HOUR
 private const val STRAND_GAP_LIMIT_MS = 15 * MILLIS_PER_MINUTE
+private const val STRAND_EDGE_BUFFER_MS = 15 * MILLIS_PER_MINUTE
 private const val MIN_Y_MG_DL = 40.0
 private const val DEFAULT_MAX_Y_MG_DL = 300.0
 private val MAX_Y_MG_DL = MAX_PLAUSIBLE_MG_DL
@@ -57,6 +58,12 @@ class ChartGeometry(
             it.utcMs in viewport.startUtcMs..viewport.endUtcMs
     }
 
+    private val strandPoints: List<ChartPoint> = points.filter {
+        (it.status == GlucosePlausibilityStatus.OK || it.status == GlucosePlausibilityStatus.OUT_OF_RANGE) &&
+            !it.isManual &&
+            it.utcMs in (viewport.startUtcMs - STRAND_EDGE_BUFFER_MS)..(viewport.endUtcMs + STRAND_EDGE_BUFFER_MS)
+    }
+
     private val timeFormatter: DateTimeFormatter =
         DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)
 
@@ -73,6 +80,8 @@ class ChartGeometry(
     val midnightLinesX: List<Float> = localWallTicks(MILLIS_PER_DAY).map { xFor(it) }
 
     val strands: List<List<ChartPoint>> = buildStrands()
+
+    val manualPoints: List<ChartPoint> = visiblePoints.filter { it.isManual }.sortedBy { it.utcMs }
 
     val edgeMarkers: List<EdgeMarker> = buildEdgeMarkers()
 
@@ -157,18 +166,15 @@ class ChartGeometry(
             val correctedOffset = offsetSecondsAt(utcMs)
             utcMs = localMs - correctedOffset * MILLIS_PER_SECOND
             if (utcMs >= viewport.endUtcMs) break
-            if (utcMs >= viewport.startUtcMs) ticks += utcMs
+            if (utcMs >= viewport.startUtcMs && utcMs !in ticks) ticks += utcMs
             localMs += stepMs
         }
         return ticks
     }
 
     private fun buildStrands(): List<List<ChartPoint>> {
-        val linePoints = visiblePoints.filter {
-            it.status == GlucosePlausibilityStatus.OK || it.status == GlucosePlausibilityStatus.OUT_OF_RANGE
-        }
         val segments = mutableListOf<List<ChartPoint>>()
-        for ((_, channelPoints) in linePoints.groupBy { it.strand }) {
+        for ((_, channelPoints) in strandPoints.groupBy { it.strand }) {
             val sorted = channelPoints.sortedBy { it.utcMs }
             val current = mutableListOf<ChartPoint>()
             for (point in sorted) {

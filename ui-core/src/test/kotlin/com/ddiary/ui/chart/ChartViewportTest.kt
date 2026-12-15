@@ -2,6 +2,7 @@ package com.ddiary.ui.chart
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 class ChartViewportTest {
     @Test
@@ -23,5 +24,11 @@ class ChartViewportTest {
             assertEquals(now, viewport.endUtcMs)
             assertEquals(span.millis, viewport.spanMillis)
         }
+    }
+
+    @Test
+    fun rejectsAnEmptyOrInvertedWindow() {
+        assertFailsWith<IllegalArgumentException> { ChartViewport(2_000L, 2_000L) }
+        assertFailsWith<IllegalArgumentException> { ChartViewport(2_000L, 1_000L) }
     }
 }

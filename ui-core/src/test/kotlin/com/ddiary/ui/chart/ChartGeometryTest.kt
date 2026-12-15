@@ -223,6 +223,71 @@ class ChartGeometryTest {
     }
 
     @Test
+    fun manualReadingsAreMarkersThatNeverJoinOrSplitAStrand() {
+        val start = utc(2026, 12, 15, 10, 0)
+        val viewport = ChartViewport(start, start + ChartSpan.THREE_HOURS.millis)
+        val first = point(start + 60_000, 100.0)
+        val manual = point(start + 120_000, 110.0, isManual = true)
+        val second = point(start + 180_000, 120.0)
+        val manualOutOfRange = point(
+            start + 240_000,
+            200.0,
+            status = GlucosePlausibilityStatus.OUT_OF_RANGE,
+            isManual = true,
+        )
+        val geometry = geometry(
+            viewport = viewport,
+            points = listOf(first, manual, second, manualOutOfRange),
+        )
+
+        assertEquals(1, geometry.strands.size)
+        assertEquals(listOf(first, second), geometry.strands.single())
+        assertEquals(listOf(manual, manualOutOfRange), geometry.manualPoints)
+        assertEquals(manual, geometry.nearestPoint(manual.utcMs))
+    }
+
+    @Test
+    fun strandsReachTheViewportEdgesWithAFifteenMinuteBuffer() {
+        val start = utc(2026, 12, 15, 10, 0)
+        val viewport = ChartViewport(start, start + ChartSpan.SIX_HOURS.millis)
+        val tenBefore = point(start - 10 * 60_000, 480.0)
+        val atStart = point(start, 105.0)
+        val twentyBefore = point(start - 20 * 60_000, 100.0)
+        val tenAfterEnd = point(viewport.endUtcMs + 10 * 60_000, 110.0, status = GlucosePlausibilityStatus.LO)
+        val geometry = geometry(
+            viewport = viewport,
+            points = listOf(tenBefore, atStart, twentyBefore, tenAfterEnd),
+        )
+
+        assertEquals(1, geometry.strands.size)
+        assertEquals(listOf(tenBefore, atStart), geometry.strands.single())
+        assertEquals(300.0, geometry.maxMgDl)
+        assertTrue(geometry.edgeMarkers.isEmpty())
+        assertEquals(atStart, geometry.nearestPoint(twentyBefore.utcMs))
+    }
+
+    @Test
+    fun xTicksDeduplicateSkippedLocalHoursByUtcInstant() {
+        val transition = utc(2026, 3, 29, 1, 0)
+        val geometry = geometry(
+            viewport = ChartViewport(utc(2026, 3, 29, 0, 0), utc(2026, 3, 29, 4, 0)),
+            offsetSecondsAt = { if (it >= transition) 3_600 else 0 },
+        )
+        val tickInstants = geometry.xTicks.map { it.utcMs }
+
+        assertEquals(tickInstants.distinct(), tickInstants)
+        assertEquals(
+            listOf(
+                utc(2026, 3, 29, 0, 0),
+                transition,
+                utc(2026, 3, 29, 2, 0),
+                utc(2026, 3, 29, 3, 0),
+            ),
+            tickInstants,
+        )
+    }
+
+    @Test
     fun showsDotsOnlyWhenTheSpanIsSixHoursOrLess() {
         val now = utc(2026, 12, 15, 16, 0)
 
@@ -255,12 +320,14 @@ class ChartGeometryTest {
         mgDl: Double,
         status: GlucosePlausibilityStatus = GlucosePlausibilityStatus.OK,
         strand: String = "libre_ble",
+        isManual: Boolean = false,
     ): ChartPoint = ChartPoint(
         utcMs = utcMs,
         offsetSeconds = 0,
         value = GlucoseValue.fromMgDl(mgDl),
         status = status,
         strand = strand,
+        isManual = isManual,
     )
 
     private fun utc(year: Int, month: Int, day: Int, hour: Int, minute: Int): Long =

@@ -7,6 +7,8 @@ import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.glucose.GlucoseValue
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class ChartPointTest {
     @Test
@@ -28,5 +30,21 @@ class ChartPointTest {
         assertEquals(GlucoseValue.fromMgDl(126.0), point.value)
         assertEquals(GlucosePlausibilityStatus.OK, point.status)
         assertEquals("libre_ble", point.strand)
+        assertFalse(point.isManual)
+    }
+
+    @Test
+    fun marksAManualReadingAsManual() {
+        val reading = GlucoseReading(
+            id = "r2",
+            value = GlucoseValue.fromMgDl(126.0),
+            status = GlucosePlausibilityStatus.OK,
+            eventTime = EventTime(utcEpochMs = 1_767_000_000_000L, utcOffsetSeconds = 0),
+            source = SourceId.MANUAL,
+            externalId = null,
+            updatedAtMs = 1_000,
+        )
+
+        assertTrue(ChartPoint.from(reading).isManual)
     }
 }

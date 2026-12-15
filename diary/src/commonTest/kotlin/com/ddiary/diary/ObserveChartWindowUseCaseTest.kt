@@ -81,12 +81,19 @@ class ObserveChartWindowUseCaseTest {
     @Test
     fun hidesReadingsOutsideTheWindowOnEveryEmission() = runTest {
         val repository = FakeGlucoseRepository()
-        repository.save(reading("outside", 3_000))
+        repository.save(reading("outside-before", 3_000))
         val useCase = ObserveChartWindowUseCase(repository)
+        val emissions = mutableListOf<ChartWindow>()
+        val job = launch { useCase(1_000, 2_000).take(2).toList(emissions) }
+        runCurrent()
 
-        val window = useCase(1_000, 2_000).first()
+        repository.save(reading("outside-after", 3_500))
+        runCurrent()
+        job.join()
 
-        assertTrue(window.readings.isEmpty())
+        assertEquals(2, emissions.size)
+        assertTrue(emissions[0].readings.isEmpty())
+        assertTrue(emissions[1].readings.isEmpty())
     }
 
     private fun reading(
