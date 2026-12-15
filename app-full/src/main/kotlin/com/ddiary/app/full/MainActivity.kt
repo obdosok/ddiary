@@ -23,7 +23,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // The composition root resolves the device locale (docs/specs/0006-ui-core.md); view models
-        // are keyed by unit so a live unit change creates state holders that redraw in the new unit.
+        // are keyed by unit and locale because both are baked into their factories and resources.
         val locale = resolveLocale(AppLocale.SystemDefault, resources.configuration.locales[0])
         val application = application as DdiaryApplication
         val homeDependencies = application.home
@@ -59,11 +59,12 @@ class MainActivity : ComponentActivity() {
                         locale = locale,
                         displayUnit = unit,
                     )
-                    val home: HomeViewModel = viewModel(key = "home-${unit.name}", factory = homeFactory)
+                    val localeKey = "${unit.name}-${locale.toLanguageTag()}"
+                    val home: HomeViewModel = viewModel(key = "home-$localeKey", factory = homeFactory)
                     val history: HistoryViewModel =
-                        viewModel(key = "history-${unit.name}", factory = historyFactory)
+                        viewModel(key = "history-$localeKey", factory = historyFactory)
                     val composer: ComposerViewModel =
-                        viewModel(key = "composer-${unit.name}", factory = composerFactory)
+                        viewModel(key = "composer-$localeKey", factory = composerFactory)
                     val settings: SettingsViewModel = viewModel(factory = settingsFactory)
                     appShell(home, history, composer, settings)
                 }
