@@ -97,6 +97,7 @@ class DdiaryApplication : Application() {
         settingsComponents = settingsSlice(
             repository = settingsRepository,
             siteRepository = injectionSiteRepository,
+            catalogRepository = insulinCatalogRepository,
             logging = logging,
         )
         basalComponents = basalSlice(

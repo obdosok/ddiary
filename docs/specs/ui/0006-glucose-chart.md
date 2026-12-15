@@ -31,7 +31,7 @@
 | Element | Control | Default | Rules | Mapping |
 | :--- | :--- | :--- | :--- | :--- |
 | Range chips | Chips 3 h · 6 h · 24 h · 3 d; then icon buttons Now, Jump to date, Fullscreen | 6 h, ending now | A chip sets the visible span and returns the window to now | `ChartViewport` |
-| Reading line | Line through the readings; dots when the span is 6 h or less | — | Standard-visible readings only (`IMPLAUSIBLE` and deleted hidden); the line breaks where two readings are more than 15 minutes apart; fingersticks are markers, not line points | `ObserveChartWindowUseCase` (T10.2) |
+| Reading line | Line through the readings; dots when the span is 6 h or less | — | Standard-visible readings only (`IMPLAUSIBLE` and deleted hidden); the line connects only readings of the same source channel and breaks where two of them are more than 15 minutes apart, so overlapping channels draw as separate strands instead of a zigzag ([D142](../../journal.md)); fingersticks are markers, not line points | `ObserveChartWindowUseCase` (T10.2) |
 | `LO` / `HI` | A "LO" or "HI" label at the bottom or top edge at the reading's time | — | Shown as distinct markers, never as a number (spec 2.2) | `GlucosePlausibilityStatus` |
 | Y axis | Gridlines with labels in the display unit: 50 … 300 mg/dL, or 3 … 15 mmol/L | 40–300 mg/dL | Extends upwards in 50 mg/dL steps (up to 500) when a visible value is higher; never rescales below 40 | `DisplayUnit` |
 | X axis | Hours (span ≤ 6 h), every 6 h (≤ 24 h), dates (3 d); a faint line at midnight | — | Local time of each reading's own UTC offset | `EventTime` |
