@@ -3,8 +3,11 @@ package com.ddiary.app.store
 import android.app.Application
 import com.ddiary.data.AndroidDatabaseFactory
 import com.ddiary.data.SqlDelightGlucoseRepository
+import com.ddiary.data.SqlDelightInsulinCatalogRepository
+import com.ddiary.data.SqlDelightInsulinRepository
 import com.ddiary.platform.logging.Logging
 import com.ddiary.platform.logging.LoggingComponents
+import com.ddiary.ui.screen.composer.ComposerDependencies
 import com.ddiary.ui.screen.manualglucose.ManualGlucoseDependencies
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
@@ -12,12 +15,16 @@ import kotlinx.coroutines.Dispatchers
 class DdiaryApplication : Application() {
     private var components: LoggingComponents? = null
     private var manualGlucoseSlice: ManualGlucoseDependencies? = null
+    private var composerSlice: ComposerDependencies? = null
 
     val logging: LoggingComponents
         get() = requireNotNull(components) { "Logging components are created in onCreate" }
 
     val manualGlucose: ManualGlucoseDependencies
         get() = requireNotNull(manualGlucoseSlice) { "The manual glucose slice is created in onCreate" }
+
+    val composer: ComposerDependencies
+        get() = requireNotNull(composerSlice) { "The composer slice is created in onCreate" }
 
     override fun onCreate() {
         super.onCreate()
@@ -28,10 +35,21 @@ class DdiaryApplication : Application() {
         // One SQLite driver and repository per process, so every screen action reaches the same
         // database (docs/architecture.md Section 6; ADR 0007).
         val database = AndroidDatabaseFactory(this).create()
-        manualGlucoseSlice = manualGlucoseDependencies(
-            repository = SqlDelightGlucoseRepository(database, Dispatchers.IO),
+        val glucoseRepository = SqlDelightGlucoseRepository(database, Dispatchers.IO)
+        val insulinCatalogRepository = SqlDelightInsulinCatalogRepository(database, Dispatchers.IO)
+        val localDateTimeConverter = SystemZoneLocalDateTimeConverter(ZoneId::systemDefault)
+        val manualGlucose = manualGlucoseDependencies(
+            repository = glucoseRepository,
             logging = logging,
-            localDateTimeConverter = SystemZoneLocalDateTimeConverter(ZoneId::systemDefault),
+            localDateTimeConverter = localDateTimeConverter,
+        )
+        manualGlucoseSlice = manualGlucose
+        composerSlice = composerDependencies(
+            glucoseEntryService = manualGlucose.entryService,
+            insulinRepository = SqlDelightInsulinRepository(database, Dispatchers.IO),
+            insulinCatalogRepository = insulinCatalogRepository,
+            logging = logging,
+            localDateTimeConverter = localDateTimeConverter,
         )
     }
 }

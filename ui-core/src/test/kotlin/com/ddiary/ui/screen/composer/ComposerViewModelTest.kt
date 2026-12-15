@@ -2,12 +2,15 @@ package com.ddiary.ui.screen.composer
 
 import com.ddiary.common.Severity
 import com.ddiary.diary.GlucoseEntryService
+import com.ddiary.diary.InsulinEntryService
+import com.ddiary.diary.ObserveInsulinCatalogUseCase
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
 import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.glucose.MIN_PLAUSIBLE_MG_DL
 import com.ddiary.ui.format.GlucoseFormatter
+import com.ddiary.ui.format.InsulinDoseFormatter
 import com.ddiary.ui.format.UnitLabels
 import com.ddiary.ui.screen.manualglucose.FakeClock
 import com.ddiary.ui.screen.manualglucose.FakeGlucoseRepository
@@ -17,7 +20,6 @@ import com.ddiary.ui.screen.manualglucose.ManualGlucoseDisplay
 import com.ddiary.ui.screen.manualglucose.ManualGlucoseTime
 import com.ddiary.ui.screen.manualglucose.ManualGlucoseValidationError
 import com.ddiary.ui.time.DeviceZoneLocalDateTimeConverter
-import com.ddiary.ui.time.LocalDateTimeConverter
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -54,7 +56,7 @@ class ComposerViewModelTest {
         viewModel.onOpened()
         val state = viewModel.state.value
         assertTrue(state.isOpen)
-        assertEquals(ComposerTab.GLUCOSE, state.selectedTab)
+        assertEquals(ComposerTab.INSULIN, state.selectedTab)
         assertEquals(epochMs, state.time.anchor.utcEpochMs)
         assertEquals(LocalTime.of(14, 30), state.time.selected.localDateTime().toLocalTime())
         assertFalse(state.time.changed)
@@ -346,16 +348,28 @@ class ComposerViewModelTest {
         repository: FakeGlucoseRepository = FakeGlucoseRepository(),
         idGenerator: FakeIdGenerator = FakeIdGenerator(),
         logger: FakeLogger = FakeLogger(),
-        converter: LocalDateTimeConverter = DeviceZoneLocalDateTimeConverter(ZoneOffset.UTC),
     ): ComposerViewModel = ComposerViewModel(
-        entryService = GlucoseEntryService(repository, clock, idGenerator, logger),
-        idGenerator = idGenerator,
-        logger = logger,
-        time = ManualGlucoseTime(clock, converter),
+        dependencies = ComposerDependencies(
+            glucoseEntryService = GlucoseEntryService(repository, clock, idGenerator, logger),
+            insulinEntryService = InsulinEntryService(
+                FakeInsulinRepository(),
+                FakeInsulinCatalogRepository(),
+                clock,
+                idGenerator,
+                logger,
+            ),
+            observeInsulinCatalog = ObserveInsulinCatalogUseCase(FakeInsulinCatalogRepository()),
+            idGenerator = idGenerator,
+            logger = logger,
+            clock = clock,
+            localDateTimeConverter = DeviceZoneLocalDateTimeConverter(ZoneOffset.UTC),
+        ),
+        time = ManualGlucoseTime(clock, DeviceZoneLocalDateTimeConverter(ZoneOffset.UTC)),
         display = ManualGlucoseDisplay(
             unit = DisplayUnit.MG_DL,
             formatter = GlucoseFormatter(Locale.ENGLISH, UnitLabels(mgDl = "mg/dL", mmolL = "mmol/L")),
         ),
+        insulinFormatter = InsulinDoseFormatter(Locale.US),
     )
 
     private fun epochMs(year: Int, month: Int, day: Int, hour: Int, minute: Int): Long =

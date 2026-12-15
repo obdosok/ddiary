@@ -1,0 +1,118 @@
+package com.ddiary.ui.screen.composer
+
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
+import com.ddiary.domain.insulin.InjectionSide
+import com.ddiary.domain.insulin.InjectionSite
+import com.ddiary.ui.screen.manualglucose.FakeClock
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], qualifiers = "en-rUS-w411dp-h891dp")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class ComposerInsulinFormUiTest {
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    @Test
+    fun rendersAndSavesABolusWithSiteAndSide() {
+        val repository = FakeInsulinRepository()
+        val viewModel = composeRule.showComposerSheet(
+            createComposerViewModel(insulin = InsulinFakes(repository = repository)).apply { onOpened() },
+        )
+
+        composeRule.onNodeWithText("Fiasp").assertIsDisplayed()
+        composeRule.enterInsulinDose("4")
+        composeRule.onNodeWithText("Abdomen").performClick()
+        composeRule.onNodeWithText("Left").performClick()
+        composeRule.onNodeWithText("Save").performClick()
+        composeRule.waitForIdle()
+
+        val saved = repository.saved.single()
+        assertEquals(4.0, saved.dose.units)
+        assertEquals(InjectionSite.ABDOMEN, saved.injectionSite)
+        assertEquals(InjectionSide.LEFT, saved.injectionSide)
+        assertFalse(saved.isAirShot)
+        assertFalse(viewModel.state.value.isOpen)
+    }
+
+    @Test
+    fun aPossibleDuplicateShowsTheNeutralDialogAndDontSaveKeepsTheForm() {
+        val repository = FakeInsulinRepository()
+        repository.duplicate = existingInsulinRecord(FakeClock(0L))
+        composeRule.showComposerSheet(
+            createComposerViewModel(insulin = InsulinFakes(repository = repository)).apply { onOpened() },
+        )
+
+        composeRule.enterInsulinDose("4")
+        composeRule.onNodeWithText("Save").performClick()
+
+        composeRule.onNodeWithText("Looks like a repeat").assertIsDisplayed()
+        composeRule.onNodeWithText(
+            "Bolus 4 U at ${localTime(13, 20)} is already recorded. Save another record?",
+        ).assertIsDisplayed()
+        composeRule.onNodeWithText("Don't save").performClick()
+        assertTrue(repository.saved.isEmpty())
+        composeRule.onNodeWithText("New entry").assertIsDisplayed()
+
+        composeRule.onNodeWithText("Save").performClick()
+        composeRule.onNode(hasText("Save") and hasAnyAncestor(hasAnyDescendant(hasText("Looks like a repeat"))))
+            .performClick()
+        composeRule.waitForIdle()
+        assertEquals(1, repository.saved.size)
+    }
+
+    @Test
+    fun insulinControlsHaveLabelsContentDescriptionsAndTouchTargets() {
+        composeRule.showComposerSheet()
+
+        composeRule.onNodeWithContentDescription("Dose, units").assertExists()
+        composeRule.onNodeWithText("Type").assertExists()
+        composeRule.onNodeWithText("Injection site (optional)").assertExists()
+        composeRule.onNodeWithText("Side").assertDoesNotExist()
+
+        assertTouchTarget(composeRule.onNodeWithContentDescription("Dose, units"))
+        listOf("Bolus", "Basal", "Fiasp", "Not set", "Abdomen", "Thigh", "Arm").forEach { label ->
+            assertTouchTarget(composeRule.onNodeWithText(label))
+        }
+        composeRule.onNodeWithText("Abdomen").performClick()
+        composeRule.onNodeWithText("Side").assertExists()
+        assertTouchTarget(composeRule.onNodeWithText("Left"))
+        assertTouchTarget(composeRule.onNodeWithText("Right"))
+        composeRule.onNodeWithText("Save")
+            .assertWidthIsAtLeast(48.dp)
+            .assertHeightIsEqualTo(56.dp)
+    }
+
+    private fun assertTouchTarget(node: SemanticsNodeInteraction) {
+        node.assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
+    }
+
+    private fun localTime(hour: Int, minute: Int): String =
+        DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
+            .withLocale(Locale.US)
+            .format(LocalDateTime.of(2026, 12, 14, hour, minute))
+}

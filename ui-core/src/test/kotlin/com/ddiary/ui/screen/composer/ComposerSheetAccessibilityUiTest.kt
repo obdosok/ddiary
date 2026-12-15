@@ -34,7 +34,7 @@ class ComposerSheetAccessibilityUiTest {
         composeRule.showComposerSheet()
 
         composeRule.onNodeWithText("New entry").assertIsDisplayed()
-        composeRule.onNodeWithText("Glucose value").assertExists()
+        composeRule.onNodeWithText("Dose").assertExists()
         composeRule.onNodeWithText("Save").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("60 minutes earlier").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("30 minutes earlier").assertIsDisplayed()

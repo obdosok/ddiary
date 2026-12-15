@@ -1,0 +1,37 @@
+package com.ddiary.app.full
+
+import com.ddiary.diary.GlucoseEntryService
+import com.ddiary.diary.InsulinCatalogRepository
+import com.ddiary.diary.InsulinEntryService
+import com.ddiary.diary.InsulinRepository
+import com.ddiary.diary.ObserveInsulinCatalogUseCase
+import com.ddiary.platform.logging.LoggingComponents
+import com.ddiary.ui.screen.composer.ComposerDependencies
+import com.ddiary.ui.time.LocalDateTimeConverter
+
+/**
+ * Assembles the composer slice around the process repositories and logging ports, so the Insulin
+ * form and the catalog observation share one repository each (docs/architecture.md Section 6;
+ * ADR 0007; journal D105).
+ */
+internal fun composerDependencies(
+    glucoseEntryService: GlucoseEntryService,
+    insulinRepository: InsulinRepository,
+    insulinCatalogRepository: InsulinCatalogRepository,
+    logging: LoggingComponents,
+    localDateTimeConverter: LocalDateTimeConverter,
+): ComposerDependencies = ComposerDependencies(
+    glucoseEntryService = glucoseEntryService,
+    insulinEntryService = InsulinEntryService(
+        repository = insulinRepository,
+        catalogRepository = insulinCatalogRepository,
+        clock = logging.clock,
+        idGenerator = logging.idGenerator,
+        logger = logging.logger,
+    ),
+    observeInsulinCatalog = ObserveInsulinCatalogUseCase(insulinCatalogRepository),
+    idGenerator = logging.idGenerator,
+    logger = logging.logger,
+    clock = logging.clock,
+    localDateTimeConverter = localDateTimeConverter,
+)

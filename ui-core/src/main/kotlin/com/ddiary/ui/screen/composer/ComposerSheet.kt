@@ -66,6 +66,10 @@ fun composerSavedMessage(): String = stringResource(R.string.composer_saved)
 @Composable
 private fun sheetContent(state: ComposerUiState, viewModel: ComposerViewModel) {
     val typography = DdiaryTypography.from(MaterialTheme.typography)
+    val isSaving = when (state.selectedTab) {
+        ComposerTab.INSULIN -> state.insulin.isSaving
+        ComposerTab.GLUCOSE -> state.glucose.isSaving
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -81,7 +85,7 @@ private fun sheetContent(state: ComposerUiState, viewModel: ComposerViewModel) {
         typeTabs(selected = state.selectedTab, onSelected = viewModel::onTabSelected)
         timeChip(
             state = state.time,
-            enabled = !state.glucose.isSaving,
+            enabled = !isSaving,
             onNowClicked = viewModel.timeChip::onNowClicked,
             onEarlierClicked = viewModel.timeChip::onEarlierClicked,
             onChipClicked = viewModel.timeChip::onTimeChipClicked,
@@ -93,18 +97,43 @@ private fun sheetContent(state: ComposerUiState, viewModel: ComposerViewModel) {
             verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space4),
         ) {
             when (state.selectedTab) {
+                ComposerTab.INSULIN -> insulinForm(
+                    state = state.insulin,
+                    controller = viewModel.insulinForm,
+                )
+
                 ComposerTab.GLUCOSE -> glucoseForm(
                     state = state.glucose,
                     onValueChange = viewModel.glucoseForm::onValueChanged,
                 )
             }
         }
-        saveErrorBanner(visible = state.glucose.saveErrorVisible)
-        saveButton(
-            isSaving = state.glucose.isSaving,
-            onClick = viewModel.glucoseForm::onSaveClicked,
-            typography = typography,
-        )
+        sheetFooter(state = state, viewModel = viewModel, typography = typography)
+    }
+}
+
+@Composable
+private fun sheetFooter(state: ComposerUiState, viewModel: ComposerViewModel, typography: DdiaryTypography) {
+    when (state.selectedTab) {
+        ComposerTab.INSULIN -> {
+            saveErrorBanner(visible = state.insulin.saveErrorVisible, messageRes = R.string.insulin_save_error)
+            saveButton(
+                isSaving = state.insulin.isSaving,
+                onClick = viewModel.insulinForm::onSaveClicked,
+                typography = typography,
+                savingLabelRes = R.string.insulin_saving,
+            )
+        }
+
+        ComposerTab.GLUCOSE -> {
+            saveErrorBanner(visible = state.glucose.saveErrorVisible)
+            saveButton(
+                isSaving = state.glucose.isSaving,
+                onClick = viewModel.glucoseForm::onSaveClicked,
+                typography = typography,
+                savingLabelRes = R.string.manual_glucose_saving,
+            )
+        }
     }
 }
 
@@ -127,7 +156,12 @@ private fun sheetHeader(typography: DdiaryTypography, onCancel: () -> Unit) {
 }
 
 @Composable
-private fun saveButton(isSaving: Boolean, onClick: () -> Unit, typography: DdiaryTypography) {
+private fun saveButton(
+    isSaving: Boolean,
+    onClick: () -> Unit,
+    typography: DdiaryTypography,
+    savingLabelRes: Int,
+) {
     Button(
         onClick = onClick,
         enabled = !isSaving,
@@ -137,7 +171,7 @@ private fun saveButton(isSaving: Boolean, onClick: () -> Unit, typography: Ddiar
             .semantics { if (isSaving) liveRegion = LiveRegionMode.Polite },
     ) {
         Text(
-            text = stringResource(if (isSaving) R.string.manual_glucose_saving else R.string.common_save),
+            text = stringResource(if (isSaving) savingLabelRes else R.string.common_save),
             style = typography.label,
         )
     }
@@ -150,6 +184,20 @@ private fun composerDialogs(state: ComposerUiState, viewModel: ComposerViewModel
             confirmation = confirmation,
             onConfirm = viewModel.glucoseForm::onOutOfRangeConfirmed,
             onDismiss = viewModel.glucoseForm::onOutOfRangeDismissed,
+        )
+    }
+    if (state.insulin.pickerVisible) {
+        insulinPicker(
+            state = state.insulin,
+            onSelected = viewModel.insulinForm::onInsulinSelected,
+            onDismiss = { viewModel.insulinForm.onPickerVisibilityChanged(false) },
+        )
+    }
+    state.insulin.pendingDuplicate?.let { prompt ->
+        duplicateInsulinDialog(
+            prompt = prompt,
+            onDontSave = { viewModel.insulinForm.onDuplicateAnswered(false) },
+            onSave = { viewModel.insulinForm.onDuplicateAnswered(true) },
         )
     }
     val selectedLocal = state.time.selected.localDateTime()

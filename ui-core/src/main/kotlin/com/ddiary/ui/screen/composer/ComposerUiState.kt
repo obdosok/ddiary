@@ -6,5 +6,6 @@ data class ComposerUiState(
     val selectedTab: ComposerTab,
     val time: TimeChipState,
     val glucose: GlucoseFormUiState,
+    val insulin: InsulinFormUiState,
     val discardDialogVisible: Boolean,
 )

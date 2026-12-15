@@ -1,0 +1,24 @@
+package com.ddiary.ui.screen.composer
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.Composable
+import com.ddiary.ui.theme.DdiaryDimensions
+
+/** Insulin form of the composer sheet (docs/specs/ui/0002-manual-insulin-logging.md section 2). */
+@Composable
+internal fun insulinForm(state: InsulinFormUiState, controller: InsulinFormController) {
+    Column(verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space4)) {
+        insulinDoseAndTypeSection(
+            state = state,
+            onDoseChange = controller::onDoseChanged,
+            onCategorySelected = controller::onCategorySelected,
+            onInsulinClicked = { controller.onPickerVisibilityChanged(true) },
+        )
+        injectionSiteSection(
+            state = state,
+            onSiteSelected = controller::onSiteSelected,
+            onSideClicked = controller::onSideClicked,
+        )
+    }
+}

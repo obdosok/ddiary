@@ -39,5 +39,6 @@ internal fun typeTabs(selected: ComposerTab, onSelected: (ComposerTab) -> Unit) 
 
 private val ComposerTab.labelRes: Int
     get() = when (this) {
+        ComposerTab.INSULIN -> R.string.composer_tab_insulin
         ComposerTab.GLUCOSE -> R.string.composer_tab_glucose
     }
