@@ -14,6 +14,7 @@ import com.ddiary.domain.SourceId
 import com.ddiary.domain.insulin.InjectionSide
 import com.ddiary.domain.insulin.InjectionSite
 import com.ddiary.domain.insulin.InsulinCatalogEntry
+import com.ddiary.domain.insulin.InsulinSourceEvent
 import com.ddiary.domain.insulin.InsulinUnits
 import kotlinx.coroutines.flow.first
 import kotlin.coroutines.cancellation.CancellationException
@@ -66,6 +67,18 @@ class InsulinEntryService(
         )
         persist(traceId) { repository.save(record) }
         return InsulinRecordResult.Saved(record)
+    }
+
+    suspend fun importBatch(events: List<InsulinSourceEvent>, traceId: TraceId): InsulinImportResult {
+        val builder = InsulinImportBuilder(catalogRepository, idGenerator)
+        val built = builder.build(events, clock.nowUtcEpochMs()) { category ->
+            persist(traceId) { repository.latestInsulinIdOf(category) }
+        }
+        if (built.writes.isEmpty()) {
+            return InsulinImportResult(written = 0, ignored = 0, skipped = built.skipped)
+        }
+        val result = persist(traceId) { repository.importBatch(built.writes) }
+        return InsulinImportResult(result.written, result.ignored, built.skipped)
     }
 
     suspend fun edit(id: String, input: InsulinEdit, traceId: TraceId): InsulinRecord {

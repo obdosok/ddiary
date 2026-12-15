@@ -8,6 +8,8 @@ import com.ddiary.diary.CustomInjectionSite
 import com.ddiary.diary.HistorySearchFilter
 import com.ddiary.diary.InjectionSiteRepository
 import com.ddiary.diary.InsulinCatalogRepository
+import com.ddiary.diary.InsulinImportWrite
+import com.ddiary.diary.InsulinImportWriteResult
 import com.ddiary.diary.InsulinRecord
 import com.ddiary.diary.InsulinRepository
 import com.ddiary.domain.SourceId
@@ -117,6 +119,20 @@ internal class HistoryFakeInsulinRepository : InsulinRepository {
             list.filter { it.eventTime.utcEpochMs >= fromUtcEpochMs }
         }
     }
+
+    override fun observeDosesBetween(
+        fromUtcEpochMs: Long,
+        toUtcEpochMs: Long,
+    ): Flow<List<InsulinRecord>> = failedOr {
+        doses.map { list ->
+            list.filter {
+                it.eventTime.utcEpochMs >= fromUtcEpochMs && it.eventTime.utcEpochMs < toUtcEpochMs
+            }.sortedWith(compareBy<InsulinRecord> { it.eventTime.utcEpochMs }.thenBy { it.id })
+        }
+    }
+
+    override suspend fun importBatch(writes: List<InsulinImportWrite>): InsulinImportWriteResult =
+        InsulinImportWriteResult(written = 0, ignored = 0)
 
     override fun observeHasDosesBefore(utcEpochMs: Long): Flow<Boolean> = failedOr {
         doses.map { list -> list.any { it.eventTime.utcEpochMs < utcEpochMs } }
