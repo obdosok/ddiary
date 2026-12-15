@@ -1,5 +1,7 @@
 package com.ddiary.ui.screen.home
 
+import com.ddiary.ui.component.TimelineRecordKind
+
 /** One row in the Home latest-records list, already formatted for display. */
 data class HomeRecordRow(
     val id: String,
@@ -7,5 +9,5 @@ data class HomeRecordRow(
     val unitText: String,
     val eventTimeText: String,
     val isOutOfRange: Boolean,
-    val kind: HomeRecordKind = HomeRecordKind.GLUCOSE,
+    val kind: TimelineRecordKind = TimelineRecordKind.GLUCOSE,
 )

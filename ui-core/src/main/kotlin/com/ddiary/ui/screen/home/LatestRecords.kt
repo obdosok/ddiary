@@ -11,6 +11,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.ddiary.ui.R
+import com.ddiary.ui.component.TimelineRowContent
+import com.ddiary.ui.component.timelineRow
 import com.ddiary.ui.theme.DdiaryColors
 import com.ddiary.ui.theme.DdiaryDimensions
 import com.ddiary.ui.theme.DdiaryTypography
@@ -31,7 +33,7 @@ internal fun latestRecords(
         verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
     ) {
         if (rows.isNotEmpty()) {
-            rows.forEach { row -> timelineRow(row = row) }
+            rows.forEach { row -> timelineRow(row = row.toTimelineRowContent()) }
             OutlinedButton(
                 onClick = onFullHistoryClick,
                 modifier = Modifier
@@ -52,3 +54,11 @@ internal fun latestRecords(
         }
     }
 }
+
+private fun HomeRecordRow.toTimelineRowContent(): TimelineRowContent = TimelineRowContent(
+    kind = kind,
+    title = valueText,
+    eventTimeText = eventTimeText,
+    unitText = unitText,
+    isOutOfRange = isOutOfRange,
+)

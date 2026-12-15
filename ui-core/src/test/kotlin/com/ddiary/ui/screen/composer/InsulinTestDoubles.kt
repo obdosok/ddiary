@@ -15,6 +15,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.resetMain
@@ -58,6 +59,15 @@ internal class FakeInsulinRepository : InsulinRepository {
     }
 
     override fun observeVisibleDoses(): Flow<List<InsulinRecord>> = visibleDoses
+
+    override fun observeDosesFrom(fromUtcEpochMs: Long): Flow<List<InsulinRecord>> =
+        visibleDoses.map { list ->
+            list.filter { it.eventTime.utcEpochMs >= fromUtcEpochMs }
+        }
+
+    override fun observeHasDosesBefore(utcEpochMs: Long): Flow<Boolean> = visibleDoses.map { list ->
+        list.any { it.eventTime.utcEpochMs < utcEpochMs }
+    }
 
     fun emitDoses(records: List<InsulinRecord>) {
         visibleDoses.value = records

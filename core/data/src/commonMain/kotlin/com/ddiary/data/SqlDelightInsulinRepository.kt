@@ -13,6 +13,7 @@ import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.domain.insulin.InsulinUnits
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
 /**
@@ -66,6 +67,31 @@ class SqlDelightInsulinRepository(
             updatedAtMs = updatedAtMs,
         )
     }.asFlow().mapToList(ioDispatcher)
+
+    override fun observeDosesFrom(fromUtcEpochMs: Long): Flow<List<InsulinRecord>> =
+        queries.selectDosesFrom(fromUtcEpochMs) {
+            id, insulinId, doseUnits, timestampUtcMs, utcOffsetSec, injectionSite, injectionSide, isAirShot,
+            source, externalId, _, updatedAtMs, _, rowCategory ->
+            InsulinRecord(
+                id = id,
+                insulinId = insulinId,
+                category = InsulinCategory.valueOf(rowCategory),
+                dose = InsulinUnits(doseUnits),
+                eventTime = EventTime(utcEpochMs = timestampUtcMs, utcOffsetSeconds = utcOffsetSec.toInt()),
+                injectionSite = injectionSite?.let(::InjectionSite),
+                injectionSide = injectionSide?.let(InjectionSide::valueOf),
+                isAirShot = isAirShot != 0L,
+                source = SourceId(source),
+                externalId = externalId,
+                updatedAtMs = updatedAtMs,
+            )
+        }.asFlow().mapToList(ioDispatcher)
+
+    override fun observeHasDosesBefore(utcEpochMs: Long): Flow<Boolean> =
+        queries.selectHasDosesBefore(utcEpochMs)
+            .asFlow()
+            .mapToList(ioDispatcher)
+            .map { counts -> counts.first() > 0L }
 
     override suspend fun findDuplicateInWindow(
         category: InsulinCategory,

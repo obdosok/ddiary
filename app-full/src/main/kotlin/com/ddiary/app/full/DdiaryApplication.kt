@@ -5,10 +5,13 @@ import com.ddiary.data.AndroidDatabaseFactory
 import com.ddiary.data.SqlDelightGlucoseRepository
 import com.ddiary.data.SqlDelightInsulinCatalogRepository
 import com.ddiary.data.SqlDelightInsulinRepository
+import com.ddiary.diary.ObserveHistoryUseCase
 import com.ddiary.diary.ObserveHomeUseCase
+import com.ddiary.diary.ObserveInsulinCatalogUseCase
 import com.ddiary.platform.logging.Logging
 import com.ddiary.platform.logging.LoggingComponents
 import com.ddiary.ui.screen.composer.ComposerDependencies
+import com.ddiary.ui.screen.history.HistoryDependencies
 import com.ddiary.ui.screen.home.HomeDependencies
 import com.ddiary.ui.screen.manualglucose.ManualGlucoseDependencies
 import java.time.ZoneId
@@ -19,6 +22,7 @@ class DdiaryApplication : Application() {
     private var manualGlucoseSlice: ManualGlucoseDependencies? = null
     private var composerSlice: ComposerDependencies? = null
     private var homeSlice: HomeDependencies? = null
+    private var historySlice: HistoryDependencies? = null
 
     val logging: LoggingComponents
         get() = requireNotNull(components) { "Logging components are created in onCreate" }
@@ -31,6 +35,9 @@ class DdiaryApplication : Application() {
 
     val home: HomeDependencies
         get() = requireNotNull(homeSlice) { "The Home slice is created in onCreate" }
+
+    val history: HistoryDependencies
+        get() = requireNotNull(historySlice) { "The History slice is created in onCreate" }
 
     override fun onCreate() {
         super.onCreate()
@@ -57,6 +64,13 @@ class DdiaryApplication : Application() {
             logger = logging.logger,
             clock = logging.clock,
             localDateTimeConverter = localDateTimeConverter,
+        )
+        historySlice = HistoryDependencies(
+            observeHistory = ObserveHistoryUseCase(glucoseRepository, insulinRepository, logging.clock),
+            observeInsulinCatalog = ObserveInsulinCatalogUseCase(insulinCatalogRepository),
+            idGenerator = logging.idGenerator,
+            logger = logging.logger,
+            clock = logging.clock,
         )
         composerSlice = composerDependencies(
             glucoseEntryService = manualGlucose.entryService,

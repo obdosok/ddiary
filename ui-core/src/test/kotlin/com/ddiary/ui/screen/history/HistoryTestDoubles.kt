@@ -1,0 +1,99 @@
+package com.ddiary.ui.screen.history
+
+import com.ddiary.diary.GlucoseReading
+import com.ddiary.diary.GlucoseRepository
+import com.ddiary.diary.InsulinCatalogRepository
+import com.ddiary.diary.InsulinRecord
+import com.ddiary.diary.InsulinRepository
+import com.ddiary.domain.SourceId
+import com.ddiary.domain.insulin.InsulinCatalogEntry
+import com.ddiary.domain.insulin.InsulinCategory
+import com.ddiary.domain.insulin.InsulinUnits
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+
+internal class HistoryFakeGlucoseRepository : GlucoseRepository {
+    var failure: Throwable? = null
+    private val readings = MutableStateFlow<List<GlucoseReading>>(emptyList())
+
+    fun emit(records: List<GlucoseReading>) {
+        readings.value = records
+    }
+
+    override suspend fun save(reading: GlucoseReading) = Unit
+
+    override fun observeReadings(): Flow<List<GlucoseReading>> = failedOr { readings.asStateFlow() }
+
+    override fun observeAuditReadings(): Flow<List<GlucoseReading>> = readings.asStateFlow()
+
+    override fun observeReadingsFrom(fromUtcEpochMs: Long): Flow<List<GlucoseReading>> = failedOr {
+        readings.map { list ->
+            list.filter { it.eventTime.utcEpochMs >= fromUtcEpochMs }
+        }
+    }
+
+    override fun observeHasReadingsBefore(source: SourceId, utcEpochMs: Long): Flow<Boolean> = failedOr {
+        readings.map { list ->
+            list.any { it.source == source && it.eventTime.utcEpochMs < utcEpochMs }
+        }
+    }
+
+    private fun <T> failedOr(flowProvider: () -> Flow<T>): Flow<T> =
+        failure?.let { failure -> flow { throw failure } } ?: flowProvider()
+}
+
+internal class HistoryFakeInsulinRepository : InsulinRepository {
+    var failure: Throwable? = null
+    private val doses = MutableStateFlow<List<InsulinRecord>>(emptyList())
+
+    fun emitDoses(records: List<InsulinRecord>) {
+        doses.value = records
+    }
+
+    override suspend fun save(record: InsulinRecord) = Unit
+
+    override fun observeVisibleDoses(): Flow<List<InsulinRecord>> = failedOr { doses.asStateFlow() }
+
+    override fun observeDosesFrom(fromUtcEpochMs: Long): Flow<List<InsulinRecord>> = failedOr {
+        doses.map { list ->
+            list.filter { it.eventTime.utcEpochMs >= fromUtcEpochMs }
+        }
+    }
+
+    override fun observeHasDosesBefore(utcEpochMs: Long): Flow<Boolean> = failedOr {
+        doses.map { list -> list.any { it.eventTime.utcEpochMs < utcEpochMs } }
+    }
+
+    override suspend fun findDuplicateInWindow(
+        category: InsulinCategory,
+        dose: InsulinUnits,
+        fromUtcEpochMs: Long,
+        toUtcEpochMs: Long,
+        anchorUtcEpochMs: Long,
+    ): InsulinRecord? = null
+
+    override suspend fun latestInsulinIdOf(category: InsulinCategory): String? = null
+
+    private fun <T> failedOr(flowProvider: () -> Flow<T>): Flow<T> =
+        failure?.let { failure -> flow { throw failure } } ?: flowProvider()
+}
+
+internal class HistoryFakeCatalogRepository(
+    entries: List<InsulinCatalogEntry> = historyCatalog(),
+) : InsulinCatalogRepository {
+    private val entries = MutableStateFlow(entries)
+
+    override fun observeEntries(): Flow<List<InsulinCatalogEntry>> = entries
+
+    fun emit(newEntries: List<InsulinCatalogEntry>) {
+        entries.value = newEntries
+    }
+}
+
+internal fun historyCatalog(): List<InsulinCatalogEntry> = listOf(
+    InsulinCatalogEntry("fiasp", "Fiasp", InsulinCategory.BOLUS, null, null, null, true),
+    InsulinCatalogEntry("lantus", "Lantus", InsulinCategory.BASAL, null, null, null, true),
+)

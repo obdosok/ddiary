@@ -1,4 +1,4 @@
-package com.ddiary.ui.screen.home
+package com.ddiary.ui.component
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.PaddingValues

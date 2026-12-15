@@ -15,6 +15,9 @@ CREATE UNIQUE INDEX glucose_reading_source_external_id
 ON glucose_reading(source, external_id)
 WHERE external_id IS NOT NULL;
 
+CREATE INDEX glucose_reading_timestamp_utc_ms
+ON glucose_reading(timestamp_utc_ms);
+
 insert:
 INSERT INTO glucose_reading(
     id,
@@ -40,3 +43,19 @@ selectAllForAudit:
 SELECT *
 FROM glucose_reading
 ORDER BY timestamp_utc_ms ASC, id ASC;
+
+selectVisibleFrom:
+SELECT *
+FROM glucose_reading
+WHERE plausibility_status IN ('OK', 'OUT_OF_RANGE', 'LO', 'HI')
+  AND deleted_at_ms IS NULL
+  AND timestamp_utc_ms >= :from_utc_ms
+ORDER BY timestamp_utc_ms ASC, id ASC;
+
+selectHasVisibleBefore:
+SELECT COUNT(*)
+FROM glucose_reading
+WHERE plausibility_status IN ('OK', 'OUT_OF_RANGE', 'LO', 'HI')
+  AND deleted_at_ms IS NULL
+  AND source = :source
+  AND timestamp_utc_ms < :utc_epoch_ms;

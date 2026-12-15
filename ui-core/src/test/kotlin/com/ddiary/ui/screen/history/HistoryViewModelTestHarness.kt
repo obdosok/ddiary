@@ -1,0 +1,135 @@
+package com.ddiary.ui.screen.history
+
+import com.ddiary.diary.GlucoseReading
+import com.ddiary.diary.InsulinRecord
+import com.ddiary.diary.ObserveHistoryUseCase
+import com.ddiary.diary.ObserveInsulinCatalogUseCase
+import com.ddiary.domain.EventTime
+import com.ddiary.domain.SourceId
+import com.ddiary.domain.glucose.DisplayUnit
+import com.ddiary.domain.glucose.GlucosePlausibilityStatus
+import com.ddiary.domain.glucose.GlucoseValue
+import com.ddiary.domain.insulin.InsulinCategory
+import com.ddiary.domain.insulin.InsulinUnits
+import com.ddiary.ui.format.GlucoseFormatter
+import com.ddiary.ui.format.HistoryDateFormatter
+import com.ddiary.ui.format.InsulinDoseFormatter
+import com.ddiary.ui.format.UnitLabels
+import com.ddiary.ui.screen.manualglucose.FakeClock
+import com.ddiary.ui.screen.manualglucose.FakeIdGenerator
+import com.ddiary.ui.screen.manualglucose.FakeLogger
+import com.ddiary.ui.screen.manualglucose.ManualGlucoseDisplay
+import java.time.LocalDateTime
+import java.time.ZoneOffset
+import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+
+internal fun historyEpochMs(year: Int, month: Int, day: Int, hour: Int, minute: Int): Long =
+    LocalDateTime.of(year, month, day, hour, minute).toInstant(ZoneOffset.UTC).toEpochMilli()
+
+internal data class HistoryFakes(
+    val glucose: HistoryFakeGlucoseRepository = HistoryFakeGlucoseRepository(),
+    val insulin: HistoryFakeInsulinRepository = HistoryFakeInsulinRepository(),
+    val catalog: HistoryFakeCatalogRepository = HistoryFakeCatalogRepository(),
+)
+
+internal data class HistoryRenderOptions(
+    val locale: Locale = Locale.ENGLISH,
+    val displayUnit: DisplayUnit = DisplayUnit.MG_DL,
+    val subtitleSeparator: String = " · ",
+)
+
+internal fun createHistoryViewModel(
+    fakes: HistoryFakes = HistoryFakes(),
+    clock: FakeClock = FakeClock(epochMs = historyEpochMs(2026, 12, 14, 15, 0)),
+    logger: FakeLogger = FakeLogger(),
+    idGenerator: FakeIdGenerator = FakeIdGenerator(),
+    render: HistoryRenderOptions = HistoryRenderOptions(),
+): HistoryViewModel = HistoryViewModel(
+    observeHistory = ObserveHistoryUseCase(fakes.glucose, fakes.insulin, clock),
+    observeInsulinCatalog = ObserveInsulinCatalogUseCase(fakes.catalog),
+    idGenerator = idGenerator,
+    logger = logger,
+    clock = clock,
+    display = historyDisplay(render.locale, render.displayUnit, render.subtitleSeparator),
+)
+
+internal fun historyDisplay(
+    locale: Locale = Locale.ENGLISH,
+    displayUnit: DisplayUnit = DisplayUnit.MG_DL,
+    subtitleSeparator: String = " · ",
+): HistoryDisplay = HistoryDisplay(
+    glucose = ManualGlucoseDisplay(
+        unit = displayUnit,
+        formatter = GlucoseFormatter(locale, UnitLabels(mgDl = "mg/dL", mmolL = "mmol/L")),
+    ),
+    insulinFormatter = InsulinDoseFormatter(locale),
+    insulinUnitTemplate = "%1\$s U",
+    rowBolusTemplate = "%1\$s bolus",
+    rowBasalTemplate = "%1\$s basal",
+    siteNotSet = "site not set",
+    siteSideTemplate = "%1\$s, %2\$s",
+    siteAbdomen = "Abdomen",
+    siteArm = "Arm",
+    siteThigh = "Thigh",
+    sideLeft = "left",
+    sideRight = "right",
+    sourceNfc = "NFC pen",
+    sourceCompanion = "Companion",
+    airShot = "air shot",
+    fingerstick = "Fingerstick",
+    subtitleSeparator = subtitleSeparator,
+    dayFormatter = HistoryDateFormatter(locale),
+)
+
+internal fun historyGlucose(
+    id: String,
+    utcEpochMs: Long,
+    mgDl: Double = 124.0,
+    status: GlucosePlausibilityStatus = GlucosePlausibilityStatus.OK,
+    source: SourceId = SourceId.MANUAL,
+): GlucoseReading = GlucoseReading(
+    id = id,
+    value = GlucoseValue.fromMgDl(mgDl),
+    status = status,
+    eventTime = EventTime(utcEpochMs, 0),
+    source = source,
+    externalId = null,
+    updatedAtMs = utcEpochMs,
+)
+
+internal fun historyInsulin(
+    id: String,
+    utcEpochMs: Long,
+    doseUnits: Double = 4.0,
+    insulinId: String = "fiasp",
+    category: InsulinCategory = InsulinCategory.BOLUS,
+): InsulinRecord = InsulinRecord(
+    id = id,
+    insulinId = insulinId,
+    category = category,
+    dose = InsulinUnits(doseUnits),
+    eventTime = EventTime(utcEpochMs, 0),
+    injectionSite = null,
+    injectionSide = null,
+    isAirShot = false,
+    source = SourceId.MANUAL,
+    externalId = null,
+    updatedAtMs = utcEpochMs,
+)
+
+@OptIn(ExperimentalCoroutinesApi::class)
+internal fun runHistoryTest(block: suspend TestScope.() -> Unit) = runTest {
+    Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+    try {
+        block()
+    } finally {
+        Dispatchers.resetMain()
+    }
+}

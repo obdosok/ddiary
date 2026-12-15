@@ -1,6 +1,6 @@
 # UI Spec 0005: Settings (Level A) and the Basal Reminder
 
-- **Status:** Draft
+- **Status:** Approved (2026-12-15)
 - **Epic:** [EP02a](../../epics.md#ep02a--app-shell--diary) (Food favourites: EP02b; data sources: EP03; AI: EP04; `full` rows: EP05)
 - **Functional spec:** [docs/spec.md 5.1](../../spec.md#51-global-units-target-range-and-language-mixed-levels-a-b), [5.2](../../spec.md#52-insulin-catalog-and-basal-schedule-mixed-levels-a-f), [3.1.1](../../spec.md#311-record-fields-level-a), [3.1.4](../../spec.md#314-basal-insulin-and-persistent-reminder-button-level-a)
 - **Module spec:** [docs/specs/0006-ui-core.md](../0006-ui-core.md), [docs/specs/0004-diary.md](../0004-diary.md)

@@ -1,0 +1,53 @@
+package com.ddiary.ui.screen.history
+
+import android.content.res.Resources
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.ddiary.domain.glucose.DisplayUnit
+import com.ddiary.ui.R
+import com.ddiary.ui.format.HistoryDateFormatter
+import com.ddiary.ui.format.InsulinDoseFormatter
+import com.ddiary.ui.screen.manualglucose.glucoseDisplay
+import java.util.Locale
+
+/** Builds the History state holder without referencing `com.ddiary.ui.R` from the app. */
+fun historyViewModelFactory(
+    resources: Resources,
+    dependencies: HistoryDependencies,
+    locale: Locale,
+    displayUnit: DisplayUnit,
+): ViewModelProvider.Factory {
+    val display = HistoryDisplay(
+        glucose = glucoseDisplay(resources, locale, displayUnit),
+        insulinFormatter = InsulinDoseFormatter(locale),
+        insulinUnitTemplate = resources.getString(R.string.unit_insulin_value),
+        rowBolusTemplate = resources.getString(R.string.history_row_bolus),
+        rowBasalTemplate = resources.getString(R.string.history_row_basal),
+        siteNotSet = resources.getString(R.string.history_row_site_not_set),
+        siteSideTemplate = resources.getString(R.string.history_row_site_side),
+        siteAbdomen = resources.getString(R.string.insulin_site_abdomen),
+        siteArm = resources.getString(R.string.insulin_site_arm),
+        siteThigh = resources.getString(R.string.insulin_site_thigh),
+        sideLeft = resources.getString(R.string.insulin_side_left).lowercase(locale),
+        sideRight = resources.getString(R.string.insulin_side_right).lowercase(locale),
+        sourceNfc = resources.getString(R.string.history_source_nfc),
+        sourceCompanion = resources.getString(R.string.history_source_companion),
+        airShot = resources.getString(R.string.history_row_air_shot),
+        fingerstick = resources.getString(R.string.history_row_fingerstick),
+        subtitleSeparator = resources.getString(R.string.history_row_subtitle_separator),
+        dayFormatter = HistoryDateFormatter(locale),
+    )
+    return viewModelFactory {
+        initializer {
+            HistoryViewModel(
+                observeHistory = dependencies.observeHistory,
+                observeInsulinCatalog = dependencies.observeInsulinCatalog,
+                idGenerator = dependencies.idGenerator,
+                logger = dependencies.logger,
+                clock = dependencies.clock,
+                display = display,
+            )
+        }
+    }
+}

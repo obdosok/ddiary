@@ -1,6 +1,6 @@
 # UI Spec 0004: History, Search, and Record Edit
 
-- **Status:** Draft
+- **Status:** Approved (2026-12-15)
 - **Epic:** [EP02a](../../epics.md#ep02a--app-shell--diary) (meal rows and Repeat meal: EP02b; Show on chart: EP03)
 - **Functional spec:** [docs/spec.md 4.1](../../spec.md#41-display-and-data-loading-level-a), [4.2](../../spec.md#42-search-level-a-unexplained-rise-categories-are-level-f-full-only), [4.3](../../spec.md#43-actions-on-records-level-a-unexplained-rise-edits-are-level-f-full-only), [3.1.1](../../spec.md#311-record-fields-level-a), [3.1.3](../../spec.md#313-air-shot--priming-handling-level-a--data-hygiene)
 - **Module spec:** [docs/specs/0006-ui-core.md](../0006-ui-core.md), [docs/specs/0004-diary.md](../0004-diary.md)
@@ -94,6 +94,7 @@
 | `history_source_companion` | Companion | Компаньон | Subtitle part (EP03) |
 | `history_row_air_shot` | air shot | air-shot | Subtitle part |
 | `history_row_fingerstick` | Fingerstick | Глюкометр | Glucose subtitle |
+| `history_row_subtitle_separator` | ` · ` | ` · ` | Joins insulin subtitle parts in the order name, site, source, air shot |
 | `history_row_carbs_not_set` | Carbs not set | Углеводы не указаны | Imported meal (EP02b/EP03) |
 | `history_search_type_bolus`, `history_search_type_basal`, `history_search_type_insulin`, `history_search_type_glucose`, `history_search_type_fingerstick` | bolus, basal, insulin, glucose, fingerstick | болюс, базал, инсулин, глюкоза, глюкометр | Words search matches for each type, in the app language |
 | `editor_repeat_meal` | Repeat meal | Повторить еду | EP02b |
