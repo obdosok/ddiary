@@ -1,0 +1,97 @@
+package com.ddiary.data
+
+import app.cash.sqldelight.coroutines.asFlow
+import app.cash.sqldelight.coroutines.mapToList
+import com.ddiary.data.db.LevelADatabase
+import com.ddiary.data.db.Meal
+import com.ddiary.data.db.Meal_component
+import com.ddiary.diary.MealImportWrite
+import com.ddiary.diary.MealImportWriteResult
+import com.ddiary.diary.MealReading
+import com.ddiary.diary.MealRepository
+import com.ddiary.domain.EventTime
+import com.ddiary.domain.SourceId
+import com.ddiary.domain.meal.CarbsSource
+import com.ddiary.domain.meal.Macronutrients
+import com.ddiary.domain.meal.MealComponent
+import com.ddiary.domain.meal.MealRecord
+import com.ddiary.domain.meal.NaturalUnit
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
+
+/**
+ * SQLDelight adapter for [MealRepository]; the injected I/O dispatcher runs both writes and reads,
+ * so composition roots keep SQLite off the main thread (docs/specs/0003-core-data.md; ADR 0007).
+ * Imported meals carry zero components; the range read hides soft-deleted rows and returns meals
+ * ordered by event time then id with components in stored order.
+ */
+class SqlDelightMealRepository(
+    private val database: LevelADatabase,
+    private val ioDispatcher: CoroutineDispatcher,
+) : MealRepository {
+    private val queries = database.mealQueries
+    private val importWriter = MealImportWriter(queries)
+
+    override suspend fun importBatch(writes: List<MealImportWrite>): MealImportWriteResult =
+        withContext(ioDispatcher) {
+            var written = 0
+            var ignored = 0
+            database.transaction {
+                for (write in writes) {
+                    if (importWriter.apply(write)) written++ else ignored++
+                }
+            }
+            MealImportWriteResult(written = written, ignored = ignored)
+        }
+
+    override fun observeMealsBetween(
+        fromUtcEpochMs: Long,
+        toUtcEpochMs: Long,
+    ): Flow<List<MealReading>> =
+        queries.selectMealsBetween(from_utc_ms = fromUtcEpochMs, to_utc_ms = toUtcEpochMs)
+            .asFlow()
+            .mapToList(ioDispatcher)
+            .map { rows -> withContext(ioDispatcher) { rows.map(::toMealReading) } }
+
+    private fun toMealReading(row: Meal): MealReading {
+        val components = queries.selectComponentsByMealId(row.id).executeAsList().map(::toComponent)
+        return MealReading(
+            id = row.id,
+            meal = MealRecord(
+                text = row.text,
+                components = components,
+                reportedCarbsGrams = row.reported_carbs_g,
+                reportedProteinGrams = row.reported_protein_g,
+                reportedFatGrams = row.reported_fat_g,
+                carbsSource = row.carbs_source?.let(CarbsSource::fromCode),
+                analysis = row.analysis_text,
+                source = SourceId(row.source),
+            ),
+            eventTime = EventTime(
+                utcEpochMs = row.timestamp_utc_ms,
+                utcOffsetSeconds = row.utc_offset_sec.toInt(),
+            ),
+            externalId = row.external_id,
+            updatedAtMs = row.updated_at_ms,
+            sourceRevision = row.source_revision,
+            portionFactor = row.portion_factor,
+            durationMinutes = row.duration_minutes?.toInt(),
+            photoFileRef = row.photo_file_ref,
+        )
+    }
+
+    private fun toComponent(row: Meal_component): MealComponent = MealComponent(
+        name = row.name,
+        naturalUnit = NaturalUnit.fromCode(row.unit_code)
+            ?: error("Unknown meal component unit code in storage"),
+        unitCount = row.quantity,
+        macrosPerUnit = Macronutrients(
+            carbsGrams = row.carbs_g,
+            proteinGrams = row.protein_g,
+            fatGrams = row.fat_g,
+        ),
+        totalGrams = row.grams_per_unit?.let { it * row.quantity },
+    )
+}
