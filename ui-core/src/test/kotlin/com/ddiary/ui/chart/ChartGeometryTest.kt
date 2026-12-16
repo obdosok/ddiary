@@ -1,5 +1,8 @@
 package com.ddiary.ui.chart
 
+import com.ddiary.diary.GlucoseReading
+import com.ddiary.domain.EventTime
+import com.ddiary.domain.SourceId
 import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.glucose.GlucoseValue
@@ -183,6 +186,26 @@ class ChartGeometryTest {
     }
 
     @Test
+    fun overlappingSourceChannelsWithinSixtySecondsProduceTwoSeparateStrandsWithoutAZigzag() {
+        val start = utc(2026, 12, 15, 10, 0)
+        val viewport = ChartViewport(start, start + ChartSpan.SIX_HOURS.millis)
+        val geometry = geometry(
+            viewport = viewport,
+            points = listOf(
+                ChartPoint.from(reading("l1", start, 110.0, "libre_ble")),
+                ChartPoint.from(reading("x1", start + 30_000, 100.0, "xdrip_sgv")),
+                ChartPoint.from(reading("l2", start + 300_000, 115.0, "libre_ble")),
+                ChartPoint.from(reading("x2", start + 330_000, 105.0, "xdrip_sgv")),
+            ),
+        )
+
+        assertEquals(2, geometry.strands.size)
+        assertEquals(listOf("libre_ble", "xdrip_sgv"), geometry.strands.map { it.first().strand })
+        assertEquals(listOf(start, start + 300_000), geometry.strands[0].map { it.utcMs })
+        assertEquals(listOf(start + 30_000, start + 330_000), geometry.strands[1].map { it.utcMs })
+    }
+
+    @Test
     fun loAndHiAreEdgeMarkersInsteadOfLinePoints() {
         val viewport = ChartViewport(utc(2026, 12, 15, 10, 0), utc(2026, 12, 15, 16, 0))
         val geometry = geometry(
@@ -308,6 +331,22 @@ class ChartGeometryTest {
         points = points,
         formatting = ChartFormatting(unit = unit, formatter = formatter, locale = Locale.ENGLISH),
         offsetSecondsAt = offsetSecondsAt,
+    )
+
+    private fun reading(
+        id: String,
+        utcMs: Long,
+        mgDl: Double,
+        channel: String,
+    ): GlucoseReading = GlucoseReading(
+        id = id,
+        value = GlucoseValue.fromMgDl(mgDl),
+        status = GlucosePlausibilityStatus.OK,
+        eventTime = EventTime(utcEpochMs = utcMs, utcOffsetSeconds = 0),
+        source = SourceId.LOCAL_COMPANION,
+        externalId = null,
+        updatedAtMs = 0L,
+        sourceChannel = channel,
     )
 
     private fun point(

@@ -21,17 +21,9 @@ class ChartSlotsTest {
 
     @Test
     fun aProvidedLineStyleAppliesToEachPoint() {
-        val slots = ChartSlots(lineStyle = { ChartLineStyle(Color.Red, widthScale = 1.3f) })
+        val slots = ChartSlots(lineStyle = { ChartLineStyle(Color.Red) })
 
-        assertEquals(
-            ChartLineStyle(Color.Red, widthScale = 1.3f),
-            slots.lineStyle?.invoke(point(100.0)),
-        )
-    }
-
-    @Test
-    fun lineStyleWidthScaleDefaultsToTheLevelALineWidth() {
-        assertEquals(1f, ChartLineStyle(Color.Red).widthScale)
+        assertEquals(ChartLineStyle(Color.Red), slots.lineStyle?.invoke(point(100.0)))
     }
 
     private fun point(mgDl: Double): ChartPoint = ChartPoint(

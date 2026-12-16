@@ -13,6 +13,7 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.unit.dp
+import com.ddiary.ui.extension.ChartLineStyle
 import com.ddiary.ui.extension.ChartSlots
 
 private const val LINE_WIDTH_DP = 2
@@ -38,6 +39,9 @@ internal data class ChartCanvasLabels(
     val style: TextStyle,
     val textMeasurer: TextMeasurer,
 )
+
+internal fun chartLineWidth(baseWidthPx: Float, style: ChartLineStyle): Float =
+    baseWidthPx * style.widthScale
 
 /** Draws the chart layers: background slot, grid, strands, dots, manual diamonds, axes, LO/HI. */
 internal class ChartCanvasPainter(
@@ -120,7 +124,7 @@ internal class ChartCanvasPainter(
                         color = style.color,
                         start = Offset(geometry.xFor(start.utcMs), geometry.yFor(start.value.mgDl)),
                         end = Offset(geometry.xFor(end.utcMs), geometry.yFor(end.value.mgDl)),
-                        strokeWidth = lineWidth * style.widthScale,
+                        strokeWidth = chartLineWidth(lineWidth, style),
                         cap = StrokeCap.Round,
                     )
                 }

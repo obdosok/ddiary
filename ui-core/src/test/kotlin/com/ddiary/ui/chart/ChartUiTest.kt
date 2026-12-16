@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
@@ -76,6 +77,97 @@ class ChartUiTest {
             .performClick()
         composeRule.waitForIdle()
         assertEquals(ChartSpan.TWENTY_FOUR_HOURS, selected)
+    }
+
+    @Test
+    fun rangeChipsShowNoSelectionForAZoomedSpanAndTheNowButtonReportsAClick() {
+        var nowClicks = 0
+        composeRule.setContent {
+            DdiaryTheme(darkTheme = false) {
+                chartRangeBar(
+                    selectedSpan = null,
+                    onSpanSelected = {},
+                    onNow = { nowClicks += 1 },
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        listOf("3 h", "6 h", "24 h", "3 d").forEach { label ->
+            composeRule.onNodeWithText(label).assertIsNotSelected()
+        }
+        composeRule.onNodeWithContentDescription("Back to now")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .assertWidthIsAtLeast(48.dp)
+            .performClick()
+        composeRule.waitForIdle()
+        assertEquals(1, nowClicks)
+    }
+
+    @Test
+    fun minimapTapReportsTheTappedTimeAndKeepsA48DpTouchTarget() {
+        val now = utc(2026, 12, 15, 16, 0)
+        val loadedFrom = now - 3 * DAY_MS
+        val state = ChartMinimapState(
+            points = listOf(
+                point(loadedFrom + DAY_MS, 100.0),
+                point(loadedFrom + 2 * DAY_MS, 150.0),
+            ),
+            viewport = ChartViewport.endingAt(now, ChartSpan.SIX_HOURS),
+            loadedFromUtcMs = loadedFrom,
+            loadedToUtcMs = now,
+        )
+        var tapped: Long? = null
+        composeRule.setContent {
+            DdiaryTheme(darkTheme = false) {
+                Box(modifier = Modifier.width(360.dp)) {
+                    chartMinimap(state = state, onTap = { tapped = it })
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        val minimap = composeRule.onNodeWithContentDescription("Overview of 3 days. Tap to move there.")
+        minimap.assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+        minimap.performTouchInput {
+            down(Offset(centerX, centerY))
+            up()
+        }
+        composeRule.waitForIdle()
+        val expected = chartMinimapUtcMs(0.5f, loadedFrom, now)
+        val actual = tapped
+        assertTrue(actual != null && kotlin.math.abs(actual - expected) <= 2L)
+    }
+
+    @Test
+    fun theChartTalkBackActionsMoveEarlierAndLater() {
+        val now = utc(2026, 12, 15, 16, 0)
+        val content = canvasState(
+            now = now,
+            points = listOf(point(utc(2026, 12, 15, 13, 0), 120.0)),
+        )
+        var earlierCalls = 0
+        var laterCalls = 0
+        composeRule.setContent {
+            DdiaryTheme(darkTheme = false) {
+                glucoseChartCanvas(
+                    content = content,
+                    navigation = ChartNavigationCallbacks(
+                        onEarlier = { earlierCalls += 1 },
+                        onLater = { laterCalls += 1 },
+                    ),
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        val summary = "Glucose chart, 6 h: latest 120, lowest 120, highest 120 mg/dL. "
+        val actions = composeRule.onNodeWithContentDescription(summary)
+            .fetchSemanticsNode()
+            .config[SemanticsActions.CustomActions]
+        assertEquals(listOf("Earlier", "Later"), actions.map { it.label })
+        assertTrue(actions.single { it.label == "Earlier" }.action())
+        assertTrue(actions.single { it.label == "Later" }.action())
+        assertEquals(1, earlierCalls)
+        assertEquals(1, laterCalls)
     }
 
     @Test
@@ -186,11 +278,21 @@ class ChartUiTest {
         val now = utc(2026, 12, 15, 16, 0)
         val target = point(utc(2026, 12, 15, 13, 20), 124.0)
         val content = canvasState(now = now, points = listOf(target), locale = Locale.UK)
+        var panCalls = 0
+        val navigation = ChartNavigationCallbacks(onPan = { panCalls += 1 })
         composeRule.setContent {
             DdiaryTheme(darkTheme = false) {
                 Box(modifier = Modifier.size(360.dp, 240.dp).testTag("chart")) {
-                    glucoseChartCanvas(content = content, modifier = Modifier.matchParentSize())
-                    chartReadout(content = content, modifier = Modifier.matchParentSize())
+                    glucoseChartCanvas(
+                        content = content,
+                        modifier = Modifier.matchParentSize(),
+                        navigation = navigation,
+                    )
+                    chartReadout(
+                        content = content,
+                        modifier = Modifier.matchParentSize(),
+                        navigation = navigation,
+                    )
                 }
             }
         }
@@ -210,6 +312,7 @@ class ChartUiTest {
         composeRule.onNodeWithTag("chart").performTouchInput { up() }
         composeRule.waitForIdle()
         composeRule.onNodeWithText(readoutText).assertDoesNotExist()
+        assertEquals(0, panCalls)
     }
 
     @Test
@@ -346,4 +449,8 @@ class ChartUiTest {
 
     private fun utc(year: Int, month: Int, day: Int, hour: Int, minute: Int): Long =
         LocalDateTime.of(year, month, day, hour, minute).toInstant(ZoneOffset.UTC).toEpochMilli()
+
+    private companion object {
+        const val DAY_MS = 86_400_000L
+    }
 }

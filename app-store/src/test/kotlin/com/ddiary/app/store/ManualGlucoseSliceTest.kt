@@ -165,6 +165,23 @@ private class RecordingGlucoseRepository : GlucoseRepository {
             }
         }
 
+    override fun observeLatestReading(): Flow<GlucoseReading?> =
+        readings.map { list ->
+            list.filter { it.status != GlucosePlausibilityStatus.IMPLAUSIBLE }
+                .maxWithOrNull(compareBy<GlucoseReading> { it.eventTime.utcEpochMs }.thenBy { it.id })
+        }
+
+    override fun observeLatestManualReadings(limit: Long): Flow<List<GlucoseReading>> =
+        readings.map { list ->
+            list.filter {
+                it.source == SourceId.MANUAL && it.status != GlucosePlausibilityStatus.IMPLAUSIBLE
+            }
+                .sortedWith(
+                    compareByDescending<GlucoseReading> { it.eventTime.utcEpochMs }.thenByDescending { it.id },
+                )
+                .take(limit.toInt())
+        }
+
     override fun observeHasReadingsBefore(source: SourceId, utcEpochMs: Long): Flow<Boolean> =
         readings.map { list ->
             list.any { it.source == source && it.eventTime.utcEpochMs < utcEpochMs }

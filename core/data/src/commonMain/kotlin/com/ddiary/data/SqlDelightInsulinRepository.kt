@@ -4,6 +4,7 @@ import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import com.ddiary.data.db.LevelADatabase
 import com.ddiary.diary.HistorySearchFilter
+import com.ddiary.diary.InsulinHomeReadRepository
 import com.ddiary.diary.InsulinImportRepository
 import com.ddiary.diary.InsulinRangeReadRepository
 import com.ddiary.diary.InsulinRecord
@@ -42,7 +43,8 @@ class SqlDelightInsulinRepository(
     restoreQuery = { id -> database.insulinDoseQueries.restoreDeleted(id = id) },
 ), InsulinRepository,
     InsulinImportRepository by SqlDelightInsulinImporter(database, ioDispatcher),
-    InsulinRangeReadRepository by SqlDelightInsulinRangeReader(database, ioDispatcher) {
+    InsulinRangeReadRepository by SqlDelightInsulinRangeReader(database, ioDispatcher),
+    InsulinHomeReadRepository by SqlDelightInsulinHomeReader(database, ioDispatcher) {
     private val queries = database.insulinDoseQueries
 
     override suspend fun save(record: InsulinRecord): Unit = withContext(ioDispatcher) {
