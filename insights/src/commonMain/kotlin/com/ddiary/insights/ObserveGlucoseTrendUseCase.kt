@@ -15,10 +15,10 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 
 private const val DELTA_WINDOW_MS = 5L * 60L * 1_000L
-private const val CHANNEL_WINDOW_MS = 16L * 60L * 1_000L
 private const val REFERENCE_TOLERANCE_MS = 150L * 1_000L
+private const val REFERENCE_REACH_MS = DELTA_WINDOW_MS + REFERENCE_TOLERANCE_MS
 private const val MAX_TREND_AGE_MS = 6L * 60L * 1_000L
-private const val OBSERVATION_WINDOW_MS = CHANNEL_WINDOW_MS + MAX_TREND_AGE_MS
+private const val OBSERVATION_WINDOW_MS = REFERENCE_REACH_MS + MAX_TREND_AGE_MS
 private const val DEFAULT_REFRESH_INTERVAL_MS = 30L * 1_000L
 private const val FLAT_BELOW_MG_DL = 5.0
 private const val RISING_BELOW_MG_DL = 9.0
@@ -27,10 +27,11 @@ private val FLAGGED_STATUSES = setOf(GlucosePlausibilityStatus.LO, GlucosePlausi
 private val READING_ORDER = compareBy<GlucoseReading> { it.eventTime.utcEpochMs }.thenBy { it.id }
 
 /**
- * Observes the app-computed descriptive 5-minute difference for the latest reading, recomputed
- * when readings change and on every refresh tick so the trend clears once the latest reading is
- * older than six minutes; a source-provided trend wins over this one
- * (docs/specs/0007-insights.md §3).
+ * Observes the app-computed raw 5-minute difference on the five-minute series for the latest
+ * reading, recomputed when readings change and on every refresh tick so the trend clears once
+ * the latest reading is older than six minutes. `GlucoseReading` carries no source trend, so
+ * `:ui-full` shows this trend only when the source sends none (T10.32)
+ * (docs/specs/0007-insights.md section 3, D150).
  */
 class ObserveGlucoseTrendUseCase(
     private val glucoseRepository: GlucoseRepository,
@@ -50,10 +51,10 @@ class ObserveGlucoseTrendUseCase(
 }
 
 /**
- * Pure five-minute difference and descriptive arrow for the newest standard-visible automatic
- * reading (docs/specs/0007-insights.md §3). Manual and `IMPLAUSIBLE` readings are ignored; a
- * flagged newest reading (`LO`/`HI`), a reference gap, too few neighbours, or a latest reading
- * older than six minutes yields no trend.
+ * Pure raw 5-minute difference on the five-minute series and descriptive arrow for the newest
+ * standard-visible automatic reading (docs/specs/0007-insights.md section 3, D150). Manual and
+ * `IMPLAUSIBLE` readings are ignored; a flagged newest reading (`LO`/`HI`), a reference gap, or
+ * a latest reading older than six minutes yields no trend.
  */
 internal fun computeGlucoseTrend(
     readings: List<GlucoseReading>,
@@ -88,23 +89,15 @@ private fun channelReadingsOf(
             it.status == GlucosePlausibilityStatus.OK &&
                 it.source == latest.source &&
                 it.sourceChannel == latest.sourceChannel &&
-                it.eventTime.utcEpochMs in latestTimeMs - CHANNEL_WINDOW_MS..latestTimeMs
+                it.eventTime.utcEpochMs in latestTimeMs - REFERENCE_REACH_MS..latestTimeMs
         }
         .sortedWith(READING_ORDER)
 }
 
 private fun trendFromChannel(channel: List<GlucoseReading>, latestTimeMs: Long): GlucoseTrend? {
-    val referenceIndex = referenceIndexIn(channel, latestTimeMs)
-    val delta = referenceIndex?.let { index ->
-        val latestSmoothed = smoothedMgDl(channel, channel.lastIndex)
-        val referenceSmoothed = smoothedMgDl(channel, index)
-        if (latestSmoothed != null && referenceSmoothed != null) {
-            latestSmoothed - referenceSmoothed
-        } else {
-            null
-        }
-    }
-    return delta?.let { GlucoseTrend(delta5MgDl = it, arrow = trendArrowFor(it)) }
+    val referenceIndex = referenceIndexIn(channel, latestTimeMs) ?: return null
+    val delta = channel.last().value.mgDl - channel[referenceIndex].value.mgDl
+    return GlucoseTrend(delta5MgDl = delta, arrow = trendArrowFor(delta))
 }
 
 private fun referenceIndexIn(channel: List<GlucoseReading>, latestTimeMs: Long): Int? {
@@ -117,15 +110,6 @@ private fun referenceIndexIn(channel: List<GlucoseReading>, latestTimeMs: Long):
                 .thenByDescending { channel[it].id },
         )
 }
-
-private fun smoothedMgDl(channel: List<GlucoseReading>, index: Int): Double? =
-    if (index < 2) {
-        null
-    } else {
-        listOf(channel[index - 2], channel[index - 1], channel[index])
-            .map { it.value.mgDl }
-            .sorted()[1]
-    }
 
 private fun trendArrowFor(delta5MgDl: Double): TrendArrow {
     val magnitude = abs(delta5MgDl)

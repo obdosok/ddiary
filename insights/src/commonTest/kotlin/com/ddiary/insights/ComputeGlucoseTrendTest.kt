@@ -17,7 +17,7 @@ class ComputeGlucoseTrendTest {
     fun risingAtNormalFiveMinuteCadence() {
         val trend = assertNotNull(
             computeGlucoseTrend(
-                readings = fiveMinuteSeries(listOf(110.0, 110.0, 115.0, 115.0)),
+                readings = fiveMinuteSeries(listOf(110.0, 110.0, 110.0, 115.0)),
                 nowUtcEpochMs = now,
             ),
         )
@@ -30,7 +30,7 @@ class ComputeGlucoseTrendTest {
     fun fallingAtNormalFiveMinuteCadence() {
         val trend = assertNotNull(
             computeGlucoseTrend(
-                readings = fiveMinuteSeries(listOf(115.0, 115.0, 110.0, 110.0)),
+                readings = fiveMinuteSeries(listOf(115.0, 115.0, 115.0, 110.0)),
                 nowUtcEpochMs = now,
             ),
         )
@@ -72,7 +72,7 @@ class ComputeGlucoseTrendTest {
         for ((delta, expectedArrow) in cases) {
             val trend = assertNotNull(
                 computeGlucoseTrend(
-                    readings = fiveMinuteSeries(listOf(100.0, 100.0, 100.0 + delta, 100.0 + delta)),
+                    readings = fiveMinuteSeries(listOf(100.0, 100.0, 100.0, 100.0 + delta)),
                     nowUtcEpochMs = now,
                 ),
                 "delta=$delta",
@@ -103,7 +103,7 @@ class ComputeGlucoseTrendTest {
             reading("before", -8 * MINUTE_MS, 100.0),
             reading("earlier-tie", -6 * MINUTE_MS, 110.0),
             reading("later-tie", -4 * MINUTE_MS, 120.0),
-            reading("latest", 0L, 120.0),
+            reading("latest", 0L, 130.0),
         )
 
         val trend = assertNotNull(computeGlucoseTrend(readings, now))
@@ -113,31 +113,16 @@ class ComputeGlucoseTrendTest {
     }
 
     @Test
-    fun singleSpikeAtLatestIsOutvotedByTheTwoBeforeIt() {
+    fun aSingleSpikeAtTheLatestMovesTheArrow() {
         val trend = assertNotNull(
             computeGlucoseTrend(
-                readings = fiveMinuteSeries(listOf(100.0, 100.0, 100.0, 300.0)),
+                readings = fiveMinuteSeries(listOf(100.0, 100.0, 100.0, 120.0)),
                 nowUtcEpochMs = now,
             ),
         )
 
-        assertEquals(0.0, trend.delta5MgDl, DELTA_TOLERANCE)
-        assertEquals(TrendArrow.FLAT, trend.arrow)
-    }
-
-    @Test
-    fun singleSpikeAtAReferenceReadingDoesNotChangeTheArrow() {
-        val trend = assertNotNull(
-            computeGlucoseTrend(
-                readings = oneMinuteSeries(
-                    listOf(100.0, 100.0, 100.0, 300.0, 100.0, 100.0, 100.0, 100.0, 100.0),
-                ),
-                nowUtcEpochMs = now,
-            ),
-        )
-
-        assertEquals(0.0, trend.delta5MgDl, DELTA_TOLERANCE)
-        assertEquals(TrendArrow.FLAT, trend.arrow)
+        assertEquals(20.0, trend.delta5MgDl, DELTA_TOLERANCE)
+        assertEquals(TrendArrow.RISING_VERY_FAST, trend.arrow)
     }
 
     @Test
@@ -159,7 +144,7 @@ class ComputeGlucoseTrendTest {
                 reading("old1", -15 * MINUTE_MS, 100.0),
                 reading("old2", -10 * MINUTE_MS, 100.0),
                 reading("reference", referenceOffsetMs, 110.0),
-                reading("latest", 0L, 110.0),
+                reading("latest", 0L, 120.0),
             )
 
             val trend = assertNotNull(computeGlucoseTrend(readings, now), "offset=$referenceOffsetMs")
@@ -184,24 +169,16 @@ class ComputeGlucoseTrendTest {
     }
 
     @Test
-    fun tooFewReadingsForALatestMedianYieldsNoTrend() {
+    fun twoReadingsFiveMinutesApartAreEnough() {
         val readings = listOf(
             reading("reference", -DELTA_MS, 100.0),
             reading("latest", 0L, 110.0),
         )
 
-        assertNull(computeGlucoseTrend(readings, now))
-    }
+        val trend = assertNotNull(computeGlucoseTrend(readings, now))
 
-    @Test
-    fun tooFewReadingsForAReferenceMedianYieldsNoTrend() {
-        val readings = listOf(
-            reading("old", -2 * DELTA_MS, 100.0),
-            reading("reference", -DELTA_MS, 100.0),
-            reading("latest", 0L, 110.0),
-        )
-
-        assertNull(computeGlucoseTrend(readings, now))
+        assertEquals(10.0, trend.delta5MgDl, DELTA_TOLERANCE)
+        assertEquals(TrendArrow.RISING_FAST, trend.arrow)
     }
 
     @Test
@@ -209,7 +186,7 @@ class ComputeGlucoseTrendTest {
         val trend = assertNotNull(
             computeGlucoseTrend(
                 readings = fiveMinuteSeries(
-                    values = listOf(110.0, 110.0, 115.0, 115.0),
+                    values = listOf(110.0, 110.0, 110.0, 115.0),
                     latestOffsetMs = -MAX_AGE_MS,
                 ),
                 nowUtcEpochMs = now,
@@ -235,7 +212,7 @@ class ComputeGlucoseTrendTest {
 
     @Test
     fun futureReadingsAreIgnored() {
-        val readings = fiveMinuteSeries(listOf(110.0, 110.0, 115.0, 115.0)) + listOf(
+        val readings = fiveMinuteSeries(listOf(110.0, 110.0, 110.0, 115.0)) + listOf(
             reading("future-ok", MINUTE_MS, 300.0),
             reading("future-lo", 2 * MINUTE_MS, 300.0, status = GlucosePlausibilityStatus.LO),
         )
@@ -248,7 +225,7 @@ class ComputeGlucoseTrendTest {
 
     @Test
     fun implausibleReadingsAreIgnored() {
-        val readings = fiveMinuteSeries(listOf(110.0, 110.0, 115.0, 115.0)) + listOf(
+        val readings = fiveMinuteSeries(listOf(110.0, 110.0, 110.0, 115.0)) + listOf(
             reading(
                 id = "zz-implausible",
                 offsetMs = 0L,
@@ -265,7 +242,7 @@ class ComputeGlucoseTrendTest {
 
     @Test
     fun manualReadingsAreIgnored() {
-        val readings = fiveMinuteSeries(listOf(110.0, 110.0, 115.0, 115.0)) + listOf(
+        val readings = fiveMinuteSeries(listOf(110.0, 110.0, 110.0, 115.0)) + listOf(
             readingOfSource(
                 id = "zz-manual",
                 offsetMs = 0L,
@@ -299,7 +276,7 @@ class ComputeGlucoseTrendTest {
             reading("own-old1", -15 * MINUTE_MS, 100.0),
             reading("own-old2", -10 * MINUTE_MS, 100.0),
             reading("own-reference", -6 * MINUTE_MS, 110.0),
-            reading("own-latest", 0L, 110.0),
+            reading("own-latest", 0L, 120.0),
         )
         val intrusive = listOf(
             reading("other-a", -12 * MINUTE_MS, 300.0, sourceChannel = "sensor-2"),
@@ -321,7 +298,7 @@ class ComputeGlucoseTrendTest {
             reading("own-old1", -15 * MINUTE_MS, 100.0),
             reading("own-old2", -10 * MINUTE_MS, 100.0),
             reading("own-reference", -6 * MINUTE_MS, 110.0),
-            reading("own-latest", 0L, 110.0),
+            reading("own-latest", 0L, 120.0),
         )
         val otherSource = listOf(
             readingOfSource("other-a", -12 * MINUTE_MS, 300.0, SourceId.NIGHTSCOUT),
@@ -341,7 +318,7 @@ class ComputeGlucoseTrendTest {
             reading("own-old1", -15 * MINUTE_MS, 100.0, sourceChannel = null),
             reading("own-old2", -10 * MINUTE_MS, 100.0, sourceChannel = null),
             reading("own-reference", -6 * MINUTE_MS, 110.0, sourceChannel = null),
-            reading("own-latest", 0L, 110.0, sourceChannel = null),
+            reading("own-latest", 0L, 120.0, sourceChannel = null),
         )
         val intrusive = listOf(
             reading("other-a", -12 * MINUTE_MS, 300.0, sourceChannel = "sensor-1"),
@@ -353,19 +330,6 @@ class ComputeGlucoseTrendTest {
 
         assertEquals(10.0, trend.delta5MgDl, DELTA_TOLERANCE)
         assertEquals(TrendArrow.RISING_FAST, trend.arrow)
-    }
-
-    @Test
-    fun noisyMiddleValueDoesNotChangeTheArrow() {
-        val trend = assertNotNull(
-            computeGlucoseTrend(
-                readings = fiveMinuteSeries(listOf(100.0, 300.0, 100.0, 100.0)),
-                nowUtcEpochMs = now,
-            ),
-        )
-
-        assertEquals(0.0, trend.delta5MgDl, DELTA_TOLERANCE)
-        assertEquals(TrendArrow.FLAT, trend.arrow)
     }
 
     @Test

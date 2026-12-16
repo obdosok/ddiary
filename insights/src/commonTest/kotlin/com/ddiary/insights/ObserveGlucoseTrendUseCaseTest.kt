@@ -24,7 +24,7 @@ class ObserveGlucoseTrendUseCaseTest {
     @Test
     fun emitsTrendOnSubscription() = runTest {
         val repository = FakeGlucoseRepository()
-        repository.emit(fiveMinuteSeries(listOf(110.0, 110.0, 115.0, 115.0)))
+        repository.emit(fiveMinuteSeries(listOf(110.0, 110.0, 110.0, 115.0)))
         val clock = VirtualTimeClock(base, testScheduler)
         val useCase = ObserveGlucoseTrendUseCase(repository, clock)
 
@@ -37,7 +37,7 @@ class ObserveGlucoseTrendUseCaseTest {
     @Test
     fun updatesWhenANewReadingArrives() = runTest {
         val repository = FakeGlucoseRepository()
-        repository.emit(fiveMinuteSeries(listOf(110.0, 110.0, 115.0, 115.0)))
+        repository.emit(fiveMinuteSeries(listOf(110.0, 110.0, 110.0, 115.0)))
         val clock = VirtualTimeClock(base, testScheduler)
         val useCase = ObserveGlucoseTrendUseCase(repository, clock)
         val emissions = mutableListOf<GlucoseTrend?>()
@@ -47,7 +47,7 @@ class ObserveGlucoseTrendUseCaseTest {
         runCurrent()
         assertEquals(TrendArrow.RISING, assertNotNull(emissions.last()).arrow)
 
-        repository.emit(fiveMinuteSeries(listOf(115.0, 115.0, 110.0, 110.0)))
+        repository.emit(fiveMinuteSeries(listOf(115.0, 115.0, 115.0, 110.0)))
         runCurrent()
 
         val updated = assertNotNull(emissions.last())
@@ -59,7 +59,7 @@ class ObserveGlucoseTrendUseCaseTest {
     @Test
     fun turnsNullAfterLatestAgesPastSixMinutesWithNoNewReading() = runTest {
         val repository = FakeGlucoseRepository()
-        repository.emit(fiveMinuteSeries(listOf(110.0, 110.0, 115.0, 115.0)))
+        repository.emit(fiveMinuteSeries(listOf(110.0, 110.0, 110.0, 115.0)))
         val clock = VirtualTimeClock(base, testScheduler)
         val useCase = ObserveGlucoseTrendUseCase(repository, clock)
         val emissions = mutableListOf<GlucoseTrend?>()
