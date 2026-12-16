@@ -171,6 +171,16 @@ internal class FakeGlucoseRepository : GlucoseRepository {
             }
         }
 
+    override fun observeManualReadingsFrom(fromUtcEpochMs: Long): Flow<List<GlucoseReading>> =
+        combine(readings, deletedRevision) { list, _ ->
+            list.filter {
+                it.id !in deletedIds &&
+                    it.status != GlucosePlausibilityStatus.IMPLAUSIBLE &&
+                    it.source == SourceId.MANUAL &&
+                    it.eventTime.utcEpochMs >= fromUtcEpochMs
+            }.sortedWith(compareBy<GlucoseReading> { it.eventTime.utcEpochMs }.thenBy { it.id })
+        }
+
     override fun observeReadingsBetween(
         fromUtcEpochMs: Long,
         toUtcEpochMs: Long,
@@ -254,6 +264,16 @@ internal class FixedGlucoseRepository(
 
     override fun observeReadingsFrom(fromUtcEpochMs: Long): Flow<List<GlucoseReading>> = flowOf(
         readings.filter { it.eventTime.utcEpochMs >= fromUtcEpochMs },
+    )
+
+    override fun observeManualReadingsFrom(fromUtcEpochMs: Long): Flow<List<GlucoseReading>> = flowOf(
+        readings
+            .filter {
+                it.source == SourceId.MANUAL &&
+                    it.status != GlucosePlausibilityStatus.IMPLAUSIBLE &&
+                    it.eventTime.utcEpochMs >= fromUtcEpochMs
+            }
+            .sortedWith(compareBy<GlucoseReading> { it.eventTime.utcEpochMs }.thenBy { it.id }),
     )
 
     override fun observeReadingsBetween(
