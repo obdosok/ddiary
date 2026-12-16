@@ -55,9 +55,12 @@ internal object FixedOffsetResolver : LocalOffsetResolver {
     override fun offsetSecondsAt(utcEpochMs: Long): Int = 0
 }
 
-internal fun homeDisplay(locale: Locale = Locale.ENGLISH): HomeDisplay = HomeDisplay(
+internal fun homeDisplay(
+    locale: Locale = Locale.ENGLISH,
+    unit: DisplayUnit = DisplayUnit.MG_DL,
+): HomeDisplay = HomeDisplay(
     glucose = ManualGlucoseDisplay(
-        unit = DisplayUnit.MG_DL,
+        unit = unit,
         formatter = GlucoseFormatter(locale, UnitLabels(mgDl = "mg/dL", mmolL = "mmol/L")),
     ),
     insulinFormatter = InsulinDoseFormatter(locale),

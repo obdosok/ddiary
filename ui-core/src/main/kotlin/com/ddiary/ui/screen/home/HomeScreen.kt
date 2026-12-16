@@ -10,13 +10,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import com.ddiary.ui.theme.DdiaryColors
 import com.ddiary.ui.theme.DdiaryDimensions
-import kotlinx.coroutines.delay
-
-private const val AGE_REFRESH_MS = 60_000L
 
 /**
  * Home layout before EP03: reading header, stat tiles, load-error banner, latest records, and
@@ -30,12 +26,6 @@ fun homeScreen(
     modifier: Modifier = Modifier,
 ) {
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(AGE_REFRESH_MS)
-            actions.onMinuteTick()
-        }
-    }
     Surface(
         modifier = modifier.fillMaxSize(),
         color = colors.screenBackground,
@@ -51,6 +41,8 @@ fun homeScreen(
             glucoseHeader(
                 reading = state.latestReading,
                 showNoReading = !state.isLoading && !state.loadError,
+                onRefresh = actions.onRefresh,
+                onOpenSources = actions.onOpenSources,
             )
             statTileGrid(tiles = state.tiles)
             state.basalReminder?.let { reminder ->

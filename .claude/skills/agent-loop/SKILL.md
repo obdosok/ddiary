@@ -2,7 +2,7 @@
 name: agent-loop
 description: Runbook for the lead agent in the ddiary delivery loop (D108, D109) - plan with the owner, run the developer agent headless in a separate clone with scripts/agent-run.js, pre-review and review the branch, push, open the PR, merge feature PRs, and the scheduled lead loop.
 metadata:
-   version: 3.2.0
+   version: 3.3.0
 ---
 
 # Lead Runbook (ddiary)
@@ -88,7 +88,8 @@ The script (T02.39) runs `opencode-cli run --standalone --auto` in the clone and
 Notes:
 
 - `--standalone` starts a private server, which is what loads the project `opencode.json` with the developer guardrails; `--auto` keeps the run from stopping for approvals. Never pass `-w`/`--worktree`.
-- Review rounds reuse the session: pass `--session <id>` from the previous hand-off.
+- Review rounds start a **fresh session** (no `--session`): the prompt lists each finding with its `file:line`, the files to touch, and the tests to add. A run's context only grows (one EP03 run went from 13k to 281k tokens over 92 steps, about 16.5M input tokens in all), so continuing a session makes every step of the next round pay for the whole first round ([D149](../../../docs/journal.md)).
+- Give a run a timeout that fits its size (`--timeout-min 40` for a ~500-line PR): a stuck run burns tokens on every step.
 - Model comparison (D111, occasionally): run the same prompt on several models, each in its own separate clone (never a worktree of the developer clone, section 2; `--clone` that clone), review every branch with the same depth, open a PR only for the best branch, then remove the other checkouts and branches.
 - The hand-off is a claim, not proof: read it and the diff, then run the pre-review (section 8).
 
@@ -104,7 +105,14 @@ Commits approved; never push, never open a PR.
 
 Setup: you are in your own clone on branch <branch>, created from origin/main <sha>. Do not create or switch branches, do not fetch. Do not use web search.
 
-A task's "`node scripts/check.js` passes" is proved by the pre-push hook and CI, not by you. Run only the touched modules' tests: during TDD and once more before hand-off (for example `./gradlew :diary:jvmTest :core:data:jvmTest`, plus `node scripts/check.js --fast` for docs). Do not run the full `node scripts/check.js`: the pre-push full check is the gate.
+A task's "`node scripts/check.js` passes" is proved by the pre-push hook and CI, not by you. Run only the touched modules' tests: during TDD and once more before hand-off and their detekt (for example `./gradlew -q :diary:jvmTest :diary:detekt :core:data:jvmTest :core:data:detekt`), plus `node scripts/check.js --fast` for docs. Do not run the full `node scripts/check.js`: the pre-push full check is the gate. Run Gradle quietly (`./gradlew -q ...`) so only failures are printed, and rerun only the failing test class while fixing it.
+
+Reading (every tool output stays in your context and is re-sent on every later step):
+- Read only what you need: find the heading or symbol with grep, then read that range; never read a whole spec or a large test file to find one section.
+- Do not re-read a file you have already read unless you changed it.
+- Start from the files and sections listed under "Context" below.
+
+Context: <the lead lists the exact files, spec sections and line ranges this task needs, the key rules that apply, and the fakes to update>
 
 First-round checklist (each item has come back in review before; check every one that applies before hand-off):
 - A test for every failure branch: storage failure logged once, unexpected failure logged once, cancellation rethrown.

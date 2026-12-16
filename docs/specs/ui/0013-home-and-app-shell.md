@@ -27,7 +27,7 @@ Home has no input fields. Its read-only elements:
 
 | Element | Control | Content | Rules | Domain type / source |
 | :--- | :--- | :--- | :--- | :--- |
-| Reading header (`GlucoseHeader`) | Text block | Latest manual glucose reading in `valueHero` + unit, then "fingerstick · 25 min ago" in `meta` | No reading → "—" and "No readings yet". Before EP03 the header shows only manual readings; it has no trend, delta, range badge, stale, or no-data state (those belong to the CGM source in EP03, spec 2.3). The age is always shown, so an old manual value never reads as current. An out-of-range manual reading shows the neutral "Outside usual range" marker from UI spec 0001. | `GlucoseReading` via `ObserveGlucoseReadingsUseCase` (T11.28), later the Home read model (T04.17); formatted by the `DisplayUnit` formatter |
+| Reading header (`GlucoseHeader`) | Text block | Latest standard-visible glucose reading of any source in `valueHero` + unit, then its source and age in `meta` (UI spec 0006 section 2) | No reading → "—" and "No readings yet". Stale and no-data states and source trend are in UI spec 0006 section 2; before EP03 the header showed only manual readings. The age is always shown, so an old value never reads as current. An out-of-range manual reading shows the neutral "Outside usual range" marker from UI spec 0001. | Home read model (T04.17); formatted by the `DisplayUnit` formatter |
 | Stat tile "Insulin" (`StatTile`) | Tile | Last dose "4 U" and its age "22 min" | Air shots excluded; no dose → "—" with no age line | Home read model (T04.17) |
 | Stat tile "Last 24 h" | Tile | Plain sum of logged doses in the last 24 hours "18 U", secondary line "insulin" | Air shots excluded; a display, not an assessment ([D118](../../journal.md)); no doses → "0 U" | Home read model (T04.17) |
 | Basal reminder slot | Card | Defined by UI spec 0005 | Shown only while a reminder is due | `BasalReminderUseCase` (T04.16) |
@@ -142,7 +142,7 @@ Home has no input fields. Its read-only elements:
 
 ## 7. Accessibility
 
-- **Content descriptions:** ＋ "New entry"; bar items use their labels; the header is one merged node ("Glucose 124 mg/dL, fingerstick, 25 minutes ago"); each tile is one merged node ("Insulin, 4 units, 22 minutes ago"; "Last 24 hours, 18 units of insulin"); each `TimelineRow` is one merged node opening the editor.
+- **Content descriptions:** ＋ "New entry"; bar items use their labels; the header is one merged node reading its `header_content_description*` string (UI spec 0006 section 6, adding "stale" in the stale state); each tile is one merged node ("Insulin, 4 units, 22 minutes ago"; "Last 24 hours, 18 units of insulin"); each `TimelineRow` is one merged node opening the editor.
 - **Touch targets:** bar items, chips, and rows at least 48 dp; Save 56 dp high.
 - **Dynamic text:** at large font scales tiles wrap to two lines and Home may scroll (section 3); the bottom bar keeps labels on one line and ellipsizes them.
 - **Insets:** edge-to-edge per [design system 5](design-system.md#5-edge-to-edge-and-insets): the header starts below the status bar, the bottom bar sits above the navigation bar, the sheet applies `imePadding()` and keeps Save above the keyboard (this closes T10.21).
@@ -154,7 +154,7 @@ Home has no input fields. Its read-only elements:
 | :--- | :---: | :---: | :--- | :--- |
 | Bottom bar Home · History · ＋ · Settings | A | `store + full` | `:ui-core` items, app shell | Each app builds its own bar |
 | Analytics destination | B | `full` only | `:ui-full`, `:app-full` shell | EP05; absent from `store` at build time |
-| Reading header (manual reading) | A | `store + full` | `:ui-core` | EP03 adds the CGM source states |
+| Reading header with source, age, stale and no-data states | A | `store + full` | `:ui-core` | UI spec 0006 section 2 |
 | Range badge, app-computed delta in the header | B | `full` only | `:ui-full` via a header parameter | EP03; not in EP02a |
 | Stat tiles Insulin, Last 24 h | A | `store + full` | `:ui-core` | Meal tile joins in EP02b |
 | IOB, COB tiles / TIR tile | F / B | `full` only | `:ui-full` via the extra-tiles parameter | Later epics |
