@@ -5,6 +5,7 @@ import com.ddiary.domain.glucose.GlucoseValue
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 
 class TargetRangeTest {
     private val range = TargetRange(
@@ -42,6 +43,32 @@ class TargetRangeTest {
         assertFailsWith<IllegalArgumentException> {
             TargetRange(GlucoseValue.fromMgDl(180.0), GlucoseValue.fromMgDl(70.0))
         }
+    }
+
+    @Test
+    fun orNullReturnsTheRangeWhenBothBoundsArePlausibleAndOrdered() {
+        assertEquals(
+            range,
+            TargetRange.orNull(GlucoseValue.fromMgDl(70.0), GlucoseValue.fromMgDl(180.0)),
+        )
+    }
+
+    @Test
+    fun orNullReturnsNullWhenLowIsOutsideThePlausibleRange() {
+        assertNull(TargetRange.orNull(GlucoseValue.fromMgDl(29.9), GlucoseValue.fromMgDl(180.0)))
+        assertNull(TargetRange.orNull(GlucoseValue.fromMgDl(500.1), GlucoseValue.fromMgDl(200.0)))
+    }
+
+    @Test
+    fun orNullReturnsNullWhenHighIsOutsideThePlausibleRange() {
+        assertNull(TargetRange.orNull(GlucoseValue.fromMgDl(70.0), GlucoseValue.fromMgDl(500.1)))
+        assertNull(TargetRange.orNull(GlucoseValue.fromMgDl(70.0), GlucoseValue.fromMgDl(29.9)))
+    }
+
+    @Test
+    fun orNullReturnsNullWhenLowIsNotBelowHigh() {
+        assertNull(TargetRange.orNull(GlucoseValue.fromMgDl(100.0), GlucoseValue.fromMgDl(100.0)))
+        assertNull(TargetRange.orNull(GlucoseValue.fromMgDl(180.0), GlucoseValue.fromMgDl(70.0)))
     }
 
     @Test

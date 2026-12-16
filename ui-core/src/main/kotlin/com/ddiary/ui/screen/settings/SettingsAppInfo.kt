@@ -1,7 +1,14 @@
 package com.ddiary.ui.screen.settings
 
-/** App-supplied Settings values: the current app language and the About screen content. */
+import androidx.compose.runtime.Composable
+
+/**
+ * App-supplied Settings values and slots: the current app language, the About screen content, and
+ * the optional `full` sections rendered before the Other group when non-null
+ * (docs/specs/0006-ui-core.md; UI spec 0014 section 2).
+ */
 data class SettingsAppInfo(
     val language: SettingsLanguage?,
     val about: SettingsAbout,
+    val fullSections: (@Composable () -> Unit)? = null,
 )

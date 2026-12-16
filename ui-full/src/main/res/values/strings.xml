@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="full_settings_section">Full edition</string>
+    <string name="full_target_range">Target range</string>
+    <string name="full_target_range_value">%1$s–%2$s %3$s</string>
+    <string name="full_target_low">Low</string>
+    <string name="full_target_high">High</string>
+    <string name="full_target_helper">Used for the chart colours and time in range. Your own choice, not a recommendation.</string>
+    <string name="full_target_error_bounds">Enter a value from %1$s to %2$s</string>
+    <string name="full_target_error_order">Low must be below High</string>
+    <string name="full_target_reset">Reset to %1$s</string>
+    <string name="full_target_save_error">Couldn\'t save the range.</string>
+</resources>

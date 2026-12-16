@@ -11,15 +11,7 @@ import com.ddiary.domain.glucose.MIN_PLAUSIBLE_MG_DL
  */
 data class TargetRange(val low: GlucoseValue, val high: GlucoseValue) {
     init {
-        require(low.mgDl in MIN_PLAUSIBLE_MG_DL..MAX_PLAUSIBLE_MG_DL) {
-            "Target range low must be within $MIN_PLAUSIBLE_MG_DL..$MAX_PLAUSIBLE_MG_DL mg/dL, got ${low.mgDl}"
-        }
-        require(high.mgDl in MIN_PLAUSIBLE_MG_DL..MAX_PLAUSIBLE_MG_DL) {
-            "Target range high must be within $MIN_PLAUSIBLE_MG_DL..$MAX_PLAUSIBLE_MG_DL mg/dL, got ${high.mgDl}"
-        }
-        require(low.mgDl < high.mgDl) {
-            "Target range low must be below high, got ${low.mgDl} and ${high.mgDl}"
-        }
+        require(isValidRange(low, high)) { invalidRangeMessage(low, high) }
     }
 
     /**
@@ -42,5 +34,22 @@ data class TargetRange(val low: GlucoseValue, val high: GlucoseValue) {
             low = GlucoseValue.fromMgDl(70.0),
             high = GlucoseValue.fromMgDl(180.0),
         )
+
+        /** Returns a range, or `null` under the same conditions [TargetRange.init] rejects. */
+        fun orNull(low: GlucoseValue, high: GlucoseValue): TargetRange? =
+            if (isValidRange(low, high)) TargetRange(low, high) else null
     }
+}
+
+private fun isValidRange(low: GlucoseValue, high: GlucoseValue): Boolean =
+    low.mgDl in MIN_PLAUSIBLE_MG_DL..MAX_PLAUSIBLE_MG_DL &&
+        high.mgDl in MIN_PLAUSIBLE_MG_DL..MAX_PLAUSIBLE_MG_DL &&
+        low.mgDl < high.mgDl
+
+private fun invalidRangeMessage(low: GlucoseValue, high: GlucoseValue): String = when {
+    low.mgDl !in MIN_PLAUSIBLE_MG_DL..MAX_PLAUSIBLE_MG_DL ->
+        "Target range low must be within $MIN_PLAUSIBLE_MG_DL..$MAX_PLAUSIBLE_MG_DL mg/dL, got ${low.mgDl}"
+    high.mgDl !in MIN_PLAUSIBLE_MG_DL..MAX_PLAUSIBLE_MG_DL ->
+        "Target range high must be within $MIN_PLAUSIBLE_MG_DL..$MAX_PLAUSIBLE_MG_DL mg/dL, got ${high.mgDl}"
+    else -> "Target range low must be below high, got ${low.mgDl} and ${high.mgDl}"
 }
