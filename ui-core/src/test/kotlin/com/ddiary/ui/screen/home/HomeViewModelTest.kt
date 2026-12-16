@@ -18,6 +18,8 @@ import com.ddiary.domain.insulin.InsulinUnits
 import com.ddiary.ui.format.InsulinDoseFormatter
 import com.ddiary.ui.screen.composer.FakeInsulinCatalogRepository
 import com.ddiary.ui.screen.composer.FakeInsulinRepository
+import com.ddiary.ui.screen.history.HistoryFakeMealRepository
+import com.ddiary.ui.screen.history.historyMeal
 import com.ddiary.ui.screen.manualglucose.FakeClock
 import com.ddiary.ui.screen.manualglucose.FakeGlucoseRepository
 import com.ddiary.ui.screen.manualglucose.FakeIdGenerator
@@ -240,6 +242,37 @@ class HomeViewModelTest {
             insulinRow.eventTimeText,
         )
         assertEquals(TimelineRecordKind.GLUCOSE, rows.last().kind)
+    }
+
+    @Test
+    fun mealRowsShowCarbsOrCarbsNotSetWithMealTextAndCompanionAndAreReadOnly() = runHomeTest {
+        val base = epochMs(2026, 12, 14, 12, 0)
+        val meal = HistoryFakeMealRepository().apply {
+            emitMeals(
+                listOf(
+                    historyMeal("with-carbs", base - 20 * MINUTE_MS, text = "beet soup", carbsGrams = 41.0),
+                    historyMeal("no-carbs", base - 10 * MINUTE_MS, text = "mystery dish", carbsGrams = null),
+                ),
+            )
+        }
+        val viewModel = createViewModel(
+            FakeGlucoseRepository(),
+            FakeClock(base),
+            extra = HomeTestExtra(mealRepository = meal),
+        )
+        advanceUntilIdle()
+
+        val rows = viewModel.state.value.latestRecords
+        assertEquals(listOf("no-carbs", "with-carbs"), rows.map { it.id })
+        val noCarbsRow = rows.first()
+        assertEquals(TimelineRecordKind.MEAL, noCarbsRow.kind)
+        assertEquals("Carbs not set", noCarbsRow.valueText)
+        assertNull(noCarbsRow.unitText)
+        assertEquals("mystery dish · Companion", noCarbsRow.subtitleText)
+        assertFalse(noCarbsRow.editable)
+        val carbsRow = rows.last()
+        assertEquals("41 g carbs", carbsRow.valueText)
+        assertEquals("beet soup · Companion", carbsRow.subtitleText)
     }
 
     @Test
@@ -474,6 +507,7 @@ class HomeViewModelTest {
         val catalogRepository: FakeInsulinCatalogRepository = FakeInsulinCatalogRepository(homeCatalogEntries()),
         val logger: FakeLogger = FakeLogger(),
         val idGenerator: FakeIdGenerator = FakeIdGenerator(),
+        val mealRepository: HistoryFakeMealRepository = HistoryFakeMealRepository(),
     )
 
     private fun createViewModel(
@@ -484,7 +518,7 @@ class HomeViewModelTest {
         extra: HomeTestExtra = HomeTestExtra(),
     ): HomeViewModel = HomeViewModel(
         dependencies = HomeDependencies(
-            observeHome = ObserveHomeUseCase(repository, insulinRepository, clock),
+            observeHome = ObserveHomeUseCase(repository, insulinRepository, extra.mealRepository, clock),
             basalReminder = BasalReminderUseCase(scheduleRepository, insulinRepository, clock, FixedOffsetResolver),
             observeInsulinCatalog = ObserveInsulinCatalogUseCase(extra.catalogRepository),
             idGenerator = extra.idGenerator,

@@ -166,6 +166,7 @@ class ComposerViewModel(
     }
 
     private fun openEdit(record: HistoryRecord) {
+        if (record is HistoryRecord.Meal) return
         glucoseForm.clearPendingSave()
         recordActions.onEditorOpened(record)
         val now = time.nowEventTime()

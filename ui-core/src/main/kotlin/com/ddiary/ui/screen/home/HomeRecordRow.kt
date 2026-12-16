@@ -6,8 +6,10 @@ import com.ddiary.ui.component.TimelineRecordKind
 data class HomeRecordRow(
     val id: String,
     val valueText: String,
-    val unitText: String,
+    val unitText: String?,
     val eventTimeText: String,
     val isOutOfRange: Boolean,
     val kind: TimelineRecordKind = TimelineRecordKind.GLUCOSE,
+    val subtitleText: String? = null,
+    val editable: Boolean = true,
 )

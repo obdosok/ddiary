@@ -161,6 +161,8 @@
     <string name="history_source_companion">Компаньон</string>
     <string name="history_row_air_shot">air-shot</string>
     <string name="history_row_fingerstick">Глюкометр</string>
+    <string name="history_row_meal_carbs">%1$s г углеводов</string>
+    <string name="history_row_carbs_not_set">Углеводы не указаны</string>
     <string name="history_row_subtitle_separator">" · "</string>
     <string name="settings_title">Настройки</string>
     <string name="settings_section_general">Основное</string>

@@ -24,7 +24,7 @@ import com.ddiary.domain.insulin.InjectionSite
 import com.ddiary.domain.insulin.InsulinCatalogEntry
 import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.ui.component.TimelineRecordKind
-import java.util.Locale
+import com.ddiary.ui.format.formatTemplate
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -161,6 +161,7 @@ class HistoryViewModel(
             when (record) {
                 is HistoryRecord.Glucose -> mapGlucose(record)
                 is HistoryRecord.Insulin -> mapInsulin(record, insulinNames, siteNames)
+                is HistoryRecord.Meal -> mapMealRow(record, display)
             }
         },
     )
@@ -258,6 +259,29 @@ class HistoryViewModel(
     }
 }
 
+private fun mapMealRow(
+    record: HistoryRecord.Meal,
+    display: HistoryDisplay,
+): HistoryRowUi {
+    val meal = record.meal
+    val title = meal.meal.carbsGrams?.let { carbs ->
+        formatTemplate(display.rowMealCarbsTemplate, display.gramsFormatter.format(carbs))
+    } ?: display.rowCarbsNotSet
+    val subtitleParts = buildList {
+        add(meal.meal.text)
+        if (meal.meal.isImported) add(display.sourceCompanion)
+    }
+    return HistoryRowUi(
+        id = meal.id,
+        kind = TimelineRecordKind.MEAL,
+        title = title,
+        subtitle = subtitleParts.joinToString(display.subtitleSeparator),
+        eventTimeText = display.insulinFormatter.formatTime(meal.eventTime),
+        isOutOfRange = false,
+        editable = false,
+    )
+}
+
 private data class HistoryLoad(
     val base: HistoryFeed,
     val search: HistoryFeed?,
@@ -285,6 +309,3 @@ private fun historySearchTerms(
         }
     },
 )
-
-private fun formatTemplate(template: String, vararg args: String): String =
-    String.format(Locale.ROOT, template, *args)

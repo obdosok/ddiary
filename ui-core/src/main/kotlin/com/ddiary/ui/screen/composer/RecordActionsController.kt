@@ -69,8 +69,11 @@ internal class RecordActionsController(
                 timeText = insulinFormatter.formatTime(record.record.eventTime),
                 source = record.record.source,
             )
+            is HistoryRecord.Meal -> null
         }
-        store.update { it.copy(deletePrompt = prompt, deleteErrorVisible = false) }
+        if (prompt != null) {
+            store.update { it.copy(deletePrompt = prompt, deleteErrorVisible = false) }
+        }
     }
 
     fun onDeleteDismissed() {
@@ -153,6 +156,8 @@ internal class RecordActionsController(
                             dependencies.undoSave.undoEdit(previous.reading, traceId)
                         is HistoryRecord.Insulin ->
                             dependencies.undoSave.undoEdit(previous.record, traceId)
+                        is HistoryRecord.Meal ->
+                            error("Meal rows are read-only until EP02b")
                     }
                 }
             }
@@ -189,6 +194,7 @@ internal class RecordActionsController(
 private fun HistoryRecord.type(): RecordType = when (this) {
     is HistoryRecord.Glucose -> RecordType.GLUCOSE
     is HistoryRecord.Insulin -> RecordType.INSULIN
+    is HistoryRecord.Meal -> error("Meal rows are read-only until EP02b")
 }
 
 private fun logRecordFailure(

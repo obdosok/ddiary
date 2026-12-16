@@ -6,8 +6,10 @@ import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.glucose.GlucoseValue
 import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.domain.insulin.InsulinUnits
+import com.ddiary.domain.meal.MealRecord
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.Flow
@@ -23,7 +25,8 @@ class ObserveHomeUseCaseTest {
     private val clock = FakeClock(epochMs = NOW)
     private val glucose = FakeGlucoseRepository()
     private val insulin = FakeInsulinRepository()
-    private val useCase = ObserveHomeUseCase(glucose, insulin, clock)
+    private val meal = FakeMealRepository()
+    private val useCase = ObserveHomeUseCase(glucose, insulin, meal, clock)
 
     @Test
     fun emptyDiaryYieldsEmptyHome() = runTest {
@@ -112,9 +115,28 @@ class ObserveHomeUseCaseTest {
                 when (record) {
                     is HomeRecord.Glucose -> record.reading.id
                     is HomeRecord.Insulin -> record.record.id
+                    is HomeRecord.Meal -> record.meal.id
                 }
             },
         )
+    }
+
+    @Test
+    fun latestRecordsIncludeImportedMeals() = runTest {
+        glucose.emit(listOf(reading("glucose", NOW - 3 * HOUR_MS, SourceId.MANUAL)))
+        insulin.emitDoses(listOf(dose("insulin", NOW - HOUR_MS)))
+        meal.emitMeals(
+            listOf(
+                mealReading("meal", NOW - 2 * HOUR_MS),
+                mealReading("older-meal", NOW - 4 * HOUR_MS),
+            ),
+        )
+
+        val home = useCase().first()
+
+        assertEquals(listOf("insulin", "meal", "glucose"), home.latestRecords.map(::homeRecordId))
+        val mealRecord = assertIs<HomeRecord.Meal>(home.latestRecords[1])
+        assertEquals("meal", mealRecord.meal.id)
     }
 
     @Test
@@ -160,7 +182,7 @@ class ObserveHomeUseCaseTest {
                 error("whole-table insulin observation must not be used")
         }
 
-        val home = ObserveHomeUseCase(failingGlucose, failingInsulin, clock)().first()
+        val home = ObserveHomeUseCase(failingGlucose, failingInsulin, meal, clock)().first()
 
         assertEquals("manual", home.latestManualGlucose?.id)
         assertEquals("insulin", home.lastInsulin?.id)
@@ -180,7 +202,7 @@ class ObserveHomeUseCaseTest {
             override fun observeLatestReading(): Flow<GlucoseReading?> = flowOf(known)
         }
 
-        val home = ObserveHomeUseCase(boundedGlucose, insulin, clock)().first()
+        val home = ObserveHomeUseCase(boundedGlucose, insulin, meal, clock)().first()
 
         assertEquals(known, home.latestGlucose)
         assertTrue(!observeReadingsCalled)
@@ -222,6 +244,26 @@ class ObserveHomeUseCaseTest {
         externalId = null,
         updatedAtMs = utcEpochMs,
     )
+
+    private fun mealReading(id: String, utcEpochMs: Long): MealReading = MealReading(
+        id = id,
+        meal = MealRecord(
+            text = "beet soup",
+            components = emptyList(),
+            reportedCarbsGrams = 41.0,
+            source = SourceId.LOCAL_COMPANION,
+        ),
+        eventTime = EventTime(utcEpochMs, 0),
+        externalId = "ext-$id",
+        updatedAtMs = utcEpochMs,
+        sourceRevision = 1L,
+    )
+
+    private fun homeRecordId(record: HomeRecord): String = when (record) {
+        is HomeRecord.Glucose -> record.reading.id
+        is HomeRecord.Insulin -> record.record.id
+        is HomeRecord.Meal -> record.meal.id
+    }
 
     private fun dose(
         id: String,

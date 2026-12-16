@@ -8,11 +8,13 @@ import com.ddiary.domain.insulin.InjectionSide
 import com.ddiary.domain.insulin.InjectionSite
 import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.domain.insulin.InsulinUnits
+import com.ddiary.domain.meal.MealRecord
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 
@@ -20,7 +22,8 @@ class ObserveHistoryUseCaseGroupingTest {
     private val clock = FakeClock(epochMs = NOW)
     private val glucose = FakeGlucoseRepository()
     private val insulin = FakeInsulinRepository()
-    private val useCase = ObserveHistoryUseCase(glucose, insulin, clock)
+    private val meal = FakeMealRepository()
+    private val useCase = ObserveHistoryUseCase(glucose, insulin, meal, clock)
 
     @Test
     fun emptyDiaryYieldsAnEmptyFeed() = runTest {
@@ -95,6 +98,38 @@ class ObserveHistoryUseCaseGroupingTest {
     }
 
     @Test
+    fun mealsAreMergedWithGlucoseAndInsulinNewestFirst() = runTest {
+        glucose.emit(listOf(reading("glucose", NOW - 3 * HOUR_MS, 100.0)))
+        insulin.emitDoses(listOf(dose("insulin", NOW - HOUR_MS)))
+        meal.emitMeals(listOf(mealReading("meal", NOW - 2 * HOUR_MS)))
+
+        val feed = useCase.observe().first()
+
+        assertEquals(listOf("insulin", "meal", "glucose"), feed.recordIds())
+        val record = assertIs<HistoryRecord.Meal>(feed.days.single().records[1])
+        assertEquals("meal", record.meal.id)
+        assertEquals(41.0, record.meal.meal.reportedCarbsGrams)
+    }
+
+    @Test
+    fun historySubscribesToTheManualGlucoseQueryOnly() = runTest {
+        glucose.emit(
+            listOf(
+                reading("sensor", NOW - HOUR_MS, 130.0, source = SourceId.CGM_DIRECT),
+                reading("manual", NOW - 2 * HOUR_MS, 124.0),
+            ),
+        )
+        val failingReadings = object : GlucoseRepository by glucose {
+            override fun observeReadingsFrom(fromUtcEpochMs: Long): Flow<List<GlucoseReading>> =
+                error("the all-sources glucose range query must not be used by History")
+        }
+
+        val feed = ObserveHistoryUseCase(failingReadings, insulin, meal, clock).observe().first()
+
+        assertEquals(listOf("manual"), feed.recordIds())
+    }
+
+    @Test
     fun nonManualGlucoseReadingsStayOutOfHistory() = runTest {
         glucose.emit(
             listOf(
@@ -143,10 +178,25 @@ class ObserveHistoryUseCaseGroupingTest {
         updatedAtMs = utcEpochMs,
     )
 
+    private fun mealReading(id: String, utcEpochMs: Long): MealReading = MealReading(
+        id = id,
+        meal = MealRecord(
+            text = "beet soup",
+            components = emptyList(),
+            reportedCarbsGrams = 41.0,
+            source = SourceId.LOCAL_COMPANION,
+        ),
+        eventTime = EventTime(utcEpochMs, 0),
+        externalId = "ext-$id",
+        updatedAtMs = utcEpochMs,
+        sourceRevision = 1L,
+    )
+
     private fun HistoryDay.recordIds(): List<String> = records.map { record ->
         when (record) {
             is HistoryRecord.Glucose -> record.reading.id
             is HistoryRecord.Insulin -> record.record.id
+            is HistoryRecord.Meal -> record.meal.id
         }
     }
 

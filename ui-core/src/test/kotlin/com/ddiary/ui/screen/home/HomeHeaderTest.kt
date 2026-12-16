@@ -14,6 +14,7 @@ import com.ddiary.domain.insulin.InsulinUnits
 import com.ddiary.diary.InsulinRecord
 import com.ddiary.ui.screen.composer.FakeInsulinCatalogRepository
 import com.ddiary.ui.screen.composer.FakeInsulinRepository
+import com.ddiary.ui.screen.history.HistoryFakeMealRepository
 import com.ddiary.ui.screen.manualglucose.FakeClock
 import com.ddiary.ui.screen.manualglucose.FakeGlucoseRepository
 import com.ddiary.ui.screen.manualglucose.FakeIdGenerator
@@ -366,7 +367,7 @@ class HomeHeaderTest {
         ticks: Flow<Unit> = emptyFlow(),
     ): HomeViewModel = HomeViewModel(
         dependencies = HomeDependencies(
-            observeHome = ObserveHomeUseCase(repository, insulin, clock),
+            observeHome = ObserveHomeUseCase(repository, insulin, HistoryFakeMealRepository(), clock),
             basalReminder = BasalReminderUseCase(
                 FakeBasalScheduleRepository(),
                 insulin,
