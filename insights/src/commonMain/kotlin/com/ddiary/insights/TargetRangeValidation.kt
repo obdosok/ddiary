@@ -33,6 +33,12 @@ fun validateTargetRange(low: Double?, high: Double?, unit: DisplayUnit): TargetR
     }
 }
 
+/** Inclusive bounds of the target-range fields in [unit] (UI spec 0014 section 2). */
+fun targetRangeDisplayBounds(unit: DisplayUnit): ClosedFloatingPointRange<Double> = when (unit) {
+    DisplayUnit.MG_DL -> MIN_PLAUSIBLE_MG_DL..MAX_PLAUSIBLE_MG_DL
+    DisplayUnit.MMOL_L -> MIN_DISPLAY_MMOL_L..MAX_DISPLAY_MMOL_L
+}
+
 private fun boundError(value: Double?, unit: DisplayUnit): BoundError? = when {
     value == null -> BoundError.MISSING
     !isInDisplayBounds(value, unit) -> BoundError.OUT_OF_BOUNDS
@@ -40,10 +46,7 @@ private fun boundError(value: Double?, unit: DisplayUnit): BoundError? = when {
 }
 
 private fun isInDisplayBounds(value: Double, unit: DisplayUnit): Boolean =
-    value.isFinite() && when (unit) {
-        DisplayUnit.MG_DL -> value in MIN_PLAUSIBLE_MG_DL..MAX_PLAUSIBLE_MG_DL
-        DisplayUnit.MMOL_L -> value in MIN_DISPLAY_MMOL_L..MAX_DISPLAY_MMOL_L
-    }
+    value.isFinite() && value in targetRangeDisplayBounds(unit)
 
 private fun toGlucoseValue(value: Double, unit: DisplayUnit): GlucoseValue = when (unit) {
     DisplayUnit.MG_DL -> GlucoseValue.fromMgDl(value)

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="full_settings_section">Полная версия</string>
+    <string name="full_target_range">Целевой диапазон</string>
+    <string name="full_target_range_value">%1$s–%2$s %3$s</string>
+    <string name="full_target_low">Нижняя граница</string>
+    <string name="full_target_high">Верхняя граница</string>
+    <string name="full_target_helper">Используется для цветов графика и времени в диапазоне. Это ваш выбор, а не рекомендация.</string>
+    <string name="full_target_error_bounds">Введите значение от %1$s до %2$s</string>
+    <string name="full_target_error_order">Нижняя граница должна быть меньше верхней</string>
+    <string name="full_target_reset">Сбросить на %1$s</string>
+    <string name="full_target_save_error">Не удалось сохранить диапазон.</string>
+</resources>
