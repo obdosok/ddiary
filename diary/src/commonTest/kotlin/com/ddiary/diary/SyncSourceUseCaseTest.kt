@@ -550,7 +550,11 @@ class SyncSourceUseCaseTest {
         assertEquals("c2", requireRow().cursorValue)
         assertEquals("synced", requireRow().resultCode)
 
-        assertMatchesCleanSync(runCleanSync(pageOne, pageTwo, this))
+        val clean = runCleanSync(pageOne, pageTwo, this)
+        assertEquals(
+            snapshotOf(clean.glucose, clean.insulin, clean.meal, clean.cursors),
+            snapshotOf(glucoseRepository, insulinRepository, mealRepository, cursors),
+        )
         assertEquals(listOf("g3"), glucoseRepository.observeReadings().first().map { it.externalId })
         assertTrue(mealRepository.activeMeals.none { it.externalId == "m1" })
     }
@@ -604,24 +608,36 @@ class SyncSourceUseCaseTest {
         meal = MealEntryService(clean.meal, clock, clean.ids, clean.logger),
     )
 
-    private suspend fun assertMatchesCleanSync(clean: CleanFakes) {
-        assertEquals(
-            clean.glucose.observeReadings().first().map { it.copy(id = "") },
-            glucoseRepository.observeReadings().first().map { it.copy(id = "") },
-        )
-        assertEquals(
-            clean.glucose.observeAuditReadings().first().map { it.copy(id = "") },
-            glucoseRepository.observeAuditReadings().first().map { it.copy(id = "") },
-        )
-        assertEquals(clean.glucose.deletedIds.size, glucoseRepository.deletedIds.size)
-        assertEquals(clean.glucose.userDeletedIds.size, glucoseRepository.userDeletedIds.size)
-        assertEquals(
-            clean.insulin.observeVisibleDoses().first().map { it.copy(id = "") },
-            insulinRepository.observeVisibleDoses().first().map { it.copy(id = "") },
-        )
-        assertEquals(
-            clean.meal.activeMeals.map { it.copy(id = "") },
-            mealRepository.activeMeals.map { it.copy(id = "") },
+    private data class RepositorySnapshot(
+        val readings: List<GlucoseReading>,
+        val auditReadings: List<GlucoseReading>,
+        val deletedCount: Int,
+        val userDeletedCount: Int,
+        val doses: List<InsulinRecord>,
+        val meals: List<MealReading>,
+        val cursorValue: String?,
+        val resultCode: String?,
+    )
+
+    private suspend fun snapshotOf(
+        glucose: FakeGlucoseRepository,
+        insulin: FakeInsulinRepository,
+        meal: FakeMealRepository,
+        syncCursors: FakeSyncCursorRepository,
+    ): RepositorySnapshot {
+        val row = syncCursors.find(source)
+        val readings = glucose.observeReadings().first()
+        val auditReadings = glucose.observeAuditReadings().first()
+        val doses = insulin.observeVisibleDoses().first()
+        return RepositorySnapshot(
+            readings = readings.map { it.copy(id = "") },
+            auditReadings = auditReadings.map { it.copy(id = "") },
+            deletedCount = glucose.deletedIds.size,
+            userDeletedCount = glucose.userDeletedIds.size,
+            doses = doses.map { it.copy(id = "") },
+            meals = meal.activeMeals.map { it.copy(id = "") },
+            cursorValue = row?.cursorValue,
+            resultCode = row?.resultCode,
         )
     }
 
