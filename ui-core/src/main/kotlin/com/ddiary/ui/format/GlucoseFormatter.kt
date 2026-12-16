@@ -44,11 +44,11 @@ class GlucoseFormatter(
 
     fun parse(text: String, unit: DisplayUnit): GlucoseInputParseResult {
         val trimmed = text.trim()
-        val value = if (NUMERIC_INPUT.matches(trimmed)) trimmed.replace(',', '.').toDoubleOrNull() else null
+        val value = parseNumeric(trimmed)
         // A finite input can overflow the canonical value; the domain `require` rejects it (spec 0006:142).
         return when {
             trimmed.isEmpty() -> GlucoseInputParseResult.Empty
-            value == null || !value.isFinite() -> GlucoseInputParseResult.NotANumber
+            value == null -> GlucoseInputParseResult.NotANumber
             value <= 0.0 -> GlucoseInputParseResult.NotPositive
             else -> try {
                 GlucoseInputParseResult.Valid(toGlucoseValue(value, unit))
@@ -57,6 +57,12 @@ class GlucoseFormatter(
             }
         }
     }
+
+    /**
+     * Parses the number the user typed in the display unit with the same rules as [parse];
+     * `null` for blank, unparseable, non-positive, or non-finite input (UI spec 0014 section 2).
+     */
+    fun parseDisplayValue(text: String): Double? = parseNumeric(text.trim())?.takeIf { it > 0.0 }
 
     fun formatEventTime(eventTime: EventTime): String {
         val offset = ZoneOffset.ofTotalSeconds(eventTime.utcOffsetSeconds)
@@ -80,3 +86,10 @@ class GlucoseFormatter(
         isGroupingUsed = false
     }
 }
+
+private fun parseNumeric(trimmed: String): Double? =
+    if (NUMERIC_INPUT.matches(trimmed)) {
+        trimmed.replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() }
+    } else {
+        null
+    }

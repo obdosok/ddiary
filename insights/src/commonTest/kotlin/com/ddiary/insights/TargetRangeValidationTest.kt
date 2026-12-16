@@ -107,6 +107,14 @@ class TargetRangeValidationTest {
     }
 
     @Test
+    fun displayBoundsMatchTheValidationEdges() {
+        assertEquals(30.0, targetRangeDisplayBounds(DisplayUnit.MG_DL).start)
+        assertEquals(500.0, targetRangeDisplayBounds(DisplayUnit.MG_DL).endInclusive)
+        assertEquals(1.7, targetRangeDisplayBounds(DisplayUnit.MMOL_L).start)
+        assertEquals(27.8, targetRangeDisplayBounds(DisplayUnit.MMOL_L).endInclusive)
+    }
+
+    @Test
     fun equalAndReversedBoundsAreOrderErrors() {
         assertEquals(
             TargetRangeCheck.Invalid(low = null, high = null, orderError = true),
