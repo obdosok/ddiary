@@ -1,0 +1,138 @@
+CREATE TABLE meal (
+    id TEXT PRIMARY KEY NOT NULL,
+    timestamp_utc_ms INTEGER NOT NULL,
+    utc_offset_sec INTEGER NOT NULL,
+    source TEXT NOT NULL,
+    external_id TEXT,
+    source_revision INTEGER,
+    updated_at_ms INTEGER NOT NULL,
+    deleted_at_ms INTEGER,
+    deleted_by TEXT,
+    text TEXT NOT NULL,
+    portion_factor REAL NOT NULL DEFAULT 1.0,
+    duration_minutes INTEGER,
+    photo_file_ref TEXT,
+    reported_carbs_g REAL,
+    reported_protein_g REAL,
+    reported_fat_g REAL,
+    carbs_source TEXT,
+    analysis_text TEXT
+);
+
+CREATE UNIQUE INDEX meal_source_external_id
+ON meal(source, external_id)
+WHERE external_id IS NOT NULL;
+
+CREATE INDEX meal_timestamp_utc_ms
+ON meal(timestamp_utc_ms);
+
+CREATE TABLE meal_component (
+    meal_id TEXT NOT NULL,
+    component_order INTEGER NOT NULL,
+    name TEXT NOT NULL,
+    unit_code TEXT NOT NULL,
+    quantity REAL NOT NULL,
+    grams_per_unit REAL,
+    texture TEXT,
+    is_dish INTEGER NOT NULL DEFAULT 0,
+    macro_source TEXT,
+    carbs_g REAL NOT NULL,
+    protein_g REAL NOT NULL,
+    fat_g REAL NOT NULL,
+    PRIMARY KEY (meal_id, component_order)
+);
+
+insert:
+INSERT INTO meal(
+    id,
+    timestamp_utc_ms,
+    utc_offset_sec,
+    source,
+    external_id,
+    source_revision,
+    updated_at_ms,
+    deleted_at_ms,
+    deleted_by,
+    text,
+    portion_factor,
+    duration_minutes,
+    photo_file_ref,
+    reported_carbs_g,
+    reported_protein_g,
+    reported_fat_g,
+    carbs_source,
+    analysis_text
+)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+selectAllForAudit:
+SELECT *
+FROM meal
+ORDER BY timestamp_utc_ms ASC, id ASC;
+
+selectMealsBetween:
+SELECT *
+FROM meal
+WHERE deleted_at_ms IS NULL
+  AND timestamp_utc_ms >= :from_utc_ms
+  AND timestamp_utc_ms < :to_utc_ms
+ORDER BY timestamp_utc_ms ASC, id ASC;
+
+selectBySourceAndExternalId:
+SELECT *
+FROM meal
+WHERE source = :source
+  AND external_id = :external_id;
+
+updateImported:
+UPDATE meal
+SET timestamp_utc_ms = :timestamp_utc_ms,
+    utc_offset_sec = :utc_offset_sec,
+    text = :text,
+    reported_carbs_g = :reported_carbs_g,
+    reported_protein_g = :reported_protein_g,
+    reported_fat_g = :reported_fat_g,
+    carbs_source = :carbs_source,
+    analysis_text = :analysis_text,
+    source_revision = :source_revision,
+    updated_at_ms = :updated_at_ms,
+    deleted_at_ms = NULL,
+    deleted_by = NULL
+WHERE id = :id
+  AND (deleted_by IS NULL OR deleted_by = 'source');
+
+applySourceDelete:
+UPDATE meal
+SET deleted_at_ms = :deleted_at_ms,
+    deleted_by = 'source',
+    source_revision = :source_revision,
+    updated_at_ms = :updated_at_ms
+WHERE id = :id
+  AND (deleted_by IS NULL OR deleted_by = 'source');
+
+deleteComponents:
+DELETE FROM meal_component
+WHERE meal_id = :meal_id;
+
+insertComponent:
+INSERT INTO meal_component(
+    meal_id,
+    component_order,
+    name,
+    unit_code,
+    quantity,
+    grams_per_unit,
+    texture,
+    is_dish,
+    macro_source,
+    carbs_g,
+    protein_g,
+    fat_g
+)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+selectComponentsByMealId:
+SELECT *
+FROM meal_component
+WHERE meal_id = :meal_id
+ORDER BY component_order ASC;

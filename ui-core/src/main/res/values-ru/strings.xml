@@ -219,6 +219,10 @@
     <string name="chart_range_6h">6 ч</string>
     <string name="chart_range_24h">24 ч</string>
     <string name="chart_range_3d">3 д</string>
+    <string name="chart_now">К текущему времени</string>
+    <string name="chart_minimap">Обзор 3 дней. Нажмите, чтобы перейти.</string>
+    <string name="chart_action_earlier">Раньше</string>
+    <string name="chart_action_later">Позже</string>
     <string name="chart_lo">LO</string>
     <string name="chart_hi">HI</string>
     <string name="chart_empty_window">За этот период нет измерений глюкозы</string>

@@ -115,6 +115,7 @@
 | `chart_jump_to_date` | Go to date | Перейти к дате | Icon button label |
 | `chart_fullscreen` | Full screen | На весь экран | Icon button label |
 | `chart_minimap` | Overview of 3 days. Tap to move there. | Обзор 3 дней. Нажмите, чтобы перейти. | Minimap label |
+| `chart_action_earlier`, `chart_action_later` | Earlier, Later | Раньше, Позже | TalkBack custom actions on the chart |
 | `chart_lo`, `chart_hi` | LO, HI | LO, HI | Markers; not translated |
 | `chart_empty_window` | No glucose readings in this period | За этот период нет измерений глюкозы | Chart area |
 | `chart_empty_no_source` | Glucose readings appear here once a data source is connected. | Измерения глюкозы появятся здесь после подключения источника данных. | With the Data sources button |

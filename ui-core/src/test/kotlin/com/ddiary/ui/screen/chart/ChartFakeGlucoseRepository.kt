@@ -2,6 +2,7 @@ package com.ddiary.ui.screen.chart
 
 import com.ddiary.diary.GlucoseReading
 import com.ddiary.diary.GlucoseRepository
+import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.ui.screen.manualglucose.FakeGlucoseRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,10 +24,19 @@ internal class ChartFakeGlucoseRepository : GlucoseRepository by FakeGlucoseRepo
         emitAll(readings)
     }
 
-    override fun observeReadingsFrom(fromUtcEpochMs: Long): Flow<List<GlucoseReading>> =
+    override fun observeReadingsBetween(
+        fromUtcEpochMs: Long,
+        toUtcEpochMs: Long,
+    ): Flow<List<GlucoseReading>> =
         windowFlow?.invoke(fromUtcEpochMs)
             ?: windowFailure?.let { failure -> flow { throw failure } }
-            ?: readings.map { list -> list.filter { it.eventTime.utcEpochMs >= fromUtcEpochMs } }
+            ?: readings.map { list ->
+                list.filter {
+                    it.status != GlucosePlausibilityStatus.IMPLAUSIBLE &&
+                        it.eventTime.utcEpochMs >= fromUtcEpochMs &&
+                        it.eventTime.utcEpochMs < toUtcEpochMs
+                }.sortedWith(compareBy<GlucoseReading> { it.eventTime.utcEpochMs }.thenBy { it.id })
+            }
 
     fun emit(list: List<GlucoseReading>) {
         readings.value = list

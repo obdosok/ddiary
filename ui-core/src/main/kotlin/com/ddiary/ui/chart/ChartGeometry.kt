@@ -9,6 +9,12 @@ private const val SIX_HOURS_MS = 6 * MILLIS_PER_HOUR
 private const val STRAND_GAP_LIMIT_MS = 15 * MILLIS_PER_MINUTE
 private const val STRAND_EDGE_BUFFER_MS = 15 * MILLIS_PER_MINUTE
 
+internal fun visibleChartPoints(points: List<ChartPoint>, viewport: ChartViewport): List<ChartPoint> =
+    points.filter {
+        it.status != GlucosePlausibilityStatus.IMPLAUSIBLE &&
+            it.utcMs in viewport.startUtcMs..viewport.endUtcMs
+    }
+
 internal fun chartXFor(utcMs: Long, viewport: ChartViewport, width: Float): Float =
     ((utcMs - viewport.startUtcMs).toDouble() / viewport.spanMillis * width).toFloat()
 
@@ -16,6 +22,43 @@ internal fun chartYFor(mgDl: Double, minMgDl: Double, maxMgDl: Double, height: F
     val clamped = mgDl.coerceIn(minMgDl, maxMgDl)
     val fraction = ((clamped - minMgDl) / (maxMgDl - minMgDl)).toFloat()
     return height - fraction * height
+}
+
+/**
+ * Line strands shared by the chart canvas and the minimap: standard line points only (no manual
+ * readings, LO/HI or implausible readings), grouped by source-channel strand and split where two
+ * consecutive points are more than 15 minutes apart (UI spec 0006; D142).
+ */
+internal fun chartLineStrands(
+    points: List<ChartPoint>,
+    fromUtcMs: Long,
+    toUtcMs: Long,
+): List<List<ChartPoint>> {
+    val linePoints = points.filter {
+        (it.status == GlucosePlausibilityStatus.OK || it.status == GlucosePlausibilityStatus.OUT_OF_RANGE) &&
+            !it.isManual &&
+            it.utcMs in fromUtcMs..toUtcMs
+    }
+    return buildChartLineStrands(linePoints)
+}
+
+private fun buildChartLineStrands(linePoints: List<ChartPoint>): List<List<ChartPoint>> {
+    val segments = mutableListOf<List<ChartPoint>>()
+    for ((_, channelPoints) in linePoints.groupBy { it.strand }) {
+        val sorted = channelPoints.sortedBy { it.utcMs }
+        val current = mutableListOf<ChartPoint>()
+        for (point in sorted) {
+            if (current.isNotEmpty() && point.utcMs - current.last().utcMs > STRAND_GAP_LIMIT_MS) {
+                segments += current.toList()
+                current.clear()
+            }
+            current += point
+        }
+        if (current.isNotEmpty()) segments += current.toList()
+    }
+    return segments.sortedWith(
+        compareBy<List<ChartPoint>> { it.first().utcMs }.thenBy { it.first().strand },
+    )
 }
 
 /**
@@ -34,16 +77,7 @@ class ChartGeometry(
 
     data class EdgeMarker(val point: ChartPoint, val x: Float, val y: Float, val edge: Edge)
 
-    private val visiblePoints: List<ChartPoint> = points.filter {
-        it.status != GlucosePlausibilityStatus.IMPLAUSIBLE &&
-            it.utcMs in viewport.startUtcMs..viewport.endUtcMs
-    }
-
-    private val strandPoints: List<ChartPoint> = points.filter {
-        (it.status == GlucosePlausibilityStatus.OK || it.status == GlucosePlausibilityStatus.OUT_OF_RANGE) &&
-            !it.isManual &&
-            it.utcMs in (viewport.startUtcMs - STRAND_EDGE_BUFFER_MS)..(viewport.endUtcMs + STRAND_EDGE_BUFFER_MS)
-    }
+    private val visiblePoints: List<ChartPoint> = visibleChartPoints(points, viewport)
 
     val axes: ChartAxes = ChartAxes(
         size = size,
@@ -53,7 +87,11 @@ class ChartGeometry(
         offsetSecondsAt = offsetSecondsAt,
     )
 
-    val strands: List<List<ChartPoint>> = buildStrands()
+    val strands: List<List<ChartPoint>> = chartLineStrands(
+        points = points,
+        fromUtcMs = viewport.startUtcMs - STRAND_EDGE_BUFFER_MS,
+        toUtcMs = viewport.endUtcMs + STRAND_EDGE_BUFFER_MS,
+    )
 
     val manualPoints: List<ChartPoint> = visiblePoints.filter { it.isManual }.sortedBy { it.utcMs }
 
@@ -68,25 +106,6 @@ class ChartGeometry(
     fun nearestPoint(utcMs: Long): ChartPoint? = visiblePoints.minWithOrNull(
         compareBy<ChartPoint> { abs(it.utcMs - utcMs) }.thenBy { it.utcMs }.thenBy { it.strand },
     )
-
-    private fun buildStrands(): List<List<ChartPoint>> {
-        val segments = mutableListOf<List<ChartPoint>>()
-        for ((_, channelPoints) in strandPoints.groupBy { it.strand }) {
-            val sorted = channelPoints.sortedBy { it.utcMs }
-            val current = mutableListOf<ChartPoint>()
-            for (point in sorted) {
-                if (current.isNotEmpty() && point.utcMs - current.last().utcMs > STRAND_GAP_LIMIT_MS) {
-                    segments += current.toList()
-                    current.clear()
-                }
-                current += point
-            }
-            if (current.isNotEmpty()) segments += current.toList()
-        }
-        return segments.sortedWith(
-            compareBy<List<ChartPoint>> { it.first().utcMs }.thenBy { it.first().strand },
-        )
-    }
 
     private fun buildEdgeMarkers(): List<EdgeMarker> = visiblePoints
         .filter {
