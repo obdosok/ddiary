@@ -7,6 +7,7 @@ import com.ddiary.domain.insulin.InsulinUnits
  * display sum, not an assessment.
  */
 data class HomeReadModel(
+    val latestGlucose: GlucoseReading?,
     val latestManualGlucose: GlucoseReading?,
     val lastInsulin: InsulinRecord?,
     val insulinLast24h: InsulinUnits,

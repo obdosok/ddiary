@@ -10,6 +10,11 @@ import com.ddiary.ui.format.InsulinDoseFormatter
 import com.ddiary.ui.screen.manualglucose.ManualGlucoseTime
 import com.ddiary.ui.screen.manualglucose.glucoseDisplay
 import java.util.Locale
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+
+private const val MINUTE_MS = 60_000L
 
 /** Builds the Home state holder without referencing `com.ddiary.ui.R` from the app. */
 fun homeViewModelFactory(
@@ -36,7 +41,15 @@ fun homeViewModelFactory(
                 dependencies = dependencies,
                 time = ManualGlucoseTime(dependencies.clock, dependencies.localDateTimeConverter),
                 display = display,
+                minuteTicks = minuteTickFlow(),
             )
         }
+    }
+}
+
+private fun minuteTickFlow(): Flow<Unit> = flow {
+    while (true) {
+        delay(MINUTE_MS)
+        emit(Unit)
     }
 }

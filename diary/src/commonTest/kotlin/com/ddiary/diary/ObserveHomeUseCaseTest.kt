@@ -23,6 +23,7 @@ class ObserveHomeUseCaseTest {
     fun emptyDiaryYieldsEmptyHome() = runTest {
         val home = useCase().first()
 
+        assertNull(home.latestGlucose)
         assertNull(home.latestManualGlucose)
         assertNull(home.lastInsulin)
         assertEquals(0.0, home.insulinLast24h.units)
@@ -97,6 +98,7 @@ class ObserveHomeUseCaseTest {
 
         val home = useCase().first()
 
+        assertEquals("cgm-newest", home.latestGlucose?.id)
         assertEquals("glucose-11-utc", home.latestManualGlucose?.id)
         assertEquals(
             listOf("glucose-11-utc", "insulin-10-30-utc", "glucose-10-utc"),
@@ -109,15 +111,37 @@ class ObserveHomeUseCaseTest {
         )
     }
 
+    @Test
+    fun latestGlucoseIsTheNewestStandardVisibleReadingOfAnySource() = runTest {
+        glucose.emit(
+            listOf(
+                reading("companion-older", NOW - 10 * MINUTE_MS, SourceId.LOCAL_COMPANION),
+                reading("manual-newer", NOW - 5 * MINUTE_MS, SourceId.MANUAL),
+                reading(
+                    "implausible-newest",
+                    NOW - 1_000L,
+                    SourceId.LOCAL_COMPANION,
+                    status = GlucosePlausibilityStatus.IMPLAUSIBLE,
+                ),
+            ),
+        )
+
+        val home = useCase().first()
+
+        assertEquals("manual-newer", home.latestGlucose?.id)
+        assertEquals("manual-newer", home.latestManualGlucose?.id)
+    }
+
     private fun reading(
         id: String,
         utcEpochMs: Long,
         source: SourceId,
         offsetSeconds: Int = 0,
+        status: GlucosePlausibilityStatus = GlucosePlausibilityStatus.OK,
     ): GlucoseReading = GlucoseReading(
         id = id,
         value = GlucoseValue.fromMgDl(124.0),
-        status = GlucosePlausibilityStatus.OK,
+        status = status,
         eventTime = EventTime(utcEpochMs, offsetSeconds),
         source = source,
         externalId = null,

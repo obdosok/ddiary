@@ -34,6 +34,8 @@ import com.ddiary.diary.HideCustomSiteUseCase
 import com.ddiary.diary.HistorySearchFilter
 import com.ddiary.diary.InjectionSiteRepository
 import com.ddiary.diary.InsulinCatalogRepository
+import com.ddiary.diary.InsulinImportWrite
+import com.ddiary.diary.InsulinImportWriteResult
 import com.ddiary.diary.InsulinRecord
 import com.ddiary.diary.InsulinRepository
 import com.ddiary.diary.ObserveBasalScheduleUseCase
@@ -516,6 +518,14 @@ class AppShellSearchTest {
         override fun observeVisibleDoses(): Flow<List<InsulinRecord>> = flowOf(emptyList())
 
         override fun observeDosesFrom(fromUtcEpochMs: Long): Flow<List<InsulinRecord>> = flowOf(emptyList())
+
+        override fun observeDosesBetween(
+            fromUtcEpochMs: Long,
+            toUtcEpochMs: Long,
+        ): Flow<List<InsulinRecord>> = flowOf(emptyList())
+
+        override suspend fun importBatch(writes: List<InsulinImportWrite>): InsulinImportWriteResult =
+            InsulinImportWriteResult(written = 0, ignored = 0)
 
         override fun observeHasDosesBefore(utcEpochMs: Long): Flow<Boolean> = flowOf(false)
 

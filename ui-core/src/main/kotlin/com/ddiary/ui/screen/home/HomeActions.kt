@@ -6,7 +6,8 @@ import com.ddiary.domain.insulin.InsulinUnits
 data class HomeActions(
     val onRetryLoad: () -> Unit,
     val onFullHistoryClick: () -> Unit,
-    val onMinuteTick: () -> Unit,
     val onBasalAddClick: (String, InsulinUnits) -> Unit = { _, _ -> },
     val onRecordClick: ((String) -> Unit)? = null,
+    val onRefresh: (() -> Unit)? = null,
+    val onOpenSources: (() -> Unit)? = null,
 )

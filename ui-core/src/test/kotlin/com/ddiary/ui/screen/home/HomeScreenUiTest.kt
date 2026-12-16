@@ -339,7 +339,7 @@ class HomeScreenUiTest {
                             latestReading = HomeHeaderReading("124", "mg/dL", HomeAge.Minutes(5), false),
                             latestRecords = listOf(HomeRecordRow("a", "100", "mg/dL", "14:30", false)),
                         ),
-                        actions = HomeActions(onRetryLoad = {}, onFullHistoryClick = {}, onMinuteTick = {}),
+                        actions = HomeActions(onRetryLoad = {}, onFullHistoryClick = {}),
                         contentPadding = PaddingValues(top = topInset, bottom = bottomInset),
                     )
                 }
@@ -386,7 +386,6 @@ class HomeScreenUiTest {
                     actions = HomeActions(
                         onRetryLoad = onRetryLoad,
                         onFullHistoryClick = onFullHistoryClick,
-                        onMinuteTick = {},
                         onBasalAddClick = onBasalAddClick,
                         onRecordClick = onRecordClick,
                     ),
@@ -405,7 +404,6 @@ class HomeScreenUiTest {
                     actions = HomeActions(
                         onRetryLoad = {},
                         onFullHistoryClick = {},
-                        onMinuteTick = {},
                         onRecordClick = composer::onEditOpened,
                     ),
                     contentPadding = PaddingValues(),
