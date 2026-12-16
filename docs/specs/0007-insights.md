@@ -33,9 +33,10 @@ Level B KMP module (`com.ddiary.insights`, `full` only) depending only on `:diar
 
 - Used only when the latest reading has no source delta or trend (spec 2.3); a source trend always wins and is shown by Level A.
 - **A factual 5-minute difference, never a fitted slope.** A regression or endpoint-tangent fit overshoots on sensor noise and on kinks in the curve and shows steep arrows on a flat line (`observation`: the owner's experience with a previous CGM app, where fits were replaced by this difference).
-- Inputs: readings **of the latest reading's source channel** from the last 16 minutes, each smoothed as the median of itself and the two readings before it (trailing median of 3). A centred median would give the 5-minute reference and the latest the same three readings at a 5-minute cadence, so the difference would always be 0 (owner to confirm, T07.2).
-- Only `OK` readings enter the difference; when the newest automatic reading is `LO` or `HI` there is no trend (a flagged reading carries no measured value to difference; owner to confirm, T07.2).
-- `delta5` = smoothed(latest) − smoothed(reading at latest − 5 min, within ±150 s), in mg/dL; no such reading → no delta and no trend (no interpolation over gaps).
+- Inputs: `OK` readings **of the latest reading's source channel** on the source's five-minute series, unsmoothed: the raw 5-minute difference of the grid trend rule of the owner's previous CGM app (diapilot `gridTrendReadout`, [D150](../journal.md)).
+- When the newest automatic reading is `LO` or `HI` there is no trend (a flagged reading carries no measured value to difference).
+- `delta5` = value(latest) − value(reading at latest − 5 min, within ±150 s), in mg/dL; no such reading → no delta and no trend (no interpolation over gaps). A single noisy reading moves the arrow; that is accepted.
+- A future one-minute channel (own Libre 2 BLE with calibration) needs its own trend rule, decided when that channel lands; this rule is not applied to it unchanged.
 - Freshness: no trend when the latest reading is older than 6 minutes (one missed 5-minute point), even though the header only turns stale at 15 minutes.
 - Formatted in the display unit with a sign: whole mg/dL (`−4 mg/dL`) or one decimal mmol/L (`+0.2 mmol/L`).
 - `TrendArrow` from `delta5` in mg/dL per 5 minutes (the xDrip+ display convention, not a clinical claim): |d| < 5 → `FLAT` (→); 5 ≤ |d| < 9 → `RISING` / `FALLING` (↗ ↘); 9 ≤ |d| < 18 → `RISING_FAST` / `FALLING_FAST` (↑ ↓); |d| ≥ 18 → `RISING_VERY_FAST` / `FALLING_VERY_FAST` (⇈ ⇊). No hysteresis.
