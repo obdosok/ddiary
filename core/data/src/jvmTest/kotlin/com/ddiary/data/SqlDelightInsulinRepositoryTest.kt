@@ -436,15 +436,16 @@ class SqlDelightInsulinRepositoryTest {
         assertFalse(repository.softDelete("id-1", 6_000))
         assertFalse(repository.softDelete("missing", 6_000))
         assertNull(repository.findActiveById("id-1"))
-        assertEquals(
-            5_000,
-            database.insulinDoseQueries.selectAllForAudit().executeAsList().single().deleted_at_ms,
-        )
+        val deletedRow = database.insulinDoseQueries.selectAllForAudit().executeAsList().single()
+        assertEquals(5_000, deletedRow.deleted_at_ms)
+        assertEquals("user", deletedRow.deleted_by)
 
         assertTrue(repository.restore("id-1"))
         assertFalse(repository.restore("id-1"))
         assertFalse(repository.restore("missing"))
-        assertNull(database.insulinDoseQueries.selectAllForAudit().executeAsList().single().deleted_at_ms)
+        val restoredRow = database.insulinDoseQueries.selectAllForAudit().executeAsList().single()
+        assertNull(restoredRow.deleted_at_ms)
+        assertNull(restoredRow.deleted_by)
         assertEquals("id-1", repository.findActiveById("id-1")?.id)
     }
 

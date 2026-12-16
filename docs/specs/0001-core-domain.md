@@ -65,7 +65,7 @@ Machine-readable ownership registry for canonical domain types (enforced by `:ar
   2. Otherwise, if `reading.mgDl` is finite and within `30.0..500.0` mg/dL inclusive → `OK`.
   3. Otherwise, if `reading.source == SourceId.MANUAL` and `reading.mgDl` is finite and `> 0` → `OUT_OF_RANGE` ([spec 2.2](../spec.md#22-storage-plausibility-and-refresh-frequency-level-a)).
   4. Anything else → `IMPLAUSIBLE`.
-- A `NaN`, `±Infinity`, or non-positive raw value is invalid input for **every** source because a canonical `GlucoseValue` cannot represent it: `GlucoseEntryService` rejects it before classification and never stores it, so on the write path `LO`/`HI` precedence only ever applies to representable raw values.
+- A `NaN`, `±Infinity`, or non-positive raw value is invalid input for **every** source because a canonical `GlucoseValue` cannot represent it: `GlucoseEntryService` rejects it on manual/edit entry before classification and never stores it, and on the batch import path skips and counts it (`skippedInvalid`) without failing the batch; it is never stored either way, so on the write path `LO`/`HI` precedence only ever applies to representable raw values.
 - `MIN_PLAUSIBLE_MG_DL` (`30.0`) and `MAX_PLAUSIBLE_MG_DL` (`500.0`) — public bounds in `com.ddiary.domain.glucose` consumed by `classifyGlucosePlausibility` and, through `:ui-core` formatting, by the displayed out-of-range range, so classification and display cannot diverge (T01.17).
 
 ### Secrets (`ApiKey`, `com.ddiary.common`) *(implemented in T01.8; moved in T01.13)*

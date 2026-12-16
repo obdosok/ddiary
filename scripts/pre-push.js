@@ -109,15 +109,23 @@ function makeWorktreePath(sha, baseDir = os.tmpdir()) {
   return path.join(baseDir, `dd-pp-${sha.slice(0, 8)}-${suffix}`);
 }
 
-function removeWorktree(repoRoot, worktreeDir) {
+function removeWorktree(repoRoot, worktreeDir, options = {}) {
   const env = cleanGitEnv(process.env);
+  const rmFn = options.rmFn || fs.rmSync;
+  const warn = options.warn || console.warn;
   spawnSync("git", ["worktree", "remove", "--force", worktreeDir], {
     cwd: repoRoot,
     env,
     stdio: "ignore",
   });
   if (fs.existsSync(worktreeDir)) {
-    fs.rmSync(worktreeDir, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 });
+    try {
+      rmFn(worktreeDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
+    } catch (error) {
+      // A Windows file lock can outlive the check; the verdict is already known, so a leftover
+      // temporary folder must not fail the push. It is reported, and `git worktree prune` still runs.
+      warn(`WARN [pre-push]: could not remove temporary worktree ${worktreeDir}: ${error.code || error.message}`);
+    }
   }
   spawnSync("git", ["worktree", "prune"], {
     cwd: repoRoot,

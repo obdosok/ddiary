@@ -17,4 +17,6 @@ data class GlucoseReading(
     val source: SourceId,
     val externalId: String?,
     val updatedAtMs: Long,
+    val sourceRevision: Long? = null,
+    val sourceChannel: String? = null,
 )
