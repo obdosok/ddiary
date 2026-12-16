@@ -75,6 +75,24 @@ WHERE insulin_dose.deleted_at_ms IS NULL
   AND insulin_dose.timestamp_utc_ms >= :from_utc_ms
 ORDER BY insulin_dose.timestamp_utc_ms ASC, insulin_dose.id ASC;
 
+selectLatestVisibleDoses:
+SELECT insulin_dose.*, insulin_catalog.category AS category
+FROM insulin_dose
+JOIN insulin_catalog ON insulin_catalog.id = insulin_dose.insulin_id
+WHERE insulin_dose.is_air_shot = 0
+  AND insulin_dose.deleted_at_ms IS NULL
+ORDER BY insulin_dose.timestamp_utc_ms DESC, insulin_dose.id DESC
+LIMIT :limit;
+
+selectVisibleDosesSince:
+SELECT insulin_dose.*, insulin_catalog.category AS category
+FROM insulin_dose
+JOIN insulin_catalog ON insulin_catalog.id = insulin_dose.insulin_id
+WHERE insulin_dose.is_air_shot = 0
+  AND insulin_dose.deleted_at_ms IS NULL
+  AND insulin_dose.timestamp_utc_ms >= :from_utc_ms
+ORDER BY insulin_dose.timestamp_utc_ms ASC, insulin_dose.id ASC;
+
 selectDosesBetween:
 SELECT insulin_dose.*, insulin_catalog.category AS category
 FROM insulin_dose

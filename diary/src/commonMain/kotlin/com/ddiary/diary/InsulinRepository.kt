@@ -15,6 +15,9 @@ import kotlinx.coroutines.flow.Flow
  * same visibility and ordering for the half-open window `[fromUtcEpochMs, toUtcEpochMs)` (from
  * inclusive, to exclusive) via [InsulinRangeReadRepository]; [observeHasDosesBefore] reports
  * whether an active dose (air shots included) is strictly older than [utcEpochMs].
+ * [observeLatestVisibleDoses] returns the newest [limit] active, non-air-shot doses in event time
+ * then id descending order; [observeVisibleDosesSince] returns active, non-air-shot doses at or
+ * after `fromUtcEpochMs` ordered by event time then id ascending.
  * [findActiveById] returns a non-deleted dose regardless of air-shot status, and [update] changes an
  * active row's editable fields in place while leaving its provenance untouched. Soft delete and
  * restore come from [RecordActionsRepository], and the batch import comes from
@@ -22,7 +25,11 @@ import kotlinx.coroutines.flow.Flow
  * [isInsulinUsed] reports whether any non-deleted dose, air shots included, references the insulin
  * (docs/specs/0003-core-data.md, docs/specs/0004-diary.md).
  */
-interface InsulinRepository : RecordActionsRepository, InsulinImportRepository, InsulinRangeReadRepository {
+interface InsulinRepository :
+    RecordActionsRepository,
+    InsulinImportRepository,
+    InsulinRangeReadRepository,
+    InsulinHomeReadRepository {
     suspend fun save(record: InsulinRecord)
 
     suspend fun findActiveById(id: String): InsulinRecord?
