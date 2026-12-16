@@ -1,78 +1,92 @@
 package com.ddiary.diary
 
-import com.ddiary.common.Clock
 import com.ddiary.common.TraceId
 import com.ddiary.domain.DomainError
 import com.ddiary.domain.PullBatch
 import com.ddiary.domain.PullResult
 import com.ddiary.domain.PullSource
 import com.ddiary.domain.SourceId
+import kotlin.concurrent.Volatile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 
 /**
  * Single entry point every sync trigger calls: pulls a source page by page, routes each page's
  * events then saves the next cursor (idempotent replay on failure), joins concurrent calls instead
  * of starting another, and records the attempt for the status line (docs/specs/0004-diary.md).
  */
-data class SyncSourceUseCase<C>(
+class SyncSourceUseCase<C>(
     private val source: SourceId,
     private val pullSource: PullSource<C>,
     private val codec: SyncCursorCodec<C>,
     private val router: IngestionRouter,
-    private val cursors: SyncCursorRepository,
-    private val clock: Clock,
+    private val store: SyncCursorStore,
     private val scope: CoroutineScope,
 ) {
     private val mutex = Mutex()
+
+    @Volatile
     private var inFlight: Deferred<SyncResult>? = null
 
     suspend operator fun invoke(traceId: TraceId): SyncResult {
         val job = mutex.withLock {
-            inFlight ?: scope.async(start = CoroutineStart.LAZY) {
-                try {
-                    runSync(traceId)
-                } finally {
-                    withContext(NonCancellable) {
-                        mutex.withLock { inFlight = null }
-                    }
+            inFlight?.takeIf { !it.isCompleted } ?: scope.async(start = CoroutineStart.LAZY) {
+                runSync(traceId)
+            }.also { created ->
+                inFlight = created
+                created.invokeOnCompletion {
+                    if (inFlight === created) inFlight = null
                 }
-            }.also { inFlight = it }
+            }
         }
         job.start()
         return job.await()
     }
 
     private suspend fun runSync(traceId: TraceId): SyncResult {
-        val row = cursors.find(source)
-        val state = SyncState(
-            row = row,
-            cursor = row?.takeIf { it.cursorValue.isNotEmpty() }
-                ?.let { codec.decode(it.cursorValue, it.pinnedSourceId) },
-        )
+        var state: SyncState<C>? = null
         return try {
-            syncPages(state, traceId)
+            val row = store.find(source, traceId)
+            val current = SyncState(
+                row = row,
+                cursor = row?.takeIf { it.cursorValue.isNotEmpty() }
+                    ?.let { codec.decode(it.cursorValue, it.pinnedSourceId) },
+            )
+            state = current
+            syncPages(current, traceId)
         } catch (error: DomainError) {
-            val result = when (error) {
-                is DomainError.Network, is DomainError.Unavailable -> SyncResult.Unreachable
-                else -> SyncResult.Failed
-            }
-            recordStatus(state.row, resultCodeFor(result))
-            result
+            handleDomainFailure(state, error, traceId)
         }
+    }
+
+    private suspend fun handleDomainFailure(
+        state: SyncState<C>?,
+        error: DomainError,
+        traceId: TraceId,
+    ): SyncResult {
+        val result = when (error) {
+            is DomainError.Network, is DomainError.Unavailable -> SyncResult.Unreachable
+            else -> SyncResult.Failed
+        }
+        val statusResult = runCatching { recordStatus(state?.row, resultCodeFor(result), traceId) }
+        val statusFailure = statusResult.exceptionOrNull()
+        if (statusFailure != null) {
+            if (statusFailure !is DomainError.Storage) throw statusFailure
+            // The failed status write was already logged by persistSyncStorage; report Failed anyway.
+            return SyncResult.Failed
+        }
+        return result
     }
 
     private suspend fun syncPages(state: SyncState<C>, traceId: TraceId): SyncResult {
         while (true) {
             when (val pulled = pullSource.fetchSince(state.cursor)) {
                 PullResult.NewSourceInstallation -> {
-                    recordStatus(state.row, CODE_NEW_INSTALLATION)
+                    recordStatus(state.row, CODE_NEW_INSTALLATION, traceId)
                     return SyncResult.NewSourceInstallation
                 }
                 is PullResult.Page -> {
@@ -95,24 +109,33 @@ data class SyncSourceUseCase<C>(
         state.skipped += batch.skipped + routed.skipped
         state.unmatchedProduct += routed.unmatchedProduct
         val nextRow = pageRow(state.row, batch.nextCursor)
-        cursors.save(nextRow)
+        // Replay after a failed cursor save is safe: imports deduplicate by (source, external_id)
+        // and ignore an equal revision (docs/specs/0003-core-data.md).
+        store.save(nextRow, traceId)
         state.row = nextRow
-        if (batch.hasMore) {
-            state.cursor = batch.nextCursor ?: state.cursor
-            return null
+        return if (batch.hasMore) {
+            val next = batch.nextCursor
+            if (next == null) {
+                recordStatus(state.row, CODE_FAILED, traceId)
+                SyncResult.Failed
+            } else {
+                state.cursor = next
+                null
+            }
+        } else {
+            recordStatus(state.row, CODE_SYNCED, traceId)
+            SyncResult.Synced(
+                pages = state.pages,
+                written = state.written,
+                ignored = state.ignored,
+                skipped = state.skipped,
+                unmatchedProduct = state.unmatchedProduct,
+            )
         }
-        recordStatus(state.row, CODE_SYNCED)
-        return SyncResult.Synced(
-            pages = state.pages,
-            written = state.written,
-            ignored = state.ignored,
-            skipped = state.skipped,
-            unmatchedProduct = state.unmatchedProduct,
-        )
     }
 
     private fun pageRow(row: SyncCursor?, nextCursor: C?): SyncCursor {
-        val now = clock.nowUtcEpochMs()
+        val now = store.nowUtcEpochMs()
         val current = row ?: emptyRow(now)
         if (nextCursor == null) return current.copy(updatedAtMs = now)
         val stored = codec.encode(nextCursor)
@@ -123,17 +146,16 @@ data class SyncSourceUseCase<C>(
         )
     }
 
-    private suspend fun recordStatus(row: SyncCursor?, resultCode: String) {
-        val now = clock.nowUtcEpochMs()
+    private suspend fun recordStatus(row: SyncCursor?, resultCode: String, traceId: TraceId) {
+        val now = store.nowUtcEpochMs()
         val current = row ?: emptyRow(now)
-        cursors.save(
-            current.copy(
-                lastAttemptAtMs = now,
-                lastSuccessAtMs = if (resultCode == CODE_SYNCED) now else current.lastSuccessAtMs,
-                resultCode = resultCode,
-                updatedAtMs = now,
-            ),
+        val updated = current.copy(
+            lastAttemptAtMs = now,
+            lastSuccessAtMs = if (resultCode == CODE_SYNCED) now else current.lastSuccessAtMs,
+            resultCode = resultCode,
+            updatedAtMs = now,
         )
+        store.save(updated, traceId)
     }
 
     private fun emptyRow(now: Long): SyncCursor = SyncCursor(

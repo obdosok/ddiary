@@ -13,6 +13,7 @@ import com.ddiary.domain.insulin.InsulinKind
 import com.ddiary.domain.insulin.InsulinSourceEvent
 import com.ddiary.domain.insulin.InsulinUnits
 import com.ddiary.domain.meal.MealSourceEvent
+import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -20,8 +21,14 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
@@ -217,11 +224,12 @@ class SyncSourceUseCaseTest {
         assertEquals(2_000, stopped.updatedAtMs)
 
         clock.epochMs = 3_000
-        ConfirmNewSourceInstallationUseCase(cursors, clock)(source)
+        ConfirmNewSourceInstallationUseCase(cursors, clock, logger)(source, traceId)
 
         val confirmed = requireRow()
         assertEquals("", confirmed.cursorValue)
         assertNull(confirmed.pinnedSourceId)
+        assertNull(confirmed.resultCode)
         assertEquals(2_000, confirmed.lastAttemptAtMs)
         assertEquals(1_000, confirmed.lastSuccessAtMs)
         assertEquals(3_000, confirmed.updatedAtMs)
@@ -309,7 +317,8 @@ class SyncSourceUseCaseTest {
         val otherSource = SourceId("other")
         val otherPullSource = FakePullSource<TestCursor>()
         otherPullSource.enqueueFailure(DomainError.Unauthorized())
-        val otherUseCase = SyncSourceUseCase(otherSource, otherPullSource, codec, router, cursors, clock, this)
+        val otherStore = SyncCursorStore(cursors, clock, logger)
+        val otherUseCase = SyncSourceUseCase(otherSource, otherPullSource, codec, router, otherStore, this)
         assertEquals(SyncResult.Failed, otherUseCase(traceId))
         val otherRow = requireNotNull(cursors.find(otherSource))
         assertEquals("", otherRow.cursorValue)
@@ -354,8 +363,267 @@ class SyncSourceUseCaseTest {
         assertTrue(cursors.saved.isEmpty())
     }
 
-    private fun useCase(scope: kotlinx.coroutines.CoroutineScope): SyncSourceUseCase<TestCursor> =
-        SyncSourceUseCase(source, pullSource, codec, router, cursors, clock, scope)
+    @Test
+    fun pageWithHasMoreAndNullNextCursorFailsAndStops() = runTest {
+        pullSource.enqueuePage(
+            PullBatch(
+                events = listOf(glucose("g1")),
+                nextCursor = null,
+                hasMore = true,
+            ),
+        )
+        val useCase = useCase(this)
+
+        assertEquals(SyncResult.Failed, useCase(traceId))
+
+        val row = requireRow()
+        assertEquals("", row.cursorValue)
+        assertEquals("failed", row.resultCode)
+        assertEquals(1, pullSource.requestedCursors.size)
+    }
+
+    @Test
+    fun cursorSaveStorageFailureLogsRedactedAndReturnsFailed() = runTest {
+        pullSource.enqueuePage(page(listOf(glucose("g1")), next = "c1", hasMore = true))
+        pullSource.enqueuePage(page(listOf(glucose("g2")), next = "c2", hasMore = false))
+        cursors.saveFailureFor = { row ->
+            if (row.cursorValue == "c2") IllegalStateException("disk secret") else null
+        }
+        val useCase = useCase(this)
+
+        assertEquals(SyncResult.Failed, useCase(traceId))
+
+        val row = requireRow()
+        assertEquals("c1", row.cursorValue)
+        assertEquals("failed", row.resultCode)
+        val record = logger.records.single()
+        assertEquals("diary.sync_storage_failed", record.eventCode.value)
+        assertEquals(traceId, record.traceId)
+        assertEquals("java.lang.IllegalStateException", record.error?.typeName)
+    }
+
+    @Test
+    fun cursorFindFailureAndFailedStatusWriteFailureStillReturnFailed() = runTest {
+        cursors.findFailure = IllegalStateException("read failed")
+        cursors.saveFailureFor = { IllegalStateException("write failed") }
+        val useCase = useCase(this)
+
+        assertEquals(SyncResult.Failed, useCase(traceId))
+
+        assertTrue(pullSource.requestedCursors.isEmpty())
+        assertEquals(2, logger.records.size)
+        assertTrue(
+            logger.records.all {
+                it.eventCode.value == "diary.sync_storage_failed" && it.traceId == traceId
+            },
+        )
+    }
+
+    @Test
+    fun confirmNoExistingRowCreatesCleanEmptyRow() = runTest {
+        ConfirmNewSourceInstallationUseCase(cursors, clock, logger)(source, traceId)
+
+        val row = requireRow()
+        assertEquals("", row.cursorValue)
+        assertNull(row.pinnedSourceId)
+        assertNull(row.lastAttemptAtMs)
+        assertNull(row.lastSuccessAtMs)
+        assertNull(row.resultCode)
+        assertEquals(1_000, row.updatedAtMs)
+        assertTrue(logger.records.isEmpty())
+    }
+
+    @Test
+    fun confirmStorageFailuresLogAndSurfaceStorageDomainError() = runTest {
+        val confirm = ConfirmNewSourceInstallationUseCase(cursors, clock, logger)
+        cursors.findFailure = IllegalStateException("read failed")
+        val findError = assertFailsWith<DomainError.Storage> { confirm(source, traceId) }
+        assertTrue(findError.cause is IllegalStateException)
+        val record = logger.records.single()
+        assertEquals("diary.sync_storage_failed", record.eventCode.value)
+        assertEquals(traceId, record.traceId)
+        assertEquals("java.lang.IllegalStateException", record.error?.typeName)
+        assertTrue(cursors.saved.isEmpty())
+
+        cursors.findFailure = null
+        cursors.saveFailureFor = { IllegalStateException("write failed") }
+        val saveError = assertFailsWith<DomainError.Storage> { confirm(source, traceId) }
+        assertTrue(saveError.cause is IllegalStateException)
+        assertEquals(2, logger.records.size)
+        assertEquals("diary.sync_storage_failed", logger.records.last().eventCode.value)
+    }
+
+    @Test
+    fun nonDomainPullFailurePropagatesAndNextCallStartsFreshSync() = runTest {
+        val scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler))
+        val useCase = useCase(scope)
+        pullSource.enqueueFailure(IllegalStateException("boom"))
+
+        assertFailsWith<IllegalStateException> { useCase(traceId) }
+
+        pullSource.enqueuePage(page(listOf(glucose("g1")), next = "c1", hasMore = false))
+        assertEquals(
+            SyncResult.Synced(pages = 1, written = 1, ignored = 0, skipped = 0, unmatchedProduct = 0),
+            useCase(traceId),
+        )
+        assertEquals(listOf<TestCursor?>(null, null), pullSource.requestedCursors)
+        assertTrue(logger.records.isEmpty())
+        scope.cancel()
+    }
+
+    @Test
+    fun cancelledBeforeStartJobDoesNotBlockLaterCalls() = runTest {
+        val scope = CoroutineScope(
+            coroutineContext + CancelFirstDispatchDispatcher(StandardTestDispatcher(testScheduler)),
+        )
+        val useCase = useCase(scope)
+        pullSource.enqueuePage(page(listOf(glucose("g1")), next = "c1", hasMore = false))
+
+        assertFailsWith<CancellationException> { useCase(traceId) }
+        assertTrue(pullSource.requestedCursors.isEmpty())
+        assertTrue(cursors.saved.isEmpty())
+
+        pullSource.enqueuePage(page(listOf(glucose("g1")), next = "c1", hasMore = false))
+        assertEquals(
+            SyncResult.Synced(pages = 1, written = 1, ignored = 0, skipped = 0, unmatchedProduct = 0),
+            useCase(traceId),
+        )
+        assertEquals(listOf<TestCursor?>(null), pullSource.requestedCursors)
+        assertEquals("c1", requireRow().cursorValue)
+    }
+
+    @Test
+    fun replayAfterCursorSaveFailureMatchesCleanSync() = runTest {
+        val pageOne = page(
+            events = listOf(
+                glucose("g1"),
+                glucose("g2"),
+                insulin("i1", product = "Fiasp"),
+                meal("m1"),
+            ),
+            next = "c1",
+            hasMore = true,
+        )
+        val pageTwo = page(
+            events = listOf(
+                deletedGlucose("g1", revision = 2),
+                glucose("g3"),
+                deletedMeal("m1", revision = 2),
+                meal("m2"),
+            ),
+            next = "c2",
+            hasMore = false,
+        )
+        pullSource.enqueuePage(pageOne)
+        var failedOnce = false
+        cursors.saveFailureFor = { row ->
+            if (!failedOnce && row.cursorValue == "c1") {
+                failedOnce = true
+                IllegalStateException("disk full")
+            } else {
+                null
+            }
+        }
+        val useCase = useCase(this)
+
+        assertEquals(SyncResult.Failed, useCase(traceId))
+        assertEquals("", requireRow().cursorValue)
+
+        val userDeleted = glucoseRepository.observeReadings().first().single { it.externalId == "g2" }
+        glucoseRepository.softDelete(userDeleted.id, deletedAtMs = 1_500)
+
+        pullSource.enqueuePage(pageOne)
+        pullSource.enqueuePage(pageTwo)
+        assertEquals(
+            SyncResult.Synced(pages = 2, written = 4, ignored = 4, skipped = 0, unmatchedProduct = 0),
+            useCase(traceId),
+        )
+        assertEquals("c2", requireRow().cursorValue)
+        assertEquals("synced", requireRow().resultCode)
+
+        assertMatchesCleanSync(runCleanSync(pageOne, pageTwo, this))
+        assertEquals(listOf("g3"), glucoseRepository.observeReadings().first().map { it.externalId })
+        assertTrue(mealRepository.activeMeals.none { it.externalId == "m1" })
+    }
+
+    private fun useCase(scope: CoroutineScope): SyncSourceUseCase<TestCursor> =
+        SyncSourceUseCase(
+            source,
+            pullSource,
+            codec,
+            router,
+            SyncCursorStore(cursors, clock, logger),
+            scope,
+        )
+
+    private suspend fun runCleanSync(
+        pageOne: PullBatch<TestCursor>,
+        pageTwo: PullBatch<TestCursor>,
+        scope: CoroutineScope,
+    ): CleanFakes {
+        val clean = CleanFakes()
+        val pull = FakePullSource<TestCursor>()
+        pull.enqueuePage(pageOne)
+        pull.enqueuePage(pageTwo)
+        val useCase = SyncSourceUseCase(
+            source = source,
+            pullSource = pull,
+            codec = codec,
+            router = routerFor(clean),
+            store = SyncCursorStore(clean.cursors, clock, clean.logger),
+            scope = scope,
+        )
+        assertEquals(
+            SyncResult.Synced(pages = 2, written = 8, ignored = 0, skipped = 0, unmatchedProduct = 0),
+            useCase(traceId),
+        )
+        val userDeleted = clean.glucose.observeReadings().first().single { it.externalId == "g2" }
+        clean.glucose.softDelete(userDeleted.id, deletedAtMs = 1_500)
+        return clean
+    }
+
+    private fun routerFor(clean: CleanFakes): IngestionRouter = IngestionRouter(
+        glucose = GlucoseEntryService(clean.glucose, clock, clean.ids, clean.logger),
+        insulin = InsulinEntryService(
+            repository = clean.insulin,
+            catalogRepository = catalogRepository,
+            resolveDefaultInsulin = ResolveDefaultInsulinUseCase(catalogRepository, clean.insulin),
+            clock = clock,
+            idGenerator = clean.ids,
+            logger = clean.logger,
+        ),
+        meal = MealEntryService(clean.meal, clock, clean.ids, clean.logger),
+    )
+
+    private suspend fun assertMatchesCleanSync(clean: CleanFakes) {
+        assertEquals(
+            clean.glucose.observeReadings().first().map { it.copy(id = "") },
+            glucoseRepository.observeReadings().first().map { it.copy(id = "") },
+        )
+        assertEquals(
+            clean.glucose.observeAuditReadings().first().map { it.copy(id = "") },
+            glucoseRepository.observeAuditReadings().first().map { it.copy(id = "") },
+        )
+        assertEquals(clean.glucose.deletedIds.size, glucoseRepository.deletedIds.size)
+        assertEquals(clean.glucose.userDeletedIds.size, glucoseRepository.userDeletedIds.size)
+        assertEquals(
+            clean.insulin.observeVisibleDoses().first().map { it.copy(id = "") },
+            insulinRepository.observeVisibleDoses().first().map { it.copy(id = "") },
+        )
+        assertEquals(
+            clean.meal.activeMeals.map { it.copy(id = "") },
+            mealRepository.activeMeals.map { it.copy(id = "") },
+        )
+    }
+
+    private class CleanFakes {
+        val glucose = FakeGlucoseRepository()
+        val insulin = FakeInsulinRepository()
+        val meal = FakeMealRepository()
+        val logger = FakeLogger()
+        val ids = SequentialIdGenerator()
+        val cursors = FakeSyncCursorRepository()
+    }
 
     private suspend fun requireRow(): SyncCursor = requireNotNull(cursors.find(source))
 
@@ -397,6 +665,36 @@ class SyncSourceUseCaseTest {
         eventTime = eventTime,
         text = "beet soup",
     )
+
+    private fun deletedGlucose(externalId: String, revision: Long): GlucoseSourceEvent =
+        GlucoseSourceEvent.Deleted(
+            source = source,
+            externalId = externalId,
+            sourceRevision = revision,
+            eventTime = eventTime,
+        )
+
+    private fun deletedMeal(externalId: String, revision: Long): MealSourceEvent =
+        MealSourceEvent.Deleted(
+            source = source,
+            externalId = externalId,
+            sourceRevision = revision,
+            eventTime = eventTime,
+        )
+
+    private class CancelFirstDispatchDispatcher(
+        private val delegate: CoroutineDispatcher,
+    ) : CoroutineDispatcher() {
+        private var cancelledFirst = false
+
+        override fun dispatch(context: CoroutineContext, block: Runnable) {
+            if (!cancelledFirst) {
+                cancelledFirst = true
+                context[Job]?.cancel()
+            }
+            delegate.dispatch(context, block)
+        }
+    }
 
     private data class TestCursor(val after: String, val pinnedSourceId: String?)
 
