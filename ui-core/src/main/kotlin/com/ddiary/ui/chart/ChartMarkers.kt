@@ -5,31 +5,38 @@ import com.ddiary.ui.format.InsulinDoseFormatter
 import java.math.BigDecimal
 import java.text.DecimalFormatSymbols
 import java.util.Locale
-import kotlin.math.abs
 
-internal const val MARKER_LABEL_GAP_DP = 40
-private const val DEFAULT_MARKER_LABEL_GAP_PX = 48f
+internal const val MARKER_LABEL_PADDING_DP = 4
+private const val HALF = 2f
+private const val ZERO = 0f
 
 /**
  * Pure layout of chart event markers: visible events in time/id order, lane by kind, label text
- * within the 24 h span, and greedy label thinning per lane so labels do not collide. Markers
- * themselves are never thinned. Marker taps and hit areas arrive in T10.30 part B2.
+ * within the 24 h span, and greedy label thinning per lane using supplied label widths so labels
+ * do not collide. Markers themselves are never thinned. Marker taps and hit areas arrive in
+ * T10.30 part B2.
  */
 class ChartMarkers(
     geometry: ChartGeometry,
     events: List<ChartEvent>,
     formatting: ChartFormatting,
     labels: ChartEventLabels,
-    labelGapPx: Float = DEFAULT_MARKER_LABEL_GAP_PX,
+    labelWidthsPx: Map<String, Float>,
+    labelPaddingPx: Float,
 ) {
     val markers: List<ChartMarker> = layoutChartMarkers(
         geometry = geometry,
         events = events,
         formatting = formatting,
         labels = labels,
-        labelGapPx = labelGapPx,
+        labelLayout = MarkerLabelLayout(labelWidthsPx, labelPaddingPx),
     )
 }
+
+private data class MarkerLabelLayout(
+    val widthsPx: Map<String, Float>,
+    val paddingPx: Float,
+)
 
 private data class RawMarker(
     val event: ChartEvent,
@@ -43,7 +50,7 @@ private fun layoutChartMarkers(
     events: List<ChartEvent>,
     formatting: ChartFormatting,
     labels: ChartEventLabels,
-    labelGapPx: Float,
+    labelLayout: MarkerLabelLayout,
 ): List<ChartMarker> {
     val viewport = geometry.viewport
     val labelAllowed = viewport.spanMillis <= ChartSpan.TWENTY_FOUR_HOURS.millis
@@ -58,14 +65,17 @@ private fun layoutChartMarkers(
                 label = if (labelAllowed) chartMarkerLabel(event, formatting, labels) else null,
             )
         }
-    val lastLabelX = mutableMapOf<ChartMarkerLane, Float>()
+    val lastLabelRight = mutableMapOf<ChartMarkerLane, Float>()
     return raw.map { marker ->
-        val keptLabel = marker.label?.takeIf {
-            val last = lastLabelX[marker.lane]
-            if (last != null && abs(marker.x - last) < labelGapPx) {
+        val keptLabel = marker.label?.takeIf { text ->
+            val width = labelLayout.widthsPx[text] ?: ZERO
+            val maxLeft = (geometry.size.width - width).coerceAtLeast(ZERO)
+            val left = (marker.x - width / HALF).coerceIn(ZERO, maxLeft)
+            val lastRight = lastLabelRight[marker.lane]
+            if (lastRight != null && left < lastRight + labelLayout.paddingPx) {
                 false
             } else {
-                lastLabelX[marker.lane] = marker.x
+                lastLabelRight[marker.lane] = left + width
                 true
             }
         }

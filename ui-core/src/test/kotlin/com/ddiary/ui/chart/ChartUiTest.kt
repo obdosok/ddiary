@@ -3,6 +3,7 @@ package com.ddiary.ui.chart
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,6 +26,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.ddiary.domain.glucose.DisplayUnit
@@ -34,6 +36,7 @@ import com.ddiary.domain.insulin.InsulinUnits
 import com.ddiary.ui.format.GlucoseFormatter
 import com.ddiary.ui.format.UnitLabels
 import com.ddiary.ui.theme.DdiaryTheme
+import com.ddiary.ui.theme.DdiaryTypography
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.util.Locale
@@ -161,7 +164,7 @@ class ChartUiTest {
         }
         composeRule.waitForIdle()
         val summary = "Glucose chart, 6 h: latest 120, lowest 120, highest 120 mg/dL. " +
-            "0 boluses, 0 basal doses, 0 meals, 0 fingersticks."
+            "Boluses: 0, basal doses: 0, meals: 0, fingersticks: 0."
         val actions = composeRule.onNodeWithContentDescription(summary)
             .fetchSemanticsNode()
             .config[SemanticsActions.CustomActions]
@@ -191,6 +194,57 @@ class ChartUiTest {
     }
 
     @Test
+    fun markerLabelsThinByMeasuredWidthAtLargeFontScale() {
+        val start = utc(2026, 12, 15, 10, 0)
+        var measuredWidth = 0f
+        var captured: List<ChartMarker> = emptyList()
+        composeRule.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 2f)) {
+                DdiaryTheme(darkTheme = false) {
+                    val measurer = rememberTextMeasurer()
+                    val style = DdiaryTypography.from(MaterialTheme.typography).meta
+                    val labelWidth = measurer.measure("4 U", style).size.width.toFloat()
+                    measuredWidth = labelWidth
+                    val widthPx = 600f
+                    val viewport = ChartViewport(start, start + ChartSpan.SIX_HOURS.millis)
+                    val geometry = ChartGeometry(
+                        size = ChartSize(width = widthPx, height = 200f),
+                        viewport = viewport,
+                        points = emptyList(),
+                        formatting = formatting(),
+                        offsetSecondsAt = { 0 },
+                    )
+                    val deltaMs = (labelWidth * 0.75f / widthPx * ChartSpan.SIX_HOURS.millis).toLong()
+                    val events = listOf(
+                        bolusEvent("bolus-1", start + HOUR_MS, 4.0),
+                        bolusEvent("bolus-2", start + HOUR_MS + deltaMs, 6.0),
+                    )
+                    val content = ChartCanvasState(
+                        points = emptyList(),
+                        viewport = viewport,
+                        span = ChartSpan.SIX_HOURS,
+                        formatting = formatting(),
+                        offsetSecondsAt = { 0 },
+                        events = events,
+                    )
+                    val canvasLabels = ChartCanvasLabels(
+                        lo = "LO",
+                        hi = "HI",
+                        style = style,
+                        textMeasurer = measurer,
+                    )
+                    captured = chartMarkers(content, geometry, chartEventLabels(), canvasLabels, density)
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        assertTrue(measuredWidth > 0f)
+        assertEquals(2, captured.size)
+        assertEquals(listOf<String?>("4 U", null), captured.map { it.label })
+    }
+
+    @Test
     fun theChartIsOneNodeReadAsTheTalkBackSummaryAndKeepsItsMinimumHeight() {
         val now = utc(2026, 12, 15, 16, 0)
         val content = canvasState(
@@ -208,7 +262,7 @@ class ChartUiTest {
         }
         composeRule.waitForIdle()
         val summary = "Glucose chart, 6 h: latest 120, lowest 100, highest 150 mg/dL. " +
-            "0 boluses, 0 basal doses, 0 meals, 0 fingersticks."
+            "Boluses: 0, basal doses: 0, meals: 0, fingersticks: 0."
         composeRule.onAllNodesWithContentDescription(summary).assertCountEquals(1)
         composeRule.onNodeWithContentDescription(summary)
             .assertIsDisplayed()
@@ -235,7 +289,7 @@ class ChartUiTest {
         }
         composeRule.waitForIdle()
         val summary = "Glucose chart, 6 h: latest 120, lowest 100, highest 150 mg/dL. " +
-            "0 boluses, 0 basal doses, 0 meals, 0 fingersticks."
+            "Boluses: 0, basal doses: 0, meals: 0, fingersticks: 0."
         composeRule.onAllNodesWithContentDescription(summary).assertCountEquals(1)
         assertFalse(summary.contains("40"))
         assertFalse(summary.contains("400"))
@@ -252,7 +306,7 @@ class ChartUiTest {
         }
         composeRule.waitForIdle()
         val summary = "Glucose chart, 6 h: latest \u2014, lowest \u2014, highest \u2014 mg/dL. " +
-            "0 boluses, 0 basal doses, 0 meals, 0 fingersticks."
+            "Boluses: 0, basal doses: 0, meals: 0, fingersticks: 0."
         composeRule.onAllNodesWithContentDescription(summary).assertCountEquals(1)
     }
 
@@ -275,7 +329,7 @@ class ChartUiTest {
         }
         composeRule.waitForIdle()
         val summary = "Glucose chart, 6 h: latest 6.7, lowest 5.5, highest 8.3 mmol/L. " +
-            "0 boluses, 0 basal doses, 0 meals, 0 fingersticks."
+            "Boluses: 0, basal doses: 0, meals: 0, fingersticks: 0."
         composeRule.onAllNodesWithContentDescription(summary).assertCountEquals(1)
     }
 
@@ -304,7 +358,7 @@ class ChartUiTest {
         }
         composeRule.waitForIdle()
         val summary = "Glucose chart, 6 h: latest 120, lowest 100, highest 120 mg/dL. " +
-            "2 boluses, 1 basal doses, 1 meals, 1 fingersticks."
+            "Boluses: 2, basal doses: 1, meals: 1, fingersticks: 1."
         composeRule.onAllNodesWithContentDescription(summary).assertCountEquals(1)
     }
 
@@ -555,5 +609,6 @@ class ChartUiTest {
 
     private companion object {
         const val DAY_MS = 86_400_000L
+        const val HOUR_MS = 3_600_000L
     }
 }

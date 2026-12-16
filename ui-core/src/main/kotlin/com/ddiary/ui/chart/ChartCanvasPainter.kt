@@ -13,6 +13,7 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.unit.dp
+import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.ui.extension.ChartLineStyle
 import com.ddiary.ui.extension.ChartSlots
 
@@ -33,7 +34,23 @@ internal data class ChartCanvasPalette(
     val mealColor: Color,
     val gridColor: Color,
     val surfaceColor: Color,
+    val neutralColor: Color,
+    val neutralContainerColor: Color,
 )
+
+internal data class ManualPointMark(
+    val fillColor: Color,
+    val strokeColor: Color,
+)
+
+internal fun manualPointMark(
+    status: GlucosePlausibilityStatus,
+    palette: ChartCanvasPalette,
+): ManualPointMark = if (status == GlucosePlausibilityStatus.OUT_OF_RANGE) {
+    ManualPointMark(fillColor = palette.neutralContainerColor, strokeColor = palette.neutralColor)
+} else {
+    ManualPointMark(fillColor = palette.surfaceColor, strokeColor = palette.fingerstickColor)
+}
 
 internal data class ChartCanvasLabels(
     val lo: String,
@@ -173,8 +190,9 @@ internal class ChartCanvasPainter(
                 lineTo(x - radius, y)
                 close()
             }
-            drawPath(path, color = palette.surfaceColor)
-            drawPath(path, color = palette.fingerstickColor, style = Stroke(width = stroke))
+            val mark = manualPointMark(point.status, palette)
+            drawPath(path, color = mark.fillColor)
+            drawPath(path, color = mark.strokeColor, style = Stroke(width = stroke))
         }
     }
 

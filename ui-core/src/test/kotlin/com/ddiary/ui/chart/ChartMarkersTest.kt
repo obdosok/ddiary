@@ -27,6 +27,15 @@ class ChartMarkersTest {
         mealNoCarbs = "Carbs not set",
     )
 
+    private val labelWidths = mapOf(
+        "4 U" to 24f,
+        "6 U" to 24f,
+        "8 U" to 24f,
+        "10 U" to 28f,
+        "12.5 U" to 40f,
+        "45 g" to 28f,
+    )
+
     @Test
     fun laysOutEventsInTheirLanesWithLabelTextInTimeOrder() {
         val start = utc(2026, 12, 15, 10, 0)
@@ -39,7 +48,14 @@ class ChartMarkersTest {
             bolus(start + 7 * HOUR_MS, "outside", 2.0),
         )
 
-        val markers = ChartMarkers(geometry(viewport), events, formatting, labels).markers
+        val markers = ChartMarkers(
+            geometry = geometry(viewport),
+            events = events,
+            formatting = formatting,
+            labels = labels,
+            labelWidthsPx = labelWidths,
+            labelPaddingPx = MARKER_LABEL_PADDING_PX,
+        ).markers
 
         assertEquals(listOf("bolus", "basal", "meal", "meal-no-carbs"), markers.map { it.event.id })
         assertEquals(
@@ -65,7 +81,14 @@ class ChartMarkersTest {
             meal(start + 2 * HOUR_MS, "meal", "Lunch", 45.0),
         )
 
-        val markers = ChartMarkers(geometry(viewport), events, formatting, labels).markers
+        val markers = ChartMarkers(
+            geometry = geometry(viewport),
+            events = events,
+            formatting = formatting,
+            labels = labels,
+            labelWidthsPx = labelWidths,
+            labelPaddingPx = MARKER_LABEL_PADDING_PX,
+        ).markers
 
         assertEquals(2, markers.size)
         assertEquals(listOf<String?>(null, null), markers.map { it.label })
@@ -88,7 +111,8 @@ class ChartMarkersTest {
             events = events,
             formatting = formatting,
             labels = labels,
-            labelGapPx = 40f,
+            labelWidthsPx = labelWidths,
+            labelPaddingPx = MARKER_LABEL_PADDING_PX,
         ).markers
 
         assertEquals(5, markers.size)
@@ -105,14 +129,48 @@ class ChartMarkersTest {
     }
 
     @Test
+    fun thinsNeighbouringLabelsWhenMeasuredWidthsGrowAtLargeFontScale() {
+        val start = utc(2026, 12, 15, 10, 0)
+        val viewport = ChartViewport(start, start + ChartSpan.SIX_HOURS.millis)
+        val events = listOf(
+            bolus(start + HOUR_MS, "bolus-1", 4.0),
+            bolus(start + HOUR_MS + 36 * MINUTE_MS, "bolus-2", 6.0),
+        )
+        val geometry = geometry(viewport)
+
+        val normal = ChartMarkers(
+            geometry = geometry,
+            events = events,
+            formatting = formatting,
+            labels = labels,
+            labelWidthsPx = mapOf("4 U" to 24f, "6 U" to 24f),
+            labelPaddingPx = MARKER_LABEL_PADDING_PX,
+        ).markers
+        val largeFontScale = ChartMarkers(
+            geometry = geometry,
+            events = events,
+            formatting = formatting,
+            labels = labels,
+            labelWidthsPx = mapOf("4 U" to 72f, "6 U" to 72f),
+            labelPaddingPx = MARKER_LABEL_PADDING_PX,
+        ).markers
+
+        assertEquals(listOf<String?>("4 U", "6 U"), normal.map { it.label })
+        assertEquals(2, largeFontScale.size)
+        assertEquals(listOf<String?>("4 U", null), largeFontScale.map { it.label })
+    }
+
+    @Test
     fun mealWithoutCarbsHasNoMarkerLabel() {
         val start = utc(2026, 12, 15, 10, 0)
         val viewport = ChartViewport(start, start + ChartSpan.SIX_HOURS.millis)
         val marker = ChartMarkers(
-            geometry(viewport),
-            listOf(meal(start + HOUR_MS, "meal", "Soup", null)),
-            formatting,
-            labels,
+            geometry = geometry(viewport),
+            events = listOf(meal(start + HOUR_MS, "meal", "Soup", null)),
+            formatting = formatting,
+            labels = labels,
+            labelWidthsPx = labelWidths,
+            labelPaddingPx = MARKER_LABEL_PADDING_PX,
         ).markers.single()
 
         assertNull(marker.label)
@@ -162,5 +220,6 @@ class ChartMarkersTest {
     private companion object {
         const val HOUR_MS = 3_600_000L
         const val MINUTE_MS = 60_000L
+        const val MARKER_LABEL_PADDING_PX = 4f
     }
 }

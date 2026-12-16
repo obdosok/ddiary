@@ -75,7 +75,7 @@ fun glucoseChartCanvas(
         textMeasurer = rememberTextMeasurer(),
     )
     val labelsForEvents = chartEventLabels()
-    val markers = chartMarkers(content, geometry, labelsForEvents, density)
+    val markers = chartMarkers(content, geometry, labelsForEvents, labels, density)
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -109,10 +109,11 @@ fun glucoseChartCanvas(
     }
 }
 
-private fun chartMarkers(
+internal fun chartMarkers(
     content: ChartCanvasState,
     geometry: ChartGeometry?,
     labels: ChartEventLabels,
+    canvasLabels: ChartCanvasLabels,
     density: Density,
 ): List<ChartMarker> = geometry?.let { currentGeometry ->
     ChartMarkers(
@@ -120,19 +121,45 @@ private fun chartMarkers(
         events = content.events,
         formatting = content.formatting,
         labels = labels,
-        labelGapPx = with(density) { MARKER_LABEL_GAP_DP.dp.toPx() },
+        labelWidthsPx = chartMarkerLabelWidths(content, currentGeometry, labels, canvasLabels),
+        labelPaddingPx = with(density) { MARKER_LABEL_PADDING_DP.dp.toPx() },
     ).markers
 }.orEmpty()
 
+private fun chartMarkerLabelWidths(
+    content: ChartCanvasState,
+    geometry: ChartGeometry,
+    labels: ChartEventLabels,
+    canvasLabels: ChartCanvasLabels,
+): Map<String, Float> {
+    if (geometry.viewport.spanMillis > ChartSpan.TWENTY_FOUR_HOURS.millis) return emptyMap()
+    val viewport = geometry.viewport
+    return content.events
+        .filter { it.utcMs in viewport.startUtcMs..viewport.endUtcMs }
+        .mapNotNull { event -> chartMarkerLabel(event, content.formatting, labels) }
+        .distinct()
+        .associateWith { text ->
+            canvasLabels.textMeasurer.measure(
+                text = text,
+                style = canvasLabels.style,
+            ).size.width.toFloat()
+        }
+}
+
 @Composable
-private fun chartCanvasPalette(): ChartCanvasPalette = ChartCanvasPalette(
-    lineColor = DdiaryTheme.dataColors.dataGlucose,
-    fingerstickColor = DdiaryTheme.dataColors.dataFingerstick,
-    insulinColor = DdiaryTheme.dataColors.dataInsulin,
-    mealColor = DdiaryTheme.dataColors.dataMeal,
-    gridColor = MaterialTheme.colorScheme.outlineVariant,
-    surfaceColor = MaterialTheme.colorScheme.surface,
-)
+private fun chartCanvasPalette(): ChartCanvasPalette {
+    val colors = DdiaryColors.from(MaterialTheme.colorScheme)
+    return ChartCanvasPalette(
+        lineColor = DdiaryTheme.dataColors.dataGlucose,
+        fingerstickColor = DdiaryTheme.dataColors.dataFingerstick,
+        insulinColor = DdiaryTheme.dataColors.dataInsulin,
+        mealColor = DdiaryTheme.dataColors.dataMeal,
+        gridColor = MaterialTheme.colorScheme.outlineVariant,
+        surfaceColor = MaterialTheme.colorScheme.surface,
+        neutralColor = colors.outOfRangeContent,
+        neutralContainerColor = colors.outOfRangeContainer,
+    )
+}
 
 private fun chartAccessibilityActions(
     navigation: ChartNavigationCallbacks,
