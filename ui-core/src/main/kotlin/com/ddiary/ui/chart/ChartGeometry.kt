@@ -9,6 +9,12 @@ private const val SIX_HOURS_MS = 6 * MILLIS_PER_HOUR
 private const val STRAND_GAP_LIMIT_MS = 15 * MILLIS_PER_MINUTE
 private const val STRAND_EDGE_BUFFER_MS = 15 * MILLIS_PER_MINUTE
 
+internal fun visibleChartPoints(points: List<ChartPoint>, viewport: ChartViewport): List<ChartPoint> =
+    points.filter {
+        it.status != GlucosePlausibilityStatus.IMPLAUSIBLE &&
+            it.utcMs in viewport.startUtcMs..viewport.endUtcMs
+    }
+
 internal fun chartXFor(utcMs: Long, viewport: ChartViewport, width: Float): Float =
     ((utcMs - viewport.startUtcMs).toDouble() / viewport.spanMillis * width).toFloat()
 
@@ -71,10 +77,7 @@ class ChartGeometry(
 
     data class EdgeMarker(val point: ChartPoint, val x: Float, val y: Float, val edge: Edge)
 
-    private val visiblePoints: List<ChartPoint> = points.filter {
-        it.status != GlucosePlausibilityStatus.IMPLAUSIBLE &&
-            it.utcMs in viewport.startUtcMs..viewport.endUtcMs
-    }
+    private val visiblePoints: List<ChartPoint> = visibleChartPoints(points, viewport)
 
     val axes: ChartAxes = ChartAxes(
         size = size,

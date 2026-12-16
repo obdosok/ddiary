@@ -117,8 +117,9 @@ class ChartViewModel(private val dependencies: ChartDependencies) : ViewModel() 
         observationJob = viewModelScope.launch {
             val failure = runCatching {
                 combine(
-                    // The upper bound stays open so readings arriving after the subscription reach
-                    // the following window; the state holder keeps only the 3 loaded days.
+                    // The upper bound stays open (saturating the closed-window widening in the range
+                    // read) so readings arriving after the subscription reach the following window;
+                    // the state holder keeps only the 3 loaded days.
                     observeChartWindow(fromUtcMs, Long.MAX_VALUE),
                     observeDisplayUnit(),
                 ) { window, unit -> window to unit }

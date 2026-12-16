@@ -43,10 +43,7 @@ class ChartAxes(
 
     data class XTick(val utcMs: Long, val label: String, val x: Float)
 
-    private val visiblePoints: List<ChartPoint> = points.filter {
-        it.status != GlucosePlausibilityStatus.IMPLAUSIBLE &&
-            it.utcMs in viewport.startUtcMs..viewport.endUtcMs
-    }
+    private val visiblePoints: List<ChartPoint> = visibleChartPoints(points, viewport)
 
     private val timeFormatter: DateTimeFormatter =
         DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(formatting.locale)
