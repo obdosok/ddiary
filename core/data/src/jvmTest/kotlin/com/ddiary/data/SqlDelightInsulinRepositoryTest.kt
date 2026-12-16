@@ -206,6 +206,46 @@ class SqlDelightInsulinRepositoryTest {
     }
 
     @Test
+    fun observeLatestVisibleDosesExcludesAirShotsAndSoftDeletedOrdersNewestFirstAndAppliesLimit() = runTest {
+        val repository = repository()
+        repository.save(TestRecord(id = "old", utcEpochMs = BASE_MS - MINUTE_MS).toRecord())
+        repository.save(TestRecord(id = "a-tie", utcEpochMs = BASE_MS).toRecord())
+        repository.save(TestRecord(id = "b-tie", utcEpochMs = BASE_MS).toRecord())
+        repository.save(
+            TestRecord(id = "air-shot", utcEpochMs = BASE_MS + MINUTE_MS, isAirShot = true).toRecord(),
+        )
+        insertRaw(id = "deleted", timestampUtcMs = BASE_MS + 2 * MINUTE_MS, deletedAtMs = 5_000)
+
+        val limited = repository.observeLatestVisibleDoses(2).first()
+
+        assertEquals(listOf("b-tie", "a-tie"), limited.map { it.id })
+        assertEquals(InsulinCategory.BOLUS, limited.first().category)
+        assertEquals(
+            listOf("b-tie", "a-tie", "old"),
+            repository.observeLatestVisibleDoses(10).first().map { it.id },
+        )
+    }
+
+    @Test
+    fun observeVisibleDosesSinceExcludesAirShotsAndDeletedAndEarlierDoses() = runTest {
+        val repository = repository()
+        repository.save(TestRecord(id = "before", utcEpochMs = 999).toRecord())
+        repository.save(TestRecord(id = "from", utcEpochMs = 1_000, injectionSite = InjectionSite.ARM).toRecord())
+        repository.save(TestRecord(id = "b", utcEpochMs = 1_500).toRecord())
+        repository.save(TestRecord(id = "a", utcEpochMs = 1_500).toRecord())
+        repository.save(TestRecord(id = "later", utcEpochMs = 2_000).toRecord())
+        repository.save(TestRecord(id = "air-shot", utcEpochMs = 1_200, isAirShot = true).toRecord())
+        insertRaw(id = "deleted", timestampUtcMs = 1_300, deletedAtMs = 5_000)
+
+        val rows = repository.observeVisibleDosesSince(1_000).first()
+
+        assertEquals(listOf("from", "a", "b", "later"), rows.map { it.id })
+        assertEquals(InjectionSite.ARM, rows.first().injectionSite)
+        assertEquals(InsulinCategory.BOLUS, rows.first().category)
+        assertTrue(repository.observeVisibleDosesSince(2_001).first().isEmpty())
+    }
+
+    @Test
     fun observeDosesFromIncludesAirShotsAndExcludesDeletedRowsAndEarlierDoses() = runTest {
         val repository = repository()
         repository.save(TestRecord(id = "before", utcEpochMs = 999).toRecord())
@@ -374,6 +414,10 @@ class SqlDelightInsulinRepositoryTest {
         val dispatchesAfterUsed = dispatcher.dispatchCount
         repository.observeVisibleDoses().first()
         val dispatchesAfterVisible = dispatcher.dispatchCount
+        repository.observeLatestVisibleDoses(3).first()
+        val dispatchesAfterLatestVisible = dispatcher.dispatchCount
+        repository.observeVisibleDosesSince(0).first()
+        val dispatchesAfterVisibleSince = dispatcher.dispatchCount
         repository.observeDosesFrom(0).first()
         val dispatchesAfterRange = dispatcher.dispatchCount
         repository.observeDosesBetween(0, 1).first()
@@ -392,7 +436,15 @@ class SqlDelightInsulinRepositoryTest {
         assertTrue(dispatchesAfterLatest > dispatchesAfterFind, "latestInsulinIdOf() must use it too")
         assertTrue(dispatchesAfterUsed > dispatchesAfterLatest, "isInsulinUsed() must use it too")
         assertTrue(dispatchesAfterVisible > dispatchesAfterUsed, "observeVisibleDoses() must use it too")
-        assertTrue(dispatchesAfterRange > dispatchesAfterVisible, "observeDosesFrom() must use it too")
+        assertTrue(
+            dispatchesAfterLatestVisible > dispatchesAfterVisible,
+            "observeLatestVisibleDoses() must use it too",
+        )
+        assertTrue(
+            dispatchesAfterVisibleSince > dispatchesAfterLatestVisible,
+            "observeVisibleDosesSince() must use it too",
+        )
+        assertTrue(dispatchesAfterRange > dispatchesAfterVisibleSince, "observeDosesFrom() must use it too")
         assertTrue(dispatchesAfterBetween > dispatchesAfterRange, "observeDosesBetween() must use it too")
         assertTrue(dispatchesAfterBefore > dispatchesAfterBetween, "observeHasDosesBefore() must use it too")
         assertTrue(dispatchesAfterSearch > dispatchesAfterBefore, "observeSearchDoses() must use it too")
@@ -493,6 +545,8 @@ class SqlDelightInsulinRepositoryTest {
             assertEquals("fiasp", repository.latestInsulinIdOf(InsulinCategory.BOLUS))
             assertTrue(repository.isInsulinUsed("fiasp"))
             assertEquals("manual", repository.findActiveById("manual")?.id)
+            assertEquals(listOf("manual"), repository.observeLatestVisibleDoses(3).first().map { it.id })
+            assertEquals(listOf("manual"), repository.observeVisibleDosesSince(0).first().map { it.id })
         }
 
         suspend fun assertHidden() {
@@ -504,6 +558,8 @@ class SqlDelightInsulinRepositoryTest {
             assertNull(repository.latestInsulinIdOf(InsulinCategory.BOLUS))
             assertFalse(repository.isInsulinUsed("fiasp"))
             assertNull(repository.findActiveById("manual"))
+            assertTrue(repository.observeLatestVisibleDoses(3).first().isEmpty())
+            assertTrue(repository.observeVisibleDosesSince(0).first().isEmpty())
         }
 
         assertVisible()
