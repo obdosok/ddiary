@@ -27,13 +27,9 @@ internal class SharedPreferencesLevelBSettingsStore(
     override fun observeTargetRange(): Flow<TargetRange?> = callbackFlow {
         fun current(): TargetRange? {
             if (!preferences.contains(KEY_LOW) || !preferences.contains(KEY_HIGH)) return null
-            val low = java.lang.Double.longBitsToDouble(preferences.getLong(KEY_LOW, 0L))
-            val high = java.lang.Double.longBitsToDouble(preferences.getLong(KEY_HIGH, 0L))
-            return try {
-                TargetRange(GlucoseValue.fromMgDl(low), GlucoseValue.fromMgDl(high))
-            } catch (ignored: IllegalArgumentException) {
-                null
-            }
+            val low = storedGlucose(KEY_LOW)
+            val high = storedGlucose(KEY_HIGH)
+            return if (low == null || high == null) null else TargetRange.orNull(low, high)
         }
         trySend(current())
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
@@ -44,6 +40,11 @@ internal class SharedPreferencesLevelBSettingsStore(
         preferences.registerOnSharedPreferenceChangeListener(listener)
         awaitClose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
     }.distinctUntilChanged()
+
+    private fun storedGlucose(key: String): GlucoseValue? {
+        val raw = java.lang.Double.longBitsToDouble(preferences.getLong(key, 0L))
+        return if (raw.isFinite() && raw > 0.0) GlucoseValue.fromMgDl(raw) else null
+    }
 
     override suspend fun saveTargetRange(range: TargetRange) {
         withContext(Dispatchers.IO) {
