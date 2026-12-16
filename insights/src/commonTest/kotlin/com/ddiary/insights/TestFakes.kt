@@ -3,6 +3,8 @@ package com.ddiary.insights
 import com.ddiary.common.Clock
 import com.ddiary.common.LogRecord
 import com.ddiary.common.Logger
+import com.ddiary.diary.GlucoseImportWrite
+import com.ddiary.diary.GlucoseImportWriteResult
 import com.ddiary.diary.GlucoseReading
 import com.ddiary.diary.GlucoseRepository
 import com.ddiary.diary.HistorySearchFilter
@@ -25,6 +27,9 @@ internal class FakeGlucoseRepository : GlucoseRepository {
     override suspend fun save(reading: GlucoseReading) {
         readings.value = readings.value.filterNot { it.id == reading.id } + reading
     }
+
+    override suspend fun importBatch(writes: List<GlucoseImportWrite>): GlucoseImportWriteResult =
+        error(":insights never imports glucose")
 
     override suspend fun findActiveById(id: String): GlucoseReading? =
         readings.value.lastOrNull { it.id == id && it.id !in deletedIds.value }
@@ -54,6 +59,11 @@ internal class FakeGlucoseRepository : GlucoseRepository {
     override fun observeReadingsFrom(fromUtcEpochMs: Long): Flow<List<GlucoseReading>> =
         combine(readings, deletedIds) { list, deleted ->
             visible(list, deleted).filter { it.eventTime.utcEpochMs >= fromUtcEpochMs }
+        }
+
+    override fun observeReadingsBetween(fromUtcEpochMs: Long, toUtcEpochMs: Long): Flow<List<GlucoseReading>> =
+        combine(readings, deletedIds) { list, deleted ->
+            visible(list, deleted).filter { it.eventTime.utcEpochMs in fromUtcEpochMs until toUtcEpochMs }
         }
 
     override fun observeHasReadingsBefore(source: SourceId, utcEpochMs: Long): Flow<Boolean> =
