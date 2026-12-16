@@ -115,11 +115,12 @@ internal class ChartCanvasPainter(
                 for (index in 1 until strand.size) {
                     val start = strand[index - 1]
                     val end = strand[index]
+                    val style = styler.invoke(end)
                     drawLine(
-                        color = styler.invoke(end).color,
+                        color = style.color,
                         start = Offset(geometry.xFor(start.utcMs), geometry.yFor(start.value.mgDl)),
                         end = Offset(geometry.xFor(end.utcMs), geometry.yFor(end.value.mgDl)),
-                        strokeWidth = lineWidth,
+                        strokeWidth = lineWidth * style.widthScale,
                         cap = StrokeCap.Round,
                     )
                 }
