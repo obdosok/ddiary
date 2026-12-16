@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class ChartViewportTest {
     @Test
@@ -118,6 +119,49 @@ class ChartViewportTest {
         assertFailsWith<IllegalArgumentException> { viewport.zoomBy(-1.0, NOW, NOW) }
         assertFailsWith<IllegalArgumentException> { viewport.zoomBy(Double.NaN, NOW, NOW) }
         assertFailsWith<IllegalArgumentException> { viewport.zoomBy(Double.POSITIVE_INFINITY, NOW, NOW) }
+    }
+
+    @Test
+    fun panByAndZoomByClampToAJumpedThreeDayRange() {
+        val jumpedDay = NOW - 10 * DAY_MS
+        val loaded = ChartLoadedRange(jumpedDay - DAY_MS, jumpedDay + 2 * DAY_MS)
+        val viewport = ChartViewport.day(jumpedDay, jumpedDay + DAY_MS)
+
+        val earlier = viewport.panBy(-5 * DAY_MS, loaded)
+        assertEquals(loaded.fromUtcMs, earlier.startUtcMs)
+        assertEquals(loaded.fromUtcMs + DAY_MS, earlier.endUtcMs)
+
+        val later = viewport.panBy(5 * DAY_MS, loaded)
+        assertEquals(loaded.toUtcMs, later.endUtcMs)
+        assertEquals(loaded.toUtcMs - DAY_MS, later.startUtcMs)
+
+        val zoomed = viewport.zoomBy(2.0, jumpedDay + 12 * HOUR_MS, loaded)
+        assertEquals(2 * DAY_MS, zoomed.spanMillis)
+        assertTrue(zoomed.startUtcMs >= loaded.fromUtcMs)
+        assertTrue(zoomed.endUtcMs <= loaded.toUtcMs)
+    }
+
+    @Test
+    fun dayAndCentredOnBuildTheRequestedWindows() {
+        val day = ChartViewport.day(NOW, NOW + DAY_MS)
+        assertEquals(DAY_MS, day.spanMillis)
+        assertEquals(NOW, day.startUtcMs)
+        assertEquals(NOW + DAY_MS, day.endUtcMs)
+
+        val centred = ChartViewport.centredOn(NOW + 12 * HOUR_MS, 6 * HOUR_MS)
+        assertEquals(NOW + 9 * HOUR_MS, centred.startUtcMs)
+        assertEquals(NOW + 15 * HOUR_MS, centred.endUtcMs)
+
+        val loaded = ChartLoadedRange(NOW, NOW + DAY_MS)
+        val clamped = ChartViewport.centredOn(NOW + 1 * HOUR_MS, 6 * HOUR_MS, loaded)
+        assertEquals(NOW, clamped.startUtcMs)
+        assertEquals(NOW + 6 * HOUR_MS, clamped.endUtcMs)
+    }
+
+    @Test
+    fun loadedRangeRejectsAnEmptyOrInvertedRange() {
+        assertFailsWith<IllegalArgumentException> { ChartLoadedRange(1_000L, 1_000L) }
+        assertFailsWith<IllegalArgumentException> { ChartLoadedRange(2_000L, 1_000L) }
     }
 
     private companion object {
