@@ -63,6 +63,14 @@ internal class FakeGlucoseRepository : GlucoseRepository {
             visible(list, deleted).filter { it.eventTime.utcEpochMs in fromUtcEpochMs until toUtcEpochMs }
         }
 
+    override fun observeLatestReading(): Flow<GlucoseReading?> =
+        combine(readings, deletedIds) { list, deleted -> visible(list, deleted).lastOrNull() }
+
+    override fun observeLatestManualReadings(limit: Long): Flow<List<GlucoseReading>> =
+        combine(readings, deletedIds) { list, deleted ->
+            visible(list, deleted).filter { it.source == SourceId.MANUAL }.reversed().take(limit.toInt())
+        }
+
     override suspend fun importBatch(writes: List<GlucoseImportWrite>): GlucoseImportWriteResult {
         val active = writes.filterIsInstance<GlucoseImportWrite.Active>().map { it.reading }
         readings.value = readings.value + active
