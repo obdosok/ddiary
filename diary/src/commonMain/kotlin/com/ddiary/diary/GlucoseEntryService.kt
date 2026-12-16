@@ -12,6 +12,7 @@ import com.ddiary.domain.DomainError
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
+import com.ddiary.domain.glucose.GlucoseSourceEvent
 import com.ddiary.domain.glucose.GlucoseSourceFlag
 import com.ddiary.domain.glucose.GlucoseValue
 import com.ddiary.domain.glucose.RawGlucoseReading
@@ -33,6 +34,44 @@ class GlucoseEntryService(
         val reading = buildReading(input)
         persist(traceId) { repository.save(reading) }
         return reading
+    }
+
+    suspend fun importBatch(events: List<GlucoseSourceEvent>, traceId: TraceId): GlucoseImportResult {
+        val now = clock.nowUtcEpochMs()
+        var skippedInvalid = 0
+        var skippedFuture = 0
+        val writes = mutableListOf<GlucoseImportWrite>()
+        for (event in events) {
+            when (event) {
+                is GlucoseSourceEvent.Active -> when {
+                    // A canonical GlucoseValue cannot represent non-finite or non-positive raw
+                    // values for any source (docs/specs/0001-core-domain.md), so the import skips
+                    // and counts them instead of failing the batch.
+                    !event.mgDl.isFinite() || event.mgDl <= 0.0 -> skippedInvalid++
+                    // Source clocks may run slightly ahead; more than 60 s is a bad event and is
+                    // skipped without failing the batch (docs/specs/0004-diary.md).
+                    event.eventTime.utcEpochMs > now + MAX_FUTURE_SKEW_MS -> skippedFuture++
+                    else -> writes += GlucoseImportWrite.Active(buildImportedReading(event, now))
+                }
+                is GlucoseSourceEvent.Deleted -> writes += GlucoseImportWrite.Deleted(
+                    source = event.source,
+                    externalId = event.externalId,
+                    sourceRevision = event.sourceRevision,
+                    updatedAtMs = now,
+                    deletedAtMs = now,
+                )
+            }
+        }
+        if (writes.isEmpty()) {
+            return GlucoseImportResult(
+                written = 0,
+                ignored = 0,
+                skippedInvalid = skippedInvalid,
+                skippedFuture = skippedFuture,
+            )
+        }
+        val result = persist(traceId) { repository.importBatch(writes) }
+        return GlucoseImportResult(result.written, result.ignored, skippedInvalid, skippedFuture)
     }
 
     suspend fun edit(id: String, input: GlucoseEdit, traceId: TraceId): GlucoseReading {
@@ -66,6 +105,21 @@ class GlucoseEntryService(
             source = input.source,
             externalId = input.externalId,
             updatedAtMs = clock.nowUtcEpochMs(),
+        )
+    }
+
+    private fun buildImportedReading(event: GlucoseSourceEvent.Active, now: Long): GlucoseReading {
+        val status = classifyGlucosePlausibility(RawGlucoseReading(mgDl = event.mgDl, source = event.source))
+        return GlucoseReading(
+            id = idGenerator.nextId(),
+            value = GlucoseValue.fromMgDl(event.mgDl),
+            status = status,
+            eventTime = event.eventTime,
+            source = event.source,
+            externalId = event.externalId,
+            updatedAtMs = now,
+            sourceRevision = event.sourceRevision,
+            sourceChannel = event.sourceChannel,
         )
     }
 
@@ -125,6 +179,7 @@ class GlucoseEntryService(
     private fun isLoggableFailure(cause: Throwable): Boolean = cause !is CancellationException && cause !is Error
 
     private companion object {
+        const val MAX_FUTURE_SKEW_MS = 60_000L
         val GLUCOSE_WRITE_FAILED = LogEventCode("diary.glucose_write_failed")
     }
 }

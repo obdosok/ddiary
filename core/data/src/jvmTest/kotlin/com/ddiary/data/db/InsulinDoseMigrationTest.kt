@@ -15,7 +15,9 @@ class InsulinDoseMigrationTest {
 
     @Test
     fun migratingFromVersionTwoAddsInsulinDose() {
-        LevelADatabase.Schema.migrate(driver, oldVersion = 2, newVersion = 3).value
+        driver.execute(null, V2_GLUCOSE_TABLE_SQL, 0)
+        driver.execute(null, V2_INSULIN_CATALOG_TABLE_SQL, 0)
+        LevelADatabase.Schema.migrate(driver, oldVersion = 2, newVersion = LevelADatabase.Schema.version).value
         val database = LevelADatabase(driver)
 
         insertDose(database)
@@ -39,5 +41,35 @@ class InsulinDoseMigrationTest {
             updated_at_ms = 1_700_000_001_000,
             deleted_at_ms = null,
         )
+    }
+
+    private companion object {
+        val V2_GLUCOSE_TABLE_SQL = """
+            CREATE TABLE glucose_reading (
+                id TEXT PRIMARY KEY NOT NULL,
+                timestamp_utc_ms INTEGER NOT NULL,
+                utc_offset_sec INTEGER NOT NULL,
+                mg_dl REAL NOT NULL,
+                plausibility_status TEXT NOT NULL,
+                source TEXT NOT NULL,
+                external_id TEXT,
+                source_revision INTEGER,
+                updated_at_ms INTEGER NOT NULL,
+                deleted_at_ms INTEGER
+            )
+        """.trimIndent()
+
+        val V2_INSULIN_CATALOG_TABLE_SQL = """
+            CREATE TABLE insulin_catalog (
+                id TEXT PRIMARY KEY NOT NULL,
+                name TEXT NOT NULL,
+                category TEXT NOT NULL,
+                onset TEXT,
+                peak TEXT,
+                total_duration TEXT,
+                is_builtin INTEGER NOT NULL,
+                catalog_order INTEGER NOT NULL
+            )
+        """.trimIndent()
     }
 }

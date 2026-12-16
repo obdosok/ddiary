@@ -63,7 +63,7 @@ class SqlDelightInsulinRepository(
 
     override suspend fun findActiveById(id: String): InsulinRecord? = withContext(ioDispatcher) {
         queries.selectActiveById(id) { rowId, insulinId, doseUnits, timestampUtcMs, utcOffsetSec,
-            injectionSite, injectionSide, isAirShot, source, externalId, _, updatedAtMs, _, rowCategory ->
+            injectionSite, injectionSide, isAirShot, source, externalId, _, updatedAtMs, _, _, rowCategory ->
             InsulinRecord(
                 id = rowId,
                 insulinId = insulinId,
@@ -98,7 +98,7 @@ class SqlDelightInsulinRepository(
 
     override fun observeVisibleDoses(): Flow<List<InsulinRecord>> = queries.selectVisibleDoses { id, insulinId,
         doseUnits, timestampUtcMs, utcOffsetSec, injectionSite, injectionSide, isAirShot, source, externalId,
-        _, updatedAtMs, _, rowCategory ->
+        _, updatedAtMs, _, _, rowCategory ->
         InsulinRecord(
             id = id,
             insulinId = insulinId,
@@ -117,7 +117,7 @@ class SqlDelightInsulinRepository(
     override fun observeDosesFrom(fromUtcEpochMs: Long): Flow<List<InsulinRecord>> =
         queries.selectDosesFrom(fromUtcEpochMs) {
             id, insulinId, doseUnits, timestampUtcMs, utcOffsetSec, injectionSite, injectionSide, isAirShot,
-            source, externalId, _, updatedAtMs, _, rowCategory ->
+            source, externalId, _, updatedAtMs, _, _, rowCategory ->
             InsulinRecord(
                 id = id,
                 insulinId = insulinId,
@@ -163,7 +163,7 @@ class SqlDelightInsulinRepository(
                 matched_insulins = insulinIds.ifEmpty { setOf("") },
                 matched_sites = sites.ifEmpty { setOf("") },
             ) { id, insulinId, doseUnits, timestampUtcMs, utcOffsetSec, injectionSite, injectionSide,
-                isAirShot, source, externalId, _, updatedAtMs, _, rowCategory ->
+                isAirShot, source, externalId, _, updatedAtMs, _, _, rowCategory ->
                 InsulinRecord(
                     id = id,
                     insulinId = insulinId,
@@ -195,7 +195,7 @@ class SqlDelightInsulinRepository(
             to_utc_ms = toUtcEpochMs,
             anchor_utc_ms = anchorUtcEpochMs,
         ) { id, insulinId, doseUnits, timestampUtcMs, utcOffsetSec, injectionSite, injectionSide,
-            isAirShot, source, externalId, _, updatedAtMs, _, rowCategory ->
+            isAirShot, source, externalId, _, updatedAtMs, _, _, rowCategory ->
             InsulinRecord(
                 id = id,
                 insulinId = insulinId,
