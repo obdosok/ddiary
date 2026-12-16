@@ -22,7 +22,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
@@ -48,21 +50,25 @@ fun glucoseChartCanvas(
     modifier: Modifier = Modifier,
     slots: ChartSlots = ChartSlots(),
     onOpenSources: (() -> Unit)? = null,
+    navigation: ChartNavigationCallbacks = ChartNavigationCallbacks(),
 ) {
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     val typography = DdiaryTypography.from(MaterialTheme.typography)
-    val dataColors = DdiaryTheme.dataColors
     val density = LocalDensity.current
     val gutters = remember(density) { chartGutters(density) }
     var canvasSize by remember { mutableStateOf(IntSize.Zero) }
     val geometry = remember(canvasSize, gutters, content) { chartGeometry(canvasSize, gutters, content) }
     val summary = chartSummary(content)
-    val palette = ChartCanvasPalette(
-        lineColor = dataColors.dataGlucose,
-        fingerstickColor = dataColors.dataFingerstick,
-        gridColor = MaterialTheme.colorScheme.outlineVariant,
-        surfaceColor = MaterialTheme.colorScheme.surface,
+    val earlierLabel = stringResource(R.string.chart_action_earlier)
+    val laterLabel = stringResource(R.string.chart_action_later)
+    val accessibilityActions = chartAccessibilityActions(navigation, earlierLabel, laterLabel)
+    val panZoomModifier = rememberChartPanZoomModifier(
+        viewport = content.viewport,
+        gutters = gutters,
+        size = canvasSize,
+        callbacks = navigation,
     )
+    val palette = chartCanvasPalette()
     val labels = ChartCanvasLabels(
         lo = stringResource(R.string.chart_lo),
         hi = stringResource(R.string.chart_hi),
@@ -79,7 +85,13 @@ fun glucoseChartCanvas(
         Canvas(
             modifier = Modifier
                 .matchParentSize()
-                .semantics { contentDescription = summary },
+                .then(panZoomModifier)
+                .semantics {
+                    contentDescription = summary
+                    if (accessibilityActions.isNotEmpty()) {
+                        customActions = accessibilityActions
+                    }
+                },
         ) {
             val currentGeometry = geometry ?: return@Canvas
             ChartCanvasPainter(
@@ -94,6 +106,27 @@ fun glucoseChartCanvas(
         content.emptyState?.let { empty ->
             chartEmptyState(empty = empty, onOpenSources = onOpenSources)
         }
+    }
+}
+
+@Composable
+private fun chartCanvasPalette(): ChartCanvasPalette = ChartCanvasPalette(
+    lineColor = DdiaryTheme.dataColors.dataGlucose,
+    fingerstickColor = DdiaryTheme.dataColors.dataFingerstick,
+    gridColor = MaterialTheme.colorScheme.outlineVariant,
+    surfaceColor = MaterialTheme.colorScheme.surface,
+)
+
+private fun chartAccessibilityActions(
+    navigation: ChartNavigationCallbacks,
+    earlierLabel: String,
+    laterLabel: String,
+): List<CustomAccessibilityAction> = buildList {
+    navigation.onEarlier?.let { callback ->
+        add(CustomAccessibilityAction(earlierLabel) { callback(); true })
+    }
+    navigation.onLater?.let { callback ->
+        add(CustomAccessibilityAction(laterLabel) { callback(); true })
     }
 }
 

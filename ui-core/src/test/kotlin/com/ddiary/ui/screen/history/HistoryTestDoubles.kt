@@ -69,6 +69,25 @@ internal class HistoryFakeGlucoseRepository : GlucoseRepository {
         }
     }
 
+    override fun observeLatestReading(): Flow<GlucoseReading?> = failedOr {
+        readings.map { list ->
+            list.filter { it.status != GlucosePlausibilityStatus.IMPLAUSIBLE }
+                .maxWithOrNull(compareBy<GlucoseReading> { it.eventTime.utcEpochMs }.thenBy { it.id })
+        }
+    }
+
+    override fun observeLatestManualReadings(limit: Long): Flow<List<GlucoseReading>> = failedOr {
+        readings.map { list ->
+            list.filter {
+                it.source == SourceId.MANUAL && it.status != GlucosePlausibilityStatus.IMPLAUSIBLE
+            }
+                .sortedWith(
+                    compareByDescending<GlucoseReading> { it.eventTime.utcEpochMs }.thenByDescending { it.id },
+                )
+                .take(limit.toInt())
+        }
+    }
+
     override fun observeHasReadingsBefore(source: SourceId, utcEpochMs: Long): Flow<Boolean> = failedOr {
         readings.map { list ->
             list.any { it.source == source && it.eventTime.utcEpochMs < utcEpochMs }
@@ -128,6 +147,23 @@ internal class HistoryFakeInsulinRepository : InsulinRepository {
             list.filter {
                 it.eventTime.utcEpochMs >= fromUtcEpochMs && it.eventTime.utcEpochMs < toUtcEpochMs
             }.sortedWith(compareBy<InsulinRecord> { it.eventTime.utcEpochMs }.thenBy { it.id })
+        }
+    }
+
+    override fun observeLatestVisibleDoses(limit: Long): Flow<List<InsulinRecord>> = failedOr {
+        doses.map { list ->
+            list.filter { !it.isAirShot }
+                .sortedWith(
+                    compareByDescending<InsulinRecord> { it.eventTime.utcEpochMs }.thenByDescending { it.id },
+                )
+                .take(limit.toInt())
+        }
+    }
+
+    override fun observeVisibleDosesSince(fromUtcEpochMs: Long): Flow<List<InsulinRecord>> = failedOr {
+        doses.map { list ->
+            list.filter { !it.isAirShot && it.eventTime.utcEpochMs >= fromUtcEpochMs }
+                .sortedWith(compareBy<InsulinRecord> { it.eventTime.utcEpochMs }.thenBy { it.id })
         }
     }
 
