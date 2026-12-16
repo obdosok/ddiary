@@ -31,6 +31,7 @@ class DdiaryApplication : Application() {
     private var historySlice: HistoryDependencies? = null
     private var settingsComponents: SettingsSlice? = null
     private var basalComponents: BasalSlice? = null
+    private var levelBComponents: LevelBWiring? = null
 
     val logging: LoggingComponents
         get() = requireNotNull(components) { "Logging components are created in onCreate" }
@@ -52,6 +53,9 @@ class DdiaryApplication : Application() {
 
     val basal: BasalSlice
         get() = requireNotNull(basalComponents) { "The basal slice is created in onCreate" }
+
+    val levelB: LevelBWiring
+        get() = requireNotNull(levelBComponents) { "The Level B wiring is created in onCreate" }
 
     override fun onCreate() {
         super.onCreate()
@@ -112,5 +116,6 @@ class DdiaryApplication : Application() {
             insulinRepository = insulinRepository,
             logging = logging,
         )
+        levelBComponents = levelBWiring(this, logging)
     }
 }

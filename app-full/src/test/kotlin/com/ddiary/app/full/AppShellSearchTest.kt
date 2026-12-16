@@ -55,6 +55,10 @@ import com.ddiary.diary.SaveBasalScheduleUseCase
 import com.ddiary.diary.SetDefaultInjectionSiteUseCase
 import com.ddiary.diary.SettingsRepository
 import com.ddiary.diary.UpdateDisplayUnitUseCase
+import com.ddiary.insights.LevelBSettingsStore
+import com.ddiary.insights.ObserveTargetRangeUseCase
+import com.ddiary.insights.TargetRange
+import com.ddiary.insights.UpdateTargetRangeUseCase
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
 import com.ddiary.domain.glucose.DisplayUnit
@@ -86,6 +90,7 @@ import com.ddiary.ui.screen.settings.insulinCatalogViewModelFactory
 import com.ddiary.ui.screen.settings.insulinEditViewModelFactory
 import com.ddiary.ui.screen.settings.settingsViewModelFactory
 import com.ddiary.ui.screen.settings.siteEditViewModelFactory
+import com.ddiary.ui.full.settings.TargetRangeViewModel
 import com.ddiary.ui.theme.DdiaryTheme
 import java.time.LocalDateTime
 import java.time.ZoneOffset
@@ -213,6 +218,18 @@ class AppShellSearchTest {
     }
 
     @Test
+    fun settingsShowsTheFullEditionTargetRangeSection() {
+        showAppShell()
+        composeRule.onNodeWithText("Settings").performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Full edition").assertIsDisplayed()
+        composeRule.onNodeWithText("Target range")
+            .assertIsDisplayed()
+            .assertTextContains("70–180 mg/dL")
+    }
+
+    @Test
     fun basalScheduleNavigationBackAndDirtyBackReturnToSettings() {
         showAppShell()
         composeRule.onNodeWithText("Settings").performClick()
@@ -264,6 +281,7 @@ class AppShellSearchTest {
         val sites = injectionSitesViewModel(deps)
         val siteEdit = siteEditViewModel(deps)
         val basalSchedule = basalScheduleViewModel(deps)
+        val targetRange = targetRangeViewModel(deps)
         val shell = ShellViewModel()
         composeRule.setContent {
             DdiaryTheme(darkTheme = false) {
@@ -271,7 +289,7 @@ class AppShellSearchTest {
                     home,
                     history,
                     composer,
-                    SettingsViewModels(settings, catalog, edit, sites, siteEdit, basalSchedule),
+                    SettingsViewModels(settings, catalog, edit, sites, siteEdit, basalSchedule, targetRange),
                     shell,
                 )
             }
@@ -364,6 +382,19 @@ class AppShellSearchTest {
         basalScheduleViewModelFactory(settingsDependencies(deps), deps.locale),
     )[BasalScheduleViewModel::class.java]
 
+    private fun targetRangeViewModel(deps: ShellTestDeps): TargetRangeViewModel {
+        val store = FakeLevelBSettingsStore()
+        val wiring = LevelBWiring(
+            observeTargetRange = ObserveTargetRangeUseCase(store),
+            updateTargetRange = UpdateTargetRangeUseCase(store, deps.clock, deps.logger),
+            idGenerator = deps.idGenerator,
+        )
+        return ViewModelProvider(
+            composeRule.activity,
+            wiring.targetRangeViewModelFactory(deps.resources, deps.locale),
+        )[TargetRangeViewModel::class.java]
+    }
+
     private fun settingsDependencies(deps: ShellTestDeps) = SettingsDependencies(
         observeDisplayUnit = ObserveDisplayUnitUseCase(deps.settings),
         updateDisplayUnit = UpdateDisplayUnitUseCase(deps.settings, deps.clock, deps.logger),
@@ -394,6 +425,16 @@ class AppShellSearchTest {
     )
 
     private data class Fixture(val history: HistoryViewModel, val shell: ShellViewModel)
+
+    private class FakeLevelBSettingsStore : LevelBSettingsStore {
+        private val range = MutableStateFlow<TargetRange?>(null)
+
+        override fun observeTargetRange(): Flow<TargetRange?> = range
+
+        override suspend fun saveTargetRange(range: TargetRange) {
+            this.range.value = range
+        }
+    }
 
     private class FakeBasalScheduleRepository : BasalScheduleRepository {
         private val schedule = MutableStateFlow<BasalSchedule?>(null)
