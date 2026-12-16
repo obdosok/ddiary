@@ -33,7 +33,7 @@ Level B KMP module (`com.ddiary.insights`, `full` only) depending only on `:diar
 
 - Used only when the latest reading has no source delta or trend (spec 2.3); a source trend always wins and is shown by Level A.
 - **A factual 5-minute difference, never a fitted slope.** A regression or endpoint-tangent fit overshoots on sensor noise and on kinks in the curve and shows steep arrows on a flat line (`observation`: the owner's experience with a previous CGM app, where fits were replaced by this difference).
-- Inputs: readings **of the latest reading's source channel** from the last 16 minutes, each smoothed as the median of itself and its two neighbours (median of 3; the newest uses the two before it).
+- Inputs: readings **of the latest reading's source channel** from the last 16 minutes, each smoothed as the median of itself and the two readings before it (trailing median of 3). A centred median would give the 5-minute reference and the latest the same three readings at a 5-minute cadence, so the difference would always be 0 (owner to confirm, T07.2).
 - `delta5` = smoothed(latest) − smoothed(reading at latest − 5 min, within ±150 s), in mg/dL; no such reading → no delta and no trend (no interpolation over gaps).
 - Freshness: no trend when the latest reading is older than 6 minutes (one missed 5-minute point), even though the header only turns stale at 15 minutes.
 - Formatted in the display unit with a sign: whole mg/dL (`−4 mg/dL`) or one decimal mmol/L (`+0.2 mmol/L`).
