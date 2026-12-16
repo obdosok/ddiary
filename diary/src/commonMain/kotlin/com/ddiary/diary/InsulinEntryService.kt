@@ -14,6 +14,7 @@ import com.ddiary.domain.SourceId
 import com.ddiary.domain.insulin.InjectionSide
 import com.ddiary.domain.insulin.InjectionSite
 import com.ddiary.domain.insulin.InsulinCatalogEntry
+import com.ddiary.domain.insulin.InsulinSourceEvent
 import com.ddiary.domain.insulin.InsulinUnits
 import kotlinx.coroutines.flow.first
 import kotlin.coroutines.cancellation.CancellationException
@@ -26,6 +27,7 @@ import kotlin.coroutines.cancellation.CancellationException
 class InsulinEntryService(
     private val repository: InsulinRepository,
     private val catalogRepository: InsulinCatalogRepository,
+    private val resolveDefaultInsulin: ResolveDefaultInsulinUseCase,
     private val clock: Clock,
     private val idGenerator: IdGenerator,
     private val logger: Logger,
@@ -66,6 +68,31 @@ class InsulinEntryService(
         )
         persist(traceId) { repository.save(record) }
         return InsulinRecordResult.Saved(record)
+    }
+
+    suspend fun importBatch(events: List<InsulinSourceEvent>, traceId: TraceId): InsulinImportResult {
+        val builder = InsulinImportBuilder(idGenerator)
+        val built = builder.build(
+            events = events,
+            now = clock.nowUtcEpochMs(),
+            catalogEntries = { persist(traceId) { catalogRepository.observeEntries().first() } },
+            resolveDefaultInsulin = { category -> persist(traceId) { resolveDefaultInsulin(category) } },
+        )
+        if (built.writes.isEmpty()) {
+            return InsulinImportResult(
+                written = 0,
+                ignored = 0,
+                skipped = built.skipped,
+                unmatchedProduct = built.unmatchedProduct,
+            )
+        }
+        val result = persist(traceId) { repository.importBatch(built.writes) }
+        return InsulinImportResult(
+            written = result.written,
+            ignored = result.ignored,
+            skipped = built.skipped,
+            unmatchedProduct = built.unmatchedProduct,
+        )
     }
 
     suspend fun edit(id: String, input: InsulinEdit, traceId: TraceId): InsulinRecord {

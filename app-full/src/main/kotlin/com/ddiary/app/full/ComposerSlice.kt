@@ -32,6 +32,7 @@ internal fun composerDependencies(
         clock = logging.clock,
         logger = logging.logger,
     )
+    val resolveDefaultInsulin = ResolveDefaultInsulinUseCase(insulinCatalogRepository, insulinRepository)
     return ComposerDependencies(
         glucoseEntryService = GlucoseEntryService(
             repository = glucoseRepository,
@@ -42,13 +43,14 @@ internal fun composerDependencies(
         insulinEntryService = InsulinEntryService(
             repository = insulinRepository,
             catalogRepository = insulinCatalogRepository,
+            resolveDefaultInsulin = resolveDefaultInsulin,
             clock = logging.clock,
             idGenerator = logging.idGenerator,
             logger = logging.logger,
         ),
         observeInsulinCatalog = ObserveInsulinCatalogUseCase(insulinCatalogRepository),
         observeInjectionSites = ObserveInjectionSitesUseCase(repositories.injectionSites),
-        resolveDefaultInsulin = ResolveDefaultInsulinUseCase(insulinCatalogRepository, insulinRepository),
+        resolveDefaultInsulin = resolveDefaultInsulin,
         glucoseRepository = glucoseRepository,
         insulinRepository = insulinRepository,
         deleteRecord = deleteRecord,

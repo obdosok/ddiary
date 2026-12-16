@@ -4,6 +4,8 @@ import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import com.ddiary.data.db.LevelADatabase
 import com.ddiary.diary.HistorySearchFilter
+import com.ddiary.diary.InsulinImportRepository
+import com.ddiary.diary.InsulinRangeReadRepository
 import com.ddiary.diary.InsulinRecord
 import com.ddiary.diary.InsulinRepository
 import com.ddiary.domain.EventTime
@@ -38,7 +40,9 @@ class SqlDelightInsulinRepository(
         database.insulinDoseQueries.softDeleteActive(deleted_at_ms = deletedAtMs, id = id)
     },
     restoreQuery = { id -> database.insulinDoseQueries.restoreDeleted(id = id) },
-), InsulinRepository {
+), InsulinRepository,
+    InsulinImportRepository by SqlDelightInsulinImporter(database, ioDispatcher),
+    InsulinRangeReadRepository by SqlDelightInsulinRangeReader(database, ioDispatcher) {
     private val queries = database.insulinDoseQueries
 
     override suspend fun save(record: InsulinRecord): Unit = withContext(ioDispatcher) {
@@ -63,7 +67,8 @@ class SqlDelightInsulinRepository(
 
     override suspend fun findActiveById(id: String): InsulinRecord? = withContext(ioDispatcher) {
         queries.selectActiveById(id) { rowId, insulinId, doseUnits, timestampUtcMs, utcOffsetSec,
-            injectionSite, injectionSide, isAirShot, source, externalId, _, updatedAtMs, _, _, rowCategory ->
+            injectionSite, injectionSide, isAirShot, source, externalId, sourceRevision, updatedAtMs, _,
+            _, rowCategory ->
             InsulinRecord(
                 id = rowId,
                 insulinId = insulinId,
@@ -76,6 +81,7 @@ class SqlDelightInsulinRepository(
                 source = SourceId(source),
                 externalId = externalId,
                 updatedAtMs = updatedAtMs,
+                sourceRevision = sourceRevision,
             )
         }.executeAsOneOrNull()
     }
@@ -98,7 +104,7 @@ class SqlDelightInsulinRepository(
 
     override fun observeVisibleDoses(): Flow<List<InsulinRecord>> = queries.selectVisibleDoses { id, insulinId,
         doseUnits, timestampUtcMs, utcOffsetSec, injectionSite, injectionSide, isAirShot, source, externalId,
-        _, updatedAtMs, _, _, rowCategory ->
+        sourceRevision, updatedAtMs, _, _, rowCategory ->
         InsulinRecord(
             id = id,
             insulinId = insulinId,
@@ -111,13 +117,14 @@ class SqlDelightInsulinRepository(
             source = SourceId(source),
             externalId = externalId,
             updatedAtMs = updatedAtMs,
+            sourceRevision = sourceRevision,
         )
     }.asFlow().mapToList(ioDispatcher)
 
     override fun observeDosesFrom(fromUtcEpochMs: Long): Flow<List<InsulinRecord>> =
         queries.selectDosesFrom(fromUtcEpochMs) {
             id, insulinId, doseUnits, timestampUtcMs, utcOffsetSec, injectionSite, injectionSide, isAirShot,
-            source, externalId, _, updatedAtMs, _, _, rowCategory ->
+            source, externalId, sourceRevision, updatedAtMs, _, _, rowCategory ->
             InsulinRecord(
                 id = id,
                 insulinId = insulinId,
@@ -130,6 +137,7 @@ class SqlDelightInsulinRepository(
                 source = SourceId(source),
                 externalId = externalId,
                 updatedAtMs = updatedAtMs,
+                sourceRevision = sourceRevision,
             )
         }.asFlow().mapToList(ioDispatcher)
 
@@ -163,7 +171,7 @@ class SqlDelightInsulinRepository(
                 matched_insulins = insulinIds.ifEmpty { setOf("") },
                 matched_sites = sites.ifEmpty { setOf("") },
             ) { id, insulinId, doseUnits, timestampUtcMs, utcOffsetSec, injectionSite, injectionSide,
-                isAirShot, source, externalId, _, updatedAtMs, _, _, rowCategory ->
+                isAirShot, source, externalId, sourceRevision, updatedAtMs, _, _, rowCategory ->
                 InsulinRecord(
                     id = id,
                     insulinId = insulinId,
@@ -176,6 +184,7 @@ class SqlDelightInsulinRepository(
                     source = SourceId(source),
                     externalId = externalId,
                     updatedAtMs = updatedAtMs,
+                    sourceRevision = sourceRevision,
                 )
             }.asFlow().mapToList(ioDispatcher)
         }
@@ -195,7 +204,7 @@ class SqlDelightInsulinRepository(
             to_utc_ms = toUtcEpochMs,
             anchor_utc_ms = anchorUtcEpochMs,
         ) { id, insulinId, doseUnits, timestampUtcMs, utcOffsetSec, injectionSite, injectionSide,
-            isAirShot, source, externalId, _, updatedAtMs, _, _, rowCategory ->
+            isAirShot, source, externalId, sourceRevision, updatedAtMs, _, _, rowCategory ->
             InsulinRecord(
                 id = id,
                 insulinId = insulinId,
@@ -208,6 +217,7 @@ class SqlDelightInsulinRepository(
                 source = SourceId(source),
                 externalId = externalId,
                 updatedAtMs = updatedAtMs,
+                sourceRevision = sourceRevision,
             )
         }.executeAsOneOrNull()
     }

@@ -46,11 +46,12 @@ internal fun createComposerViewModel(
         dependencies = ComposerDependencies(
             glucoseEntryService = GlucoseEntryService(repository, clock, idGenerator, logger),
             insulinEntryService = InsulinEntryService(
-                insulin.repository,
-                insulin.catalog,
-                clock,
-                idGenerator,
-                logger,
+                repository = insulin.repository,
+                catalogRepository = insulin.catalog,
+                resolveDefaultInsulin = ResolveDefaultInsulinUseCase(insulin.catalog, insulin.repository),
+                clock = clock,
+                idGenerator = idGenerator,
+                logger = logger,
             ),
             observeInsulinCatalog = ObserveInsulinCatalogUseCase(insulin.catalog),
             observeInjectionSites = ObserveInjectionSitesUseCase(insulin.sites),

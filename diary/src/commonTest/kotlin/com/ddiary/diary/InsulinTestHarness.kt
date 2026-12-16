@@ -13,18 +13,20 @@ internal class InsulinTestHarness(
     val logger: FakeLogger = FakeLogger(),
     val repository: FakeInsulinRepository = FakeInsulinRepository(),
 ) {
-    val service = InsulinEntryService(
-        repository,
-        FixedInsulinCatalogRepository(
-            listOf(
-                entry(FIASP, InsulinCategory.BOLUS),
-                entry(HUMALOG, InsulinCategory.BOLUS),
-                entry(LANTUS, InsulinCategory.BASAL),
-            ),
+    private val catalogRepository = FixedInsulinCatalogRepository(
+        listOf(
+            entry(FIASP, InsulinCategory.BOLUS),
+            entry(HUMALOG, InsulinCategory.BOLUS),
+            entry(LANTUS, InsulinCategory.BASAL),
         ),
-        clock,
-        idGenerator,
-        logger,
+    )
+    val service = InsulinEntryService(
+        repository = repository,
+        catalogRepository = catalogRepository,
+        resolveDefaultInsulin = ResolveDefaultInsulinUseCase(catalogRepository, repository),
+        clock = clock,
+        idGenerator = idGenerator,
+        logger = logger,
     )
     val traceId = TraceId("trace-1")
     val baseEventTime = EventTime(utcEpochMs = 1_699_900_000_000L, utcOffsetSeconds = 7200)
