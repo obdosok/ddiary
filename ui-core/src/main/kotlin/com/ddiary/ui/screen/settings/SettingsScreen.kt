@@ -30,8 +30,8 @@ import com.ddiary.ui.theme.DdiaryTypography
 /**
  * Settings per UI spec 0005: the list (General: units and language; Insulins: catalog and basal
  * schedule; Other: About), the catalog screen, and the About screen; the hoisted route is owned by
- * each app shell. [SettingsAppInfo.fullSections] is the optional Level A slot rendered after Other
- * on the list.
+ * each app shell. [SettingsAppInfo.fullSections] is the optional Level A slot rendered before
+ * Other on the list.
  */
 @Composable
 fun settingsScreen(
@@ -115,10 +115,10 @@ private fun settingsList(
                     onRouteChange = actions.onRouteChange,
                 )
             }
+            fullSections?.invoke()
             settingsGroup(heading = stringResource(R.string.settings_section_other)) {
                 aboutRow(onClick = { actions.onRouteChange(SettingsRoute.ABOUT) })
             }
-            fullSections?.invoke()
         }
     }
 }

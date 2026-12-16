@@ -12,7 +12,6 @@ import com.ddiary.insights.UpdateTargetRangeResult
 import com.ddiary.insights.UpdateTargetRangeUseCase
 import com.ddiary.insights.validateTargetRange
 import com.ddiary.ui.format.GlucoseFormatter
-import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -104,10 +103,7 @@ class TargetRangeViewModel(
         val traceId = TraceId(idGenerator.nextId())
         mutableState.update { it.copy(dialog = dialog.copy(saving = true, saveError = false)) }
         viewModelScope.launch {
-            val outcome = runCatching { updateTargetRange(range, traceId) }
-            val failure = outcome.exceptionOrNull()
-            if (failure is CancellationException || failure is Error) throw failure
-            val result = if (failure != null) UpdateTargetRangeResult.StorageFailed else outcome.getOrThrow()
+            val result = updateTargetRange(range, traceId)
             if (activeSession == session) {
                 when (result) {
                     UpdateTargetRangeResult.Saved -> {
@@ -135,14 +131,13 @@ class TargetRangeViewModel(
         val validated = dialog.validation as? TargetRangeCheck.Valid ?: return null
         val low = if (dialog.lowText == openingLowText) openingRange.low else validated.range.low
         val high = if (dialog.highText == openingHighText) openingRange.high else validated.range.high
-        return try {
-            TargetRange(low, high)
-        } catch (ignored: IllegalArgumentException) {
+        val range = TargetRange.orNull(low, high)
+        if (range == null) {
             mutableState.update { state ->
                 state.copy(dialog = state.dialog?.copy(validation = TargetRangeCheck.Invalid(null, null, true)))
             }
-            null
         }
+        return range
     }
 
     private fun validateTexts(lowText: String, highText: String, unit: DisplayUnit): TargetRangeCheck =

@@ -30,6 +30,7 @@ import com.ddiary.diary.ScheduledBasalDose
 import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.domain.insulin.InjectionSite
 import com.ddiary.domain.insulin.InsulinUnits
+import com.ddiary.ui.theme.DdiaryDimensions
 import com.ddiary.ui.theme.DdiaryTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -245,7 +246,7 @@ class SettingsScreenUiTest {
     }
 
     @Test
-    fun fullSectionsSlotRendersAfterTheOtherGroup() {
+    fun fullSectionsSlotRendersBeforeTheOtherGroup() {
         composeRule.setContent {
             DdiaryTheme(darkTheme = false) {
                 settingsScreen(
@@ -266,14 +267,21 @@ class SettingsScreenUiTest {
         val extra = composeRule.onNodeWithText("Full edition slot")
         extra.assertIsDisplayed()
         val extraBounds = extra.fetchSemanticsNode().boundsInRoot
-        assertTrue(extraBounds.top >= other.bottom, "slot $extraBounds should render below Other $other")
+        assertTrue(extraBounds.bottom <= other.top, "slot $extraBounds should render above Other $other")
     }
 
     @Test
-    fun withoutFullSectionsNoExtraContentRenders() {
+    fun otherHeadingDirectlyFollowsTheInsulinsGroupWithoutFullSections() {
         showSettings()
-        composeRule.onNodeWithText("Full edition slot").assertDoesNotExist()
-        composeRule.onNodeWithText("About ddiary").assertIsDisplayed()
+        val lastInsulinRow = composeRule.onNodeWithText("Basal schedule").fetchSemanticsNode().boundsInRoot
+        val other = composeRule.onNodeWithText("Other").fetchSemanticsNode().boundsInRoot
+        val expectedGap = with(composeRule.density) { DdiaryDimensions.sectionGap.toPx() }
+        assertEquals(
+            expectedGap,
+            other.top - lastInsulinRow.bottom,
+            1f,
+            "Other $other should directly follow the Insulins row $lastInsulinRow",
+        )
     }
 
     @Test

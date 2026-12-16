@@ -249,22 +249,31 @@ class TargetRangeViewModelTest {
     }
 
     @Test
-    fun unexpectedFailureKeepsTheDialogOpenWithTheSaveError() = runViewModelTest {
-        val harness = TargetRangeHarness()
-        harness.store.failure = IllegalStateException("disk full")
-        harness.logger.throwOnLog = IllegalStateException("logger failed")
-        val viewModel = harness.viewModel()
-        advanceUntilIdle()
-        viewModel.onOpen(DisplayUnit.MG_DL)
-        viewModel.onLowChanged("90")
+    fun unexpectedFailureIsNotSwallowed() {
+        var saving = false
+        var saveError = true
+        val failure = runCatching {
+            runViewModelTest {
+                val harness = TargetRangeHarness()
+                harness.store.failure = IllegalStateException("disk full")
+                harness.logger.throwOnLog = IllegalStateException("logger failed")
+                val viewModel = harness.viewModel()
+                advanceUntilIdle()
+                viewModel.onOpen(DisplayUnit.MG_DL)
+                viewModel.onLowChanged("90")
 
-        viewModel.onSaveClicked()
-        advanceUntilIdle()
+                viewModel.onSaveClicked()
+                advanceUntilIdle()
 
-        val dialog = assertNotNull(viewModel.state.value.dialog)
-        assertFalse(dialog.saving)
-        assertTrue(dialog.saveError)
-        assertEquals("90", dialog.lowText)
+                val dialog = assertNotNull(viewModel.state.value.dialog)
+                saving = dialog.saving
+                saveError = dialog.saveError
+            }
+        }.exceptionOrNull()
+
+        assertTrue(saving)
+        assertFalse(saveError)
+        assertEquals("logger failed", failure?.message)
     }
 
     @Test

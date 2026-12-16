@@ -118,6 +118,30 @@ class TargetRangeSectionUiTest {
     }
 
     @Test
+    fun nonBlankUnparseableBoundsShowTheBoundsError() {
+        showDialog()
+        val low = composeRule.onAllNodes(hasSetTextAction())[0]
+
+        low.performTextReplacement("abc")
+        composeRule.onNodeWithText("Enter a value from 30 to 500").assertIsDisplayed()
+        composeRule.onNodeWithText("Save").assertIsNotEnabled()
+
+        low.performTextReplacement("0")
+        composeRule.onNodeWithText("Enter a value from 30 to 500").assertIsDisplayed()
+        composeRule.onNodeWithText("Save").assertIsNotEnabled()
+    }
+
+    @Test
+    fun blankFieldShowsNoBoundsErrorAndKeepsSaveDisabled() {
+        showDialog()
+        val low = composeRule.onAllNodes(hasSetTextAction())[0]
+
+        low.performTextReplacement("")
+        composeRule.onNodeWithText("Enter a value from 30 to 500").assertDoesNotExist()
+        composeRule.onNodeWithText("Save").assertIsNotEnabled()
+    }
+
+    @Test
     fun theBoundErrorShowsTheMmolLMinAndMax() {
         showDialog(displayUnit = DisplayUnit.MMOL_L)
 

@@ -109,7 +109,8 @@ private fun targetRangeField(
         formatBound(bounds.start, dialog.unit, formatter),
         formatBound(bounds.endInclusive, dialog.unit, formatter),
     )
-    val showBoundsError = error == BoundError.OUT_OF_BOUNDS
+    val showBoundsError = error == BoundError.OUT_OF_BOUNDS ||
+        (error == BoundError.MISSING && value.isNotBlank())
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
