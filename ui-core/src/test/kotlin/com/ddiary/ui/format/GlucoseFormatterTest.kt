@@ -11,6 +11,7 @@ import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
 
 class GlucoseFormatterTest {
     private val labels = UnitLabels(mgDl = "mg/dL", mmolL = "mmol/L")
@@ -120,6 +121,20 @@ class GlucoseFormatterTest {
         val hugeFiniteInput = "1" + "0".repeat(307)
 
         assertEquals(GlucoseInputParseResult.NotANumber, formatter.parse(hugeFiniteInput, DisplayUnit.MMOL_L))
+    }
+
+    @Test
+    fun parsesRawDisplayValuesForRangeValidationWithoutRounding() {
+        assertEquals(124.5, formatter.parseDisplayValue(" 124,5 "))
+        assertEquals(5.55, formatter.parseDisplayValue("5.55"))
+        assertEquals(27.8, formatter.parseDisplayValue("27,8"))
+        assertNull(formatter.parseDisplayValue(""))
+        assertNull(formatter.parseDisplayValue("abc"))
+        assertNull(formatter.parseDisplayValue("0"))
+        assertNull(formatter.parseDisplayValue("-5"))
+        // Values beyond the display bounds belong to validation; only an overflowing number is unparseable.
+        assertEquals(1.0e307, formatter.parseDisplayValue("1" + "0".repeat(307)))
+        assertNull(formatter.parseDisplayValue("1" + "0".repeat(400)))
     }
 
     @Test

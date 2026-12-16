@@ -1,6 +1,7 @@
 package com.ddiary.ui.screen.settings
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -241,6 +242,38 @@ class SettingsScreenUiTest {
         composeRule.onNodeWithText("Basal schedule")
             .assertIsDisplayed()
             .assertTextContains("1× a day · 3:00\u202FPM · 13.75 U")
+    }
+
+    @Test
+    fun fullSectionsSlotRendersAfterTheOtherGroup() {
+        composeRule.setContent {
+            DdiaryTheme(darkTheme = false) {
+                settingsScreen(
+                    state = SettingsUiState(),
+                    actions = SettingsActions(onDisplayUnitSelected = {}),
+                    route = SettingsRoute.LIST,
+                    appInfo = SettingsAppInfo(
+                        language = SettingsLanguage("English"),
+                        about = SettingsAbout(appName = "ddiary", versionText = "0.1.0"),
+                        fullSections = { Text("Full edition slot") },
+                    ),
+                    contentPadding = PaddingValues(),
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        val other = composeRule.onNodeWithText("Other").fetchSemanticsNode().boundsInRoot
+        val extra = composeRule.onNodeWithText("Full edition slot")
+        extra.assertIsDisplayed()
+        val extraBounds = extra.fetchSemanticsNode().boundsInRoot
+        assertTrue(extraBounds.top >= other.bottom, "slot $extraBounds should render below Other $other")
+    }
+
+    @Test
+    fun withoutFullSectionsNoExtraContentRenders() {
+        showSettings()
+        composeRule.onNodeWithText("Full edition slot").assertDoesNotExist()
+        composeRule.onNodeWithText("About ddiary").assertIsDisplayed()
     }
 
     @Test

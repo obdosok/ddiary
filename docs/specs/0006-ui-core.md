@@ -223,7 +223,7 @@ The reading header styles the value and unit with different typography tokens, s
 ### Decided for EP02 (ADR 0004 amendment, D121)
 - **Theme:** the [design system](ui/design-system.md) replaces the baseline scheme with fixed brand tokens; T10.23 landed the colours, data colours, typography, dimensions, and shapes described above.
 - **No new dependencies:** navigation is Compose state, icons are vector resources in the repository, and photo thumbnails use the platform decoder; the "Do not add" list above stays.
-- **Shell per app:** each app owns its `AppShell` wiring, destination state, back handling, and composition root; the shared Level A scaffold/inset layout (`shellScaffold`), bottom bar items, placeholder screens, and Home (`HomeScreen`, `GlucoseHeader`, `LatestRecords`, `TimelineRow`, `HomeViewModel`) live in `:ui-core` (T11.28). Its extension points are plain Level A parameters (extra tiles, chart overlays, a header badge, extra Settings entries); Level B/F content comes from `:ui-full`. The EP01 start screen is retired; the Glucose form lives in the composer sheet.
+- **Shell per app:** each app owns its `AppShell` wiring, destination state, back handling, and composition root; the shared Level A scaffold/inset layout (`shellScaffold`), bottom bar items, placeholder screens, and Home (`HomeScreen`, `GlucoseHeader`, `LatestRecords`, `TimelineRow`, `HomeViewModel`) live in `:ui-core` (T11.28). Its extension points are plain Level A parameters (extra tiles, chart overlays, a header badge, and the `SettingsAppInfo.fullSections` slot rendered after the Other group); Level B/F content comes from `:ui-full`. The EP01 start screen is retired; the Glucose form lives in the composer sheet.
 
 ## Constraints and Invariants
 

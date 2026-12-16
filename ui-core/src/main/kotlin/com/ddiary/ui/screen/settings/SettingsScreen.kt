@@ -30,7 +30,8 @@ import com.ddiary.ui.theme.DdiaryTypography
 /**
  * Settings per UI spec 0005: the list (General: units and language; Insulins: catalog and basal
  * schedule; Other: About), the catalog screen, and the About screen; the hoisted route is owned by
- * each app shell.
+ * each app shell. [SettingsAppInfo.fullSections] is the optional Level A slot rendered after Other
+ * on the list.
  */
 @Composable
 fun settingsScreen(
@@ -46,6 +47,7 @@ fun settingsScreen(
             actions = actions,
             language = appInfo.language,
             contentPadding = contentPadding,
+            fullSections = appInfo.fullSections,
         )
         SettingsRoute.ABOUT -> aboutScreen(
             appName = appInfo.about.appName,
@@ -72,6 +74,7 @@ private fun settingsList(
     actions: SettingsActions,
     language: SettingsLanguage?,
     contentPadding: PaddingValues,
+    fullSections: (@Composable () -> Unit)?,
 ) {
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     val typography = DdiaryTypography.from(MaterialTheme.typography)
@@ -115,12 +118,14 @@ private fun settingsList(
             settingsGroup(heading = stringResource(R.string.settings_section_other)) {
                 aboutRow(onClick = { actions.onRouteChange(SettingsRoute.ABOUT) })
             }
+            fullSections?.invoke()
         }
     }
 }
 
+/** One titled Settings section (UI spec 0005), public so `:ui-full` renders `full` sections with the same style. */
 @Composable
-private fun settingsGroup(
+fun settingsGroup(
     heading: String,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
