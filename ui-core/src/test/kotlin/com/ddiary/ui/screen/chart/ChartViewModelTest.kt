@@ -55,6 +55,7 @@ class ChartViewModelTest {
         assertEquals(ChartViewport.endingAt(now, ChartSpan.SIX_HOURS), state.viewport)
         assertEquals(listOf(ChartPoint.from(reading)), state.points)
         assertEquals(DisplayUnit.MG_DL, state.displayUnit)
+        assertTrue(state.followingNow)
         assertNull(state.emptyState)
         assertFalse(state.isLoading)
         assertFalse(state.loadError)
@@ -98,6 +99,152 @@ class ChartViewModelTest {
             listOf(first.eventTime.utcEpochMs, second.eventTime.utcEpochMs),
             state.points.map { it.utcMs },
         )
+    }
+
+    @Test
+    fun panningMovesTheWindowAndStopsFollowing() = runChartTest {
+        val now = epochMs(2026, 12, 15, 16, 0)
+        val viewModel = createViewModel(ChartFakeGlucoseRepository(), clock = FakeClock(now))
+        advanceUntilIdle()
+
+        viewModel.onPan(-2 * HOUR_MS)
+
+        val state = viewModel.state.value
+        assertFalse(state.followingNow)
+        assertEquals(now - 8 * HOUR_MS, state.viewport?.startUtcMs)
+        assertEquals(now - 2 * HOUR_MS, state.viewport?.endUtcMs)
+        assertEquals(ChartSpan.SIX_HOURS, state.span)
+
+        viewModel.onPan(10 * HOUR_MS)
+        assertEquals(ChartViewport.endingAt(now, ChartSpan.SIX_HOURS), viewModel.state.value.viewport)
+        assertTrue(viewModel.state.value.followingNow)
+    }
+
+    @Test
+    fun aNewEmissionLeavesTheWindowWhereTheUserPannedIt() = runChartTest {
+        val now = epochMs(2026, 12, 15, 16, 0)
+        val clock = FakeClock(now)
+        val first = reading("a", now - 2 * HOUR_MS, 100.0)
+        val repository = ChartFakeGlucoseRepository().apply { emit(listOf(first)) }
+        val viewModel = createViewModel(repository, clock = clock)
+        advanceUntilIdle()
+        viewModel.onPan(-HOUR_MS)
+        val panned = viewModel.state.value.viewport
+
+        clock.epochMs = now + TEN_MINUTES_MS
+        val second = reading("b", clock.epochMs, 130.0)
+        repository.emit(listOf(first, second))
+        advanceUntilIdle()
+
+        val state = viewModel.state.value
+        assertEquals(panned, state.viewport)
+        assertFalse(state.followingNow)
+        assertEquals(listOf(first.eventTime.utcEpochMs, second.eventTime.utcEpochMs), state.points.map { it.utcMs })
+    }
+
+    @Test
+    fun nowReturnsToNowWithTheCurrentSpanAndFollowsAgain() = runChartTest {
+        val now = epochMs(2026, 12, 15, 16, 0)
+        val clock = FakeClock(now)
+        val repository = ChartFakeGlucoseRepository()
+        val viewModel = createViewModel(repository, clock = clock)
+        advanceUntilIdle()
+        viewModel.onZoom(0.75, now - 3 * HOUR_MS)
+        viewModel.onPan(-HOUR_MS)
+        assertFalse(viewModel.state.value.followingNow)
+
+        clock.epochMs = now + 30 * MINUTE_MS
+        viewModel.onNow()
+
+        val stateAfterNow = viewModel.state.value
+        assertEquals(ChartViewport.endingAt(clock.epochMs, (4.5 * HOUR_MS).toLong()), stateAfterNow.viewport)
+        assertTrue(stateAfterNow.followingNow)
+        assertNull(stateAfterNow.span)
+
+        clock.epochMs += TEN_MINUTES_MS
+        val reading = reading("a", clock.epochMs, 120.0)
+        repository.emit(listOf(reading))
+        advanceUntilIdle()
+
+        val stateAfterEmission = viewModel.state.value
+        assertEquals(ChartViewport.endingAt(clock.epochMs, (4.5 * HOUR_MS).toLong()), stateAfterEmission.viewport)
+        assertTrue(stateAfterEmission.followingNow)
+    }
+
+    @Test
+    fun aChipReturnsTheWindowToNowAndFollowsAgain() = runChartTest {
+        val now = epochMs(2026, 12, 15, 16, 0)
+        val clock = FakeClock(now)
+        val repository = ChartFakeGlucoseRepository()
+        val viewModel = createViewModel(repository, clock = clock)
+        advanceUntilIdle()
+        viewModel.onPan(-3 * HOUR_MS)
+
+        clock.epochMs = now + HOUR_MS
+        viewModel.selectSpan(ChartSpan.THREE_HOURS)
+        advanceUntilIdle()
+
+        val state = viewModel.state.value
+        assertEquals(ChartViewport.endingAt(clock.epochMs, ChartSpan.THREE_HOURS), state.viewport)
+        assertEquals(ChartSpan.THREE_HOURS, state.span)
+        assertTrue(state.followingNow)
+    }
+
+    @Test
+    fun zoomingChangesTheSpanMatchingChipAndStopsFollowingWhenTheEndMoves() = runChartTest {
+        val now = epochMs(2026, 12, 15, 16, 0)
+        val viewModel = createViewModel(ChartFakeGlucoseRepository(), clock = FakeClock(now))
+        advanceUntilIdle()
+
+        viewModel.onZoom(0.75, now - 3 * HOUR_MS)
+
+        val state = viewModel.state.value
+        val viewport = assertNotNull(state.viewport)
+        assertEquals((4.5 * HOUR_MS).toLong(), viewport.spanMillis)
+        assertEquals(now - (5.25 * HOUR_MS).toLong(), viewport.startUtcMs)
+        assertEquals(now - (0.75 * HOUR_MS).toLong(), viewport.endUtcMs)
+        assertNull(state.span)
+        assertFalse(state.followingNow)
+    }
+
+    @Test
+    fun zoomingAtNowKeepsFollowingAndSelectsTheMatchingChip() = runChartTest {
+        val now = epochMs(2026, 12, 15, 16, 0)
+        val viewModel = createViewModel(ChartFakeGlucoseRepository(), clock = FakeClock(now))
+        advanceUntilIdle()
+
+        viewModel.onZoom(0.5, now)
+
+        val state = viewModel.state.value
+        assertEquals(ChartViewport.endingAt(now, ChartSpan.THREE_HOURS), state.viewport)
+        assertEquals(ChartSpan.THREE_HOURS, state.span)
+        assertTrue(state.followingNow)
+    }
+
+    @Test
+    fun minimapTapCentresTheWindowAndClampsToTheLoadedRange() = runChartTest {
+        val now = epochMs(2026, 12, 15, 16, 0)
+        val viewModel = createViewModel(ChartFakeGlucoseRepository(), clock = FakeClock(now))
+        advanceUntilIdle()
+
+        val target = now - 2 * DAY_MS
+        viewModel.onMinimapTap(target)
+
+        val centred = assertNotNull(viewModel.state.value.viewport)
+        assertEquals(target - 3 * HOUR_MS, centred.startUtcMs)
+        assertEquals(target + 3 * HOUR_MS, centred.endUtcMs)
+        assertFalse(viewModel.state.value.followingNow)
+        assertEquals(ChartSpan.SIX_HOURS, viewModel.state.value.span)
+
+        viewModel.onMinimapTap(now - 10 * DAY_MS)
+        val oldest = assertNotNull(viewModel.state.value.viewport)
+        assertEquals(now - 3 * DAY_MS, oldest.startUtcMs)
+        assertEquals(now - 3 * DAY_MS + 6 * HOUR_MS, oldest.endUtcMs)
+
+        viewModel.onMinimapTap(now - HOUR_MS)
+        val atNow = assertNotNull(viewModel.state.value.viewport)
+        assertEquals(ChartViewport.endingAt(now, ChartSpan.SIX_HOURS), atNow)
+        assertTrue(viewModel.state.value.followingNow)
     }
 
     @Test
@@ -406,8 +553,9 @@ class ChartViewModelTest {
     }
 
     private companion object {
-        const val TEN_MINUTES_MS = 10 * 60_000L
-        const val HOUR_MS = 60 * 60_000L
+        const val MINUTE_MS = 60_000L
+        const val TEN_MINUTES_MS = 10 * MINUTE_MS
+        const val HOUR_MS = 60 * MINUTE_MS
         const val DAY_MS = 24 * HOUR_MS
     }
 }

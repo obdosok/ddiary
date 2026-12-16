@@ -34,6 +34,25 @@ class ChartPointTest {
     }
 
     @Test
+    fun prefersTheSourceChannelOverTheSourceIdForTheStrand() {
+        val reading = GlucoseReading(
+            id = "r3",
+            value = GlucoseValue.fromMgDl(126.0),
+            status = GlucosePlausibilityStatus.OK,
+            eventTime = EventTime(utcEpochMs = 1_767_000_000_000L, utcOffsetSeconds = 0),
+            source = SourceId.LOCAL_COMPANION,
+            externalId = null,
+            updatedAtMs = 1_000,
+            sourceChannel = "xdrip_sgv",
+        )
+
+        val point = ChartPoint.from(reading)
+
+        assertEquals("xdrip_sgv", point.strand)
+        assertFalse(point.isManual)
+    }
+
+    @Test
     fun marksAManualReadingAsManual() {
         val reading = GlucoseReading(
             id = "r2",

@@ -7,6 +7,7 @@ import com.ddiary.domain.glucose.GlucoseValue
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
@@ -29,6 +30,33 @@ class ObserveChartWindowUseCaseTest {
         val window = useCase(1_000, 2_000).first()
 
         assertEquals(listOf("from", "inside", "to"), window.readings.map { it.id })
+    }
+
+    @Test
+    fun usesTheBoundedHalfOpenReadAndWidensTheInclusiveEndByOneMillisecond() = runTest {
+        val readings = listOf(
+            reading("from", 1_000),
+            reading("to", 2_000),
+            reading("after", 2_001),
+        )
+        val repository = RecordingGlucoseRepository(FixedGlucoseRepository(readings))
+        val useCase = ObserveChartWindowUseCase(repository)
+
+        val window = useCase(1_000, 2_000).first()
+
+        assertEquals(1_000L to 2_001L, repository.between)
+        assertEquals(listOf("from", "to"), window.readings.map { it.id })
+    }
+
+    @Test
+    fun saturatesTheExclusiveUpperBoundAtLongMaxValue() = runTest {
+        val repository = RecordingGlucoseRepository(FixedGlucoseRepository(listOf(reading("inside", 2_000))))
+        val useCase = ObserveChartWindowUseCase(repository)
+
+        val window = useCase(1_000, Long.MAX_VALUE).first()
+
+        assertEquals(1_000L to Long.MAX_VALUE, repository.between)
+        assertEquals(listOf("inside"), window.readings.map { it.id })
     }
 
     @Test
@@ -109,4 +137,22 @@ class ObserveChartWindowUseCaseTest {
         externalId = null,
         updatedAtMs = 1_000,
     )
+}
+
+private class RecordingGlucoseRepository(
+    private val delegate: FixedGlucoseRepository,
+) : GlucoseRepository by delegate {
+    var between: Pair<Long, Long>? = null
+        private set
+
+    override fun observeReadingsFrom(fromUtcEpochMs: Long): Flow<List<GlucoseReading>> =
+        error("ObserveChartWindowUseCase must use the bounded range read")
+
+    override fun observeReadingsBetween(
+        fromUtcEpochMs: Long,
+        toUtcEpochMs: Long,
+    ): Flow<List<GlucoseReading>> {
+        between = fromUtcEpochMs to toUtcEpochMs
+        return delegate.observeReadingsBetween(fromUtcEpochMs, toUtcEpochMs)
+    }
 }
