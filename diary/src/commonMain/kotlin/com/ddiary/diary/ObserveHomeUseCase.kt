@@ -25,20 +25,27 @@ class ObserveHomeUseCase(
             val nowUtcEpochMs = clock.nowUtcEpochMs()
             val windowStartMs = nowUtcEpochMs - DAY_MS
             combine(
+                glucoseRepository.observeLatestReading(),
                 glucoseRepository.observeLatestManualReadings(MAX_LATEST_RECORDS.toLong()),
                 insulinRepository.observeLatestVisibleDoses(MAX_LATEST_RECORDS.toLong()),
                 insulinRepository.observeVisibleDosesSince(windowStartMs),
-            ) { manualGlucose, latestDoses, windowDoses ->
-                buildHomeReadModel(manualGlucose, latestDoses, windowDoses, windowStartMs, nowUtcEpochMs)
+            ) { latestGlucose, manualGlucose, latestDoses, windowDoses ->
+                buildHomeReadModel(
+                    latestGlucose,
+                    manualGlucose,
+                    latestDoses,
+                    windowDoses,
+                    windowStartMs..nowUtcEpochMs,
+                )
             }
         }
 
     private fun buildHomeReadModel(
+        latestGlucose: GlucoseReading?,
         manualGlucose: List<GlucoseReading>,
         latestDoses: List<InsulinRecord>,
         windowDoses: List<InsulinRecord>,
-        windowStartMs: Long,
-        nowUtcEpochMs: Long,
+        window: LongRange,
     ): HomeReadModel {
         val latestRecords = (
             manualGlucose.map(HomeRecord::Glucose) + latestDoses.map(HomeRecord::Insulin)
@@ -55,9 +62,10 @@ class ObserveHomeUseCase(
             compareBy<InsulinRecord> { it.eventTime.utcEpochMs }.thenBy { it.id },
         )
         val windowDosesInRange = windowDoses.filter {
-            it.eventTime.utcEpochMs in windowStartMs..nowUtcEpochMs
+            it.eventTime.utcEpochMs in window
         }
         return HomeReadModel(
+            latestGlucose = latestGlucose,
             latestManualGlucose = latestManualGlucose,
             lastInsulin = lastInsulin,
             insulinLast24h = sumDoses(windowDosesInRange.map { it.dose }),
