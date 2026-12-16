@@ -28,6 +28,9 @@ internal class FakeGlucoseRepository : GlucoseRepository {
         readings.value = readings.value.filterNot { it.id == reading.id } + reading
     }
 
+    override suspend fun importBatch(writes: List<GlucoseImportWrite>): GlucoseImportWriteResult =
+        error(":insights never imports glucose")
+
     override suspend fun findActiveById(id: String): GlucoseReading? =
         readings.value.lastOrNull { it.id == id && it.id !in deletedIds.value }
 
@@ -62,12 +65,6 @@ internal class FakeGlucoseRepository : GlucoseRepository {
         combine(readings, deletedIds) { list, deleted ->
             visible(list, deleted).filter { it.eventTime.utcEpochMs in fromUtcEpochMs until toUtcEpochMs }
         }
-
-    override suspend fun importBatch(writes: List<GlucoseImportWrite>): GlucoseImportWriteResult {
-        val active = writes.filterIsInstance<GlucoseImportWrite.Active>().map { it.reading }
-        readings.value = readings.value + active
-        return GlucoseImportWriteResult(written = active.size, ignored = writes.size - active.size)
-    }
 
     override fun observeHasReadingsBefore(source: SourceId, utcEpochMs: Long): Flow<Boolean> =
         combine(readings, deletedIds) { list, deleted ->
