@@ -35,7 +35,7 @@ CREATE TABLE meal_component (
     grams_per_unit REAL,
     texture TEXT,
     is_dish INTEGER NOT NULL DEFAULT 0,
-    macro_source TEXT NOT NULL DEFAULT 'manual',
+    macro_source TEXT,
     carbs_g REAL NOT NULL,
     protein_g REAL NOT NULL,
     fat_g REAL NOT NULL,

@@ -4,8 +4,8 @@ import com.ddiary.domain.SourceId
 
 /**
  * Stored meal record shared by manual and imported meals (docs/specs/0001-core-domain.md).
- * Totals and kcal are always computed, never stored: from [components] when present, or from the
- * source-reported grams for a component-less imported meal when all three macros are reported.
+ * Totals and kcal are always computed, never stored: from the source-reported grams when all three
+ * macros are reported, else from [components] when present.
  */
 data class MealRecord(
     val text: String,
@@ -50,16 +50,16 @@ data class MealRecord(
         get() = reportedCarbsGrams ?: if (components.isEmpty()) null else totalMacros.carbsGrams
 
     /**
-     * Computed from components when present; for a component-less imported meal only when carbs,
-     * protein, and fat are all reported, otherwise absent (`null`) (D147).
+     * Consistent with [carbsGrams]: from the source-reported grams only when carbs, protein, and fat
+     * are all reported, else from components when present, otherwise absent (`null`) (D147).
      */
     val kcal: Double?
         get() = when {
-            components.isNotEmpty() -> totalMacros.kcal
             reportedCarbsGrams != null && reportedProteinGrams != null && reportedFatGrams != null ->
                 reportedCarbsGrams * Macronutrients.KCAL_PER_GRAM_CARBS +
                     reportedProteinGrams * Macronutrients.KCAL_PER_GRAM_PROTEIN +
                     reportedFatGrams * Macronutrients.KCAL_PER_GRAM_FAT
+            components.isNotEmpty() -> totalMacros.kcal
             else -> null
         }
 

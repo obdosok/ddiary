@@ -40,9 +40,6 @@ internal class MealImportWriter(private val queries: MealQueries) {
             timestamp_utc_ms = reading.eventTime.utcEpochMs,
             utc_offset_sec = reading.eventTime.utcOffsetSeconds.toLong(),
             text = meal.text,
-            portion_factor = reading.portionFactor,
-            duration_minutes = reading.durationMinutes?.toLong(),
-            photo_file_ref = reading.photoFileRef,
             reported_carbs_g = meal.reportedCarbsGrams,
             reported_protein_g = meal.reportedProteinGrams,
             reported_fat_g = meal.reportedFatGrams,
@@ -112,7 +109,7 @@ internal class MealImportWriter(private val queries: MealQueries) {
                 grams_per_unit = component.totalGrams?.let { it / component.unitCount },
                 texture = null,
                 is_dish = 0,
-                macro_source = DEFAULT_MACRO_SOURCE,
+                macro_source = null,
                 carbs_g = component.macrosPerUnit.carbsGrams,
                 protein_g = component.macrosPerUnit.proteinGrams,
                 fat_g = component.macrosPerUnit.fatGrams,
@@ -127,6 +124,5 @@ internal class MealImportWriter(private val queries: MealQueries) {
 
     private companion object {
         const val DELETED_BY_USER = "user"
-        const val DEFAULT_MACRO_SOURCE = "manual"
     }
 }

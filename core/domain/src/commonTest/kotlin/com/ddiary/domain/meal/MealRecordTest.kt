@@ -177,6 +177,29 @@ class MealRecordTest {
     }
 
     @Test
+    fun kcalUsesReportedGramsWhenAllThreeAreReportedEvenWithComponents() {
+        val component = MealComponent(
+            name = "Beet soup",
+            naturalUnit = NaturalUnit.G,
+            unitCount = 250.0,
+            macrosPerUnit = Macronutrients(carbsGrams = 0.12, proteinGrams = 0.02, fatGrams = 0.01),
+            totalGrams = 250.0,
+        )
+        val record = MealRecord(
+            text = "beet soup",
+            components = listOf(component),
+            reportedCarbsGrams = 41.0,
+            reportedProteinGrams = 12.5,
+            reportedFatGrams = 3.0,
+            source = SourceId.LOCAL_COMPANION,
+        )
+
+        // Reported: 41*4 + 12.5*4 + 3*9 = 241; components would give 162.5.
+        assertEquals(241.0, requireNotNull(record.kcal), 1e-9)
+        assertEquals(41.0, requireNotNull(record.carbsGrams), 1e-9)
+    }
+
+    @Test
     fun mealWithComponentsAndNoReportedCarbsReturnsComponentTotal() {
         val component = MealComponent(
             name = "Beet soup",
