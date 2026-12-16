@@ -300,6 +300,15 @@ class SyncSourceUseCaseTest {
     }
 
     @Test
+    fun unavailableSourceReturnsUnreachable() = runTest {
+        pullSource.enqueueFailure(DomainError.Unavailable(RuntimeException("503")))
+        val useCase = useCase(this)
+
+        assertEquals(SyncResult.Unreachable, useCase(traceId))
+        assertEquals("unreachable", requireRow().resultCode)
+    }
+
+    @Test
     fun firstEverFailuresWriteAnEmptyCursorRowWithFailedOrUnreachableStatus() = runTest {
         pullSource.enqueueFailure(DomainError.Network(RuntimeException("offline")))
         val useCase = useCase(this)
