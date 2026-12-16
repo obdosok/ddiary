@@ -61,6 +61,7 @@
 
 | String key | English (`en`) | Russian (`ru`) | Notes |
 | :--- | :--- | :--- | :--- |
+| `full_settings_section` | Full edition | Полная версия | Settings section heading |
 | `full_target_range` | Target range | Целевой диапазон | Row and dialog title |
 | `full_target_range_value` | %1$s–%2$s %3$s | %1$s–%2$s %3$s | Bounds and unit |
 | `full_target_low` | Low | Нижняя граница | Field |

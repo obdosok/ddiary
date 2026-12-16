@@ -10,7 +10,13 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 
 class ObserveHomeUseCaseTest {
@@ -23,6 +29,7 @@ class ObserveHomeUseCaseTest {
     fun emptyDiaryYieldsEmptyHome() = runTest {
         val home = useCase().first()
 
+        assertNull(home.latestGlucose)
         assertNull(home.latestManualGlucose)
         assertNull(home.lastInsulin)
         assertEquals(0.0, home.insulinLast24h.units)
@@ -97,6 +104,7 @@ class ObserveHomeUseCaseTest {
 
         val home = useCase().first()
 
+        assertEquals("cgm-newest", home.latestGlucose?.id)
         assertEquals("glucose-11-utc", home.latestManualGlucose?.id)
         assertEquals(
             listOf("glucose-11-utc", "insulin-10-30-utc", "glucose-10-utc"),
@@ -109,15 +117,106 @@ class ObserveHomeUseCaseTest {
         )
     }
 
+    @Test
+    fun refreshSlidesThe24HourWindowFromTheCurrentClock() = runTest {
+        insulin.emitDoses(
+            listOf(
+                dose("leaving", NOW - 24 * HOUR_MS, doseUnits = 4.0),
+                dose("staying", NOW - HOUR_MS, doseUnits = 2.0),
+            ),
+        )
+        val refresh = MutableStateFlow(0L)
+        val homes = mutableListOf<HomeReadModel>()
+        val collector = launch(UnconfinedTestDispatcher(testScheduler)) {
+            useCase(refresh).collect { homes += it }
+        }
+        assertEquals(6.0, homes.last().insulinLast24h.units)
+
+        clock.epochMs = NOW + 2 * HOUR_MS
+        refresh.value = 1L
+
+        assertEquals(2.0, homes.last().insulinLast24h.units)
+        collector.cancel()
+    }
+
+    @Test
+    fun neverSubscribesToTheWholeTableObservations() = runTest {
+        glucose.emit(
+            listOf(
+                reading("manual", NOW - HOUR_MS, SourceId.MANUAL),
+                reading("cgm", NOW - 1_000L, SourceId.CGM_DIRECT),
+            ),
+        )
+        insulin.emitDoses(listOf(dose("insulin", NOW - MINUTE_MS)))
+        val failingGlucose = object : GlucoseRepository by glucose {
+            override fun observeReadings(): Flow<List<GlucoseReading>> =
+                error("whole-table glucose observation must not be used")
+
+            override fun observeAuditReadings(): Flow<List<GlucoseReading>> =
+                error("audit glucose observation must not be used")
+        }
+        val failingInsulin = object : InsulinRepository by insulin {
+            override fun observeVisibleDoses(): Flow<List<InsulinRecord>> =
+                error("whole-table insulin observation must not be used")
+        }
+
+        val home = ObserveHomeUseCase(failingGlucose, failingInsulin, clock)().first()
+
+        assertEquals("manual", home.latestManualGlucose?.id)
+        assertEquals("insulin", home.lastInsulin?.id)
+        assertEquals(4.0, home.insulinLast24h.units)
+    }
+
+    @Test
+    fun latestGlucoseHeaderComesFromTheBoundedLatestReadingRead() = runTest {
+        val known = reading("bounded-latest", NOW - MINUTE_MS, SourceId.LOCAL_COMPANION)
+        var observeReadingsCalled = false
+        val boundedGlucose = object : GlucoseRepository by glucose {
+            override fun observeReadings(): Flow<List<GlucoseReading>> {
+                observeReadingsCalled = true
+                error("whole-table glucose observation must not be used for the header")
+            }
+
+            override fun observeLatestReading(): Flow<GlucoseReading?> = flowOf(known)
+        }
+
+        val home = ObserveHomeUseCase(boundedGlucose, insulin, clock)().first()
+
+        assertEquals(known, home.latestGlucose)
+        assertTrue(!observeReadingsCalled)
+    }
+
+    @Test
+    fun latestGlucoseIsTheNewestStandardVisibleReadingOfAnySource() = runTest {
+        glucose.emit(
+            listOf(
+                reading("companion-older", NOW - 10 * MINUTE_MS, SourceId.LOCAL_COMPANION),
+                reading("manual-newer", NOW - 5 * MINUTE_MS, SourceId.MANUAL),
+                reading(
+                    "implausible-newest",
+                    NOW - 1_000L,
+                    SourceId.LOCAL_COMPANION,
+                    status = GlucosePlausibilityStatus.IMPLAUSIBLE,
+                ),
+            ),
+        )
+
+        val home = useCase().first()
+
+        assertEquals("manual-newer", home.latestGlucose?.id)
+        assertEquals("manual-newer", home.latestManualGlucose?.id)
+    }
+
     private fun reading(
         id: String,
         utcEpochMs: Long,
         source: SourceId,
         offsetSeconds: Int = 0,
+        status: GlucosePlausibilityStatus = GlucosePlausibilityStatus.OK,
     ): GlucoseReading = GlucoseReading(
         id = id,
         value = GlucoseValue.fromMgDl(124.0),
-        status = GlucosePlausibilityStatus.OK,
+        status = status,
         eventTime = EventTime(utcEpochMs, offsetSeconds),
         source = source,
         externalId = null,

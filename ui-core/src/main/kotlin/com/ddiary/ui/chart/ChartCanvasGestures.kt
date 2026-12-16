@@ -1,0 +1,201 @@
+package com.ddiary.ui.chart
+
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerEvent
+import androidx.compose.ui.input.pointer.PointerId
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.IntSize
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.math.roundToLong
+
+private const val ONE_ZOOM = 1f
+private const val ZERO_OFFSET = 0f
+private const val SINGLE_POINTER = 1
+private const val TWO_POINTERS = 2
+
+/** Long-press drag callbacks of the chart readout; pan and zoom are suppressed while active. */
+internal data class ChartReadoutGestures(
+    val onStart: (Offset) -> Unit,
+    val onMove: (Offset) -> Unit,
+    val onEnd: () -> Unit,
+)
+
+private enum class GestureDecision { CANCELLED, PAN, PINCH, LONG_PRESS }
+
+private data class GestureDecisionResult(
+    val decision: GestureDecision,
+    val event: PointerEvent?,
+    val position: Offset,
+)
+
+private data class ChartGestureTarget(
+    val viewport: ChartViewport,
+    val gutters: ChartGutters,
+    val size: IntSize,
+    val callbacks: ChartNavigationCallbacks,
+)
+
+/**
+ * One chart gesture pipeline (UI spec 0006): a long press starts the readout drag, a one-finger
+ * drag past touch slop pans, and two fingers pinch zoom. The long-press readout consumes its drag
+ * until release, so a pan never starts while the readout is active.
+ */
+@Composable
+internal fun rememberChartPanZoomModifier(
+    viewport: ChartViewport,
+    gutters: ChartGutters,
+    size: IntSize,
+    callbacks: ChartNavigationCallbacks,
+    readout: ChartReadoutGestures? = null,
+): Modifier {
+    val latestViewport by rememberUpdatedState(viewport)
+    val latestGutters by rememberUpdatedState(gutters)
+    val latestSize by rememberUpdatedState(size)
+    val latestCallbacks by rememberUpdatedState(callbacks)
+    val latestReadout by rememberUpdatedState(readout)
+    if (callbacks.onPan == null && callbacks.onZoom == null && readout == null) return Modifier
+    return Modifier.pointerInput(Unit) {
+        val target = {
+            ChartGestureTarget(
+                viewport = latestViewport,
+                gutters = latestGutters,
+                size = latestSize,
+                callbacks = latestCallbacks,
+            )
+        }
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            val result = awaitGestureDecision(down)
+            when (result.decision) {
+                GestureDecision.CANCELLED -> Unit
+                GestureDecision.PAN -> awaitPan(down.id, result.event, target)
+                GestureDecision.PINCH -> awaitPinch(target)
+                GestureDecision.LONG_PRESS -> latestReadout?.let { gestures ->
+                    awaitLongPressReadout(down.id, result.position, gestures)
+                }
+            }
+        }
+    }
+}
+
+private suspend fun AwaitPointerEventScope.awaitGestureDecision(
+    down: PointerInputChange,
+): GestureDecisionResult {
+    val touchSlop = viewConfiguration.touchSlop
+    var decision: GestureDecision? = null
+    var event: PointerEvent? = null
+    var position = down.position
+    withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+        while (decision == null) {
+            val current = awaitPointerEvent()
+            event = current
+            val pressed = current.changes.filter { it.pressed }
+            val primary = current.changes.firstOrNull { it.id == down.id }
+            if (primary != null) position = primary.position
+            decision = classifyGestureDecision(
+                downPosition = down.position,
+                primary = primary,
+                pressedCount = pressed.size,
+                touchSlop = touchSlop,
+            )
+        }
+    }
+    return GestureDecisionResult(
+        decision = decision ?: GestureDecision.LONG_PRESS,
+        event = event,
+        position = position,
+    )
+}
+
+private fun classifyGestureDecision(
+    downPosition: Offset,
+    primary: PointerInputChange?,
+    pressedCount: Int,
+    touchSlop: Float,
+): GestureDecision? = when {
+    pressedCount == 0 || primary == null || !primary.pressed -> GestureDecision.CANCELLED
+    pressedCount >= TWO_POINTERS -> GestureDecision.PINCH
+    (primary.position - downPosition).getDistance() > touchSlop -> GestureDecision.PAN
+    else -> null
+}
+
+private suspend fun AwaitPointerEventScope.awaitPan(
+    pointerId: PointerId,
+    initialEvent: PointerEvent?,
+    target: () -> ChartGestureTarget,
+) {
+    val initial = initialEvent?.changes?.firstOrNull { it.id == pointerId }
+    if (initial != null && initial.pressed) {
+        panBy(initial, target())
+    }
+    while (true) {
+        val event = awaitPointerEvent()
+        val pressed = event.changes.filter { it.pressed }
+        val change = event.changes.firstOrNull { it.id == pointerId }
+        if (pressed.size != SINGLE_POINTER || change == null || !change.pressed) break
+        panBy(change, target())
+    }
+}
+
+private fun panBy(change: PointerInputChange, target: ChartGestureTarget) {
+    val pan = change.position - change.previousPosition
+    change.consume()
+    val plotWidth = target.size.width - target.gutters.left - target.gutters.right
+    if (pan.x == ZERO_OFFSET || plotWidth <= ZERO_OFFSET) return
+    val deltaMs = (-(pan.x / plotWidth) * target.viewport.spanMillis).roundToLong()
+    if (deltaMs != 0L) target.callbacks.onPan?.invoke(deltaMs)
+}
+
+private suspend fun AwaitPointerEventScope.awaitPinch(
+    target: () -> ChartGestureTarget,
+) {
+    while (true) {
+        val event = awaitPointerEvent()
+        val pressed = event.changes.filter { it.pressed }
+        if (pressed.size < TWO_POINTERS) break
+        val zoom = event.calculateZoom()
+        val centroid = event.calculateCentroid(useCurrent = true)
+        pressed.forEach { it.consume() }
+        emitZoom(zoom, centroid, target())
+    }
+}
+
+private fun emitZoom(zoom: Float, centroid: Offset, target: ChartGestureTarget) {
+    val onZoom = target.callbacks.onZoom ?: return
+    val plotWidth = target.size.width - target.gutters.left - target.gutters.right
+    val validZoom = zoom != ONE_ZOOM && zoom > ZERO_OFFSET
+    if (!validZoom || plotWidth <= ZERO_OFFSET) return
+    val plotX = (centroid.x - target.gutters.left).coerceIn(ZERO_OFFSET, plotWidth)
+    val fraction = plotX / plotWidth
+    val anchorUtcMs = target.viewport.startUtcMs + (fraction * target.viewport.spanMillis).roundToLong()
+    onZoom(1.0 / zoom.toDouble(), anchorUtcMs)
+}
+
+private suspend fun AwaitPointerEventScope.awaitLongPressReadout(
+    pointerId: PointerId,
+    startPosition: Offset,
+    readout: ChartReadoutGestures,
+) {
+    readout.onStart(startPosition)
+    try {
+        while (true) {
+            val event = awaitPointerEvent()
+            val change = event.changes.firstOrNull { it.id == pointerId }
+            if (change == null || !change.pressed) break
+            change.consume()
+            readout.onMove(change.position)
+        }
+    } finally {
+        readout.onEnd()
+    }
+}

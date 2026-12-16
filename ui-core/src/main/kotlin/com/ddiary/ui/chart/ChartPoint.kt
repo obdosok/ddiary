@@ -23,10 +23,8 @@ data class ChartPoint(
             offsetSeconds = reading.eventTime.utcOffsetSeconds,
             value = reading.value,
             status = reading.status,
-            // Until stream A adds `sourceChannel` to the glucose domain model
-            // (docs/specs/0005-ingestion-and-platform.md), the strand key is the source id; the line
-            // connects one channel only (D142; docs/specs/ui/0006-glucose-chart.md).
-            strand = reading.source.value,
+            // The line connects one source channel only (D142; docs/specs/ui/0006-glucose-chart.md).
+            strand = reading.sourceChannel ?: reading.source.value,
             isManual = reading.source == SourceId.MANUAL,
         )
     }

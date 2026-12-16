@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 
 internal class FakeGlucoseRepository : GlucoseRepository {
@@ -183,6 +184,26 @@ internal class FakeGlucoseRepository : GlucoseRepository {
             }.sortedWith(compareBy<GlucoseReading> { it.eventTime.utcEpochMs }.thenBy { it.id })
         }
 
+    override fun observeLatestReading(): Flow<GlucoseReading?> =
+        combine(readings, deletedRevision) { list, _ ->
+            list.filter {
+                it.id !in deletedIds && it.status != GlucosePlausibilityStatus.IMPLAUSIBLE
+            }.maxWithOrNull(compareBy<GlucoseReading> { it.eventTime.utcEpochMs }.thenBy { it.id })
+        }
+
+    override fun observeLatestManualReadings(limit: Long): Flow<List<GlucoseReading>> =
+        combine(readings, deletedRevision) { list, _ ->
+            list.filter {
+                it.id !in deletedIds &&
+                    it.status != GlucosePlausibilityStatus.IMPLAUSIBLE &&
+                    it.source == SourceId.MANUAL
+            }
+                .sortedWith(
+                    compareByDescending<GlucoseReading> { it.eventTime.utcEpochMs }.thenByDescending { it.id },
+                )
+                .take(limit.toInt())
+        }
+
     override fun observeHasReadingsBefore(source: SourceId, utcEpochMs: Long): Flow<Boolean> =
         combine(readings, deletedRevision) { list, _ ->
             list.any {
@@ -246,6 +267,21 @@ internal class FixedGlucoseRepository(
         }.sortedWith(compareBy<GlucoseReading> { it.eventTime.utcEpochMs }.thenBy { it.id }),
     )
 
+    override fun observeLatestReading(): Flow<GlucoseReading?> = flowOf(
+        readings
+            .filter { it.status != GlucosePlausibilityStatus.IMPLAUSIBLE }
+            .maxWithOrNull(compareBy<GlucoseReading> { it.eventTime.utcEpochMs }.thenBy { it.id }),
+    )
+
+    override fun observeLatestManualReadings(limit: Long): Flow<List<GlucoseReading>> = flowOf(
+        readings
+            .filter {
+                it.source == SourceId.MANUAL && it.status != GlucosePlausibilityStatus.IMPLAUSIBLE
+            }
+            .sortedWith(compareByDescending<GlucoseReading> { it.eventTime.utcEpochMs }.thenByDescending { it.id })
+            .take(limit.toInt()),
+    )
+
     override fun observeHasReadingsBefore(source: SourceId, utcEpochMs: Long): Flow<Boolean> = flowOf(
         readings.any { it.source == source && it.eventTime.utcEpochMs < utcEpochMs },
     )
@@ -263,14 +299,17 @@ internal class FixedGlucoseRepository(
 internal class FakeInsulinRepository : InsulinRepository {
     val saved = mutableListOf<InsulinRecord>()
     val updated = mutableListOf<InsulinRecord>()
+    val importBatches = mutableListOf<List<InsulinImportWrite>>()
     val existing = mutableListOf<InsulinRecord>()
     val deletedIds = mutableSetOf<String>()
+    val userDeletedIds = mutableSetOf<String>()
     val softDeleteCalls = mutableListOf<Pair<String, Long>>()
     val restoreCalls = mutableListOf<String>()
     val latestByCategory = mutableMapOf<InsulinCategory, String>()
     val latestRequests = mutableListOf<InsulinCategory>()
     val usedInsulinIds = mutableSetOf<String>()
     var usageFailure: Throwable? = null
+    var latestFailure: Throwable? = null
     var duplicateChecks = 0
     var failure: Throwable? = null
     private val visibleDoses = MutableStateFlow<List<InsulinRecord>>(emptyList())
@@ -282,8 +321,83 @@ internal class FakeInsulinRepository : InsulinRepository {
         visibleDoses.value = visibleDoses.value + record
     }
 
+    override suspend fun importBatch(writes: List<InsulinImportWrite>): InsulinImportWriteResult {
+        failure?.let { throw it }
+        importBatches += writes
+        var written = 0
+        var ignored = 0
+        for (write in writes) {
+            val applied = when (write) {
+                is InsulinImportWrite.Active -> applyImportedRecord(write.record)
+                is InsulinImportWrite.Deleted -> applyImportedDeletion(write)
+            }
+            if (applied) written++ else ignored++
+        }
+        return InsulinImportWriteResult(written = written, ignored = ignored)
+    }
+
+    private fun allRecords(): List<InsulinRecord> =
+        (existing + saved + updated + visibleDoses.value).reversed().distinctBy { it.id }.reversed()
+
+    private fun applyImportedRecord(record: InsulinRecord): Boolean {
+        val existingRecord = allRecords().lastOrNull {
+            it.source == record.source && record.externalId != null && it.externalId == record.externalId
+        }
+        return if (existingRecord == null) {
+            saved += record
+            visibleDoses.value = visibleDoses.value + record
+            deletedRevision.value += 1
+            true
+        } else {
+            applyImportedRevision(existingRecord, record)
+        }
+    }
+
+    private fun applyImportedRevision(existingRecord: InsulinRecord, record: InsulinRecord): Boolean {
+        val revision = record.sourceRevision
+        val ignored = existingRecord.id in userDeletedIds ||
+            revision == null ||
+            (existingRecord.sourceRevision != null && revision <= existingRecord.sourceRevision)
+        return if (ignored) {
+            false
+        } else {
+            val updatedRecord = record.copy(id = existingRecord.id)
+            updated += updatedRecord
+            visibleDoses.value = visibleDoses.value.map {
+                if (it.id == existingRecord.id) updatedRecord else it
+            }
+            deletedIds -= existingRecord.id
+            deletedRevision.value += 1
+            true
+        }
+    }
+
+    private fun applyImportedDeletion(write: InsulinImportWrite.Deleted): Boolean {
+        val existingRecord = allRecords().lastOrNull {
+            it.source == write.source && it.externalId == write.externalId
+        } ?: return false
+        val revision = write.sourceRevision
+        val ignored = existingRecord.id in userDeletedIds ||
+            revision == null ||
+            (existingRecord.sourceRevision != null && revision <= existingRecord.sourceRevision)
+        return if (ignored) {
+            false
+        } else {
+            val updatedRecord = existingRecord.copy(
+                sourceRevision = revision,
+                updatedAtMs = write.updatedAtMs,
+            )
+            visibleDoses.value = visibleDoses.value.map {
+                if (it.id == existingRecord.id) updatedRecord else it
+            }
+            deletedIds += existingRecord.id
+            deletedRevision.value += 1
+            true
+        }
+    }
+
     override suspend fun findActiveById(id: String): InsulinRecord? =
-        (existing + saved + updated).lastOrNull { it.id == id && it.id !in deletedIds }
+        allRecords().lastOrNull { it.id == id && it.id !in deletedIds }
 
     override suspend fun update(record: InsulinRecord) {
         failure?.let { throw it }
@@ -294,8 +408,9 @@ internal class FakeInsulinRepository : InsulinRepository {
     override suspend fun softDelete(id: String, deletedAtMs: Long): Boolean {
         failure?.let { throw it }
         softDeleteCalls += id to deletedAtMs
-        if (id in deletedIds || (existing + saved + updated).none { it.id == id }) return false
+        if (id in deletedIds || allRecords().none { it.id == id }) return false
         deletedIds += id
+        userDeletedIds += id
         deletedRevision.value += 1
         return true
     }
@@ -305,6 +420,7 @@ internal class FakeInsulinRepository : InsulinRepository {
         restoreCalls += id
         if (id !in deletedIds) return false
         deletedIds -= id
+        userDeletedIds -= id
         deletedRevision.value += 1
         return true
     }
@@ -317,6 +433,34 @@ internal class FakeInsulinRepository : InsulinRepository {
     override fun observeDosesFrom(fromUtcEpochMs: Long): Flow<List<InsulinRecord>> =
         combine(visibleDoses, deletedRevision) { list, _ ->
             list.filter { it.id !in deletedIds && it.eventTime.utcEpochMs >= fromUtcEpochMs }
+        }
+
+    override fun observeDosesBetween(
+        fromUtcEpochMs: Long,
+        toUtcEpochMs: Long,
+    ): Flow<List<InsulinRecord>> =
+        combine(visibleDoses, deletedRevision) { list, _ ->
+            list.filter {
+                it.id !in deletedIds &&
+                    it.eventTime.utcEpochMs >= fromUtcEpochMs &&
+                    it.eventTime.utcEpochMs < toUtcEpochMs
+            }.sortedWith(compareBy<InsulinRecord> { it.eventTime.utcEpochMs }.thenBy { it.id })
+        }
+
+    override fun observeLatestVisibleDoses(limit: Long): Flow<List<InsulinRecord>> =
+        combine(visibleDoses, deletedRevision) { list, _ ->
+            list.filter { it.id !in deletedIds && !it.isAirShot }
+                .sortedWith(
+                    compareByDescending<InsulinRecord> { it.eventTime.utcEpochMs }.thenByDescending { it.id },
+                )
+                .take(limit.toInt())
+        }
+
+    override fun observeVisibleDosesSince(fromUtcEpochMs: Long): Flow<List<InsulinRecord>> =
+        combine(visibleDoses, deletedRevision) { list, _ ->
+            list.filter {
+                it.id !in deletedIds && !it.isAirShot && it.eventTime.utcEpochMs >= fromUtcEpochMs
+            }.sortedWith(compareBy<InsulinRecord> { it.eventTime.utcEpochMs }.thenBy { it.id })
         }
 
     override fun observeHasDosesBefore(utcEpochMs: Long): Flow<Boolean> =
@@ -371,10 +515,9 @@ internal class FakeInsulinRepository : InsulinRepository {
     }
 
     override suspend fun latestInsulinIdOf(category: InsulinCategory): String? {
+        latestFailure?.let { throw it }
         latestRequests += category
-        val records = (existing + saved + updated + visibleDoses.value)
-            .distinctBy { it.id }
-            .filter { it.category == category }
+        val records = allRecords().filter { it.category == category }
         if (records.isNotEmpty()) {
             return records
                 .filter { it.id !in deletedIds && !it.isAirShot }
@@ -392,8 +535,10 @@ internal class FakeInsulinRepository : InsulinRepository {
 
 internal class FixedInsulinCatalogRepository(
     private val entries: List<InsulinCatalogEntry>,
+    private val failure: Throwable? = null,
 ) : InsulinCatalogRepository {
-    override fun observeEntries(): Flow<List<InsulinCatalogEntry>> = flowOf(entries)
+    override fun observeEntries(): Flow<List<InsulinCatalogEntry>> =
+        failure?.let { failure -> flow { throw failure } } ?: flowOf(entries)
 
     override suspend fun insertCustom(entry: InsulinCatalogEntry) = readOnly()
 

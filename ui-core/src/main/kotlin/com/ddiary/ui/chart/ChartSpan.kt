@@ -12,4 +12,10 @@ enum class ChartSpan(val millis: Long) {
     SIX_HOURS(SIX_HOURS_MS),
     TWENTY_FOUR_HOURS(TWENTY_FOUR_HOURS_MS),
     THREE_DAYS(THREE_DAYS_MS),
+    ;
+
+    companion object {
+        /** The chip matching an exact span, or `null` when the window was zoomed to another span. */
+        fun matching(millis: Long): ChartSpan? = entries.firstOrNull { it.millis == millis }
+    }
 }

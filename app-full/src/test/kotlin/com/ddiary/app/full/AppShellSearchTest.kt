@@ -34,6 +34,8 @@ import com.ddiary.diary.HideCustomSiteUseCase
 import com.ddiary.diary.HistorySearchFilter
 import com.ddiary.diary.InjectionSiteRepository
 import com.ddiary.diary.InsulinCatalogRepository
+import com.ddiary.diary.InsulinImportWrite
+import com.ddiary.diary.InsulinImportWriteResult
 import com.ddiary.diary.InsulinRecord
 import com.ddiary.diary.InsulinRepository
 import com.ddiary.diary.ObserveBasalScheduleUseCase
@@ -486,6 +488,23 @@ class AppShellSearchTest {
                 }
             }
 
+        override fun observeLatestReading(): Flow<GlucoseReading?> =
+            readings.map { list ->
+                list.filter { it.status != GlucosePlausibilityStatus.IMPLAUSIBLE }
+                    .maxWithOrNull(compareBy<GlucoseReading> { it.eventTime.utcEpochMs }.thenBy { it.id })
+            }
+
+        override fun observeLatestManualReadings(limit: Long): Flow<List<GlucoseReading>> =
+            readings.map { list ->
+                list.filter {
+                    it.source == SourceId.MANUAL && it.status != GlucosePlausibilityStatus.IMPLAUSIBLE
+                }
+                    .sortedWith(
+                        compareByDescending<GlucoseReading> { it.eventTime.utcEpochMs }.thenByDescending { it.id },
+                    )
+                    .take(limit.toInt())
+            }
+
         override fun observeHasReadingsBefore(source: SourceId, utcEpochMs: Long): Flow<Boolean> =
             readings.map { list -> list.any { it.source == source && it.eventTime.utcEpochMs < utcEpochMs } }
 
@@ -516,6 +535,19 @@ class AppShellSearchTest {
         override fun observeVisibleDoses(): Flow<List<InsulinRecord>> = flowOf(emptyList())
 
         override fun observeDosesFrom(fromUtcEpochMs: Long): Flow<List<InsulinRecord>> = flowOf(emptyList())
+
+        override fun observeLatestVisibleDoses(limit: Long): Flow<List<InsulinRecord>> = flowOf(emptyList())
+
+        override fun observeVisibleDosesSince(fromUtcEpochMs: Long): Flow<List<InsulinRecord>> =
+            flowOf(emptyList())
+
+        override fun observeDosesBetween(
+            fromUtcEpochMs: Long,
+            toUtcEpochMs: Long,
+        ): Flow<List<InsulinRecord>> = flowOf(emptyList())
+
+        override suspend fun importBatch(writes: List<InsulinImportWrite>): InsulinImportWriteResult =
+            InsulinImportWriteResult(written = 0, ignored = 0)
 
         override fun observeHasDosesBefore(utcEpochMs: Long): Flow<Boolean> = flowOf(false)
 

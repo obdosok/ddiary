@@ -8,8 +8,9 @@ import com.ddiary.ui.chart.ChartViewport
 
 /** Immutable chart state; only Kotlin/domain values so the state holder stays JVM-testable. */
 data class ChartUiState(
-    val span: ChartSpan = ChartSpan.SIX_HOURS,
+    val span: ChartSpan? = ChartSpan.SIX_HOURS,
     val viewport: ChartViewport? = null,
+    val followingNow: Boolean = true,
     val displayUnit: DisplayUnit = DisplayUnit.MG_DL,
     val points: List<ChartPoint> = emptyList(),
     val emptyState: ChartEmptyState? = null,

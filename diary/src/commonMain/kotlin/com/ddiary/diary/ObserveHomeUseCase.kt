@@ -1,10 +1,11 @@
 package com.ddiary.diary
 
 import com.ddiary.common.Clock
-import com.ddiary.domain.SourceId
 import com.ddiary.domain.insulin.InsulinUnits
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 
 /**
@@ -18,23 +19,36 @@ class ObserveHomeUseCase(
     private val insulinRepository: InsulinRepository,
     private val clock: Clock,
 ) {
-    operator fun invoke(refresh: Flow<Long> = flowOf(0L)): Flow<HomeReadModel> = combine(
-        glucoseRepository.observeReadings(),
-        insulinRepository.observeVisibleDoses(),
-        refresh,
-    ) { readings, doses, _ ->
-        buildHomeReadModel(readings, doses, clock.nowUtcEpochMs())
-    }
+    @OptIn(ExperimentalCoroutinesApi::class)
+    operator fun invoke(refresh: Flow<Long> = flowOf(0L)): Flow<HomeReadModel> =
+        refresh.flatMapLatest {
+            val nowUtcEpochMs = clock.nowUtcEpochMs()
+            val windowStartMs = nowUtcEpochMs - DAY_MS
+            combine(
+                glucoseRepository.observeLatestReading(),
+                glucoseRepository.observeLatestManualReadings(MAX_LATEST_RECORDS.toLong()),
+                insulinRepository.observeLatestVisibleDoses(MAX_LATEST_RECORDS.toLong()),
+                insulinRepository.observeVisibleDosesSince(windowStartMs),
+            ) { latestGlucose, manualGlucose, latestDoses, windowDoses ->
+                buildHomeReadModel(
+                    latestGlucose,
+                    manualGlucose,
+                    latestDoses,
+                    windowDoses,
+                    windowStartMs..nowUtcEpochMs,
+                )
+            }
+        }
 
     private fun buildHomeReadModel(
-        readings: List<GlucoseReading>,
-        doses: List<InsulinRecord>,
-        nowUtcEpochMs: Long,
+        latestGlucose: GlucoseReading?,
+        manualGlucose: List<GlucoseReading>,
+        latestDoses: List<InsulinRecord>,
+        windowDoses: List<InsulinRecord>,
+        window: LongRange,
     ): HomeReadModel {
-        val manualGlucose = readings.filter { it.source == SourceId.MANUAL }
-        val visibleDoses = doses.filterNot { it.isAirShot }
         val latestRecords = (
-            manualGlucose.map(HomeRecord::Glucose) + visibleDoses.map(HomeRecord::Insulin)
+            manualGlucose.map(HomeRecord::Glucose) + latestDoses.map(HomeRecord::Insulin)
             )
             .sortedWith(
                 compareByDescending<HomeRecord> { it.eventTime.utcEpochMs }
@@ -44,15 +58,17 @@ class ObserveHomeUseCase(
         val latestManualGlucose = manualGlucose.maxWithOrNull(
             compareBy<GlucoseReading> { it.eventTime.utcEpochMs }.thenBy { it.id },
         )
-        val lastInsulin = visibleDoses.maxWithOrNull(
+        val lastInsulin = latestDoses.maxWithOrNull(
             compareBy<InsulinRecord> { it.eventTime.utcEpochMs }.thenBy { it.id },
         )
-        val windowStartMs = nowUtcEpochMs - DAY_MS
-        val windowDoses = visibleDoses.filter { it.eventTime.utcEpochMs in windowStartMs..nowUtcEpochMs }
+        val windowDosesInRange = windowDoses.filter {
+            it.eventTime.utcEpochMs in window
+        }
         return HomeReadModel(
+            latestGlucose = latestGlucose,
             latestManualGlucose = latestManualGlucose,
             lastInsulin = lastInsulin,
-            insulinLast24h = sumDoses(windowDoses.map { it.dose }),
+            insulinLast24h = sumDoses(windowDosesInRange.map { it.dose }),
             latestRecords = latestRecords,
         )
     }

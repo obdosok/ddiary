@@ -4,6 +4,8 @@ import com.ddiary.diary.CustomInjectionSite
 import com.ddiary.diary.HistorySearchFilter
 import com.ddiary.diary.InjectionSiteRepository
 import com.ddiary.diary.InsulinCatalogRepository
+import com.ddiary.diary.InsulinImportWrite
+import com.ddiary.diary.InsulinImportWriteResult
 import com.ddiary.diary.InsulinRecord
 import com.ddiary.diary.InsulinRepository
 import com.ddiary.domain.EventTime
@@ -104,6 +106,37 @@ internal class FakeInsulinRepository : InsulinRepository {
         combine(visibleDoses, deletedIds) { list, deleted ->
             list.filter { it.id !in deleted && it.eventTime.utcEpochMs >= fromUtcEpochMs }
         }
+
+    override fun observeDosesBetween(
+        fromUtcEpochMs: Long,
+        toUtcEpochMs: Long,
+    ): Flow<List<InsulinRecord>> =
+        combine(visibleDoses, deletedIds) { list, deleted ->
+            list.filter {
+                it.id !in deleted &&
+                    it.eventTime.utcEpochMs >= fromUtcEpochMs &&
+                    it.eventTime.utcEpochMs < toUtcEpochMs
+            }.sortedWith(compareBy<InsulinRecord> { it.eventTime.utcEpochMs }.thenBy { it.id })
+        }
+
+    override fun observeLatestVisibleDoses(limit: Long): Flow<List<InsulinRecord>> =
+        combine(visibleDoses, deletedIds) { list, deleted ->
+            list.filter { it.id !in deleted && !it.isAirShot }
+                .sortedWith(
+                    compareByDescending<InsulinRecord> { it.eventTime.utcEpochMs }.thenByDescending { it.id },
+                )
+                .take(limit.toInt())
+        }
+
+    override fun observeVisibleDosesSince(fromUtcEpochMs: Long): Flow<List<InsulinRecord>> =
+        combine(visibleDoses, deletedIds) { list, deleted ->
+            list.filter {
+                it.id !in deleted && !it.isAirShot && it.eventTime.utcEpochMs >= fromUtcEpochMs
+            }.sortedWith(compareBy<InsulinRecord> { it.eventTime.utcEpochMs }.thenBy { it.id })
+        }
+
+    override suspend fun importBatch(writes: List<InsulinImportWrite>): InsulinImportWriteResult =
+        InsulinImportWriteResult(written = 0, ignored = 0)
 
     override fun observeHasDosesBefore(utcEpochMs: Long): Flow<Boolean> =
         combine(visibleDoses, deletedIds) { list, deleted ->

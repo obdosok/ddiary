@@ -655,11 +655,12 @@ class ComposerViewModelTest {
             dependencies = ComposerDependencies(
                 glucoseEntryService = GlucoseEntryService(repository, clock, idGenerator, logger),
                 insulinEntryService = InsulinEntryService(
-                    insulinRepository,
-                    insulinCatalog,
-                    clock,
-                    idGenerator,
-                    logger,
+                    repository = insulinRepository,
+                    catalogRepository = insulinCatalog,
+                    resolveDefaultInsulin = ResolveDefaultInsulinUseCase(insulinCatalog, insulinRepository),
+                    clock = clock,
+                    idGenerator = idGenerator,
+                    logger = logger,
                 ),
                 observeInsulinCatalog = ObserveInsulinCatalogUseCase(insulinCatalog),
                 observeInjectionSites = ObserveInjectionSitesUseCase(FakeSiteRepository()),

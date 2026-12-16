@@ -83,7 +83,6 @@ internal fun appShell(
                     actions = HomeActions(
                         onRetryLoad = homeViewModel::onRetryLoad,
                         onFullHistoryClick = { shellViewModel.onDestinationSelected(ShellDestination.HISTORY) },
-                        onMinuteTick = homeViewModel::onMinuteTick,
                         onBasalAddClick = composerViewModel::onOpenedForBasal,
                         onRecordClick = composerViewModel::onEditOpened,
                     ),
