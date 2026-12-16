@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.glucose.GlucoseValue
+import com.ddiary.domain.insulin.InsulinUnits
 import com.ddiary.ui.format.GlucoseFormatter
 import com.ddiary.ui.format.UnitLabels
 import com.ddiary.ui.theme.DdiaryTheme
@@ -159,7 +160,8 @@ class ChartUiTest {
             }
         }
         composeRule.waitForIdle()
-        val summary = "Glucose chart, 6 h: latest 120, lowest 120, highest 120 mg/dL. "
+        val summary = "Glucose chart, 6 h: latest 120, lowest 120, highest 120 mg/dL. " +
+            "0 boluses, 0 basal doses, 0 meals, 0 fingersticks."
         val actions = composeRule.onNodeWithContentDescription(summary)
             .fetchSemanticsNode()
             .config[SemanticsActions.CustomActions]
@@ -205,7 +207,8 @@ class ChartUiTest {
             }
         }
         composeRule.waitForIdle()
-        val summary = "Glucose chart, 6 h: latest 120, lowest 100, highest 150 mg/dL. "
+        val summary = "Glucose chart, 6 h: latest 120, lowest 100, highest 150 mg/dL. " +
+            "0 boluses, 0 basal doses, 0 meals, 0 fingersticks."
         composeRule.onAllNodesWithContentDescription(summary).assertCountEquals(1)
         composeRule.onNodeWithContentDescription(summary)
             .assertIsDisplayed()
@@ -231,7 +234,8 @@ class ChartUiTest {
             }
         }
         composeRule.waitForIdle()
-        val summary = "Glucose chart, 6 h: latest 120, lowest 100, highest 150 mg/dL. "
+        val summary = "Glucose chart, 6 h: latest 120, lowest 100, highest 150 mg/dL. " +
+            "0 boluses, 0 basal doses, 0 meals, 0 fingersticks."
         composeRule.onAllNodesWithContentDescription(summary).assertCountEquals(1)
         assertFalse(summary.contains("40"))
         assertFalse(summary.contains("400"))
@@ -247,7 +251,8 @@ class ChartUiTest {
             }
         }
         composeRule.waitForIdle()
-        val summary = "Glucose chart, 6 h: latest \u2014, lowest \u2014, highest \u2014 mg/dL. "
+        val summary = "Glucose chart, 6 h: latest \u2014, lowest \u2014, highest \u2014 mg/dL. " +
+            "0 boluses, 0 basal doses, 0 meals, 0 fingersticks."
         composeRule.onAllNodesWithContentDescription(summary).assertCountEquals(1)
     }
 
@@ -269,8 +274,72 @@ class ChartUiTest {
             }
         }
         composeRule.waitForIdle()
-        val summary = "Glucose chart, 6 h: latest 6.7, lowest 5.5, highest 8.3 mmol/L. "
+        val summary = "Glucose chart, 6 h: latest 6.7, lowest 5.5, highest 8.3 mmol/L. " +
+            "0 boluses, 0 basal doses, 0 meals, 0 fingersticks."
         composeRule.onAllNodesWithContentDescription(summary).assertCountEquals(1)
+    }
+
+    @Test
+    fun theTalkBackSummaryCountsEventsAndFingersticksInTheVisibleWindow() {
+        val now = utc(2026, 12, 15, 16, 0)
+        val content = canvasState(
+            now = now,
+            points = listOf(
+                point(utc(2026, 12, 15, 11, 0), 100.0),
+                point(utc(2026, 12, 15, 12, 0), 120.0, isManual = true),
+                point(utc(2026, 12, 15, 9, 0), 130.0, isManual = true),
+            ),
+            events = listOf(
+                bolusEvent("bolus-1", utc(2026, 12, 15, 10, 30), 4.0),
+                bolusEvent("bolus-2", utc(2026, 12, 15, 16, 0), 2.0),
+                basalEvent("basal", utc(2026, 12, 15, 11, 0), 12.0),
+                mealEvent("meal", utc(2026, 12, 15, 12, 0), 45.0, "Lunch"),
+                mealEvent("meal-after", utc(2026, 12, 15, 16, 1), 20.0, "Snack"),
+            ),
+        )
+        composeRule.setContent {
+            DdiaryTheme(darkTheme = false) {
+                glucoseChartCanvas(content = content)
+            }
+        }
+        composeRule.waitForIdle()
+        val summary = "Glucose chart, 6 h: latest 120, lowest 100, highest 120 mg/dL. " +
+            "2 boluses, 1 basal doses, 1 meals, 1 fingersticks."
+        composeRule.onAllNodesWithContentDescription(summary).assertCountEquals(1)
+    }
+
+    @Test
+    fun theReadoutListsEventsWithinFifteenMinutesAfterLongPressDrag() {
+        val now = utc(2026, 12, 15, 16, 0)
+        val target = point(utc(2026, 12, 15, 13, 20), 124.0)
+        val content = canvasState(
+            now = now,
+            points = listOf(target),
+            locale = Locale.UK,
+            events = listOf(
+                bolusEvent("bolus", utc(2026, 12, 15, 13, 10), 4.0),
+                mealEvent("meal", utc(2026, 12, 15, 13, 30), 45.0, "Lunch"),
+                basalEvent("outside", utc(2026, 12, 15, 13, 36), 2.0),
+            ),
+        )
+        composeRule.setContent {
+            DdiaryTheme(darkTheme = false) {
+                Box(modifier = Modifier.size(360.dp, 240.dp).testTag("chart")) {
+                    glucoseChartCanvas(content = content, modifier = Modifier.matchParentSize())
+                    chartReadout(content = content, modifier = Modifier.matchParentSize())
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("chart").performTouchInput {
+            val start = Offset(centerX, centerY)
+            down(start)
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100L)
+            moveTo(start + Offset(4f, 0f))
+        }
+        composeRule.waitForIdle()
+        val readoutText = "13:20 · 124\u00A0mg/dL · 4 U bolus · Lunch · 45 g"
+        composeRule.onNodeWithText(readoutText).assertIsDisplayed()
     }
 
     @Test
@@ -427,24 +496,58 @@ class ChartUiTest {
         points: List<ChartPoint>,
         locale: Locale = Locale.ENGLISH,
         unit: DisplayUnit = DisplayUnit.MG_DL,
+        events: List<ChartEvent> = emptyList(),
     ): ChartCanvasState = ChartCanvasState(
         points = points,
         viewport = ChartViewport.endingAt(now, ChartSpan.SIX_HOURS),
         span = ChartSpan.SIX_HOURS,
         formatting = formatting(locale, unit),
         offsetSecondsAt = { 0 },
+        events = events,
     )
 
     private fun point(
         utcMs: Long,
         mgDl: Double,
         status: GlucosePlausibilityStatus = GlucosePlausibilityStatus.OK,
+        isManual: Boolean = false,
     ): ChartPoint = ChartPoint(
         utcMs = utcMs,
         offsetSeconds = 0,
         value = GlucoseValue.fromMgDl(mgDl),
         status = status,
-        strand = "local_companion",
+        strand = if (isManual) "manual" else "local_companion",
+        isManual = isManual,
+    )
+
+    private fun bolusEvent(id: String, utcMs: Long, dose: Double): ChartEvent = ChartEvent(
+        id = id,
+        utcMs = utcMs,
+        offsetSeconds = 0,
+        kind = ChartEventKind.BOLUS,
+        dose = InsulinUnits(dose),
+    )
+
+    private fun basalEvent(id: String, utcMs: Long, dose: Double): ChartEvent = ChartEvent(
+        id = id,
+        utcMs = utcMs,
+        offsetSeconds = 0,
+        kind = ChartEventKind.BASAL,
+        dose = InsulinUnits(dose),
+    )
+
+    private fun mealEvent(
+        id: String,
+        utcMs: Long,
+        carbs: Double?,
+        text: String,
+    ): ChartEvent = ChartEvent(
+        id = id,
+        utcMs = utcMs,
+        offsetSeconds = 0,
+        kind = ChartEventKind.MEAL,
+        carbsGrams = carbs,
+        mealText = text,
     )
 
     private fun utc(year: Int, month: Int, day: Int, hour: Int, minute: Int): Long =

@@ -40,6 +40,10 @@ internal class FakeMealRepository : MealRepository {
                 .sortedWith(compareBy<MealReading> { it.eventTime.utcEpochMs }.thenBy { it.id })
         }
 
+    fun emit(meals: List<MealReading>) {
+        rows.value = meals.map { Stored(it) }
+    }
+
     fun markDeletedByUser(id: String) {
         rows.value = rows.value.map { stored ->
             if (stored.reading.id == id) stored.copy(deletedBy = DELETED_BY_USER) else stored

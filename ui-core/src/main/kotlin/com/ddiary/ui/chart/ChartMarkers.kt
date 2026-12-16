@@ -1,0 +1,132 @@
+package com.ddiary.ui.chart
+
+import com.ddiary.domain.insulin.InsulinUnits
+import com.ddiary.ui.format.InsulinDoseFormatter
+import java.math.BigDecimal
+import java.text.DecimalFormatSymbols
+import java.util.Locale
+import kotlin.math.abs
+
+internal const val MARKER_LABEL_GAP_DP = 40
+private const val DEFAULT_MARKER_LABEL_GAP_PX = 48f
+
+/**
+ * Pure layout of chart event markers: visible events in time/id order, lane by kind, label text
+ * within the 24 h span, and greedy label thinning per lane so labels do not collide. Markers
+ * themselves are never thinned. Marker taps and hit areas arrive in T10.30 part B2.
+ */
+class ChartMarkers(
+    geometry: ChartGeometry,
+    events: List<ChartEvent>,
+    formatting: ChartFormatting,
+    labels: ChartEventLabels,
+    labelGapPx: Float = DEFAULT_MARKER_LABEL_GAP_PX,
+) {
+    val markers: List<ChartMarker> = layoutChartMarkers(
+        geometry = geometry,
+        events = events,
+        formatting = formatting,
+        labels = labels,
+        labelGapPx = labelGapPx,
+    )
+}
+
+private data class RawMarker(
+    val event: ChartEvent,
+    val x: Float,
+    val lane: ChartMarkerLane,
+    val label: String?,
+)
+
+private fun layoutChartMarkers(
+    geometry: ChartGeometry,
+    events: List<ChartEvent>,
+    formatting: ChartFormatting,
+    labels: ChartEventLabels,
+    labelGapPx: Float,
+): List<ChartMarker> {
+    val viewport = geometry.viewport
+    val labelAllowed = viewport.spanMillis <= ChartSpan.TWENTY_FOUR_HOURS.millis
+    val raw = events
+        .filter { it.utcMs in viewport.startUtcMs..viewport.endUtcMs }
+        .sortedWith(compareBy<ChartEvent> { it.utcMs }.thenBy { it.id })
+        .map { event ->
+            RawMarker(
+                event = event,
+                x = geometry.xFor(event.utcMs),
+                lane = laneFor(event.kind),
+                label = if (labelAllowed) chartMarkerLabel(event, formatting, labels) else null,
+            )
+        }
+    val lastLabelX = mutableMapOf<ChartMarkerLane, Float>()
+    return raw.map { marker ->
+        val keptLabel = marker.label?.takeIf {
+            val last = lastLabelX[marker.lane]
+            if (last != null && abs(marker.x - last) < labelGapPx) {
+                false
+            } else {
+                lastLabelX[marker.lane] = marker.x
+                true
+            }
+        }
+        ChartMarker(event = marker.event, x = marker.x, lane = marker.lane, label = keptLabel)
+    }
+}
+
+private fun laneFor(kind: ChartEventKind): ChartMarkerLane = when (kind) {
+    ChartEventKind.BOLUS, ChartEventKind.BASAL -> ChartMarkerLane.TOP
+    ChartEventKind.MEAL -> ChartMarkerLane.BOTTOM
+}
+
+internal fun chartMarkerLabel(
+    event: ChartEvent,
+    formatting: ChartFormatting,
+    labels: ChartEventLabels,
+): String? = when (event.kind) {
+    ChartEventKind.BOLUS, ChartEventKind.BASAL -> event.dose?.let { dose ->
+        formatTemplate(formatting.locale, labels.doseUnit, insulinDoseText(dose, formatting.locale))
+    }
+    ChartEventKind.MEAL -> event.carbsGrams?.let { carbs ->
+        formatTemplate(formatting.locale, labels.carbsUnit, gramText(carbs, formatting.locale))
+    }
+}
+
+internal fun chartEventReadoutText(
+    event: ChartEvent,
+    formatting: ChartFormatting,
+    labels: ChartEventLabels,
+): String? = when (event.kind) {
+    ChartEventKind.BOLUS -> event.dose?.let { dose ->
+        formatTemplate(formatting.locale, labels.bolus, doseWithUnit(dose, formatting, labels))
+    }
+    ChartEventKind.BASAL -> event.dose?.let { dose ->
+        formatTemplate(formatting.locale, labels.basal, doseWithUnit(dose, formatting, labels))
+    }
+    ChartEventKind.MEAL -> event.mealText?.let { text ->
+        val carbs = event.carbsGrams?.let { grams ->
+            formatTemplate(formatting.locale, labels.carbsUnit, gramText(grams, formatting.locale))
+        } ?: labels.mealNoCarbs
+        formatTemplate(formatting.locale, labels.meal, text, carbs)
+    }
+}
+
+private fun doseWithUnit(
+    dose: InsulinUnits,
+    formatting: ChartFormatting,
+    labels: ChartEventLabels,
+): String = formatTemplate(
+    formatting.locale,
+    labels.doseUnit,
+    insulinDoseText(dose, formatting.locale),
+)
+
+private fun insulinDoseText(dose: InsulinUnits, locale: Locale): String =
+    InsulinDoseFormatter(locale).formatDose(dose)
+
+private fun gramText(grams: Double, locale: Locale): String {
+    val plain = BigDecimal.valueOf(grams).stripTrailingZeros().toPlainString()
+    return plain.replace('.', DecimalFormatSymbols.getInstance(locale).decimalSeparator)
+}
+
+private fun formatTemplate(locale: Locale, template: String, vararg args: String): String =
+    String.format(locale, template, *args)

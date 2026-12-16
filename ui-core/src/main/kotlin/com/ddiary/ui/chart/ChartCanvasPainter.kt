@@ -29,6 +29,8 @@ private const val ZERO = 0f
 internal data class ChartCanvasPalette(
     val lineColor: Color,
     val fingerstickColor: Color,
+    val insulinColor: Color,
+    val mealColor: Color,
     val gridColor: Color,
     val surfaceColor: Color,
 )
@@ -43,15 +45,24 @@ internal data class ChartCanvasLabels(
 internal fun chartLineWidth(baseWidthPx: Float, style: ChartLineStyle): Float =
     baseWidthPx * style.widthScale
 
-/** Draws the chart layers: background slot, grid, strands, dots, manual diamonds, axes, LO/HI. */
+internal data class ChartCanvasVisuals(
+    val palette: ChartCanvasPalette,
+    val labels: ChartCanvasLabels,
+    val markers: List<ChartMarker>,
+)
+
+/** Draws the chart layers: background slot, grid, strands, dots, manual diamonds, events, axes, LO/HI. */
 internal class ChartCanvasPainter(
     private val geometry: ChartGeometry,
     private val gutters: ChartGutters,
     private val content: ChartCanvasState,
     private val slots: ChartSlots,
-    private val palette: ChartCanvasPalette,
-    private val labels: ChartCanvasLabels,
+    private val visuals: ChartCanvasVisuals,
 ) {
+    private val palette = visuals.palette
+    private val labels = visuals.labels
+    private val markers = visuals.markers
+
     fun paint(scope: DrawScope) {
         scope.withTransform({ translate(gutters.left, gutters.top) }) {
             clipRect(left = ZERO, top = ZERO, right = geometry.size.width, bottom = geometry.size.height) {
@@ -61,6 +72,7 @@ internal class ChartCanvasPainter(
                 drawStrands()
                 drawDots()
                 drawManualPoints()
+                ChartMarkerPainter(markers, geometry, palette, labels).paint(this)
             }
             drawEdgeLabels()
             drawYLabels()

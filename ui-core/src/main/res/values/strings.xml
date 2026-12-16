@@ -218,6 +218,12 @@
     <string name="chart_empty_window">No glucose readings in this period</string>
     <string name="chart_empty_no_source">Glucose readings appear here once a data source is connected.</string>
     <string name="chart_summary">Glucose chart, %1$s: latest %2$s, lowest %3$s, highest %4$s %5$s. %6$s</string>
+    <string name="chart_summary_events">%1$d boluses, %2$d basal doses, %3$d meals, %4$d fingersticks.</string>
     <string name="chart_readout">%1$s · %2$s</string>
+    <string name="chart_marker_bolus">%1$s bolus</string>
+    <string name="chart_marker_basal">%1$s basal</string>
+    <string name="chart_marker_carbs">%1$s g</string>
+    <string name="chart_marker_meal">%1$s · %2$s</string>
+    <string name="chart_marker_meal_no_carbs">Carbs not set</string>
     <string name="sources_title">Data sources</string>
 </resources>
