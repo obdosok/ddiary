@@ -84,7 +84,7 @@
 | Module | File responsibility |
 | :--- | :--- |
 | `:diary` | `ObserveChartWindowUseCase` (readings and events of the loaded days), `ObserveLatestReadingUseCase` (header), `SyncSourceUseCase`, `ObserveSyncStatusUseCase`, `ConfirmNewSourceInstallationUseCase` (T04.20) |
-| `:ui-core` | `ChartViewport` (pure span and window math), `ChartGeometry` (time and value to pixels, unit ticks, gaps), `GlucoseChartCanvas` (drawing only), `ChartMarkers` (marker layout and hit areas), `ChartReadout`, `ChartRangeBar` (chips and icon buttons), `ChartMinimap`, `FullscreenChartScreen`, `ChartViewModel` + `ChartUiState`, `GlucoseHeader` states, `DataSourcesSection`, `NewSourceInstallationDialog` |
+| `:ui-core` | `ChartViewport` + `ChartLoadedRange` (pure span, window, loaded-range math), `ChartGeometry` (time and value to pixels, unit ticks, gaps), `GlucoseChartCanvas` (drawing only), `ChartMarkers` (marker layout and hit areas), `ChartReadout`, `ChartRangeBar` (chips and icon buttons), `ChartDatePicker`, `ChartMinimap`, `ChartNavigationController` + `ChartDayLoader` (jump, focus time, older-day loading and retry), `FullscreenChartScreen`, `ChartViewModel` + `ChartUiState`, `GlucoseHeader` states, `DataSourcesSection`, `NewSourceInstallationDialog` |
 | `:app-store`, `:app-full` | the foreground sync trigger, the fullscreen route, Show on chart, and the slots (`:app-full` fills the Level B ones in T10.32) |
 | tests | viewport and geometry JVM tests; state-holder tests for windows, header states, and sync status; Compose UI tests for chips, minimap tap, marker taps, header cards, the Data sources row, and the dialog |
 

@@ -219,5 +219,8 @@
     <string name="chart_empty_no_source">Glucose readings appear here once a data source is connected.</string>
     <string name="chart_summary">Glucose chart, %1$s: latest %2$s, lowest %3$s, highest %4$s %5$s. %6$s</string>
     <string name="chart_readout">%1$s · %2$s</string>
+    <string name="chart_jump_to_date">Go to date</string>
+    <string name="chart_fullscreen">Full screen</string>
+    <string name="chart_day_load_error">Couldn\'t load this day.</string>
     <string name="sources_title">Data sources</string>
 </resources>

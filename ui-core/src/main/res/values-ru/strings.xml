@@ -229,5 +229,8 @@
     <string name="chart_empty_no_source">Измерения глюкозы появятся здесь после подключения источника данных.</string>
     <string name="chart_summary">График глюкозы, %1$s: последнее %2$s, минимум %3$s, максимум %4$s %5$s. %6$s</string>
     <string name="chart_readout">%1$s · %2$s</string>
+    <string name="chart_jump_to_date">Перейти к дате</string>
+    <string name="chart_fullscreen">На весь экран</string>
+    <string name="chart_day_load_error">Не удалось загрузить этот день.</string>
     <string name="sources_title">Источники данных</string>
 </resources>
