@@ -20,9 +20,9 @@
 
 | State | Shows | Rule |
 | :--- | :--- | :--- |
-| Fresh | Value in `valueHero` + unit; "Companion · 3 min ago" | The latest standard-visible reading of any source (a newer fingerstick wins and reads "fingerstick · 3 min ago"); age updates every minute. Only the local companion is "Companion" and only manual readings are "fingerstick"; another source shows the age only. A manual fingerstick always keeps this look at any age |
-| Source trend | Arrow and delta after the value, "trend from source" in the meta line | Only when the source sends delta or trend (spec 2.3); the companion sends none, so the Level A header shows none; never computed in Level A |
-| Stale | Value in the muted style, "stale" after the unit; card "Last value 22 min ago · waiting for a new value" with **Refresh** and **Sources** | The latest non-manual reading is older than 15 minutes |
+| Fresh | One line: value in `valueHero` without a unit label, then any trend; the age "3 min" small at the top-right corner with an info button (ⓘ, 48 dp target) after it; the info popup shows the unit ("mg/dL"), "Companion · 3 min ago" and any trend origin | The unit stays in the spoken header, the popup and Settings; the number format already differs (mg/dL whole, mmol/L one decimal). No separate meta line ([D159](../../journal.md)). The latest standard-visible reading of any source (a newer fingerstick wins and reads "fingerstick · 3 min ago"); age updates every minute. Only the local companion is "Companion" and only manual readings are "fingerstick"; another source shows the age only. A manual fingerstick always keeps this look at any age |
+| Source trend | Arrow about the height of the value's capitals and a smaller signed delta without unit after the value; "trend from source" in the info popup | Only when the source sends delta or trend (spec 2.3); the companion sends none, so the Level A header shows none; never computed in Level A |
+| Stale | Value in the muted style; the corner age reads "stale · 22 min" in the warning style; card "Last value 22 min ago · waiting for a new value" with **Refresh** and **Sources** | The latest non-manual reading is older than 15 minutes |
 | No data | "—" instead of the value; card "No CGM data for 3 h · the companion is not responding" with **Refresh** and **Sources** | The latest non-manual reading is older than 1 hour; the second line names the last sync result (not responding, or no new readings) and is omitted while the result is unknown; a passive display, not the Level B alert |
 | No reading ever | "—" and "No readings yet" | As in EP02a |
 
@@ -45,7 +45,7 @@
 
 - **Following now:** while the window ends at now, new readings move it; after a pan or a jump it stays where the user left it until Now or a chip.
 - **Marker taps:** every marker has a 48 dp hit area; a tap opens the record editor (UI spec 0004) for insulin and fingersticks; a meal marker shows its text and carbs in the readout until EP02b's meal editor; when several markers share the tapped spot, a small menu lists them.
-- **Level B/F slots** (filled only by `:app-full`, T10.32): a line style per value (Level A: one neutral colour; it colours the minimap line too), a background layer (range band), a header trailing slot (badge, app-computed trend), and the extra-tiles slot of UI spec 0013.
+- **Level B/F slots** (filled only by `:app-full`, T10.32): a line style per value (Level A: one neutral colour; it colours the minimap line too), a background layer (range band), a header trailing slot (badge, app-computed trend), and the extra-tiles slot of UI spec 0013; the `headerMeta` slot adds lines to the header's info popup ([D159](../../journal.md)).
 - **Derived values:** unit conversion only (`GlucoseValue`, `DisplayUnit`); no statistics in Level A.
 
 **Data sources** (Settings section, UI spec 0005 row "Data sources")
@@ -94,7 +94,9 @@
 | :--- | :--- | :--- | :--- |
 | `header_source_companion` | Companion · %1$s ago | Компаньон · %1$s назад | `%1$s` = age |
 | `header_trend_from_source` | trend from source | тренд от источника | Only when the source sends it |
-| `header_stale` | stale | устарело | After the unit |
+| `header_stale` | stale | устарело | Corner age prefix |
+| `header_stale_age` | stale · %1$s | устарело · %1$s | Corner age when stale; `%1$s` = age |
+| `header_info` | Source and trend | Источник и тренд | Info button content description |
 | `header_stale_card` | Last value %1$s ago | Последнее значение %1$s назад | `%1$s` = age |
 | `header_stale_waiting` | waiting for a new value | ожидаем новое значение | Second line |
 | `header_no_data_card` | No CGM data for %1$s | Нет данных CGM %1$s | `%1$s` = age |
