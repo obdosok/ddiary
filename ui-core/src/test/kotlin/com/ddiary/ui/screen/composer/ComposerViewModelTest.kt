@@ -650,7 +650,8 @@ class ComposerViewModelTest {
     ): ComposerViewModel {
         val insulinRepository = FakeInsulinRepository()
         val insulinCatalog = FakeInsulinCatalogRepository()
-        val deleteRecord = DeleteRecordUseCase(repository, insulinRepository, clock, logger)
+        val mealRepository = FakeMealRepository()
+        val deleteRecord = DeleteRecordUseCase(repository, insulinRepository, mealRepository, clock, logger)
         return ComposerViewModel(
             dependencies = ComposerDependencies(
                 glucoseEntryService = GlucoseEntryService(repository, clock, idGenerator, logger),
@@ -668,7 +669,7 @@ class ComposerViewModelTest {
                 glucoseRepository = repository,
                 insulinRepository = insulinRepository,
                 deleteRecord = deleteRecord,
-                restoreRecord = RestoreRecordUseCase(repository, insulinRepository, clock, logger),
+                restoreRecord = RestoreRecordUseCase(repository, insulinRepository, mealRepository, clock, logger),
                 undoSave = UndoSaveUseCase(deleteRecord, repository, insulinRepository, clock, logger),
                 idGenerator = idGenerator,
                 logger = logger,

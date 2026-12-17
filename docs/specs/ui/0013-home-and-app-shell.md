@@ -30,13 +30,14 @@ Home has no input fields. Its read-only elements:
 | Reading header (`GlucoseHeader`) | Text block | Latest standard-visible glucose reading of any source in `valueHero` + unit, then its source and age in `meta` (UI spec 0006 section 2) | No reading → "—" and "No readings yet". Stale and no-data states and source trend are in UI spec 0006 section 2; before EP03 the header showed only manual readings. The age is always shown, so an old value never reads as current. An out-of-range manual reading shows the neutral "Outside usual range" marker from UI spec 0001. | Home read model (T04.17); formatted by the `DisplayUnit` formatter |
 | Stat tile "Insulin" (`StatTile`) | Tile | Last dose "4 U" and its age "22 min" | Air shots excluded; no dose → "—" with no age line | Home read model (T04.17) |
 | Stat tile "Meal" (EP02b) | Tile | Last meal's carbs "45 g" and its age "1 h 10 min"; an imported meal without carbs shows "Carbs not set" (never "0 g") | No meal → "—" with no age line; a tap opens that meal (the editor, or the read-only view of an imported meal) | Home read model (T04.26) |
-| Stat tile "Last 24 h" | Tile | Plain sum of logged doses in the last 24 hours "18 U", secondary line "insulin" | Air shots excluded; a display, not an assessment ([D118](../../journal.md)); no doses → "0 U" | Home read model (T04.17) |
+| Stat tile "Last 24 h" | Tile | Plain sum of logged bolus doses in the last 24 hours "12 U", secondary line "bolus" | Air shots and basal doses excluded (owner, [D158](../../journal.md)); a display, not an assessment ([D118](../../journal.md)); no doses → "0 U" | Home read model (T04.17) |
 | Basal reminder slot | Card | Defined by UI spec 0005 | Shown only while a reminder is due | `BasalReminderUseCase` (T04.16) |
 | Chart card | Card | Range chips 3 h · 6 h · 24 h · 3 d, Now, Jump to date, Fullscreen, chart, readout, minimap | Replaces the EP02a latest records and Full history button from EP03; all states and controls are in UI spec 0006 section 2 | `ChartViewModel` (T10.2, T10.29, T11.10) |
 | Extra tiles slot | Slot | `ChartSlots.extraTiles` | Level B/F tiles render in the tiles area after the stat tiles; the `headerTrailing` slot feeds the reading header | `:ui-full` via `ChartSlots` |
 
 - **Ages:** "N min" below 1 hour, "N h M min" from 1 hour ("2 h" when minutes are 0), counted from `Clock` and refreshed at least once a minute while Home is visible. Times in rows use the record's stored UTC offset (`ui-core/AGENTS.md`).
-- **Tiles order:** Insulin, then (EP02b) Meal, then Last 24 h; `full` tiles follow in the same grid (section 8).
+- **Tiles order:** Insulin, then (EP02b) Meal, then Last 24 h; `full` tiles follow in the same row (section 8).
+- **Home layout:** the stat tiles sit in one row of equal-width compact tiles (label, value, one secondary line); the chart card takes the remaining height, at least 160 dp, and gives height to the basal card while it is due ([D158](../../journal.md)).
 - **Composer frame:** the sheet holds the title ("New entry" or "Edit"), a Cancel chip, `TypeTabs`, `TimeChip`, the form of the selected tab, and a footer with Delete (editor only) and the 56 dp Save. The time chip and Save rules are in section 3 and UI specs 0001/0002.
 
 **TimeChip (shared by every form)**
@@ -110,7 +111,7 @@ Home has no input fields. Its read-only elements:
 | `home_tile_meal_content_description` | Meal, %1$s grams of carbs, %2$s | Еда, %1$s г углеводов, %2$s | Spoken Meal tile; `%2$s` = age |
 | `home_tile_meal_content_description_no_meal` | Meal, no meals yet | Еда, приёмов пищи пока нет | Spoken Meal tile without a meal |
 | `home_tile_insulin_24h` | Last 24 h | За 24 ч | Tile label |
-| `home_tile_insulin_24h_secondary` | insulin | инсулин | Tile secondary line |
+| `home_tile_insulin_24h_secondary` | bolus | болюс | Tile secondary line |
 | `unit_insulin_value` | %1$s U | %1$s ед | `%1$s` = dose with locale decimal separator |
 | `age_minutes` | %1$d min | %1$d мин | Age below 1 h |
 | `age_hours_minutes` | %1$d h %2$d min | %1$d ч %2$d мин | Age from 1 h |
@@ -122,7 +123,7 @@ Home has no input fields. Its read-only elements:
 | `home_tile_insulin_units` | one: %1$s unit; other: %1$s units | one: %1$s единица; few: %1$s единицы; many: %1$s единиц; other: %1$s единицы | Spoken units in tile copy; use `<plurals>` |
 | `home_tile_insulin_content_description` | Insulin, %1$s, %2$s | Инсулин, %1$s, %2$s | Spoken Insulin tile; `%1$s` = units plural, `%2$s` = age |
 | `home_tile_insulin_content_description_no_dose` | Insulin, no doses yet | Инсулин, доз пока нет | Spoken Insulin tile without a dose |
-| `home_tile_insulin_24h_content_description` | Last 24 hours, %1$s of insulin | За 24 часа, %1$s инсулина | Spoken Last 24 h tile; `%1$s` = units plural |
+| `home_tile_insulin_24h_content_description` | Last 24 hours, %1$s of bolus insulin | За 24 часа, %1$s болюсного инсулина | Spoken Last 24 h tile; `%1$s` = units plural |
 | `home_tile_insulin_24h_content_description_placeholder` | Last 24 hours, — | За 24 часа, — | Spoken Last 24 h tile before the first emission |
 | `home_records_empty` | No records yet. Tap ＋ to add the first one. | Записей пока нет. Нажмите ＋, чтобы добавить первую. | EP02a empty records (replaced by the chart card) |
 | `home_full_history` | Full history | Вся история | EP02a button (replaced by the chart card) |

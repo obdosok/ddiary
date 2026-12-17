@@ -6,12 +6,14 @@ import com.ddiary.common.Logger
 import com.ddiary.common.TraceId
 
 /**
- * Soft-deletes one glucose or insulin record by id, stamping `deleted_at_ms` from [Clock]; any
- * source, including NFC pen and companion rows, is deleted the same way (spec 4.3; T04.19).
+ * Soft-deletes one glucose, insulin, or meal record by id, stamping `deleted_at_ms` from [Clock];
+ * any source, including NFC pen, companion, and imported meals, is deleted the same way
+ * (spec 4.3; T04.19; T04.10).
  */
 class DeleteRecordUseCase(
     private val glucoseRepository: GlucoseRepository,
     private val insulinRepository: InsulinRepository,
+    private val mealRepository: MealRepository,
     private val clock: Clock,
     private val logger: Logger,
 ) {
@@ -21,6 +23,7 @@ class DeleteRecordUseCase(
             when (type) {
                 RecordType.GLUCOSE -> glucoseRepository.softDelete(id, deletedAtMs)
                 RecordType.INSULIN -> insulinRepository.softDelete(id, deletedAtMs)
+                RecordType.MEAL -> mealRepository.softDelete(id, deletedAtMs)
             }
         }
         return if (deleted) RecordActionResult.Done else RecordActionResult.NotFound

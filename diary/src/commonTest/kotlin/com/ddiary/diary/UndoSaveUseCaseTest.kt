@@ -25,7 +25,8 @@ class UndoSaveUseCaseTest {
     private val logger = FakeLogger()
     private val glucoseRepository = FakeGlucoseRepository()
     private val insulinRepository = FakeInsulinRepository()
-    private val deleteRecord = DeleteRecordUseCase(glucoseRepository, insulinRepository, clock, logger)
+    private val mealRepository = FakeMealRepository()
+    private val deleteRecord = DeleteRecordUseCase(glucoseRepository, insulinRepository, mealRepository, clock, logger)
     private val useCase = UndoSaveUseCase(
         deleteRecord,
         glucoseRepository,
