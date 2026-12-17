@@ -3,13 +3,14 @@ package com.ddiary.ui.screen.home
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
+import androidx.compose.material3.Text
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -19,16 +20,28 @@ import androidx.compose.ui.unit.dp
 import com.ddiary.diary.GlucoseReading
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
+import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.glucose.GlucoseValue
 import com.ddiary.domain.insulin.InsulinUnits
-import com.ddiary.ui.component.TimelineRecordKind
-import com.ddiary.ui.screen.composer.ComposerViewModel
-import com.ddiary.ui.screen.composer.composerSheet
-import com.ddiary.ui.screen.composer.createComposerViewModel
-import com.ddiary.ui.screen.manualglucose.FakeClock
-import com.ddiary.ui.screen.manualglucose.FakeGlucoseRepository
+import com.ddiary.ui.chart.ChartDisplay
+import com.ddiary.ui.chart.ChartEmptyState
+import com.ddiary.ui.chart.ChartFormatting
+import com.ddiary.ui.chart.ChartLoadedRange
+import com.ddiary.ui.chart.ChartNavigationState
+import com.ddiary.ui.chart.ChartPoint
+import com.ddiary.ui.chart.ChartSpan
+import com.ddiary.ui.chart.ChartViewport
+import com.ddiary.ui.extension.ChartSlots
+import com.ddiary.ui.format.GlucoseFormatter
+import com.ddiary.ui.format.UnitLabels
+import com.ddiary.ui.screen.chart.ChartScreenActions
+import com.ddiary.ui.screen.chart.ChartUiState
 import com.ddiary.ui.theme.DdiaryTheme
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneOffset
+import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -46,15 +59,15 @@ class HomeScreenUiTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun noReadingShowsPlaceholdersTheEmptyTilesTheEmptyRecordsTextAndNoHistoryButton() {
+    fun noReadingShowsPlaceholdersTheEmptyTilesAndTheChartCard() {
         showHome(emptyState())
         composeRule.onNode(hasText("—") and hasText("No readings yet")).assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Insulin, no doses yet").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Last 24 hours, 0 units of insulin").assertIsDisplayed()
         composeRule.onNodeWithText("Last 24 h", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithText("0 U", useUnmergedTree = true).assertIsDisplayed()
-        composeRule.onNodeWithText("No records yet. Tap ＋ to add the first one.").assertIsDisplayed()
         composeRule.onNodeWithText("Full history").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Overview of 3 days. Tap to move there.").assertIsDisplayed()
     }
 
     @Test
@@ -155,79 +168,140 @@ class HomeScreenUiTest {
     }
 
     @Test
-    fun latestRecordsShowMixedGlucoseAndInsulinRowsAndFullHistoryNavigates() {
-        var historyClicks = 0
+    fun homeChartCardShowsRangeChipsSummaryMinimapAndFullscreen() {
+        var fullscreenClicks = 0
         showHome(
             emptyState().copy(
                 latestReading = HomeHeaderReading("124", "mg/dL", HomeAge.Minutes(5), false),
-                latestRecords = listOf(
-                    HomeRecordRow("i", "4", "U", "14:30", false, TimelineRecordKind.INSULIN_BOLUS),
-                    HomeRecordRow("a", "124", "mg/dL", "14:10", false),
-                    HomeRecordRow("c", "12", "U", "13:40", false, TimelineRecordKind.INSULIN_BASAL),
-                    HomeRecordRow("b", "5.9", "mmol/L", "13:10", true),
-                ),
             ),
-            onFullHistoryClick = { historyClicks += 1 },
+            chart = sampleChart(onFullscreen = { fullscreenClicks += 1 }),
         )
-        composeRule.onNode(hasText("4") and hasText("U") and hasText("14:30"))
-            .assertIsDisplayed()
+        composeRule.onNodeWithText("3 h").assertIsDisplayed()
+        composeRule.onNodeWithText("6 h").assertIsDisplayed()
+        composeRule.onNodeWithText("24 h").assertIsDisplayed()
+        composeRule.onNodeWithText("3 d").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Back to now").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Go to date").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Overview of 3 days. Tap to move there.").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(
+            "Glucose chart, 6 h: latest 124, lowest 124, highest 124 mg/dL. " +
+                "Boluses: 0, basal doses: 0, meals: 0, fingersticks: 0.",
+        ).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Full screen")
             .assertHeightIsAtLeast(48.dp)
-        composeRule.onNode(hasText("124") and hasText("14:10")).assertIsDisplayed()
-        composeRule.onNode(hasText("12") and hasText("U") and hasText("13:40")).assertIsDisplayed()
-        composeRule.onNode(hasText("5.9") and hasText("13:10")).assertIsDisplayed()
-        composeRule.onNodeWithText("Full history")
-            .assertIsDisplayed()
             .assertWidthIsAtLeast(48.dp)
+            .performClick()
+        assertEquals(1, fullscreenClicks)
+    }
+
+    @Test
+    fun homeChartCardShowsTheSourcesActionWhenNoDataSourceExists() {
+        var sourceClicks = 0
+        showHome(
+            emptyState(),
+            chart = sampleChart(
+                state = chartState(points = emptyList(), emptyState = ChartEmptyState.NO_DATA_SOURCE),
+            ),
+            actions = HomeActions(onRetryLoad = {}, onOpenSources = { sourceClicks += 1 }),
+        )
+        composeRule.onNodeWithText("Glucose readings appear here once a data source is connected.")
+            .assertIsDisplayed()
+        composeRule.onNodeWithText("Data sources")
+            .assertIsDisplayed()
             .assertHeightIsAtLeast(48.dp)
             .performClick()
-        assertEquals(1, historyClicks)
+        assertEquals(1, sourceClicks)
     }
 
     @Test
-    fun aClickableLatestRecordRowHasTheEditActionLabel() {
+    fun homeChartHidesTheProgressBarDuringTheInitialLocalLoad() {
+        showHome(
+            emptyState(),
+            chart = sampleChart(state = chartState().copy(isLoading = true)),
+        )
+        composeRule.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate))
+            .assertDoesNotExist()
+    }
+
+    @Test
+    fun homeChartShowsTheProgressBarWhileAnOlderDayLoads() {
+        showHome(
+            emptyState(),
+            chart = sampleChart(state = chartState().copy(isLoading = true, isLoadingDay = true)),
+        )
+        composeRule.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate))
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun homeChartShowsTheDayLoadErrorAndRetryCallback() {
+        var retries = 0
+        showHome(
+            emptyState(),
+            chart = sampleChart(
+                state = chartState().copy(loadError = true),
+                onRetryLoad = { retries += 1 },
+            ),
+        )
+        composeRule.onNodeWithText("Couldn't load this day.").assertIsDisplayed()
+        composeRule.onNodeWithText("Try again")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+        assertEquals(1, retries)
+    }
+
+    @Test
+    fun homeRendersHeaderTrailingAndExtraTilesFromChartSlots() {
         showHome(
             emptyState().copy(
-                latestRecords = listOf(HomeRecordRow("a", "124", "mg/dL", "14:10", false)),
+                latestReading = HomeHeaderReading("124", "mg/dL", HomeAge.Minutes(5), false),
             ),
-            onRecordClick = {},
+            slots = ChartSlots(
+                headerTrailing = { Text("In range") },
+                extraTiles = { Text("TIR 72%") },
+            ),
         )
-        val row = composeRule.onNode(hasText("124") and hasText("14:10"))
-        assertEquals(
-            "Edit",
-            row.fetchSemanticsNode().config[SemanticsActions.OnClick].label,
-        )
+        composeRule.onNodeWithText("In range").assertIsDisplayed()
+        val extraTile = composeRule.onNodeWithText("TIR 72%")
+        extraTile.assertIsDisplayed()
+        val tilesBottom = composeRule.onNodeWithContentDescription("Insulin, no doses yet")
+            .fetchSemanticsNode().boundsInRoot.bottom
+        val extraTileTop = extraTile.fetchSemanticsNode().boundsInRoot.top
+        assertTrue(extraTileTop >= tilesBottom, "extraTiles must render in Home's tiles area after the stat tiles")
     }
 
     @Test
-    fun aLatestRecordRowOpensTheEditorWithThatRecordId() {
-        val repository = FakeGlucoseRepository()
-        repository.emit(
-            listOf(
-                GlucoseReading(
-                    id = "home-glucose",
-                    value = GlucoseValue.fromMgDl(124.0),
-                    status = GlucosePlausibilityStatus.OK,
-                    eventTime = EventTime(1_800_000_000_000L, 0),
-                    source = SourceId.MANUAL,
-                    externalId = null,
-                    updatedAtMs = 0,
-                ),
-            ),
-        )
-        val viewModel = createComposerViewModel(clock = FakeClock(1_800_000_000_000L), repository = repository)
-        showHomeWithComposer(
-            state = emptyState().copy(
-                latestRecords = listOf(HomeRecordRow("home-glucose", "124", "mg/dL", "14:10", false)),
-            ),
-            composer = viewModel,
-        )
-
-        composeRule.onNode(hasText("124") and hasText("14:10")).performClick()
-        composeRule.waitUntil(5_000L) { viewModel.state.value.isOpen }
+    fun homeChartDatePickerUsesTodayFromTheClockWhenItOpens() {
+        var today = LocalDate.of(2026, 12, 15)
+        var selected: LocalDate? = null
+        val pickerVisible = mutableStateOf(false)
+        composeRule.setContent {
+            DdiaryTheme(darkTheme = false) {
+                homeScreen(
+                    state = emptyState(),
+                    actions = HomeActions(onRetryLoad = {}),
+                    chart = sampleChart(
+                        state = chartState().copy(
+                            navigation = ChartNavigationState(
+                                loadedRange = ChartLoadedRange(CHART_NOW - 3 * DAY_MS, CHART_NOW),
+                                datePickerVisible = pickerVisible.value,
+                            ),
+                        ),
+                        today = { today },
+                        onDateSelected = { selected = it },
+                    ),
+                    contentPadding = PaddingValues(),
+                )
+            }
+        }
         composeRule.waitForIdle()
-
-        assertEquals("home-glucose", viewModel.state.value.editingRecordId)
-        composeRule.onNodeWithText("Edit").assertIsDisplayed()
+        today = LocalDate.of(2026, 12, 16)
+        pickerVisible.value = true
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("OK").performClick()
+        composeRule.waitForIdle()
+        assertEquals(LocalDate.of(2026, 12, 16), selected)
     }
 
     @Test
@@ -248,10 +322,13 @@ class HomeScreenUiTest {
                     lineText = "Tresiba · 14 U as scheduled · in 25 min",
                 ),
             ),
-            onBasalAddClick = { insulinId, dose ->
-                addedInsulinId = insulinId
-                addedDose = dose.units
-            },
+            actions = HomeActions(
+                onRetryLoad = {},
+                onBasalAddClick = { insulinId, dose ->
+                    addedInsulinId = insulinId
+                    addedDose = dose.units
+                },
+            ),
         )
         composeRule.onNodeWithText("Basal at 15:00").assertIsDisplayed()
         composeRule.onNodeWithText("Tresiba · 14 U as scheduled · in 25 min").assertIsDisplayed()
@@ -290,13 +367,13 @@ class HomeScreenUiTest {
                     lineText = "Tresiba · 14 U as scheduled · 10 min ago",
                 ),
             ),
-            onBasalAddClick = { _, _ -> addCalls += 1 },
+            actions = HomeActions(onRetryLoad = {}, onBasalAddClick = { _, _ -> addCalls += 1 }),
         )
         val card = composeRule.onNodeWithContentDescription(
             "Basal at 15:00, Tresiba, 14 units as scheduled, 10 minutes ago",
         )
         card.assertIsDisplayed()
-        val customActions = card.fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        val customActions = card.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsActions.CustomActions]
         val addAction = customActions.single { it.label == "Add basal dose" }
         assertTrue(addAction.action())
         assertEquals(1, addCalls)
@@ -314,7 +391,7 @@ class HomeScreenUiTest {
         var retries = 0
         showHome(
             emptyState().copy(loadError = true),
-            onRetryLoad = { retries += 1 },
+            actions = HomeActions(onRetryLoad = { retries += 1 }),
         )
         composeRule.onNodeWithText("Couldn't load the diary.").assertIsDisplayed()
         composeRule.onNodeWithText("Try again")
@@ -337,9 +414,9 @@ class HomeScreenUiTest {
                     homeScreen(
                         state = emptyState().copy(
                             latestReading = HomeHeaderReading("124", "mg/dL", HomeAge.Minutes(5), false),
-                            latestRecords = listOf(HomeRecordRow("a", "100", "mg/dL", "14:30", false)),
                         ),
-                        actions = HomeActions(onRetryLoad = {}, onFullHistoryClick = {}),
+                        actions = HomeActions(onRetryLoad = {}),
+                        chart = sampleChart(),
                         contentPadding = PaddingValues(top = topInset, bottom = bottomInset),
                     )
                 }
@@ -348,11 +425,13 @@ class HomeScreenUiTest {
         composeRule.waitForIdle()
         with(composeRule.density) {
             val headerTop = composeRule.onNodeWithText("124").fetchSemanticsNode().boundsInRoot.top
-            val buttonBottom = composeRule.onNodeWithText("Full history").fetchSemanticsNode().boundsInRoot.bottom
+            val minimapBottom = composeRule
+                .onNodeWithContentDescription("Overview of 3 days. Tap to move there.")
+                .fetchSemanticsNode().boundsInRoot.bottom
             assertTrue(headerTop >= topInset.toPx(), "header top $headerTop should clear $topInset")
             assertTrue(
-                buttonBottom <= screenHeight.toPx() - bottomInset.toPx(),
-                "button bottom $buttonBottom should clear the bottom inset",
+                minimapBottom <= screenHeight.toPx() - bottomInset.toPx(),
+                "chart bottom $minimapBottom should clear the bottom inset",
             )
         }
     }
@@ -368,50 +447,91 @@ class HomeScreenUiTest {
             insulinLast24hPluralCount = 0,
         ),
         basalReminder = null,
-        latestRecords = emptyList(),
         loadError = false,
     )
 
     private fun showHome(
         state: HomeUiState,
-        onRetryLoad: () -> Unit = {},
-        onFullHistoryClick: () -> Unit = {},
-        onBasalAddClick: (String, InsulinUnits) -> Unit = { _, _ -> },
-        onRecordClick: ((String) -> Unit)? = null,
+        chart: HomeChart = sampleChart(),
+        slots: ChartSlots = ChartSlots(),
+        actions: HomeActions = HomeActions(onRetryLoad = {}),
     ) {
         composeRule.setContent {
             DdiaryTheme(darkTheme = false) {
                 homeScreen(
                     state = state,
-                    actions = HomeActions(
-                        onRetryLoad = onRetryLoad,
-                        onFullHistoryClick = onFullHistoryClick,
-                        onBasalAddClick = onBasalAddClick,
-                        onRecordClick = onRecordClick,
-                    ),
+                    actions = actions,
+                    chart = chart,
                     contentPadding = PaddingValues(),
+                    slots = slots,
                 )
             }
         }
         composeRule.waitForIdle()
     }
 
-    private fun showHomeWithComposer(state: HomeUiState, composer: ComposerViewModel) {
-        composeRule.setContent {
-            DdiaryTheme(darkTheme = false) {
-                homeScreen(
-                    state = state,
-                    actions = HomeActions(
-                        onRetryLoad = {},
-                        onFullHistoryClick = {},
-                        onRecordClick = composer::onEditOpened,
-                    ),
-                    contentPadding = PaddingValues(),
-                )
-                val composerState by composer.state.collectAsState()
-                if (composerState.isOpen) composerSheet(composer)
-            }
-        }
-        composeRule.waitForIdle()
+    private fun sampleChart(
+        state: ChartUiState = chartState(),
+        onFullscreen: () -> Unit = {},
+        today: () -> LocalDate = { LocalDate.of(2026, 12, 15) },
+        onDateSelected: (LocalDate) -> Unit = {},
+        onRetryLoad: () -> Unit = {},
+    ): HomeChart = HomeChart(
+        state = state,
+        actions = ChartScreenActions(
+            onSpanSelected = {},
+            onNow = {},
+            onMinimapTap = {},
+            onJumpToDate = {},
+            onDatePickerDismissed = {},
+            onDateSelected = onDateSelected,
+            onRetryLoad = onRetryLoad,
+        ),
+        display = ChartDisplay(
+            formatting = ChartFormatting(
+                unit = DisplayUnit.MG_DL,
+                formatter = GlucoseFormatter(Locale.ENGLISH, UnitLabels("mg/dL", "mmol/L")),
+                locale = Locale.ENGLISH,
+            ),
+            offsetSecondsAt = { 0 },
+            today = today,
+        ),
+        onFullscreen = onFullscreen,
+    )
+
+    private fun chartState(
+        points: List<ChartPoint> = listOf(
+            ChartPoint.from(
+                GlucoseReading(
+                    id = "chart-reading",
+                    value = GlucoseValue.fromMgDl(124.0),
+                    status = GlucosePlausibilityStatus.OK,
+                    eventTime = EventTime(CHART_NOW - HOUR_MS, 0),
+                    source = SourceId.LOCAL_COMPANION,
+                    externalId = null,
+                    updatedAtMs = 0L,
+                ),
+            ),
+        ),
+        emptyState: ChartEmptyState? = null,
+    ): ChartUiState = ChartUiState(
+        span = ChartSpan.SIX_HOURS,
+        viewport = ChartViewport.endingAt(CHART_NOW, ChartSpan.SIX_HOURS),
+        followingNow = true,
+        displayUnit = DisplayUnit.MG_DL,
+        points = points,
+        emptyState = emptyState,
+        isLoading = false,
+        loadError = false,
+        navigation = ChartNavigationState(
+            loadedRange = ChartLoadedRange(CHART_NOW - 3 * DAY_MS, CHART_NOW),
+        ),
+    )
+
+    private companion object {
+        const val HOUR_MS = 60 * 60 * 1_000L
+        const val DAY_MS = 24 * HOUR_MS
+        val CHART_NOW: Long =
+            LocalDateTime.of(2026, 12, 15, 16, 0).toInstant(ZoneOffset.UTC).toEpochMilli()
     }
 }

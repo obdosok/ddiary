@@ -217,7 +217,7 @@ class ChartMarkerTapUiTest {
                     display = ChartDisplay(
                         formatting = formatting(Locale.UK),
                         offsetSecondsAt = { 0 },
-                        today = LocalDate.of(2026, 12, 15),
+                        today = { LocalDate.of(2026, 12, 15) },
                     ),
                     callbacks = ChartOpenCallbacks(onOpenRecord = { opened += it }),
                 )

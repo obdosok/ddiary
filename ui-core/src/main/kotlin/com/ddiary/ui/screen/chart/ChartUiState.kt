@@ -18,6 +18,7 @@ data class ChartUiState(
     val events: List<ChartEvent> = emptyList(),
     val emptyState: ChartEmptyState? = null,
     val isLoading: Boolean = true,
+    val isLoadingDay: Boolean = false,
     val loadError: Boolean = false,
     val navigation: ChartNavigationState = ChartNavigationState(),
 )

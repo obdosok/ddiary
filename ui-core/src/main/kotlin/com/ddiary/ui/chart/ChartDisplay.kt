@@ -6,5 +6,5 @@ import java.time.LocalDate
 data class ChartDisplay(
     val formatting: ChartFormatting,
     val offsetSecondsAt: (Long) -> Int,
-    val today: LocalDate,
+    val today: () -> LocalDate,
 )

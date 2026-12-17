@@ -3,9 +3,12 @@ package com.ddiary.ui.screen.chart
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -178,6 +181,31 @@ class ChartNavigationUiTest {
             "Glucose chart, 6 h: latest 124, lowest 124, highest 124 mg/dL. " +
                 "Boluses: 0, basal doses: 0, meals: 0, fingersticks: 0.",
         ).assertIsDisplayed()
+    }
+
+    @Test
+    fun fullscreenChartShowsTheProgressBarOnlyWhileAnOlderDayLoads() {
+        val today = LocalDate.of(2026, 12, 15)
+        val now = utc(2026, 12, 15, 16, 0)
+        val state = mutableStateOf(
+            chartState(now, datePickerVisible = false).copy(isLoading = true, isLoadingDay = false),
+        )
+        composeRule.setContent {
+            DdiaryTheme(darkTheme = false) {
+                fullscreenChartScreen(
+                    state = state.value,
+                    actions = actions(),
+                    display = display(today),
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate))
+            .assertDoesNotExist()
+        composeRule.runOnIdle { state.value = state.value.copy(isLoadingDay = true) }
+        composeRule.waitForIdle()
+        composeRule.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate))
+            .assertIsDisplayed()
     }
 
     @Test
@@ -360,7 +388,7 @@ class ChartNavigationUiTest {
             locale = Locale.ENGLISH,
         ),
         offsetSecondsAt = { 0 },
-        today = today,
+        today = { today },
     )
 
     private fun reading(id: String, utcEpochMs: Long, mgDl: Double): GlucoseReading = GlucoseReading(

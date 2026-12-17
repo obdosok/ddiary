@@ -11,23 +11,25 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.ddiary.ui.extension.ChartSlots
 import com.ddiary.ui.theme.DdiaryColors
 import com.ddiary.ui.theme.DdiaryDimensions
 
 /**
- * Home layout before EP03: reading header, stat tiles, load-error banner, latest records, and
- * Full history (docs/specs/ui/0013-home-and-app-shell.md).
+ * Home layout (UI specs 0006, 0013): reading header, stat tiles with the extra-tiles slot, basal
+ * reminder, load-error banner, and the chart card in place of the latest records.
  */
 @Composable
 fun homeScreen(
     state: HomeUiState,
     actions: HomeActions,
+    chart: HomeChart,
     contentPadding: PaddingValues,
-    modifier: Modifier = Modifier,
+    slots: ChartSlots = ChartSlots(),
 ) {
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     Surface(
-        modifier = modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize(),
         color = colors.screenBackground,
     ) {
         Column(
@@ -43,8 +45,10 @@ fun homeScreen(
                 showNoReading = !state.isLoading && !state.loadError,
                 onRefresh = actions.onRefresh,
                 onOpenSources = actions.onOpenSources,
+                trailing = slots.headerTrailing,
             )
             statTileGrid(tiles = state.tiles)
+            slots.extraTiles?.invoke()
             state.basalReminder?.let { reminder ->
                 basalReminderCard(
                     reminder = reminder,
@@ -54,11 +58,10 @@ fun homeScreen(
             if (state.loadError) {
                 homeLoadErrorBanner(onRetryLoad = actions.onRetryLoad)
             }
-            latestRecords(
-                rows = state.latestRecords,
-                loading = state.isLoading,
-                loadFailed = state.loadError,
-                actions = actions,
+            homeChartCard(
+                chart = chart,
+                slots = slots,
+                onOpenSources = actions.onOpenSources,
             )
         }
     }

@@ -7,12 +7,7 @@ import com.ddiary.common.LogRecord
 import com.ddiary.common.RedactedError
 import com.ddiary.common.Severity
 import com.ddiary.common.TraceId
-import com.ddiary.diary.HomeRecord
 import com.ddiary.diary.HomeReadModel
-import com.ddiary.domain.glucose.GlucosePlausibilityStatus
-import com.ddiary.domain.insulin.InsulinCategory
-import com.ddiary.ui.component.TimelineRecordKind
-import com.ddiary.ui.format.formatTemplate
 import com.ddiary.ui.screen.manualglucose.ManualGlucoseTime
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -30,7 +25,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * State holder of Home: reading header, stat tiles, and the three latest mixed records
+ * State holder of Home: reading header, stat tiles, and the basal reminder
  * (docs/specs/ui/0013-home-and-app-shell.md).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -58,7 +53,6 @@ class HomeViewModel(
                 insulinLast24hPluralCount = null,
             ),
             basalReminder = null,
-            latestRecords = emptyList(),
             loadError = false,
         ),
     )
@@ -101,7 +95,6 @@ class HomeViewModel(
                                 },
                                 tiles = tiles(model, now),
                                 basalReminder = mapBasalReminder(reminder, catalog, now, display),
-                                latestRecords = model.latestRecords.map(::recordRow),
                                 loadError = false,
                             )
                         }
@@ -127,49 +120,6 @@ class HomeViewModel(
         insulinDosePluralCount = model.lastInsulin?.let { insulinPluralCount(it.dose) },
         insulinLast24hPluralCount = insulinPluralCount(model.insulinLast24h),
     )
-
-    private fun recordRow(record: HomeRecord): HomeRecordRow = when (record) {
-        is HomeRecord.Glucose -> HomeRecordRow(
-            id = record.reading.id,
-            valueText = display.glucose.formatter.formatValue(record.reading.value, display.glucose.unit),
-            unitText = display.glucose.formatter.formatUnit(display.glucose.unit),
-            eventTimeText = display.glucose.formatter.formatEventTime(record.reading.eventTime),
-            isOutOfRange = record.reading.status == GlucosePlausibilityStatus.OUT_OF_RANGE,
-            kind = TimelineRecordKind.GLUCOSE,
-        )
-        is HomeRecord.Insulin -> HomeRecordRow(
-            id = record.record.id,
-            valueText = display.insulinFormatter.formatDose(record.record.dose),
-            unitText = display.insulinUnitLabel,
-            eventTimeText = display.insulinFormatter.formatTime(record.record.eventTime),
-            isOutOfRange = false,
-            kind = if (record.record.category == InsulinCategory.BASAL) {
-                TimelineRecordKind.INSULIN_BASAL
-            } else {
-                TimelineRecordKind.INSULIN_BOLUS
-            },
-        )
-        is HomeRecord.Meal -> {
-            val meal = record.meal
-            val valueText = meal.meal.carbsGrams?.let { carbs ->
-                formatTemplate(display.rowMealCarbsTemplate, display.gramsFormatter.format(carbs))
-            } ?: display.rowCarbsNotSet
-            val subtitleParts = buildList {
-                add(meal.meal.text)
-                if (meal.meal.isImported) add(display.sourceCompanion)
-            }
-            HomeRecordRow(
-                id = meal.id,
-                valueText = valueText,
-                unitText = null,
-                eventTimeText = display.insulinFormatter.formatTime(meal.eventTime),
-                isOutOfRange = false,
-                kind = TimelineRecordKind.MEAL,
-                subtitleText = subtitleParts.joinToString(display.subtitleSeparator),
-                editable = false,
-            )
-        }
-    }
 
     private fun ageAt(eventMs: Long, nowMs: Long): HomeAge = ageBetweenUtcMs(eventMs, nowMs)
 

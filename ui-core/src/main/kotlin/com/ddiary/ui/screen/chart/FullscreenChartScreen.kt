@@ -109,9 +109,10 @@ internal fun fullscreenChart(request: FullscreenChartRequest) {
         fullscreenChartContent(request, content)
     }
     if (state.navigation.datePickerVisible) {
+        val today = display.today()
         chartDatePickerDialog(
-            initialDate = display.today,
-            today = display.today,
+            initialDate = today,
+            today = today,
             onDateSelected = actions.onDateSelected,
             onDismiss = actions.onDatePickerDismissed,
         )
@@ -137,7 +138,7 @@ private fun fullscreenChartContent(request: FullscreenChartRequest, content: Cha
                 onJumpToDate = actions.onJumpToDate,
             ),
         )
-        if (state.isLoading) {
+        if (state.isLoadingDay) {
             LinearProgressIndicator(
                 modifier = Modifier
                     .fillMaxWidth()

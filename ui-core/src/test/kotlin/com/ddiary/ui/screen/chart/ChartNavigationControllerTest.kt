@@ -286,6 +286,37 @@ class ChartNavigationControllerTest {
     }
 
     @Test
+    fun onlyAnOlderDayLoadMarksTheStateAsDayLoading() = runTest {
+        val now = epochMs(2026, 12, 15, 16, 0)
+        val gate = CompletableDeferred<Unit>()
+        val oldReading = reading("old", epochMs(2026, 12, 10, 12, 0), 124.0)
+        val repository = ChartFakeGlucoseRepository().apply {
+            windowFlow = {
+                flow {
+                    gate.await()
+                    emit(listOf(oldReading))
+                }
+            }
+        }
+        val state = initialNowState(now).also { it.value = it.value.copy(isLoading = false) }
+        val controller = createController(repository, FakeClock(now), state)
+
+        controller.jumpToDay(LocalDate.of(2026, 12, 13))
+        assertFalse(state.value.isLoading)
+        assertFalse(state.value.isLoadingDay)
+
+        controller.jumpToDay(LocalDate.of(2026, 12, 10))
+        runCurrent()
+        assertTrue(state.value.isLoading)
+        assertTrue(state.value.isLoadingDay)
+
+        gate.complete(Unit)
+        runCurrent()
+        assertFalse(state.value.isLoading)
+        assertFalse(state.value.isLoadingDay)
+    }
+
+    @Test
     fun cancellationIsRethrownInsteadOfLoggedOrTurnedIntoALoadError() = runTest {
         val now = epochMs(2026, 12, 15, 16, 0)
         val repository = ChartFakeGlucoseRepository().apply {

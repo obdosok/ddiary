@@ -1,6 +1,7 @@
 package com.ddiary.app.full
 
 import android.app.Application
+import com.ddiary.common.LocalOffsetResolver
 import com.ddiary.data.AndroidDatabaseFactory
 import com.ddiary.data.SqlDelightBasalScheduleRepository
 import com.ddiary.data.SqlDelightGlucoseRepository
@@ -15,6 +16,7 @@ import com.ddiary.diary.ObserveInjectionSitesUseCase
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
 import com.ddiary.platform.logging.Logging
 import com.ddiary.platform.logging.LoggingComponents
+import com.ddiary.ui.screen.chart.ChartDependencies
 import com.ddiary.ui.screen.composer.ComposerDependencies
 import com.ddiary.ui.screen.composer.ComposerRepositories
 import com.ddiary.ui.screen.history.HistoryDependencies
@@ -34,6 +36,8 @@ class DdiaryApplication : Application() {
     private var basalComponents: BasalSlice? = null
     private var syncComponents: SyncComponents? = null
     private var localDateTimeConverterComponent: LocalDateTimeConverter? = null
+    private var chartComponents: ChartDependencies? = null
+    private var offsets: LocalOffsetResolver? = null
     private var levelBComponents: LevelBWiring? = null
 
     val logging: LoggingComponents
@@ -64,6 +68,12 @@ class DdiaryApplication : Application() {
         get() = requireNotNull(localDateTimeConverterComponent) {
             "The local date/time converter is created in onCreate"
         }
+
+    val chart: ChartDependencies
+        get() = requireNotNull(chartComponents) { "The chart slice is created in onCreate" }
+
+    val offsetResolver: LocalOffsetResolver
+        get() = requireNotNull(offsets) { "The offset resolver is created in onCreate" }
     val levelB: LevelBWiring
         get() = requireNotNull(levelBComponents) { "The Level B wiring is created in onCreate" }
 
@@ -83,25 +93,22 @@ class DdiaryApplication : Application() {
         val settingsRepository = SqlDelightSettingsRepository(database, Dispatchers.IO)
         val injectionSiteRepository = SqlDelightInjectionSiteRepository(database, Dispatchers.IO)
         val basalScheduleRepository = SqlDelightBasalScheduleRepository(database, Dispatchers.IO)
-        val localDateTimeConverter = SystemZoneLocalDateTimeConverter(ZoneId::systemDefault)
-        localDateTimeConverterComponent = localDateTimeConverter
-        val localOffsetResolver = SystemZoneLocalOffsetResolver(ZoneId::systemDefault)
-        val manualGlucose = manualGlucoseDependencies(
+        val localDateTimeConverter = createLocalDateTimeConverter()
+        val localOffsetResolver = SystemZoneLocalOffsetResolver(ZoneId::systemDefault).also { offsets = it }
+        manualGlucoseSlice = manualGlucoseDependencies(
             repository = glucoseRepository,
             logging = logging,
             localDateTimeConverter = localDateTimeConverter,
         )
-        manualGlucoseSlice = manualGlucose
-        val basal = basalSlice(
+        basalComponents = basalSlice(
             repository = basalScheduleRepository,
             insulinRepository = insulinRepository,
             logging = logging,
             offsetResolver = localOffsetResolver,
         )
-        basalComponents = basal
         homeSlice = HomeDependencies(
             observeHome = ObserveHomeUseCase(glucoseRepository, insulinRepository, mealRepository, logging.clock),
-            basalReminder = basal.basalReminder,
+            basalReminder = requireNotNull(basalComponents).basalReminder,
             observeInsulinCatalog = ObserveInsulinCatalogUseCase(insulinCatalogRepository),
             idGenerator = logging.idGenerator,
             logger = logging.logger,
@@ -120,6 +127,9 @@ class DdiaryApplication : Application() {
             glucoseRepository, insulinRepository, insulinCatalogRepository, injectionSiteRepository,
         )
         composerSlice = composerDependencies(composerRepositories, logging, localDateTimeConverter)
+        chartComponents = chartSlice(
+            composerRepositories, mealRepository, settingsRepository, logging, localDateTimeConverter,
+        )
         syncComponents = syncSlice(database, composerRepositories, mealRepository, logging, localOffsetResolver)
         settingsComponents = settingsSlice(
             repository = settingsRepository,
@@ -130,4 +140,7 @@ class DdiaryApplication : Application() {
         )
         levelBComponents = levelBWiring(this, logging)
     }
+
+    private fun createLocalDateTimeConverter(): LocalDateTimeConverter =
+        SystemZoneLocalDateTimeConverter(ZoneId::systemDefault).also { localDateTimeConverterComponent = it }
 }

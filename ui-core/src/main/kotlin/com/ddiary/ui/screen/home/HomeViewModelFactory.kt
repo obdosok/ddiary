@@ -6,7 +6,6 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.ui.R
-import com.ddiary.ui.format.GramsFormatter
 import com.ddiary.ui.format.InsulinDoseFormatter
 import com.ddiary.ui.screen.manualglucose.ManualGlucoseTime
 import com.ddiary.ui.screen.manualglucose.glucoseDisplay
@@ -35,11 +34,6 @@ fun homeViewModelFactory(
         ageMinutesTemplate = resources.getString(R.string.age_minutes),
         ageHoursTemplate = resources.getString(R.string.age_hours),
         ageHoursMinutesTemplate = resources.getString(R.string.age_hours_minutes),
-        rowMealCarbsTemplate = resources.getString(R.string.history_row_meal_carbs),
-        rowCarbsNotSet = resources.getString(R.string.history_row_carbs_not_set),
-        sourceCompanion = resources.getString(R.string.history_source_companion),
-        subtitleSeparator = resources.getString(R.string.history_row_subtitle_separator),
-        gramsFormatter = GramsFormatter(locale),
     )
     return viewModelFactory {
         initializer {

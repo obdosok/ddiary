@@ -118,6 +118,7 @@ internal class ChartNavigationController(
         state.update {
             it.copy(
                 isLoading = false,
+                isLoadingDay = false,
                 loadError = false,
                 navigation = it.navigation.copy(loadedRange = defaultRange, customRange = false),
             )
@@ -148,6 +149,7 @@ internal class ChartNavigationController(
                 followingNow = false,
                 emptyState = chartEmptyStateForViewport(viewport, currentState),
                 isLoading = false,
+                isLoadingDay = false,
                 loadError = false,
                 navigation = currentState.navigation.copy(loadedRange = loadedRange),
             )
@@ -156,7 +158,7 @@ internal class ChartNavigationController(
 
     private fun requestDayLoad(request: ChartDayLoadRequest) {
         lastRequest = request
-        state.update { it.copy(isLoading = true, loadError = false) }
+        state.update { it.copy(isLoading = true, isLoadingDay = true, loadError = false) }
         loader.load(
             scope = scope,
             range = request.loadedRange,
@@ -186,6 +188,7 @@ internal class ChartNavigationController(
                             events = chartEventsInRange(window, request.loadedRange),
                             emptyState = emptyState,
                             isLoading = false,
+                            isLoadingDay = false,
                             loadError = false,
                             navigation = current.navigation.copy(
                                 loadedRange = request.loadedRange,
@@ -197,7 +200,7 @@ internal class ChartNavigationController(
             },
             onFailed = {
                 if (lastRequest === request) {
-                    state.update { it.copy(isLoading = false, loadError = true) }
+                    state.update { it.copy(isLoading = false, isLoadingDay = false, loadError = true) }
                 }
             },
         )

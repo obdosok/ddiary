@@ -23,6 +23,7 @@ import com.ddiary.ui.screen.history.historyScreen
 import com.ddiary.ui.screen.home.HomeActions
 import com.ddiary.ui.screen.home.HomeViewModel
 import com.ddiary.ui.screen.home.homeScreen
+import com.ddiary.ui.screen.home.rememberHomeChart
 import com.ddiary.ui.screen.settings.BasalScheduleUiState
 import com.ddiary.ui.screen.settings.BasalScheduleViewModel
 import com.ddiary.ui.screen.settings.DataSourcesActions
@@ -53,21 +54,23 @@ internal fun appShell(
     homeViewModel: HomeViewModel,
     historyViewModel: HistoryViewModel,
     composerViewModel: ComposerViewModel,
+    chart: ChartDestination,
     settings: SettingsViewModels,
-    shellViewModel: ShellViewModel = viewModel(),
 ) {
+    val shellViewModel: ShellViewModel = viewModel()
+    val snackbarHostState = remember { SnackbarHostState() }
+    dataSourcesHost(settings.dataSources, snackbarHostState)
+    if (chartFullscreenDestination(chart) { shellViewModel.onDestinationSelected(ShellDestination.SETTINGS) }) return
     val destination by shellViewModel.destination.collectAsStateWithLifecycle()
     val homeState by homeViewModel.state.collectAsStateWithLifecycle()
     val historyState by historyViewModel.state.collectAsStateWithLifecycle()
     val composerState by composerViewModel.state.collectAsStateWithLifecycle()
-    val snackbarHostState = remember { SnackbarHostState() }
     val saveableStateHolder = rememberSaveableStateHolder()
     val settingsRoute = rememberSettingsRoute(destination, composerState.isOpen, settings) {
         if (destination == ShellDestination.HISTORY) historyViewModel.onSearchQueryChanged("")
         shellViewModel.onBack()
     }
     composerSnackbarHost(composerViewModel, snackbarHostState)
-    dataSourcesHost(settings.dataSources, snackbarHostState)
     shellScaffold(
         bottomBar = BottomBarConfig(
             selectedItem = destination.barItem,
@@ -85,16 +88,13 @@ internal fun appShell(
                     state = homeState,
                     actions = HomeActions(
                         onRetryLoad = homeViewModel::onRetryLoad,
-                        onFullHistoryClick = { shellViewModel.onDestinationSelected(ShellDestination.HISTORY) },
                         onBasalAddClick = composerViewModel::onOpenedForBasal,
-                        onRecordClick = composerViewModel::onEditOpened,
                         onRefresh = settings.dataSources::onRefresh,
-                        onOpenSources = {
-                            settingsRoute.value = SettingsRoute.LIST
-                            shellViewModel.onDestinationSelected(ShellDestination.SETTINGS)
-                        },
+                        onOpenSources = openSources(settingsRoute, shellViewModel),
                     ),
+                    chart = rememberHomeChart(chart.viewModel, chart.display, chart::openFullscreen),
                     contentPadding = contentPadding,
+                    slots = chart.slots,
                 )
                 ShellDestination.HISTORY -> historyScreen(
                     state = historyState,
@@ -112,6 +112,14 @@ internal fun appShell(
         }
     }
     if (composerState.isOpen) composerSheet(composerViewModel)
+}
+
+private fun openSources(
+    settingsRoute: MutableState<SettingsRoute>,
+    shellViewModel: ShellViewModel,
+): () -> Unit = {
+    settingsRoute.value = SettingsRoute.LIST
+    shellViewModel.onDestinationSelected(ShellDestination.SETTINGS)
 }
 
 @Composable
