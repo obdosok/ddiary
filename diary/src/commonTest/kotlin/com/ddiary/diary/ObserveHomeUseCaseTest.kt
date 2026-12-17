@@ -89,6 +89,36 @@ class ObserveHomeUseCaseTest {
     }
 
     @Test
+    fun last24hTotalCountsOnlyBolusDoses() = runTest {
+        insulin.emitDoses(
+            listOf(
+                dose("bolus", NOW - 2 * HOUR_MS, doseUnits = 4.0),
+                basalDose("basal", NOW - HOUR_MS, doseUnits = 10.0),
+            ),
+        )
+
+        val home = useCase().first()
+
+        assertEquals(4.0, home.insulinLast24h.units)
+        assertEquals("basal", home.lastInsulin?.id)
+        assertEquals(listOf("basal", "bolus"), home.latestRecords.map(::homeRecordId))
+    }
+
+    @Test
+    fun last24hTotalIsZeroWithOnlyBasalDoses() = runTest {
+        insulin.emitDoses(
+            listOf(
+                basalDose("basal-start", NOW - 24 * HOUR_MS, doseUnits = 10.0),
+                basalDose("basal-end", NOW, doseUnits = 10.0),
+            ),
+        )
+
+        val home = useCase().first()
+
+        assertEquals(0.0, home.insulinLast24h.units)
+    }
+
+    @Test
     fun latestRecordsMixGlucoseAndInsulinByUtcInstantNotLocalTimeAndKeepThree() = runTest {
         // Local wall-clock times would order 10:00+02:00 (12:00 local) before the newer UTC rows.
         glucose.emit(
@@ -284,6 +314,12 @@ class ObserveHomeUseCaseTest {
         externalId = null,
         updatedAtMs = utcEpochMs,
     )
+
+    private fun basalDose(
+        id: String,
+        utcEpochMs: Long,
+        doseUnits: Double = 4.0,
+    ): InsulinRecord = dose(id, utcEpochMs, doseUnits).copy(category = InsulinCategory.BASAL)
 
     private companion object {
         const val MINUTE_MS = 60_000L

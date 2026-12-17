@@ -1,6 +1,7 @@
 package com.ddiary.diary
 
 import com.ddiary.common.Clock
+import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.domain.insulin.InsulinUnits
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -9,8 +10,8 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 
 /**
- * Observes the Home read model: latest manual glucose, last insulin, the last-24-hour insulin
- * total, and the three latest records across manual glucose, insulin, and active meals by UTC
+ * Observes the Home read model: latest manual glucose, last insulin, the last-24-hour bolus
+ * insulin total, and the three latest records across manual glucose, insulin, and active meals by UTC
  * instant (docs/specs/0004-diary.md; UI spec 0013). [refresh] re-emits against the current [Clock]
  * so the 24-hour window slides while Home is visible.
  */
@@ -63,7 +64,7 @@ class ObserveHomeUseCase(
             compareBy<InsulinRecord> { it.eventTime.utcEpochMs }.thenBy { it.id },
         )
         val windowDosesInRange = inputs.windowDoses.filter {
-            it.eventTime.utcEpochMs in window
+            it.category == InsulinCategory.BOLUS && it.eventTime.utcEpochMs in window
         }
         return HomeReadModel(
             latestGlucose = inputs.latestGlucose,
