@@ -20,7 +20,7 @@ ON insulin_dose(source, external_id)
 WHERE external_id IS NOT NULL;
 
 CREATE INDEX insulin_dose_timestamp_utc_ms
-ON insulin_dose(timestamp_utc_ms);
+ON insulin_dose(timestamp_utc_ms, id);
 
 insert:
 INSERT INTO insulin_dose(

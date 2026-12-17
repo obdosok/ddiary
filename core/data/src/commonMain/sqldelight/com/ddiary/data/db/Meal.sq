@@ -25,7 +25,7 @@ ON meal(source, external_id)
 WHERE external_id IS NOT NULL;
 
 CREATE INDEX meal_timestamp_utc_ms
-ON meal(timestamp_utc_ms);
+ON meal(timestamp_utc_ms, id);
 
 CREATE INDEX meal_search_key_pending
 ON meal(search_key)
