@@ -78,6 +78,33 @@ class ChartMarkerTextTest {
     }
 
     @Test
+    fun formatsMmolLFingerstickDescriptionAndMenuLine() {
+        val mmolFormatting = formatting.copy(unit = DisplayUnit.MMOL_L)
+        val point = ChartPoint(
+            utcMs = utc(2026, 12, 15, 13, 20),
+            offsetSeconds = 0,
+            value = GlucoseValue.fromMgDl(124.0),
+            status = GlucosePlausibilityStatus.OK,
+            strand = "manual",
+            isManual = true,
+            id = "finger",
+        )
+        assertEquals(
+            "Fingerstick 6.9\u00A0mmol/L, 13:20",
+            chartMarkerFingerstickDescription(point, mmolFormatting, "Fingerstick %1\$s, %2\$s"),
+        )
+        assertEquals(
+            "Fingerstick 6.9\u00A0mmol/L · 13:20",
+            chartMarkerMenuLine(
+                ChartMarkerTarget.Fingerstick(point, 0f, 0f),
+                mmolFormatting,
+                eventLabels,
+                menuLabels,
+            ),
+        )
+    }
+
+    @Test
     fun edgeLabelsHaveNoMenuLine() {
         val point = ChartPoint(
             utcMs = utc(2026, 12, 15, 13, 20),

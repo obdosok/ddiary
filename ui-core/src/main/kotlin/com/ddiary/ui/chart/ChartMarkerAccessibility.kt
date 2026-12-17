@@ -69,11 +69,11 @@ private fun chartMarkerDescription(
     eventLabels: ChartEventLabels,
 ): String = when (target) {
     is ChartMarkerTarget.Event -> chartEventDescription(target.marker.event, formatting, eventLabels)
-    is ChartMarkerTarget.Fingerstick -> {
-        val time = chartMarkerTimeText(target.point.utcMs, target.point.offsetSeconds, formatting.locale)
-        val value = formatting.formatter.format(target.point.value, formatting.unit)
-        stringResource(R.string.chart_marker_fingerstick_description, value, time)
-    }
+    is ChartMarkerTarget.Fingerstick -> chartMarkerFingerstickDescription(
+        target.point,
+        formatting,
+        stringResource(R.string.chart_marker_fingerstick_description),
+    )
     is ChartMarkerTarget.Edge -> {
         val res = if (target.edgeMarker.edge == ChartGeometry.Edge.BOTTOM) {
             R.string.chart_marker_lo_description

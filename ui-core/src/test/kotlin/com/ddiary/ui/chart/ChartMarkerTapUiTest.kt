@@ -219,7 +219,7 @@ class ChartMarkerTapUiTest {
                         offsetSecondsAt = { 0 },
                         today = LocalDate.of(2026, 12, 15),
                     ),
-                    onOpenRecord = { opened += it },
+                    callbacks = ChartOpenCallbacks(onOpenRecord = { opened += it }),
                 )
             }
         }
@@ -250,7 +250,7 @@ class ChartMarkerTapUiTest {
                         content = content,
                         modifier = Modifier.matchParentSize(),
                         navigation = navigation,
-                        onOpenRecord = onOpenRecord,
+                        callbacks = ChartOpenCallbacks(onOpenRecord = onOpenRecord),
                     )
                 }
             }

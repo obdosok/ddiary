@@ -161,7 +161,7 @@
 
 ## 7. Accessibility
 
-- **Content descriptions:** the chart is one node read as `chart_summary` for the visible window, with custom actions "Earlier" and "Later" that move the window by one span; each marker is its own focusable node after the chart ("Bolus 4 units, 13:20") with the action "Edit"; the minimap and icon buttons have their labels; LO and HI markers read "low, below sensor range" and "high, above sensor range".
+- **Content descriptions:** the chart is one node read as `chart_summary` for the visible window, with custom actions "Earlier" and "Later" that move the window by one span; each marker is its own focusable node after the chart ("Bolus 4 units, 13:20"); insulin and fingerstick markers have the action "Edit", a meal marker shows its text and carbs in the readout, and LO and HI markers have no action; the minimap and icon buttons have their labels; LO and HI markers read "low, below sensor range" and "high, above sensor range".
 - **Touch targets:** markers, chips, icon buttons, Refresh, and dialog buttons at least 48 dp.
 - **Dynamic text:** at large font scales the chips wrap to two lines and the chart keeps at least 160 dp of height; Home may scroll (D117); axis labels keep their size and thin out instead of overlapping.
 - **Semantics:** the reading header is one merged node whose description uses the `header_content_description*` keys and includes "stale" in the stale state; the stale and no-data cards and the sync snackbars are announced (live region); stale is "stale" text plus the muted style, never colour alone; the new-installation dialog focuses "Not now" first.

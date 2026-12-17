@@ -14,6 +14,16 @@ internal fun chartMarkerTimeText(utcMs: Long, offsetSeconds: Int, locale: Locale
         .format(localTime)
 }
 
+internal fun chartMarkerFingerstickDescription(
+    point: ChartPoint,
+    formatting: ChartFormatting,
+    template: String,
+): String {
+    val time = chartMarkerTimeText(point.utcMs, point.offsetSeconds, formatting.locale)
+    val value = formatting.formatter.format(point.value, formatting.unit)
+    return formatTemplate(formatting.locale, template, value, time)
+}
+
 internal fun chartMarkerMenuLine(
     target: ChartMarkerTarget,
     formatting: ChartFormatting,

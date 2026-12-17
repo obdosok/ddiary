@@ -35,6 +35,7 @@ import com.ddiary.ui.chart.ChartDisplay
 import com.ddiary.ui.chart.ChartEmptyState
 import com.ddiary.ui.chart.ChartLoadedRange
 import com.ddiary.ui.chart.ChartMinimapState
+import com.ddiary.ui.chart.ChartOpenCallbacks
 import com.ddiary.ui.chart.ChartRangeBarActions
 import com.ddiary.ui.chart.ChartRecordRef
 import com.ddiary.ui.chart.ChartSpan
@@ -71,20 +72,18 @@ fun fullscreenChartScreen(
     actions: ChartScreenActions,
     display: ChartDisplay,
     slots: ChartSlots = ChartSlots(),
-    onOpenRecord: (ChartRecordRef) -> Unit = {},
+    callbacks: ChartOpenCallbacks = ChartOpenCallbacks(),
 ) {
-    fullscreenChart(FullscreenChartRequest(state, actions, display, slots, null, onOpenRecord))
-}
-
-@Composable
-fun fullscreenChartScreen(
-    state: ChartUiState,
-    actions: ChartScreenActions,
-    display: ChartDisplay,
-    slots: ChartSlots = ChartSlots(),
-    onOpenSources: (() -> Unit)?,
-) {
-    fullscreenChart(FullscreenChartRequest(state, actions, display, slots, onOpenSources) {})
+    fullscreenChart(
+        FullscreenChartRequest(
+            state,
+            actions,
+            display,
+            slots,
+            callbacks.onOpenSources,
+            callbacks.onOpenRecord,
+        ),
+    )
 }
 
 @Composable

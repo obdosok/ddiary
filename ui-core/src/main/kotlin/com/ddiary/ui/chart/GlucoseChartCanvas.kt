@@ -49,20 +49,18 @@ fun glucoseChartCanvas(
     modifier: Modifier = Modifier,
     slots: ChartSlots = ChartSlots(),
     navigation: ChartNavigationCallbacks = ChartNavigationCallbacks(),
-    onOpenRecord: (ChartRecordRef) -> Unit = {},
+    callbacks: ChartOpenCallbacks = ChartOpenCallbacks(),
 ) {
-    chartCanvas(ChartCanvasRequest(content, modifier, slots, null, navigation, onOpenRecord))
-}
-
-@Composable
-fun glucoseChartCanvas(
-    content: ChartCanvasState,
-    modifier: Modifier = Modifier,
-    slots: ChartSlots = ChartSlots(),
-    onOpenSources: (() -> Unit)?,
-    navigation: ChartNavigationCallbacks = ChartNavigationCallbacks(),
-) {
-    chartCanvas(ChartCanvasRequest(content, modifier, slots, onOpenSources, navigation) {})
+    chartCanvas(
+        ChartCanvasRequest(
+            content,
+            modifier,
+            slots,
+            callbacks.onOpenSources,
+            navigation,
+            callbacks.onOpenRecord,
+        ),
+    )
 }
 
 @Composable
