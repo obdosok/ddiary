@@ -25,6 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
@@ -138,6 +139,7 @@ private fun headerValueRow(
                 typography.meta
             },
             color = if (showStale) colors.glucoseValue else colors.glucoseUnit,
+            textAlign = TextAlign.End,
             modifier = Modifier
                 .weight(1f)
                 .padding(start = DdiaryDimensions.space1),
