@@ -220,6 +220,12 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
   19. [T07.2](tasks/C07/T07.2-insights-delta-and-trend.md) — Implement app-computed 5-minute glucose delta and trend in `:insights`
   20. [T10.32](tasks/C10/T10.32-ui-full-level-b-basics.md) — Show the Level B basics in `:ui-full` and wire them in `:app-full`
 
+  **Phone-check follow-ups ([D158](journal.md))**
+
+  21. [T10.33](tasks/C10/T10.33-home-one-screen-layout.md) — Fit Home on one screen: tiles in one row, chips in one row
+  22. [T10.34](tasks/C10/T10.34-minimap-drag-and-marks.md) — Minimap: drag the frame, meal and insulin marks, day lines, range colours in `full`
+  23. [T04.27](tasks/C04/T04.27-last-24h-bolus-only.md) — Count only bolus doses in the Last 24 h tile
+
   **Settled in planning:** [T02.19](tasks/C02/T02.19-decide-di-and-background-scheduling.md) (done: manual DI, background mechanism at EP05). **Moved to EP05:** [T03.5](tasks/C03/T03.5-reactive-db-change-stream.md).
 
 ---
