@@ -23,16 +23,6 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** Collaborators of the Data sources state holder as plain functions (UI spec 0006). */
-data class DataSourcesDependencies(
-    val syncLocalCompanion: suspend (TraceId) -> SyncResult,
-    val observeSyncStatus: (SourceId) -> Flow<SyncStatus?>,
-    val confirmNewSourceInstallation: suspend (SourceId, TraceId) -> Unit,
-    val idGenerator: IdGenerator,
-    val clock: Clock,
-    val logger: Logger,
-)
-
 /**
  * State holder of the Data sources section and the new-installation dialog: observes the companion
  * sync status, joins a running sync on Refresh, and confirms a new installation only on Import
