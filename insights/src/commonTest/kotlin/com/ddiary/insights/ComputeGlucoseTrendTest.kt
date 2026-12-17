@@ -245,9 +245,44 @@ class ComputeGlucoseTrendTest {
         val readings = fiveMinuteSeries(listOf(110.0, 110.0, 110.0, 115.0)) + listOf(
             readingOfSource(
                 id = "zz-manual",
+                offsetMs = -2 * MINUTE_MS,
+                mgDl = 200.0,
+                source = SourceId.MANUAL,
+            ),
+        )
+
+        val trend = assertNotNull(computeGlucoseTrend(readings, now))
+
+        assertEquals(5.0, trend.delta5MgDl, DELTA_TOLERANCE)
+        assertEquals(TrendArrow.RISING, trend.arrow)
+    }
+
+    @Test
+    fun newestFingerstickHidesTrend() {
+        val readings = fiveMinuteSeries(
+            values = listOf(110.0, 110.0, 110.0, 115.0),
+            latestOffsetMs = -MINUTE_MS,
+        ) + listOf(
+            readingOfSource(
+                id = "manual",
                 offsetMs = 0L,
                 mgDl = 200.0,
                 source = SourceId.MANUAL,
+            ),
+        )
+
+        assertNull(computeGlucoseTrend(readings, now))
+    }
+
+    @Test
+    fun implausibleNewestManualReadingDoesNotHideTrend() {
+        val readings = fiveMinuteSeries(listOf(110.0, 110.0, 110.0, 115.0)) + listOf(
+            readingOfSource(
+                id = "zz-manual",
+                offsetMs = 0L,
+                mgDl = 400.0,
+                source = SourceId.MANUAL,
+                status = GlucosePlausibilityStatus.IMPLAUSIBLE,
             ),
         )
 
@@ -394,7 +429,8 @@ class ComputeGlucoseTrendTest {
         offsetMs: Long,
         mgDl: Double,
         source: SourceId,
-    ): GlucoseReading = reading(id, offsetMs, mgDl).copy(source = source)
+        status: GlucosePlausibilityStatus = GlucosePlausibilityStatus.OK,
+    ): GlucoseReading = reading(id, offsetMs, mgDl, status = status).copy(source = source)
 
     private companion object {
         const val MINUTE_MS = 60L * 1_000L

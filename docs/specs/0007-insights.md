@@ -34,7 +34,7 @@ Level B KMP module (`com.ddiary.insights`, `full` only) depending only on `:diar
 - Used only when the latest reading has no source delta or trend (spec 2.3); a source trend always wins and is shown by Level A.
 - **A factual 5-minute difference, never a fitted slope.** A regression or endpoint-tangent fit overshoots on sensor noise and on kinks in the curve and shows steep arrows on a flat line (`observation`: the owner's experience with a previous CGM app, where fits were replaced by this difference).
 - Inputs: `OK` readings **of the latest reading's source channel** on the source's five-minute series, unsmoothed: the raw 5-minute difference of the grid trend rule of the owner's previous CGM app (diapilot `gridTrendReadout`, [D150](../journal.md)).
-- When the newest automatic reading is `LO` or `HI` there is no trend (a flagged reading carries no measured value to difference).
+- Manual (fingerstick) readings never enter the channel, and there is no app trend while the newest reading is a fingerstick. When the newest automatic reading is `LO` or `HI` there is no trend (a flagged reading carries no measured value to difference).
 - `delta5` = value(latest) − value(reading at latest − 5 min, within ±150 s), in mg/dL; no such reading → no delta and no trend (no interpolation over gaps). A single noisy reading moves the arrow; that is accepted.
 - A future one-minute channel (own Libre 2 BLE with calibration) needs its own trend rule, decided when that channel lands; this rule is not applied to it unchanged.
 - Freshness: no trend when the latest reading is older than 6 minutes (one missed 5-minute point), even though the header only turns stale at 15 minutes.
