@@ -20,7 +20,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -41,7 +40,6 @@ private const val MINUS_SIGN = "\u2212"
 private const val PLUS_SIGN = "+"
 private const val CARET = "\u25BE"
 private const val UNIT_PREFIX = "× "
-private const val STACKED_MACROS_FONT_SCALE = 1.5f
 
 /** Expanded meal component editor: name, count stepper, unit chip, macros, remove and collapse. */
 @Composable
@@ -67,10 +65,16 @@ internal fun mealComponentEditor(
             typography = typography,
             onClick = { controller.onUnitDialogOpened(draft.key) },
         )
-        macroFields(draft, errors, enabled, controller)
+        if (draft.showsGrams()) {
+            mealGramsField(draft, errors?.grams, enabled, controller)
+            if (draft.hasSizes()) mealSizeRow(draft, enabled, controller)
+        }
+        mealTextureRow(draft, enabled, controller)
+        mealMacrosRow(draft, errors, enabled, controller)
         errors?.overWeight?.let { overWeight ->
             inlineError(mealErrorMessage(overWeight, formatter), typography, colors)
         }
+        mealBadges(draft)
         editorActions(
             enabled = enabled,
             componentName = draft.nameText,
@@ -189,7 +193,7 @@ private fun unitChip(
 }
 
 @Composable
-private fun stepperButton(
+internal fun stepperButton(
     symbol: String,
     description: String,
     enabled: Boolean,
@@ -204,84 +208,6 @@ private fun stepperButton(
             .semantics { contentDescription = description },
     ) {
         Text(text = symbol, style = typography.title)
-    }
-}
-
-@Composable
-private fun macroFields(
-    draft: MealComponentDraft,
-    errors: MealComponentErrors?,
-    enabled: Boolean,
-    controller: MealFormController,
-) {
-    val stacked = LocalDensity.current.fontScale >= STACKED_MACROS_FONT_SCALE
-    val fields = MacroKind.entries.map { kind ->
-        when (kind) {
-            MacroKind.CARBS -> MacroFieldData(kind, draft.carbsText, errors?.carbs) { text ->
-                controller.onComponentCarbsChanged(draft.key, text)
-            }
-            MacroKind.PROTEIN -> MacroFieldData(kind, draft.proteinText, errors?.protein) { text ->
-                controller.onComponentProteinChanged(draft.key, text)
-            }
-            MacroKind.FAT -> MacroFieldData(kind, draft.fatText, errors?.fat) { text ->
-                controller.onComponentFatChanged(draft.key, text)
-            }
-        }
-    }
-    if (stacked) {
-        Column(verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2)) {
-            fields.forEach { field ->
-                macroField(Modifier.fillMaxWidth(), field, enabled)
-            }
-        }
-    } else {
-        Row(horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2)) {
-            fields.forEach { field ->
-                macroField(Modifier.weight(1f), field, enabled)
-            }
-        }
-    }
-}
-
-private data class MacroFieldData(
-    val kind: MacroKind,
-    val value: String,
-    val error: MealValidationError?,
-    val onChange: (String) -> Unit,
-)
-
-private enum class MacroKind(val labelRes: Int) {
-    CARBS(R.string.meal_carbs),
-    PROTEIN(R.string.meal_protein),
-    FAT(R.string.meal_fat),
-}
-
-@Composable
-private fun macroField(modifier: Modifier, field: MacroFieldData, enabled: Boolean) {
-    val typography = DdiaryTypography.from(MaterialTheme.typography)
-    val colors = DdiaryColors.from(MaterialTheme.colorScheme)
-    val locale = LocalConfiguration.current.locales[0]
-    val formatter = remember(locale) { MealNumberFormatter(locale) }
-    val focusManager = LocalFocusManager.current
-    val error = field.error
-    val errorText = error?.let { mealErrorMessage(it, formatter) }.orEmpty()
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space1)) {
-        OutlinedTextField(
-            value = field.value,
-            onValueChange = field.onChange,
-            modifier = Modifier
-                .fillMaxWidth()
-                .semantics { if (errorText.isNotEmpty()) error(errorText) },
-            enabled = enabled,
-            isError = error != null,
-            label = { Text(text = stringResource(field.kind.labelRes)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-        )
-        if (errorText.isNotEmpty()) {
-            inlineError(errorText, typography, colors)
-        }
     }
 }
 
@@ -318,7 +244,7 @@ private fun editorActions(
 }
 
 @Composable
-private fun inlineError(text: String, typography: DdiaryTypography, colors: DdiaryColors) {
+internal fun inlineError(text: String, typography: DdiaryTypography, colors: DdiaryColors) {
     Text(
         text = text,
         color = colors.validationError,
@@ -328,7 +254,7 @@ private fun inlineError(text: String, typography: DdiaryTypography, colors: Ddia
 }
 
 @Composable
-private fun mealErrorMessage(error: MealValidationError, formatter: MealNumberFormatter): String =
+internal fun mealErrorMessage(error: MealValidationError, formatter: MealNumberFormatter): String =
     when (error) {
         MealValidationError.NameRequired -> stringResource(R.string.meal_error_name)
         MealValidationError.NotANumber -> stringResource(R.string.meal_error_not_a_number)

@@ -33,11 +33,11 @@ fun MealFormController.onComponentCountIncremented(key: Long) = stepCount(key, d
 
 fun MealFormController.onComponentCountDecremented(key: Long) = stepCount(key, direction = -1)
 
-private fun MealFormController.changeComponent(
+internal fun MealFormController.changeComponent(
     key: Long,
     clearError: (MealComponentErrors) -> MealComponentErrors,
     transform: (MealComponentDraft) -> MealComponentDraft,
-) = edit { meal -> meal.editComponent(key, clearError, transform) }
+) = edit { meal -> meal.editComponent(key, clearError, transform = transform) }
 
 private fun MealFormController.stepCount(key: Long, direction: Int) {
     val draft = store.current().meal.components.firstOrNull { it.key == key }
