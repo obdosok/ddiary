@@ -10,6 +10,7 @@ import com.ddiary.domain.SourceId
 import com.ddiary.domain.meal.CarbsSource
 import com.ddiary.domain.meal.Macronutrients
 import com.ddiary.domain.meal.MealComponent
+import com.ddiary.domain.meal.MealDuration
 import com.ddiary.domain.meal.MealRecord
 import com.ddiary.domain.meal.NaturalUnit
 import java.util.Properties
@@ -206,13 +207,14 @@ class SqlDelightMealRepositoryTest {
             reportedFatGrams = 4.5,
             carbsSource = CarbsSource.LLM,
             analysis = "",
-        ).copy(
-            eventTime = EventTime(utcEpochMs = BASE_MS + 300_000, utcOffsetSeconds = -3_600),
-            updatedAtMs = NOW_MS + 1_000,
-            portionFactor = 1.5,
-            durationMinutes = 30,
-            photoFileRef = "meals/photo-1.jpg",
-        )
+        ).let {
+            it.copy(
+                meal = it.meal.copy(portionFactor = 1.5, duration = MealDuration.ABOUT_30),
+                eventTime = EventTime(utcEpochMs = BASE_MS + 300_000, utcOffsetSeconds = -3_600),
+                updatedAtMs = NOW_MS + 1_000,
+                photoFileRef = "meals/photo-1.jpg",
+            )
+        }
 
         assertEquals(
             MealImportWriteResult(written = 1, ignored = 0),
@@ -230,8 +232,8 @@ class SqlDelightMealRepositoryTest {
         assertEquals(-3_600, updated.eventTime.utcOffsetSeconds)
         assertEquals(2, updated.sourceRevision)
         assertEquals(NOW_MS + 1_000, updated.updatedAtMs)
-        assertEquals(1.0, updated.portionFactor)
-        assertNull(updated.durationMinutes)
+        assertEquals(1.0, updated.meal.portionFactor)
+        assertNull(updated.meal.duration)
         assertNull(updated.photoFileRef)
 
         val equal = meal(id = "id-3", externalId = "ext-1", revision = 2, text = "equal")
@@ -255,11 +257,12 @@ class SqlDelightMealRepositoryTest {
         val repository = repository()
         repository.importBatch(listOf(MealImportWrite.Active(meal(id = "id-1", externalId = "ext-1", revision = 1))))
         setLocalPortionAndPhoto(id = "id-1", portionFactor = 2.0, photoFileRef = "meals/local-1.jpg")
-        val next = meal(id = "id-2", externalId = "ext-1", revision = 2, text = "updated soup").copy(
-            portionFactor = 0.5,
-            durationMinutes = 30,
-            photoFileRef = "meals/imported-2.jpg",
-        )
+        val next = meal(id = "id-2", externalId = "ext-1", revision = 2, text = "updated soup").let {
+            it.copy(
+                meal = it.meal.copy(portionFactor = 0.5, duration = MealDuration.ABOUT_30),
+                photoFileRef = "meals/imported-2.jpg",
+            )
+        }
 
         assertEquals(
             MealImportWriteResult(written = 1, ignored = 0),
@@ -270,8 +273,8 @@ class SqlDelightMealRepositoryTest {
         assertEquals("id-1", updated.id)
         assertEquals("updated soup", updated.meal.text)
         assertEquals(2, updated.sourceRevision)
-        assertEquals(2.0, updated.portionFactor)
-        assertNull(updated.durationMinutes)
+        assertEquals(2.0, updated.meal.portionFactor)
+        assertNull(updated.meal.duration)
         assertEquals("meals/local-1.jpg", updated.photoFileRef)
     }
 
@@ -505,14 +508,14 @@ class SqlDelightMealRepositoryTest {
             naturalUnit = NaturalUnit.SLICE,
             unitCount = 2.0,
             macrosPerUnit = Macronutrients(carbsGrams = 15.0, proteinGrams = 3.0, fatGrams = 1.0),
-            totalGrams = 60.0,
+            gramsPerUnit = 30.0,
         )
         val apple = MealComponent(
             name = "Apple",
             naturalUnit = NaturalUnit.PIECE,
             unitCount = 1.0,
             macrosPerUnit = Macronutrients(carbsGrams = 20.0, proteinGrams = 0.5, fatGrams = 0.2),
-            totalGrams = null,
+            gramsPerUnit = null,
         )
         val first = meal(
             id = "id-1",

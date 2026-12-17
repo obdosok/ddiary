@@ -8,4 +8,8 @@ data class FoodDefaultItem(
     val proteinPerUnitGrams: Double,
     val fatPerUnitGrams: Double,
     val source: String,
+    val texture: MealTexture? = null,
+    val smallGrams: Double? = null,
+    val largeGrams: Double? = null,
+    val nameRu: String? = null,
 )

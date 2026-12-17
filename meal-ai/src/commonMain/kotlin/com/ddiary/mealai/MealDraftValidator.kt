@@ -73,9 +73,7 @@ internal object MealDraftValidator {
         ensure(name.isNotEmpty() && name.length <= MAX_NAME_LENGTH) {
             "Component[$index] name must be non-blank and at most $MAX_NAME_LENGTH characters"
         }
-        val unit = NaturalUnit.fromCode(item.naturalUnit) ?: throw DraftRejected(
-            "Component[$index] natural_unit '${item.naturalUnit}' is not a valid canonical unit code",
-        )
+        val unit = parseBuiltInUnit(index, item)
         checkNumbers(index, unit, item)
         return try {
             MealComponent(
@@ -87,11 +85,27 @@ internal object MealDraftValidator {
                     proteinGrams = item.proteinPerUnitG,
                     fatGrams = item.fatPerUnitG,
                 ),
-                totalGrams = item.totalGrams,
+                gramsPerUnit = item.totalGrams?.let { it / item.unitCount },
             )
         } catch (e: IllegalArgumentException) {
             throw DraftRejected("Component[$index] '$name': ${e.message}", e)
         }
+    }
+
+    private fun parseBuiltInUnit(index: Int, item: MealComponentDto): NaturalUnit {
+        val rawUnit = item.naturalUnit.trim()
+        if (rawUnit.isEmpty()) {
+            throw DraftRejected(
+                "Component[$index] natural_unit '${item.naturalUnit}' is not a valid canonical unit code",
+            )
+        }
+        val unit = NaturalUnit.fromCode(rawUnit)
+        if (!unit.isBuiltIn) {
+            throw DraftRejected(
+                "Component[$index] natural_unit '${item.naturalUnit}' is not a valid canonical unit code",
+            )
+        }
+        return unit
     }
 
     private fun checkNumbers(index: Int, unit: NaturalUnit, item: MealComponentDto) {

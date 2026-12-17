@@ -9,12 +9,20 @@ data class MealDraft(
     val name: String? = null,
     val components: List<MealComponent>,
     val notes: String = "",
+    val portionFactor: Double = 1.0,
+    val duration: MealDuration? = null,
 ) {
+    init {
+        require(portionFactor.isFinite() && portionFactor > 0.0) {
+            "Portion factor must be finite and positive, got $portionFactor"
+        }
+    }
+
     val totalMacros: Macronutrients
         get() = Macronutrients(
-            carbsGrams = components.sumOf { it.totalMacros.carbsGrams },
-            proteinGrams = components.sumOf { it.totalMacros.proteinGrams },
-            fatGrams = components.sumOf { it.totalMacros.fatGrams },
+            carbsGrams = components.sumOf { it.totalMacros.carbsGrams } * portionFactor,
+            proteinGrams = components.sumOf { it.totalMacros.proteinGrams } * portionFactor,
+            fatGrams = components.sumOf { it.totalMacros.fatGrams } * portionFactor,
         )
 
     fun scale(factor: Double): MealDraft {

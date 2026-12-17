@@ -5,7 +5,8 @@ import com.ddiary.domain.SourceId
 /**
  * Stored meal record shared by manual and imported meals (docs/specs/0001-core-domain.md).
  * Totals and kcal are always computed, never stored: from the source-reported grams when all three
- * macros are reported, else from [components] when present.
+ * macros are reported, else from [components] when present. Components stay unscaled; component
+ * totals multiply by [portionFactor], while source-reported grams are never multiplied.
  */
 data class MealRecord(
     val text: String,
@@ -16,6 +17,8 @@ data class MealRecord(
     val carbsSource: CarbsSource? = null,
     val analysis: String? = null,
     val source: SourceId = SourceId.MANUAL,
+    val portionFactor: Double = 1.0,
+    val duration: MealDuration? = null,
 ) {
     init {
         if (source == SourceId.MANUAL) {
@@ -33,6 +36,9 @@ data class MealRecord(
         require(carbsSource == null || reportedCarbsGrams != null) {
             "Carbs source requires a reported carbs value"
         }
+        require(portionFactor.isFinite() && portionFactor > 0.0) {
+            "Portion factor must be finite and positive, got $portionFactor"
+        }
     }
 
     val isImported: Boolean
@@ -40,9 +46,9 @@ data class MealRecord(
 
     val totalMacros: Macronutrients
         get() = Macronutrients(
-            carbsGrams = components.sumOf { it.totalMacros.carbsGrams },
-            proteinGrams = components.sumOf { it.totalMacros.proteinGrams },
-            fatGrams = components.sumOf { it.totalMacros.fatGrams },
+            carbsGrams = components.sumOf { it.totalMacros.carbsGrams } * portionFactor,
+            proteinGrams = components.sumOf { it.totalMacros.proteinGrams } * portionFactor,
+            fatGrams = components.sumOf { it.totalMacros.fatGrams } * portionFactor,
         )
 
     /** Absent (`null`) when an imported meal has no components and no source-reported carbs, never `0 g`. */

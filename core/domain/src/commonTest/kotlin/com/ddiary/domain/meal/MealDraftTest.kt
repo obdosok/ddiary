@@ -13,6 +13,8 @@ class MealDraftTest {
 
         assertNull(draft.name)
         assertEquals("", draft.notes)
+        assertEquals(1.0, draft.portionFactor)
+        assertNull(draft.duration)
         assertEquals(Macronutrients(carbsGrams = 0.0, proteinGrams = 0.0, fatGrams = 0.0), draft.totalMacros)
         assertEquals(0.0, draft.totalMacros.kcal)
     }
@@ -24,21 +26,21 @@ class MealDraftTest {
             naturalUnit = NaturalUnit.PIECE,
             unitCount = 2.0,
             macrosPerUnit = Macronutrients(carbsGrams = 0.5, proteinGrams = 6.0, fatGrams = 7.0),
-            totalGrams = 100.0,
+            gramsPerUnit = 50.0,
         )
         val bread = MealComponent(
             name = "Toast",
             naturalUnit = NaturalUnit.SLICE,
             unitCount = 2.0,
             macrosPerUnit = Macronutrients(carbsGrams = 15.0, proteinGrams = 3.0, fatGrams = 1.0),
-            totalGrams = 60.0,
+            gramsPerUnit = 30.0,
         )
         val beans = MealComponent(
             name = "Baked beans",
             naturalUnit = NaturalUnit.G,
             unitCount = 100.0,
             macrosPerUnit = Macronutrients(carbsGrams = 0.14, proteinGrams = 0.05, fatGrams = 0.01),
-            totalGrams = 100.0,
+            gramsPerUnit = 1.0,
         )
         val breakfast = MealDraft(
             name = "Breakfast",
@@ -55,20 +57,44 @@ class MealDraftTest {
     }
 
     @Test
+    fun multipliesTotalsByWholeMealPortionFactorWhileKeepingComponentsUnscaled() {
+        val toast = MealComponent(
+            name = "Toast",
+            naturalUnit = NaturalUnit.SLICE,
+            unitCount = 2.0,
+            macrosPerUnit = Macronutrients(carbsGrams = 15.0, proteinGrams = 3.0, fatGrams = 1.0),
+            gramsPerUnit = 30.0,
+        )
+        val draft = MealDraft(
+            components = listOf(toast),
+            portionFactor = 1.5,
+            duration = MealDuration.ABOUT_30,
+        )
+
+        assertEquals(45.0, draft.totalMacros.carbsGrams, 1e-9)
+        assertEquals(9.0, draft.totalMacros.proteinGrams, 1e-9)
+        assertEquals(3.0, draft.totalMacros.fatGrams, 1e-9)
+        // 45*4 + 9*4 + 3*9 = 180 + 36 + 27 = 243
+        assertEquals(243.0, draft.totalMacros.kcal, 1e-9)
+        assertEquals(toast, draft.components.single())
+        assertEquals(MealDuration.ABOUT_30, draft.duration)
+    }
+
+    @Test
     fun scalesAllComponentsProportionallyAndPreservesMetadata() {
         val rice = MealComponent(
             name = "Cooked rice",
             naturalUnit = NaturalUnit.G,
             unitCount = 150.0,
             macrosPerUnit = Macronutrients(carbsGrams = 0.28, proteinGrams = 0.02, fatGrams = 0.0),
-            totalGrams = 150.0,
+            gramsPerUnit = 1.0,
         )
         val chicken = MealComponent(
             name = "Grilled chicken",
             naturalUnit = NaturalUnit.G,
             unitCount = 100.0,
             macrosPerUnit = Macronutrients(carbsGrams = 0.0, proteinGrams = 0.30, fatGrams = 0.04),
-            totalGrams = 100.0,
+            gramsPerUnit = 1.0,
         )
         val lunch = MealDraft(name = "Lunch bowl", components = listOf(rice, chicken), notes = "No sauce")
 
@@ -78,9 +104,9 @@ class MealDraftTest {
         assertEquals("No sauce", half.notes)
         assertEquals(2, half.components.size)
         assertEquals(75.0, half.components[0].unitCount, 1e-9)
-        assertEquals(75.0, requireNotNull(half.components[0].totalGrams), 1e-9)
+        assertEquals(1.0, half.components[0].gramsPerUnit)
         assertEquals(50.0, half.components[1].unitCount, 1e-9)
-        assertEquals(50.0, requireNotNull(half.components[1].totalGrams), 1e-9)
+        assertEquals(1.0, half.components[1].gramsPerUnit)
         // carbs = 21, protein = 1.5 + 15 = 16.5, fat = 2.0
         assertEquals(21.0, half.totalMacros.carbsGrams, 1e-9)
         assertEquals(16.5, half.totalMacros.proteinGrams, 1e-9)
@@ -97,5 +123,14 @@ class MealDraftTest {
         assertFailsWith<IllegalArgumentException> { emptyDraft.scale(-0.5) }
         assertFailsWith<IllegalArgumentException> { emptyDraft.scale(Double.NaN) }
         assertFailsWith<IllegalArgumentException> { emptyDraft.scale(Double.POSITIVE_INFINITY) }
+    }
+
+    @Test
+    fun rejectsNonPositiveOrNonFinitePortionFactor() {
+        for (invalid in listOf(0.0, -1.0, Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY)) {
+            assertFailsWith<IllegalArgumentException> {
+                MealDraft(components = emptyList(), portionFactor = invalid)
+            }
+        }
     }
 }
