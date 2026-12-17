@@ -17,8 +17,8 @@
 **EP02a phase rules ([D125](../../journal.md))**
 
 - Before EP03 there is no chart: Home shows the three latest records and a "Full history" button in its place (navigation map rule 3).
-- The composer shows the tabs **Insulin · Glucose** and opens on Insulin. EP02b adds Meal and the composer then opens on Meal as spec 3.6 says; Activity is added with its epic. Tabs that have no form are absent, not disabled.
-- The last-meal tile is absent until EP02b.
+- Until EP02b the composer showed the tabs **Insulin · Glucose** and opened on Insulin. From EP02b it shows **Meal · Insulin · Glucose** and opens on Meal as spec 3.6 says (meal form: [UI spec 0003](0003-manual-meal-logging.md)); Activity is added with its epic. Tabs that have no form are absent, not disabled.
+- The last-meal tile joins in EP02b (T04.26).
 - The basal reminder card has its place on Home; its content and rules are in UI spec 0005 (`docs/specs/ui/0005-settings-and-basal-reminder.md`) (T04.16).
 
 ## 2. Fields and Validation
@@ -29,6 +29,7 @@ Home has no input fields. Its read-only elements:
 | :--- | :--- | :--- | :--- | :--- |
 | Reading header (`GlucoseHeader`) | Text block | Latest standard-visible glucose reading of any source in `valueHero` + unit, then its source and age in `meta` (UI spec 0006 section 2) | No reading → "—" and "No readings yet". Stale and no-data states and source trend are in UI spec 0006 section 2; before EP03 the header showed only manual readings. The age is always shown, so an old value never reads as current. An out-of-range manual reading shows the neutral "Outside usual range" marker from UI spec 0001. | Home read model (T04.17); formatted by the `DisplayUnit` formatter |
 | Stat tile "Insulin" (`StatTile`) | Tile | Last dose "4 U" and its age "22 min" | Air shots excluded; no dose → "—" with no age line | Home read model (T04.17) |
+| Stat tile "Meal" (EP02b) | Tile | Last meal's carbs "45 g" and its age "1 h 10 min"; an imported meal without carbs shows "Carbs not set" (never "0 g") | No meal → "—" with no age line; a tap opens that meal (the editor, or the read-only view of an imported meal) | Home read model (T04.26) |
 | Stat tile "Last 24 h" | Tile | Plain sum of logged doses in the last 24 hours "18 U", secondary line "insulin" | Air shots excluded; a display, not an assessment ([D118](../../journal.md)); no doses → "0 U" | Home read model (T04.17) |
 | Basal reminder slot | Card | Defined by UI spec 0005 | Shown only while a reminder is due | `BasalReminderUseCase` (T04.16) |
 | Chart card | Card | Range chips 3 h · 6 h · 24 h · 3 d, Now, Jump to date, Fullscreen, chart, readout, minimap | Replaces the EP02a latest records and Full history button from EP03; all states and controls are in UI spec 0006 section 2 | `ChartViewModel` (T10.2, T10.29, T11.10) |
@@ -104,6 +105,10 @@ Home has no input fields. Its read-only elements:
 | `home_header_no_reading` | No readings yet | Измерений пока нет | Header without data |
 | `home_header_source_fingerstick` | fingerstick · %1$s ago | глюкометр · %1$s назад | `%1$s` = age |
 | `home_tile_insulin` | Insulin | Инсулин | Tile label |
+| `home_tile_meal` | Meal | Еда | Tile label (EP02b) |
+| `home_tile_meal_carbs` | %1$s g | %1$s г | Tile value; `%1$s` = carbs with the factor |
+| `home_tile_meal_content_description` | Meal, %1$s grams of carbs, %2$s | Еда, %1$s г углеводов, %2$s | Spoken Meal tile; `%2$s` = age |
+| `home_tile_meal_content_description_no_meal` | Meal, no meals yet | Еда, приёмов пищи пока нет | Spoken Meal tile without a meal |
 | `home_tile_insulin_24h` | Last 24 h | За 24 ч | Tile label |
 | `home_tile_insulin_24h_secondary` | insulin | инсулин | Tile secondary line |
 | `unit_insulin_value` | %1$s U | %1$s ед | `%1$s` = dose with locale decimal separator |
@@ -156,7 +161,7 @@ Home has no input fields. Its read-only elements:
 | Analytics destination | B | `full` only | `:ui-full`, `:app-full` shell | EP05; absent from `store` at build time |
 | Reading header with source, age, stale and no-data states | A | `store + full` | `:ui-core` | UI spec 0006 section 2 |
 | Range badge, app-computed delta in the header | B | `full` only | `:ui-full` via a header parameter | EP03; not in EP02a |
-| Stat tiles Insulin, Last 24 h | A | `store + full` | `:ui-core` | Meal tile joins in EP02b |
+| Stat tiles Insulin, Meal, Last 24 h | A | `store + full` | `:ui-core` | Meal tile from EP02b (T04.26) |
 | IOB, COB tiles / TIR tile | F / B | `full` only | `:ui-full` via the extra-tiles parameter | Later epics |
 | Basal reminder slot | A | `store + full` | `:ui-core` | UI spec 0005 |
 | Latest records | A | `store + full` | `:ui-core` | Replaced by the chart in EP03 |
