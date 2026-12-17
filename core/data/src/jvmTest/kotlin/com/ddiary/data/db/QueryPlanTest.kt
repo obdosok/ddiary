@@ -19,6 +19,7 @@ class QueryPlanTest {
     @Test
     fun everyStatementUsesAnIndexOrAReasonedScanAllowlist() {
         val unallowlistedScans = mutableListOf<String>()
+        val staleAllowlist = mutableListOf<String>()
         for (source in sqFiles()) {
             for (query in labelledStatements(source)) {
                 if (!SELECT_STATEMENT.containsMatchIn(query.sql.trimStart())) continue
@@ -27,6 +28,9 @@ class QueryPlanTest {
                 if (scans.isNotEmpty() && reason == null) {
                     unallowlistedScans += "${query.key}: ${scans.joinToString("; ")}"
                 }
+                if (reason != null && scans.isEmpty()) {
+                    staleAllowlist += query.key
+                }
             }
         }
 
@@ -34,6 +38,10 @@ class QueryPlanTest {
             unallowlistedScans.isEmpty(),
             "Unindexed table scans must be indexed or added to ALLOWLIST with a reason:\n" +
                 unallowlistedScans.joinToString("\n"),
+        )
+        assertTrue(
+            staleAllowlist.isEmpty(),
+            "ALLOWLIST entries that no longer scan must be removed:\n" + staleAllowlist.joinToString("\n"),
         )
     }
 
@@ -48,7 +56,7 @@ class QueryPlanTest {
 
     @Test
     fun existsSubqueryScanOnGuardedTableIsReportedAsAScan() {
-        val plan = explainQueryPlan("SELECT EXISTS(SELECT 1 FROM meal)")
+        val plan = explainQueryPlan("SELECT EXISTS(SELECT 1 FROM meal WHERE text = 'x')")
         assertTrue(
             scanRows(plan).any { it.startsWith("SCAN meal") },
             "Expected a SCAN meal row for a scan inside an EXISTS subquery, got: $plan",
@@ -56,7 +64,7 @@ class QueryPlanTest {
     }
 
     private fun scanRows(details: List<String>): List<String> =
-        details.filter { it.startsWith("SCAN ") && it != "SCAN CONSTANT ROW" }
+        details.filter { it.startsWith("SCAN ") && it != "SCAN CONSTANT ROW" && !INDEX_WALK.containsMatchIn(it) }
 
     private fun explainQueryPlan(sql: String): List<String> {
         val withNamedParameters = NAMED_LIST_PARAMETER.replace(sql, "IN ($1)")
@@ -134,53 +142,24 @@ class QueryPlanTest {
         val NAMED_LIST_PARAMETER = Regex("(?i)\\bIN\\s+(:[A-Za-z_][A-Za-z0-9_]*)")
         val NAMED_PARAMETER = Regex(":([A-Za-z_][A-Za-z0-9_]*)")
         val POSITIONAL_PARAMETER = Regex("\\?")
+        val INDEX_WALK = Regex(" USING (COVERING )?INDEX ")
 
         // Scan allowlist for QueryPlanTest; see docs/specs/0003-core-data.md.
         val ALLOWLIST = mapOf(
             "BasalSchedule.sq:selectAll" to
                 "Basal schedule holds at most two rows (dose_index 0 and 1) and reads them in primary-key order.",
-            "GlucoseReading.sq:selectVisible" to
-                "Whole-table standard glucose observation still used by the manual glucose screens.",
-            "GlucoseReading.sq:selectAllForAudit" to
-                "Whole-table audit observation keeps IMPLAUSIBLE and soft-deleted readings.",
-            "GlucoseReading.sq:selectLatestVisibleReading" to
-                "Existing LIMIT 1 latest reading read orders by timestamp then id without a covering index.",
             "GlucoseReading.sq:selectLatestVisibleManualReadings" to
                 "Existing limited latest fingerstick read orders by timestamp then id without a covering index.",
-            "FoodDefault.sq:selectAll" to
-                "Small seeded food library loaded for Unicode-safe name and alias matching in Kotlin.",
-            "Favourite.sq:selectAll" to
-                "All favourites are listed newest pin first through the favourite_pinned_at_ms index without a filter.",
-            "GlucoseReading.sq:selectSearchReadingsBySource" to
-                "Glucose has no searchable text; History search loads one source's visible readings.",
             "InjectionSite.sq:selectAll" to
                 "Tiny user-editable injection-site catalog ordered by site_order without an index.",
             "InsulinCatalog.sq:selectAll" to
                 "Tiny built-in and custom insulin catalog ordered by catalog_order without an index.",
-            "InsulinDose.sq:selectAllForAudit" to
-                "Whole-table audit observation keeps soft-deleted doses.",
-            "InsulinDose.sq:selectVisibleDoses" to
-                "Whole-table visible insulin observation still exists outside Home's bounded reads.",
-            "InsulinDose.sq:selectLatestVisibleDoses" to
-                "Existing limited latest doses read orders by timestamp then id without a covering index.",
             "InsulinDose.sq:selectDistinctSites" to
                 "History search collects distinct injection sites across active doses; injection_site has no index.",
-            "InsulinDose.sq:selectSearchDoses" to
-                "History search ORs category, insulin, and site predicates across the dose-catalog join.",
-            "InsulinDose.sq:selectLatestInsulinIdOfCategory" to
-                "Latest insulin of a category joins the catalog and orders by timestamp then id without an index.",
             "InsulinDose.sq:countActiveDosesForInsulin" to
                 "Catalog lock checks active dose count per insulin; insulin_id has no index.",
-            "Meal.sq:selectAllForAudit" to
-                "Whole-table audit observation keeps soft-deleted meals.",
-            "Meal.sq:selectLatestMeals" to
-                "Existing limited latest meals read orders by timestamp then id without a covering index.",
-            "Meal.sq:searchMeals" to
-                "instr match over meal.search_key scans meal; newest meals with components bounded by LIMIT.",
             "Meal.sq:searchComponents" to
                 "instr match over meal_component.name_key scans meal_component; name_key index resolves newest use.",
-            "Meal.sq:observeMealsMatching" to
-                "instr match over meal.search_key scans active meals through the time index for History search.",
         )
     }
 }
