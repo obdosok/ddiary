@@ -7,6 +7,7 @@ import com.ddiary.common.TraceId
 import com.ddiary.diary.SyncResult
 import com.ddiary.diary.SyncStatus
 import com.ddiary.domain.SourceId
+import com.ddiary.ui.time.LocalDateTimeConverter
 import kotlinx.coroutines.flow.Flow
 
 /** Collaborators of the Data sources state holder as plain functions (UI spec 0006). */
@@ -17,4 +18,5 @@ data class DataSourcesDependencies(
     val idGenerator: IdGenerator,
     val clock: Clock,
     val logger: Logger,
+    val localDateTimeConverter: LocalDateTimeConverter,
 )

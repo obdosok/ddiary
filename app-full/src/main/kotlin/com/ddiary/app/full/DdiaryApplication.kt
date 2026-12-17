@@ -20,6 +20,7 @@ import com.ddiary.ui.screen.composer.ComposerRepositories
 import com.ddiary.ui.screen.history.HistoryDependencies
 import com.ddiary.ui.screen.home.HomeDependencies
 import com.ddiary.ui.screen.manualglucose.ManualGlucoseDependencies
+import com.ddiary.ui.time.LocalDateTimeConverter
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 
@@ -32,6 +33,7 @@ class DdiaryApplication : Application() {
     private var settingsComponents: SettingsSlice? = null
     private var basalComponents: BasalSlice? = null
     private var syncComponents: SyncComponents? = null
+    private var localDateTimeConverterComponent: LocalDateTimeConverter? = null
     private var levelBComponents: LevelBWiring? = null
 
     val logging: LoggingComponents
@@ -57,6 +59,11 @@ class DdiaryApplication : Application() {
 
     val sync: SyncComponents
         get() = requireNotNull(syncComponents) { "The sync slice is created in onCreate" }
+
+    val localDateTimeConverter: LocalDateTimeConverter
+        get() = requireNotNull(localDateTimeConverterComponent) {
+            "The local date/time converter is created in onCreate"
+        }
     val levelB: LevelBWiring
         get() = requireNotNull(levelBComponents) { "The Level B wiring is created in onCreate" }
 
@@ -77,6 +84,7 @@ class DdiaryApplication : Application() {
         val injectionSiteRepository = SqlDelightInjectionSiteRepository(database, Dispatchers.IO)
         val basalScheduleRepository = SqlDelightBasalScheduleRepository(database, Dispatchers.IO)
         val localDateTimeConverter = SystemZoneLocalDateTimeConverter(ZoneId::systemDefault)
+        localDateTimeConverterComponent = localDateTimeConverter
         val localOffsetResolver = SystemZoneLocalOffsetResolver(ZoneId::systemDefault)
         val manualGlucose = manualGlucoseDependencies(
             repository = glucoseRepository,

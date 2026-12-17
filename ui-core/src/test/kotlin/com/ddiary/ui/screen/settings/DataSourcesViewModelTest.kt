@@ -8,6 +8,10 @@ import com.ddiary.domain.SourceId
 import com.ddiary.ui.screen.manualglucose.FakeClock
 import com.ddiary.ui.screen.manualglucose.FakeIdGenerator
 import com.ddiary.ui.screen.manualglucose.FakeLogger
+import com.ddiary.ui.screen.manualglucose.ManualGlucoseTime
+import com.ddiary.ui.time.DeviceZoneLocalDateTimeConverter
+import java.time.LocalTime
+import java.time.ZoneOffset
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -47,7 +51,10 @@ class DataSourcesViewModelTest {
         advanceUntilIdle()
         statuses.value = SyncStatus(nowMs, nowMs - 60_000L, "synced")
         advanceUntilIdle()
-        assertEquals(LocalCompanionStatus.Connected(nowMs - 60_000L), viewModel.state.value.status)
+        assertEquals(
+            LocalCompanionStatus.Connected(nowMs - 60_000L, LocalTime.of(0, 12, 20)),
+            viewModel.state.value.status,
+        )
     }
 
     @Test
@@ -300,7 +307,10 @@ class DataSourcesViewModelTest {
         advanceUntilIdle()
         statuses.value = SyncStatus(nowMs, nowMs - 120_000L, null)
         advanceUntilIdle()
-        assertEquals(LocalCompanionStatus.Connected(nowMs - 120_000L), viewModel.state.value.status)
+        assertEquals(
+            LocalCompanionStatus.Connected(nowMs - 120_000L, LocalTime.of(0, 11, 20)),
+            viewModel.state.value.status,
+        )
     }
 
     @Test
@@ -355,7 +365,10 @@ class DataSourcesViewModelTest {
         observeSyncStatus = { _: SourceId -> statuses as Flow<SyncStatus?> },
         confirmNewSourceInstallation = confirm,
         idGenerator = idGenerator,
-        clock = FakeClock(nowMs),
+        time = ManualGlucoseTime(
+            FakeClock(nowMs),
+            DeviceZoneLocalDateTimeConverter(ZoneOffset.ofHours(2)),
+        ),
         logger = logger,
     )
 

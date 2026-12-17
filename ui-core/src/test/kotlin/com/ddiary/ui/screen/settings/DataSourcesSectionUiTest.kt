@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import com.ddiary.ui.theme.DdiaryTheme
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.ZoneId
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -35,7 +36,7 @@ class DataSourcesSectionUiTest {
         val syncedAt = localMs(2026, 12, 14, 13, 20)
         showSection(
             DataSourcesUiState(
-                status = LocalCompanionStatus.Connected(syncedAt),
+                status = LocalCompanionStatus.Connected(syncedAt, LocalTime.of(13, 20)),
                 nowMs = syncedAt + 2 * 60_000L,
             ),
         )
@@ -157,7 +158,7 @@ class DataSourcesSectionUiTest {
                 settingsScreen(
                     state = SettingsUiState(
                         dataSources = DataSourcesUiState(
-                            status = LocalCompanionStatus.Connected(syncedAt),
+                            status = LocalCompanionStatus.Connected(syncedAt, LocalTime.of(13, 20)),
                             nowMs = syncedAt + 2 * 60_000L,
                         ),
                     ),

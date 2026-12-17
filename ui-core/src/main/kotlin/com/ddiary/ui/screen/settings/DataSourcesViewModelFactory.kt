@@ -3,6 +3,7 @@ package com.ddiary.ui.screen.settings
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.ddiary.ui.screen.manualglucose.ManualGlucoseTime
 
 /** Builds the Data sources state holder from plain dependencies; no Android context needed. */
 fun dataSourcesViewModelFactory(dependencies: DataSourcesDependencies): ViewModelProvider.Factory =
@@ -13,7 +14,7 @@ fun dataSourcesViewModelFactory(dependencies: DataSourcesDependencies): ViewMode
                 observeSyncStatus = dependencies.observeSyncStatus,
                 confirmNewSourceInstallation = dependencies.confirmNewSourceInstallation,
                 idGenerator = dependencies.idGenerator,
-                clock = dependencies.clock,
+                time = ManualGlucoseTime(dependencies.clock, dependencies.localDateTimeConverter),
                 logger = dependencies.logger,
             )
         }

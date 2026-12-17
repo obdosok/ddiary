@@ -16,5 +16,6 @@ internal fun DdiaryApplication.dataSourcesViewModelFactory(): ViewModelProvider.
             idGenerator = logging.idGenerator,
             clock = logging.clock,
             logger = logging.logger,
+            localDateTimeConverter = localDateTimeConverter,
         ),
     )

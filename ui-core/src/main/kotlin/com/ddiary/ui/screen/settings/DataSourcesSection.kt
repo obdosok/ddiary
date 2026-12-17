@@ -27,8 +27,7 @@ import com.ddiary.ui.screen.home.ageText
 import com.ddiary.ui.theme.DdiaryColors
 import com.ddiary.ui.theme.DdiaryDimensions
 import com.ddiary.ui.theme.DdiaryTypography
-import java.time.Instant
-import java.time.ZoneId
+import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
 /** Data sources Settings section: the local companion row and the later sources row (UI spec 0006). */
@@ -118,7 +117,7 @@ private fun companionStatusLine(state: DataSourcesUiState): String = when (val s
     LocalCompanionStatus.NewInstallation -> stringResource(R.string.sources_status_new_installation)
     is LocalCompanionStatus.Connected -> stringResource(
         R.string.sources_status_connected,
-        syncedTimeText(status.lastSuccessAtMs),
+        syncedTimeText(status.localTime),
         ageText(ageBetweenUtcMs(status.lastSuccessAtMs, state.nowMs)),
     )
     is LocalCompanionStatus.NotResponding -> stringResource(
@@ -128,9 +127,7 @@ private fun companionStatusLine(state: DataSourcesUiState): String = when (val s
 }
 
 @Composable
-private fun syncedTimeText(epochMs: Long): String {
+private fun syncedTimeText(localTime: LocalTime): String {
     val formatter = remember { DateTimeFormatter.ofPattern("HH:mm") }
-    return remember(epochMs, formatter) {
-        formatter.format(Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()))
-    }
+    return remember(localTime, formatter) { formatter.format(localTime) }
 }

@@ -75,6 +75,7 @@ import com.ddiary.ui.screen.history.historyViewModelFactory
 import com.ddiary.ui.screen.home.HomeDependencies
 import com.ddiary.ui.screen.home.HomeViewModel
 import com.ddiary.ui.screen.home.homeViewModelFactory
+import com.ddiary.ui.screen.manualglucose.ManualGlucoseTime
 import com.ddiary.ui.screen.settings.BasalScheduleViewModel
 import com.ddiary.ui.screen.settings.DataSourcesViewModel
 import com.ddiary.ui.screen.settings.InjectionSitesViewModel
@@ -291,7 +292,7 @@ class AppShellSearchTest {
         observeSyncStatus = { flowOf<SyncStatus?>(null) },
         confirmNewSourceInstallation = { _, _ -> },
         idGenerator = deps.idGenerator,
-        clock = deps.clock,
+        time = ManualGlucoseTime(deps.clock, deps.converter),
         logger = deps.logger,
     )
 

@@ -2,7 +2,6 @@ package com.ddiary.ui.screen.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.ddiary.common.Clock
 import com.ddiary.common.IdGenerator
 import com.ddiary.common.LogEventCode
 import com.ddiary.common.LogRecord
@@ -13,6 +12,8 @@ import com.ddiary.common.TraceId
 import com.ddiary.diary.SyncResult
 import com.ddiary.diary.SyncStatus
 import com.ddiary.domain.SourceId
+import com.ddiary.ui.screen.manualglucose.ManualGlucoseTime
+import java.time.LocalTime
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -33,10 +34,10 @@ class DataSourcesViewModel(
     private val observeSyncStatus: (SourceId) -> Flow<SyncStatus?>,
     private val confirmNewSourceInstallation: suspend (SourceId, TraceId) -> Unit,
     private val idGenerator: IdGenerator,
-    private val clock: Clock,
+    private val time: ManualGlucoseTime,
     private val logger: Logger,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(DataSourcesUiState(nowMs = clock.nowUtcEpochMs()))
+    private val mutableState = MutableStateFlow(DataSourcesUiState(nowMs = time.nowUtcEpochMs()))
     private val effectChannel = Channel<DataSourcesUiEffect>(Channel.BUFFERED)
     private var autoDialogShown = false
 
@@ -46,13 +47,13 @@ class DataSourcesViewModel(
     init {
         viewModelScope.launch {
             observeSyncStatus(SourceId.LOCAL_COMPANION).collect { status ->
-                val mapped = mapSyncStatus(status)
+                val mapped = mapSyncStatus(status, time::toLocalTime)
                 val showDialog = mapped is LocalCompanionStatus.NewInstallation && !autoDialogShown
                 if (showDialog) autoDialogShown = true
                 mutableState.update { current ->
                     current.copy(
                         status = mapped,
-                        nowMs = clock.nowUtcEpochMs(),
+                        nowMs = time.nowUtcEpochMs(),
                         showNewSourceDialog = current.showNewSourceDialog || showDialog,
                     )
                 }
@@ -97,7 +98,7 @@ class DataSourcesViewModel(
             mutableState.update { current ->
                 current.copy(
                     isSyncing = false,
-                    nowMs = clock.nowUtcEpochMs(),
+                    nowMs = time.nowUtcEpochMs(),
                     showNewSourceDialog =
                         current.showNewSourceDialog || result is SyncResult.NewSourceInstallation,
                 )
@@ -110,7 +111,7 @@ class DataSourcesViewModel(
         logger.log(
             LogRecord(
                 traceId = traceId,
-                utcEpochMs = clock.nowUtcEpochMs(),
+                utcEpochMs = time.nowUtcEpochMs(),
                 severity = Severity.ERROR,
                 eventCode = SYNC_REFRESH_FAILED,
                 error = RedactedError.from(failure),
@@ -128,11 +129,14 @@ private object SyncResultCodes {
     const val FAILED = "failed"
 }
 
-internal fun mapSyncStatus(status: SyncStatus?): LocalCompanionStatus = when {
+internal fun mapSyncStatus(
+    status: SyncStatus?,
+    toLocalTime: (Long) -> LocalTime,
+): LocalCompanionStatus = when {
     status == null -> LocalCompanionStatus.NeverSynced
     status.resultCode == null || status.resultCode == SyncResultCodes.SYNCED ->
         status.lastSuccessAtMs
-            ?.let { LocalCompanionStatus.Connected(it) }
+            ?.let { LocalCompanionStatus.Connected(it, toLocalTime(it)) }
             ?: LocalCompanionStatus.NeverSynced
     status.resultCode == SyncResultCodes.NEW_INSTALLATION -> LocalCompanionStatus.NewInstallation
     status.resultCode == SyncResultCodes.UNREACHABLE || status.resultCode == SyncResultCodes.FAILED ->

@@ -1,7 +1,9 @@
 package com.ddiary.ui.time
 
 import com.ddiary.domain.EventTime
+import java.time.Instant
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
@@ -15,4 +17,7 @@ class DeviceZoneLocalDateTimeConverter(private val zoneId: ZoneId) : LocalDateTi
         val zoned = ZonedDateTime.of(localDateTime, zoneId)
         return EventTime(zoned.toInstant().toEpochMilli(), zoned.offset.totalSeconds)
     }
+
+    override fun toLocalTime(utcEpochMs: Long): LocalTime =
+        Instant.ofEpochMilli(utcEpochMs).atZone(zoneId).toLocalTime()
 }
