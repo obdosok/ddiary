@@ -43,8 +43,10 @@ import com.ddiary.diary.MealImportWriteResult
 import com.ddiary.diary.MealReading
 import com.ddiary.diary.MealRepository
 import com.ddiary.diary.ObserveBasalScheduleUseCase
+import com.ddiary.diary.ObserveChartWindowUseCase
 import com.ddiary.diary.ObserveDefaultInjectionSiteUseCase
 import com.ddiary.diary.ObserveDisplayUnitUseCase
+import com.ddiary.diary.ObserveGlucoseReadingsUseCase
 import com.ddiary.diary.ObserveHistoryUseCase
 import com.ddiary.diary.ObserveHomeUseCase
 import com.ddiary.diary.ObserveInjectionSitesUseCase
@@ -66,6 +68,11 @@ import com.ddiary.domain.insulin.InsulinCatalogEntry
 import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.domain.insulin.InsulinUnits
 import com.ddiary.platform.logging.LoggingComponents
+import com.ddiary.ui.chart.ChartSpan
+import com.ddiary.ui.extension.ChartSlots
+import com.ddiary.ui.screen.chart.ChartDependencies
+import com.ddiary.ui.screen.chart.ChartViewModel
+import com.ddiary.ui.screen.chart.chartViewModelFactory
 import com.ddiary.ui.screen.composer.ComposerRepositories
 import com.ddiary.ui.screen.composer.ComposerViewModel
 import com.ddiary.ui.screen.composer.composerViewModelFactory
@@ -74,6 +81,7 @@ import com.ddiary.ui.screen.history.HistoryViewModel
 import com.ddiary.ui.screen.history.historyViewModelFactory
 import com.ddiary.ui.screen.home.HomeDependencies
 import com.ddiary.ui.screen.home.HomeViewModel
+import com.ddiary.ui.screen.home.createChartDisplay
 import com.ddiary.ui.screen.home.homeViewModelFactory
 import com.ddiary.ui.screen.manualglucose.ManualGlucoseTime
 import com.ddiary.ui.screen.settings.BasalScheduleViewModel
@@ -96,6 +104,8 @@ import java.time.ZoneOffset
 import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -247,6 +257,31 @@ class AppShellSearchTest {
         composeRule.onNodeWithText("Discard changes?").assertDoesNotExist()
     }
 
+    @Test
+    fun fullscreenRouteSharesTheChartWindowAndBackReturnsHome() {
+        val fixture = showAppShell()
+        composeRule.waitUntil(5_000) { fixture.chart.state.value.navigation.loadedRange != null }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription("Full screen").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(ShellDestination.HOME, fixture.shell.destination.value)
+        assertTrue(fixture.chart.state.value.navigation.fullscreen)
+        composeRule.onNodeWithText("History").assertDoesNotExist()
+        composeRule.onNodeWithText("3 h").performClick()
+        composeRule.waitForIdle()
+        assertEquals(ChartSpan.THREE_HOURS, fixture.chart.state.value.span)
+
+        composeRule.runOnUiThread {
+            composeRule.activity.onBackPressedDispatcher.onBackPressed()
+        }
+        composeRule.waitForIdle()
+
+        assertFalse(fixture.chart.state.value.navigation.fullscreen)
+        assertEquals(ChartSpan.THREE_HOURS, fixture.chart.state.value.span)
+        composeRule.onNodeWithText("Settings").assertIsDisplayed()
+    }
+
     private fun openHistoryWithSearch(query: String): Fixture {
         val fixture = showAppShell()
         composeRule.onNodeWithText("History").performClick()
@@ -262,6 +297,16 @@ class AppShellSearchTest {
         val home = homeViewModel(deps)
         val history = historyViewModel(deps)
         val composer = composerViewModel(deps)
+        val chart = ChartDestination(
+            viewModel = chartViewModel(deps),
+            display = createChartDisplay(
+                deps.resources,
+                deps.locale,
+                DisplayUnit.MG_DL,
+                deps.clock,
+            ) { 0 },
+            slots = ChartSlots(),
+        )
         val settings = settingsViewModel(deps)
         val catalog = insulinCatalogViewModel(deps)
         val edit = insulinEditViewModel(deps)
@@ -269,22 +314,22 @@ class AppShellSearchTest {
         val siteEdit = siteEditViewModel(deps)
         val basalSchedule = basalScheduleViewModel(deps)
         val dataSources = dataSourcesViewModel(deps)
-        val shell = ShellViewModel()
         composeRule.setContent {
             DdiaryTheme(darkTheme = false) {
                 appShell(
                     home,
                     history,
                     composer,
+                    chart,
                     SettingsViewModels(settings, catalog, edit, sites, siteEdit, basalSchedule, dataSources),
-                    shell,
                 )
             }
         }
         composeRule.waitForIdle()
         composeRule.waitUntil(5_000) { history.state.value.days.isNotEmpty() }
         composeRule.waitForIdle()
-        return Fixture(history, shell)
+        val shell: ShellViewModel = ViewModelProvider(composeRule.activity)[ShellViewModel::class.java]
+        return Fixture(history, shell, chart.viewModel)
     }
 
     private fun dataSourcesViewModel(deps: ShellTestDeps): DataSourcesViewModel = DataSourcesViewModel(
@@ -295,6 +340,21 @@ class AppShellSearchTest {
         time = ManualGlucoseTime(deps.clock, deps.converter),
         logger = deps.logger,
     )
+
+    private fun chartViewModel(deps: ShellTestDeps): ChartViewModel = ViewModelProvider(
+        composeRule.activity,
+        chartViewModelFactory(
+            ChartDependencies(
+                observeChartWindow = ObserveChartWindowUseCase(deps.glucose, deps.insulin, deps.meal),
+                observeReadings = ObserveGlucoseReadingsUseCase(deps.glucose),
+                observeDisplayUnit = ObserveDisplayUnitUseCase(deps.settings),
+                idGenerator = deps.idGenerator,
+                logger = deps.logger,
+                clock = deps.clock,
+                localDateTimeConverter = deps.converter,
+            ),
+        ),
+    )[ChartViewModel::class.java]
 
     private fun homeViewModel(deps: ShellTestDeps): HomeViewModel = ViewModelProvider(
         composeRule.activity,
@@ -407,7 +467,11 @@ class AppShellSearchTest {
         resolveDefaultInsulin = ResolveDefaultInsulinUseCase(deps.catalog, deps.insulin),
     )
 
-    private data class Fixture(val history: HistoryViewModel, val shell: ShellViewModel)
+    private data class Fixture(
+        val history: HistoryViewModel,
+        val shell: ShellViewModel,
+        val chart: ChartViewModel,
+    )
 
     private class FakeBasalScheduleRepository : BasalScheduleRepository {
         private val schedule = MutableStateFlow<BasalSchedule?>(null)

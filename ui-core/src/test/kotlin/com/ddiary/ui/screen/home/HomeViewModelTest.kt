@@ -10,7 +10,6 @@ import com.ddiary.diary.ObserveInsulinCatalogUseCase
 import com.ddiary.diary.ScheduledBasalDose
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
-import com.ddiary.ui.component.TimelineRecordKind
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.glucose.GlucoseValue
 import com.ddiary.domain.insulin.InsulinCategory
@@ -19,7 +18,6 @@ import com.ddiary.ui.format.InsulinDoseFormatter
 import com.ddiary.ui.screen.composer.FakeInsulinCatalogRepository
 import com.ddiary.ui.screen.composer.FakeInsulinRepository
 import com.ddiary.ui.screen.history.HistoryFakeMealRepository
-import com.ddiary.ui.screen.history.historyMeal
 import com.ddiary.ui.screen.manualglucose.FakeClock
 import com.ddiary.ui.screen.manualglucose.FakeGlucoseRepository
 import com.ddiary.ui.screen.manualglucose.FakeIdGenerator
@@ -28,8 +26,6 @@ import com.ddiary.ui.screen.manualglucose.ManualGlucoseTime
 import com.ddiary.ui.time.DeviceZoneLocalDateTimeConverter
 import java.time.LocalDateTime
 import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -56,7 +52,6 @@ class HomeViewModelTest {
         val state = viewModel.state.value
         assertFalse(state.isLoading)
         assertNull(state.latestReading)
-        assertTrue(state.latestRecords.isEmpty())
         assertFalse(state.loadError)
         assertEquals(
             HomeTilesUi(
@@ -71,7 +66,7 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun aFreshReadingShowsItsValueUnitAgeAndLatestRecord() = runHomeTest {
+    fun aFreshReadingShowsItsValueUnitAndAge() = runHomeTest {
         val clock = FakeClock(epochMs(2026, 12, 14, 12, 30))
         val repository = FakeGlucoseRepository()
         repository.emit(listOf(reading("a", epochMs(2026, 12, 14, 12, 30), 124.0)))
@@ -85,15 +80,6 @@ class HomeViewModelTest {
         assertEquals("mg/dL", latest.unitText)
         assertEquals(HomeAge.Minutes(0), latest.age)
         assertFalse(latest.isOutOfRange)
-        val row = state.latestRecords.single()
-        assertEquals("a", row.id)
-        assertEquals("124", row.valueText)
-        assertEquals("mg/dL", row.unitText)
-        val expectedTime = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)
-            .withLocale(Locale.ENGLISH)
-            .format(LocalDateTime.of(2026, 12, 14, 14, 30))
-        assertEquals(expectedTime, row.eventTimeText)
-        assertFalse(row.isOutOfRange)
     }
 
     @Test
@@ -186,116 +172,6 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun showsOnlyTheThreeLatestManualRecordsNewestFirst() = runHomeTest {
-        val base = epochMs(2026, 12, 14, 9, 0)
-        val repository = FakeGlucoseRepository()
-        repository.emit(
-            listOf(
-                reading("old", base, 100.0),
-                reading("newest", base + 3 * HOUR_MS, 150.0, GlucosePlausibilityStatus.OUT_OF_RANGE),
-                reading("middle", base + 2 * HOUR_MS, 120.0),
-                reading("second", base + HOUR_MS, 110.0),
-                GlucoseReading(
-                    id = "cgm",
-                    value = GlucoseValue.fromMgDl(130.0),
-                    status = GlucosePlausibilityStatus.OK,
-                    eventTime = EventTime(base + 4 * HOUR_MS, utcOffsetSeconds = 7_200),
-                    source = SourceId.CGM_DIRECT,
-                    externalId = null,
-                    updatedAtMs = 0L,
-                ),
-            ),
-        )
-        val viewModel = createViewModel(repository, FakeClock(base + 5 * HOUR_MS))
-        advanceUntilIdle()
-        val state = viewModel.state.value
-        assertEquals(listOf("newest", "middle", "second"), state.latestRecords.map { it.id })
-        val latest = assertNotNull(state.latestReading)
-        assertFalse(latest.isOutOfRange)
-        assertEquals("130", latest.valueText)
-        assertEquals(HomeHeaderSource.OTHER, latest.source)
-        assertTrue(state.latestRecords.first().isOutOfRange)
-        assertEquals("150", state.latestRecords.first().valueText)
-    }
-
-    @Test
-    fun mixedLatestRecordsFormatGlucoseAndInsulinRows() = runHomeTest {
-        val base = epochMs(2026, 12, 14, 12, 0)
-        val repository = FakeGlucoseRepository()
-        repository.emit(listOf(reading("glucose", base - 30 * MINUTE_MS, 124.0)))
-        val insulin = FakeInsulinRepository().apply {
-            emitDoses(listOf(insulinRecord("bolus", base - 10 * MINUTE_MS, doseUnits = 4.5)))
-        }
-        val viewModel = createViewModel(repository, FakeClock(base), insulin)
-        advanceUntilIdle()
-
-        val rows = viewModel.state.value.latestRecords
-        assertEquals(listOf("bolus", "glucose"), rows.map { it.id })
-        val insulinRow = rows.first()
-        assertEquals(TimelineRecordKind.INSULIN_BOLUS, insulinRow.kind)
-        assertEquals("4.5", insulinRow.valueText)
-        assertEquals("U", insulinRow.unitText)
-        assertEquals(
-            DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
-                .withLocale(Locale.ENGLISH)
-                .format(LocalDateTime.of(2026, 12, 14, 13, 50)),
-            insulinRow.eventTimeText,
-        )
-        assertEquals(TimelineRecordKind.GLUCOSE, rows.last().kind)
-    }
-
-    @Test
-    fun mealRowsShowCarbsOrCarbsNotSetWithMealTextAndCompanionAndAreReadOnly() = runHomeTest {
-        val base = epochMs(2026, 12, 14, 12, 0)
-        val meal = HistoryFakeMealRepository().apply {
-            emitMeals(
-                listOf(
-                    historyMeal("with-carbs", base - 20 * MINUTE_MS, text = "beet soup", carbsGrams = 41.0),
-                    historyMeal("no-carbs", base - 10 * MINUTE_MS, text = "mystery dish", carbsGrams = null),
-                ),
-            )
-        }
-        val viewModel = createViewModel(
-            FakeGlucoseRepository(),
-            FakeClock(base),
-            extra = HomeTestExtra(mealRepository = meal),
-        )
-        advanceUntilIdle()
-
-        val rows = viewModel.state.value.latestRecords
-        assertEquals(listOf("no-carbs", "with-carbs"), rows.map { it.id })
-        val noCarbsRow = rows.first()
-        assertEquals(TimelineRecordKind.MEAL, noCarbsRow.kind)
-        assertEquals("Carbs not set", noCarbsRow.valueText)
-        assertNull(noCarbsRow.unitText)
-        assertEquals("mystery dish · Companion", noCarbsRow.subtitleText)
-        assertFalse(noCarbsRow.editable)
-        val carbsRow = rows.last()
-        assertEquals("41 g carbs", carbsRow.valueText)
-        assertEquals("beet soup · Companion", carbsRow.subtitleText)
-    }
-
-    @Test
-    fun basalInsulinRowsUseTheBasalKind() = runHomeTest {
-        val base = epochMs(2026, 12, 14, 12, 0)
-        val insulin = FakeInsulinRepository().apply {
-            emitDoses(
-                listOf(
-                    insulinRecord("basal", base - 20 * MINUTE_MS, doseUnits = 12.0, category = InsulinCategory.BASAL),
-                    insulinRecord("bolus", base - 10 * MINUTE_MS, doseUnits = 4.0),
-                ),
-            )
-        }
-        val viewModel = createViewModel(FakeGlucoseRepository(), FakeClock(base), insulin)
-        advanceUntilIdle()
-
-        val rows = viewModel.state.value.latestRecords
-        assertEquals(listOf("bolus", "basal"), rows.map { it.id })
-        assertEquals(TimelineRecordKind.INSULIN_BOLUS, rows.first().kind)
-        assertEquals(TimelineRecordKind.INSULIN_BASAL, rows.last().kind)
-    }
-
-    @Test
     fun stateReEmitsWhenANewDoseIsSaved() = runHomeTest {
         val now = epochMs(2026, 12, 14, 12, 30)
         val older = insulinRecord("older", now - 2 * HOUR_MS, doseUnits = 4.0)
@@ -312,7 +188,6 @@ class HomeViewModelTest {
         assertEquals("6", state.tiles.insulinDoseText)
         assertEquals(HomeAge.Minutes(5), state.tiles.insulinAge)
         assertEquals("10", state.tiles.insulinLast24hText)
-        assertEquals(listOf("saved", "older"), state.latestRecords.map { it.id })
     }
 
     @Test

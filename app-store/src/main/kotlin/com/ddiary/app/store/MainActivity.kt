@@ -76,7 +76,8 @@ class MainActivity : ComponentActivity() {
                     val settingsViewModels = rememberSettingsViewModels(
                         settingsDependencies, application, locale,
                     )
-                    appShell(home, history, composer, settingsViewModels)
+                    val chart = rememberChartDestination(application, resources, locale, unit)
+                    appShell(home, history, composer, chart, settingsViewModels)
                 }
             }
         }

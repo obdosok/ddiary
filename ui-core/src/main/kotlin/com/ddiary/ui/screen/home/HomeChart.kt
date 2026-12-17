@@ -1,0 +1,199 @@
+package com.ddiary.ui.screen.home
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.ddiary.ui.R
+import com.ddiary.ui.chart.ChartCanvasState
+import com.ddiary.ui.chart.ChartDisplay
+import com.ddiary.ui.chart.ChartEmptyState
+import com.ddiary.ui.chart.ChartLoadedRange
+import com.ddiary.ui.chart.ChartMinimapState
+import com.ddiary.ui.chart.ChartRangeBarActions
+import com.ddiary.ui.chart.ChartSpan
+import com.ddiary.ui.chart.ChartViewport
+import com.ddiary.ui.chart.chartDatePickerDialog
+import com.ddiary.ui.chart.chartMinimap
+import com.ddiary.ui.chart.chartRangeBar
+import com.ddiary.ui.chart.chartReadout
+import com.ddiary.ui.chart.glucoseChartCanvas
+import com.ddiary.ui.extension.ChartSlots
+import com.ddiary.ui.screen.chart.ChartScreenActions
+import com.ddiary.ui.screen.chart.ChartUiState
+import com.ddiary.ui.theme.DdiaryColors
+import com.ddiary.ui.theme.DdiaryDimensions
+import com.ddiary.ui.theme.DdiaryTypography
+import kotlin.math.abs
+
+private const val LOADING_BAR_HEIGHT_DP = 4
+private const val CHART_MIN_HEIGHT_DP = 160
+
+/** Render inputs of the Home chart card: the chart state holder's state, actions, and display. */
+data class HomeChart(
+    val state: ChartUiState,
+    val actions: ChartScreenActions,
+    val display: ChartDisplay,
+    val onFullscreen: () -> Unit,
+)
+
+/**
+ * Home chart card (UI spec 0006, 0013): range chips with Now, Jump to date, and Fullscreen, the
+ * chart with its readout and day-load states, and the minimap; replaces the latest records.
+ */
+@Composable
+fun homeChartCard(
+    chart: HomeChart,
+    slots: ChartSlots,
+    onOpenSources: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val state = chart.state
+    val viewport = state.viewport ?: return
+    val content = ChartCanvasState(
+        points = state.points,
+        viewport = viewport,
+        span = canvasSpan(viewport, state.span),
+        formatting = chart.display.formatting,
+        offsetSecondsAt = chart.display.offsetSecondsAt,
+        emptyState = state.emptyState,
+        events = state.events,
+    )
+    val loadedRange = state.navigation.loadedRange
+        ?: ChartLoadedRange(viewport.startUtcMs, viewport.endUtcMs)
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        shape = MaterialTheme.shapes.medium,
+    ) {
+        Column(
+            modifier = Modifier.padding(DdiaryDimensions.space3),
+            verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
+        ) {
+            chartRangeBar(
+                selectedSpan = state.span,
+                actions = ChartRangeBarActions(
+                    onSpanSelected = chart.actions.onSpanSelected,
+                    onNow = chart.actions.onNow,
+                    onJumpToDate = chart.actions.onJumpToDate,
+                    onFullscreen = chart.onFullscreen,
+                ),
+            )
+            if (state.isLoading) {
+                LinearProgressIndicator(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = LOADING_BAR_HEIGHT_DP.dp),
+                )
+            }
+            homeChartCanvas(
+                chart = chart,
+                content = content,
+                slots = slots,
+                onOpenSources = onOpenSources,
+            )
+            chartMinimap(
+                state = ChartMinimapState(
+                    points = state.points,
+                    viewport = viewport,
+                    loadedFromUtcMs = loadedRange.fromUtcMs,
+                    loadedToUtcMs = loadedRange.toUtcMs,
+                ),
+                onTap = chart.actions.onMinimapTap,
+            )
+        }
+    }
+    homeChartDatePicker(chart)
+}
+
+@Composable
+private fun homeChartDatePicker(chart: HomeChart) {
+    if (!chart.state.navigation.datePickerVisible) return
+    val today = chart.display.today()
+    chartDatePickerDialog(
+        initialDate = today,
+        today = today,
+        onDateSelected = chart.actions.onDateSelected,
+        onDismiss = chart.actions.onDatePickerDismissed,
+    )
+}
+
+@Composable
+private fun homeChartCanvas(
+    chart: HomeChart,
+    content: ChartCanvasState,
+    slots: ChartSlots,
+    onOpenSources: (() -> Unit)?,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = CHART_MIN_HEIGHT_DP.dp),
+    ) {
+        glucoseChartCanvas(
+            content = content,
+            modifier = Modifier.matchParentSize(),
+            slots = slots,
+            onOpenSources = onOpenSources,
+            navigation = chart.actions.navigation,
+        )
+        if (content.emptyState != ChartEmptyState.NO_DATA_SOURCE) {
+            chartReadout(
+                content = content,
+                modifier = Modifier.matchParentSize(),
+                navigation = chart.actions.navigation,
+            )
+        }
+        if (chart.state.loadError) {
+            homeChartDayLoadError(onRetry = chart.actions.onRetryLoad)
+        }
+    }
+}
+
+@Composable
+private fun BoxScope.homeChartDayLoadError(onRetry: () -> Unit) {
+    val colors = DdiaryColors.from(MaterialTheme.colorScheme)
+    val typography = DdiaryTypography.from(MaterialTheme.typography)
+    Column(
+        modifier = Modifier
+            .align(Alignment.Center)
+            .fillMaxWidth()
+            .padding(DdiaryDimensions.space4)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
+    ) {
+        Text(
+            text = stringResource(R.string.chart_day_load_error),
+            style = typography.body,
+            color = colors.glucoseValue,
+            textAlign = TextAlign.Center,
+        )
+        Button(
+            onClick = onRetry,
+            modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),
+        ) {
+            Text(text = stringResource(R.string.common_retry))
+        }
+    }
+}
+
+private fun canvasSpan(viewport: ChartViewport, chip: ChartSpan?): ChartSpan =
+    chip ?: ChartSpan.entries.minBy { abs(it.millis - viewport.spanMillis) }

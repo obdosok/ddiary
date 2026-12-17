@@ -80,9 +80,10 @@ fun fullscreenChartScreen(
         fullscreenChartContent(state, actions, content, slots, onOpenSources)
     }
     if (state.navigation.datePickerVisible) {
+        val today = display.today()
         chartDatePickerDialog(
-            initialDate = display.today,
-            today = display.today,
+            initialDate = today,
+            today = today,
             onDateSelected = actions.onDateSelected,
             onDismiss = actions.onDatePickerDismissed,
         )

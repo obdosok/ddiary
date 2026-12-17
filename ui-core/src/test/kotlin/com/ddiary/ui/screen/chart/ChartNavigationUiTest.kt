@@ -313,7 +313,7 @@ class ChartNavigationUiTest {
             locale = Locale.ENGLISH,
         ),
         offsetSecondsAt = { 0 },
-        today = today,
+        today = { today },
     )
 
     private fun reading(id: String, utcEpochMs: Long, mgDl: Double): GlucoseReading = GlucoseReading(

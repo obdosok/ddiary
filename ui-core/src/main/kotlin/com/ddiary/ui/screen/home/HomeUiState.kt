@@ -6,6 +6,5 @@ data class HomeUiState(
     val latestReading: HomeHeaderReading?,
     val tiles: HomeTilesUi,
     val basalReminder: BasalReminderUi?,
-    val latestRecords: List<HomeRecordRow>,
     val loadError: Boolean,
 )
