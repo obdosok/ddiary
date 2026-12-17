@@ -7,6 +7,7 @@ import com.ddiary.domain.meal.MacroSource
 import com.ddiary.domain.meal.Macronutrients
 import com.ddiary.domain.meal.MealComponent
 import com.ddiary.domain.meal.NaturalUnit
+import com.ddiary.ui.screen.manualglucose.FakeIdGenerator
 import com.ddiary.ui.screen.manualglucose.FakeLogger
 import java.io.IOException
 import kotlin.coroutines.cancellation.CancellationException
@@ -164,7 +165,7 @@ class MealFormFavouritesTest {
         advanceUntilIdle()
 
         assertTrue(harness.meal.favourites.isEmpty())
-        assertEquals(1, harness.logger.countUi("ui.meal_favourites_failed"))
+        assertEquals(1, harness.logger.countLogs("ui.meal_favourites_failed"))
     }
 
     @Test
@@ -180,7 +181,50 @@ class MealFormFavouritesTest {
         assertTrue(harness.favouriteRepository.saved.isEmpty())
         assertFalse(harness.meal.hasComponentFavourite("Oats"))
         assertEquals(listOf("Oats"), harness.meal.components.map { it.nameText })
-        assertEquals(1, harness.logger.countUi("ui.meal_favourite_failed"))
+        // FavouritesUseCase logs the Storage failure once; the form does not log it again.
+        assertEquals(1, harness.logger.countLogs("diary.favourite_write_failed"))
+        assertEquals(0, harness.logger.countLogs("ui.meal_favourite_failed"))
+    }
+
+    @Test
+    fun anUnexpectedWriteFailureIsLoggedOnceByTheForm() = runMealFormTest {
+        // Call 1 is the tap TraceId; call 2 is pinComponent's favourite id, which the use case does not wrap.
+        val harness = createMealHarness(this, idGenerator = FakeIdGenerator(failureOnCall = 2))
+        harness.controller.onOpened()
+        val key = addSliceOats(harness.controller)
+
+        harness.controller.onFavouriteToggled(key)
+        advanceUntilIdle()
+
+        assertTrue(harness.favouriteRepository.saved.isEmpty())
+        assertEquals(1, harness.logger.countLogs("ui.meal_favourite_failed"))
+        assertEquals(0, harness.logger.countLogs("diary.favourite_write_failed"))
+    }
+
+    @Test
+    fun tappingAComponentFavouriteAfterAnEmptySaveClearsTheNoComponentsError() = runMealFormTest {
+        val harness = createMealHarness(this)
+        harness.controller.onOpened()
+        harness.controller.onSaveClicked()
+        assertTrue(harness.meal.noComponentsError)
+
+        harness.controller.onFavouriteTapped(componentFavourite())
+
+        assertFalse(harness.meal.noComponentsError)
+        assertEquals(listOf("Oats"), harness.meal.components.map { it.nameText })
+    }
+
+    @Test
+    fun tappingAMealFavouriteAfterAnEmptySaveClearsTheNoComponentsError() = runMealFormTest {
+        val harness = createMealHarness(this)
+        harness.controller.onOpened()
+        harness.controller.onSaveClicked()
+        assertTrue(harness.meal.noComponentsError)
+
+        harness.controller.onFavouriteTapped(mealFavourite(portionFactor = 1.0))
+
+        assertFalse(harness.meal.noComponentsError)
+        assertEquals("Porridge", harness.meal.description)
     }
 
     @Test
@@ -197,7 +241,8 @@ class MealFormFavouritesTest {
 
         assertTrue(harness.favouriteRepository.unpinned.isEmpty())
         assertTrue(harness.meal.hasComponentFavourite("Oats"))
-        assertEquals(1, harness.logger.countUi("ui.meal_favourite_failed"))
+        assertEquals(1, harness.logger.countLogs("diary.favourite_write_failed"))
+        assertEquals(0, harness.logger.countLogs("ui.meal_favourite_failed"))
     }
 
     @Test
@@ -208,10 +253,10 @@ class MealFormFavouritesTest {
         harness.controller.onOpened()
         advanceUntilIdle()
 
-        assertEquals(0, harness.logger.countUi("ui.meal_favourites_failed"))
+        assertEquals(0, harness.logger.countLogs("ui.meal_favourites_failed"))
     }
 
-    private fun FakeLogger.countUi(code: String): Int = records.count { it.eventCode == LogEventCode(code) }
+    private fun FakeLogger.countLogs(code: String): Int = records.count { it.eventCode == LogEventCode(code) }
 }
 
 internal fun oatsComponent(): MealComponent = MealComponent(

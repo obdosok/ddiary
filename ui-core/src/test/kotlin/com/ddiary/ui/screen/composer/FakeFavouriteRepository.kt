@@ -7,6 +7,8 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.onStart
 
 internal class FakeFavouriteRepository : FavouriteRepository {
     val saved = mutableListOf<Favourite>()
@@ -15,6 +17,11 @@ internal class FakeFavouriteRepository : FavouriteRepository {
     var saveFailure: Throwable? = null
     var unpinFailure: Throwable? = null
     var saveGate: CompletableDeferred<Unit>? = null
+    /** Collectors running now; a stopped observation must bring this back to zero. */
+    var activeObservers = 0
+        private set
+    var observeStarts = 0
+        private set
     private val favourites = MutableStateFlow<List<Favourite>>(emptyList())
 
     fun seed(vararg items: Favourite) {
@@ -24,6 +31,11 @@ internal class FakeFavouriteRepository : FavouriteRepository {
     override fun observeFavourites(): Flow<List<Favourite>> {
         observeFailure?.let { failure -> return flow { throw failure } }
         return favourites
+            .onStart {
+                observeStarts += 1
+                activeObservers += 1
+            }
+            .onCompletion { activeObservers -= 1 }
     }
 
     override suspend fun save(id: String, favourite: Favourite) {

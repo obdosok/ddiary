@@ -14,10 +14,11 @@ class MealFormController internal constructor(
     internal var favouritesJob: Job? = null
     internal val favouritesInFlight = mutableSetOf<Long>()
 
-    fun onOpened() {
+    /** A basal reminder or an existing record hides the favourite chips, so it does not observe the list. */
+    fun onOpened(showFavourites: Boolean = true) {
         session += 1
         store.updateMeal { MealFormUiState() }
-        observeFavourites()
+        if (showFavourites) observeFavourites() else stopFavourites()
     }
 
     fun onComponentAdded(name: String) {

@@ -4,6 +4,7 @@ import com.ddiary.common.LogEventCode
 import com.ddiary.common.TraceId
 import com.ddiary.diary.Favourite
 import com.ddiary.diary.FavouriteKind
+import com.ddiary.domain.DomainError
 import com.ddiary.domain.meal.MacroSource
 import com.ddiary.domain.meal.MealComponent
 import com.ddiary.domain.meal.NaturalUnit
@@ -14,7 +15,10 @@ import kotlinx.coroutines.launch
 private val FAVOURITES_READ_FAILED = LogEventCode("ui.meal_favourites_failed")
 private val FAVOURITE_WRITE_FAILED = LogEventCode("ui.meal_favourite_failed")
 
-/** Collects the favourites list while the form is open; a read failure leaves the list empty (UI spec 0003). */
+/**
+ * Collects the favourites list while a new entry sheet is open; a read failure leaves the list empty
+ * (UI spec 0003). Started by `onOpened` and stopped when the sheet closes or the chips are hidden.
+ */
 internal fun MealFormController.observeFavourites() {
     favouritesJob?.cancel()
     favouritesJob = environment.scope.launch {
@@ -28,6 +32,11 @@ internal fun MealFormController.observeFavourites() {
     }
 }
 
+internal fun MealFormController.stopFavourites() {
+    favouritesJob?.cancel()
+    favouritesJob = null
+}
+
 /** A favourite chip on an empty new form: copies its text, components (new keys) and portion factor. */
 fun MealFormController.onFavouriteTapped(favourite: Favourite) {
     val composer = store.current()
@@ -36,7 +45,12 @@ fun MealFormController.onFavouriteTapped(favourite: Favourite) {
         component.toDraft(key = nextKey++, formatter = environment.formatter)
     }
     store.updateMeal {
-        it.copy(description = favourite.name, components = drafts, portionFactor = favourite.portionFactor)
+        it.copy(
+            description = favourite.name,
+            components = drafts,
+            portionFactor = favourite.portionFactor,
+            noComponentsError = false,
+        )
     }
 }
 
@@ -65,7 +79,9 @@ private fun MealFormController.launchFavouriteWrite(key: Long, write: suspend (T
         try {
             val failure = runCatching { write(traceId) }.exceptionOrNull()
             if (failure is CancellationException || failure is Error) throw failure
-            failure?.let { logFavouriteFailure(FAVOURITE_WRITE_FAILED, traceId, it) }
+            if (failure != null && !failure.isLoggedByFavouritesUseCase()) {
+                logFavouriteFailure(FAVOURITE_WRITE_FAILED, traceId, failure)
+            }
         } finally {
             favouritesInFlight -= key
         }
@@ -82,6 +98,10 @@ private fun MealFormController.showComponentErrors(draft: MealComponentDraft) {
         )
     }
 }
+
+// FavouritesUseCase logs storage failures with the same TraceId; the form logs the rest once.
+private fun Throwable.isLoggedByFavouritesUseCase(): Boolean =
+    this is DomainError.Storage || this is DomainError.Validation || this is DomainError.NotFound
 
 private fun MealFormController.logFavouriteFailure(eventCode: LogEventCode, traceId: TraceId, failure: Throwable) {
     logManualGlucoseFailure(
