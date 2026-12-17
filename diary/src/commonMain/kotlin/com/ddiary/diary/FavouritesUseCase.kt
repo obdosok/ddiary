@@ -11,8 +11,9 @@ import kotlinx.coroutines.flow.Flow
 
 /**
  * Pins components and saved meals as favourites, unpins them, and observes the list newest pin
- * first (docs/specs/0004-diary.md). A meal favourite copies its text, components unscaled, and
- * portion factor; storage failures are logged once redacted with the caller's `TraceId` (ADR 0008).
+ * first (docs/specs/0004-diary.md). A meal favourite copies its name (the meal text, or the
+ * component names joined with `, ` when the text is blank), components unscaled, and portion factor;
+ * storage failures are logged once redacted with the caller's `TraceId` (ADR 0008).
  */
 class FavouritesUseCase(
     private val favourites: FavouriteRepository,
@@ -43,7 +44,7 @@ class FavouritesUseCase(
         } ?: throw DomainError.NotFound()
         val favourite = Favourite(
             kind = FavouriteKind.MEAL,
-            name = reading.meal.text,
+            name = mealFavouriteName(reading),
             components = reading.meal.components,
             portionFactor = reading.meal.portionFactor,
             pinnedAtMs = clock.nowUtcEpochMs(),
@@ -59,6 +60,10 @@ class FavouritesUseCase(
             favourites.unpin(kind, name)
         }
     }
+
+    private fun mealFavouriteName(reading: MealReading): String =
+        reading.meal.text.takeIf { it.isNotBlank() }
+            ?: reading.meal.components.joinToString(", ") { it.name }
 
     private companion object {
         val FAVOURITE_WRITE_FAILED = LogEventCode("diary.favourite_write_failed")

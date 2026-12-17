@@ -99,6 +99,58 @@ class FavouritesUseCaseTest {
     }
 
     @Test
+    fun aTextlessMealFavouriteIsNamedByItsComponentsJoinedWithComma() = runTest {
+        val meal = MealReading(
+            id = "meal-1",
+            meal = MealRecord(
+                text = "   ",
+                components = listOf(rice, egg),
+                source = SourceId.MANUAL,
+                portionFactor = 1.25,
+            ),
+            eventTime = EventTime(utcEpochMs = clock.epochMs - 60_000, utcOffsetSeconds = 3_600),
+            externalId = null,
+            updatedAtMs = clock.epochMs,
+        )
+        meals.insertManual(meal)
+
+        useCase.pinMeal(meal.id, traceId)
+
+        val favourite = favourites.observeFavourites().first().single()
+        assertEquals("Rice, Egg", favourite.name)
+        assertEquals(listOf(rice, egg), favourite.components)
+        assertEquals(1.25, favourite.portionFactor)
+    }
+
+    @Test
+    fun twoTextlessMealsWithDifferentComponentsBecomeTwoFavourites() = runTest {
+        val first = MealReading(
+            id = "meal-1",
+            meal = MealRecord(text = "", components = listOf(rice, egg), source = SourceId.MANUAL),
+            eventTime = EventTime(utcEpochMs = clock.epochMs - 60_000, utcOffsetSeconds = 0),
+            externalId = null,
+            updatedAtMs = clock.epochMs,
+        )
+        val second = MealReading(
+            id = "meal-2",
+            meal = MealRecord(text = "", components = listOf(oats), source = SourceId.MANUAL),
+            eventTime = EventTime(utcEpochMs = clock.epochMs - 30_000, utcOffsetSeconds = 0),
+            externalId = null,
+            updatedAtMs = clock.epochMs,
+        )
+        meals.insertManual(first)
+        meals.insertManual(second)
+
+        useCase.pinMeal(first.id, traceId)
+        clock.epochMs += 1_000
+        useCase.pinMeal(second.id, traceId)
+
+        val observed = favourites.observeFavourites().first()
+        assertEquals(listOf("Oats", "Rice, Egg"), observed.map { it.name })
+        assertEquals(2, favourites.storedIds().size)
+    }
+
+    @Test
     fun pinningAMissingOrDeletedMealThrowsNotFoundWithoutSaving() = runTest {
         assertFailsWith<DomainError.NotFound> {
             useCase.pinMeal("missing", traceId)
@@ -270,6 +322,26 @@ class FavouritesUseCaseTest {
             gramsPerUnit = 30.0,
             texture = MealTexture.SOLID,
             isDish = true,
+            macroSource = MacroSource.LIBRARY,
+        )
+        val rice = MealComponent(
+            name = "Rice",
+            naturalUnit = NaturalUnit.G,
+            unitCount = 100.0,
+            macrosPerUnit = Macronutrients(carbsGrams = 0.28, proteinGrams = 0.027, fatGrams = 0.003),
+            gramsPerUnit = 1.0,
+            texture = MealTexture.SOLID,
+            isDish = false,
+            macroSource = MacroSource.LIBRARY,
+        )
+        val egg = MealComponent(
+            name = "Egg",
+            naturalUnit = NaturalUnit.PIECE,
+            unitCount = 1.0,
+            macrosPerUnit = Macronutrients(carbsGrams = 0.5, proteinGrams = 6.3, fatGrams = 5.3),
+            gramsPerUnit = 50.0,
+            texture = MealTexture.SOFT,
+            isDish = false,
             macroSource = MacroSource.LIBRARY,
         )
     }
