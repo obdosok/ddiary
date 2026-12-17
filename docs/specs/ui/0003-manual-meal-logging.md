@@ -1,0 +1,160 @@
+# UI Spec 0003: Manual & Composite Meal Logging (Composer Meal Form)
+
+- **Status:** Draft
+- **Epic:** [EP02b](../../epics.md#ep02b--manual-meals)
+- **Functional spec:** [docs/spec.md 3.2](../../spec.md#32-meals-level-a), [3.6](../../spec.md#36-composer--level-a), [4.3](../../spec.md#43-actions-on-records-level-a-unexplained-rise-edits-are-level-f-full-only)
+- **Module spec:** [docs/specs/0006-ui-core.md](../0006-ui-core.md), [docs/specs/0004-diary.md](../0004-diary.md) (`MealEntryService`, `SuggestMealsUseCase`, `FavouritesUseCase`, `RepeatMealUseCase`), [docs/specs/0001-core-domain.md](../0001-core-domain.md#planned-for-ep02b-t0119-prototype-v7-d119-d152)
+- **Edition / Level:** Level A (`store` + `full`)
+- **Prototype:** [UI prototype v9](prototype/README.md) — the Meal tab of the ＋ sheet and the meal editor; the sheet frame, time chip, Save undo, and discard dialog are in [UI spec 0013](0013-home-and-app-shell.md). Photo, Gallery, Barcode, and "Break down (AI)" in the prototype are EP04 ([UI spec 0007](../../tasks/C10/T10.13-screen-spec-meal-composer.md)) and are absent in EP02b, not disabled.
+
+---
+
+## 1. Purpose and Entry Points
+
+- **Purpose:** record what was eaten as one or more components with their amounts and macros, so carbohydrates and `kcal` are known; a known snack is logged in three taps (＋, a favourite, Save). The form records what the user ate; it never suggests an amount and never labels a food by glucose state (spec 3.6).
+- **Entry points:** ＋ (the composer opens on Meal from EP02b; tabs Meal · Insulin · Glucose); a manual meal in History or on Home opens the same form as the editor (T04.24); "Repeat meal" opens a new form prefilled from a saved meal (T04.15). An imported meal opens a read-only view (section 3).
+
+## 2. Fields and Validation
+
+| Field | Control | Default (new record) | Validation and constraints | Domain type / mapping |
+| :--- | :--- | :--- | :--- | :--- |
+| Favourites | Chips "★ name · amount · carbs" (a meal favourite shows "meal · carbs") — **empty new form only** | Newest pin first | A component favourite adds its component and sets the description to its name; a meal favourite copies text, components, and the factor | `FavouritesUseCase` (T04.23) |
+| Recent | One scrollable chip row of the 4 latest distinct meals "name · carbs" — **empty new form only** | — | A tap does "Repeat meal" of that meal into this form | `RepeatMealUseCase` (T04.15) |
+| What did you eat | Text field, hint "For example: 2 cheese sandwiches", suggestions below it from 2 characters | Empty | Optional; kept verbatim; up to 3 past meals ("meal from history · 45 g carbs, everything as last time"), then up to 3 components ("component from history" or "food library" with its per-unit or per-100 g macros) | `MealRecord.text`; `SuggestMealsUseCase` (T04.22) |
+| Components | One-line rows: name; "count × unit (g per unit) · texture · source · dish"; carbs on the right (with the factor) | None | At least one on Save; a tap expands one row at a time | `MealComponent` |
+| Component name | Text field (expanded row) | From the pick | Required, not blank | `MealComponent.name` |
+| Count | Stepper − value + (expanded row); the value is also typed | From the pick, else 1 (100 for `g`) | Finite, greater than 0; steps 0.5 for a counted unit, 10 for `g` and `ml`; comma or point accepted; not rounded on input | `unitCount` |
+| Unit | Chip "× slice (35 g) ▾" opening the unit list | From the pick, else `g` | Built-ins (g, ml, piece, slice, portion, cup, bowl, tsp, tbsp in the app language) or a typed unit such as "handful" (trimmed, not blank) | `NaturalUnit` (open) |
+| Unit size | Counted units only: chips small / medium / large when the library gives grams for them, otherwise a field "Grams in 1 slice" | From the pick, else empty | Optional; finite, greater than 0; a change rescales the per-unit macros proportionally (spec 3.2, D119) | `gramsPerUnit`; `FoodDefaultItem.smallGrams` / `largeGrams` |
+| Texture | Chips liquid / soft / solid; a second tap clears | From the library when known, else none | Optional; none means unknown, never a default | `MealTexture?` |
+| Macros | Basis chip "per 1 slice ⇄" / "per 100 g", then three decimal fields Carbs, Protein, Fat with column labels | From the pick; a new component starts empty | Each required, finite, 0 or more (the user may type 0; the app never fills it); per-unit sum not above the grams per unit, per-gram sum not above 1 g for `g`; the per-100 g basis needs grams per unit (always for `g`; otherwise the chip is disabled with "Enter grams in 1 unit to use per 100 g") | `macrosPerUnit`; per-100 g = per unit ÷ grams per unit × 100 |
+| Source and dish | Badge "manual / history / library" and "dish" (read-only) | `manual` for a new component | A typed macro change keeps the source; it is where the values first came from | `macroSource`, `isDish` |
+| Favourite star | Chip "☆ Add to favourites" / "★ In favourites" (expanded row) | — | Pins or unpins this component (T04.23) | `FavouritesUseCase` |
+| + Component | Chip opening a search field "Food: bread, banana, rice…" with up to 5 results (components from history, then the library; the latest ones for an empty query) and "Add "<text>" as a new component" | — | A pick adds a component with its macros, unit, grams, texture, and source and expands it; "new" adds an empty component with that name | `SuggestMealsUseCase` (T04.22) |
+| Meal details | Collapsed row "Meal details" with a summary ("portions ×1.5 · ate over ~30 min · texture on 2 of 3") or "portions, duration, texture · optional" | Collapsed | — | — |
+| Portions of the whole meal | Stepper −/+ 0.5 and a slider 0.25–3 in steps of 0.25, label "×1.5" (inside Meal details) | ×1 | Finite, greater than 0; multiplies every component at once; ×2 two same meals, ×0.75 three quarters eaten | `portionFactor` |
+| How long you ate | Chips at once / ~15 min / ~30 min / 45+ min; a second tap clears (inside Meal details) | None | Optional; none means unknown | `MealDuration?` |
+| Time | `TimeChip` (UI spec 0013) | Now | Never in the future | `EventTime` |
+
+- **Derived values:** the totals bar above the footer shows "×1.5 to the whole meal · " when the factor is not 1, then "Total: C 45 g · P 12 g · F 9 g · 309 kcal = C×4 + P×4 + F×9". Totals and each row's carbs include the factor; `kcal = carbs × 4 + protein × 4 + fat × 9` from `:core:domain`. Grams show whole numbers and per-unit macros up to one decimal; display rounding never goes back into a field or storage.
+- **Text when empty:** a meal saved without a description shows its component names joined by ", " in History and on Home.
+- **Submission rules:**
+  - Save validates every component first; the first invalid one expands with its inline error and nothing is sent. With no components Save shows "Add at least one component."
+  - One Save tap is one action with one `TraceId`; Save calls `MealEntryService.log` (new) or `edit` (editor) with `SourceId.MANUAL`.
+  - While saving, the form and Save are disabled and Save shows "Saving…".
+
+## 3. States (Empty, Loading, Error, Success)
+
+- **Empty:** a new form shows Favourites (when any), Recent (when any meal exists), the description, "+ Component", collapsed Meal details, and a totals bar of zeros. Without favourites or meals those rows are absent.
+- **Loading:** favourites, recent meals, and suggestions load from local storage; until they arrive their rows are absent (no spinner); the form stays usable.
+- **Error:** inline errors under the field (text plus error colour, announced): "Enter a name.", "Enter a number.", "Enter a value greater than 0.", "Enter a value of 0 or more.", "Carbs, protein and fat can't weigh more than %1$s g." A storage failure shows "Couldn't save. Your entry is still here." above the footer and keeps every value; the service logs `diary.meal_write_failed`, the form logs only an unexpected failure as `ui.meal_save_failed`, never with meal text, names, or grams.
+- **Success:** the sheet closes, the "Saved" snackbar with Undo shows (UI spec 0013), and Home, History, and the chart update reactively.
+- **Imported meal (read-only):** the editor shows the time, the text, the reported carbs, protein, and fat (or "Carbs not set"), the source ("Companion"), and the actions Repeat meal, Show on chart, and Delete; no fields, no Save, no favourite star.
+
+## 4. Dialogs and Modals
+
+| Dialog | When | Content | Actions |
+| :--- | :--- | :--- | :--- |
+| Unit list | Tapping the unit chip | The built-in units in the app language, the current one checked, and a field "Your unit" | Picking closes the list; a typed unit applies on "Use"; back keeps the previous unit. Switching between `g` and a counted unit converts the count and macros through the grams per unit when known, else keeps the values and clears grams per unit |
+| Delete meal | Delete in the editor | UI spec 0004 (names the record: "Meal, 45 g carbs, 13:45") | UI spec 0004 |
+| Discard changes, date and time pickers | — | [UI spec 0013](0013-home-and-app-shell.md) | — |
+
+## 5. Navigation
+
+- **Inbound:** the Meal tab of a new sheet (default); the editor with a meal id; Repeat meal with a source meal id (a new form at the current time).
+- **Outbound:** Save closes the sheet; Cancel, back, or swipe closes it after the discard dialog when needed; Delete and Show on chart are specified with History (UI spec 0004).
+- **State preservation:** the description, components, expanded row, details, and an open dialog survive rotation; on process death nothing is restored and no partial meal exists.
+
+**Planned files (D124)**
+
+| Module | File responsibility |
+| :--- | :--- |
+| `:ui-core` | `MealForm` (layout), `MealDescriptionField` (with suggestions), `MealComponentRow` (collapsed), `MealComponentEditor` (expanded), `MealMacrosRow` (basis and fields), `MealUnitDialog`, `MealComponentSearch`, `MealDetailsSection`, `MealTotalsBar`, `MealQuickChips` (favourites and recent), `ImportedMealView`, `MealFormController` + `MealFormUiState`, `MealWiring` in each app |
+| tests | controller tests split by concern: components and units, per-100 g and size, totals and factor, suggestions and favourites, save and failure, editor and imported view |
+
+## 6. String Keys for Localization
+
+| String key | English (`en`) | Russian (`ru`) | Notes |
+| :--- | :--- | :--- | :--- |
+| `composer_tab_meal` | Meal | Еда | Type tab |
+| `meal_favourites_label` | Favourites · tap and Save | Избранное · тап и «Сохранить» | Section |
+| `meal_favourite_meal_chip` | ★ %1$s · meal · %2$s g | ★ %1$s · еда · %2$s г | `%1$s` name, `%2$s` carbs |
+| `meal_favourite_component_chip` | ★ %1$s · %2$s · %3$s g | ★ %1$s · %2$s · %3$s г | `%2$s` count and unit, `%3$s` carbs |
+| `meal_recent_label` | Recent | Недавние | Section |
+| `meal_description_label` | What did you eat | Что съели | Field |
+| `meal_description_hint` | For example: 2 cheese sandwiches | Например: 2 бутерброда с сыром | Hint |
+| `meal_suggestion_meal` | Meal from history · %1$s g carbs, everything as last time | Блюдо из истории · %1$s г У, всё как в прошлый раз | Suggestion subtitle |
+| `meal_suggestion_history` | Component from history · %1$s | Компонент из истории · %1$s | `%1$s` macros line |
+| `meal_suggestion_library` | Food library · %1$s | База продуктов · %1$s | `%1$s` macros line |
+| `meal_macros_line_unit` | 1 %1$s (%2$s g): C %3$s · P %4$s · F %5$s | 1 %1$s (%2$s г): У %3$s · Б %4$s · Ж %5$s | Suggestion |
+| `meal_macros_line_100g` | per 100 g: C %1$s · P %2$s · F %3$s | на 100 г: У %1$s · Б %2$s · Ж %3$s | Suggestion |
+| `meal_components_label` | Components · tap for details | Компоненты · тап раскрывает детали | Section |
+| `meal_component_carbs` | C %1$s g | У %1$s г | Row trailing |
+| `meal_component_name` | Component name | Название компонента | Field |
+| `meal_component_remove` | Remove component | Убрать компонент | Icon button |
+| `meal_component_less` | %1$s: less | %1$s: меньше | Stepper |
+| `meal_component_more` | %1$s: more | %1$s: больше | Stepper |
+| `meal_unit_change` | %1$s: unit %2$s, change | %1$s: единица %2$s, изменить | Unit chip |
+| `meal_unit_dialog_title` | Unit | Единица | Dialog |
+| `meal_unit_custom` | Your unit | Своя единица | Dialog field |
+| `meal_unit_use` | Use | Применить | Dialog |
+| `meal_unit_g` / `_ml` / `_piece` / `_slice` / `_portion` / `_cup` / `_bowl` / `_tsp` / `_tbsp` | g / ml / piece / slice / portion / cup / bowl / tsp / tbsp | г / мл / шт / ломтик / порция / стакан / тарелка / ч. л. / ст. л. | Built-in units |
+| `meal_size_label` | Size: | Размер: | Section |
+| `meal_size_small` / `_medium` / `_large` | small / medium / large | маленький / средний / большой | Chips |
+| `meal_grams_per_unit` | Grams in 1 %1$s | Граммов в 1 %1$s | Field |
+| `meal_texture_label` | Texture: | Консистенция: | Section |
+| `meal_texture_liquid` / `_soft` / `_solid` | liquid / soft / solid | жидкая / мягкая / твёрдая | Chips |
+| `meal_basis_unit` | per 1 %1$s | на 1 %1$s | Basis chip |
+| `meal_basis_100g` | per 100 g | на 100 г | Basis chip |
+| `meal_basis_needs_grams` | Enter grams in 1 unit to use per 100 g | Укажите граммы в 1 единице, чтобы вводить на 100 г | Hint |
+| `meal_carbs` / `meal_protein` / `meal_fat` | Carbs, g / Protein, g / Fat, g | Углеводы, г / Белки, г / Жиры, г | Column labels |
+| `meal_source_manual` / `_history` / `_library` | manual / history / library | вручную / история / база | Badge |
+| `meal_dish` | dish | блюдо | Badge |
+| `meal_favourite_add` | ☆ Add to favourites | ☆ В избранное | Chip |
+| `meal_favourite_remove` | ★ In favourites | ★ В избранном | Chip |
+| `meal_favourite_meal_add` | ☆ Add the whole meal to favourites | ☆ Всю еду в избранное | Editor chip |
+| `meal_favourite_meal_remove` | ★ Meal in favourites | ★ Еда в избранном | Editor chip |
+| `meal_collapse` | Collapse | Свернуть | Chip |
+| `meal_add_component` | + Component | + Компонент | Chip |
+| `meal_add_component_hint` | Search history and the food library | Поиск по истории и базе продуктов | Caption |
+| `meal_component_search_hint` | Food: bread, banana, rice… | Продукт: хлеб, банан, рис… | Field |
+| `meal_component_new` | Add "%1$s" as a new component | Добавить «%1$s» как новый компонент | Search row |
+| `meal_details` | Meal details | Подробнее о приёме | Row |
+| `meal_details_empty` | portions, duration, texture · optional | порции, длительность, консистенция · необязательно | Row summary |
+| `meal_portions_label` | Portions of the whole meal: multiplies every component | Порции всего блюда: умножает все компоненты сразу | Section |
+| `meal_portions_description` | Portions of the whole meal: ×2 two same meals, ×0.75 three quarters eaten | Порции всего блюда: ×2 — два одинаковых блюда, ×0,75 — съедено три четверти | Slider description |
+| `meal_duration_label` | How long you ate | Сколько длился приём | Section |
+| `meal_duration_at_once` / `_15` / `_30` / `_45` | at once / ~15 min / ~30 min / 45+ min | сразу / ~15 мин / ~30 мин / 45+ мин | Chips |
+| `meal_texture_note` | Texture is set on each component (expand it); the library fills it in. Not set means unknown. | Консистенция — у каждого компонента (раскройте его); из базы подставляется сама. Не указано — значит неизвестно. | Details caption |
+| `meal_totals_factor` | ×%1$s to the whole meal | ×%1$s ко всему блюду | Totals bar |
+| `meal_totals` | Total: C %1$s g · P %2$s g · F %3$s g · %4$s kcal | Итого: У %1$s г · Б %2$s г · Ж %3$s г · %4$s ккал | Totals bar |
+| `meal_totals_formula` | = C×4 + P×4 + F×9 | = У×4 + Б×4 + Ж×9 | Totals bar |
+| `meal_error_no_components` | Add at least one component. | Добавьте хотя бы один компонент. | Save error |
+| `meal_error_name` | Enter a name. | Введите название. | Inline |
+| `meal_error_not_a_number` | Enter a number. | Введите число. | Inline |
+| `meal_error_not_positive` | Enter a value greater than 0. | Введите значение больше 0. | Inline |
+| `meal_error_negative` | Enter a value of 0 or more. | Введите значение 0 или больше. | Inline |
+| `meal_error_over_weight` | Carbs, protein and fat can't weigh more than %1$s g. | Углеводы, белки и жиры не могут весить больше %1$s г. | Inline |
+| `meal_save_error` | Couldn't save. Your entry is still here. | Не удалось сохранить. Введённое сохранено в форме. | Banner |
+| `meal_saving` | Saving… | Сохранение… | Save button |
+| `meal_imported_carbs_not_set` | Carbs not set | Углеводы не указаны | Imported view |
+| `meal_imported_macros` | C %1$s g · P %2$s g · F %3$s g | У %1$s г · Б %2$s г · Ж %3$s г | Imported view; an unreported value shows "—" |
+| `meal_imported_source` | From %1$s | Из %1$s | Imported view; `%1$s` source name |
+
+## 7. Accessibility
+
+- **Content descriptions:** steppers, remove, and the unit chip name their component ("Rye bread: more"); chips announce their selected state; the slider describes ×2 and ×0.75; the totals bar is one announced text including the factor.
+- **Touch targets:** every chip, stepper button, and collapsed row at least 48 dp (rows 52 dp); Save 56 dp.
+- **Dynamic text:** chip rows wrap except Recent, which scrolls horizontally; the form scrolls inside the sheet; the totals bar and Save stay visible above the keyboard; at `fontScale >= 1.5` the macro fields stack under their labels.
+- **Semantics:** inline errors are announced (live region); the expanded row is a group with its name as heading; colour is never the only cue (the source and dish badges are text).
+
+## 8. Edition and Level of Every Element
+
+| UI element | Level | Edition | Owner module | Notes |
+| :--- | :---: | :---: | :--- | :--- |
+| Meal form, components, units, size, texture, macros, totals | A | `store + full` | `:ui-core` | Deterministic `kcal`; no amount suggestion |
+| Suggestions, favourites, recent, Repeat | A | `store + full` | `:ui-core` | Never labelled by glucose state (spec 3.6) |
+| Meal details (portions, duration) | A | `store + full` | `:ui-core` | Recording only; any model use is Level F |
+| "The forecast model may use this" note in Meal details | F | `full` only | `:app-full` | Prototype v7: `full`-only sentence; absent until the Level F model exists |
+| Imported meal read-only view | A | `store + full` | `:ui-core` | Never fabricates `0 g` |
+| Photo, gallery, barcode, AI break-down | A | `store + full` | `:ui-core` | EP04 (UI spec 0007); absent in EP02b |

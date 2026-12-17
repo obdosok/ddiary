@@ -136,6 +136,8 @@ const MARKDOWN_CYRILLIC_ALLOWLIST = {
     "Screen specs must list the owner-reviewable `ru` copy for every string key (docs/specs/ui/TEMPLATE.md section 6, spec 8.3); this is localization data, not Markdown prose.",
   "docs/specs/ui/0002-manual-insulin-logging.md":
     "Screen spec `ru` copy for every string key (docs/specs/ui/TEMPLATE.md section 6, spec 8.3); localization data, not Markdown prose.",
+  "docs/specs/ui/0003-manual-meal-logging.md":
+    "Screen spec `ru` copy for every string key (docs/specs/ui/TEMPLATE.md section 6, spec 8.3); localization data, not Markdown prose.",
   "docs/specs/ui/0004-history-and-edit.md":
     "Screen spec `ru` copy for every string key (docs/specs/ui/TEMPLATE.md section 6, spec 8.3); localization data, not Markdown prose.",
   "docs/specs/ui/0005-settings-and-basal-reminder.md":
