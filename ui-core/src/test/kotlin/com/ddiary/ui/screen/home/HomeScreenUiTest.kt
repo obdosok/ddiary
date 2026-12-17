@@ -269,10 +269,17 @@ class HomeScreenUiTest {
             .assertIsDisplayed()
         val extraTile = composeRule.onNodeWithText("TIR 72%")
         extraTile.assertIsDisplayed()
-        val tilesBottom = composeRule.onNodeWithContentDescription("Insulin, no doses yet")
-            .fetchSemanticsNode().boundsInRoot.bottom
-        val extraTileTop = extraTile.fetchSemanticsNode().boundsInRoot.top
-        assertTrue(extraTileTop >= tilesBottom, "extraTiles must render in Home's tiles area after the stat tiles")
+        val last24h = composeRule.onNodeWithContentDescription("Last 24 hours, 0 units of bolus insulin")
+            .fetchSemanticsNode().boundsInRoot
+        val extraTileBounds = extraTile.fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            extraTileBounds.left >= last24h.right,
+            "extraTiles must render in the same row as the stat tiles after Last 24 h",
+        )
+        assertTrue(
+            extraTileBounds.top < last24h.bottom && extraTileBounds.bottom > last24h.top,
+            "extraTiles must share the tiles row vertically",
+        )
     }
 
     @Test

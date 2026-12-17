@@ -1,9 +1,12 @@
 package com.ddiary.ui.screen.home
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -11,13 +14,23 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.dp
 import com.ddiary.ui.extension.ChartSlots
 import com.ddiary.ui.theme.DdiaryColors
 import com.ddiary.ui.theme.DdiaryDimensions
 
+private const val HOME_CHART_OUTER_INSET_DP = 8
+
 /**
- * Home layout (UI specs 0006, 0013): reading header, stat tiles with the extra-tiles slot, basal
- * reminder, load-error banner, and the chart card in place of the latest records.
+ * Home layout (UI specs 0006, 0013): reading header, one row of stat tiles with the extra-tiles
+ * slot, basal reminder, load-error banner, and the chart card taking the remaining viewport
+ * height (at least 160 dp) while large font scales scroll.
  */
 @Composable
 fun homeScreen(
@@ -32,40 +45,104 @@ fun homeScreen(
         modifier = Modifier.fillMaxSize(),
         color = colors.screenBackground,
     ) {
-        Column(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(contentPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(DdiaryDimensions.screenPadding),
-            verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.sectionGap),
+                .padding(contentPadding),
         ) {
-            glucoseHeader(
-                reading = state.latestReading,
-                showNoReading = !state.isLoading && !state.loadError,
-                onRefresh = actions.onRefresh,
-                onOpenSources = actions.onOpenSources,
-                slots = HeaderSlots(
-                    trailing = slots.headerTrailing,
-                    meta = slots.headerMeta,
-                ),
-            )
-            statTileGrid(tiles = state.tiles)
-            slots.extraTiles?.invoke()
-            state.basalReminder?.let { reminder ->
-                basalReminderCard(
-                    reminder = reminder,
-                    onAddClick = { actions.onBasalAddClick(reminder.insulinId, reminder.standardDose) },
-                )
+            val verticalPaddingPx = with(LocalDensity.current) {
+                DdiaryDimensions.screenPadding.roundToPx()
             }
-            if (state.loadError) {
-                homeLoadErrorBanner(onRetryLoad = actions.onRetryLoad)
+            val viewportHeightPx = (constraints.maxHeight - 2 * verticalPaddingPx).coerceAtLeast(0)
+            val scrollState = rememberScrollState()
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(scrollState),
+            ) {
+                Layout(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = DdiaryDimensions.screenPadding),
+                    content = {
+                        homeFixedSections(state, actions, slots)
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = HOME_CHART_OUTER_INSET_DP.dp),
+                            propagateMinConstraints = true,
+                        ) {
+                            homeChartCard(
+                                chart = chart,
+                                slots = slots,
+                                onOpenSources = actions.onOpenSources,
+                            )
+                        }
+                    },
+                ) { measurables, constraints ->
+                    measureHomeLayout(measurables, constraints, viewportHeightPx)
+                }
             }
-            homeChartCard(
-                chart = chart,
-                slots = slots,
-                onOpenSources = actions.onOpenSources,
+        }
+    }
+}
+
+@Composable
+private fun homeFixedSections(
+    state: HomeUiState,
+    actions: HomeActions,
+    slots: ChartSlots,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = DdiaryDimensions.screenPadding),
+        verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.sectionGap),
+    ) {
+        glucoseHeader(
+            reading = state.latestReading,
+            showNoReading = !state.isLoading && !state.loadError,
+            onRefresh = actions.onRefresh,
+            onOpenSources = actions.onOpenSources,
+            slots = HeaderSlots(
+                trailing = slots.headerTrailing,
+                meta = slots.headerMeta,
+            ),
+        )
+        statTileGrid(tiles = state.tiles, extraTile = slots.extraTiles)
+        state.basalReminder?.let { reminder ->
+            basalReminderCard(
+                reminder = reminder,
+                onAddClick = { actions.onBasalAddClick(reminder.insulinId, reminder.standardDose) },
             )
         }
+        if (state.loadError) {
+            homeLoadErrorBanner(onRetryLoad = actions.onRetryLoad)
+        }
+    }
+}
+
+private fun MeasureScope.measureHomeLayout(
+    measurables: List<Measurable>,
+    constraints: Constraints,
+    viewportHeightPx: Int,
+): MeasureResult {
+    val width = constraints.maxWidth
+    val gap = DdiaryDimensions.sectionGap.roundToPx()
+    val fixed = measurables[0].measure(Constraints(minWidth = width, maxWidth = width))
+    val gapBeforeChart = if (fixed.height > 0) gap else 0
+    val remainingHeight = (viewportHeightPx - fixed.height - gapBeforeChart).coerceAtLeast(0)
+    val chartMinHeight = HOME_CHART_MIN_HEIGHT_DP.dp.roundToPx()
+    val chart = measurables[1].measure(
+        Constraints(
+            minWidth = width,
+            maxWidth = width,
+            minHeight = maxOf(chartMinHeight, remainingHeight),
+        ),
+    )
+    val height = fixed.height + gapBeforeChart + chart.height
+    return layout(width, height) {
+        fixed.placeRelative(0, 0)
+        chart.placeRelative(0, fixed.height + gapBeforeChart)
     }
 }

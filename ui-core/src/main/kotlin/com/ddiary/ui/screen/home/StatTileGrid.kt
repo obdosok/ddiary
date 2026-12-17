@@ -1,9 +1,13 @@
 package com.ddiary.ui.screen.home
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -18,15 +22,24 @@ import com.ddiary.ui.theme.DdiaryColors
 import com.ddiary.ui.theme.DdiaryDimensions
 import com.ddiary.ui.theme.DdiaryTypography
 
-/** Home stat tiles in spec 0013 order: Insulin, then (EP02b Meal), then Last 24 h. */
+/**
+ * Home stat tiles in spec 0013 order: Insulin, then (EP02b Meal), then Last 24 h, then the
+ * extra-tile slot as the last equal-width cell of the same row.
+ */
 @Composable
-internal fun statTileGrid(tiles: HomeTilesUi, modifier: Modifier = Modifier) {
+internal fun statTileGrid(
+    tiles: HomeTilesUi,
+    modifier: Modifier = Modifier,
+    extraTile: (@Composable () -> Unit)? = null,
+) {
     val insulinValue = tiles.insulinDoseText?.let { stringResource(R.string.unit_insulin_value, it) }
         ?: NO_VALUE_PLACEHOLDER
     val last24hValue = tiles.insulinLast24hText?.let { stringResource(R.string.unit_insulin_value, it) }
         ?: NO_VALUE_PLACEHOLDER
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.tileGap),
     ) {
         statTile(
@@ -34,7 +47,9 @@ internal fun statTileGrid(tiles: HomeTilesUi, modifier: Modifier = Modifier) {
             valueText = insulinValue,
             secondaryText = tiles.insulinAge?.let { ageText(it) },
             contentDescription = insulinTileDescription(tiles),
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
         )
         statTile(
             label = stringResource(R.string.home_tile_insulin_24h),
@@ -45,8 +60,20 @@ internal fun statTileGrid(tiles: HomeTilesUi, modifier: Modifier = Modifier) {
                 null
             },
             contentDescription = last24hTileDescription(tiles),
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
         )
+        extraTile?.let { tile ->
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+                propagateMinConstraints = true,
+            ) {
+                tile()
+            }
+        }
     }
 }
 
@@ -88,7 +115,7 @@ fun statTile(
         shape = MaterialTheme.shapes.medium,
     ) {
         Column(
-            modifier = Modifier.padding(DdiaryDimensions.space3),
+            modifier = Modifier.padding(DdiaryDimensions.space2),
             verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space1),
         ) {
             Text(text = label, style = typography.meta, color = colors.glucoseUnit)
