@@ -1,7 +1,11 @@
 package com.ddiary.ui.chart
 
+import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.glucose.GlucoseValue
+import com.ddiary.ui.format.GlucoseFormatter
+import com.ddiary.ui.format.UnitLabels
+import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -49,6 +53,12 @@ class ChartMinimapTest {
                 viewport = viewport,
                 loadedFromUtcMs = 1_000L,
                 loadedToUtcMs = 1_000L,
+                formatting = ChartFormatting(
+                    unit = DisplayUnit.MG_DL,
+                    formatter = GlucoseFormatter(Locale.ENGLISH, UnitLabels("mg/dL", "mmol/L")),
+                    locale = Locale.ENGLISH,
+                ),
+                offsetSecondsAt = { 0 },
             )
         }
     }

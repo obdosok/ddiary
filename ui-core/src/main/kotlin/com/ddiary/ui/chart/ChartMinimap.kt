@@ -1,7 +1,8 @@
 package com.ddiary.ui.chart
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -14,39 +15,38 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.ddiary.ui.R
+import com.ddiary.ui.extension.ChartLineStyle
 import com.ddiary.ui.theme.DdiaryDimensions
 import com.ddiary.ui.theme.DdiaryTheme
+import com.ddiary.ui.theme.DdiaryTypography
+import kotlin.math.abs
 import kotlin.math.roundToLong
 
-private const val MINIMAP_MIN_MG_DL = 40.0
-private const val MINIMAP_MAX_MG_DL = 300.0
-private const val MINIMAP_LINE_WIDTH_DP = 1.5f
-private const val MINIMAP_FRAME_STROKE_DP = 2
-private const val MINIMAP_FRAME_INSET_DP = 2
+private const val MINIMAP_MIDNIGHT_ALPHA = 0.55f
 private const val ZERO_FRACTION = 0f
 private const val ONE_FRACTION = 1f
+private const val ZERO = 0f
 
-/** Inputs of the minimap: the 3 loaded days of points, the visible window, and their time range. */
+/** Inputs of the minimap: the loaded window of points, events, viewport, and formatting. */
 data class ChartMinimapState(
     val points: List<ChartPoint>,
     val viewport: ChartViewport,
     val loadedFromUtcMs: Long,
     val loadedToUtcMs: Long,
+    val formatting: ChartFormatting,
+    val offsetSecondsAt: (Long) -> Int,
+    val events: List<ChartEvent> = emptyList(),
 ) {
     init {
         require(loadedToUtcMs > loadedFromUtcMs) { "Minimap range must have a positive length" }
@@ -64,95 +64,123 @@ internal fun chartMinimapFraction(utcMs: Long, loadedFromUtcMs: Long, loadedToUt
     return ((utcMs - loadedFromUtcMs).toDouble() / span).toFloat().coerceIn(ZERO_FRACTION, ONE_FRACTION)
 }
 
+private enum class MinimapMove { WAIT, DRAG, IGNORE }
+
 /**
- * Minimap strip under the chart: the 3 loaded days as a mini line, the visible window as a frame,
- * and a tap that moves the window there (UI spec 0006).
+ * Minimap strip under the chart: the loaded window as a mini line with meal and insulin marks
+ * and local-midnight lines, the visible window as a frame, a tap that moves the window there, and
+ * a horizontal drag of the frame that pans the main chart (UI spec 0006).
  */
 @Composable
 fun chartMinimap(
     state: ChartMinimapState,
     onTap: (Long) -> Unit,
     modifier: Modifier = Modifier,
+    lineStyle: ((ChartPoint) -> ChartLineStyle)? = null,
+    onPan: ((Long) -> Unit)? = null,
 ) {
-    val lineColor = DdiaryTheme.dataColors.dataGlucose
-    val frameColor = MaterialTheme.colorScheme.onSurface
+    val colors = MinimapColors(
+        line = DdiaryTheme.dataColors.dataGlucose,
+        insulin = DdiaryTheme.dataColors.dataInsulin,
+        meal = DdiaryTheme.dataColors.dataMeal,
+        frame = MaterialTheme.colorScheme.onSurface,
+        dayLine = MaterialTheme.colorScheme.outlineVariant.copy(alpha = MINIMAP_MIDNIGHT_ALPHA),
+    )
     val label = stringResource(R.string.chart_minimap)
-    val currentOnTap by rememberUpdatedState(onTap)
+    val labelStyle = DdiaryTypography.from(MaterialTheme.typography).meta.copy(
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    val textMeasurer = rememberTextMeasurer()
+    val minGrabPx = with(LocalDensity.current) { DdiaryDimensions.minTouchTarget.toPx() }
     var size by remember { mutableStateOf(IntSize.Zero) }
+    val gestures = rememberMinimapGestureModifier(state, size, minGrabPx, onTap, onPan)
     Box(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = DdiaryDimensions.minTouchTarget)
             .onSizeChanged { size = it }
             .semantics { contentDescription = label }
-            .pointerInput(state.loadedFromUtcMs, state.loadedToUtcMs) {
-                detectTapGestures { offset ->
-                    if (size.width > 0) {
-                        val fraction = offset.x / size.width
-                        currentOnTap(
-                            chartMinimapUtcMs(fraction, state.loadedFromUtcMs, state.loadedToUtcMs),
-                        )
-                    }
-                }
-            },
+            .then(gestures),
     ) {
         Canvas(modifier = Modifier.matchParentSize()) {
-            val lineWidth = MINIMAP_LINE_WIDTH_DP.dp.toPx()
-            drawMinimapLine(
-                points = state.points,
-                loadedFromUtcMs = state.loadedFromUtcMs,
-                loadedToUtcMs = state.loadedToUtcMs,
-                color = lineColor,
-                strokeWidth = lineWidth,
-            )
-            val stroke = MINIMAP_FRAME_STROKE_DP.dp.toPx()
-            val inset = MINIMAP_FRAME_INSET_DP.dp.toPx()
-            val startX = chartMinimapFraction(
-                state.viewport.startUtcMs,
-                state.loadedFromUtcMs,
-                state.loadedToUtcMs,
-            ) * this.size.width
-            val endX = chartMinimapFraction(
-                state.viewport.endUtcMs,
-                state.loadedFromUtcMs,
-                state.loadedToUtcMs,
-            ) * this.size.width
-            val frameWidth = (endX - startX).coerceAtLeast(stroke)
-            drawRect(
-                color = frameColor,
-                topLeft = Offset(startX, inset),
-                size = Size(frameWidth, (this.size.height - 2 * inset).coerceAtLeast(stroke)),
-                style = Stroke(width = stroke),
-            )
+            drawMinimap(state, lineStyle, colors, labelStyle, textMeasurer)
         }
     }
 }
 
-private fun DrawScope.drawMinimapLine(
-    points: List<ChartPoint>,
-    loadedFromUtcMs: Long,
-    loadedToUtcMs: Long,
-    color: Color,
-    strokeWidth: Float,
+@Composable
+private fun rememberMinimapGestureModifier(
+    state: ChartMinimapState,
+    size: IntSize,
+    minGrabPx: Float,
+    onTap: (Long) -> Unit,
+    onPan: ((Long) -> Unit)?,
+): Modifier {
+    val currentOnTap by rememberUpdatedState(onTap)
+    val currentOnPan by rememberUpdatedState(onPan)
+    val currentState by rememberUpdatedState(state)
+    val currentSize by rememberUpdatedState(size)
+    val currentMinGrabPx by rememberUpdatedState(minGrabPx)
+    return Modifier.pointerInput(Unit) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            val gestureState = currentState
+            val width = currentSize.width.toFloat()
+            val range = ChartLoadedRange(gestureState.loadedFromUtcMs, gestureState.loadedToUtcMs)
+            val onFrame = chartMinimapFrameHit(
+                pointerX = down.position.x,
+                widthPx = width,
+                viewport = gestureState.viewport,
+                loadedRange = range,
+                minGrabWidthPx = currentMinGrabPx,
+            )
+            val touchSlop = viewConfiguration.touchSlop
+            var dragging = false
+            var active = true
+            while (active) {
+                val event = awaitPointerEvent()
+                val change = event.changes.firstOrNull { it.id == down.id }
+                if (change == null) {
+                    active = false
+                } else if (!change.pressed) {
+                    if (!dragging && width > ZERO) {
+                        currentOnTap(chartMinimapUtcMs(down.position.x / width, range.fromUtcMs, range.toUtcMs))
+                    }
+                    active = false
+                } else {
+                    val move = minimapMove(change.position - down.position, onFrame, touchSlop, dragging)
+                    if (move == MinimapMove.DRAG) {
+                        dragging = true
+                        panMinimap(change, width, range, currentOnPan)
+                    } else if (move == MinimapMove.IGNORE) {
+                        active = false
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun minimapMove(
+    fromDown: Offset,
+    onFrame: Boolean,
+    touchSlop: Float,
+    dragging: Boolean,
+): MinimapMove = when {
+    dragging -> MinimapMove.DRAG
+    onFrame && abs(fromDown.x) > touchSlop && abs(fromDown.x) >= abs(fromDown.y) -> MinimapMove.DRAG
+    abs(fromDown.x) > touchSlop || abs(fromDown.y) > touchSlop -> MinimapMove.IGNORE
+    else -> MinimapMove.WAIT
+}
+
+private fun panMinimap(
+    change: PointerInputChange,
+    width: Float,
+    range: ChartLoadedRange,
+    onPan: ((Long) -> Unit)?,
 ) {
-    for (strand in chartLineStrands(points, loadedFromUtcMs, loadedToUtcMs)) {
-        if (strand.size < 2) continue
-        val path = Path()
-        strand.forEachIndexed { index, point ->
-            val x = chartMinimapFraction(point.utcMs, loadedFromUtcMs, loadedToUtcMs) * size.width
-            val y = minimapY(point.value.mgDl, size.height)
-            if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
-        }
-        drawPath(
-            path = path,
-            color = color,
-            style = Stroke(width = strokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round),
-        )
-    }
-}
-
-private fun minimapY(mgDl: Double, height: Float): Float {
-    val clamped = mgDl.coerceIn(MINIMAP_MIN_MG_DL, MINIMAP_MAX_MG_DL)
-    val fraction = ((clamped - MINIMAP_MIN_MG_DL) / (MINIMAP_MAX_MG_DL - MINIMAP_MIN_MG_DL)).toFloat()
-    return height - fraction * height
+    val pan = change.position - change.previousPosition
+    change.consume()
+    val deltaMs = chartMinimapDragDeltaMs(pan.x, width, range.fromUtcMs, range.toUtcMs)
+    if (deltaMs != 0L) onPan?.invoke(deltaMs)
 }

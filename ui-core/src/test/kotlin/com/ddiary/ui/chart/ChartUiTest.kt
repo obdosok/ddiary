@@ -122,6 +122,8 @@ class ChartUiTest {
             viewport = ChartViewport.endingAt(now, ChartSpan.SIX_HOURS),
             loadedFromUtcMs = loadedFrom,
             loadedToUtcMs = now,
+            formatting = formatting(),
+            offsetSecondsAt = { 0 },
         )
         var tapped: Long? = null
         composeRule.setContent {
@@ -132,7 +134,9 @@ class ChartUiTest {
             }
         }
         composeRule.waitForIdle()
-        val minimap = composeRule.onNodeWithContentDescription("Overview of 3 days. Tap to move there.")
+        val minimap = composeRule.onNodeWithContentDescription(
+            "Overview of 3 days. Tap or drag the frame to move there.",
+        )
         minimap.assertIsDisplayed().assertHeightIsAtLeast(48.dp)
         minimap.performTouchInput {
             down(Offset(centerX, centerY))
