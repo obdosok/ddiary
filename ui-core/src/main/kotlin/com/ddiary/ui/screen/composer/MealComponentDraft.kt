@@ -41,12 +41,23 @@ internal fun MealComponentDraft.gramsLimit(): Double? = when (unit) {
 internal fun MealComponentDraft.toMealComponentOrNull(): MealComponent? {
     val trimmedName = nameText.trim()
     val count = countValue()?.takeIf { it.isFinite() && it > 0.0 }
-    val macros = macrosValueOrNull()
+    val carbs = macroValue(carbsExact, carbsText)
+    val protein = macroValue(proteinExact, proteinText)
+    val fat = macroValue(fatExact, fatText)
+    val macros = if (carbs.error == null && protein.error == null && fat.error == null) {
+        Macronutrients(
+            carbsGrams = requireNotNull(carbs.value),
+            proteinGrams = requireNotNull(protein.value),
+            fatGrams = requireNotNull(fat.value),
+        )
+    } else {
+        null
+    }
     val limit = gramsLimit()
     val fits = macros == null || limit == null ||
         macros.carbsGrams + macros.proteinGrams + macros.fatGrams <= limit + GRAMS_TOLERANCE
     return if (trimmedName.isNotEmpty() && count != null && macros != null) {
-        if (fits) {
+        if (fits && hasFiniteTotals(count, macros)) {
             MealComponent(
                 name = trimmedName,
                 naturalUnit = unit,
@@ -65,28 +76,13 @@ internal fun MealComponentDraft.toMealComponentOrNull(): MealComponent? {
     }
 }
 
-private fun MealComponentDraft.macrosValueOrNull(): Macronutrients? {
-    val carbs = carbsValue()?.takeIf { it.isFinite() && it >= 0.0 }
-    val protein = proteinValue()?.takeIf { it.isFinite() && it >= 0.0 }
-    val fat = fatValue()?.takeIf { it.isFinite() && it >= 0.0 }
-    return if (carbs != null && protein != null && fat != null) {
-        Macronutrients(carbsGrams = carbs, proteinGrams = protein, fatGrams = fat)
-    } else {
-        null
-    }
-}
-
 internal fun MealComponentDraft.validationErrors(): MealComponentErrors {
     val nameError = if (nameText.isBlank()) MealValidationError.NameRequired else null
     val count = countValue()
-    val countError = when {
-        count == null || !count.isFinite() -> MealValidationError.NotANumber
-        count <= 0.0 -> MealValidationError.NotPositive
-        else -> null
-    }
     val carbs = macroValue(carbsExact, carbsText)
     val protein = macroValue(proteinExact, proteinText)
     val fat = macroValue(fatExact, fatText)
+    val countError = validationCountError(count, carbs, protein, fat)
     val overWeight = if (
         carbs.error == null && protein.error == null && fat.error == null
     ) {
@@ -108,6 +104,34 @@ internal fun MealComponentDraft.validationErrors(): MealComponentErrors {
         fat = fat.error,
         overWeight = overWeight,
     )
+}
+
+private fun validationCountError(
+    count: Double?,
+    carbs: MacroField,
+    protein: MacroField,
+    fat: MacroField,
+): MealValidationError? = when {
+    count == null || !count.isFinite() -> MealValidationError.NotANumber
+    count <= 0.0 -> MealValidationError.NotPositive
+    carbs.error == null && protein.error == null && fat.error == null &&
+        !hasFiniteTotals(
+            count,
+            Macronutrients(
+                carbsGrams = requireNotNull(carbs.value),
+                proteinGrams = requireNotNull(protein.value),
+                fatGrams = requireNotNull(fat.value),
+            ),
+        ) -> MealValidationError.NotANumber
+    else -> null
+}
+
+private fun hasFiniteTotals(count: Double, macros: Macronutrients): Boolean {
+    val carbs = count * macros.carbsGrams
+    val protein = count * macros.proteinGrams
+    val fat = count * macros.fatGrams
+    return carbs.isFinite() && protein.isFinite() && fat.isFinite() &&
+        (carbs + protein + fat).isFinite()
 }
 
 private data class MacroField(val value: Double?, val error: MealValidationError?)

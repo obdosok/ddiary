@@ -189,6 +189,27 @@ class MealFormValidationTest {
     }
 
     @Test
+    fun aCountTimesAMacroThatOverflowsIsACountErrorAndIsNeverSaved() = runMealFormTest {
+        val draft = mealDraft().copy(
+            key = 1,
+            unit = NaturalUnit.SLICE,
+            countText = "100",
+            carbsText = "1" + "0".repeat(307),
+            proteinText = "0",
+            fatText = "0",
+        )
+        val harness = createMealHarness(scope = this, meal = MealFormUiState(components = listOf(draft)))
+
+        harness.controller.onSaveClicked()
+        advanceUntilIdle()
+
+        assertEquals(MealValidationError.NotANumber, harness.meal.errors[1]?.count)
+        assertTrue(harness.mealRepository.inserted.isEmpty())
+        assertEquals(0.0, harness.meal.totalMacros.carbsGrams)
+        assertNull(harness.meal.componentCarbs(1))
+    }
+
+    @Test
     fun editingAFieldClearsOnlyThatFieldsErrorAndMacroEditsClearTheWeightError() = runMealFormTest {
         val draft = mealDraft().copy(
             key = 1,

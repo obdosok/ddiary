@@ -7,6 +7,7 @@ import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.glucose.GlucoseValue
 import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.domain.insulin.InsulinUnits
+import com.ddiary.domain.meal.MealDuration
 import com.ddiary.ui.screen.manualglucose.FakeGlucoseRepository
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -48,6 +49,14 @@ class MealFormDirtyAndSessionTest {
         assertFalse(viewModel.state.value.meal.differsFromOpening())
         assertEquals("", viewModel.state.value.meal.description)
         assertTrue(viewModel.state.value.meal.components.isEmpty())
+    }
+
+    @Test
+    fun dirtyTracksPortionFactorAndDuration() = runMealFormTest {
+        val opened = MealFormUiState()
+        assertFalse(opened.differsFromOpening())
+        assertTrue(opened.copy(portionFactor = 1.5).differsFromOpening())
+        assertTrue(opened.copy(duration = MealDuration.ABOUT_30).differsFromOpening())
     }
 
     @Test

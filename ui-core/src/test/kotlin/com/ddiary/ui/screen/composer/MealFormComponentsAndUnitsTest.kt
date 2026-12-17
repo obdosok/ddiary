@@ -205,6 +205,58 @@ class MealFormComponentsAndUnitsTest {
     }
 
     @Test
+    fun switchingWithTinyGramsOrOverflowingConversionKeepsValuesAndClearsGrams() = runMealFormTest {
+        val tinyGramsDraft = mealDraft().copy(
+            key = 1,
+            unit = NaturalUnit.G,
+            countText = "1",
+            countExact = 1.0,
+            carbsText = "1",
+            proteinText = "0",
+            fatText = "0",
+            gramsPerUnit = 1e-320,
+        )
+        val tinyHarness = createMealHarness(
+            scope = this,
+            meal = MealFormUiState(components = listOf(tinyGramsDraft)),
+        )
+
+        tinyHarness.controller.onUnitSelected(1, "slice")
+
+        val slice = tinyHarness.meal.components.single()
+        assertEquals(NaturalUnit.SLICE, slice.unit)
+        assertEquals("1", slice.countText)
+        assertEquals("1", slice.carbsText)
+        assertNull(slice.gramsPerUnit)
+
+        val overflowDraft = mealDraft().copy(
+            key = 1,
+            unit = NaturalUnit.SLICE,
+            countText = "1",
+            countExact = 1e308,
+            carbsText = "1",
+            carbsExact = 1.0,
+            proteinText = "0",
+            proteinExact = 0.0,
+            fatText = "0",
+            fatExact = 0.0,
+            gramsPerUnit = 10.0,
+        )
+        val overflowHarness = createMealHarness(
+            scope = this,
+            meal = MealFormUiState(components = listOf(overflowDraft)),
+        )
+
+        overflowHarness.controller.onUnitSelected(1, "g")
+
+        val grams = overflowHarness.meal.components.single()
+        assertEquals(NaturalUnit.G, grams.unit)
+        assertEquals("1", grams.countText)
+        assertEquals("1", grams.carbsText)
+        assertNull(grams.gramsPerUnit)
+    }
+
+    @Test
     fun switchingBetweenGramsAndCountedWithoutKnownGramsKeepsValuesAndClearsGrams() = runMealFormTest {
         val viewModel = createComposerViewModel()
         viewModel.onOpened()

@@ -125,7 +125,11 @@ internal fun switchUnit(
     } else {
         val countFactor = if (fromGrams) 1.0 / grams else grams
         val macroFactor = if (fromGrams) grams else 1.0 / grams
-        convertDraft(draft, target, countFactor, macroFactor, formatter)
+        if (!countFactor.isFinite() || !macroFactor.isFinite()) {
+            draft.copy(unit = target, gramsPerUnit = null)
+        } else {
+            convertDraft(draft, target, countFactor, macroFactor, formatter)
+        }
     }
 }
 
@@ -136,20 +140,24 @@ private fun convertDraft(
     macroFactor: Double,
     formatter: MealNumberFormatter,
 ): MealComponentDraft {
-    val count = draft.countValue()?.takeIf { it.isFinite() }
-    val carbs = draft.carbsValue()?.takeIf { it.isFinite() }
-    val protein = draft.proteinValue()?.takeIf { it.isFinite() }
-    val fat = draft.fatValue()?.takeIf { it.isFinite() }
+    val count = draft.countValue()?.takeIf { it.isFinite() }?.let { it * countFactor }
+    val carbs = draft.carbsValue()?.takeIf { it.isFinite() }?.let { it * macroFactor }
+    val protein = draft.proteinValue()?.takeIf { it.isFinite() }?.let { it * macroFactor }
+    val fat = draft.fatValue()?.takeIf { it.isFinite() }?.let { it * macroFactor }
+    val converted = listOfNotNull(count, carbs, protein, fat)
+    if (converted.any { !it.isFinite() }) {
+        return draft.copy(unit = target, gramsPerUnit = null)
+    }
     return draft.copy(
         unit = target,
-        countText = count?.let { formatter.formatCount(it * countFactor) } ?: draft.countText,
-        countExact = count?.let { it * countFactor },
-        carbsText = carbs?.let { formatter.formatMacro(it * macroFactor) } ?: draft.carbsText,
-        carbsExact = carbs?.let { it * macroFactor },
-        proteinText = protein?.let { formatter.formatMacro(it * macroFactor) } ?: draft.proteinText,
-        proteinExact = protein?.let { it * macroFactor },
-        fatText = fat?.let { formatter.formatMacro(it * macroFactor) } ?: draft.fatText,
-        fatExact = fat?.let { it * macroFactor },
+        countText = count?.let { formatter.formatCount(it) } ?: draft.countText,
+        countExact = count,
+        carbsText = carbs?.let { formatter.formatMacro(it) } ?: draft.carbsText,
+        carbsExact = carbs,
+        proteinText = protein?.let { formatter.formatMacro(it) } ?: draft.proteinText,
+        proteinExact = protein,
+        fatText = fat?.let { formatter.formatMacro(it) } ?: draft.fatText,
+        fatExact = fat,
         gramsPerUnit = draft.gramsPerUnit,
     )
 }
