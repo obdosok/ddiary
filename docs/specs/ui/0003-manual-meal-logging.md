@@ -1,6 +1,6 @@
 # UI Spec 0003: Manual & Composite Meal Logging (Composer Meal Form)
 
-- **Status:** Draft
+- **Status:** Approved (2026-12-17)
 - **Epic:** [EP02b](../../epics.md#ep02b--manual-meals)
 - **Functional spec:** [docs/spec.md 3.2](../../spec.md#32-meals-level-a), [3.6](../../spec.md#36-composer--level-a), [4.3](../../spec.md#43-actions-on-records-level-a-unexplained-rise-edits-are-level-f-full-only)
 - **Module spec:** [docs/specs/0006-ui-core.md](../0006-ui-core.md), [docs/specs/0004-diary.md](../0004-diary.md) (`MealEntryService`, `SuggestMealsUseCase`, `FavouritesUseCase`, `RepeatMealUseCase`), [docs/specs/0001-core-domain.md](../0001-core-domain.md#planned-for-ep02b-t0119-prototype-v7-d119-d152)
