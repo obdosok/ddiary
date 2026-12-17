@@ -3,7 +3,6 @@ package com.ddiary.insights
 import com.ddiary.common.Clock
 import com.ddiary.diary.GlucoseReading
 import com.ddiary.diary.GlucoseRepository
-import com.ddiary.domain.SourceId
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -39,8 +38,8 @@ class ObserveLatestRangeStatusUseCase(
 }
 
 /**
- * Status of the header's latest [reading] against [range], or `null` when there is none or a
- * non-manual reading is older than 15 minutes (UI spec 0014 §2, UI spec 0006 §2).
+ * Status of the header's latest [reading] against [range], or `null` when there is none or it is
+ * older than 15 minutes for any source (UI spec 0014 §2, UI spec 0006 §2).
  */
 internal fun latestRangeStatus(
     reading: GlucoseReading?,
@@ -48,7 +47,6 @@ internal fun latestRangeStatus(
     nowUtcEpochMs: Long,
 ): RangeStatus? {
     if (reading == null) return null
-    val fresh = reading.source == SourceId.MANUAL ||
-        nowUtcEpochMs - reading.eventTime.utcEpochMs <= RANGE_STATUS_FRESH_MS
+    val fresh = nowUtcEpochMs - reading.eventTime.utcEpochMs <= RANGE_STATUS_FRESH_MS
     return if (fresh) range.statusOf(reading.value, reading.status) else null
 }

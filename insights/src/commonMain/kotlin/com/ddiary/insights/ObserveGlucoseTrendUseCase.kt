@@ -29,9 +29,7 @@ private val READING_ORDER = compareBy<GlucoseReading> { it.eventTime.utcEpochMs 
 /**
  * Observes the app-computed raw 5-minute difference on the five-minute series for the latest
  * reading, recomputed when readings change and on every refresh tick so the trend clears once
- * the latest reading is older than six minutes. `GlucoseReading` carries no source trend, so
- * `:ui-full` shows this trend only when the source sends none (T10.32)
- * (docs/specs/0007-insights.md section 3, D150).
+ * the latest reading is older than six minutes (docs/specs/0007-insights.md section 3, D150).
  */
 class ObserveGlucoseTrendUseCase(
     private val glucoseRepository: GlucoseRepository,
@@ -54,23 +52,25 @@ class ObserveGlucoseTrendUseCase(
  * Pure raw 5-minute difference on the five-minute series and descriptive arrow for the newest
  * standard-visible automatic reading (docs/specs/0007-insights.md section 3, D150). Manual and
  * `IMPLAUSIBLE` readings are ignored; a flagged newest reading (`LO`/`HI`), a reference gap, or
- * a latest reading older than six minutes yields no trend.
+ * a latest reading older than six minutes yields no trend. No trend while the newest reading is
+ * a fingerstick (UI spec 0014 §2).
  */
 internal fun computeGlucoseTrend(
     readings: List<GlucoseReading>,
     nowUtcEpochMs: Long,
 ): GlucoseTrend? {
-    val automatic = readings.filter {
-        it.source != SourceId.MANUAL && it.eventTime.utcEpochMs <= nowUtcEpochMs
-    }
-    val newestVisible = automatic
+    val upToNow = readings.filter { it.eventTime.utcEpochMs <= nowUtcEpochMs }
+    val automatic = upToNow.filter { it.source != SourceId.MANUAL }
+    val newestVisible = upToNow
         .filter { it.status != GlucosePlausibilityStatus.IMPLAUSIBLE }
         .maxWithOrNull(READING_ORDER)
     val latest = automatic
         .filter { it.status == GlucosePlausibilityStatus.OK }
         .maxWithOrNull(READING_ORDER)
+    val newestBlocksTrend = newestVisible?.source == SourceId.MANUAL ||
+        newestVisible?.status in FLAGGED_STATUSES
     if (latest == null ||
-        newestVisible?.status in FLAGGED_STATUSES ||
+        newestBlocksTrend ||
         nowUtcEpochMs - latest.eventTime.utcEpochMs > MAX_TREND_AGE_MS
     ) {
         return null

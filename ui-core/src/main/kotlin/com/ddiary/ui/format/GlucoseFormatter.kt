@@ -9,12 +9,16 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.round
 
 private const val MG_DL_FRACTION_DIGITS = 0
 private const val MMOL_L_FRACTION_DIGITS = 1
+private const val MMOL_L_DELTA_ROUNDING_FACTOR = 10.0
 private const val NON_BREAKING_SPACE = "\u00A0"
 private const val EN_DASH = "\u2013"
+private const val MINUS_SIGN = "\u2212"
+private const val PLUS_SIGN = "+"
 private val NUMERIC_INPUT = Regex("""^[+-]?\d+(?:[.,]\d+)?$""")
 
 /**
@@ -36,10 +40,37 @@ class GlucoseFormatter(
 
     fun formatUnit(unit: DisplayUnit): String = unitLabels.labelFor(unit)
 
-    fun formatRange(minMgDl: Double, maxMgDl: Double, unit: DisplayUnit): String {
+    fun formatRange(
+        minMgDl: Double,
+        maxMgDl: Double,
+        unit: DisplayUnit,
+        includeUnit: Boolean = true,
+    ): String {
         val min = formatNumber(GlucoseValue.fromMgDl(minMgDl), unit)
         val max = formatNumber(GlucoseValue.fromMgDl(maxMgDl), unit)
-        return min + EN_DASH + max + NON_BREAKING_SPACE + unitLabels.labelFor(unit)
+        val bounds = min + EN_DASH + max
+        return if (includeUnit) bounds + NON_BREAKING_SPACE + formatUnit(unit) else bounds
+    }
+
+    /**
+     * Signed 5-minute delta in the display unit without the unit; a value that rounds to zero
+     * has no sign (docs/specs/ui/0014-level-b-basics.md section 2).
+     */
+    fun formatDelta(deltaMgDl: Double, unit: DisplayUnit): String {
+        val rounded = when (unit) {
+            DisplayUnit.MG_DL -> round(deltaMgDl)
+            DisplayUnit.MMOL_L ->
+                round((deltaMgDl / GlucoseValue.MG_DL_PER_MMOL_L) * MMOL_L_DELTA_ROUNDING_FACTOR) /
+                    MMOL_L_DELTA_ROUNDING_FACTOR
+        }
+        val normalized = if (rounded == 0.0) 0.0 else rounded
+        val digits = if (unit == DisplayUnit.MG_DL) MG_DL_FRACTION_DIGITS else MMOL_L_FRACTION_DIGITS
+        val text = numberFormat(digits).format(abs(normalized))
+        return when {
+            normalized > 0.0 -> PLUS_SIGN + text
+            normalized < 0.0 -> MINUS_SIGN + text
+            else -> text
+        }
     }
 
     fun parse(text: String, unit: DisplayUnit): GlucoseInputParseResult {
@@ -51,7 +82,11 @@ class GlucoseFormatter(
             value == null -> GlucoseInputParseResult.NotANumber
             value <= 0.0 -> GlucoseInputParseResult.NotPositive
             else -> try {
-                GlucoseInputParseResult.Valid(toGlucoseValue(value, unit))
+                val glucose = when (unit) {
+                    DisplayUnit.MG_DL -> GlucoseValue.fromMgDl(value)
+                    DisplayUnit.MMOL_L -> GlucoseValue.fromMmolL(value)
+                }
+                GlucoseInputParseResult.Valid(glucose)
             } catch (ignored: IllegalArgumentException) {
                 GlucoseInputParseResult.NotANumber
             }
@@ -73,11 +108,6 @@ class GlucoseFormatter(
     private fun formatNumber(value: GlucoseValue, unit: DisplayUnit): String = when (unit) {
         DisplayUnit.MG_DL -> numberFormat(MG_DL_FRACTION_DIGITS).format(round(value.mgDl))
         DisplayUnit.MMOL_L -> numberFormat(MMOL_L_FRACTION_DIGITS).format(value.mmolL)
-    }
-
-    private fun toGlucoseValue(value: Double, unit: DisplayUnit): GlucoseValue = when (unit) {
-        DisplayUnit.MG_DL -> GlucoseValue.fromMgDl(value)
-        DisplayUnit.MMOL_L -> GlucoseValue.fromMmolL(value)
     }
 
     private fun numberFormat(fractionDigits: Int): NumberFormat = NumberFormat.getNumberInstance(locale).apply {

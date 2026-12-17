@@ -60,7 +60,10 @@ import com.ddiary.diary.SyncResult
 import com.ddiary.diary.SyncStatus
 import com.ddiary.diary.UpdateDisplayUnitUseCase
 import com.ddiary.insights.LevelBSettingsStore
+import com.ddiary.insights.ObserveGlucoseTrendUseCase
+import com.ddiary.insights.ObserveLatestRangeStatusUseCase
 import com.ddiary.insights.ObserveTargetRangeUseCase
+import com.ddiary.insights.ObserveTimeInRangeUseCase
 import com.ddiary.insights.TargetRange
 import com.ddiary.insights.UpdateTargetRangeUseCase
 import com.ddiary.domain.EventTime
@@ -475,9 +478,13 @@ class AppShellSearchTest {
 
     private fun targetRangeViewModel(deps: ShellTestDeps): TargetRangeViewModel {
         val store = FakeLevelBSettingsStore()
+        val target = ObserveTargetRangeUseCase(store)
         val wiring = LevelBWiring(
-            observeTargetRange = ObserveTargetRangeUseCase(store),
+            observeTargetRange = target,
             updateTargetRange = UpdateTargetRangeUseCase(store, deps.clock, deps.logger),
+            observeLatestRangeStatus = ObserveLatestRangeStatusUseCase(FakeGlucoseRepository(), target, deps.clock),
+            observeGlucoseTrend = ObserveGlucoseTrendUseCase(FakeGlucoseRepository(), deps.clock),
+            observeTimeInRange = ObserveTimeInRangeUseCase(FakeGlucoseRepository(), target, deps.clock),
             idGenerator = deps.idGenerator,
         )
         return ViewModelProvider(

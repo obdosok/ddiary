@@ -16,6 +16,7 @@ class ChartSlotsTest {
         assertNull(slots.lineStyle)
         assertNull(slots.background)
         assertNull(slots.headerTrailing)
+        assertNull(slots.headerMeta)
         assertNull(slots.extraTiles)
     }
 

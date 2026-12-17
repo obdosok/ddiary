@@ -259,10 +259,13 @@ class HomeScreenUiTest {
             ),
             slots = ChartSlots(
                 headerTrailing = { Text("In range") },
+                headerMeta = { Text(" · app-computed trend") },
                 extraTiles = { Text("TIR 72%") },
             ),
         )
         composeRule.onNodeWithText("In range").assertIsDisplayed()
+        composeRule.onNodeWithText(" · app-computed trend", substring = true, useUnmergedTree = true)
+            .assertIsDisplayed()
         val extraTile = composeRule.onNodeWithText("TIR 72%")
         extraTile.assertIsDisplayed()
         val tilesBottom = composeRule.onNodeWithContentDescription("Insulin, no doses yet")

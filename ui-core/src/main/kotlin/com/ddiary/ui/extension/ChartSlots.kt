@@ -13,5 +13,6 @@ class ChartSlots(
     val lineStyle: ((ChartPoint) -> ChartLineStyle)? = null,
     val background: ChartBackgroundLayer? = null,
     val headerTrailing: (@Composable () -> Unit)? = null,
+    val headerMeta: (@Composable () -> Unit)? = null,
     val extraTiles: (@Composable () -> Unit)? = null,
 )

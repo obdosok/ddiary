@@ -45,7 +45,10 @@ fun homeScreen(
                 showNoReading = !state.isLoading && !state.loadError,
                 onRefresh = actions.onRefresh,
                 onOpenSources = actions.onOpenSources,
-                trailing = slots.headerTrailing,
+                slots = HeaderSlots(
+                    trailing = slots.headerTrailing,
+                    meta = slots.headerMeta,
+                ),
             )
             statTileGrid(tiles = state.tiles)
             slots.extraTiles?.invoke()

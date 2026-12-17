@@ -138,7 +138,7 @@ class DdiaryApplication : Application() {
             insulinRepository = insulinRepository,
             logging = logging,
         )
-        levelBComponents = levelBWiring(this, logging)
+        levelBComponents = levelBWiring(this, logging, glucoseRepository)
     }
 
     private fun createLocalDateTimeConverter(): LocalDateTimeConverter =

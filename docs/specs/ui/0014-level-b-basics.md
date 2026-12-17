@@ -22,8 +22,8 @@
 | Target range dialog | Two number fields "Low" and "High" in the display unit, with the unit as suffix | Current range | Both within 30–500 mg/dL (1.7–27.8 mmol/L), Low below High; inline errors; Save disabled until valid; "Reset to 70–180" text button | `UpdateTargetRangeUseCase`, `TargetRange` |
 | Range band | Shaded band between the bounds behind the line, bound labels at the right edge | — | Background slot of the chart (UI spec 0006); drawn under gridlines' labels | `TargetRange` |
 | Range colours | Line and dots coloured per value: below = `low` colour, in range = `glucose` colour, above = `high` colour; below and above drawn 30% thicker | — | Line-style slot; colour is never the only cue (the badge and band carry it too) | `RangeStatus` |
-| Low/High badge | Badge after the header value: "▼ Low" or "▲ High" on the low/high container colours | Hidden in range | Only for a fresh reading (not stale or no data); `LO`/`HI` readings show it too | `RangeStatus` |
-| App-computed trend | Arrow after the value and "+0.2 mmol/L · app-computed trend" in the meta line | — | Only when the source sends no trend and the latest reading is at most 6 minutes old; hidden when the module returns none; a source trend (Level A) wins | `ObserveGlucoseTrendUseCase` |
+| Low/High badge | Badge after the header value: "▼ Low" or "▲ High" on the low/high container colours | Hidden in range | Only for a fresh reading (fresh = at most 15 minutes old, any source; a fingerstick counts too (owner, 2026-12-17); not stale or no data); `LO`/`HI` readings show it too | `RangeStatus` |
+| App-computed trend | Arrow after the value and "+0.2 mmol/L · app-computed trend" in the meta line | — | Only when the source sends no trend and the latest reading is at most 6 minutes old; no app trend while the header shows a fingerstick; hidden when the module returns none; a source trend (Level A) wins | `ObserveGlucoseTrendUseCase` |
 | TIR tile | Tile "TIR 24 h" with "88%" and the range "70–180" in the meta line | — | "—" when no data; when coverage is below 70% the meta line reads "data 45%" instead (consensus coverage minimum, `research`, see spec 0007) | `ObserveTimeInRangeUseCase` |
 
 - **Derived values:** unit conversion only; every number comes from `:insights`.
@@ -75,13 +75,20 @@
 | `full_badge_high` | ▲ High | ▲ Высоко | Header badge |
 | `full_badge_low_description` | low | низко | Header badge accessibility label |
 | `full_badge_high_description` | high | высоко | Header badge accessibility label |
+| `full_trend_separator` | ` · ` | ` · ` | Joins the app-computed trend meta |
 | `full_trend_app` | app-computed trend | тренд рассчитан приложением | Meta line |
+| `full_trend_app_spoken` | app-computed | рассчитано приложением | Spoken app-computed marker in the trend accessibility label |
 | `full_tir_title` | TIR 24 h | TIR 24 ч | Tile title |
 | `full_tir_value` | %1$d%% | %1$d%% | Tile value |
 | `full_tir_no_data` | — | — | Tile value when no data |
 | `full_tir_coverage` | data %1$d%% | данные %1$d%% | Tile meta when coverage is low |
 | `full_tir_content_description` | Time in range, last 24 hours, %1$d percent, range %2$s | Время в диапазоне за 24 часа, %1$d процентов, диапазон %2$s | Tile accessibility label; `%2$s` = spoken range, e.g. "70 to 180 mg/dL" |
+| `full_tir_range_description` | %1$s to %2$s %3$s | от %1$s до %2$s %3$s | Spoken target range for the TIR tile; bounds and unit |
 | `full_trend_flat`, `full_trend_rising`, `full_trend_falling`, `full_trend_rising_fast`, `full_trend_falling_fast`, `full_trend_rising_very_fast`, `full_trend_falling_very_fast` | steady, rising, falling, rising fast, falling fast, rising very fast, falling very fast | стабильно, растёт, падает, быстро растёт, быстро падает, очень быстро растёт, очень быстро падает | TalkBack for the arrow |
+| `full_trend_content_description` | %1$s, %2$s, %3$s | %1$s, %2$s, %3$s | Trend arrow word, delta, and app-computed marker accessibility label |
+| `full_trend_delta_description` | %1$s in 5 minutes | %1$s за 5 минут | Spoken delta in the trend label; `%1$s` = spoken signed delta |
+| `full_trend_plus` | plus %1$s | плюс %1$s | Spoken positive delta |
+| `full_trend_minus` | minus %1$s | минус %1$s | Spoken negative delta |
 
 *(Level B copy lives in `:ui-full` resources, [ADR 0004](../../adr/0004-shared-level-a-ui-and-localization.md) amendment, D121.)*
 

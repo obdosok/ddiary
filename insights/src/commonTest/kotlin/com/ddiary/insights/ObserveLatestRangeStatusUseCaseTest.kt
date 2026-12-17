@@ -39,13 +39,20 @@ class ObserveLatestRangeStatusUseCaseTest {
     }
 
     @Test
-    fun oldManualFingerstickStillShowsItsStatus() {
+    fun manualReadingAtFifteenMinutesStillShowsTheRangeStatus() {
         val manual = reading("manual", base, mgDl = 60.0, source = SourceId.MANUAL)
 
         assertEquals(
             RangeStatus.BELOW,
-            latestRangeStatus(manual, TargetRange.DEFAULT, base + 3 * HOUR_MS),
+            latestRangeStatus(manual, TargetRange.DEFAULT, base + FIFTEEN_MINUTES_MS),
         )
+    }
+
+    @Test
+    fun manualReadingPastFifteenMinutesIsStale() {
+        val manual = reading("manual", base, mgDl = 60.0, source = SourceId.MANUAL)
+
+        assertNull(latestRangeStatus(manual, TargetRange.DEFAULT, base + SIXTEEN_MINUTES_MS))
     }
 
     @Test
@@ -77,26 +84,6 @@ class ObserveLatestRangeStatusUseCaseTest {
             RangeStatus.BELOW,
             useCase(repository, FakeLevelBSettingsStore(), clock)().first(),
         )
-    }
-
-    @Test
-    fun oldManualReadingStillShowsAfterTicks() = runTest {
-        val repository = FakeGlucoseRepository()
-        repository.emit(listOf(reading("manual", base - HOUR_MS, mgDl = 60.0, source = SourceId.MANUAL)))
-        val clock = VirtualTimeClock(base, testScheduler)
-        val useCase = useCase(repository, FakeLevelBSettingsStore(), clock)
-        val emissions = mutableListOf<RangeStatus?>()
-        val job = launch(UnconfinedTestDispatcher(testScheduler)) {
-            useCase().collect { emissions += it }
-        }
-        runCurrent()
-        assertEquals(RangeStatus.BELOW, emissions.last())
-
-        advanceTimeBy(2 * refreshMs)
-        runCurrent()
-
-        assertEquals(RangeStatus.BELOW, emissions.last())
-        job.cancel()
     }
 
     @Test
@@ -183,6 +170,6 @@ class ObserveLatestRangeStatusUseCaseTest {
 
     private companion object {
         const val FIFTEEN_MINUTES_MS = 15L * 60L * 1_000L
-        const val HOUR_MS = 60L * 60L * 1_000L
+        const val SIXTEEN_MINUTES_MS = 16L * 60L * 1_000L
     }
 }
