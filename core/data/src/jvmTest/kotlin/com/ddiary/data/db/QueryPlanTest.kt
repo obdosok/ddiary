@@ -147,6 +147,8 @@ class QueryPlanTest {
                 "Existing LIMIT 1 latest reading read orders by timestamp then id without a covering index.",
             "GlucoseReading.sq:selectLatestVisibleManualReadings" to
                 "Existing limited latest fingerstick read orders by timestamp then id without a covering index.",
+            "FoodDefault.sq:selectAll" to
+                "Small seeded food library loaded for Unicode-safe name and alias matching in Kotlin.",
             "GlucoseReading.sq:selectSearchReadingsBySource" to
                 "Glucose has no searchable text; History search loads one source's visible readings.",
             "InjectionSite.sq:selectAll" to
