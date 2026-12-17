@@ -19,7 +19,11 @@ class MealMigrationTest {
 
     @Test
     fun migratingFromVersionTenAddsMealTablesAndIndexes() {
-        LevelADatabase.Schema.migrate(driver, oldVersion = 10, newVersion = 11).value
+        LevelADatabase.Schema.migrate(
+            driver,
+            oldVersion = 10,
+            newVersion = LevelADatabase.Schema.version,
+        ).value
 
         assertMealSchema()
     }
@@ -34,7 +38,31 @@ class MealMigrationTest {
     private fun assertMealSchema() {
         val database = LevelADatabase(driver)
         assertTrue(database.mealQueries.selectAllForAudit().executeAsList().isEmpty())
+        assertMealColumns()
+        assertComponentColumns()
+        val indexes = indexNames()
+        assertTrue(
+            indexes.containsAll(
+                setOf(
+                    "meal_source_external_id",
+                    "meal_timestamp_utc_ms",
+                    "meal_search_key_pending",
+                    "meal_component_name_key",
+                ),
+            ),
+        )
 
+        database.mealQueries.applySourceDelete(
+            deleted_at_ms = 5_000,
+            source_revision = 2,
+            updated_at_ms = 5_000,
+            id = "missing",
+        )
+        assertTrue(database.mealQueries.selectAllForAudit().executeAsList().isEmpty())
+        assertNull(database.mealQueries.selectBySourceAndExternalId("local_companion", "missing").executeAsOneOrNull())
+    }
+
+    private fun assertMealColumns() {
         val mealColumns = columnsOf("meal")
         assertEquals(
             setOf(
@@ -56,11 +84,14 @@ class MealMigrationTest {
                 "reported_fat_g",
                 "carbs_source",
                 "analysis_text",
+                "search_key",
             ),
             mealColumns,
         )
         assertFalse(mealColumns.any { it.contains("kcal") || it.contains("total") })
+    }
 
+    private fun assertComponentColumns() {
         val componentColumns = columnsOf("meal_component")
         assertEquals(
             setOf(
@@ -76,22 +107,11 @@ class MealMigrationTest {
                 "carbs_g",
                 "protein_g",
                 "fat_g",
+                "name_key",
             ),
             componentColumns,
         )
         assertFalse(componentColumns.any { it.contains("kcal") || it.contains("total") })
-
-        val indexes = indexNames()
-        assertTrue(indexes.containsAll(setOf("meal_source_external_id", "meal_timestamp_utc_ms")))
-
-        database.mealQueries.applySourceDelete(
-            deleted_at_ms = 5_000,
-            source_revision = 2,
-            updated_at_ms = 5_000,
-            id = "missing",
-        )
-        assertTrue(database.mealQueries.selectAllForAudit().executeAsList().isEmpty())
-        assertNull(database.mealQueries.selectBySourceAndExternalId("local_companion", "missing").executeAsOneOrNull())
     }
 
     private fun columnsOf(table: String): Set<String> {

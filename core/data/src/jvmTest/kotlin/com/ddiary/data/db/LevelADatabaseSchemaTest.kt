@@ -20,7 +20,7 @@ class LevelADatabaseSchemaTest {
 
     @Test
     fun schemaVersionMatchesMigrations() {
-        assertEquals(13, LevelADatabase.Schema.version)
+        assertEquals(14, LevelADatabase.Schema.version)
     }
 
     @Test

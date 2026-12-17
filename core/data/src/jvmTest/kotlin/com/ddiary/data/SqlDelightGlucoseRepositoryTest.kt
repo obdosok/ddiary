@@ -486,7 +486,14 @@ class SqlDelightGlucoseRepositoryTest {
     }
 
     private fun searchFilter(query: String, matchGlucose: Boolean): HistorySearchFilter =
-        HistorySearchFilter(query, matchGlucose, matchBolus = false, matchBasal = false, matchedSites = emptySet())
+        HistorySearchFilter(
+            query,
+            matchGlucose,
+            matchBolus = false,
+            matchBasal = false,
+            matchMeal = false,
+            matchedSites = emptySet(),
+        )
 
     private class RecordingDispatcher(private val delegate: CoroutineDispatcher) : CoroutineDispatcher() {
         var dispatchCount = 0

@@ -16,7 +16,8 @@ CREATE TABLE meal (
     reported_protein_g REAL,
     reported_fat_g REAL,
     carbs_source TEXT,
-    analysis_text TEXT
+    analysis_text TEXT,
+    search_key TEXT
 );
 
 CREATE UNIQUE INDEX meal_source_external_id
@@ -25,6 +26,10 @@ WHERE external_id IS NOT NULL;
 
 CREATE INDEX meal_timestamp_utc_ms
 ON meal(timestamp_utc_ms);
+
+CREATE INDEX meal_search_key_pending
+ON meal(search_key)
+WHERE search_key IS NULL;
 
 CREATE TABLE meal_component (
     meal_id TEXT NOT NULL,
@@ -39,8 +44,12 @@ CREATE TABLE meal_component (
     carbs_g REAL NOT NULL,
     protein_g REAL NOT NULL,
     fat_g REAL NOT NULL,
+    name_key TEXT,
     PRIMARY KEY (meal_id, component_order)
 );
+
+CREATE INDEX meal_component_name_key
+ON meal_component(name_key);
 
 insert:
 INSERT INTO meal(
@@ -61,9 +70,10 @@ INSERT INTO meal(
     reported_protein_g,
     reported_fat_g,
     carbs_source,
-    analysis_text
+    analysis_text,
+    search_key
 )
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 selectAllForAudit:
 SELECT *
@@ -113,7 +123,8 @@ SET timestamp_utc_ms = :timestamp_utc_ms,
     text = :text,
     portion_factor = :portion_factor,
     duration_minutes = :duration_minutes,
-    updated_at_ms = :updated_at_ms
+    updated_at_ms = :updated_at_ms,
+    search_key = :search_key
 WHERE id = :id
   AND deleted_at_ms IS NULL;
 
@@ -129,6 +140,7 @@ SET timestamp_utc_ms = :timestamp_utc_ms,
     analysis_text = :analysis_text,
     source_revision = :source_revision,
     updated_at_ms = :updated_at_ms,
+    search_key = :search_key,
     deleted_at_ms = NULL,
     deleted_by = NULL
 WHERE id = :id
@@ -174,12 +186,92 @@ INSERT INTO meal_component(
     macro_source,
     carbs_g,
     protein_g,
-    fat_g
+    fat_g,
+    name_key
 )
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 selectComponentsByMealId:
 SELECT *
 FROM meal_component
 WHERE meal_id = :meal_id
 ORDER BY component_order ASC;
+
+selectComponentsByMealIds:
+SELECT *
+FROM meal_component
+WHERE meal_id IN :meal_ids
+ORDER BY meal_id ASC, component_order ASC;
+
+searchMeals:
+SELECT *
+FROM meal
+WHERE deleted_at_ms IS NULL
+  AND (:query = '' OR instr(search_key, :query) > 0)
+  AND EXISTS (
+      SELECT 1
+      FROM meal_component
+      WHERE meal_component.meal_id = meal.id
+  )
+ORDER BY timestamp_utc_ms DESC, id DESC
+LIMIT :limit;
+
+searchComponents:
+SELECT meal_component.*
+FROM meal_component
+JOIN meal ON meal.id = meal_component.meal_id
+WHERE meal.deleted_at_ms IS NULL
+  AND meal_component.name_key IS NOT NULL
+  AND (:query = '' OR instr(meal_component.name_key, :query) > 0)
+  AND NOT EXISTS (
+      SELECT 1
+      FROM meal_component AS newer
+      JOIN meal AS newer_meal ON newer_meal.id = newer.meal_id
+      WHERE newer.name_key = meal_component.name_key
+        AND newer_meal.deleted_at_ms IS NULL
+        AND (
+            newer_meal.timestamp_utc_ms > meal.timestamp_utc_ms
+            OR (newer_meal.timestamp_utc_ms = meal.timestamp_utc_ms AND newer_meal.id > meal.id)
+            OR (
+                newer_meal.timestamp_utc_ms = meal.timestamp_utc_ms
+                AND newer_meal.id = meal.id
+                AND newer.component_order < meal_component.component_order
+            )
+        )
+  )
+ORDER BY meal.timestamp_utc_ms DESC, meal.id DESC, meal_component.component_order ASC
+LIMIT :limit;
+
+observeMealsMatching:
+SELECT *
+FROM meal
+WHERE deleted_at_ms IS NULL
+  AND (:query = '' OR instr(search_key, :query) > 0)
+ORDER BY timestamp_utc_ms ASC, id ASC;
+
+selectMealsMissingSearchKey:
+SELECT *
+FROM meal
+WHERE search_key IS NULL
+ORDER BY timestamp_utc_ms ASC, id ASC
+LIMIT :limit;
+
+selectComponentsMissingNameKey:
+SELECT *
+FROM meal_component
+WHERE name_key IS NULL
+ORDER BY meal_id ASC, component_order ASC
+LIMIT :limit;
+
+updateMealSearchKey:
+UPDATE meal
+SET search_key = :search_key
+WHERE id = :id
+  AND search_key IS NULL;
+
+updateComponentNameKey:
+UPDATE meal_component
+SET name_key = :name_key
+WHERE meal_id = :meal_id
+  AND component_order = :component_order
+  AND name_key IS NULL;

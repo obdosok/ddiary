@@ -143,6 +143,7 @@
     <string name="history_search_type_insulin">insulin</string>
     <string name="history_search_type_glucose">glucose</string>
     <string name="history_search_type_fingerstick">fingerstick</string>
+    <string name="history_search_type_meal">meal</string>
     <string name="history_row_bolus">%1$s bolus</string>
     <string name="history_row_basal">%1$s basal</string>
     <string name="history_row_site_not_set">site not set</string>

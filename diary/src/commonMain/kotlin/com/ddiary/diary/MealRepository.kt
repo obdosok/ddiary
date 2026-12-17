@@ -1,5 +1,6 @@
 package com.ddiary.diary
 
+import com.ddiary.domain.meal.MealComponent
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -18,6 +19,12 @@ import kotlinx.coroutines.flow.Flow
  * active meal is strictly older than [utcEpochMs], and [observeLatestMeals] returns the newest [limit]
  * active meals ordered by event time then id descending for Home's latest records
  * (docs/specs/0003-core-data.md, docs/specs/0004-diary.md).
+ * Text search uses Kotlin-lowered keys and `instr` only (D157): [searchMeals] returns the newest
+ * [limit] active meals with components whose key contains [query], newest first, with components
+ * loaded in one query; [searchComponents] returns the newest use of each distinct component name
+ * containing [query] (or the newest ones when [query] is empty), newest use first; and
+ * [observeMealsMatching] returns active meals matching [query] (all active meals when it is empty)
+ * ordered by event time then id ascending, for History search.
  */
 interface MealRepository : RecordActionsRepository {
     suspend fun importBatch(writes: List<MealImportWrite>): MealImportWriteResult
@@ -33,4 +40,10 @@ interface MealRepository : RecordActionsRepository {
     fun observeHasMealsBefore(utcEpochMs: Long): Flow<Boolean>
 
     fun observeLatestMeals(limit: Long): Flow<List<MealReading>>
+
+    suspend fun searchMeals(query: String, limit: Int): List<MealReading>
+
+    suspend fun searchComponents(query: String, limit: Int): List<MealComponent>
+
+    fun observeMealsMatching(query: String): Flow<List<MealReading>>
 }

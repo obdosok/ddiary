@@ -4,6 +4,7 @@ import com.ddiary.diary.MealImportWrite
 import com.ddiary.diary.MealImportWriteResult
 import com.ddiary.diary.MealReading
 import com.ddiary.diary.MealRepository
+import com.ddiary.domain.meal.MealComponent
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -66,6 +67,46 @@ internal class FakeMealRepository : MealRepository {
                 compareByDescending<MealReading> { it.eventTime.utcEpochMs }.thenByDescending { it.id },
             ).take(limit.toInt())
         }
+
+    override suspend fun searchMeals(query: String, limit: Int): List<MealReading> {
+        val normalized = query.lowercase()
+        return meals.value
+            .filter { it.id !in deletedIds.value }
+            .filter { it.meal.components.isNotEmpty() && searchKey(it).contains(normalized) }
+            .sortedWith(
+                compareByDescending<MealReading> { it.eventTime.utcEpochMs }.thenByDescending { it.id },
+            )
+            .take(limit)
+    }
+
+    override suspend fun searchComponents(query: String, limit: Int): List<MealComponent> {
+        val normalized = query.lowercase()
+        return meals.value
+            .filter { it.id !in deletedIds.value }
+            .sortedWith(
+                compareByDescending<MealReading> { it.eventTime.utcEpochMs }.thenByDescending { it.id },
+            )
+            .flatMap { it.meal.components }
+            .filter { component ->
+                val key = component.name.trim().lowercase()
+                normalized.isEmpty() || key.contains(normalized)
+            }
+            .distinctBy { it.name.trim().lowercase() }
+            .take(limit)
+    }
+
+    override fun observeMealsMatching(query: String): Flow<List<MealReading>> {
+        val normalized = query.lowercase()
+        return activeMeals { list ->
+            list.filter { normalized.isEmpty() || searchKey(it).contains(normalized) }
+                .sortedWith(compareBy<MealReading> { it.eventTime.utcEpochMs }.thenBy { it.id })
+        }
+    }
+
+    private fun searchKey(reading: MealReading): String =
+        (reading.meal.text + " " + reading.meal.components.joinToString(" ") { it.name })
+            .trim()
+            .lowercase()
 
     private fun <T> activeMeals(transform: (List<MealReading>) -> T): Flow<T> =
         combine(meals, deletedIds) { list, deleted ->
