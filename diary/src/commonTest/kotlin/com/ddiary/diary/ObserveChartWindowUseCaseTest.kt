@@ -114,7 +114,7 @@ class ObserveChartWindowUseCaseTest {
             )
         }
         val meals = FakeMealRepository().apply {
-            emit(
+            emitMeals(
                 listOf(
                     meal("meal-b", 2_000, carbsGrams = 45.0),
                     meal("meal-z", 1_000, carbsGrams = null),

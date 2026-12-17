@@ -5,6 +5,7 @@ import com.ddiary.diary.MealImportWriteResult
 import com.ddiary.diary.MealReading
 import com.ddiary.diary.MealRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
@@ -26,4 +27,8 @@ internal class ChartFakeMealRepository : MealRepository {
     fun emit(list: List<MealReading>) {
         meals.value = list
     }
+
+    override fun observeHasMealsBefore(utcEpochMs: Long): Flow<Boolean> = flowOf(false)
+
+    override fun observeLatestMeals(limit: Long): Flow<List<MealReading>> = flowOf(emptyList())
 }
