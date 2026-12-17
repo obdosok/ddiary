@@ -66,6 +66,7 @@ class HomeScreenUiTest {
         composeRule.onNodeWithContentDescription("Last 24 hours, 0 units of bolus insulin").assertIsDisplayed()
         composeRule.onNodeWithText("Last 24 h", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithText("0 U", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText("bolus", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithText("Full history").assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Overview of 3 days. Tap to move there.").assertIsDisplayed()
     }
