@@ -64,7 +64,7 @@ class ChartUiTest {
             DdiaryTheme(darkTheme = false) {
                 chartRangeBar(
                     selectedSpan = ChartSpan.SIX_HOURS,
-                    onSpanSelected = { selected = it },
+                    actions = ChartRangeBarActions(onSpanSelected = { selected = it }),
                 )
             }
         }
@@ -90,8 +90,10 @@ class ChartUiTest {
             DdiaryTheme(darkTheme = false) {
                 chartRangeBar(
                     selectedSpan = null,
-                    onSpanSelected = {},
-                    onNow = { nowClicks += 1 },
+                    actions = ChartRangeBarActions(
+                        onSpanSelected = {},
+                        onNow = { nowClicks += 1 },
+                    ),
                 )
             }
         }
@@ -182,7 +184,10 @@ class ChartUiTest {
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 2f)) {
                 DdiaryTheme(darkTheme = false) {
                     Box(modifier = Modifier.width(220.dp)) {
-                        chartRangeBar(selectedSpan = ChartSpan.SIX_HOURS, onSpanSelected = {})
+                        chartRangeBar(
+                            selectedSpan = ChartSpan.SIX_HOURS,
+                            actions = ChartRangeBarActions(onSpanSelected = {}),
+                        )
                     }
                 }
             }

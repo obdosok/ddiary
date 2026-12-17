@@ -20,16 +20,16 @@ import com.ddiary.ui.R
 import com.ddiary.ui.theme.DdiaryDimensions
 
 /**
- * Range chips 3 h · 6 h · 24 h · 3 d with 48 dp targets that wrap at large font, plus the Now
- * icon button (UI spec 0006); no chip is selected while the window has a zoomed span.
+ * Range chips 3 h · 6 h · 24 h · 3 d with 48 dp targets that wrap at large font, plus the Now,
+ * Jump to date, and Fullscreen icon buttons (UI spec 0006); no chip is selected while zoomed.
+ * The actions data class keeps the optional icon callbacks under the parameter limit.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun chartRangeBar(
     selectedSpan: ChartSpan?,
-    onSpanSelected: (ChartSpan) -> Unit,
+    actions: ChartRangeBarActions,
     modifier: Modifier = Modifier,
-    onNow: (() -> Unit)? = null,
 ) {
     FlowRow(
         modifier = modifier.fillMaxWidth(),
@@ -39,24 +39,50 @@ fun chartRangeBar(
         ChartSpan.entries.forEach { span ->
             FilterChip(
                 selected = span == selectedSpan,
-                onClick = { onSpanSelected(span) },
+                onClick = { actions.onSpanSelected(span) },
                 modifier = Modifier
                     .heightIn(min = DdiaryDimensions.minTouchTarget)
                     .widthIn(min = DdiaryDimensions.minTouchTarget),
                 label = { Text(text = stringResource(spanLabelRes(span))) },
             )
         }
-        if (onNow != null) {
-            IconButton(
-                onClick = onNow,
-                modifier = Modifier.size(DdiaryDimensions.minTouchTarget),
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_chart_now),
-                    contentDescription = stringResource(R.string.chart_now),
-                )
-            }
-        }
+        chartRangeIconButton(
+            visible = actions.onNow != null,
+            onClick = { actions.onNow?.invoke() },
+            iconRes = R.drawable.ic_chart_now,
+            labelRes = R.string.chart_now,
+        )
+        chartRangeIconButton(
+            visible = actions.onJumpToDate != null,
+            onClick = { actions.onJumpToDate?.invoke() },
+            iconRes = R.drawable.ic_chart_jump_to_date,
+            labelRes = R.string.chart_jump_to_date,
+        )
+        chartRangeIconButton(
+            visible = actions.onFullscreen != null,
+            onClick = { actions.onFullscreen?.invoke() },
+            iconRes = R.drawable.ic_chart_fullscreen,
+            labelRes = R.string.chart_fullscreen,
+        )
+    }
+}
+
+@Composable
+private fun chartRangeIconButton(
+    visible: Boolean,
+    onClick: () -> Unit,
+    iconRes: Int,
+    labelRes: Int,
+) {
+    if (!visible) return
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier.size(DdiaryDimensions.minTouchTarget),
+    ) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = stringResource(labelRes),
+        )
     }
 }
 
