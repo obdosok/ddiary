@@ -21,6 +21,7 @@ class InsulinFormValidationTest {
     fun opensOnTheFirstBuiltInInsulinWhenNothingWasUsedBefore() = runInsulinFormTest {
         val viewModel = createComposerViewModel()
         viewModel.onOpened()
+        viewModel.onTabSelected(ComposerTab.INSULIN)
         advanceUntilIdle()
 
         val state = viewModel.state.value

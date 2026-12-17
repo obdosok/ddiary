@@ -36,6 +36,7 @@ import com.ddiary.ui.screen.manualglucose.datePickerDialog
 import com.ddiary.ui.screen.manualglucose.outOfRangeDialog
 import com.ddiary.ui.screen.manualglucose.saveErrorBanner
 import com.ddiary.ui.screen.manualglucose.timePickerDialog
+import com.ddiary.ui.theme.DdiaryColors
 import com.ddiary.ui.theme.DdiaryDimensions
 import com.ddiary.ui.theme.DdiaryTypography
 import kotlinx.coroutines.launch
@@ -73,6 +74,7 @@ private fun sheetContent(
 ) {
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     val isSaving = when (state.selectedTab) {
+        ComposerTab.MEAL -> state.meal.isSaving
         ComposerTab.INSULIN -> state.insulin.isSaving
         ComposerTab.GLUCOSE -> state.glucose.isSaving
     }
@@ -123,6 +125,11 @@ private fun ColumnScope.sheetForm(state: ComposerUiState, viewModel: ComposerVie
         verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space4),
     ) {
         when (state.selectedTab) {
+            ComposerTab.MEAL -> mealForm(
+                state = state.meal,
+                controller = viewModel.mealForm,
+            )
+
             ComposerTab.INSULIN -> insulinForm(
                 state = state.insulin,
                 controller = viewModel.insulinForm,
@@ -159,6 +166,29 @@ private fun sheetFooter(state: ComposerUiState, viewModel: ComposerViewModel, ty
         saveErrorBanner(visible = state.deleteErrorVisible, messageRes = R.string.delete_error)
     }
     when (state.selectedTab) {
+        ComposerTab.MEAL -> {
+            if (state.meal.noComponentsError) {
+                Text(
+                    text = stringResource(R.string.meal_error_no_components),
+                    color = DdiaryColors.from(MaterialTheme.colorScheme).validationError,
+                    style = typography.meta,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+            saveErrorBanner(visible = state.meal.saveErrorVisible, messageRes = R.string.meal_save_error)
+            footerActions(
+                editing = editing,
+                save = FooterSave(
+                    isSaving = state.meal.isSaving,
+                    enabled = !state.isDeleting,
+                    onSave = viewModel.mealForm::onSaveClicked,
+                    savingLabelRes = R.string.meal_saving,
+                ),
+                onDelete = viewModel.recordActions::onDeleteRequested,
+                typography = typography,
+            )
+        }
+
         ComposerTab.INSULIN -> {
             saveErrorBanner(visible = state.insulin.saveErrorVisible, messageRes = R.string.insulin_save_error)
             footerActions(
@@ -298,6 +328,7 @@ private fun composerDialogs(
             onSave = { viewModel.insulinForm.onDuplicateAnswered(true) },
         )
     }
+    mealUnitDialogForState(state, viewModel)
     val selectedLocal = state.time.selected.localDateTime()
     if (state.time.datePickerVisible) {
         datePickerDialog(
@@ -326,6 +357,20 @@ private fun composerDialogs(
             prompt = prompt,
             onCancel = viewModel.recordActions::onDeleteDismissed,
             onConfirm = viewModel.recordActions::onDeleteConfirmed,
+        )
+    }
+}
+
+@Composable
+private fun mealUnitDialogForState(state: ComposerUiState, viewModel: ComposerViewModel) {
+    val unitDraft = state.meal.unitDialogFor?.let { key ->
+        state.meal.components.firstOrNull { it.key == key }
+    }
+    if (unitDraft != null) {
+        mealUnitDialog(
+            current = unitDraft.unit,
+            onSelected = { code -> viewModel.mealForm.onUnitSelected(unitDraft.key, code) },
+            onDismiss = viewModel.mealForm::onUnitDialogDismissed,
         )
     }
 }

@@ -11,6 +11,8 @@ class MealNumberFormatter(private val locale: Locale) {
 
     fun formatMacro(value: Double): String = format(value, MACRO_DECIMALS)
 
+    fun formatWhole(value: Double): String = format(value, WHOLE_DECIMALS)
+
     private fun format(value: Double, decimals: Int): String {
         val rounded = BigDecimal.valueOf(value)
             .setScale(decimals, RoundingMode.HALF_UP)
@@ -21,6 +23,7 @@ class MealNumberFormatter(private val locale: Locale) {
     }
 
     private companion object {
+        const val WHOLE_DECIMALS = 0
         const val COUNT_DECIMALS = 2
         const val MACRO_DECIMALS = 1
     }

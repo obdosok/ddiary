@@ -69,7 +69,7 @@ class ComposerViewModelTest {
         viewModel.onOpened()
         val state = viewModel.state.value
         assertTrue(state.isOpen)
-        assertEquals(ComposerTab.INSULIN, state.selectedTab)
+        assertEquals(ComposerTab.MEAL, state.selectedTab)
         assertEquals(epochMs, state.time.anchor.utcEpochMs)
         assertEquals(LocalTime.of(14, 30), state.time.selected.localDateTime().toLocalTime())
         assertFalse(state.time.changed)

@@ -106,6 +106,16 @@ internal fun ComposeContentTestRule.backOnTheLatestDialog() {
 
 private const val SETTLE_TIMEOUT_MS = 5_000L
 
+internal fun ComposeContentTestRule.selectMealTab() {
+    onNodeWithText("Meal").performClick()
+    waitForIdle()
+}
+
+internal fun ComposeContentTestRule.selectInsulinTab() {
+    onNodeWithText("Insulin").performClick()
+    waitForIdle()
+}
+
 internal fun ComposeContentTestRule.selectGlucoseTab() {
     onNodeWithText("Glucose").performClick()
     waitForIdle()
