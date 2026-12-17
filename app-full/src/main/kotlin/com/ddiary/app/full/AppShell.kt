@@ -171,6 +171,7 @@ private fun settingsDestination(
                 appName = stringResource(R.string.app_name),
                 versionText = appVersionText(context),
             ),
+            fullSections = { targetRangeSettingsSection(settings.targetRange, state.displayUnit) },
         ),
         contentPadding = contentPadding,
     )

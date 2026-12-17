@@ -136,6 +136,15 @@ private class RecordingGlucoseRepository : GlucoseRepository {
             list.filter { it.eventTime.utcEpochMs >= fromUtcEpochMs }
         }
 
+    override fun observeManualReadingsFrom(fromUtcEpochMs: Long): Flow<List<GlucoseReading>> =
+        readings.map { list ->
+            list.filter {
+                it.source == SourceId.MANUAL &&
+                    it.status != GlucosePlausibilityStatus.IMPLAUSIBLE &&
+                    it.eventTime.utcEpochMs >= fromUtcEpochMs
+            }.sortedWith(compareBy<GlucoseReading> { it.eventTime.utcEpochMs }.thenBy { it.id })
+        }
+
     override fun observeReadingsBetween(
         fromUtcEpochMs: Long,
         toUtcEpochMs: Long,

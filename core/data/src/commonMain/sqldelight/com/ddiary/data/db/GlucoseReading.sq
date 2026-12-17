@@ -60,6 +60,15 @@ WHERE plausibility_status IN ('OK', 'OUT_OF_RANGE', 'LO', 'HI')
   AND timestamp_utc_ms >= :from_utc_ms
 ORDER BY timestamp_utc_ms ASC, id ASC;
 
+selectVisibleManualFrom:
+SELECT *
+FROM glucose_reading
+WHERE plausibility_status IN ('OK', 'OUT_OF_RANGE', 'LO', 'HI')
+  AND deleted_at_ms IS NULL
+  AND source = 'manual'
+  AND timestamp_utc_ms >= :from_utc_ms
+ORDER BY timestamp_utc_ms ASC, id ASC;
+
 selectVisibleBetween:
 SELECT *
 FROM glucose_reading

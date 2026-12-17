@@ -12,6 +12,10 @@ import com.ddiary.diary.InsulinImportWrite
 import com.ddiary.diary.InsulinImportWriteResult
 import com.ddiary.diary.InsulinRecord
 import com.ddiary.diary.InsulinRepository
+import com.ddiary.diary.MealImportWrite
+import com.ddiary.diary.MealImportWriteResult
+import com.ddiary.diary.MealReading
+import com.ddiary.diary.MealRepository
 import com.ddiary.domain.SourceId
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.insulin.InsulinCatalogEntry
@@ -53,6 +57,16 @@ internal class HistoryFakeGlucoseRepository : GlucoseRepository {
     override fun observeReadingsFrom(fromUtcEpochMs: Long): Flow<List<GlucoseReading>> = failedOr {
         readings.map { list ->
             list.filter { it.eventTime.utcEpochMs >= fromUtcEpochMs }
+        }
+    }
+
+    override fun observeManualReadingsFrom(fromUtcEpochMs: Long): Flow<List<GlucoseReading>> = failedOr {
+        readings.map { list ->
+            list.filter {
+                it.source == SourceId.MANUAL &&
+                    it.status != GlucosePlausibilityStatus.IMPLAUSIBLE &&
+                    it.eventTime.utcEpochMs >= fromUtcEpochMs
+            }
         }
     }
 
@@ -207,6 +221,41 @@ internal class HistoryFakeInsulinRepository : InsulinRepository {
 
     private fun <T> failedOr(error: Throwable? = failure, flowProvider: () -> Flow<T>): Flow<T> =
         error?.let { failure -> flow { throw failure } } ?: flowProvider()
+}
+
+internal class HistoryFakeMealRepository : MealRepository {
+    var failure: Throwable? = null
+    private val meals = MutableStateFlow<List<MealReading>>(emptyList())
+
+    fun emitMeals(records: List<MealReading>) {
+        meals.value = records
+    }
+
+    override suspend fun importBatch(writes: List<MealImportWrite>): MealImportWriteResult =
+        MealImportWriteResult(written = 0, ignored = 0)
+
+    override fun observeMealsBetween(fromUtcEpochMs: Long, toUtcEpochMs: Long): Flow<List<MealReading>> =
+        failedOr {
+            meals.map { list ->
+                list.filter { it.eventTime.utcEpochMs in fromUtcEpochMs until toUtcEpochMs }
+                    .sortedWith(compareBy<MealReading> { it.eventTime.utcEpochMs }.thenBy { it.id })
+            }
+        }
+
+    override fun observeHasMealsBefore(utcEpochMs: Long): Flow<Boolean> = failedOr {
+        meals.map { list -> list.any { it.eventTime.utcEpochMs < utcEpochMs } }
+    }
+
+    override fun observeLatestMeals(limit: Long): Flow<List<MealReading>> = failedOr {
+        meals.map { list ->
+            list.sortedWith(
+                compareByDescending<MealReading> { it.eventTime.utcEpochMs }.thenByDescending { it.id },
+            ).take(limit.toInt())
+        }
+    }
+
+    private fun <T> failedOr(flowProvider: () -> Flow<T>): Flow<T> =
+        failure?.let { failure -> flow { throw failure } } ?: flowProvider()
 }
 
 internal class HistoryFakeCatalogRepository(

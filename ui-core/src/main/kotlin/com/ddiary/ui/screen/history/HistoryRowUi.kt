@@ -9,4 +9,5 @@ data class HistoryRowUi(
     val subtitle: String,
     val eventTimeText: String,
     val isOutOfRange: Boolean = false,
+    val editable: Boolean = true,
 )

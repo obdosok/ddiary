@@ -17,6 +17,7 @@ import kotlin.coroutines.CoroutineContext
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineDispatcher
@@ -421,6 +422,62 @@ class SqlDelightMealRepositoryTest {
         val rows = repository.observeMealsBetween(1_000, 2_000).first()
 
         assertEquals(listOf("from", "a", "b"), rows.map { it.id })
+    }
+
+    @Test
+    fun observeHasMealsBeforeIsStrictAndIgnoresDeletedRows() = runTest {
+        val repository = repository()
+        repository.importBatch(
+            listOf(
+                MealImportWrite.Active(
+                    meal(id = "active", externalId = "active", revision = 1, utcEpochMs = 2_000),
+                ),
+                MealImportWrite.Active(
+                    meal(id = "source-deleted", externalId = "sd", revision = 1, utcEpochMs = 500),
+                ),
+                MealImportWrite.Active(
+                    meal(id = "user-deleted", externalId = "ud", revision = 1, utcEpochMs = 400),
+                ),
+            ),
+        )
+        repository.importBatch(listOf(deletion(externalId = "sd", revision = 2)))
+        markUserDeleted("user-deleted", deletedAtMs = 6_000)
+
+        assertFalse(repository.observeHasMealsBefore(1_000).first())
+        assertFalse(repository.observeHasMealsBefore(2_000).first())
+        assertTrue(repository.observeHasMealsBefore(2_001).first())
+    }
+
+    @Test
+    fun observeLatestMealsReturnsActiveRowsNewestFirstByTimeThenIdWithLimit() = runTest {
+        val repository = repository()
+        repository.importBatch(
+            listOf(
+                MealImportWrite.Active(
+                    meal(id = "old", externalId = "old", revision = 1, utcEpochMs = 1_000),
+                ),
+                MealImportWrite.Active(
+                    meal(id = "a-tie", externalId = "a", revision = 1, utcEpochMs = 2_000),
+                ),
+                MealImportWrite.Active(
+                    meal(id = "b-tie", externalId = "b", revision = 1, utcEpochMs = 2_000),
+                ),
+                MealImportWrite.Active(
+                    meal(id = "source-deleted", externalId = "sd", revision = 1, utcEpochMs = 5_000),
+                ),
+                MealImportWrite.Active(
+                    meal(id = "user-deleted", externalId = "ud", revision = 1, utcEpochMs = 6_000),
+                ),
+            ),
+        )
+        repository.importBatch(listOf(deletion(externalId = "sd", revision = 2)))
+        markUserDeleted("user-deleted", deletedAtMs = 7_000)
+
+        assertEquals(listOf("b-tie", "a-tie"), repository.observeLatestMeals(2).first().map { it.id })
+        assertEquals(
+            listOf("b-tie", "a-tie", "old"),
+            repository.observeLatestMeals(10).first().map { it.id },
+        )
     }
 
     @Test

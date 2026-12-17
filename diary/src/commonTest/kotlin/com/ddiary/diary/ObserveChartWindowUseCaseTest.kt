@@ -179,7 +179,7 @@ class ObserveChartWindowUseCaseTest {
 
         insulin.emitDoses(listOf(dose("new-dose", 1_200)))
         runCurrent()
-        meals.emit(listOf(meal("new-meal", 1_500, carbsGrams = 30.0)))
+        meals.emitMeals(listOf(meal("new-meal", 1_500, carbsGrams = 30.0)))
         runCurrent()
         job.join()
 

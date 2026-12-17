@@ -151,6 +151,8 @@
     <string name="history_source_companion">Companion</string>
     <string name="history_row_air_shot">air shot</string>
     <string name="history_row_fingerstick">Fingerstick</string>
+    <string name="history_row_meal_carbs">%1$s g carbs</string>
+    <string name="history_row_carbs_not_set">Carbs not set</string>
     <string name="history_row_subtitle_separator">" · "</string>
     <string name="settings_title">Settings</string>
     <string name="settings_section_general">General</string>
