@@ -6,10 +6,12 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.unit.dp
 import com.ddiary.insights.GlucoseTrend
 import com.ddiary.insights.TrendArrow
 import com.ddiary.ui.theme.DdiaryTheme
 import kotlin.test.Test
+import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -25,37 +27,56 @@ class AppTrendUiTest {
 
     @Test
     fun trendIsHiddenWhenNull() {
-        showTrend(null, "+4\u00A0mg/dL", "4")
+        showTrend(null, "+4", "4")
 
         composeRule.onNodeWithText("marker").assertIsDisplayed()
         composeRule.onNodeWithText("\u2197").assertDoesNotExist()
-        composeRule.onNodeWithText("+4\u00A0mg/dL").assertDoesNotExist()
+        composeRule.onNodeWithText("+4").assertDoesNotExist()
     }
 
     @Test
-    fun risingShowsTheArrowTheDeltaAndItsSpokenDescription() {
-        showTrend(GlucoseTrend(delta5MgDl = 4.0, arrow = TrendArrow.RISING), "+4\u00A0mg/dL", "4")
+    fun risingShowsTheArrowTheUnitlessDeltaAndItsSpokenDescription() {
+        showTrend(GlucoseTrend(delta5MgDl = 4.0, arrow = TrendArrow.RISING), "+4", "4")
 
         composeRule.onNodeWithText("\u2197").assertIsDisplayed()
-        composeRule.onNodeWithText("+4\u00A0mg/dL").assertIsDisplayed()
+        composeRule.onNodeWithText("+4").assertIsDisplayed()
+        composeRule.onNodeWithText("+4\u00A0mg/dL").assertDoesNotExist()
         composeRule.onNodeWithContentDescription("rising, plus 4 in 5 minutes, app-computed").assertIsDisplayed()
     }
 
     @Test
-    fun fallingShowsTheArrowTheDeltaAndItsSpokenDescription() {
-        showTrend(GlucoseTrend(delta5MgDl = -12.0, arrow = TrendArrow.FALLING), "\u221212\u00A0mg/dL", "12")
+    fun fallingShowsTheArrowTheUnitlessDeltaAndItsSpokenDescription() {
+        showTrend(GlucoseTrend(delta5MgDl = -12.0, arrow = TrendArrow.FALLING), "\u221212", "12")
 
         composeRule.onNodeWithText("\u2198").assertIsDisplayed()
-        composeRule.onNodeWithText("\u221212\u00A0mg/dL").assertIsDisplayed()
+        composeRule.onNodeWithText("\u221212").assertIsDisplayed()
+        composeRule.onNodeWithText("\u221212\u00A0mg/dL").assertDoesNotExist()
         composeRule.onNodeWithContentDescription("falling, minus 12 in 5 minutes, app-computed").assertIsDisplayed()
     }
 
     @Test
-    fun metaNamesTheAppComputedTrend() {
+    fun arrowIsAboutTheHeightOfTheValueCapitals() {
+        showTrend(GlucoseTrend(delta5MgDl = 4.0, arrow = TrendArrow.RISING), "+4", "4")
+
+        val arrow = composeRule.onNodeWithText("\u2197").fetchSemanticsNode().boundsInRoot
+        val delta = composeRule.onNodeWithText("+4").fetchSemanticsNode().boundsInRoot
+        val minCapitalHeight = with(composeRule.density) { 30.dp.toPx() }
+        assertTrue(
+            arrow.height >= minCapitalHeight,
+            "arrow height ${arrow.height} must be about the value capitals ($minCapitalHeight)",
+        )
+        assertTrue(
+            arrow.height > delta.height * 1.5f,
+            "arrow height ${arrow.height} must be much larger than the delta height ${delta.height}",
+        )
+    }
+
+    @Test
+    fun metaNamesTheAppComputedTrendAsASinglePopupLine() {
         showMeta(GlucoseTrend(delta5MgDl = 4.0, arrow = TrendArrow.RISING))
 
         composeRule.onNodeWithText("app-computed trend").assertIsDisplayed()
-        composeRule.onNodeWithText(" \u00B7 ").assertIsDisplayed()
+        composeRule.onNodeWithText(" \u00B7 ").assertDoesNotExist()
     }
 
     @Test
