@@ -10,6 +10,7 @@ import com.ddiary.data.SqlDelightInsulinCatalogRepository
 import com.ddiary.data.SqlDelightInsulinRepository
 import com.ddiary.data.SqlDelightMealRepository
 import com.ddiary.data.SqlDelightSettingsRepository
+import com.ddiary.data.db.LevelADatabase
 import com.ddiary.diary.ObserveHistoryUseCase
 import com.ddiary.diary.ObserveHomeUseCase
 import com.ddiary.diary.ObserveInjectionSitesUseCase
@@ -24,7 +25,9 @@ import com.ddiary.ui.screen.home.HomeDependencies
 import com.ddiary.ui.screen.manualglucose.ManualGlucoseDependencies
 import com.ddiary.ui.time.LocalDateTimeConverter
 import java.time.ZoneId
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 class DdiaryApplication : Application() {
     private var components: LoggingComponents? = null
@@ -128,6 +131,7 @@ class DdiaryApplication : Application() {
             composerRepositories, mealRepository, settingsRepository, logging, localDateTimeConverter,
         )
         syncComponents = syncSlice(database, composerRepositories, mealRepository, logging, localOffsetResolver)
+        startMealSearchKeyBackfill(database, requireNotNull(syncComponents).backgroundScope)
         settingsComponents = settingsSlice(
             repository = settingsRepository,
             siteRepository = injectionSiteRepository,
@@ -139,4 +143,10 @@ class DdiaryApplication : Application() {
 
     private fun createLocalDateTimeConverter(): LocalDateTimeConverter =
         SystemZoneLocalDateTimeConverter(ZoneId::systemDefault).also { localDateTimeConverterComponent = it }
+
+    private fun startMealSearchKeyBackfill(database: LevelADatabase, scope: CoroutineScope) {
+        scope.launch(Dispatchers.IO) {
+            AndroidDatabaseFactory(this@DdiaryApplication).backfillMealSearchKeys(database, Dispatchers.IO)
+        }
+    }
 }

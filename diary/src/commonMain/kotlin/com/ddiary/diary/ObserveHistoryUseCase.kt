@@ -26,7 +26,7 @@ class ObserveHistoryUseCase(
     private val mealRepository: MealRepository,
     private val clock: Clock,
 ) {
-    private val searchHistory = SearchHistoryUseCase(glucoseRepository, insulinRepository)
+    private val searchHistory = SearchHistoryUseCase(glucoseRepository, insulinRepository, mealRepository)
 
     fun search(query: String, terms: HistorySearchTerms): Flow<HistoryFeed> =
         searchHistory.search(query, terms)

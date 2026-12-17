@@ -100,6 +100,7 @@ class SqlDelightMealRepositoryNewFieldsTest {
             reported_fat_g = null,
             carbs_source = null,
             analysis_text = null,
+            search_key = null,
         )
         database.mealQueries.insertComponent(
             meal_id = "id-1",
@@ -114,6 +115,7 @@ class SqlDelightMealRepositoryNewFieldsTest {
             carbs_g = 10.0,
             protein_g = 2.0,
             fat_g = 1.0,
+            name_key = null,
         )
 
         val stored = repository.observeMealsBetween(0, Long.MAX_VALUE).first().single()

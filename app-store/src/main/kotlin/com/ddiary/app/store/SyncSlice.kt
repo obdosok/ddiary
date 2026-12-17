@@ -82,6 +82,7 @@ internal fun Application.syncSlice(
             clock = logging.clock,
             logger = logging.logger,
         ),
+        backgroundScope = scope,
     )
 }
 

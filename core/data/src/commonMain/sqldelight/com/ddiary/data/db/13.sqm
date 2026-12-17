@@ -1,0 +1,10 @@
+ALTER TABLE meal ADD COLUMN search_key TEXT;
+
+ALTER TABLE meal_component ADD COLUMN name_key TEXT;
+
+CREATE INDEX meal_search_key_pending
+ON meal(search_key)
+WHERE search_key IS NULL;
+
+CREATE INDEX meal_component_name_key
+ON meal_component(name_key);

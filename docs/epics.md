@@ -354,6 +354,7 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
   - Edit an imported meal (EP02b opens it read-only with Delete, Repeat, and Show on chart); decide how an edit coexists with later source revisions ([D135](journal.md)).
   - Launcher shortcut to favourites ([spec 3.6](spec.md#36-composer--level-a), [D119](journal.md)).
   - Structured components from the local companion API, if [D154](journal.md) is decided.
+  - On-device multilingual semantic search over meals and foods, hybrid with the lexical search, after an offline recall experiment ([D162](journal.md), [research 0004](research/0004-semantic-meal-search.md)).
 
 ### Later: Glucometer Calibration
 

@@ -21,6 +21,7 @@ import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.insulin.InsulinCatalogEntry
 import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.domain.insulin.InsulinUnits
+import com.ddiary.domain.meal.MealComponent
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -295,6 +296,50 @@ internal class HistoryFakeMealRepository : MealRepository {
                 ).take(limit.toInt())
         }
     }
+
+    override suspend fun searchMeals(query: String, limit: Int): List<MealReading> {
+        failure?.let { throw it }
+        val normalized = query.lowercase()
+        return meals.value
+            .filter { it.id !in deletedIds.value }
+            .filter { it.meal.components.isNotEmpty() && searchKey(it).contains(normalized) }
+            .sortedWith(
+                compareByDescending<MealReading> { it.eventTime.utcEpochMs }.thenByDescending { it.id },
+            )
+            .take(limit)
+    }
+
+    override suspend fun searchComponents(query: String, limit: Int): List<MealComponent> {
+        failure?.let { throw it }
+        val normalized = query.lowercase()
+        return meals.value
+            .filter { it.id !in deletedIds.value }
+            .sortedWith(
+                compareByDescending<MealReading> { it.eventTime.utcEpochMs }.thenByDescending { it.id },
+            )
+            .flatMap { it.meal.components }
+            .filter { component ->
+                val key = component.name.trim().lowercase()
+                normalized.isEmpty() || key.contains(normalized)
+            }
+            .distinctBy { it.name.trim().lowercase() }
+            .take(limit)
+    }
+
+    override fun observeMealsMatching(query: String): Flow<List<MealReading>> = failedOr {
+        val normalized = query.lowercase()
+        combine(meals, deletedIds) { list, deleted ->
+            list.filter { meal ->
+                meal.id !in deleted &&
+                    (normalized.isEmpty() || searchKey(meal).contains(normalized))
+            }.sortedWith(compareBy<MealReading> { it.eventTime.utcEpochMs }.thenBy { it.id })
+        }
+    }
+
+    private fun searchKey(reading: MealReading): String =
+        (reading.meal.text + " " + reading.meal.components.joinToString(" ") { it.name })
+            .trim()
+            .lowercase()
 
     private fun <T> failedOr(flowProvider: () -> Flow<T>): Flow<T> =
         failure?.let { failure -> flow { throw failure } } ?: flowProvider()

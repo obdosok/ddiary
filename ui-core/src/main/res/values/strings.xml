@@ -31,6 +31,8 @@
     <string name="header_source_companion">Companion · %1$s ago</string>
     <string name="header_trend_from_source">trend from source</string>
     <string name="header_stale">stale</string>
+    <string name="header_stale_age">stale · %1$s</string>
+    <string name="header_info">Source and trend</string>
     <string name="header_stale_card">Last value %1$s ago</string>
     <string name="header_stale_waiting">waiting for a new value</string>
     <string name="header_no_data_card">No CGM data for %1$s</string>
@@ -182,6 +184,7 @@
     <string name="history_search_type_insulin">insulin</string>
     <string name="history_search_type_glucose">glucose</string>
     <string name="history_search_type_fingerstick">fingerstick</string>
+    <string name="history_search_type_meal">meal</string>
     <string name="history_row_bolus">%1$s bolus</string>
     <string name="history_row_basal">%1$s basal</string>
     <string name="history_row_site_not_set">site not set</string>

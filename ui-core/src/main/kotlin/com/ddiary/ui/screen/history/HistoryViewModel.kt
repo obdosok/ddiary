@@ -298,6 +298,7 @@ private fun historySearchTerms(
     insulin = display.searchTypeInsulin,
     glucose = display.searchTypeGlucose,
     fingerstick = display.searchTypeFingerstick,
+    meal = display.searchTypeMeal,
     siteLabels = buildMap {
         put(InjectionSite.ABDOMEN, display.siteAbdomen)
         put(InjectionSite.ARM, display.siteArm)

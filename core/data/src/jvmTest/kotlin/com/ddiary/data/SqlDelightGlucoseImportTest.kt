@@ -253,6 +253,7 @@ class SqlDelightGlucoseImportTest {
             matchGlucose = true,
             matchBolus = false,
             matchBasal = false,
+            matchMeal = false,
             matchedSites = emptySet(),
         )
         val searchedIds = repository.observeSearchReadings(source, searchFilter).first().map { it.id }.toSet()

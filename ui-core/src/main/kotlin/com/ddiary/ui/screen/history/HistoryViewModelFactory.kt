@@ -42,6 +42,7 @@ fun historyViewModelFactory(
         searchTypeInsulin = resources.getString(R.string.history_search_type_insulin),
         searchTypeGlucose = resources.getString(R.string.history_search_type_glucose),
         searchTypeFingerstick = resources.getString(R.string.history_search_type_fingerstick),
+        searchTypeMeal = resources.getString(R.string.history_search_type_meal),
         rowMealCarbsTemplate = resources.getString(R.string.history_row_meal_carbs),
         rowCarbsNotSet = resources.getString(R.string.history_row_carbs_not_set),
         gramsFormatter = GramsFormatter(locale),

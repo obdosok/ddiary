@@ -175,6 +175,12 @@ class QueryPlanTest {
                 "Whole-table audit observation keeps soft-deleted meals.",
             "Meal.sq:selectLatestMeals" to
                 "Existing limited latest meals read orders by timestamp then id without a covering index.",
+            "Meal.sq:searchMeals" to
+                "instr match over meal.search_key scans meal; newest meals with components bounded by LIMIT.",
+            "Meal.sq:searchComponents" to
+                "instr match over meal_component.name_key scans meal_component; name_key index resolves newest use.",
+            "Meal.sq:observeMealsMatching" to
+                "instr match over meal.search_key scans active meals through the time index for History search.",
         )
     }
 }

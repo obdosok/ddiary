@@ -131,6 +131,67 @@ class HistorySearchViewModelTest {
     }
 
     @Test
+    fun searchFindsMealsByTextAndTypeWordAndHidesDeletedMeals() = runHistoryTest {
+        val now = historyEpochMs(2026, 12, 14, 15, 0)
+        val meal = HistoryFakeMealRepository().apply {
+            emitMeals(
+                listOf(
+                    historyMeal("borscht", historyEpochMs(2026, 12, 14, 13, 20), text = "Борщ с пастой"),
+                    historyMeal("snack", historyEpochMs(2026, 12, 14, 11, 0), text = "Imported snack"),
+                    historyMeal("deleted", historyEpochMs(2026, 12, 14, 10, 0), text = "Борщ удалённый"),
+                ),
+            )
+            softDelete("deleted", historyEpochMs(2026, 12, 14, 10, 1))
+        }
+        val viewModel = createHistoryViewModel(
+            fakes = HistoryFakes(meal = meal),
+            clock = FakeClock(epochMs = now),
+        )
+        advanceUntilIdle()
+
+        viewModel.onSearchQueryChanged("борщ")
+        advanceUntilIdle()
+        assertOnlyIds(viewModel, "borscht")
+
+        viewModel.onSearchQueryChanged("meal")
+        advanceUntilIdle()
+        assertOnlyIds(viewModel, "borscht", "snack")
+    }
+
+    @Test
+    fun searchMealsFailureShowsBannerKeepsRowsAndLogsOnceWithoutQuery() = runHistoryTest {
+        val query = "oats"
+        val meal = HistoryFakeMealRepository().apply {
+            emitMeals(
+                listOf(
+                    historyMeal(
+                        id = "shown",
+                        utcEpochMs = historyEpochMs(2026, 12, 14, 9, 10),
+                        text = "shown meal",
+                    ),
+                ),
+            )
+        }
+        val logger = FakeLogger()
+        val viewModel = createHistoryViewModel(fakes = HistoryFakes(meal = meal), logger = logger)
+        advanceUntilIdle()
+        val shown = viewModel.state.value.days
+        assertTrue(shown.isNotEmpty())
+
+        meal.failure = IllegalStateException("search read failed for $query")
+        viewModel.onSearchQueryChanged(query)
+        advanceUntilIdle()
+
+        val failed = viewModel.state.value
+        assertTrue(failed.loadError, "the load-error banner is shown")
+        assertEquals(query, failed.searchQuery)
+        assertEquals(shown, failed.days)
+        val record = logger.records.single()
+        assertEquals(LogEventCode("ui.history_load_failed"), record.eventCode)
+        assertFalse(record.toString().contains(query))
+    }
+
+    @Test
     fun searchFindsADoseByACyrillicCustomSiteName() = runHistoryTest {
         val insulin = HistoryFakeInsulinRepository().apply {
             emitDoses(
