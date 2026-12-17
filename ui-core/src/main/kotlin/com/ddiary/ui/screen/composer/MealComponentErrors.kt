@@ -7,8 +7,9 @@ data class MealComponentErrors(
     val protein: MealValidationError? = null,
     val fat: MealValidationError? = null,
     val overWeight: MealValidationError.OverWeight? = null,
+    val grams: MealValidationError? = null,
 ) {
     val hasErrors: Boolean
         get() = name != null || count != null || carbs != null || protein != null ||
-            fat != null || overWeight != null
+            fat != null || overWeight != null || grams != null
 }

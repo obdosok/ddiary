@@ -2,6 +2,7 @@ package com.ddiary.ui.screen.composer
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -23,6 +24,7 @@ import com.ddiary.ui.theme.DdiaryTypography
 
 private val ROW_HEIGHT = 52.dp
 private const val AMOUNT_SEPARATOR = " × "
+private const val META_SEPARATOR = " · "
 
 /** Collapsed one-line meal component row (UI spec 0003 section 2). */
 @Composable
@@ -36,7 +38,7 @@ internal fun mealComponentRow(
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     val locale = LocalConfiguration.current.locales[0]
     val formatter = remember(locale) { MealNumberFormatter(locale) }
-    val amount = draft.countText + AMOUNT_SEPARATOR + naturalUnitLabel(draft.unit)
+    val meta = mealRowMeta(draft, formatter)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -46,19 +48,21 @@ internal fun mealComponentRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
     ) {
-        Text(
-            text = draft.nameText,
-            style = typography.body,
-            modifier = Modifier.weight(1f),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            text = amount,
-            style = typography.meta,
-            color = colors.glucoseUnit,
-            maxLines = 1,
-        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = draft.nameText,
+                style = typography.body,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = meta,
+                style = typography.meta,
+                color = colors.glucoseUnit,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
         carbsGrams?.let { carbs ->
             Text(
                 text = stringResource(R.string.meal_component_carbs, formatter.formatWhole(carbs)),
@@ -67,4 +71,13 @@ internal fun mealComponentRow(
             )
         }
     }
+}
+
+@Composable
+private fun mealRowMeta(draft: MealComponentDraft, formatter: MealNumberFormatter): String {
+    val grams = draft.gramsPerUnit?.takeIf { draft.showsGrams() && it.isFinite() && it > 0.0 }
+    val amount = draft.countText + AMOUNT_SEPARATOR + naturalUnitLabel(draft.unit) +
+        (grams?.let { " " + stringResource(R.string.meal_row_grams, formatter.formatCount(it)) }.orEmpty())
+    return (listOf(amount) + listOfNotNull(draft.texture?.let { mealTextureLabel(it) }) + mealBadgeParts(draft))
+        .joinToString(META_SEPARATOR)
 }

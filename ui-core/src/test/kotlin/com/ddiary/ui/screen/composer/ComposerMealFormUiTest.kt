@@ -65,8 +65,8 @@ class ComposerMealFormUiTest {
         val meal = viewModel.state.value.meal
         assertEquals("Oats", meal.components.single().nameText)
         assertNotNull(meal.expandedKey)
-        composeRule.onNodeWithText("Collapse").assertIsDisplayed()
-        composeRule.onNodeWithText("Carbs, g").assertIsDisplayed()
+        composeRule.onNodeWithText("Collapse").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Carbs, g").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Oats: more").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Oats: less").assertIsDisplayed()
     }
@@ -120,7 +120,7 @@ class ComposerMealFormUiTest {
         composeRule.onNodeWithContentDescription("Nuts: unit handful, change").assertExists()
         composeRule.onNodeWithText("Collapse").performScrollTo().performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("100 × handful").assertIsDisplayed().performClick()
+        composeRule.onNodeWithText("100 × handful", substring = true).assertIsDisplayed().performClick()
         composeRule.waitForIdle()
 
         composeRule.onNode(hasSetTextAction() and hasText("100"))

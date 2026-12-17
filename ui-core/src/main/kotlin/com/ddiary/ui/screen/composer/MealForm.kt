@@ -29,6 +29,7 @@ internal fun mealForm(state: MealFormUiState, controller: MealFormController) {
         descriptionField(state, controller, enabled)
         componentsSection(state, controller, enabled)
         addComponentSection(controller, enabled)
+        mealDetailsSection(state, controller, enabled)
     }
 }
 

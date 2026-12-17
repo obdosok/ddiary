@@ -111,22 +111,23 @@ class MealFormController internal constructor(
 }
 
 internal fun switchUnit(
-    draft: MealComponentDraft,
+    original: MealComponentDraft,
     target: NaturalUnit,
     formatter: MealNumberFormatter,
-): MealComponentDraft = if (draft.unit == target) {
-    draft
+): MealComponentDraft = if (original.unit == target) {
+    original
 } else {
+    val draft = original.withBasis(false, formatter)
     val grams = draft.gramsPerUnit?.takeIf { it.isFinite() && it > 0.0 }
     val fromGrams = draft.unit == NaturalUnit.G
     val toGrams = target == NaturalUnit.G
     if (fromGrams == toGrams || grams == null) {
-        draft.copy(unit = target, gramsPerUnit = null)
+        draft.copy(unit = target, gramsPerUnit = null, gramsText = "")
     } else {
         val countFactor = if (fromGrams) 1.0 / grams else grams
         val macroFactor = if (fromGrams) grams else 1.0 / grams
         if (!countFactor.isFinite() || !macroFactor.isFinite()) {
-            draft.copy(unit = target, gramsPerUnit = null)
+            draft.copy(unit = target, gramsPerUnit = null, gramsText = "")
         } else {
             convertDraft(draft, target, countFactor, macroFactor, formatter)
         }
@@ -146,7 +147,7 @@ private fun convertDraft(
     val fat = draft.fatValue()?.takeIf { it.isFinite() }?.let { it * macroFactor }
     val converted = listOfNotNull(count, carbs, protein, fat)
     if (converted.any { !it.isFinite() }) {
-        return draft.copy(unit = target, gramsPerUnit = null)
+        return draft.copy(unit = target, gramsPerUnit = null, gramsText = "")
     }
     return draft.copy(
         unit = target,
@@ -158,7 +159,6 @@ private fun convertDraft(
         proteinExact = protein,
         fatText = fat?.let { formatter.formatMacro(it) } ?: draft.fatText,
         fatExact = fat,
-        gramsPerUnit = draft.gramsPerUnit,
     )
 }
 
@@ -169,11 +169,12 @@ internal fun ComposerStateStore.updateMeal(transform: (MealFormUiState) -> MealF
 internal fun MealFormUiState.editComponent(
     key: Long,
     clearError: (MealComponentErrors) -> MealComponentErrors,
+    preserveExact: Boolean = true,
     transform: (MealComponentDraft) -> MealComponentDraft,
 ): MealFormUiState {
     val current = components.firstOrNull { it.key == key } ?: return this
     val next = transform(current)
-    val updated = next.copy(
+    val updated = if (!preserveExact) next else next.copy(
         countExact = if (next.countText == current.countText) current.countExact else next.countExact,
         carbsExact = if (next.carbsText == current.carbsText) current.carbsExact else next.carbsExact,
         proteinExact = if (next.proteinText == current.proteinText) current.proteinExact else next.proteinExact,
