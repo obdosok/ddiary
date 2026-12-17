@@ -30,13 +30,22 @@ internal data class ChartReadoutGestures(
     val onEnd: () -> Unit,
 )
 
-private enum class GestureDecision { CANCELLED, PAN, PINCH, LONG_PRESS }
+private enum class GestureDecision { CANCELLED, TAP, PAN, PINCH, LONG_PRESS }
 
 private data class GestureDecisionResult(
     val decision: GestureDecision,
     val event: PointerEvent?,
     val position: Offset,
 )
+
+/** Optional tap and long-press readout gestures sharing the chart pointer pipeline. */
+internal data class ChartTapGestures(
+    val readout: ChartReadoutGestures? = null,
+    val onTap: ((Offset) -> Unit)? = null,
+) {
+    val hasHandlers: Boolean
+        get() = readout != null || onTap != null
+}
 
 private data class ChartGestureTarget(
     val viewport: ChartViewport,
@@ -45,10 +54,16 @@ private data class ChartGestureTarget(
     val callbacks: ChartNavigationCallbacks,
 )
 
+private fun ChartNavigationCallbacks.hasHandlers(): Boolean = listOf(
+    onPan != null,
+    onZoom != null,
+).any { it }
+
 /**
  * One chart gesture pipeline (UI spec 0006): a long press starts the readout drag, a one-finger
- * drag past touch slop pans, and two fingers pinch zoom. The long-press readout consumes its drag
- * until release, so a pan never starts while the readout is active.
+ * drag past touch slop pans, two fingers pinch zoom, and a release without movement is a tap. The
+ * long-press readout consumes its drag until release, so a pan never starts while the readout is
+ * active.
  */
 @Composable
 internal fun rememberChartPanZoomModifier(
@@ -56,14 +71,14 @@ internal fun rememberChartPanZoomModifier(
     gutters: ChartGutters,
     size: IntSize,
     callbacks: ChartNavigationCallbacks,
-    readout: ChartReadoutGestures? = null,
+    gestures: ChartTapGestures = ChartTapGestures(),
 ): Modifier {
     val latestViewport by rememberUpdatedState(viewport)
     val latestGutters by rememberUpdatedState(gutters)
     val latestSize by rememberUpdatedState(size)
     val latestCallbacks by rememberUpdatedState(callbacks)
-    val latestReadout by rememberUpdatedState(readout)
-    if (callbacks.onPan == null && callbacks.onZoom == null && readout == null) return Modifier
+    val latestGestures by rememberUpdatedState(gestures)
+    if (!callbacks.hasHandlers() && !gestures.hasHandlers) return Modifier
     return Modifier.pointerInput(Unit) {
         val target = {
             ChartGestureTarget(
@@ -78,10 +93,11 @@ internal fun rememberChartPanZoomModifier(
             val result = awaitGestureDecision(down)
             when (result.decision) {
                 GestureDecision.CANCELLED -> Unit
+                GestureDecision.TAP -> latestGestures.onTap?.invoke(result.position)
                 GestureDecision.PAN -> awaitPan(down.id, result.event, target)
                 GestureDecision.PINCH -> awaitPinch(target)
-                GestureDecision.LONG_PRESS -> latestReadout?.let { gestures ->
-                    awaitLongPressReadout(down.id, result.position, gestures)
+                GestureDecision.LONG_PRESS -> latestGestures.readout?.let { readout ->
+                    awaitLongPressReadout(down.id, result.position, readout)
                 }
             }
         }
@@ -123,7 +139,8 @@ private fun classifyGestureDecision(
     pressedCount: Int,
     touchSlop: Float,
 ): GestureDecision? = when {
-    pressedCount == 0 || primary == null || !primary.pressed -> GestureDecision.CANCELLED
+    primary == null -> GestureDecision.CANCELLED
+    pressedCount == 0 || !primary.pressed -> GestureDecision.TAP
     pressedCount >= TWO_POINTERS -> GestureDecision.PINCH
     (primary.position - downPosition).getDistance() > touchSlop -> GestureDecision.PAN
     else -> null

@@ -128,6 +128,18 @@
 | `chart_marker_carbs` | %1$s g | %1$s г | Meal marker label and readout carbs |
 | `chart_marker_meal` | %1$s · %2$s | %1$s · %2$s | Meal readout line: text and carbs |
 | `chart_marker_meal_no_carbs` | Carbs not set | Углеводы не указаны | Meal readout |
+| `chart_marker_edit` | Edit | Изменить | Marker node action label |
+| `chart_marker_units` (plural) | %1$s unit / %1$s units | %1$s единица / %1$s единицы / %1$s единиц | Spoken insulin dose unit in marker descriptions |
+| `chart_marker_bolus_description` | Bolus %1$s, %2$s | Болюс %1$s, %2$s | Spoken marker; units, time |
+| `chart_marker_basal_description` | Basal %1$s, %2$s | Базал %1$s, %2$s | Spoken marker; units, time |
+| `chart_marker_meal_description` | Meal %1$s, %2$s | Приём пищи %1$s, %2$s | Spoken marker; meal line, time |
+| `chart_marker_fingerstick_description` | Fingerstick %1$s, %2$s | Глюкометр %1$s, %2$s | Spoken marker; value, time |
+| `chart_marker_lo_description` | low, below sensor range | низкое, ниже диапазона датчика | Spoken LO marker |
+| `chart_marker_hi_description` | high, above sensor range | высокое, выше диапазона датчика | Spoken HI marker |
+| `chart_marker_menu_bolus` | Bolus %1$s · %2$s | Болюс %1$s · %2$s | Marker menu line; dose with unit, time |
+| `chart_marker_menu_basal` | Basal %1$s · %2$s | Базал %1$s · %2$s | Marker menu line; dose with unit, time |
+| `chart_marker_menu_meal` | %1$s · %2$s | %1$s · %2$s | Marker menu line; meal line, time |
+| `chart_marker_menu_fingerstick` | Fingerstick %1$s · %2$s | Глюкометр %1$s · %2$s | Marker menu line; value, time |
 | `sources_title` | Data sources | Источники данных | Section heading |
 | `sources_companion` | Local companion | Локальный компаньон | Row |
 | `sources_status_connected` | Connected · synced %1$s, %2$s ago | Подключён · синхронизация %1$s, %2$s назад | `%1$s` time, `%2$s` age |

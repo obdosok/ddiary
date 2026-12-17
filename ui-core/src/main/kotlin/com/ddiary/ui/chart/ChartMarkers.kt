@@ -13,8 +13,7 @@ private const val ZERO = 0f
 /**
  * Pure layout of chart event markers: visible events in time/id order, lane by kind, label text
  * within the 24 h span, and greedy label thinning per lane using supplied label widths so labels
- * do not collide. Markers themselves are never thinned. Marker taps and hit areas arrive in
- * T10.30 part B2.
+ * do not collide. Markers themselves are never thinned; taps use [ChartMarkerTarget] hit areas.
  */
 class ChartMarkers(
     geometry: ChartGeometry,
@@ -61,7 +60,7 @@ private fun layoutChartMarkers(
             RawMarker(
                 event = event,
                 x = geometry.xFor(event.utcMs),
-                lane = laneFor(event.kind),
+                lane = chartMarkerLane(event.kind),
                 label = if (labelAllowed) chartMarkerLabel(event, formatting, labels) else null,
             )
         }
@@ -83,7 +82,7 @@ private fun layoutChartMarkers(
     }
 }
 
-private fun laneFor(kind: ChartEventKind): ChartMarkerLane = when (kind) {
+internal fun chartMarkerLane(kind: ChartEventKind): ChartMarkerLane = when (kind) {
     ChartEventKind.BOLUS, ChartEventKind.BASAL -> ChartMarkerLane.TOP
     ChartEventKind.MEAL -> ChartMarkerLane.BOTTOM
 }
@@ -120,7 +119,7 @@ internal fun chartEventReadoutText(
     }
 }
 
-private fun doseWithUnit(
+internal fun doseWithUnit(
     dose: InsulinUnits,
     formatting: ChartFormatting,
     labels: ChartEventLabels,
@@ -130,7 +129,7 @@ private fun doseWithUnit(
     insulinDoseText(dose, formatting.locale),
 )
 
-private fun insulinDoseText(dose: InsulinUnits, locale: Locale): String =
+internal fun insulinDoseText(dose: InsulinUnits, locale: Locale): String =
     InsulinDoseFormatter(locale).formatDose(dose)
 
 private fun gramText(grams: Double, locale: Locale): String {
@@ -138,5 +137,5 @@ private fun gramText(grams: Double, locale: Locale): String {
     return plain.replace('.', DecimalFormatSymbols.getInstance(locale).decimalSeparator)
 }
 
-private fun formatTemplate(locale: Locale, template: String, vararg args: String): String =
+internal fun formatTemplate(locale: Locale, template: String, vararg args: String): String =
     String.format(locale, template, *args)

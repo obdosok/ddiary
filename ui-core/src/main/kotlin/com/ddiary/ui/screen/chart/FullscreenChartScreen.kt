@@ -29,19 +29,21 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.ddiary.ui.R
+import com.ddiary.ui.chart.ChartCanvasRequest
 import com.ddiary.ui.chart.ChartCanvasState
 import com.ddiary.ui.chart.ChartDisplay
 import com.ddiary.ui.chart.ChartEmptyState
 import com.ddiary.ui.chart.ChartLoadedRange
 import com.ddiary.ui.chart.ChartMinimapState
 import com.ddiary.ui.chart.ChartRangeBarActions
+import com.ddiary.ui.chart.ChartRecordRef
 import com.ddiary.ui.chart.ChartSpan
 import com.ddiary.ui.chart.ChartViewport
+import com.ddiary.ui.chart.chartCanvas
 import com.ddiary.ui.chart.chartDatePickerDialog
 import com.ddiary.ui.chart.chartMinimap
 import com.ddiary.ui.chart.chartRangeBar
 import com.ddiary.ui.chart.chartReadout
-import com.ddiary.ui.chart.glucoseChartCanvas
 import com.ddiary.ui.extension.ChartSlots
 import com.ddiary.ui.theme.DdiaryColors
 import com.ddiary.ui.theme.DdiaryDimensions
@@ -49,6 +51,15 @@ import com.ddiary.ui.theme.DdiaryTypography
 import kotlin.math.abs
 
 private const val LOADING_BAR_HEIGHT_DP = 4
+
+internal data class FullscreenChartRequest(
+    val state: ChartUiState,
+    val actions: ChartScreenActions,
+    val display: ChartDisplay,
+    val slots: ChartSlots,
+    val onOpenSources: (() -> Unit)?,
+    val onOpenRecord: (ChartRecordRef) -> Unit,
+)
 
 /**
  * Fullscreen chart (UI spec 0006): the chart alone with system bars hidden, the same chips,
@@ -60,8 +71,27 @@ fun fullscreenChartScreen(
     actions: ChartScreenActions,
     display: ChartDisplay,
     slots: ChartSlots = ChartSlots(),
-    onOpenSources: (() -> Unit)? = null,
+    onOpenRecord: (ChartRecordRef) -> Unit = {},
 ) {
+    fullscreenChart(FullscreenChartRequest(state, actions, display, slots, null, onOpenRecord))
+}
+
+@Composable
+fun fullscreenChartScreen(
+    state: ChartUiState,
+    actions: ChartScreenActions,
+    display: ChartDisplay,
+    slots: ChartSlots = ChartSlots(),
+    onOpenSources: (() -> Unit)?,
+) {
+    fullscreenChart(FullscreenChartRequest(state, actions, display, slots, onOpenSources) {})
+}
+
+@Composable
+internal fun fullscreenChart(request: FullscreenChartRequest) {
+    val state = request.state
+    val actions = request.actions
+    val display = request.display
     hideSystemBarsWhileVisible()
     val viewport = state.viewport ?: return
     val content = ChartCanvasState(
@@ -77,7 +107,7 @@ fun fullscreenChartScreen(
         modifier = Modifier.fillMaxSize(),
         color = DdiaryColors.from(MaterialTheme.colorScheme).screenBackground,
     ) {
-        fullscreenChartContent(state, actions, content, slots, onOpenSources)
+        fullscreenChartContent(request, content)
     }
     if (state.navigation.datePickerVisible) {
         chartDatePickerDialog(
@@ -90,16 +120,10 @@ fun fullscreenChartScreen(
 }
 
 @Composable
-private fun fullscreenChartContent(
-    state: ChartUiState,
-    actions: ChartScreenActions,
-    content: ChartCanvasState,
-    slots: ChartSlots,
-    onOpenSources: (() -> Unit)?,
-) {
+private fun fullscreenChartContent(request: FullscreenChartRequest, content: ChartCanvasState) {
+    val (state, actions) = request
     val viewport = state.viewport ?: return
-    val loadedRange = state.navigation.loadedRange
-        ?: ChartLoadedRange(viewport.startUtcMs, viewport.endUtcMs)
+    val loadedRange = state.navigation.loadedRange ?: ChartLoadedRange(viewport.startUtcMs, viewport.endUtcMs)
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -126,12 +150,11 @@ private fun fullscreenChartContent(
                 .weight(1f)
                 .fillMaxWidth(),
         ) {
-            glucoseChartCanvas(
-                content = content,
-                modifier = Modifier.matchParentSize(),
-                slots = slots,
-                onOpenSources = onOpenSources,
-                navigation = actions.navigation,
+            chartCanvas(
+                ChartCanvasRequest(
+                    content, Modifier.matchParentSize(), request.slots,
+                    request.onOpenSources, actions.navigation, request.onOpenRecord,
+                ),
             )
             // UI spec 0006: with no data source the chart shows the Sources action; the readout's
             // full-size gesture layer must not cover it.
@@ -140,6 +163,7 @@ private fun fullscreenChartContent(
                     content = content,
                     modifier = Modifier.matchParentSize(),
                     navigation = actions.navigation,
+                    onOpenRecord = request.onOpenRecord,
                 )
             }
             if (state.loadError) {
@@ -228,4 +252,3 @@ private fun BoxScope.chartDayLoadError(onRetry: () -> Unit) {
 
 private fun canvasSpan(viewport: ChartViewport, chip: ChartSpan?): ChartSpan =
     chip ?: ChartSpan.entries.minBy { abs(it.millis - viewport.spanMillis) }
-

@@ -28,16 +28,12 @@ import com.ddiary.ui.R
 import com.ddiary.ui.theme.DdiaryColors
 import com.ddiary.ui.theme.DdiaryDimensions
 import com.ddiary.ui.theme.DdiaryTypography
-import java.time.Instant
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-private const val CROSSHAIR_WIDTH_DP = 1
-private const val READOUT_GAP_DP = 4
+internal const val CROSSHAIR_WIDTH_DP = 1
+internal const val READOUT_GAP_DP = 4
 
 private const val MILLIS_PER_MINUTE = 60_000L
 private const val READOUT_EVENT_WINDOW_MINUTES = 15L
@@ -60,15 +56,17 @@ internal data class ChartReadoutLabels(
 
 /**
  * Touch-and-hold readout (UI spec 0006 section 2): snaps to the nearest visible reading and shows
- * its own-offset time and value through the display formatter; hidden by default. When layered over
- * the canvas, pass the same [navigation] callbacks so the one gesture pipeline keeps pan and zoom
- * active under the readout.
+ * its own-offset time and value through the display formatter; hidden by default. Marker taps use
+ * the same gesture pipeline: meals show their text and carbs here, and a multi-marker tap opens
+ * the marker menu. When layered over the canvas, pass the same [navigation] and [onOpenRecord]
+ * callbacks so the one gesture pipeline keeps pan, zoom, and taps active under the readout.
  */
 @Composable
 fun chartReadout(
     content: ChartCanvasState,
     modifier: Modifier = Modifier,
     navigation: ChartNavigationCallbacks = ChartNavigationCallbacks(),
+    onOpenRecord: (ChartRecordRef) -> Unit = {},
 ) {
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     val density = LocalDensity.current
@@ -79,6 +77,8 @@ fun chartReadout(
     val loLabel = stringResource(R.string.chart_lo)
     val hiLabel = stringResource(R.string.chart_hi)
     val eventLabels = chartEventLabels()
+    val markerTap = remember { ChartMarkerTapController() }
+    val onTap = rememberChartMarkerTapHandler(content, geometry, gutters, markerTap, onOpenRecord)
     val readoutGestures = geometry?.let { currentGeometry ->
         fun update(offset: Offset) {
             snapshot = chartReadoutAt(
@@ -90,7 +90,7 @@ fun chartReadout(
             )
         }
         ChartReadoutGestures(
-            onStart = { offset -> update(offset) },
+            onStart = { offset -> markerTap.clearMeal(); update(offset) },
             onMove = { offset -> update(offset) },
             onEnd = { snapshot = null },
         )
@@ -100,8 +100,9 @@ fun chartReadout(
         gutters = gutters,
         size = canvasSize,
         callbacks = navigation,
-        readout = readoutGestures,
+        gestures = ChartTapGestures(readout = readoutGestures, onTap = onTap),
     )
+    val gapPx = with(density) { READOUT_GAP_DP.dp.toPx() }
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -126,11 +127,13 @@ fun chartReadout(
                 current = current,
                 gutters = gutters,
                 chartWidthPx = canvasSize.width,
-                gapPx = with(density) { READOUT_GAP_DP.dp.toPx() },
+                gapPx = gapPx,
                 locale = content.formatting.locale,
             )
         }
+        chartMealReadoutOverlay(markerTap.mealEvent, content, geometry, gutters, canvasSize)
     }
+    chartMarkerMenuHost(markerTap, content, onOpenRecord)
 }
 
 @Composable
@@ -160,6 +163,36 @@ private fun chartReadoutLabel(
             eventTexts = current.eventTexts,
             locale = locale,
         ),
+        style = typography.label,
+        color = colors.glucoseValue,
+        modifier = Modifier
+            .onSizeChanged { labelWidthPx = it.width }
+            .offset { IntOffset(labelX, labelY) }
+            .background(MaterialTheme.colorScheme.surface)
+            .padding(DdiaryDimensions.space1),
+    )
+}
+
+@Composable
+internal fun chartReadoutBubble(
+    text: String,
+    anchorX: Float,
+    gutters: ChartGutters,
+    chartWidthPx: Int,
+    gapPx: Float,
+) {
+    val colors = DdiaryColors.from(MaterialTheme.colorScheme)
+    val typography = DdiaryTypography.from(MaterialTheme.typography)
+    var labelWidthPx by remember { mutableStateOf(0) }
+    val labelX = chartReadoutLabelX(
+        anchorX = anchorX,
+        gapPx = gapPx,
+        labelWidthPx = labelWidthPx,
+        chartWidthPx = chartWidthPx,
+    )
+    val labelY = gutters.top.roundToInt().coerceAtLeast(0)
+    Text(
+        text = text,
         style = typography.label,
         color = colors.glucoseValue,
         modifier = Modifier
@@ -231,10 +264,5 @@ internal fun chartReadoutAt(
     }
 }
 
-private fun formatReadoutTime(point: ChartPoint, formatting: ChartFormatting): String {
-    val offset = ZoneOffset.ofTotalSeconds(point.offsetSeconds)
-    val localTime = Instant.ofEpochMilli(point.utcMs).atOffset(offset).toLocalTime()
-    return DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
-        .withLocale(formatting.locale)
-        .format(localTime)
-}
+private fun formatReadoutTime(point: ChartPoint, formatting: ChartFormatting): String =
+    chartMarkerTimeText(point.utcMs, point.offsetSeconds, formatting.locale)

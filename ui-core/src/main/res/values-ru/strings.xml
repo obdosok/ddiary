@@ -240,5 +240,22 @@
     <string name="chart_marker_carbs">%1$s г</string>
     <string name="chart_marker_meal">%1$s · %2$s</string>
     <string name="chart_marker_meal_no_carbs">Углеводы не указаны</string>
+    <string name="chart_marker_edit">Изменить</string>
+    <plurals name="chart_marker_units">
+        <item quantity="one">%1$s единица</item>
+        <item quantity="few">%1$s единицы</item>
+        <item quantity="many">%1$s единиц</item>
+        <item quantity="other">%1$s единицы</item>
+    </plurals>
+    <string name="chart_marker_bolus_description">Болюс %1$s, %2$s</string>
+    <string name="chart_marker_basal_description">Базал %1$s, %2$s</string>
+    <string name="chart_marker_meal_description">Приём пищи %1$s, %2$s</string>
+    <string name="chart_marker_fingerstick_description">Глюкометр %1$s, %2$s</string>
+    <string name="chart_marker_lo_description">низкое, ниже диапазона датчика</string>
+    <string name="chart_marker_hi_description">высокое, выше диапазона датчика</string>
+    <string name="chart_marker_menu_bolus">Болюс %1$s · %2$s</string>
+    <string name="chart_marker_menu_basal">Базал %1$s · %2$s</string>
+    <string name="chart_marker_menu_meal">%1$s · %2$s</string>
+    <string name="chart_marker_menu_fingerstick">Глюкометр %1$s · %2$s</string>
     <string name="sources_title">Источники данных</string>
 </resources>

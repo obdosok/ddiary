@@ -26,7 +26,6 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
@@ -41,41 +40,57 @@ import com.ddiary.ui.theme.DdiaryTypography
 /**
  * Drawing-only glucose chart canvas (UI spec 0006 sections 2–3, 7): strands and dots, manual
  * diamonds, grid and axes in the display unit, midnight lines, LO/HI edge labels, the slots
- * background and line style, the empty chart-area states, and one TalkBack summary node.
+ * background and line style, the empty chart-area states, marker taps, and one TalkBack summary
+ * node followed by one node per visible marker.
  */
 @Composable
 fun glucoseChartCanvas(
     content: ChartCanvasState,
     modifier: Modifier = Modifier,
     slots: ChartSlots = ChartSlots(),
-    onOpenSources: (() -> Unit)? = null,
+    navigation: ChartNavigationCallbacks = ChartNavigationCallbacks(),
+    onOpenRecord: (ChartRecordRef) -> Unit = {},
+) {
+    chartCanvas(ChartCanvasRequest(content, modifier, slots, null, navigation, onOpenRecord))
+}
+
+@Composable
+fun glucoseChartCanvas(
+    content: ChartCanvasState,
+    modifier: Modifier = Modifier,
+    slots: ChartSlots = ChartSlots(),
+    onOpenSources: (() -> Unit)?,
     navigation: ChartNavigationCallbacks = ChartNavigationCallbacks(),
 ) {
+    chartCanvas(ChartCanvasRequest(content, modifier, slots, onOpenSources, navigation) {})
+}
+
+@Composable
+internal fun chartCanvas(request: ChartCanvasRequest) {
+    val content = request.content
+    val modifier = request.modifier
+    val slots = request.slots
+    val onOpenSources = request.onOpenSources
+    val navigation = request.navigation
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
-    val typography = DdiaryTypography.from(MaterialTheme.typography)
     val density = LocalDensity.current
     val gutters = remember(density) { chartGutters(density) }
     var canvasSize by remember { mutableStateOf(IntSize.Zero) }
     val geometry = remember(canvasSize, gutters, content) { chartGeometry(canvasSize, gutters, content) }
-    val summary = chartSummary(content)
-    val earlierLabel = stringResource(R.string.chart_action_earlier)
-    val laterLabel = stringResource(R.string.chart_action_later)
-    val accessibilityActions = chartAccessibilityActions(navigation, earlierLabel, laterLabel)
+    val (summary, accessibilityActions) = chartAccessibility(content, navigation)
+    val palette = chartCanvasPalette()
+    val labels = chartCanvasLabels(colors.glucoseUnit)
+    val labelsForEvents = chartEventLabels()
+    val markers = chartMarkers(content, geometry, labelsForEvents, labels, density)
+    val markerTap = remember { ChartMarkerTapController() }
+    val onTap = rememberChartMarkerTapHandler(content, geometry, gutters, markerTap, request.onOpenRecord)
     val panZoomModifier = rememberChartPanZoomModifier(
         viewport = content.viewport,
         gutters = gutters,
         size = canvasSize,
         callbacks = navigation,
+        gestures = ChartTapGestures(onTap = onTap),
     )
-    val palette = chartCanvasPalette()
-    val labels = ChartCanvasLabels(
-        lo = stringResource(R.string.chart_lo),
-        hi = stringResource(R.string.chart_hi),
-        style = typography.meta.copy(color = colors.glucoseUnit),
-        textMeasurer = rememberTextMeasurer(),
-    )
-    val labelsForEvents = chartEventLabels()
-    val markers = chartMarkers(content, geometry, labelsForEvents, labels, density)
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -103,6 +118,7 @@ fun glucoseChartCanvas(
                 visuals = ChartCanvasVisuals(palette = palette, labels = labels, markers = markers),
             ).paint(this)
         }
+        chartMarkerLayer(content, geometry, canvasSize, markerTap, request.onOpenRecord)
         content.emptyState?.let { empty ->
             chartEmptyState(empty = empty, onOpenSources = onOpenSources)
         }
@@ -161,7 +177,7 @@ private fun chartCanvasPalette(): ChartCanvasPalette {
     )
 }
 
-private fun chartAccessibilityActions(
+internal fun chartAccessibilityActions(
     navigation: ChartNavigationCallbacks,
     earlierLabel: String,
     laterLabel: String,
@@ -175,7 +191,7 @@ private fun chartAccessibilityActions(
 }
 
 @Composable
-private fun chartSummary(content: ChartCanvasState): String {
+internal fun chartSummary(content: ChartCanvasState): String {
     val values = chartSummaryValues(content.points, content.viewport, content.formatting)
     val counts = chartSummaryEventCounts(content.points, content.events, content.viewport)
     val eventsText = stringResource(
@@ -203,6 +219,10 @@ private fun BoxScope.chartEmptyState(
 ) {
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     val typography = DdiaryTypography.from(MaterialTheme.typography)
+    val textRes = when (empty) {
+        ChartEmptyState.NO_DATA_SOURCE -> R.string.chart_empty_no_source
+        ChartEmptyState.NO_READINGS_IN_WINDOW -> R.string.chart_empty_window
+    }
     Column(
         modifier = Modifier
             .align(Alignment.Center)
@@ -211,7 +231,7 @@ private fun BoxScope.chartEmptyState(
         verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
     ) {
         Text(
-            text = stringResource(emptyTextRes(empty)),
+            text = stringResource(textRes),
             style = typography.body,
             color = colors.glucoseValue,
             textAlign = TextAlign.Center,
@@ -225,9 +245,4 @@ private fun BoxScope.chartEmptyState(
             }
         }
     }
-}
-
-private fun emptyTextRes(empty: ChartEmptyState): Int = when (empty) {
-    ChartEmptyState.NO_DATA_SOURCE -> R.string.chart_empty_no_source
-    ChartEmptyState.NO_READINGS_IN_WINDOW -> R.string.chart_empty_window
 }
