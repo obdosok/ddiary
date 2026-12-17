@@ -20,18 +20,19 @@ class JsonFoodDefaultsSource(
         return records
             .filter { record ->
                 record.item.name.lowercase().contains(normalized) ||
-                    record.aliases.any { alias -> alias.contains(normalized) || normalized.contains(alias) }
+                    record.aliases.any { alias -> alias.contains(normalized) }
             }
             .map { it.item }
     }
 
     override fun findPortionConversion(food: String, unit: NaturalUnit): PortionConversion? {
         val normalized = food.trim().lowercase()
+        if (normalized.isEmpty()) return null
         val match = records.firstOrNull { record ->
             record.item.naturalUnit == unit &&
                 (
-                    record.item.name.lowercase().contains(normalized) ||
-                        record.aliases.any { alias -> normalized.contains(alias) || alias.contains(normalized) }
+                    record.item.name.trim().lowercase() == normalized ||
+                        record.aliases.any { alias -> alias.trim().lowercase() == normalized }
                     )
         }
         return match?.let {
