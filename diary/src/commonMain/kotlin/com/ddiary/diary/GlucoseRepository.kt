@@ -12,7 +12,9 @@ import kotlinx.coroutines.flow.Flow
  * History without loading sensor rows. [observeReadingsBetween]
  * keeps the same standard visibility and ordering and returns readings in the half-open window
  * `[fromUtcEpochMs, toUtcEpochMs)` — `fromUtcEpochMs` inclusive, `toUtcEpochMs` exclusive.
- * [observeHasReadingsBefore] reports whether a visible reading from [source] is strictly older than [utcEpochMs].
+ * [observeHasReadingsBefore] reports whether a visible reading from [source] is strictly older than [utcEpochMs];
+ * when [source] is `null` it checks any standard-visible reading of any source, the bounded existence read for the
+ * chart's empty-state source check.
  * [observeLatestReading] returns the newest standard-visible reading of any source by event time then
  * id descending, or `null` when none; [observeLatestManualReadings] returns the newest [limit]
  * standard-visible manual readings (`source = 'manual'`) in the same descending order.
@@ -41,7 +43,7 @@ interface GlucoseRepository : RecordActionsRepository, GlucoseHomeReadRepository
 
     fun observeReadingsBetween(fromUtcEpochMs: Long, toUtcEpochMs: Long): Flow<List<GlucoseReading>>
 
-    fun observeHasReadingsBefore(source: SourceId, utcEpochMs: Long): Flow<Boolean>
+    fun observeHasReadingsBefore(source: SourceId? = null, utcEpochMs: Long): Flow<Boolean>
 
     /**
      * Standard-visible readings of [source] matching a History search: empty unless [filter]

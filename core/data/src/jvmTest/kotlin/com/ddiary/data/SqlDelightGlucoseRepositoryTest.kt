@@ -267,6 +267,19 @@ class SqlDelightGlucoseRepositoryTest {
     }
 
     @Test
+    fun observeHasReadingsBeforeAnySourceIsStrictAndExcludesHiddenRows() = runTest {
+        val repository = repository()
+        repository.save(TestReading(id = "cgm", utcEpochMs = 500, source = SourceId.CGM_DIRECT).toReading())
+        repository.save(TestReading(id = "manual", utcEpochMs = 1_000, source = SourceId.MANUAL).toReading())
+        insertRaw(id = "deleted", status = GlucosePlausibilityStatus.OK, timestampUtcMs = 100, deletedAtMs = 5_000)
+        insertRaw(id = "implausible", status = GlucosePlausibilityStatus.IMPLAUSIBLE, timestampUtcMs = 50)
+
+        assertFalse(repository.observeHasReadingsBefore(utcEpochMs = 500).first())
+        assertTrue(repository.observeHasReadingsBefore(utcEpochMs = 501).first())
+        assertTrue(repository.observeHasReadingsBefore(utcEpochMs = 1_001).first())
+    }
+
+    @Test
     fun saveRunsOnTheInjectedDispatcher() = runTest {
         val dispatcher = RecordingDispatcher(StandardTestDispatcher(testScheduler))
         val repository = SqlDelightGlucoseRepository(database, dispatcher)
@@ -345,6 +358,8 @@ class SqlDelightGlucoseRepositoryTest {
         val afterBetween = dispatcher.dispatchCount
         repository.observeHasReadingsBefore(SourceId.MANUAL, 1).first()
         val afterBefore = dispatcher.dispatchCount
+        repository.observeHasReadingsBefore(utcEpochMs = 1).first()
+        val afterAnyBefore = dispatcher.dispatchCount
         repository.observeSearchReadings(SourceId.MANUAL, searchFilter("g", true)).first()
         val afterSearch = dispatcher.dispatchCount
         repository.observeLatestReading().first()
@@ -355,7 +370,8 @@ class SqlDelightGlucoseRepositoryTest {
         assertTrue(afterManualFrom > afterRange, "observeManualReadingsFrom() must use it too")
         assertTrue(afterBetween > afterManualFrom, "observeReadingsBetween() must use it too")
         assertTrue(afterBefore > afterBetween, "observeHasReadingsBefore() must use it too")
-        assertTrue(afterSearch > afterBefore, "observeSearchReadings() must use it too")
+        assertTrue(afterAnyBefore > afterBefore, "observeHasReadingsBefore(any source) must use it too")
+        assertTrue(afterSearch > afterAnyBefore, "observeSearchReadings() must use it too")
         assertTrue(afterLatest > afterSearch, "observeLatestReading() must use it too")
         assertTrue(dispatcher.dispatchCount > afterLatest, "observeLatestManualReadings() must use it too")
     }
@@ -439,6 +455,7 @@ class SqlDelightGlucoseRepositoryTest {
             assertEquals(listOf("manual"), repository.observeReadings().first().map { it.id })
             assertEquals(listOf("manual"), repository.observeReadingsFrom(0).first().map { it.id })
             assertTrue(repository.observeHasReadingsBefore(SourceId.MANUAL, 1_001).first())
+            assertTrue(repository.observeHasReadingsBefore(utcEpochMs = 1_001).first())
             assertEquals(
                 listOf("manual"),
                 repository.observeSearchReadings(SourceId.MANUAL, searchFilter("g", true)).first().map { it.id },
@@ -452,6 +469,7 @@ class SqlDelightGlucoseRepositoryTest {
             assertTrue(repository.observeReadings().first().isEmpty())
             assertTrue(repository.observeReadingsFrom(0).first().isEmpty())
             assertFalse(repository.observeHasReadingsBefore(SourceId.MANUAL, 1_001).first())
+            assertFalse(repository.observeHasReadingsBefore(utcEpochMs = 1_001).first())
             assertTrue(
                 repository.observeSearchReadings(SourceId.MANUAL, searchFilter("g", true)).first().isEmpty(),
             )

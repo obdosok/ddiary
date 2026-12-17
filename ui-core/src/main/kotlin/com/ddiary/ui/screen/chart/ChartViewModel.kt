@@ -33,7 +33,7 @@ private val DEFAULT_SPAN_MS = ChartSpan.SIX_HOURS.millis
  */
 class ChartViewModel(private val dependencies: ChartDependencies) : ViewModel() {
     private val observeChartWindow = dependencies.observeChartWindow
-    private val observeReadings = dependencies.observeReadings
+    private val glucoseRepository = dependencies.glucoseRepository
     private val observeDisplayUnit = dependencies.observeDisplayUnit
     private val idGenerator = dependencies.idGenerator
     private val logger = dependencies.logger
@@ -127,8 +127,8 @@ class ChartViewModel(private val dependencies: ChartDependencies) : ViewModel() 
                 ) { window, unit -> window to unit }
                     .flatMapLatest { (window, unit) ->
                         if (window.readings.isEmpty()) {
-                            observeReadings().map { allReadings ->
-                                ChartObservation(window, unit, hasAnyReadings = allReadings.isNotEmpty())
+                            glucoseRepository.observeHasReadingsBefore(utcEpochMs = fromUtcMs).map { hasOlderReadings ->
+                                ChartObservation(window, unit, hasAnyReadings = hasOlderReadings)
                             }
                         } else {
                             flowOf(ChartObservation(window, unit, hasAnyReadings = null))

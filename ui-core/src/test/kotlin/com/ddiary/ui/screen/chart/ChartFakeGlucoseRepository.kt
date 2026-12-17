@@ -2,6 +2,7 @@ package com.ddiary.ui.screen.chart
 
 import com.ddiary.diary.GlucoseReading
 import com.ddiary.diary.GlucoseRepository
+import com.ddiary.domain.SourceId
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.ui.screen.manualglucose.FakeGlucoseRepository
 import kotlinx.coroutines.flow.Flow
@@ -14,13 +15,14 @@ internal class ChartFakeGlucoseRepository : GlucoseRepository by FakeGlucoseRepo
     private val readings = MutableStateFlow<List<GlucoseReading>>(emptyList())
     var windowFlow: ((Long) -> Flow<List<GlucoseReading>>)? = null
     var windowFailure: Throwable? = null
-    var readingsFailure: Throwable? = null
+    var existenceFailure: Throwable? = null
     var allReadingsSubscriptions = 0
+        private set
+    var existenceSubscriptions = 0
         private set
 
     override fun observeReadings(): Flow<List<GlucoseReading>> = flow {
         allReadingsSubscriptions += 1
-        readingsFailure?.let { failure -> throw failure }
         emitAll(readings)
     }
 
@@ -37,6 +39,20 @@ internal class ChartFakeGlucoseRepository : GlucoseRepository by FakeGlucoseRepo
                         it.eventTime.utcEpochMs < toUtcEpochMs
                 }.sortedWith(compareBy<GlucoseReading> { it.eventTime.utcEpochMs }.thenBy { it.id })
             }
+
+    override fun observeHasReadingsBefore(source: SourceId?, utcEpochMs: Long): Flow<Boolean> = flow {
+        existenceSubscriptions += 1
+        existenceFailure?.let { failure -> throw failure }
+        emitAll(
+            readings.map { list ->
+                list.any {
+                    it.status != GlucosePlausibilityStatus.IMPLAUSIBLE &&
+                        (source == null || it.source == source) &&
+                        it.eventTime.utcEpochMs < utcEpochMs
+                }
+            },
+        )
+    }
 
     fun emit(list: List<GlucoseReading>) {
         readings.value = list

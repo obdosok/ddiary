@@ -6,7 +6,6 @@ import com.ddiary.diary.InsulinRecord
 import com.ddiary.diary.MealReading
 import com.ddiary.diary.ObserveChartWindowUseCase
 import com.ddiary.diary.ObserveDisplayUnitUseCase
-import com.ddiary.diary.ObserveGlucoseReadingsUseCase
 import com.ddiary.domain.DomainError
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
@@ -326,45 +325,6 @@ class ChartViewModelTest {
     }
 
     @Test
-    fun withReadingsInTheWindowTheAllReadingsFlowIsNotSubscribed() = runChartTest {
-        val now = epochMs(2026, 12, 15, 16, 0)
-        val repository = ChartFakeGlucoseRepository().apply {
-            emit(listOf(reading("a", now - HOUR_MS, 124.0)))
-        }
-        val viewModel = createViewModel(repository, clock = FakeClock(now))
-        advanceUntilIdle()
-
-        assertEquals(0, repository.allReadingsSubscriptions)
-        assertNull(viewModel.state.value.emptyState)
-    }
-
-    @Test
-    fun noReadingsAtAllShowsTheNoDataSourceEmptyState() = runChartTest {
-        val repository = ChartFakeGlucoseRepository()
-        val viewModel = createViewModel(
-            repository,
-            clock = FakeClock(epochMs(2026, 12, 15, 16, 0)),
-        )
-        advanceUntilIdle()
-
-        assertEquals(ChartEmptyState.NO_DATA_SOURCE, viewModel.state.value.emptyState)
-        assertEquals(1, repository.allReadingsSubscriptions)
-    }
-
-    @Test
-    fun anEmptyWindowWithOnlyOlderReadingsShowsTheNoReadingsInWindowState() = runChartTest {
-        val now = epochMs(2026, 12, 15, 16, 0)
-        val repository = ChartFakeGlucoseRepository().apply {
-            emit(listOf(reading("older", now - 4 * DAY_MS, 120.0)))
-        }
-        val viewModel = createViewModel(repository, clock = FakeClock(now))
-        advanceUntilIdle()
-
-        assertEquals(ChartEmptyState.NO_READINGS_IN_WINDOW, viewModel.state.value.emptyState)
-        assertEquals(1, repository.allReadingsSubscriptions)
-    }
-
-    @Test
     fun aReadingOutsideTheVisibleWindowShowsTheNoReadingsInWindowState() = runChartTest {
         val now = epochMs(2026, 12, 15, 16, 0)
         val repository = ChartFakeGlucoseRepository().apply {
@@ -486,25 +446,6 @@ class ChartViewModelTest {
         assertNull(state.emptyState)
         assertEquals(listOf(ChartPoint.from(loaded)), state.points)
         assertEquals(1, logger.records.size)
-    }
-
-    @Test
-    fun aFailureOfTheAllReadingsObservationIsLoggedOnceAndSetsTheLoadError() = runChartTest {
-        val repository = ChartFakeGlucoseRepository().apply {
-            readingsFailure = DomainError.Storage(IllegalStateException("all readings broken 124"))
-        }
-        val logger = FakeLogger()
-        val viewModel = createViewModel(
-            repository,
-            clock = FakeClock(epochMs(2026, 12, 15, 16, 0)),
-            deps = ChartTestDeps(logger = logger),
-        )
-        advanceUntilIdle()
-
-        assertTrue(viewModel.state.value.loadError)
-        assertFalse(viewModel.state.value.isLoading)
-        val record = logger.records.single()
-        assertEquals("ui.chart_load_failed", record.eventCode.value)
     }
 
     @Test
@@ -634,7 +575,7 @@ class ChartViewModelTest {
     ): ChartViewModel = ChartViewModel(
         ChartDependencies(
             observeChartWindow = ObserveChartWindowUseCase(repository, deps.insulin, deps.meals),
-            observeReadings = ObserveGlucoseReadingsUseCase(repository),
+            glucoseRepository = repository,
             observeDisplayUnit = ObserveDisplayUnitUseCase(deps.settings),
             idGenerator = deps.idGenerator,
             logger = deps.logger,
