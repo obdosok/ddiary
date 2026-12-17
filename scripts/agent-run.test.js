@@ -8,6 +8,7 @@ const { EventEmitter } = require("node:events");
 const {
   EXIT,
   DEFAULT_LADDER,
+  DEFAULT_LADDERS,
   parseArgs,
   buildCliArgs,
   watchdogDecision,
@@ -19,6 +20,7 @@ const {
   ownRemoteRefs,
   formatMetricsRow,
   startAttempt,
+  usageLimitHit,
 } = require("./agent-run");
 
 const REQUIRED = ["--clone", "/dev/clone", "--cli", "cli", "--prompt-file", "p.md", "--title", "T1"];
@@ -277,5 +279,89 @@ describe("startAttempt", () => {
     child.stdout.emit("data", `${event("text", { messageID: "m1", text: "ok" })}\n`);
     child.emit("close", 0);
     assert.equal((await pending).outcome, "done");
+  });
+});
+
+describe("claude runner", () => {
+  const sample = [
+    JSON.stringify({ type: "system", subtype: "init", session_id: "cl_1" }),
+    "warning: not json",
+    JSON.stringify({ type: "assistant", session_id: "cl_1", message: { content: [] } }),
+    JSON.stringify({
+      type: "result",
+      subtype: "success",
+      is_error: false,
+      session_id: "cl_2",
+      result: "Hand-off: commit abc",
+      total_cost_usd: 0.42,
+      usage: { input_tokens: 100, output_tokens: 20, cache_read_input_tokens: 5000, output_tokens_details: { thinking_tokens: 7 } },
+    }),
+  ].join("\n");
+
+  it("defaults the runner to opencode and picks the ladder per runner", () => {
+    assert.equal(parseArgs(withIdentity(), {}).runner, "opencode");
+    assert.deepEqual(parseArgs(withIdentity(), {}).ladder, DEFAULT_LADDERS.opencode);
+    const options = parseArgs(withIdentity(["--runner", "claude"]), {});
+    assert.equal(options.runner, "claude");
+    assert.deepEqual(options.ladder, ["claude-haiku-5-5", "claude-sonnet-5-5"]);
+    assert.deepEqual(parseArgs(withIdentity(["--runner", "claude", "--model", "claude-sonnet-5-5"]), {}).ladder, ["claude-sonnet-5-5"]);
+    assert.throws(() => parseArgs(withIdentity(["--runner", "x"]), {}), /unknown runner/);
+  });
+
+  it("builds fresh and resumed args without the prompt", () => {
+    const base = [
+      "-p", "--model", "m", "--permission-mode", "acceptEdits", "--allowedTools", "Bash Read Edit Write Glob Grep",
+      "--settings", '{"includeCoAuthoredBy":false}', "--output-format", "stream-json", "--verbose",
+    ];
+    assert.deepEqual(buildCliArgs({ title: "T", model: "m", session: null, prompt: "do it", runner: "claude" }), [...base, "--no-session-persistence"]);
+    assert.deepEqual(buildCliArgs({ title: "T", model: "m", session: "cl_9", prompt: "do it", runner: "claude" }), [...base, "--resume", "cl_9"]);
+  });
+
+  it("parses the result line", () => {
+    const parsed = parseEvents(sample, "claude");
+    assert.equal(parsed.sessionId, "cl_2");
+    assert.equal(parsed.handoff, "Hand-off: commit abc");
+    assert.equal(parsed.cost, 0.42);
+    assert.deepEqual(parsed.tokens, { input: 100, output: 20, reasoning: 7, cacheRead: 5000 });
+    assert.equal(parseEvents("", "claude").handoff, "");
+  });
+
+  it("detects limit messages but not a healthy hand-off that mentions one", () => {
+    const failed = JSON.stringify({ type: "result", is_error: true, result: "Claude AI usage limit reached|1760000000" });
+    assert.equal(classifyAttempt({ exitCode: 1, output: failed, stalled: false, runner: "claude" }), "usage-limit");
+    assert.equal(classifyAttempt({ exitCode: 1, output: "You are out of extra usage", stalled: false, runner: "claude" }), "usage-limit");
+    assert.equal(usageLimitHit("API Error: Rate limit exceeded", "claude"), true);
+    const healthy = JSON.stringify({ type: "result", is_error: false, result: "I added the usage limit check", usage: {} });
+    assert.equal(classifyAttempt({ exitCode: 0, output: healthy, stalled: false, runner: "claude" }), "done");
+    assert.equal(classifyAttempt({ exitCode: 1, output: healthy, stalled: false, runner: "claude" }), "failed");
+    const quoted = JSON.stringify({ type: "user", message: { content: "rate limit" } });
+    assert.equal(usageLimitHit(quoted, "claude"), false);
+    assert.equal(usageLimitHit("Rate limit exceeded", "opencode"), false);
+  });
+
+  it("writes the prompt to stdin and parses the result", async () => {
+    const child = new EventEmitter();
+    child.pid = 1;
+    child.stdout = new EventEmitter();
+    child.stderr = new EventEmitter();
+    const written = [];
+    child.stdin = Object.assign(new EventEmitter(), { end: (text) => written.push(text) });
+    const spawned = [];
+    const options = { cli: "claude", runner: "claude", clone: "/dev/clone", title: "T", timeoutMs: 10_000, firstChangeMs: 30, idleMs: 30 };
+    const pending = startAttempt({
+      options, model: "m", prompt: "the prompt", git: () => "same", pollMs: 5,
+      spawnFn: (cli, args, opts) => {
+        spawned.push({ args, stdio: opts.stdio });
+        return child;
+      },
+    });
+    child.stdout.emit("data", `${sample}\n`);
+    child.emit("close", 0);
+    const attempt = await pending;
+    assert.deepEqual(written, ["the prompt"]);
+    assert.equal(spawned[0].stdio[0], "pipe");
+    assert.ok(!spawned[0].args.includes("the prompt"));
+    assert.equal(attempt.outcome, "done");
+    assert.equal(attempt.usage.handoff, "Hand-off: commit abc");
   });
 });
