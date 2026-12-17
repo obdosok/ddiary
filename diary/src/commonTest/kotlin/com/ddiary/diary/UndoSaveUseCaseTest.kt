@@ -11,6 +11,10 @@ import com.ddiary.domain.insulin.InjectionSide
 import com.ddiary.domain.insulin.InjectionSite
 import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.domain.insulin.InsulinUnits
+import com.ddiary.domain.meal.Macronutrients
+import com.ddiary.domain.meal.MealComponent
+import com.ddiary.domain.meal.MealRecord
+import com.ddiary.domain.meal.NaturalUnit
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -31,6 +35,7 @@ class UndoSaveUseCaseTest {
         deleteRecord,
         glucoseRepository,
         insulinRepository,
+        mealRepository,
         clock,
         logger,
     )
@@ -56,6 +61,24 @@ class UndoSaveUseCaseTest {
         isAirShot = false,
         source = SourceId.NFC_PEN,
         externalId = "ext-insulin-1",
+        updatedAtMs = 1_699_999_001_000L,
+    )
+    private val meal = MealReading(
+        id = "meal-1",
+        meal = MealRecord(
+            text = "Porridge",
+            components = listOf(
+                MealComponent(
+                    name = "Oats",
+                    naturalUnit = NaturalUnit.PIECE,
+                    unitCount = 1.0,
+                    macrosPerUnit = Macronutrients(carbsGrams = 30.0, proteinGrams = 5.0, fatGrams = 3.0),
+                ),
+            ),
+            source = SourceId.MANUAL,
+        ),
+        eventTime = eventTime,
+        externalId = null,
         updatedAtMs = 1_699_999_001_000L,
     )
 
@@ -150,6 +173,36 @@ class UndoSaveUseCaseTest {
     }
 
     @Test
+    fun undoOfAMealEditWritesBackThePreviousValuesWithClockTimestamp() = runTest {
+        mealRepository.insertManual(meal)
+        val service = MealEntryService(mealRepository, clock, SequentialIdGenerator(), logger)
+        val edited = service.edit(
+            meal.id,
+            MealEntryInput(
+                text = "Porridge with berries",
+                eventTime = EventTime(utcEpochMs = eventTime.utcEpochMs - 60_000, utcOffsetSeconds = 3600),
+                components = meal.meal.components,
+                portionFactor = 1.5,
+            ),
+            traceId,
+        )
+        assertEquals("Porridge with berries", edited.meal.text)
+        clock.epochMs += 60_000
+        val undoAtMs = clock.epochMs
+
+        val result = useCase.undoEdit(meal, traceId)
+
+        val expected = meal.copy(updatedAtMs = undoAtMs)
+        assertEquals(RecordActionResult.Done, result)
+        assertEquals(expected, mealRepository.updated.last())
+        assertEquals(expected, mealRepository.findActiveById(meal.id))
+        assertTrue(expected.updatedAtMs > edited.updatedAtMs)
+        assertEquals(SourceId.MANUAL, mealRepository.findActiveById(meal.id)?.source)
+        assertEquals(null, mealRepository.findActiveById(meal.id)?.externalId)
+        assertTrue(logger.records.isEmpty())
+    }
+
+    @Test
     fun undoOfAnEditReturnsNotFoundWhenTheRecordIsMissingOrDeleted() = runTest {
         glucoseRepository.emit(listOf(reading))
         glucoseRepository.softDelete(reading.id, clock.epochMs)
@@ -158,7 +211,12 @@ class UndoSaveUseCaseTest {
 
         assertEquals(RecordActionResult.NotFound, useCase.undoEdit(reading, traceId))
         assertEquals(RecordActionResult.NotFound, useCase.undoEdit(dose, traceId))
+        assertEquals(RecordActionResult.NotFound, useCase.undoEdit(meal, traceId))
+        mealRepository.insertManual(meal)
+        mealRepository.softDelete(meal.id, clock.epochMs)
+        assertEquals(RecordActionResult.NotFound, useCase.undoEdit(meal, traceId))
 
+        assertTrue(mealRepository.updated.isEmpty())
         assertTrue(glucoseRepository.updated.isEmpty())
         assertTrue(insulinRepository.updated.isEmpty())
         assertTrue(logger.records.isEmpty())
@@ -188,6 +246,15 @@ class UndoSaveUseCaseTest {
         assertFailsWith<DomainError.Storage> { useCase.undoEdit(dose, traceId) }
         assertEquals("diary.record_undo_failed", logger.records.single().eventCode.value)
         assertEquals(traceId, logger.records.single().traceId)
+
+        logger.records.clear()
+        mealRepository.insertManual(meal)
+        mealRepository.failure = IllegalStateException("meal Porridge could not be updated")
+        assertFailsWith<DomainError.Storage> { useCase.undoEdit(meal, traceId) }
+        val mealRecord = logger.records.single()
+        assertEquals("diary.record_undo_failed", mealRecord.eventCode.value)
+        assertEquals(traceId, mealRecord.traceId)
+        assertFalse(mealRecord.toString().contains("Porridge"), mealRecord.toString())
     }
 
     @Test
@@ -201,5 +268,33 @@ class UndoSaveUseCaseTest {
         assertFailsWith<AssertionError> { useCase.undoEdit(dose, traceId) }
 
         assertTrue(logger.records.isEmpty())
+
+        mealRepository.insertManual(meal)
+        mealRepository.failure = CancellationException("cancelled")
+        assertFailsWith<CancellationException> { useCase.undoEdit(meal, traceId) }
+        assertTrue(logger.records.isEmpty())
+    }
+
+    @Test
+    fun undoOfAMealEditReturnsNotFoundWhenTheUpdateWritesNoRow() = runTest {
+        mealRepository.insertManual(meal)
+        val rejecting = UndoSaveUseCase(
+            deleteRecord,
+            glucoseRepository,
+            insulinRepository,
+            UpdateRejectingMealRepository(mealRepository),
+            clock,
+            logger,
+        )
+
+        assertEquals(RecordActionResult.NotFound, rejecting.undoEdit(meal, traceId))
+
+        assertTrue(mealRepository.updated.isEmpty())
+        assertTrue(logger.records.isEmpty())
+    }
+
+    private class UpdateRejectingMealRepository(private val delegate: MealRepository) :
+        MealRepository by delegate {
+        override suspend fun update(reading: MealReading): Boolean = false
     }
 }
