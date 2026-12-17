@@ -9,15 +9,18 @@ data class MealComponent(
     val naturalUnit: NaturalUnit,
     val unitCount: Double,
     val macrosPerUnit: Macronutrients,
-    val totalGrams: Double? = null,
+    val gramsPerUnit: Double? = null,
+    val texture: MealTexture? = null,
+    val isDish: Boolean = false,
+    val macroSource: MacroSource? = null,
 ) {
     init {
         require(name.isNotBlank()) { "Meal component name must be non-blank" }
         require(unitCount.isFinite() && unitCount > 0.0) {
             "Meal component unitCount must be finite and positive, got $unitCount"
         }
-        require(totalGrams == null || (totalGrams.isFinite() && totalGrams > 0.0)) {
-            "Meal component totalGrams must be null or finite and positive, got $totalGrams"
+        require(gramsPerUnit == null || (gramsPerUnit.isFinite() && gramsPerUnit > 0.0)) {
+            "Meal component gramsPerUnit must be null or finite and positive, got $gramsPerUnit"
         }
 
         val macrosPerUnitGrams = macrosPerUnit.carbsGrams + macrosPerUnit.proteinGrams + macrosPerUnit.fatGrams
@@ -26,10 +29,9 @@ data class MealComponent(
                 "Per-gram macros ($macrosPerUnitGrams g) exceed $MAX_MACROS_PER_GRAM g per gram"
             }
         }
-        if (totalGrams != null) {
-            val totalMacroGrams = macrosPerUnitGrams * unitCount
-            require(totalMacroGrams <= totalGrams + GRAMS_TOLERANCE) {
-                "Total macros ($totalMacroGrams g) exceed totalGrams ($totalGrams g)"
+        if (gramsPerUnit != null) {
+            require(macrosPerUnitGrams <= gramsPerUnit + GRAMS_TOLERANCE) {
+                "Macros per unit ($macrosPerUnitGrams g) exceed gramsPerUnit ($gramsPerUnit g)"
             }
         }
     }
@@ -45,10 +47,7 @@ data class MealComponent(
         require(factor.isFinite() && factor > 0.0) {
             "Portion scale factor must be finite and positive, got $factor"
         }
-        return copy(
-            unitCount = unitCount * factor,
-            totalGrams = totalGrams?.let { it * factor },
-        )
+        return copy(unitCount = unitCount * factor)
     }
 
     private companion object {

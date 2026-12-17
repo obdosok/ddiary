@@ -134,7 +134,12 @@ class MealToolRegistry(
             argumentsJson: String,
         ): ToolExecutionResult {
             val args = parseArgs<ConvertPortionArgs>(argumentsJson)
-            val unit = args?.let { NaturalUnit.fromCode(it.unit) }
+            val rawUnit = args?.unit?.trim().orEmpty()
+            val unit = if (rawUnit.isEmpty()) {
+                null
+            } else {
+                NaturalUnit.fromCode(rawUnit).takeIf { it.isBuiltIn }
+            }
             return when {
                 args == null -> ToolExecutionResult(
                     output = errorJson("Invalid arguments for convert_portion; expected food, amount > 0, unit"),

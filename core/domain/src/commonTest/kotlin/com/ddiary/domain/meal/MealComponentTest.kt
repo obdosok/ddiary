@@ -3,7 +3,9 @@ package com.ddiary.domain.meal
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class MealComponentTest {
 
@@ -14,7 +16,7 @@ class MealComponentTest {
             naturalUnit = NaturalUnit.PIECE,
             unitCount = 2.0,
             macrosPerUnit = Macronutrients(carbsGrams = 0.5, proteinGrams = 6.0, fatGrams = 5.0),
-            totalGrams = 100.0,
+            gramsPerUnit = 50.0,
         )
 
         assertEquals(Macronutrients(carbsGrams = 1.0, proteinGrams = 12.0, fatGrams = 10.0), eggs.totalMacros)
@@ -23,20 +25,20 @@ class MealComponentTest {
     }
 
     @Test
-    fun scalesUnitCountAndTotalGramsProportionallyWhilePreservingMacrosPerUnit() {
+    fun scalesUnitCountProportionallyWhilePreservingMacrosPerUnitAndGramsPerUnit() {
         val perSlice = Macronutrients(carbsGrams = 15.0, proteinGrams = 3.0, fatGrams = 1.0)
         val bread = MealComponent(
             name = "Whole wheat bread",
             naturalUnit = NaturalUnit.SLICE,
             unitCount = 2.0,
             macrosPerUnit = perSlice,
-            totalGrams = 60.0,
+            gramsPerUnit = 30.0,
         )
 
         val scaled = bread.scale(1.5)
 
         assertEquals(3.0, scaled.unitCount)
-        assertEquals(90.0, scaled.totalGrams)
+        assertEquals(30.0, scaled.gramsPerUnit)
         assertEquals(perSlice, scaled.macrosPerUnit)
         assertEquals(Macronutrients(carbsGrams = 45.0, proteinGrams = 9.0, fatGrams = 3.0), scaled.totalMacros)
         // 45*4 + 9*4 + 3*9 = 180 + 36 + 27 = 243
@@ -44,30 +46,57 @@ class MealComponentTest {
     }
 
     @Test
-    fun scalesComponentWithNullTotalGramsKeepingTotalGramsNull() {
+    fun scalesComponentWithNullGramsPerUnitKeepingItNull() {
         val apple = MealComponent(
             name = "Apple",
             naturalUnit = NaturalUnit.PIECE,
             unitCount = 1.0,
             macrosPerUnit = Macronutrients(carbsGrams = 20.0, proteinGrams = 0.5, fatGrams = 0.2),
-            totalGrams = null,
+            gramsPerUnit = null,
         )
 
         val half = apple.scale(0.5)
 
         assertEquals(0.5, half.unitCount)
-        assertNull(half.totalGrams)
+        assertNull(half.gramsPerUnit)
         assertEquals(Macronutrients(carbsGrams = 10.0, proteinGrams = 0.25, fatGrams = 0.1), half.totalMacros)
     }
 
     @Test
+    fun keepsOptionalTextureDishMarkAndMacroSource() {
+        val defaults = MealComponent(
+            name = "Apple",
+            naturalUnit = NaturalUnit.PIECE,
+            unitCount = 1.0,
+            macrosPerUnit = Macronutrients(carbsGrams = 20.0, proteinGrams = 0.5, fatGrams = 0.2),
+        )
+        val soup = defaults.copy(
+            name = "Beet soup",
+            naturalUnit = NaturalUnit("handful"),
+            macrosPerUnit = Macronutrients(carbsGrams = 10.0, proteinGrams = 2.0, fatGrams = 1.0),
+            gramsPerUnit = 200.0,
+            texture = MealTexture.LIQUID,
+            isDish = true,
+            macroSource = MacroSource.MANUAL,
+        )
+
+        assertNull(defaults.texture)
+        assertFalse(defaults.isDish)
+        assertNull(defaults.macroSource)
+        assertEquals(MealTexture.LIQUID, soup.texture)
+        assertTrue(soup.isDish)
+        assertEquals(MacroSource.MANUAL, soup.macroSource)
+        assertEquals("handful", soup.naturalUnit.code)
+    }
+
+    @Test
     fun rejectsNonPositiveOrNonFiniteScaleFactor() {
-        val component = MealComponent(
+        val component = component(
             name = "Oats",
-            naturalUnit = NaturalUnit.G,
+            unit = NaturalUnit.G,
             unitCount = 50.0,
             macrosPerUnit = Macronutrients(carbsGrams = 0.66, proteinGrams = 0.17, fatGrams = 0.07),
-            totalGrams = 50.0,
+            gramsPerUnit = 1.0,
         )
 
         assertFailsWith<IllegalArgumentException> { component.scale(0.0) }
@@ -103,7 +132,7 @@ class MealComponentTest {
     }
 
     @Test
-    fun rejectsNonPositiveOrNonFiniteTotalGrams() {
+    fun rejectsNonPositiveOrNonFiniteGramsPerUnit() {
         val macros = Macronutrients(carbsGrams = 0.0, proteinGrams = 0.0, fatGrams = 0.0)
         for (invalid in listOf(0.0, -10.0, Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY)) {
             assertFailsWith<IllegalArgumentException> {
@@ -112,20 +141,20 @@ class MealComponentTest {
                     naturalUnit = NaturalUnit.ML,
                     unitCount = 200.0,
                     macrosPerUnit = macros,
-                    totalGrams = invalid,
+                    gramsPerUnit = invalid,
                 )
             }
         }
     }
 
     @Test
-    fun enforcesTotalMacrosDoNotExceedTotalGramsBeyondTolerance() {
+    fun enforcesPerUnitMacrosDoNotExceedGramsPerUnitBeyondTolerance() {
         val exact = MealComponent(
             name = "Olive oil",
             naturalUnit = NaturalUnit.TBSP,
             unitCount = 1.0,
             macrosPerUnit = Macronutrients(carbsGrams = 0.0, proteinGrams = 0.0, fatGrams = 14.0),
-            totalGrams = 14.0,
+            gramsPerUnit = 14.0,
         )
         assertEquals(14.0, exact.totalMacros.fatGrams)
 
@@ -138,9 +167,9 @@ class MealComponentTest {
                 proteinGrams = 0.0,
                 fatGrams = 0.0,
             ),
-            totalGrams = 4.0,
+            gramsPerUnit = 4.0,
         )
-        assertEquals(4.0, withinTolerance.totalGrams)
+        assertEquals(4.0, withinTolerance.gramsPerUnit)
 
         assertFailsWith<IllegalArgumentException> {
             MealComponent(
@@ -148,19 +177,19 @@ class MealComponentTest {
                 naturalUnit = NaturalUnit.PIECE,
                 unitCount = 2.0,
                 macrosPerUnit = Macronutrients(carbsGrams = 20.0, proteinGrams = 10.0, fatGrams = 5.0),
-                totalGrams = 60.0, // total macros = 70g > 60g
+                gramsPerUnit = 30.0, // per-unit macros = 35g > 30g
             )
         }
     }
 
     @Test
-    fun enforcesPerGramMacroCapForGramUnitWithAndWithoutTotalGrams() {
+    fun enforcesPerGramMacroCapForGramUnitWithAndWithoutGramsPerUnit() {
         val pureFat = MealComponent(
             name = "Olive oil",
             naturalUnit = NaturalUnit.G,
             unitCount = 15.0,
             macrosPerUnit = Macronutrients(carbsGrams = 0.0, proteinGrams = 0.0, fatGrams = 1.0),
-            totalGrams = null,
+            gramsPerUnit = null,
         )
         assertEquals(15.0, pureFat.totalMacros.fatGrams)
 
@@ -173,27 +202,27 @@ class MealComponentTest {
                 proteinGrams = 0.0,
                 fatGrams = 0.0,
             ),
-            totalGrams = null,
+            gramsPerUnit = null,
         )
         assertEquals(10.0, withinTolerance.unitCount)
 
         assertFailsWith<IllegalArgumentException> {
             MealComponent(
-                name = "Impossible powder (null totalGrams)",
+                name = "Impossible powder (null gramsPerUnit)",
                 naturalUnit = NaturalUnit.G,
                 unitCount = 10.0,
                 macrosPerUnit = Macronutrients(carbsGrams = 0.6, proteinGrams = 0.3, fatGrams = 0.2),
-                totalGrams = null,
+                gramsPerUnit = null,
             )
         }
 
         assertFailsWith<IllegalArgumentException> {
             MealComponent(
-                name = "Impossible powder (with totalGrams)",
+                name = "Impossible powder (with gramsPerUnit)",
                 naturalUnit = NaturalUnit.G,
                 unitCount = 10.0,
                 macrosPerUnit = Macronutrients(carbsGrams = 0.6, proteinGrams = 0.3, fatGrams = 0.2),
-                totalGrams = 20.0,
+                gramsPerUnit = 2.0,
             )
         }
     }
@@ -205,7 +234,7 @@ class MealComponentTest {
             naturalUnit = NaturalUnit.ML,
             unitCount = 10.0,
             macrosPerUnit = Macronutrients(carbsGrams = 1.15, proteinGrams = 0.0, fatGrams = 0.0),
-            totalGrams = null,
+            gramsPerUnit = null,
         )
         assertEquals(11.5, honeyNoGrams.totalMacros.carbsGrams, 1e-9)
 
@@ -214,8 +243,22 @@ class MealComponentTest {
             naturalUnit = NaturalUnit.ML,
             unitCount = 10.0,
             macrosPerUnit = Macronutrients(carbsGrams = 1.15, proteinGrams = 0.0, fatGrams = 0.0),
-            totalGrams = 14.0,
+            gramsPerUnit = 1.4,
         )
         assertEquals(11.5, honeyWithGrams.totalMacros.carbsGrams, 1e-9)
     }
+
+    private fun component(
+        name: String,
+        unit: NaturalUnit,
+        unitCount: Double,
+        macrosPerUnit: Macronutrients,
+        gramsPerUnit: Double?,
+    ): MealComponent = MealComponent(
+        name = name,
+        naturalUnit = unit,
+        unitCount = unitCount,
+        macrosPerUnit = macrosPerUnit,
+        gramsPerUnit = gramsPerUnit,
+    )
 }

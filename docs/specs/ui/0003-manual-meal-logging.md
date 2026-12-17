@@ -3,7 +3,7 @@
 - **Status:** Approved (2026-12-17)
 - **Epic:** [EP02b](../../epics.md#ep02b--manual-meals)
 - **Functional spec:** [docs/spec.md 3.2](../../spec.md#32-meals-level-a), [3.6](../../spec.md#36-composer--level-a), [4.3](../../spec.md#43-actions-on-records-level-a-unexplained-rise-edits-are-level-f-full-only)
-- **Module spec:** [docs/specs/0006-ui-core.md](../0006-ui-core.md), [docs/specs/0004-diary.md](../0004-diary.md) (`MealEntryService`, `SuggestMealsUseCase`, `FavouritesUseCase`, `RepeatMealUseCase`), [docs/specs/0001-core-domain.md](../0001-core-domain.md#planned-for-ep02b-t0119-prototype-v7-d119-d152)
+- **Module spec:** [docs/specs/0006-ui-core.md](../0006-ui-core.md), [docs/specs/0004-diary.md](../0004-diary.md) (`MealEntryService`, `SuggestMealsUseCase`, `FavouritesUseCase`, `RepeatMealUseCase`), [docs/specs/0001-core-domain.md](../0001-core-domain.md#nutrition--composite-meals-comddiarydomainmeal-implemented-in-t016-t0118-t0119)
 - **Edition / Level:** Level A (`store` + `full`)
 - **Prototype:** [UI prototype v9](prototype/README.md) — the Meal tab of the ＋ sheet and the meal editor; the sheet frame, time chip, Save undo, and discard dialog are in [UI spec 0013](0013-home-and-app-shell.md). Photo, Gallery, Barcode, and "Break down (AI)" in the prototype are EP04 ([UI spec 0007](../../tasks/C10/T10.13-screen-spec-meal-composer.md)) and are absent in EP02b, not disabled.
 
