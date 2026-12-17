@@ -1,0 +1,16 @@
+package com.ddiary.app.full
+
+import com.ddiary.diary.MealEntryService
+import com.ddiary.diary.MealRepository
+import com.ddiary.platform.logging.LoggingComponents
+
+/** Builds the meal entry service of the composer slice (docs/specs/0004-diary.md). */
+internal fun mealEntryService(
+    mealRepository: MealRepository,
+    logging: LoggingComponents,
+): MealEntryService = MealEntryService(
+    repository = mealRepository,
+    clock = logging.clock,
+    idGenerator = logging.idGenerator,
+    logger = logging.logger,
+)

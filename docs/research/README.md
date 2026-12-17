@@ -17,6 +17,7 @@ Structured technical and regulatory research supporting architectural decisions 
 
 - [0001-storage-sqldelight.md](0001-storage-sqldelight.md) *(legacy ID: R5)* — Room KMP vs. SQLDelight 2.x for local persistence.
 - [0002-store-editions-mdr.md](0002-store-editions-mdr.md) *(legacy ID: R6)* — Store edition boundaries under EU MDR and App Store / Google Play policies.
+- [0003-agent-context-economy-and-mcp.md](0003-agent-context-economy-and-mcp.md) — Developer-agent context economy, an A/B/C experiment, and where MCP fits.
 
 ## Evidence Levels for Domain Claims
 

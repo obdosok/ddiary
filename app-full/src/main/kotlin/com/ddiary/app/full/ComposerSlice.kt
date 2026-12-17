@@ -51,6 +51,7 @@ internal fun composerDependencies(
             idGenerator = logging.idGenerator,
             logger = logging.logger,
         ),
+        mealEntryService = mealEntryService(mealRepository, logging),
         observeInsulinCatalog = ObserveInsulinCatalogUseCase(insulinCatalogRepository),
         observeInjectionSites = ObserveInjectionSitesUseCase(repositories.injectionSites),
         resolveDefaultInsulin = resolveDefaultInsulin,

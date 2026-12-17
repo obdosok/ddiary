@@ -5,11 +5,17 @@ import com.ddiary.diary.MealImportWriteResult
 import com.ddiary.diary.MealReading
 import com.ddiary.diary.MealRepository
 import com.ddiary.domain.meal.MealComponent
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 
 internal class FakeMealRepository : MealRepository {
+    val inserted = mutableListOf<MealReading>()
+    val updated = mutableListOf<MealReading>()
+    val softDeleted = mutableListOf<String>()
+    var insertFailure: Throwable? = null
+    var insertGate: CompletableDeferred<Unit>? = null
     private val meals = MutableStateFlow<List<MealReading>>(emptyList())
     private val deletedIds = MutableStateFlow<Set<String>>(emptySet())
 
@@ -17,6 +23,9 @@ internal class FakeMealRepository : MealRepository {
         MealImportWriteResult(written = 0, ignored = 0)
 
     override suspend fun insertManual(reading: MealReading) {
+        insertGate?.await()
+        insertFailure?.let { throw it }
+        inserted += reading
         meals.value = meals.value + reading
     }
 
@@ -25,6 +34,7 @@ internal class FakeMealRepository : MealRepository {
 
     override suspend fun update(reading: MealReading): Boolean {
         if (reading.id in deletedIds.value || meals.value.none { it.id == reading.id }) return false
+        updated += reading
         meals.value = meals.value.map { if (it.id == reading.id) reading else it }
         return true
     }
@@ -32,6 +42,7 @@ internal class FakeMealRepository : MealRepository {
     override suspend fun softDelete(id: String, deletedAtMs: Long): Boolean {
         if (id in deletedIds.value || meals.value.none { it.id == id }) return false
         deletedIds.value = deletedIds.value + id
+        softDeleted += id
         return true
     }
 

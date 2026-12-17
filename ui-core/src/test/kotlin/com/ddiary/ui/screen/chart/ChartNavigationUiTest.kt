@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
@@ -13,6 +14,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import com.ddiary.diary.GlucoseReading
 import com.ddiary.domain.EventTime
@@ -27,6 +29,7 @@ import com.ddiary.ui.chart.ChartEvent
 import com.ddiary.ui.chart.ChartEventKind
 import com.ddiary.ui.chart.ChartFormatting
 import com.ddiary.ui.chart.ChartLoadedRange
+import com.ddiary.ui.chart.ChartNavigationCallbacks
 import com.ddiary.ui.chart.ChartNavigationState
 import com.ddiary.ui.chart.ChartOpenCallbacks
 import com.ddiary.ui.chart.ChartPoint
@@ -314,6 +317,36 @@ class ChartNavigationUiTest {
     }
 
     @Test
+    fun fullscreenChartMinimapDragCallsThePanNavigationCallback() {
+        val today = LocalDate.of(2026, 12, 15)
+        val now = utc(2026, 12, 15, 16, 0)
+        val panDeltas = mutableListOf<Long>()
+        composeRule.setContent {
+            DdiaryTheme(darkTheme = false) {
+                fullscreenChartScreen(
+                    state = chartState(now, datePickerVisible = false),
+                    actions = actions(
+                        navigation = ChartNavigationCallbacks(onPan = { panDeltas += it }),
+                    ),
+                    display = display(today),
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        val minimap = composeRule.onNodeWithContentDescription(
+            "Overview of 3 days. Tap or drag the frame to move there.",
+        )
+        val width = minimap.fetchSemanticsNode().size.width.toFloat()
+        minimap.performTouchInput {
+            down(Offset(width * 0.96f, centerY))
+            moveTo(Offset(width * 0.7f, centerY))
+            up()
+        }
+        composeRule.waitForIdle()
+        assertTrue(panDeltas.isNotEmpty() && panDeltas.all { it < 0L })
+    }
+
+    @Test
     fun fullscreenChartScreenShowsTheChartEventsInTheCanvas() {
         val today = LocalDate.of(2026, 12, 15)
         val now = utc(2026, 12, 15, 16, 0)
@@ -368,6 +401,7 @@ class ChartNavigationUiTest {
         onDatePickerDismissed: () -> Unit = {},
         onDateSelected: (LocalDate) -> Unit = {},
         onRetryLoad: () -> Unit = {},
+        navigation: ChartNavigationCallbacks = ChartNavigationCallbacks(),
     ): ChartScreenActions = ChartScreenActions(
         onSpanSelected = {},
         onNow = {},
@@ -376,6 +410,7 @@ class ChartNavigationUiTest {
         onDatePickerDismissed = onDatePickerDismissed,
         onDateSelected = onDateSelected,
         onRetryLoad = onRetryLoad,
+        navigation = navigation,
     )
 
     private fun display(today: LocalDate): ChartDisplay = ChartDisplay(

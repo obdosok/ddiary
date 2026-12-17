@@ -56,7 +56,7 @@ internal class RecordActionsController(
     fun onDeleteRequested() {
         val snapshot = store.current()
         val record = editingRecord ?: return
-        if (snapshot.isDeleting || snapshot.glucose.isSaving || snapshot.insulin.isSaving) return
+        if (snapshot.isDeleting || snapshot.anyFormSaving()) return
         val prompt = when (record) {
             is HistoryRecord.Glucose -> DeleteRecordPrompt.Glucose(
                 valueText = time.formatter.format(record.reading.value, time.unit),
@@ -196,6 +196,9 @@ private fun HistoryRecord.type(): RecordType = when (this) {
     is HistoryRecord.Insulin -> RecordType.INSULIN
     is HistoryRecord.Meal -> error("Meal rows are read-only until EP02b")
 }
+
+private fun ComposerUiState.anyFormSaving(): Boolean =
+    glucose.isSaving || insulin.isSaving || meal.isSaving
 
 private fun logRecordFailure(
     logger: Logger,

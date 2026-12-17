@@ -23,7 +23,7 @@
 | Range band | Shaded band between the bounds behind the line, bound labels at the right edge | — | Background slot of the chart (UI spec 0006); drawn under gridlines' labels | `TargetRange` |
 | Range colours | Line and dots coloured per value: below = `low` colour, in range = `glucose` colour, above = `high` colour; below and above drawn 30% thicker; the minimap line uses the same colours ([D158](../../journal.md)) | — | Line-style slot; colour is never the only cue (the badge and band carry it too) | `RangeStatus` |
 | Low/High badge | Badge after the header value: "▼ Low" or "▲ High" on the low/high container colours | Hidden in range | Only for a fresh reading (fresh = at most 15 minutes old, any source; a fingerstick counts too (owner, 2026-12-17); not stale or no data); `LO`/`HI` readings show it too | `RangeStatus` |
-| App-computed trend | Arrow after the value and "+0.2 mmol/L · app-computed trend" in the meta line | — | Only when the source sends no trend and the latest reading is at most 6 minutes old; no app trend while the header shows a fingerstick; hidden when the module returns none; a source trend (Level A) wins | `ObserveGlucoseTrendUseCase` |
+| App-computed trend | Arrow about the height of the value's capitals and the signed delta without unit ("+0.2") after the value; "app-computed trend" is a line in the header's info popup, and the spoken label keeps "app-computed" ([D159](../../journal.md)) | — | Only when the source sends no trend and the latest reading is at most 6 minutes old; no app trend while the header shows a fingerstick; hidden when the module returns none; a source trend (Level A) wins | `ObserveGlucoseTrendUseCase` |
 | TIR tile | Tile "TIR 24 h" with "88%" and the range "70–180" in the meta line | — | "—" when no data; when coverage is below 70% the meta line reads "data 45%" instead (consensus coverage minimum, `research`, see spec 0007) | `ObserveTimeInRangeUseCase` |
 
 - **Derived values:** unit conversion only; every number comes from `:insights`.
@@ -76,7 +76,7 @@
 | `full_badge_low_description` | low | низко | Header badge accessibility label |
 | `full_badge_high_description` | high | высоко | Header badge accessibility label |
 | `full_trend_separator` | ` · ` | ` · ` | Joins the app-computed trend meta |
-| `full_trend_app` | app-computed trend | тренд рассчитан приложением | Meta line |
+| `full_trend_app` | app-computed trend | тренд рассчитан приложением | Info popup line |
 | `full_trend_app_spoken` | app-computed | рассчитано приложением | Spoken app-computed marker in the trend accessibility label |
 | `full_tir_title` | TIR 24 h | TIR 24 ч | Tile title |
 | `full_tir_value` | %1$d%% | %1$d%% | Tile value |

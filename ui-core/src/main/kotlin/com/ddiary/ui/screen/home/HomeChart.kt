@@ -110,8 +110,13 @@ fun homeChartCard(
                         viewport = viewport,
                         loadedFromUtcMs = loadedRange.fromUtcMs,
                         loadedToUtcMs = loadedRange.toUtcMs,
+                        formatting = chart.display.formatting,
+                        offsetSecondsAt = chart.display.offsetSecondsAt,
+                        events = state.events,
                     ),
                     onTap = chart.actions.onMinimapTap,
+                    onPan = chart.actions.navigation.onPan,
+                    lineStyle = slots.lineStyle,
                     modifier = Modifier.padding(horizontal = DdiaryDimensions.space3),
                 )
             },
