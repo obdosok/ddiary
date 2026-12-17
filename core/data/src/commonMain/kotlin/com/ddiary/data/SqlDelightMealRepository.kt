@@ -55,6 +55,18 @@ class SqlDelightMealRepository(
             .mapToList(ioDispatcher)
             .map { rows -> withContext(ioDispatcher) { rows.map(::toMealReading) } }
 
+    override fun observeHasMealsBefore(utcEpochMs: Long): Flow<Boolean> =
+        queries.selectHasMealsBefore(utcEpochMs)
+            .asFlow()
+            .mapToList(ioDispatcher)
+            .map { counts -> counts.first() > 0L }
+
+    override fun observeLatestMeals(limit: Long): Flow<List<MealReading>> =
+        queries.selectLatestMeals(limit)
+            .asFlow()
+            .mapToList(ioDispatcher)
+            .map { rows -> withContext(ioDispatcher) { rows.map(::toMealReading) } }
+
     private fun toMealReading(row: Meal): MealReading {
         val components = queries.selectComponentsByMealId(row.id).executeAsList().map(::toComponent)
         return MealReading(

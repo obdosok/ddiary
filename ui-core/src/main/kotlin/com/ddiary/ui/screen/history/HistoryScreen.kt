@@ -151,7 +151,11 @@ private fun historyList(
             items(day.rows, key = { "${it.kind}-${it.id}" }) { row ->
                 historyRow(
                     row = row,
-                    onClick = onRecordClick?.let { click -> { click(row.id) } },
+                    onClick = if (row.editable) {
+                        onRecordClick?.let { click -> { click(row.id) } }
+                    } else {
+                        null
+                    },
                 )
             }
         }

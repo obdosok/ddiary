@@ -7,6 +7,7 @@ import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.glucose.GlucoseValue
 import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.domain.insulin.InsulinUnits
+import com.ddiary.domain.meal.MealRecord
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -23,7 +24,8 @@ class ObserveHistoryUseCasePagingTest {
     private val clock = FakeClock(epochMs = NOW)
     private val glucose = FakeGlucoseRepository()
     private val insulin = FakeInsulinRepository()
-    private val useCase = ObserveHistoryUseCase(glucose, insulin, clock)
+    private val meal = FakeMealRepository()
+    private val useCase = ObserveHistoryUseCase(glucose, insulin, meal, clock)
 
     @Test
     fun firstPageIsTheLastSevenDaysFromClock() = runTest {
@@ -78,6 +80,29 @@ class ObserveHistoryUseCasePagingTest {
         pages.value = 3
         assertEquals(listOf("page1", "page2", "page3"), emissions[2].recordIds())
         assertFalse(emissions[2].hasMore)
+        job.cancel()
+    }
+
+    @Test
+    fun olderMealsCreateMorePages() = runTest {
+        meal.emitMeals(
+            listOf(
+                mealReading("meal-page1", NOW - DAY_MS),
+                mealReading("meal-page2", NOW - 8 * DAY_MS),
+            ),
+        )
+        val pages = MutableStateFlow(1)
+        val emissions = mutableListOf<HistoryFeed>()
+        val job = launch(UnconfinedTestDispatcher(testScheduler)) {
+            useCase.observe(pages).collect { feed -> emissions += feed }
+        }
+
+        assertEquals(listOf("meal-page1"), emissions[0].recordIds())
+        assertTrue(emissions[0].hasMore)
+
+        pages.value = 2
+        assertEquals(listOf("meal-page1", "meal-page2"), emissions[1].recordIds())
+        assertFalse(emissions[1].hasMore)
         job.cancel()
     }
 
@@ -195,6 +220,20 @@ class ObserveHistoryUseCasePagingTest {
         updatedAtMs = utcEpochMs,
     )
 
+    private fun mealReading(id: String, utcEpochMs: Long): MealReading = MealReading(
+        id = id,
+        meal = MealRecord(
+            text = "beet soup",
+            components = emptyList(),
+            reportedCarbsGrams = 41.0,
+            source = SourceId.LOCAL_COMPANION,
+        ),
+        eventTime = EventTime(utcEpochMs, 0),
+        externalId = "ext-$id",
+        updatedAtMs = utcEpochMs,
+        sourceRevision = 1L,
+    )
+
     private companion object {
         const val MINUTE_MS = 60 * 1_000L
         const val HOUR_MS = 60 * MINUTE_MS
@@ -209,6 +248,7 @@ internal fun HistoryFeed.recordIds(): List<String> = days.flatMap { day ->
         when (record) {
             is HistoryRecord.Glucose -> record.reading.id
             is HistoryRecord.Insulin -> record.record.id
+            is HistoryRecord.Meal -> record.meal.id
         }
     }
 }

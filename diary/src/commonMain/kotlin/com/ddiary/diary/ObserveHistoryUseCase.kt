@@ -17,12 +17,13 @@ import kotlinx.coroutines.flow.map
  * increment of [observe]'s page flow adds the previous 7 days until nothing is older
  * (docs/specs/0004-diary.md, docs/specs/ui/0004-history-and-edit.md). The start is anchored once per
  * collection, so opening History again after midnight re-anchors the first page. Manual glucose
- * readings and all active insulin doses (air shots included) are merged newest first and grouped by
- * each record's own local day; sensor readings stay off History (D118).
+ * readings, active insulin doses (air shots included), and active meals are merged newest first and
+ * grouped by each record's own local day; sensor readings stay off History (D118).
  */
 class ObserveHistoryUseCase(
     private val glucoseRepository: GlucoseRepository,
     private val insulinRepository: InsulinRepository,
+    private val mealRepository: MealRepository,
     private val clock: Clock,
 ) {
     private val searchHistory = SearchHistoryUseCase(glucoseRepository, insulinRepository)
@@ -42,21 +43,25 @@ class ObserveHistoryUseCase(
             .distinctUntilChanged()
             .flatMapLatest { pages ->
                 val fromUtcEpochMs = nowUtcEpochMs - pages.toLong() * PAGE_MS
-                combine(
-                    glucoseRepository.observeReadingsFrom(fromUtcEpochMs),
-                    insulinRepository.observeDosesFrom(fromUtcEpochMs),
+                val hasOlder = combine(
                     glucoseRepository.observeHasReadingsBefore(SourceId.MANUAL, fromUtcEpochMs),
                     insulinRepository.observeHasDosesBefore(fromUtcEpochMs),
-                ) { readings, doses, hasOlderGlucose, hasOlderDose ->
+                    mealRepository.observeHasMealsBefore(fromUtcEpochMs),
+                ) { hasOlderGlucose, hasOlderDose, hasOlderMeal ->
+                    hasOlderGlucose || hasOlderDose || hasOlderMeal
+                }
+                combine(
+                    glucoseRepository.observeManualReadingsFrom(fromUtcEpochMs),
+                    insulinRepository.observeDosesFrom(fromUtcEpochMs),
+                    mealRepository.observeMealsBetween(fromUtcEpochMs, Long.MAX_VALUE),
+                    hasOlder,
+                ) { readings, doses, meals, more ->
                     val records = buildList {
-                        addAll(
-                            readings
-                                .filter { it.source == SourceId.MANUAL }
-                                .map(HistoryRecord::Glucose),
-                        )
+                        addAll(readings.map(HistoryRecord::Glucose))
                         addAll(doses.map(HistoryRecord::Insulin))
+                        addAll(meals.map(HistoryRecord::Meal))
                     }
-                    buildHistoryFeed(records, hasMore = hasOlderGlucose || hasOlderDose)
+                    buildHistoryFeed(records, hasMore = more)
                 }
             }
 

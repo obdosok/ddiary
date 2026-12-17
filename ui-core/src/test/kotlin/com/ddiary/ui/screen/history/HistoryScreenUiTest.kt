@@ -196,6 +196,95 @@ class HistoryScreenUiTest {
         composeRule.onNodeWithText("Edit").assertIsDisplayed()
     }
 
+    @Test
+    fun mealRowShowsCarbsAndHasNoEditAction() {
+        var clicks = 0
+        showHistory(
+            stateWithRows(
+                HistoryRowUi(
+                    id = "meal",
+                    kind = TimelineRecordKind.MEAL,
+                    title = "41 g carbs",
+                    subtitle = "beet soup · Companion",
+                    eventTimeText = "12:30",
+                    editable = false,
+                ),
+            ),
+            onRecordClick = { clicks += 1 },
+        )
+
+        val row = composeRule.onNode(
+            hasText("41 g carbs") and hasText("beet soup · Companion") and hasText("12:30"),
+        )
+        row.assertIsDisplayed()
+        assertEquals(
+            false,
+            row.fetchSemanticsNode().config.contains(SemanticsActions.OnClick),
+        )
+        row.performClick()
+        assertEquals(0, clicks)
+    }
+
+    @Test
+    fun mealRowWithoutCarbsReadsCarbsNotSet() {
+        showHistory(
+            stateWithRows(
+                HistoryRowUi(
+                    id = "meal",
+                    kind = TimelineRecordKind.MEAL,
+                    title = "Carbs not set",
+                    subtitle = "mystery dish · Companion",
+                    eventTimeText = "12:30",
+                    editable = false,
+                ),
+            ),
+        )
+
+        composeRule.onNode(
+            hasText("Carbs not set") and hasText("mystery dish · Companion") and hasText("12:30"),
+        ).assertIsDisplayed()
+        composeRule.onNodeWithText("0 g carbs").assertDoesNotExist()
+    }
+
+    @Test
+    fun importedInsulinRowShowsCompanionSourceAndHasTheEditAction() {
+        var clickedId: String? = null
+        showHistory(
+            stateWithRows(
+                HistoryRowUi(
+                    id = "imported-insulin",
+                    kind = TimelineRecordKind.INSULIN_BOLUS,
+                    title = "4 U bolus",
+                    subtitle = "Fiasp · site not set · Companion",
+                    eventTimeText = "13:20",
+                ),
+            ),
+            onRecordClick = { clickedId = it },
+        )
+
+        val row = composeRule.onNode(
+            hasText("4 U bolus") and hasText("Fiasp · site not set · Companion") and hasText("13:20"),
+        )
+        row.assertIsDisplayed()
+        assertEquals("Edit", row.fetchSemanticsNode().config[SemanticsActions.OnClick].label)
+        row.performClick()
+        assertEquals("imported-insulin", clickedId)
+    }
+
+    private fun stateWithRows(vararg rows: HistoryRowUi): HistoryUiState = HistoryUiState(
+        isLoading = false,
+        days = listOf(
+            HistoryDayUi(
+                localEpochDay = 20_804,
+                title = HistoryDayTitle.Today,
+                rows = rows.toList(),
+            ),
+        ),
+        hasMore = false,
+        isLoadingEarlier = false,
+        loadError = false,
+    )
+
     private fun longState(
         hasMore: Boolean,
         isLoadingEarlier: Boolean,
