@@ -2,6 +2,7 @@ package com.ddiary.ui.screen.chart
 
 import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.ui.chart.ChartEmptyState
+import com.ddiary.ui.chart.ChartNavigationState
 import com.ddiary.ui.chart.ChartEvent
 import com.ddiary.ui.chart.ChartPoint
 import com.ddiary.ui.chart.ChartSpan
@@ -18,4 +19,5 @@ data class ChartUiState(
     val emptyState: ChartEmptyState? = null,
     val isLoading: Boolean = true,
     val loadError: Boolean = false,
+    val navigation: ChartNavigationState = ChartNavigationState(),
 )

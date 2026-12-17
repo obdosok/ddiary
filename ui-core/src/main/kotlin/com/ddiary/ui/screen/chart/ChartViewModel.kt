@@ -2,15 +2,11 @@ package com.ddiary.ui.screen.chart
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.ddiary.common.LogEventCode
-import com.ddiary.common.LogRecord
-import com.ddiary.common.RedactedError
-import com.ddiary.common.Severity
 import com.ddiary.common.TraceId
 import com.ddiary.diary.ChartWindow
 import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.ui.chart.ChartEmptyState
-import com.ddiary.ui.chart.ChartEvent
+import com.ddiary.ui.chart.ChartLoadedRange
 import com.ddiary.ui.chart.ChartPoint
 import com.ddiary.ui.chart.ChartSpan
 import com.ddiary.ui.chart.ChartViewport
@@ -29,7 +25,6 @@ import kotlinx.coroutines.launch
 
 private val LOADED_WINDOW_MS = ChartSpan.THREE_DAYS.millis
 private val DEFAULT_SPAN_MS = ChartSpan.SIX_HOURS.millis
-private val CHART_LOAD_FAILED = LogEventCode("ui.chart_load_failed")
 
 /**
  * State holder of the glucose chart: observes the 3 loaded days of readings, the display unit, and
@@ -51,6 +46,7 @@ class ChartViewModel(private val dependencies: ChartDependencies) : ViewModel() 
     )
     private var observationJob: Job? = null
     private var observationGeneration = 0L
+    private val navigation = ChartNavigationController(dependencies, viewModelScope, mutableState)
 
     val state: StateFlow<ChartUiState> = mutableState.asStateFlow()
 
@@ -58,8 +54,11 @@ class ChartViewModel(private val dependencies: ChartDependencies) : ViewModel() 
         observeWindow()
     }
 
+    fun onChartNavigation(action: ChartNavigationAction) = navigation.handle(action)
+
     fun selectSpan(span: ChartSpan) {
         val now = clock.nowUtcEpochMs()
+        navigation.onReturnToNow(now)
         mutableState.update {
             it.copy(
                 span = span,
@@ -72,34 +71,35 @@ class ChartViewModel(private val dependencies: ChartDependencies) : ViewModel() 
     }
 
     fun onRetryLoad() {
+        if (navigation.retryDayLoad()) return
         observeWindow()
     }
 
     fun onPan(deltaMs: Long) {
         val now = clock.nowUtcEpochMs()
         val current = mutableState.value.viewport ?: return
-        applyViewport(current.panBy(deltaMs, now), now)
+        applyViewport(current.panBy(deltaMs, navigation.currentLoadedRange(now)), now)
     }
 
     fun onZoom(factor: Double, anchorUtcMs: Long) {
         val now = clock.nowUtcEpochMs()
         val current = mutableState.value.viewport ?: return
-        applyViewport(current.zoomBy(factor, anchorUtcMs, now), now)
+        applyViewport(current.zoomBy(factor, anchorUtcMs, navigation.currentLoadedRange(now)), now)
     }
 
     fun onNow() {
         val now = clock.nowUtcEpochMs()
         val spanMs = mutableState.value.viewport?.spanMillis ?: DEFAULT_SPAN_MS
+        val returnedToNow = navigation.onReturnToNow(now)
         applyViewport(ChartViewport.endingAt(now, spanMs), now)
+        if (returnedToNow) observeWindow()
     }
 
     fun onMinimapTap(utcMs: Long) {
         val now = clock.nowUtcEpochMs()
         val current = mutableState.value.viewport ?: return
-        val spanMs = current.spanMillis
-        val start = utcMs - spanMs / 2
-        val centred = ChartViewport(startUtcMs = start, endUtcMs = start + spanMs)
-        applyViewport(centred.panBy(deltaMs = 0L, nowUtcMs = now), now)
+        val loadedRange = navigation.currentLoadedRange(now)
+        applyViewport(ChartViewport.centredOn(utcMs, current.spanMillis, loadedRange), now)
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -137,7 +137,7 @@ class ChartViewModel(private val dependencies: ChartDependencies) : ViewModel() 
             }.exceptionOrNull()
             if (failure is CancellationException || failure is Error) throw failure
             if (failure != null && generation == observationGeneration) {
-                logLoadFailure(traceId, failure)
+                logChartLoadFailure(logger, clock, traceId, failure)
                 mutableState.update { it.copy(isLoading = false, loadError = true) }
             }
         }
@@ -145,6 +145,7 @@ class ChartViewModel(private val dependencies: ChartDependencies) : ViewModel() 
 
     private fun applyObservation(generation: Long, observation: ChartObservation) {
         if (generation != observationGeneration) return
+        if (navigation.updateDisplayUnitIfDayLoadActive(observation.displayUnit)) return
         val now = clock.nowUtcEpochMs()
         val current = mutableState.value
         val spanMs = current.viewport?.spanMillis ?: DEFAULT_SPAN_MS
@@ -172,13 +173,17 @@ class ChartViewModel(private val dependencies: ChartDependencies) : ViewModel() 
                 state.copy(
                     span = ChartSpan.matching(viewport.spanMillis),
                     viewport = viewport,
-                    followingNow = viewport.endUtcMs == now,
+                    followingNow = state.followingNow && viewport.endUtcMs == now,
                     displayUnit = observation.displayUnit,
                     points = points,
                     events = events,
                     emptyState = emptyState,
                     isLoading = false,
                     loadError = false,
+                    navigation = state.navigation.copy(
+                        loadedRange = ChartLoadedRange(loadedFrom, now),
+                        customRange = false,
+                    ),
                 )
             }
         }
@@ -204,18 +209,6 @@ class ChartViewModel(private val dependencies: ChartDependencies) : ViewModel() 
             )
         }
     }
-
-    private fun logLoadFailure(traceId: TraceId, failure: Throwable) {
-        logger.log(
-            LogRecord(
-                traceId = traceId,
-                utcEpochMs = clock.nowUtcEpochMs(),
-                severity = Severity.ERROR,
-                eventCode = CHART_LOAD_FAILED,
-                error = RedactedError.from(failure),
-            ),
-        )
-    }
 }
 
 private data class ChartObservation(
@@ -223,11 +216,3 @@ private data class ChartObservation(
     val displayUnit: DisplayUnit,
     val hasAnyReadings: Boolean?,
 )
-
-private fun chartEvents(window: ChartWindow, loadedFrom: Long, now: Long): List<ChartEvent> {
-    val doses = window.doses.filterNot { it.isAirShot }.map { record -> ChartEvent.from(record) }
-    val meals = window.meals.map { record -> ChartEvent.from(record) }
-    return (doses + meals)
-        .filter { it.utcMs in loadedFrom..now }
-        .sortedWith(compareBy<ChartEvent> { it.utcMs }.thenBy { it.id })
-}

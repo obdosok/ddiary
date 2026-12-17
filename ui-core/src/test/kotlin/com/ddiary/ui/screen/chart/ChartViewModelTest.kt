@@ -27,6 +27,7 @@ import com.ddiary.ui.screen.manualglucose.FakeClock
 import com.ddiary.ui.screen.manualglucose.FakeIdGenerator
 import com.ddiary.ui.screen.manualglucose.FakeLogger
 import com.ddiary.ui.screen.settings.SettingsFakeRepository
+import com.ddiary.ui.time.DeviceZoneLocalDateTimeConverter
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import kotlin.test.Test
@@ -630,6 +631,7 @@ class ChartViewModelTest {
             idGenerator = deps.idGenerator,
             logger = deps.logger,
             clock = clock,
+            localDateTimeConverter = DeviceZoneLocalDateTimeConverter(ZoneOffset.UTC),
         ),
     )
 

@@ -6,6 +6,7 @@ import com.ddiary.common.Logger
 import com.ddiary.diary.ObserveChartWindowUseCase
 import com.ddiary.diary.ObserveDisplayUnitUseCase
 import com.ddiary.diary.ObserveGlucoseReadingsUseCase
+import com.ddiary.ui.time.LocalDateTimeConverter
 
 /**
  * Collaborators of the chart state holder, grouped so every port is still built by the composition
@@ -18,4 +19,5 @@ data class ChartDependencies(
     val idGenerator: IdGenerator,
     val logger: Logger,
     val clock: Clock,
+    val localDateTimeConverter: LocalDateTimeConverter,
 )
