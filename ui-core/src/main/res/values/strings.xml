@@ -31,6 +31,8 @@
     <string name="header_source_companion">Companion · %1$s ago</string>
     <string name="header_trend_from_source">trend from source</string>
     <string name="header_stale">stale</string>
+    <string name="header_stale_age">stale · %1$s</string>
+    <string name="header_info">Source and trend</string>
     <string name="header_stale_card">Last value %1$s ago</string>
     <string name="header_stale_waiting">waiting for a new value</string>
     <string name="header_no_data_card">No CGM data for %1$s</string>

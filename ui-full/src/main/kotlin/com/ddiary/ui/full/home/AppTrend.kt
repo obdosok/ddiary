@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -17,6 +18,7 @@ import com.ddiary.ui.theme.DdiaryDimensions
 import com.ddiary.ui.theme.DdiaryTypography
 
 private const val NON_BREAKING_SPACE = "\u00A0"
+private const val TREND_ARROW_CAP_RATIO = 0.7f
 
 /**
  * App-computed arrow and delta for the header trailing slot (UI spec 0014 sections 2 and 7);
@@ -33,14 +35,16 @@ fun appTrend(
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     val description = appTrendDescription(trend, deltaText, deltaMagnitudeText)
+    val arrowSize = typography.valueHero.fontSize * TREND_ARROW_CAP_RATIO
     Row(
         modifier = modifier
             .padding(start = DdiaryDimensions.space2)
             .semantics { contentDescription = description },
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = arrowGlyph(trend.arrow),
-            style = typography.title,
+            style = typography.title.copy(fontSize = arrowSize, lineHeight = arrowSize),
             color = colors.glucoseValue,
         )
         Text(
@@ -53,7 +57,7 @@ fun appTrend(
 }
 
 /**
- * Meta-line note that the trend is computed by the app (UI spec 0014 sections 2 and 7);
+ * Info-popup line noting that the trend is computed by the app (UI spec 0014 sections 2 and 7);
  * hidden while the trend is `null`.
  */
 @Composable
@@ -61,18 +65,12 @@ fun appTrendMeta(trend: GlucoseTrend?, modifier: Modifier = Modifier) {
     if (trend == null) return
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     val typography = DdiaryTypography.from(MaterialTheme.typography)
-    Row(modifier = modifier) {
-        Text(
-            text = stringResource(R.string.full_trend_separator),
-            style = typography.meta,
-            color = colors.glucoseUnit,
-        )
-        Text(
-            text = stringResource(R.string.full_trend_app),
-            style = typography.meta,
-            color = colors.glucoseUnit,
-        )
-    }
+    Text(
+        text = stringResource(R.string.full_trend_app),
+        style = typography.meta,
+        color = colors.glucoseUnit,
+        modifier = modifier,
+    )
 }
 
 @Composable
