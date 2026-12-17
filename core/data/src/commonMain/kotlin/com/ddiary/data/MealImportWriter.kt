@@ -98,7 +98,7 @@ internal class MealImportWriter(private val queries: MealQueries) {
         }
     }
 
-    private fun insertComponents(mealId: String, components: List<MealComponent>) {
+    fun insertComponents(mealId: String, components: List<MealComponent>) {
         components.forEachIndexed { index, component ->
             queries.insertComponent(
                 meal_id = mealId,

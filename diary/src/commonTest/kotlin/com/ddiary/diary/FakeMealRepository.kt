@@ -6,7 +6,13 @@ import kotlinx.coroutines.flow.map
 
 internal class FakeMealRepository : MealRepository {
     val importBatches = mutableListOf<List<MealImportWrite>>()
+    val inserted = mutableListOf<MealReading>()
+    val updated = mutableListOf<MealReading>()
+    val softDeleteCalls = mutableListOf<Pair<String, Long>>()
+    val restoreCalls = mutableListOf<String>()
+    val userDeletedIds = mutableSetOf<String>()
     var failure: Throwable? = null
+    var updateFailure: Throwable? = null
     private val rows = MutableStateFlow<List<Stored>>(emptyList())
 
     val activeMeals: List<MealReading>
@@ -28,6 +34,54 @@ internal class FakeMealRepository : MealRepository {
         }
         rows.value = current
         return MealImportWriteResult(written = written, ignored = ignored)
+    }
+
+    override suspend fun insertManual(reading: MealReading) {
+        failure?.let { throw it }
+        inserted += reading
+        rows.value = rows.value + Stored(reading)
+    }
+
+    override suspend fun findActiveById(id: String): MealReading? {
+        failure?.let { throw it }
+        return rows.value.lastOrNull { it.reading.id == id && it.deletedBy == null }?.reading
+    }
+
+    override suspend fun update(reading: MealReading) {
+        failure?.let { throw it }
+        updateFailure?.let { throw it }
+        updated += reading
+        rows.value = rows.value.map { stored ->
+            if (stored.reading.id == reading.id && stored.deletedBy == null) {
+                stored.copy(reading = reading)
+            } else {
+                stored
+            }
+        }
+    }
+
+    override suspend fun softDelete(id: String, deletedAtMs: Long): Boolean {
+        failure?.let { throw it }
+        softDeleteCalls += id to deletedAtMs
+        val index = rows.value.indexOfLast { it.reading.id == id && it.deletedBy == null }
+        if (index == -1) return false
+        val next = rows.value.toMutableList()
+        next[index] = next[index].copy(deletedBy = DELETED_BY_USER)
+        rows.value = next
+        userDeletedIds += id
+        return true
+    }
+
+    override suspend fun restore(id: String): Boolean {
+        failure?.let { throw it }
+        restoreCalls += id
+        val index = rows.value.indexOfLast { it.reading.id == id && it.deletedBy != null }
+        if (index == -1) return false
+        val next = rows.value.toMutableList()
+        next[index] = next[index].copy(deletedBy = null)
+        rows.value = next
+        userDeletedIds -= id
+        return true
     }
 
     override fun observeMealsBetween(fromUtcEpochMs: Long, toUtcEpochMs: Long): Flow<List<MealReading>> =
@@ -57,12 +111,14 @@ internal class FakeMealRepository : MealRepository {
 
     fun emitMeals(meals: List<MealReading>) {
         rows.value = meals.map { Stored(it) }
+        userDeletedIds.clear()
     }
 
     fun markDeletedByUser(id: String) {
         rows.value = rows.value.map { stored ->
             if (stored.reading.id == id) stored.copy(deletedBy = DELETED_BY_USER) else stored
         }
+        userDeletedIds += id
     }
 
     private fun applyActive(rows: List<Stored>, reading: MealReading): Pair<List<Stored>, Boolean> {

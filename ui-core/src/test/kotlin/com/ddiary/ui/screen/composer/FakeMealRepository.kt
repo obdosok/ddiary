@@ -1,0 +1,61 @@
+package com.ddiary.ui.screen.composer
+
+import com.ddiary.diary.MealImportWrite
+import com.ddiary.diary.MealImportWriteResult
+import com.ddiary.diary.MealReading
+import com.ddiary.diary.MealRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+
+internal class FakeMealRepository : MealRepository {
+    private val meals = MutableStateFlow<List<MealReading>>(emptyList())
+    private val deletedIds = MutableStateFlow<Set<String>>(emptySet())
+
+    override suspend fun importBatch(writes: List<MealImportWrite>): MealImportWriteResult =
+        MealImportWriteResult(written = 0, ignored = 0)
+
+    override suspend fun insertManual(reading: MealReading) {
+        meals.value = meals.value + reading
+    }
+
+    override suspend fun findActiveById(id: String): MealReading? =
+        meals.value.lastOrNull { it.id == id && it.id !in deletedIds.value }
+
+    override suspend fun update(reading: MealReading) {
+        meals.value = meals.value.map { if (it.id == reading.id && it.id !in deletedIds.value) reading else it }
+    }
+
+    override suspend fun softDelete(id: String, deletedAtMs: Long): Boolean {
+        if (id in deletedIds.value || meals.value.none { it.id == id }) return false
+        deletedIds.value = deletedIds.value + id
+        return true
+    }
+
+    override suspend fun restore(id: String): Boolean {
+        if (id !in deletedIds.value) return false
+        deletedIds.value = deletedIds.value - id
+        return true
+    }
+
+    override fun observeMealsBetween(fromUtcEpochMs: Long, toUtcEpochMs: Long): Flow<List<MealReading>> =
+        activeMeals { list ->
+            list.filter { it.eventTime.utcEpochMs in fromUtcEpochMs until toUtcEpochMs }
+                .sortedWith(compareBy<MealReading> { it.eventTime.utcEpochMs }.thenBy { it.id })
+        }
+
+    override fun observeHasMealsBefore(utcEpochMs: Long): Flow<Boolean> =
+        activeMeals { list -> list.any { it.eventTime.utcEpochMs < utcEpochMs } }
+
+    override fun observeLatestMeals(limit: Long): Flow<List<MealReading>> =
+        activeMeals { list ->
+            list.sortedWith(
+                compareByDescending<MealReading> { it.eventTime.utcEpochMs }.thenByDescending { it.id },
+            ).take(limit.toInt())
+        }
+
+    private fun <T> activeMeals(transform: (List<MealReading>) -> T): Flow<T> =
+        combine(meals, deletedIds) { list, deleted ->
+            transform(list.filterNot { it.id in deleted })
+        }
+}

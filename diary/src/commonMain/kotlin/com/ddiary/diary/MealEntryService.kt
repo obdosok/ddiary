@@ -3,22 +3,18 @@ package com.ddiary.diary
 import com.ddiary.common.Clock
 import com.ddiary.common.IdGenerator
 import com.ddiary.common.LogEventCode
-import com.ddiary.common.LogRecord
 import com.ddiary.common.Logger
-import com.ddiary.common.RedactedError
-import com.ddiary.common.Severity
 import com.ddiary.common.TraceId
 import com.ddiary.domain.DomainError
+import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
+import com.ddiary.domain.meal.MealComponent
 import com.ddiary.domain.meal.MealRecord
 import com.ddiary.domain.meal.MealSourceEvent
-import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Sole meal write path for manual entry and automatic sources (ADR 0007; docs/specs/0004-diary.md).
- * This task wires the import path only: source events become revisioned meal writes with verbatim
- * text, optional reported whole-meal grams, opaque analysis, and zero components (the companion
- * sends none). Storage failures are logged redacted with the caller's `TraceId` (ADR 0008).
+ * Storage failures are logged redacted with the caller's `TraceId` (ADR 0008).
  */
 class MealEntryService(
     private val repository: MealRepository,
@@ -26,6 +22,55 @@ class MealEntryService(
     private val idGenerator: IdGenerator,
     private val logger: Logger,
 ) {
+    suspend fun log(input: MealEntryInput, traceId: TraceId): MealReading {
+        validateComponents(input.components)
+        validatePortionFactor(input.portionFactor)
+        validateEventTime(input.eventTime)
+        val reading = MealReading(
+            id = idGenerator.nextId(),
+            meal = MealRecord(
+                text = input.text,
+                components = input.components,
+                source = SourceId.MANUAL,
+                portionFactor = input.portionFactor,
+                duration = input.duration,
+            ),
+            eventTime = input.eventTime,
+            externalId = null,
+            updatedAtMs = clock.nowUtcEpochMs(),
+        )
+        persistRecordWrite(traceId, clock, logger, MEAL_WRITE_FAILED) {
+            repository.insertManual(reading)
+        }
+        return reading
+    }
+
+    suspend fun edit(id: String, input: MealEntryInput, traceId: TraceId): MealReading {
+        val existing = persistRecordWrite(traceId, clock, logger, MEAL_WRITE_FAILED) {
+            repository.findActiveById(id)
+        } ?: throw DomainError.NotFound()
+        if (existing.meal.isImported) {
+            throw DomainError.Validation(DomainError.Field.MEAL_SOURCE)
+        }
+        validateComponents(input.components)
+        validatePortionFactor(input.portionFactor)
+        validateEventTime(input.eventTime)
+        val updated = existing.copy(
+            meal = existing.meal.copy(
+                text = input.text,
+                components = input.components,
+                portionFactor = input.portionFactor,
+                duration = input.duration,
+            ),
+            eventTime = input.eventTime,
+            updatedAtMs = clock.nowUtcEpochMs(),
+        )
+        persistRecordWrite(traceId, clock, logger, MEAL_WRITE_FAILED) {
+            repository.update(updated)
+        }
+        return updated
+    }
+
     suspend fun importBatch(events: List<MealSourceEvent>, traceId: TraceId): MealImportResult {
         val now = clock.nowUtcEpochMs()
         var skippedInvalid = 0
@@ -57,8 +102,28 @@ class MealEntryService(
                 skippedFuture = skippedFuture,
             )
         }
-        val result = persist(traceId) { repository.importBatch(writes) }
+        val result = persistRecordWrite(traceId, clock, logger, MEAL_WRITE_FAILED) {
+            repository.importBatch(writes)
+        }
         return MealImportResult(result.written, result.ignored, skippedInvalid, skippedFuture)
+    }
+
+    private fun validateComponents(components: List<MealComponent>) {
+        if (components.isEmpty()) {
+            throw DomainError.Validation(DomainError.Field.MEAL_COMPONENTS)
+        }
+    }
+
+    private fun validatePortionFactor(factor: Double) {
+        if (!factor.isFinite() || factor <= 0.0) {
+            throw DomainError.Validation(DomainError.Field.PORTION_FACTOR)
+        }
+    }
+
+    private fun validateEventTime(eventTime: EventTime) {
+        if (eventTime.utcEpochMs > clock.nowUtcEpochMs()) {
+            throw DomainError.Validation(DomainError.Field.EVENT_TIME)
+        }
     }
 
     private fun isValidImportedMeal(event: MealSourceEvent.Active): Boolean =
@@ -87,35 +152,6 @@ class MealEntryService(
         updatedAtMs = now,
         sourceRevision = event.sourceRevision,
     )
-
-    private suspend fun <T> persist(traceId: TraceId, action: suspend () -> T): T {
-        val result = runCatching { action() }
-        val failure = result.exceptionOrNull()
-        if (failure != null) {
-            if (!isLoggableFailure(failure)) throw failure
-            throw storageFailure(failure, traceId)
-        }
-        return result.getOrThrow()
-    }
-
-    private fun storageFailure(failure: Throwable, traceId: TraceId): DomainError.Storage {
-        logger.log(
-            LogRecord(
-                traceId = traceId,
-                utcEpochMs = clock.nowUtcEpochMs(),
-                severity = Severity.ERROR,
-                eventCode = MEAL_WRITE_FAILED,
-                error = RedactedError.from(failure),
-            ),
-        )
-        return DomainError.Storage(failure)
-    }
-
-    /**
-     * Cancellation and fatal [Error] are control flow, not failures, so they are never logged as one
-     * (ADR 0008 Decision 7 amendment).
-     */
-    private fun isLoggableFailure(cause: Throwable): Boolean = cause !is CancellationException && cause !is Error
 
     private companion object {
         const val MAX_FUTURE_SKEW_MS = 60_000L

@@ -41,7 +41,8 @@ internal fun createComposerViewModel(
     logger: FakeLogger = FakeLogger(),
 ): ComposerViewModel {
     val converter = DeviceZoneLocalDateTimeConverter(ZoneOffset.UTC)
-    val deleteRecord = DeleteRecordUseCase(repository, insulin.repository, clock, logger)
+    val mealRepository = FakeMealRepository()
+    val deleteRecord = DeleteRecordUseCase(repository, insulin.repository, mealRepository, clock, logger)
     return ComposerViewModel(
         dependencies = ComposerDependencies(
             glucoseEntryService = GlucoseEntryService(repository, clock, idGenerator, logger),
@@ -59,7 +60,7 @@ internal fun createComposerViewModel(
             glucoseRepository = repository,
             insulinRepository = insulin.repository,
             deleteRecord = deleteRecord,
-            restoreRecord = RestoreRecordUseCase(repository, insulin.repository, clock, logger),
+            restoreRecord = RestoreRecordUseCase(repository, insulin.repository, mealRepository, clock, logger),
             undoSave = UndoSaveUseCase(deleteRecord, repository, insulin.repository, clock, logger),
             idGenerator = idGenerator,
             logger = logger,

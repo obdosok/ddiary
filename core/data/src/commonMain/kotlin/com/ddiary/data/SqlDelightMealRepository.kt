@@ -31,9 +31,17 @@ import kotlinx.coroutines.withContext
  * ordered by event time then id with components in stored order.
  */
 class SqlDelightMealRepository(
-    private val database: LevelADatabase,
-    private val ioDispatcher: CoroutineDispatcher,
-) : MealRepository {
+    database: LevelADatabase,
+    ioDispatcher: CoroutineDispatcher,
+) : SqlDelightRecordActions(
+    database = database,
+    ioDispatcher = ioDispatcher,
+    softDeleteQuery = { id, deletedAtMs ->
+        database.mealQueries.softDeleteActive(deleted_at_ms = deletedAtMs, id = id)
+    },
+    restoreQuery = { id -> database.mealQueries.restoreDeleted(id = id) },
+),
+    MealRepository {
     private val queries = database.mealQueries
     private val importWriter = MealImportWriter(queries)
 
@@ -48,6 +56,56 @@ class SqlDelightMealRepository(
             }
             MealImportWriteResult(written = written, ignored = ignored)
         }
+
+    override suspend fun insertManual(reading: MealReading): Unit = withContext(ioDispatcher) {
+        database.transaction {
+            val meal = reading.meal
+            queries.insert(
+                id = reading.id,
+                timestamp_utc_ms = reading.eventTime.utcEpochMs,
+                utc_offset_sec = reading.eventTime.utcOffsetSeconds.toLong(),
+                source = reading.source.value,
+                external_id = reading.externalId,
+                source_revision = reading.sourceRevision,
+                updated_at_ms = reading.updatedAtMs,
+                deleted_at_ms = null,
+                deleted_by = null,
+                text = meal.text,
+                portion_factor = meal.portionFactor,
+                duration_minutes = meal.duration?.minutes?.toLong(),
+                photo_file_ref = reading.photoFileRef,
+                reported_carbs_g = meal.reportedCarbsGrams,
+                reported_protein_g = meal.reportedProteinGrams,
+                reported_fat_g = meal.reportedFatGrams,
+                carbs_source = meal.carbsSource?.code,
+                analysis_text = meal.analysis,
+            )
+            importWriter.insertComponents(reading.id, meal.components)
+        }
+    }
+
+    override suspend fun findActiveById(id: String): MealReading? = withContext(ioDispatcher) {
+        queries.selectActiveById(id).executeAsOneOrNull()?.let(::toMealReading)
+    }
+
+    override suspend fun update(reading: MealReading): Unit = withContext(ioDispatcher) {
+        database.transaction {
+            val meal = reading.meal
+            val changed = queries.updateActive(
+                id = reading.id,
+                timestamp_utc_ms = reading.eventTime.utcEpochMs,
+                utc_offset_sec = reading.eventTime.utcOffsetSeconds.toLong(),
+                text = meal.text,
+                portion_factor = meal.portionFactor,
+                duration_minutes = meal.duration?.minutes?.toLong(),
+                updated_at_ms = reading.updatedAtMs,
+            ).value > 0L
+            if (changed) {
+                queries.deleteComponents(reading.id)
+                importWriter.insertComponents(reading.id, meal.components)
+            }
+        }
+    }
 
     override fun observeMealsBetween(
         fromUtcEpochMs: Long,

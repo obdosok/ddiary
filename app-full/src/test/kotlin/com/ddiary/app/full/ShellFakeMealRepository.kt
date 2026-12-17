@@ -1,0 +1,30 @@
+package com.ddiary.app.full
+
+import com.ddiary.diary.MealImportWrite
+import com.ddiary.diary.MealImportWriteResult
+import com.ddiary.diary.MealReading
+import com.ddiary.diary.MealRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+
+internal class ShellFakeMealRepository : MealRepository {
+    override suspend fun importBatch(writes: List<MealImportWrite>): MealImportWriteResult =
+        MealImportWriteResult(written = 0, ignored = 0)
+
+    override suspend fun insertManual(reading: MealReading) = Unit
+
+    override suspend fun findActiveById(id: String): MealReading? = null
+
+    override suspend fun update(reading: MealReading) = Unit
+
+    override suspend fun softDelete(id: String, deletedAtMs: Long): Boolean = false
+
+    override suspend fun restore(id: String): Boolean = false
+
+    override fun observeMealsBetween(fromUtcEpochMs: Long, toUtcEpochMs: Long): Flow<List<MealReading>> =
+        flowOf(emptyList())
+
+    override fun observeHasMealsBefore(utcEpochMs: Long): Flow<Boolean> = flowOf(false)
+
+    override fun observeLatestMeals(limit: Long): Flow<List<MealReading>> = flowOf(emptyList())
+}

@@ -168,8 +168,8 @@ class ObserveHistoryUseCasePagingTest {
         glucose.save(reading("glucose", NOW - HOUR_MS))
         insulin.save(dose("insulin", NOW - 2 * HOUR_MS))
         val logger = FakeLogger()
-        val deleteRecord = DeleteRecordUseCase(glucose, insulin, clock, logger)
-        val restoreRecord = RestoreRecordUseCase(glucose, insulin, clock, logger)
+        val deleteRecord = DeleteRecordUseCase(glucose, insulin, meal, clock, logger)
+        val restoreRecord = RestoreRecordUseCase(glucose, insulin, meal, clock, logger)
         val traceId = TraceId("trace-1")
         val emissions = mutableListOf<HistoryFeed>()
         val job = launch(UnconfinedTestDispatcher(testScheduler)) {

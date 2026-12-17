@@ -97,6 +97,23 @@ FROM meal
 WHERE source = :source
   AND external_id = :external_id;
 
+selectActiveById:
+SELECT *
+FROM meal
+WHERE id = :id
+  AND deleted_at_ms IS NULL;
+
+updateActive:
+UPDATE meal
+SET timestamp_utc_ms = :timestamp_utc_ms,
+    utc_offset_sec = :utc_offset_sec,
+    text = :text,
+    portion_factor = :portion_factor,
+    duration_minutes = :duration_minutes,
+    updated_at_ms = :updated_at_ms
+WHERE id = :id
+  AND deleted_at_ms IS NULL;
+
 updateImported:
 UPDATE meal
 SET timestamp_utc_ms = :timestamp_utc_ms,
@@ -122,6 +139,20 @@ SET deleted_at_ms = :deleted_at_ms,
     updated_at_ms = :updated_at_ms
 WHERE id = :id
   AND (deleted_by IS NULL OR deleted_by = 'source');
+
+softDeleteActive:
+UPDATE meal
+SET deleted_at_ms = :deleted_at_ms,
+    deleted_by = 'user'
+WHERE id = :id
+  AND deleted_at_ms IS NULL;
+
+restoreDeleted:
+UPDATE meal
+SET deleted_at_ms = NULL,
+    deleted_by = NULL
+WHERE id = :id
+  AND deleted_at_ms IS NOT NULL;
 
 deleteComponents:
 DELETE FROM meal_component
