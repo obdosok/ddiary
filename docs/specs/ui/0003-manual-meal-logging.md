@@ -127,6 +127,14 @@
 | `meal_duration_label` | How long you ate | Сколько длился приём | Section |
 | `meal_duration_at_once` / `_15` / `_30` / `_45` | at once / ~15 min / ~30 min / 45+ min | сразу / ~15 мин / ~30 мин / 45+ мин | Chips |
 | `meal_texture_note` | Texture is set on each component (expand it); the library fills it in. Not set means unknown. | Консистенция — у каждого компонента (раскройте его); из базы подставляется сама. Не указано — значит неизвестно. | Details caption |
+| `meal_row_grams` | (%1$s g) | (%1$s г) | Collapsed row meta; `%1$s` grams in 1 unit |
+| `meal_details_portions` | portions ×%1$s | порции ×%1$s | Details summary |
+| `meal_details_duration` | ate over %1$s | приём %1$s | Details summary; `%1$s` a duration chip text |
+| `meal_details_duration_at_once` | ate at once | съедено сразу | Details summary |
+| `meal_details_texture` | texture on %1$s of %2$s | консистенция у %1$s из %2$s | Details summary; texture count of component count |
+| `meal_portions_value` | ×%1$s | ×%1$s | Stepper value |
+| `meal_portions_less` | Fewer portions | Меньше порций | Stepper content description |
+| `meal_portions_more` | More portions | Больше порций | Stepper content description |
 | `meal_totals_factor` | ×%1$s to the whole meal | ×%1$s ко всему блюду | Totals bar |
 | `meal_totals` | Total: C %1$s g · P %2$s g · F %3$s g · %4$s kcal | Итого: У %1$s г · Б %2$s г · Ж %3$s г · %4$s ккал | Totals bar |
 | `meal_totals_formula` | = C×4 + P×4 + F×9 | = У×4 + Б×4 + Ж×9 | Totals bar |
