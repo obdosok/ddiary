@@ -8,12 +8,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -178,7 +180,7 @@ class HomeScreenUiTest {
     }
 
     @Test
-    fun homeChartCardShowsRangeChipsSummaryMinimapAndFullscreen() {
+    fun homeChartCardShowsIconButtonsWithoutSpanChipsAndTheMinimap() {
         var fullscreenClicks = 0
         showHome(
             emptyState().copy(
@@ -186,10 +188,9 @@ class HomeScreenUiTest {
             ),
             chart = sampleChart(onFullscreen = { fullscreenClicks += 1 }),
         )
-        composeRule.onNodeWithText("3 h").assertIsDisplayed()
-        composeRule.onNodeWithText("6 h").assertIsDisplayed()
-        composeRule.onNodeWithText("24 h").assertIsDisplayed()
-        composeRule.onNodeWithText("3 d").assertIsDisplayed()
+        listOf("3 h", "6 h", "24 h", "3 d").forEach { label ->
+            composeRule.onAllNodesWithText(label).assertCountEquals(0)
+        }
         composeRule.onNodeWithContentDescription("Back to now").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Go to date").assertIsDisplayed()
         composeRule.onNodeWithContentDescription(
