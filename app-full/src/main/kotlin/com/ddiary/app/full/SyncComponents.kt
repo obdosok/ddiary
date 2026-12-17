@@ -1,0 +1,13 @@
+package com.ddiary.app.full
+
+import com.ddiary.diary.ConfirmNewSourceInstallationUseCase
+import com.ddiary.diary.ObserveSyncStatusUseCase
+import com.ddiary.diary.SyncSourceUseCase
+import com.ddiary.ingest.localevents.LocalEventsCursor
+
+/** Entry points for the companion sync UI (T11.24), sharing the composition root's repositories. */
+data class SyncComponents(
+    val syncLocalCompanion: SyncSourceUseCase<LocalEventsCursor>,
+    val observeSyncStatus: ObserveSyncStatusUseCase,
+    val confirmNewSourceInstallation: ConfirmNewSourceInstallationUseCase,
+)
