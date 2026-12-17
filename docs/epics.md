@@ -226,6 +226,8 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
   22. [T10.34](tasks/C10/T10.34-minimap-drag-and-marks.md) — Minimap: drag the frame, meal and insulin marks, day lines, range colours in `full`
   23. [T04.27](tasks/C04/T04.27-last-24h-bolus-only.md) — Count only bolus doses in the Last 24 h tile
   24. [T10.35](tasks/C10/T10.35-compact-reading-header.md) — Compact one-line reading header with an info popup ([D159](journal.md))
+  25. [T10.36](tasks/C10/T10.36-home-layout-header-card.md) — Home layout D: centred header card, tile cards, slim basal row ([D164](journal.md))
+  26. [T10.37](tasks/C10/T10.37-chart-toolbar-and-minimap-day-lines.md) — Chart toolbar without span chips on Home, Now resets to 6 h, minimap day lines ([D164](journal.md))
 
   **Settled in planning:** [T02.19](tasks/C02/T02.19-decide-di-and-background-scheduling.md) (done: manual DI, background mechanism at EP05). **Moved to EP05:** [T03.5](tasks/C03/T03.5-reactive-db-change-stream.md).
 
