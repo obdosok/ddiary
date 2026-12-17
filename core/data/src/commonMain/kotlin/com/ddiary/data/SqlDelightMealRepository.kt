@@ -12,13 +12,9 @@ import com.ddiary.diary.MealRepository
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
 import com.ddiary.domain.meal.CarbsSource
-import com.ddiary.domain.meal.MacroSource
-import com.ddiary.domain.meal.Macronutrients
 import com.ddiary.domain.meal.MealComponent
 import com.ddiary.domain.meal.MealDuration
 import com.ddiary.domain.meal.MealRecord
-import com.ddiary.domain.meal.MealTexture
-import com.ddiary.domain.meal.NaturalUnit
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -157,20 +153,18 @@ class SqlDelightMealRepository(
         )
     }
 
-    private fun toComponent(row: Meal_component): MealComponent = MealComponent(
+    private fun toComponent(row: Meal_component): MealComponent = MealComponentColumns(
         name = row.name,
-        naturalUnit = NaturalUnit.fromCode(row.unit_code),
-        unitCount = row.quantity,
-        macrosPerUnit = Macronutrients(
-            carbsGrams = row.carbs_g,
-            proteinGrams = row.protein_g,
-            fatGrams = row.fat_g,
-        ),
+        unitCode = row.unit_code,
+        quantity = row.quantity,
         gramsPerUnit = row.grams_per_unit,
-        texture = row.texture?.let(MealTexture::fromCode),
+        texture = row.texture,
         isDish = row.is_dish != 0L,
-        macroSource = row.macro_source?.let(MacroSource::fromCode),
-    )
+        macroSource = row.macro_source,
+        carbsG = row.carbs_g,
+        proteinG = row.protein_g,
+        fatG = row.fat_g,
+    ).toComponent()
 
     private fun toDuration(minutes: Long): MealDuration? =
         if (minutes in 0L..Int.MAX_VALUE.toLong()) MealDuration.fromMinutes(minutes.toInt()) else null
