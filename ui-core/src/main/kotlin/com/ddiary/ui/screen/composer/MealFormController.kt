@@ -1,0 +1,183 @@
+package com.ddiary.ui.screen.composer
+
+import com.ddiary.domain.meal.MacroSource
+import com.ddiary.domain.meal.NaturalUnit
+
+/** Meal-form actions: drafts, unit conversion, validation and Save (UI spec 0003). */
+class MealFormController internal constructor(
+    internal val store: ComposerStateStore,
+    internal val environment: MealFormEnvironment,
+) {
+    private var nextKey = 1L
+    internal var session = 0L
+
+    fun onOpened() {
+        session += 1
+        store.updateMeal { MealFormUiState() }
+    }
+
+    fun onComponentAdded(name: String) {
+        if (!this.editable()) return
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) return
+        val key = nextKey++
+        val draft = MealComponentDraft(
+            key = key,
+            nameText = trimmed,
+            countText = environment.formatter.formatCount(INITIAL_GRAMS_COUNT),
+            countExact = INITIAL_GRAMS_COUNT,
+            unit = NaturalUnit.G,
+            macroSource = MacroSource.MANUAL,
+        )
+        store.updateMeal {
+            it.copy(
+                components = it.components + draft,
+                expandedKey = key,
+                unitDialogFor = null,
+                noComponentsError = false,
+                saveErrorVisible = false,
+            )
+        }
+    }
+
+    fun onComponentExpanded(key: Long) = edit { meal ->
+        if (meal.components.any { it.key == key }) meal.copy(expandedKey = key) else meal
+    }
+
+    fun onComponentCollapsed() = edit { it.copy(expandedKey = null) }
+
+    fun onComponentRemoved(key: Long) = edit { meal ->
+        meal.copy(
+            components = meal.components.filterNot { it.key == key },
+            expandedKey = meal.expandedKey?.takeUnless { it == key },
+            errors = meal.errors - key,
+            unitDialogFor = meal.unitDialogFor?.takeUnless { it == key },
+            saveErrorVisible = false,
+        )
+    }
+
+    fun onUnitDialogOpened(key: Long) = edit { meal ->
+        if (meal.components.any { it.key == key }) meal.copy(unitDialogFor = key) else meal
+    }
+
+    fun onUnitDialogDismissed() = edit { it.copy(unitDialogFor = null) }
+
+    fun onUnitSelected(key: Long, code: String) {
+        val trimmed = code.trim()
+        if (trimmed.isEmpty()) return
+        val targetUnit = NaturalUnit.fromCode(trimmed)
+        this.edit { meal ->
+            val draft = meal.components.firstOrNull { it.key == key } ?: return@edit meal
+            val switched = switchUnit(draft, targetUnit, environment.formatter)
+            val currentErrors = meal.errors[key]
+            val clearedErrors = currentErrors?.let { errors ->
+                errors.copy(overWeight = null).takeIf { it.hasErrors }
+            }
+            val nextErrors = when {
+                currentErrors == null -> meal.errors
+                clearedErrors == null -> meal.errors - key
+                else -> meal.errors + (key to clearedErrors)
+            }
+            meal.copy(
+                components = meal.components.map { if (it.key == key) switched else it },
+                errors = nextErrors,
+                unitDialogFor = null,
+                saveErrorVisible = false,
+            )
+        }
+    }
+
+    fun onSaveClicked() {
+        val composer = store.current()
+        val meal = composer.meal
+        if (!meal.isSaving && !composer.isDeleting) {
+            if (meal.components.isEmpty()) {
+                store.updateMeal {
+                    it.copy(noComponentsError = true, errors = emptyMap(), saveErrorVisible = false)
+                }
+            } else {
+                this.submit(composer)
+            }
+        }
+    }
+
+    internal fun edit(transform: (MealFormUiState) -> MealFormUiState) {
+        if (this.editable()) store.updateMeal(transform)
+    }
+
+    private companion object {
+        const val INITIAL_GRAMS_COUNT = 100.0
+    }
+}
+
+internal fun switchUnit(
+    draft: MealComponentDraft,
+    target: NaturalUnit,
+    formatter: MealNumberFormatter,
+): MealComponentDraft = if (draft.unit == target) {
+    draft
+} else {
+    val grams = draft.gramsPerUnit?.takeIf { it.isFinite() && it > 0.0 }
+    val fromGrams = draft.unit == NaturalUnit.G
+    val toGrams = target == NaturalUnit.G
+    if (fromGrams == toGrams || grams == null) {
+        draft.copy(unit = target, gramsPerUnit = null)
+    } else {
+        val countFactor = if (fromGrams) 1.0 / grams else grams
+        val macroFactor = if (fromGrams) grams else 1.0 / grams
+        convertDraft(draft, target, countFactor, macroFactor, formatter)
+    }
+}
+
+private fun convertDraft(
+    draft: MealComponentDraft,
+    target: NaturalUnit,
+    countFactor: Double,
+    macroFactor: Double,
+    formatter: MealNumberFormatter,
+): MealComponentDraft {
+    val count = draft.countValue()?.takeIf { it.isFinite() }
+    val carbs = draft.carbsValue()?.takeIf { it.isFinite() }
+    val protein = draft.proteinValue()?.takeIf { it.isFinite() }
+    val fat = draft.fatValue()?.takeIf { it.isFinite() }
+    return draft.copy(
+        unit = target,
+        countText = count?.let { formatter.formatCount(it * countFactor) } ?: draft.countText,
+        countExact = count?.let { it * countFactor },
+        carbsText = carbs?.let { formatter.formatMacro(it * macroFactor) } ?: draft.carbsText,
+        carbsExact = carbs?.let { it * macroFactor },
+        proteinText = protein?.let { formatter.formatMacro(it * macroFactor) } ?: draft.proteinText,
+        proteinExact = protein?.let { it * macroFactor },
+        fatText = fat?.let { formatter.formatMacro(it * macroFactor) } ?: draft.fatText,
+        fatExact = fat?.let { it * macroFactor },
+        gramsPerUnit = draft.gramsPerUnit,
+    )
+}
+
+internal fun ComposerStateStore.updateMeal(transform: (MealFormUiState) -> MealFormUiState) {
+    update { it.copy(meal = transform(it.meal)) }
+}
+
+internal fun MealFormUiState.editComponent(
+    key: Long,
+    clearError: (MealComponentErrors) -> MealComponentErrors,
+    transform: (MealComponentDraft) -> MealComponentDraft,
+): MealFormUiState {
+    val current = components.firstOrNull { it.key == key } ?: return this
+    val next = transform(current)
+    val updated = next.copy(
+        countExact = if (next.countText == current.countText) current.countExact else next.countExact,
+        carbsExact = if (next.carbsText == current.carbsText) current.carbsExact else next.carbsExact,
+        proteinExact = if (next.proteinText == current.proteinText) current.proteinExact else next.proteinExact,
+        fatExact = if (next.fatText == current.fatText) current.fatExact else next.fatExact,
+    )
+    val nextComponents = components.map { if (it.key == key) updated else it }
+    val currentErrors = errors[key]
+    val nextErrors = if (currentErrors == null) {
+        errors
+    } else {
+        val cleared = clearError(currentErrors)
+        if (cleared.hasErrors) errors + (key to cleared) else errors - key
+    }
+    return copy(components = nextComponents, errors = nextErrors, saveErrorVisible = false)
+}

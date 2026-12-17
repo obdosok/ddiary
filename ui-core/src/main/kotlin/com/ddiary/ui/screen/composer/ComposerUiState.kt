@@ -10,6 +10,7 @@ data class ComposerUiState(
     val time: TimeChipState,
     val glucose: GlucoseFormUiState,
     val insulin: InsulinFormUiState,
+    val meal: MealFormUiState = MealFormUiState(),
     val discardDialogVisible: Boolean,
     val deletePrompt: DeleteRecordPrompt? = null,
     val deleteErrorVisible: Boolean = false,
