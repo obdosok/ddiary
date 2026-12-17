@@ -17,7 +17,7 @@
 **EP02a phase rules ([D125](../../journal.md))**
 
 - Before EP03 there is no chart: Home shows the three latest records and a "Full history" button in its place (navigation map rule 3).
-- Until EP02b the composer showed the tabs **Insulin · Glucose** and opened on Insulin. From EP02b it shows **Meal · Insulin · Glucose** and opens on Meal as spec 3.6 says (meal form: [UI spec 0003](0003-manual-meal-logging.md)); Activity is added with its epic. Tabs that have no form are absent, not disabled.
+- The composer shows the tabs **Meal · Insulin · Glucose** in that order and opens on Meal as spec 3.6 says (meal form: [UI spec 0003](0003-manual-meal-logging.md)); the basal-reminder entry opens on Insulin, and editing an existing record opens its own tab. Activity is added with its epic. Tabs that have no form are absent, not disabled.
 - The last-meal tile joins in EP02b (T04.26).
 - The basal reminder card has its place on Home; its content and rules are in UI spec 0005 (`docs/specs/ui/0005-settings-and-basal-reminder.md`) (T04.16).
 
@@ -130,6 +130,7 @@ Home has no input fields. Its read-only elements:
 | `home_load_error` | Couldn't load the diary. | Не удалось загрузить дневник. | Banner |
 | `composer_title_new` | New entry | Новая запись | Sheet title |
 | `composer_title_edit` | Edit | Редактировать | Sheet title |
+| `composer_tab_meal` | Meal | Еда | Tab (EP02b) |
 | `composer_tab_insulin` | Insulin | Инсулин | Tab |
 | `composer_tab_glucose` | Glucose | Глюкоза | Tab |
 | `composer_time_now` | Now | Сейчас | Time chip and reset chip |

@@ -5,6 +5,7 @@ package com.ddiary.ui.screen.composer
  * (docs/specs/ui/0013-home-and-app-shell.md).
  */
 enum class ComposerTab {
+    MEAL,
     INSULIN,
     GLUCOSE,
 }

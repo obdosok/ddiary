@@ -73,6 +73,7 @@ class ComposerInsulinFormUiTest {
         val viewModel = composeRule.showComposerSheet(
             createComposerViewModel(insulin = InsulinFakes(repository = repository)).apply { onOpened() },
         )
+        composeRule.selectInsulinTab()
 
         composeRule.onNodeWithText("Fiasp").assertIsDisplayed()
         composeRule.enterInsulinDose("4")
@@ -96,6 +97,7 @@ class ComposerInsulinFormUiTest {
         composeRule.showComposerSheet(
             createComposerViewModel(insulin = InsulinFakes(repository = repository)).apply { onOpened() },
         )
+        composeRule.selectInsulinTab()
 
         composeRule.enterInsulinDose("4")
         composeRule.onNodeWithText("Save").performClick()
@@ -118,6 +120,7 @@ class ComposerInsulinFormUiTest {
     @Test
     fun insulinControlsHaveLabelsContentDescriptionsAndTouchTargets() {
         composeRule.showComposerSheet()
+        composeRule.selectInsulinTab()
 
         composeRule.onNodeWithContentDescription("Dose, units").assertExists()
         composeRule.onNodeWithText("Type").assertExists()
@@ -144,6 +147,7 @@ class ComposerInsulinFormUiTest {
         val viewModel = composeRule.showComposerSheet(
             createComposerViewModel(insulin = InsulinFakes(repository = repository)).apply { onOpened() },
         )
+        composeRule.selectInsulinTab()
         composeRule.enterInsulinDose("4")
         composeRule.onNodeWithText("Abdomen").performClick()
         composeRule.onNodeWithText("Left").performClick()
@@ -170,6 +174,7 @@ class ComposerInsulinFormUiTest {
                 insulin = InsulinFakes(catalog = FakeInsulinCatalogRepository(emptyList())),
             ).apply { onOpened() },
         )
+        composeRule.selectInsulinTab()
         composeRule.enterInsulinDose("4")
         composeRule.onNodeWithText("Save").performClick()
 
@@ -185,6 +190,7 @@ class ComposerInsulinFormUiTest {
     @Test
     fun theInsulinPickerPicksAnotherInsulinAndBackKeepsTheSelection() {
         composeRule.showComposerSheet()
+        composeRule.selectInsulinTab()
         composeRule.onNodeWithText("Humalog").assertDoesNotExist()
 
         composeRule.onNodeWithText("Fiasp").performClick()
@@ -212,6 +218,7 @@ class ComposerInsulinFormUiTest {
                 insulin = InsulinFakes(catalog = FakeInsulinCatalogRepository(catalog)),
             ).apply { onOpened() },
         )
+        composeRule.selectInsulinTab()
 
         composeRule.onNodeWithText("Humalog").assertIsDisplayed().performClick()
         composeRule.onNodeWithText("Fiasp").assertDoesNotExist()
@@ -252,6 +259,7 @@ class ComposerInsulinFormUiTest {
                 insulin = InsulinFakes(repository = repository, sites = sites),
             ).apply { onOpened() },
         )
+        composeRule.selectInsulinTab()
 
         composeRule.onNodeWithText("Lipodystrophy zone").assertIsDisplayed().performClick()
         composeRule.enterInsulinDose("4")
@@ -292,6 +300,7 @@ class ComposerInsulinFormUiTest {
         RuntimeEnvironment.setFontScale(2f)
         try {
             composeRule.showComposerSheet()
+            composeRule.selectInsulinTab()
             val windowWidth = composeRule.onAllNodes(isRoot()).fetchSemanticsNodes().maxOf { it.size.width }
 
             listOf("Abdomen", "Thigh", "Arm", "Not set").forEach { label ->
