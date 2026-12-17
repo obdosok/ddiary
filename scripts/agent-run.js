@@ -5,7 +5,8 @@
  * Runs the developer agent headless in its own clone (T02.39, D108, D109).
  * Watchdog: no progress (working tree / HEAD change or a new CLI event) within --first-change-min
  * of start, or for --idle-min later, kills only this run's process tree and reruns once as a
- * fresh session; a "Free usage limit reached" error moves to the next rung of the model ladder.
+ * fresh session; a "Free usage limit reached" or "Insufficient Balance" (HTTP 402) error moves to the
+ * next rung of the model ladder.
  * Afterwards it checks the clone's integrity, prints the hand-off and appends a metrics row to
  * a file outside the repository.
  *
@@ -24,7 +25,7 @@ const { cleanGitEnv } = require("./pre-push");
 
 const EXIT = { handoff: 0, usage: 1, stalled: 2, ladder: 3, integrity: 4, failed: 5, timeout: 6 };
 const DEFAULT_LADDER = ["opencode/deepseek-v4.1-flash-free", "deepseek/deepseek-flash", "deepseek/deepseek-v4-pro"];
-const USAGE_LIMIT = /free usage limit reached/i;
+const USAGE_LIMIT = /free usage limit reached|insufficient balance/i;
 const MINUTE = 60 * 1000;
 const ROOT = path.resolve(__dirname, "..");
 

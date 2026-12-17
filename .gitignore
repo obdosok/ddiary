@@ -10,3 +10,5 @@ local.properties
 Thumbs.db
 node_modules/
 .kotlin/
+# RTK token-saving proxy history (local tool, D149)
+/rtk/

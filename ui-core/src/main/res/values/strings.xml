@@ -246,4 +246,23 @@
     <string name="chart_marker_menu_meal">%1$s · %2$s</string>
     <string name="chart_marker_menu_fingerstick">Fingerstick %1$s · %2$s</string>
     <string name="sources_title">Data sources</string>
+    <string name="sources_companion">Local companion</string>
+    <string name="sources_status_connected">Connected · synced %1$s, %2$s ago</string>
+    <string name="sources_status_not_responding">Not responding · last sync %1$s ago</string>
+    <string name="sources_status_never">Not synced yet · open the companion app</string>
+    <string name="sources_status_new_installation">New installation found · needs your confirmation</string>
+    <string name="sources_review">Review</string>
+    <string name="sources_later">Nightscout, xDrip+, Health Connect</string>
+    <string name="sources_later_status">Later</string>
+    <plurals name="sync_done">
+        <item quantity="one">Synced: %d new record</item>
+        <item quantity="other">Synced: %d new records</item>
+    </plurals>
+    <string name="sync_up_to_date">Up to date</string>
+    <string name="sync_not_responding">The companion is not responding. Open the companion app and try again.</string>
+    <string name="sync_failed">Couldn\'t sync. Try again.</string>
+    <string name="new_source_title">New companion installation</string>
+    <string name="new_source_message">The companion app was reinstalled or its data was reset. Import records from the new installation? Records already in the diary stay.</string>
+    <string name="new_source_not_now">Not now</string>
+    <string name="new_source_import">Import</string>
 </resources>

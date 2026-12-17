@@ -28,6 +28,7 @@ Level A Android/Compose library (`com.ddiary.ui`) consumed by `:app-store` and `
 | `src/main/res/values-ru/strings.xml` | Russian copy. |
 
 The chart's pure logic and Compose components live in `com.ddiary.ui.chart` and its state holder in `com.ddiary.ui.screen.chart` (parts 1–2 of [T10.2](../tasks/C10/T10.2-ui-core-glucose-chart-canvas.md)); navigation and jump/focus/fullscreen arrive in T10.29 parts A–B, marker layout, drawing, readout events, and summary counts in T10.30 part B1, and marker taps, the marker menu, the tapped-meal readout, and marker TalkBack nodes in T10.30 part B2 (`FullscreenChartScreen` forwards its `onOpenRecord` callback to the canvas and readout layers). `com.ddiary.ui.extension` ships the chart extension slots with part 1 of T10.2. `com.ddiary.ui.udf` is not built by T10.1: it arrives with its first consumer, the state-holder contract in [T10.7](../tasks/C10/T10.7-screen-manual-glucose-entry-and-list.md).
+- **Data sources:** `com.ddiary.ui.screen.settings` holds `DataSourcesSection`, `NewSourceInstallationDialog`, and `DataSourcesViewModel` (status line from `ObserveSyncStatusUseCase`, single-flight Refresh with one-shot snackbar effects, and `ConfirmNewSourceInstallationUseCase` only on the user's Import; UI spec 0006).
 
 ## Build, Module, and Exact Dependencies
 

@@ -258,4 +258,25 @@
     <string name="chart_marker_menu_meal">%1$s · %2$s</string>
     <string name="chart_marker_menu_fingerstick">Глюкометр %1$s · %2$s</string>
     <string name="sources_title">Источники данных</string>
+    <string name="sources_companion">Локальный компаньон</string>
+    <string name="sources_status_connected">Подключён · синхронизация %1$s, %2$s назад</string>
+    <string name="sources_status_not_responding">Не отвечает · последняя синхронизация %1$s назад</string>
+    <string name="sources_status_never">Ещё не синхронизирован · откройте приложение-компаньон</string>
+    <string name="sources_status_new_installation">Найдена новая установка · нужно подтверждение</string>
+    <string name="sources_review">Проверить</string>
+    <string name="sources_later">Nightscout, xDrip+, Health Connect</string>
+    <string name="sources_later_status">Позже</string>
+    <plurals name="sync_done">
+        <item quantity="one">Синхронизировано: новая запись — %d</item>
+        <item quantity="few">Синхронизировано: новые записи — %d</item>
+        <item quantity="many">Синхронизировано: новых записей — %d</item>
+        <item quantity="other">Синхронизировано: новых записей — %d</item>
+    </plurals>
+    <string name="sync_up_to_date">Новых данных нет</string>
+    <string name="sync_not_responding">Компаньон не отвечает. Откройте приложение-компаньон и попробуйте снова.</string>
+    <string name="sync_failed">Не удалось синхронизировать. Попробуйте снова.</string>
+    <string name="new_source_title">Новая установка компаньона</string>
+    <string name="new_source_message">Приложение-компаньон переустановлено или его данные сброшены. Загрузить записи из новой установки? Уже загруженные записи останутся в дневнике.</string>
+    <string name="new_source_not_now">Не сейчас</string>
+    <string name="new_source_import">Загрузить</string>
 </resources>

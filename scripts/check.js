@@ -417,12 +417,20 @@ function resolveJavaHome() {
   return null;
 }
 
+// A failing node:test case prints its "not ok" line far above the summary, so the tail alone hid
+// which test failed when one flaked (EP03); its line and error block are printed first.
 function formatTail(stdout, stderr) {
   const combined = `${stdout || ""}\n${stderr || ""}`
     .split(/\r?\n/)
     .map((line) => line.trimEnd())
     .filter((line) => line.length > 0);
-  return combined.slice(-MAX_FAILURE_LINES).join("\n");
+  const failures = [];
+  combined.forEach((line, index) => {
+    if (/^\s*not ok\b/.test(line)) {
+      failures.push(...combined.slice(index, index + MAX_FAILURE_LINES));
+    }
+  });
+  return [...failures, ...combined.slice(-MAX_FAILURE_LINES)].join("\n");
 }
 
 function runStep(label, cmd, args, env = process.env) {
@@ -537,6 +545,7 @@ module.exports = {
   shouldRunScriptTests,
   buildCheckPlan,
   getStagedSizeWarning,
+  formatTail,
 };
 
 if (require.main === module) {
