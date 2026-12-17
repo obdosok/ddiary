@@ -5,7 +5,7 @@
 - **Functional spec:** [docs/spec.md 2.2](../../spec.md#22-storage-plausibility-and-refresh-frequency-level-a), [2.3](../../spec.md#23-chart-display-current-trend-and-navigation-mixed-levels-a-b-f), [4.3](../../spec.md#43-actions-on-records-level-a-unexplained-rise-edits-are-level-f-full-only) (Show on chart, deleted imported records)
 - **Module spec:** [docs/specs/0006-ui-core.md](../0006-ui-core.md), [docs/specs/0004-diary.md](../0004-diary.md), [local-events-api-v1.md](../local-events-api-v1.md)
 - **Edition / Level:** Level A (`store` + `full`); the range band, range colours, Low/High badge, app-computed trend, and TIR tile are Level B (`full` only, UI spec 0014, T10.31); forecast and What-if are Level F (later)
-- **Prototype:** [UI prototype v8](prototype/README.md) — the Home chart card and fullscreen chart (`index.html#home`, phase EP03), the reading header with the "CGM data" demo switch, and Settings → Data sources (`index.html#settings`); the Home layout and bottom bar are [UI spec 0013](0013-home-and-app-shell.md), the record editor is [UI spec 0004](0004-history-and-edit.md)
+- **Prototype:** [UI prototype v10](prototype/README.md) — the Home chart card and fullscreen chart (`index.html#home`, phase EP03), the reading header with the "CGM data" demo switch, and Settings → Data sources (`index.html#settings`); the Home layout and bottom bar are [UI spec 0013](0013-home-and-app-shell.md), the record editor is [UI spec 0004](0004-history-and-edit.md)
 
 ---
 

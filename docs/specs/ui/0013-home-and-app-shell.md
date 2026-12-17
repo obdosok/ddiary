@@ -5,7 +5,7 @@
 - **Functional spec:** [docs/spec.md 2.3](../../spec.md#23-chart-display-current-trend-and-navigation-mixed-levels-a-b-f), [2.5](../../spec.md#25-home-screen-and-navigation-mixed-levels-a-b-f), [3.6](../../spec.md#36-composer--level-a)
 - **Module spec:** [docs/specs/0006-ui-core.md](../0006-ui-core.md)
 - **Edition / Level:** Level A (`store` + `full`); the `full` additions listed in section 8 arrive in later epics
-- **Prototype:** [UI prototype v7](prototype/README.md) — `index.html#home`, the bottom bar, and the frame of the ＋ sheet; [navigation map](navigation-map.md), [design system](design-system.md)
+- **Prototype:** [UI prototype v10](prototype/README.md) — `index.html#home`, the bottom bar, and the frame of the ＋ sheet; [navigation map](navigation-map.md), [design system](design-system.md)
 
 ---
 

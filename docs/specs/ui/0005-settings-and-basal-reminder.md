@@ -5,7 +5,7 @@
 - **Functional spec:** [docs/spec.md 5.1](../../spec.md#51-global-units-target-range-and-language-mixed-levels-a-b), [5.2](../../spec.md#52-insulin-catalog-and-basal-schedule-mixed-levels-a-f), [3.1.1](../../spec.md#311-record-fields-level-a), [3.1.4](../../spec.md#314-basal-insulin-and-persistent-reminder-button-level-a)
 - **Module spec:** [docs/specs/0006-ui-core.md](../0006-ui-core.md), [docs/specs/0004-diary.md](../0004-diary.md)
 - **Edition / Level:** Level A (`store` + `full`); target range, alerts, profile, and model are Level B/F (`full` only, EP05)
-- **Prototype:** [UI prototype v7](prototype/README.md) — Settings (`index.html#settings`, medium fidelity) and the basal card on Home
+- **Prototype:** [UI prototype v10](prototype/README.md) — Settings (`index.html#settings`, medium fidelity) and the basal card on Home
 
 ---
 

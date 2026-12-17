@@ -36,20 +36,24 @@ input,select{font:inherit;font-size:16px;color:inherit}
 .nav button[aria-current=page]{color:var(--ink)}.nav button[aria-current=page] .ic{background:var(--prc);color:var(--onprc)}
 .nav .plus .ic{background:var(--pr);color:var(--onpr);width:52px;height:40px;border-radius:14px}
 svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.hdr{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;padding:6px 0 2px}
-.hero{font-size:56px;line-height:64px;font-weight:400;font-variant-numeric:tabular-nums;letter-spacing:-1px}
+.hdr{position:relative;background:var(--sc);border-radius:16px;padding:10px 16px 8px;margin-top:6px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.hdr .vr{display:flex;align-items:center;gap:10px}
+.hdr .inf{position:absolute;top:2px;right:2px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--mut)}
+.hdr .late{color:var(--high);font-weight:500}
+.hero{font-size:72px;line-height:76px;font-weight:300;font-variant-numeric:tabular-nums;letter-spacing:-1px}
 .hero.stale{color:var(--mut)}
-.arrow{font-size:28px}
+.arrow{font-size:40px;color:var(--pr)}
 .meta{font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
 .badge{font-size:12px;padding:3px 8px;border-radius:8px;font-weight:500;align-self:center}
 .lv{display:inline-block;font-size:10px;font-weight:500;padding:0 5px;border-radius:5px;border:1px solid var(--ol);color:var(--mut);margin-left:4px;vertical-align:1px}
 body.nolv .lv{display:none}
-.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}
 .tile{background:var(--sc);border-radius:12px;padding:8px 10px;min-height:68px}
 .tile .v{font-size:21px;font-weight:500;font-variant-numeric:tabular-nums;line-height:28px}
 .card{background:var(--sf);border:1px solid var(--olv);border-radius:12px;padding:12px;margin:10px 0}
-.basal{display:flex;align-items:center;gap:12px;border-color:var(--ins)}
-.basal div{flex:1}
+.basal{display:flex;align-items:center;gap:10px;background:var(--sc);border-radius:12px;padding:2px 2px 2px 12px;margin:10px 0;font-size:14px}
+.basal div{flex:1;min-width:0}
+.basal .tb{color:var(--pr);font-weight:500;min-height:44px;padding:0 12px}
 .btn{background:var(--pr);color:var(--onpr);border-radius:12px;padding:0 16px;min-height:44px;font-weight:500}
 .btn2{background:var(--sc);border-radius:12px;padding:0 14px;min-height:44px}
 .chips{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
@@ -62,6 +66,7 @@ body.nolv .lv{display:none}
 .wi input{flex:1;accent-color:var(--pr)}
 .chartbox{position:relative}
 svg.chart{display:block;width:100%;touch-action:pan-y}
+.ccard{background:var(--sc);border:0;border-radius:16px}
 .mini{display:block;width:100%;height:34px;margin-top:4px;cursor:pointer}
 .ro{position:absolute;top:2px;left:8px;background:var(--sf);border:1px solid var(--ol);border-radius:8px;padding:4px 8px;font-size:12px;pointer-events:none;font-variant-numeric:tabular-nums;display:none}
 .fc{font-size:12px;color:var(--mut);margin-top:4px}
@@ -140,7 +145,7 @@ h2{font-size:16px;font-weight:500;margin:16px 0 4px}
 </head>
 <body>
 <div id="bar">
- <h1>ddiary · прототип <span class="meta">v9 · 2026-12-17</span></h1>
+ <h1>ddiary · прототип <span class="meta">v10 · 2026-12-18</span></h1>
  <span><span class="lab">Редакция</span><span class="seg" id="sEd"><button data-v="store">store</button><button data-v="full">full</button></span></span>
  <span><span class="lab">Этап</span><span class="seg" id="sPh"><button data-v="ep02">EP02</button><button data-v="ep03">EP03</button></span></span>
  <span><span class="lab">Тема</span><span class="seg" id="sTh"><button data-v="">авто</button><button data-v="light">светлая</button><button data-v="dark">тёмная</button></span></span>
@@ -223,34 +228,35 @@ const lv=x=>'<span class="lv">'+x+'</span>';
 const toast=m=>{const e=$('#toast');e.textContent=m;e.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.display='none',1600)};
 const lastOf=ty=>EV.filter(e=>ty.includes(e.type)).sort((a,b)=>b.t-a.t)[0];
 function header(){
- const c=last();
- if(c&&NOW-c[0]>15*MIN){const old=NOW-c[0]>H;return '<div class="hdr"><span class="hero stale">'+(old?'—':fv(c[1]))+'</span><span class="meta">'+un()+(old?'':' · устарело')+'</span></div><div class="warn"><span style="flex:1"><b style="font-weight:500">'+(old?'Нет данных CGM '+age(c[0]):'Последнее значение '+age(c[0])+' назад')+'</b><br><span class="meta">Libre 2 через компаньон · '+(old?'компаньон не отвечает':'ожидаем новое значение')+'</span></span><button class="chip" data-act="sync">Обновить</button><button class="chip" data-tab="settings">Источники</button></div>'}
- if(!c){const f=lastOf(['finger']);return '<div class="hdr"><span class="hero">'+(f?fv(f.v):'—')+'</span><span class="meta">'+un()+' · глюкометр · '+(f?age(f.t)+' назад':'')+'</span></div><div class="meta">До EP03 шапка показывает последнее ручное измерение</div>'}
- const a=CG(),p=a[a.length-2],dl=c[1]-p[1],ar=dl>4?'↗':dl<-4?'↘':'→',k=cls(c[1]),F=S.ed==='full';
+ const c=last(),inf='<button class="inf" data-act="hinfo" aria-label="Источник и тренд"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></button>';
+ if(c&&NOW-c[0]>15*MIN){const old=NOW-c[0]>H;return '<div class="hdr">'+inf+'<div class="vr"><span class="hero stale">'+(old?'—':fv(c[1]))+'</span></div><span class="meta late">'+(old?'нет данных · ':'устарело · ')+age(c[0])+'</span></div><div class="warn"><span style="flex:1"><b style="font-weight:500">'+(old?'Нет данных CGM '+age(c[0]):'Последнее значение '+age(c[0])+' назад')+'</b><br><span class="meta">Libre 2 через компаньон · '+(old?'компаньон не отвечает':'ожидаем новое значение')+'</span></span><button class="chip" data-act="sync">Обновить</button><button class="chip" data-tab="settings">Источники</button></div>'}
+ if(!c){const f=lastOf(['finger']);return '<div class="hdr">'+inf+'<div class="vr"><span class="hero">'+(f?fv(f.v):'—')+'</span></div><span class="meta">'+(f?'глюкометр · '+age(f.t)+' назад':'Измерений пока нет')+'</span></div>'}
+ const a=CG(),p=a[a.length-2],dl=c[1]-p[1],ar=dl>4?'↗':dl<-4?'↘':'→',k=cls(c[1]),F=S.ed==='full',lt=NOW-c[0]>=5*MIN;
  const bd=S.ed==='full'&&k!=='in'?'<span class="badge" style="background:var(--'+k+'c);color:var(--on'+k+'c)">'+(k==='low'?'▼ Низко':'▲ Высоко')+lv('B')+'</span>':'';
- return '<div class="hdr"><span class="hero">'+fv(c[1])+'</span>'+(F?'<span class="arrow" aria-label="тренд">'+ar+'</span>':'')+'<span class="meta">'+(F?(dl>=0?'+':'−')+fv(Math.abs(dl))+' '+un()+' · ':'')+age(c[0])+'<br>Libre 2 через компаньон'+(F?' · тренд'+lv('B'):' · тренд источник не передаёт')+'</span>'+bd+'</div>';}
+ const ln=[F?(dl>=0?'+':'−')+fv(Math.abs(dl))+' за 5 мин'+lv('B'):'',lt?age(c[0])+' назад':''].filter(Boolean).join(' · ');
+ return '<div class="hdr">'+inf+'<div class="vr"><span class="hero">'+fv(c[1])+'</span>'+(F?'<span class="arrow" aria-label="тренд">'+ar+'</span>':'')+bd+'</div>'+(ln?'<span class="meta" style="font-size:13px">'+ln+'</span>':'')+'</div>';}
 function tiles(){
- const b=EV.filter(e=>(e.type==='bolus'||e.type==='basal')&&!e.air).sort((x,y)=>y.t-x.t)[0],m=lastOf(['meal']),s=EV.filter(e=>(e.type==='bolus'||e.type==='basal')&&!e.air&&e.t>NOW-864e5).reduce((a,e)=>a+e.u,0);
+ const b=EV.filter(e=>(e.type==='bolus'||e.type==='basal')&&!e.air).sort((x,y)=>y.t-x.t)[0],m=lastOf(['meal']),s=EV.filter(e=>e.type==='bolus'&&!e.air&&e.t>NOW-864e5).reduce((a,e)=>a+e.u,0);
  let h='<div class="tiles">'+
  '<div class="tile"><div class="meta">Инсулин</div><div class="v">'+(b?b.u+' ед':'—')+'</div><div class="meta">'+(b?age(b.t):'')+'</div></div>'+
  '<div class="tile"><div class="meta">Еда</div><div class="v">'+(m?m.c+' г':'—')+'</div><div class="meta">'+(m?age(m.t):'')+'</div></div>'+
- '<div class="tile"><div class="meta">За 24 ч</div><div class="v">'+s+' ед</div><div class="meta">инсулин</div></div>';
+ '<div class="tile"><div class="meta">За 24 ч</div><div class="v">'+s+' ед</div><div class="meta">болюс</div></div>';
  if(S.ed==='full'){let iob=0,cob=0;for(const e of EV){const x=(NOW-e.t)/MIN;if(e.type==='bolus'&&x<300)iob+=e.u*Math.max(0,1-x/300);if(e.type==='meal'&&x<180)cob+=e.c*Math.max(0,1-x/180);}
   const tir=Math.round(100*CGM.filter(r=>r[0]>NOW-864e5&&r[1]>=70&&r[1]<=180).length/CGM.filter(r=>r[0]>NOW-864e5).length);
-  h+='<div class="tile"><div class="meta">IOB'+lv('F')+'</div><div class="v">'+iob.toFixed(1).replace('.',',')+' ед</div><div class="meta">модель</div></div>'+
-  '<div class="tile"><div class="meta">COB'+lv('F')+'</div><div class="v">'+Math.round(cob)+' г</div><div class="meta">модель</div></div>'+
-  '<div class="tile"><div class="meta">TIR 24 ч'+lv('B')+'</div><div class="v">'+tir+'%</div><div class="meta">'+fv(70)+'–'+fv(180)+'</div></div>';}
+  h+='<div class="tile"><div class="meta">TIR 24 ч'+lv('B')+'</div><div class="v">'+tir+'%</div><div class="meta">'+fv(70)+'–'+fv(180)+'</div></div>'+
+  '<div class="tile"><div class="meta">IOB'+lv('F')+'</div><div class="v">'+iob.toFixed(1).replace('.',',')+' ед</div><div class="meta">модель</div></div>'+
+  '<div class="tile"><div class="meta">COB'+lv('F')+'</div><div class="v">'+Math.round(cob)+' г</div><div class="meta">модель</div></div>';}
  return h+'</div>';}
 function basal(){const d0=new Date(NOW);d0.setHours(15,0,0,0);const due=d0.getTime(),ws=due-H,done=EV.find(e=>e.type==='basal'&&!e.air&&e.t>=ws);
  if(done||NOW<ws)return '';const mn=Math.round(Math.abs(due-NOW)/MIN);
- return '<div class="card basal">'+GL.basal+'<div><b style="font-weight:500">Базал в 15:00</b><div class="meta">Тресиба · 14 ед по расписанию · '+(NOW<=due?'через '+mn+' мин':'время прошло '+mn+' мин назад')+'</div></div><button class="btn" data-act="basal">Добавить</button></div>'}
+ return '<div class="basal">'+GL.basal+'<div><b style="font-weight:500">Базал в 15:00</b><span class="meta" style="font-size:13px"> · Тресиба · 14 ед · '+(NOW<=due?'через '+mn+' мин':mn+' мин назад')+'</span></div><button class="tb" data-act="basal">Добавить</button></div>'}
 function feed(list,limit){if(!list.length)return '<div class="empty">Записей нет</div>';return list.slice(0,limit||999).map(e=>{
  const tx=e.type==='meal'?'<b>'+e.c+' г</b> углеводов<small>'+esc(e.name)+(e.por!==1?' · ×'+nf(e.por):'')+' · '+kcal(e)+' ккал</small>':e.type==='finger'?'<b>'+fv(e.v)+'</b> '+un()+'<small>Глюкометр'+(e.v<30||e.v>500?' <span class="mark">Вне обычного диапазона</span>':'')+'</small>':'<b>'+e.u+' ед</b> '+(e.type==='bolus'?'болюс':'базал')+'<small>'+esc(e.ins)+' · '+esc(e.site||'место не указано')+(e.src==='nfc'?' · NFC-ручка':'')+(e.air?' · air-shot':'')+'</small>';
  return '<button class="row" data-ev="'+e.id+'"><span class="g">'+GL[e.type]+'</span><span class="t">'+tx+'</span>'+(e.photo?THUMB():'')+'<span class="tm">'+tm(e.t)+'</span></button>'}).join('')}
 function chartCard(){
  return '<div class="card ccard" style="padding:10px 8px">'+
  (S.ed==='full'?'<div class="wi"'+(S.end===NOW&&S.ds==='ok'?'':' title="Нет прогноза — симуляция недоступна"')+'><span class="meta" style="white-space:nowrap">Что если'+lv('F')+'</span><input type="range" id="wi" min="0" max="10" step="0.5" value="'+S.wi+'"'+(S.end===NOW&&S.ds==='ok'?'':' disabled')+' aria-label="Симуляция дозы, единиц"><b class="num" style="font-weight:500;width:52px;text-align:right">'+S.wi.toFixed(1).replace('.',',')+' ед</b></div>':'')+
- '<div class="chips" style="padding:2px 4px 6px">'+[3,6,24,72].map(r=>'<button class="chip" data-range="'+r+'" aria-pressed="'+(S.range===r)+'">'+(r<72?r+'ч':'3д')+'</button>').join('')+'<span class="sp"></span><button class="chip ic" data-act="now" aria-label="К текущему времени">'+I.now+'</button><button class="chip ic" data-act="cal" aria-label="Перейти к дате">'+I.cal+'</button><button class="chip ic" data-act="fs" aria-label="На весь экран">'+I.exp+'</button></div>'+
+ '<div class="chips" style="padding:2px 4px 6px"><span class="sp"></span><button class="chip ic" data-act="now" aria-label="К текущему времени">'+I.now+'</button><button class="chip ic" data-act="cal" aria-label="Перейти к дате">'+I.cal+'</button><button class="chip ic" data-act="fs" aria-label="На весь экран">'+I.exp+'</button></div>'+
  '<div class="chartbox"><svg class="chart" id="ch" role="img" aria-label="'+chartSum()+'"></svg><div class="ro" id="ro"></div></div>'+
  '<svg class="mini" id="mini" role="img" aria-label="Обзор 3 дней, нажмите чтобы перейти"></svg>'+
  (S.ed==='full'&&S.end===NOW&&S.ds==='ok'?'<div class="fc" id="fc">'+fcT()+'</div>':'')+'</div>';}
@@ -372,7 +378,7 @@ function draw(svgId,big){
  sv.onpointerleave=()=>{const ro=document.getElementById(big?'ro2':'ro');if(ro)ro.style.display='none';const l=document.getElementById(svgId+'x');l&&l.setAttribute('visibility','hidden')};
  sv.onclick=ev=>{const b=sv.getBoundingClientRect(),t=t0+(ev.clientX-b.left-pl)/(W-pl-pr)*(t1-t0);const e=EV.find(e=>Math.abs(e.t-t)<(t1-t0)/18&&(ev.clientY-b.top<44||ev.clientY-b.top>Hh-48));if(e)openEdit(e)};}
 function mini(){const sv=$('#mini');if(!sv)return;const W=sv.clientWidth||340,h=34,a=NOW-3*864e5,X=t=>(t-a)/(3*864e5)*W,Y=v=>h-3-(v-40)/260*(h-6);
- sv.setAttribute('viewBox','0 0 '+W+' '+h);sv.innerHTML='<rect width="'+W+'" height="'+h+'" rx="6" fill="var(--sc)"/><polyline fill="none" stroke="var(--mut)" stroke-width="1" points="'+CGM.filter((r,i)=>i%3==0).map(r=>X(r[0]).toFixed(1)+','+Y(r[1]).toFixed(1)).join(' ')+'"/><rect x="'+X(S.end-S.range*H)+'" y="1" width="'+Math.max(6,X(S.end)-X(S.end-S.range*H))+'" height="'+(h-2)+'" rx="5" fill="var(--pr)" fill-opacity=".14" stroke="var(--pr)"/>';
+ sv.setAttribute('viewBox','0 0 '+W+' '+h);sv.innerHTML='<rect width="'+W+'" height="'+h+'" rx="6" fill="var(--sc)"/>'+[2,1,0].map(d=>{const m=new Date(NOW-d*864e5);m.setHours(0,0,0,0);const x=X(m.getTime());return x>0?'<line x1="'+x.toFixed(1)+'" x2="'+x.toFixed(1)+'" y1="0" y2="'+h+'" stroke="var(--ink)" stroke-opacity=".45" stroke-width="1.5"/>':''}).join('')+EV.filter(e=>e.t>a&&(e.type==='meal'||e.type==='bolus'||e.type==='basal')).map(e=>e.type==='meal'?'<circle cx="'+X(e.t).toFixed(1)+'" cy="'+(h-4)+'" r="2.5" fill="var(--meal,#2bb39a)"/>':'<path d="M'+(X(e.t)-3).toFixed(1)+' 2h6l-3 5z" fill="var(--ins)"/>').join('')+'<polyline fill="none" stroke="var(--mut)" stroke-width="1" points="'+CGM.filter((r,i)=>i%3==0).map(r=>X(r[0]).toFixed(1)+','+Y(r[1]).toFixed(1)).join(' ')+'"/><rect x="'+X(S.end-S.range*H)+'" y="1" width="'+Math.max(6,X(S.end)-X(S.end-S.range*H))+'" height="'+(h-2)+'" rx="5" fill="var(--pr)" fill-opacity=".14" stroke="var(--pr)"/>';
  sv.onclick=ev=>{const b=sv.getBoundingClientRect();S.end=Math.min(NOW,Math.max(a+S.range*H,a+(ev.clientX-b.left)/W*3*864e5+S.range*H/2));render()}}
 function closeSheet(){if(dirty()){const d=$('#dlg');d.innerHTML='<div><h3>Отменить изменения?</h3><p class="meta" style="font-size:14px">Введённое'+(S.d&&S.d.src==='ai'?' и черновик ИИ':'')+' не сохранится.'+(S.d&&S.d.src==='ai'?' Запрос к ИИ остаётся в истории запросов.':'')+'</p><div class="chips" style="justify-content:flex-end;margin-top:12px"><button class="btn2" data-dx="0">Продолжить ввод</button><button class="btn" data-dx="1">Отменить</button></div></div>';d.classList.add('on');d.querySelector('[data-dx="0"]').focus();return}S.sheet=null;S.edit=null;render()}
 function dirty(){if(!S.sheet)return false;const v=$('#val');if(v&&v.value&&(!S.edit||v.value!=String(S.edit.u??fv(S.edit.v))))return true;return !!S.d&&JSON.stringify(S.d,(k,v)=>['open','adding','more','p100'].includes(k)?undefined:v)!==S.d0}
@@ -442,7 +448,8 @@ document.addEventListener('click',ev=>{if(ev.target.closest('[data-photo]')){con
   case'sync':toast(S.ds==='none'?'Компаньон не отвечает. Откройте приложение-компаньон':'Синхронизировано: 3 новые записи');return;
   case'newsrc':{S.ns=1;const g=$('#dlg');g.innerHTML='<div><h3>Новая установка компаньона</h3><p class="meta" style="font-size:14px">Приложение-компаньон переустановлено или его данные сброшены. Загрузить записи из новой установки? Уже загруженные записи останутся в дневнике.</p><div class="chips" style="justify-content:flex-end;margin-top:12px"><button class="btn2" data-ns="0">Не сейчас</button><button class="btn" data-ns="1">Загрузить</button></div></div>';g.classList.add('on');g.querySelector('[data-ns="0"]').focus();render();return}
   case'basal':S.sheet=1;S.edit=null;S.d=NEWD();S.type='insulin';S.kind='basal';S.site='Бедро';S.side='Л';render();$('#val').value='14';return;
-  case'now':S.end=NOW;break;
+  case'now':S.end=NOW;S.range=6;break;
+  case'hinfo':{const c=last();toast(un()+' · Libre 2 через компаньон'+(c?' · '+age(c[0])+' назад':'')+(S.ed==='full'?' · тренд считает приложение':''));return;}
   case'cal':toast('Открылся бы выбор даты и времени');return;
   case'fs':full();return;case'fsx':$('#full').classList.remove('on');break;
   case'show':S.end=Math.min(NOW,S.edit.t+S.range*H/2);S.sheet=null;S.edit=null;S.tab='home';break;
