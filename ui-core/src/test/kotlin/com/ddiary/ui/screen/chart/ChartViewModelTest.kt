@@ -2,6 +2,8 @@ package com.ddiary.ui.screen.chart
 
 import com.ddiary.common.Severity
 import com.ddiary.diary.GlucoseReading
+import com.ddiary.diary.InsulinRecord
+import com.ddiary.diary.MealReading
 import com.ddiary.diary.ObserveChartWindowUseCase
 import com.ddiary.diary.ObserveDisplayUnitUseCase
 import com.ddiary.diary.ObserveGlucoseReadingsUseCase
@@ -11,10 +13,16 @@ import com.ddiary.domain.SourceId
 import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.glucose.GlucoseValue
+import com.ddiary.domain.insulin.InsulinCategory
+import com.ddiary.domain.insulin.InsulinUnits
+import com.ddiary.domain.meal.MealRecord
 import com.ddiary.ui.chart.ChartEmptyState
+import com.ddiary.ui.chart.ChartEvent
+import com.ddiary.ui.chart.ChartEventKind
 import com.ddiary.ui.chart.ChartPoint
 import com.ddiary.ui.chart.ChartSpan
 import com.ddiary.ui.chart.ChartViewport
+import com.ddiary.ui.screen.composer.FakeInsulinRepository
 import com.ddiary.ui.screen.manualglucose.FakeClock
 import com.ddiary.ui.screen.manualglucose.FakeIdGenerator
 import com.ddiary.ui.screen.manualglucose.FakeLogger
@@ -59,6 +67,75 @@ class ChartViewModelTest {
         assertNull(state.emptyState)
         assertFalse(state.isLoading)
         assertFalse(state.loadError)
+    }
+
+    @Test
+    fun carriesDoseAndMealEventsAndHidesAirShots() = runChartTest {
+        val now = epochMs(2026, 12, 15, 16, 0)
+        val repository = ChartFakeGlucoseRepository().apply {
+            emit(listOf(reading("a", now - HOUR_MS, 124.0)))
+        }
+        val insulin = FakeInsulinRepository().apply {
+            emitDoses(
+                listOf(
+                    bolusRecord("bolus", now - 2 * HOUR_MS, 4.0),
+                    bolusRecord("air-shot", now - 90 * MINUTE_MS, 0.5, isAirShot = true),
+                    basalRecord("basal", now - HOUR_MS, 12.0),
+                ),
+            )
+        }
+        val meals = ChartFakeMealRepository().apply {
+            emit(
+                listOf(
+                    mealReading("meal-b", now - 3 * HOUR_MS, "Dinner", 60.0),
+                    mealReading("meal-a", now - 3 * HOUR_MS, "Breakfast", null),
+                    mealReading("old-meal", now - 4 * DAY_MS, "Old", 20.0),
+                ),
+            )
+        }
+        val viewModel = createViewModel(
+            repository,
+            clock = FakeClock(now),
+            deps = ChartTestDeps(insulin = insulin, meals = meals),
+        )
+        advanceUntilIdle()
+
+        val events = viewModel.state.value.events
+        assertEquals(listOf("meal-a", "meal-b", "bolus", "basal"), events.map { it.id })
+        assertEquals(
+            listOf(ChartEventKind.MEAL, ChartEventKind.MEAL, ChartEventKind.BOLUS, ChartEventKind.BASAL),
+            events.map { it.kind },
+        )
+        val bolus = events.single { it.id == "bolus" }
+        assertEquals(ChartEvent.from(bolusRecord("bolus", now - 2 * HOUR_MS, 4.0)), bolus)
+        assertEquals(4.0, requireNotNull(bolus.dose).units)
+        assertEquals(12.0, requireNotNull(events.single { it.id == "basal" }.dose).units)
+        val mealWithoutCarbs = events.single { it.id == "meal-a" }
+        assertEquals("Breakfast", mealWithoutCarbs.mealText)
+        assertNull(mealWithoutCarbs.carbsGrams)
+        assertEquals(60.0, events.single { it.id == "meal-b" }.carbsGrams)
+    }
+
+    @Test
+    fun chartEventsUpdateReactively() = runChartTest {
+        val now = epochMs(2026, 12, 15, 16, 0)
+        val insulin = FakeInsulinRepository()
+        val meals = ChartFakeMealRepository()
+        val viewModel = createViewModel(
+            ChartFakeGlucoseRepository(),
+            clock = FakeClock(now),
+            deps = ChartTestDeps(insulin = insulin, meals = meals),
+        )
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.events.isEmpty())
+
+        insulin.emitDoses(listOf(bolusRecord("bolus", now - HOUR_MS, 4.0)))
+        advanceUntilIdle()
+        assertEquals(listOf("bolus"), viewModel.state.value.events.map { it.id })
+
+        meals.emit(listOf(mealReading("meal", now - HOUR_MS, "Lunch", 45.0)))
+        advanceUntilIdle()
+        assertEquals(listOf("bolus", "meal"), viewModel.state.value.events.map { it.id })
     }
 
     @Test
@@ -308,7 +385,11 @@ class ChartViewModelTest {
             emit(listOf(reading("a", now - HOUR_MS, 124.0)))
         }
         val settings = SettingsFakeRepository(initial = DisplayUnit.MG_DL)
-        val viewModel = createViewModel(repository, clock = FakeClock(now), settings = settings)
+        val viewModel = createViewModel(
+            repository,
+            clock = FakeClock(now),
+            deps = ChartTestDeps(settings = settings),
+        )
         advanceUntilIdle()
         assertEquals(DisplayUnit.MG_DL, viewModel.state.value.displayUnit)
 
@@ -330,8 +411,7 @@ class ChartViewModelTest {
         val viewModel = createViewModel(
             repository,
             clock = FakeClock(now),
-            logger = logger,
-            idGenerator = idGenerator,
+            deps = ChartTestDeps(logger = logger, idGenerator = idGenerator),
         )
         advanceUntilIdle()
 
@@ -357,8 +437,7 @@ class ChartViewModelTest {
         val viewModel = createViewModel(
             repository,
             clock = FakeClock(epochMs(2026, 12, 15, 16, 0)),
-            logger = logger,
-            idGenerator = idGenerator,
+            deps = ChartTestDeps(logger = logger, idGenerator = idGenerator),
         )
         advanceUntilIdle()
 
@@ -378,7 +457,11 @@ class ChartViewModelTest {
             windowFailure = IllegalStateException("first failed")
         }
         val logger = FakeLogger()
-        val viewModel = createViewModel(repository, clock = FakeClock(now), logger = logger)
+        val viewModel = createViewModel(
+            repository,
+            clock = FakeClock(now),
+            deps = ChartTestDeps(logger = logger),
+        )
         advanceUntilIdle()
         assertTrue(viewModel.state.value.loadError)
 
@@ -405,7 +488,7 @@ class ChartViewModelTest {
         val viewModel = createViewModel(
             repository,
             clock = FakeClock(epochMs(2026, 12, 15, 16, 0)),
-            logger = logger,
+            deps = ChartTestDeps(logger = logger),
         )
         advanceUntilIdle()
 
@@ -413,6 +496,26 @@ class ChartViewModelTest {
         assertFalse(viewModel.state.value.isLoading)
         val record = logger.records.single()
         assertEquals("ui.chart_load_failed", record.eventCode.value)
+    }
+
+    @Test
+    fun aFailureOfTheMealObservationIsLoggedOnceAndSetsTheLoadError() = runChartTest {
+        val meals = ChartFakeMealRepository().apply {
+            failure = DomainError.Storage(IllegalStateException("meals broken 124"))
+        }
+        val logger = FakeLogger()
+        val viewModel = createViewModel(
+            ChartFakeGlucoseRepository(),
+            clock = FakeClock(epochMs(2026, 12, 15, 16, 0)),
+            deps = ChartTestDeps(logger = logger, meals = meals),
+        )
+        advanceUntilIdle()
+
+        assertTrue(viewModel.state.value.loadError)
+        assertFalse(viewModel.state.value.isLoading)
+        val record = logger.records.single()
+        assertEquals("ui.chart_load_failed", record.eventCode.value)
+        assertFalse(assertNotNull(record.error).stackTrace.contains("meals broken"))
     }
 
     @Test
@@ -428,8 +531,7 @@ class ChartViewModelTest {
         val viewModel = createViewModel(
             repository,
             clock = FakeClock(now),
-            settings = settings,
-            logger = logger,
+            deps = ChartTestDeps(settings = settings, logger = logger),
         )
         advanceUntilIdle()
 
@@ -448,7 +550,7 @@ class ChartViewModelTest {
         val viewModel = createViewModel(
             repository,
             clock = FakeClock(epochMs(2026, 12, 15, 16, 0)),
-            logger = logger,
+            deps = ChartTestDeps(logger = logger),
         )
         advanceUntilIdle()
 
@@ -508,21 +610,79 @@ class ChartViewModelTest {
         assertFalse(state.isLoading)
     }
 
+    private data class ChartTestDeps(
+        val settings: SettingsFakeRepository = SettingsFakeRepository(),
+        val logger: FakeLogger = FakeLogger(),
+        val idGenerator: FakeIdGenerator = FakeIdGenerator(),
+        val insulin: FakeInsulinRepository = FakeInsulinRepository(),
+        val meals: ChartFakeMealRepository = ChartFakeMealRepository(),
+    )
+
     private fun createViewModel(
         repository: ChartFakeGlucoseRepository,
         clock: FakeClock,
-        settings: SettingsFakeRepository = SettingsFakeRepository(),
-        logger: FakeLogger = FakeLogger(),
-        idGenerator: FakeIdGenerator = FakeIdGenerator(),
+        deps: ChartTestDeps = ChartTestDeps(),
     ): ChartViewModel = ChartViewModel(
         ChartDependencies(
-            observeChartWindow = ObserveChartWindowUseCase(repository),
+            observeChartWindow = ObserveChartWindowUseCase(repository, deps.insulin, deps.meals),
             observeReadings = ObserveGlucoseReadingsUseCase(repository),
-            observeDisplayUnit = ObserveDisplayUnitUseCase(settings),
-            idGenerator = idGenerator,
-            logger = logger,
+            observeDisplayUnit = ObserveDisplayUnitUseCase(deps.settings),
+            idGenerator = deps.idGenerator,
+            logger = deps.logger,
             clock = clock,
         ),
+    )
+
+    private fun bolusRecord(
+        id: String,
+        utcEpochMs: Long,
+        dose: Double,
+        isAirShot: Boolean = false,
+    ): InsulinRecord = insulinRecord(id, utcEpochMs, InsulinCategory.BOLUS, dose, isAirShot)
+
+    private fun basalRecord(
+        id: String,
+        utcEpochMs: Long,
+        dose: Double,
+        isAirShot: Boolean = false,
+    ): InsulinRecord = insulinRecord(id, utcEpochMs, InsulinCategory.BASAL, dose, isAirShot)
+
+    private fun insulinRecord(
+        id: String,
+        utcEpochMs: Long,
+        category: InsulinCategory,
+        dose: Double,
+        isAirShot: Boolean,
+    ): InsulinRecord = InsulinRecord(
+        id = id,
+        insulinId = "fiasp",
+        category = category,
+        dose = InsulinUnits(dose),
+        eventTime = EventTime(utcEpochMs, utcOffsetSeconds = 3_600),
+        injectionSite = null,
+        injectionSide = null,
+        isAirShot = isAirShot,
+        source = SourceId.LOCAL_COMPANION,
+        externalId = null,
+        updatedAtMs = 0L,
+    )
+
+    private fun mealReading(
+        id: String,
+        utcEpochMs: Long,
+        text: String,
+        carbsGrams: Double?,
+    ): MealReading = MealReading(
+        id = id,
+        meal = MealRecord(
+            text = text,
+            components = emptyList(),
+            reportedCarbsGrams = carbsGrams,
+            source = SourceId.LOCAL_COMPANION,
+        ),
+        eventTime = EventTime(utcEpochMs, utcOffsetSeconds = 3_600),
+        externalId = null,
+        updatedAtMs = 0L,
     )
 
     private fun reading(

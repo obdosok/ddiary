@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.ddiary.ui.R
@@ -36,8 +37,6 @@ import com.ddiary.ui.theme.DdiaryColors
 import com.ddiary.ui.theme.DdiaryDimensions
 import com.ddiary.ui.theme.DdiaryTheme
 import com.ddiary.ui.theme.DdiaryTypography
-
-private const val EMPTY_EVENTS_TEXT = ""
 
 /**
  * Drawing-only glucose chart canvas (UI spec 0006 sections 2–3, 7): strands and dots, manual
@@ -75,6 +74,8 @@ fun glucoseChartCanvas(
         style = typography.meta.copy(color = colors.glucoseUnit),
         textMeasurer = rememberTextMeasurer(),
     )
+    val labelsForEvents = chartEventLabels()
+    val markers = chartMarkers(content, geometry, labelsForEvents, labels, density)
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -99,8 +100,7 @@ fun glucoseChartCanvas(
                 gutters = gutters,
                 content = content,
                 slots = slots,
-                palette = palette,
-                labels = labels,
+                visuals = ChartCanvasVisuals(palette = palette, labels = labels, markers = markers),
             ).paint(this)
         }
         content.emptyState?.let { empty ->
@@ -109,13 +109,57 @@ fun glucoseChartCanvas(
     }
 }
 
+internal fun chartMarkers(
+    content: ChartCanvasState,
+    geometry: ChartGeometry?,
+    labels: ChartEventLabels,
+    canvasLabels: ChartCanvasLabels,
+    density: Density,
+): List<ChartMarker> = geometry?.let { currentGeometry ->
+    ChartMarkers(
+        geometry = currentGeometry,
+        events = content.events,
+        formatting = content.formatting,
+        labels = labels,
+        labelWidthsPx = chartMarkerLabelWidths(content, currentGeometry, labels, canvasLabels),
+        labelPaddingPx = with(density) { MARKER_LABEL_PADDING_DP.dp.toPx() },
+    ).markers
+}.orEmpty()
+
+private fun chartMarkerLabelWidths(
+    content: ChartCanvasState,
+    geometry: ChartGeometry,
+    labels: ChartEventLabels,
+    canvasLabels: ChartCanvasLabels,
+): Map<String, Float> {
+    if (geometry.viewport.spanMillis > ChartSpan.TWENTY_FOUR_HOURS.millis) return emptyMap()
+    val viewport = geometry.viewport
+    return content.events
+        .filter { it.utcMs in viewport.startUtcMs..viewport.endUtcMs }
+        .mapNotNull { event -> chartMarkerLabel(event, content.formatting, labels) }
+        .distinct()
+        .associateWith { text ->
+            canvasLabels.textMeasurer.measure(
+                text = text,
+                style = canvasLabels.style,
+            ).size.width.toFloat()
+        }
+}
+
 @Composable
-private fun chartCanvasPalette(): ChartCanvasPalette = ChartCanvasPalette(
-    lineColor = DdiaryTheme.dataColors.dataGlucose,
-    fingerstickColor = DdiaryTheme.dataColors.dataFingerstick,
-    gridColor = MaterialTheme.colorScheme.outlineVariant,
-    surfaceColor = MaterialTheme.colorScheme.surface,
-)
+private fun chartCanvasPalette(): ChartCanvasPalette {
+    val colors = DdiaryColors.from(MaterialTheme.colorScheme)
+    return ChartCanvasPalette(
+        lineColor = DdiaryTheme.dataColors.dataGlucose,
+        fingerstickColor = DdiaryTheme.dataColors.dataFingerstick,
+        insulinColor = DdiaryTheme.dataColors.dataInsulin,
+        mealColor = DdiaryTheme.dataColors.dataMeal,
+        gridColor = MaterialTheme.colorScheme.outlineVariant,
+        surfaceColor = MaterialTheme.colorScheme.surface,
+        neutralColor = colors.outOfRangeContent,
+        neutralContainerColor = colors.outOfRangeContainer,
+    )
+}
 
 private fun chartAccessibilityActions(
     navigation: ChartNavigationCallbacks,
@@ -133,6 +177,14 @@ private fun chartAccessibilityActions(
 @Composable
 private fun chartSummary(content: ChartCanvasState): String {
     val values = chartSummaryValues(content.points, content.viewport, content.formatting)
+    val counts = chartSummaryEventCounts(content.points, content.events, content.viewport)
+    val eventsText = stringResource(
+        R.string.chart_summary_events,
+        counts.boluses,
+        counts.basalDoses,
+        counts.meals,
+        counts.fingersticks,
+    )
     return stringResource(
         R.string.chart_summary,
         stringResource(spanLabelRes(content.span)),
@@ -140,7 +192,7 @@ private fun chartSummary(content: ChartCanvasState): String {
         values.lowest,
         values.highest,
         values.unit,
-        EMPTY_EVENTS_TEXT,
+        eventsText,
     )
 }
 
