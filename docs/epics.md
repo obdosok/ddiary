@@ -336,6 +336,17 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
   - The dump stays on the owner's machine and phone and never enters the repository or any LLM request; tests use a synthetic sample.
   - The imported history feeds the Level F model research and backtesting.
 
+### Later: Meals Follow-ups
+
+- **Status:** open *(coarse; Level A, `store` + `full`; after EP02b, [D155](journal.md))*
+- **Components touched:** `C03`, `C04`, `C10`, `C11`
+- **Scope:**
+  - Grow the embedded food library beyond the six EP02b foods; every value keeps a cited source (T03.12 rule). Candidate input: the 42 diapilot meal presets with components, matched to sourced values (see "Later: diapilot History Import"); the presets themselves never enter the repository.
+  - Favourites in Settings → Food: list, unpin, and manual reorder (EP02b orders newest pin first).
+  - Edit an imported meal (EP02b opens it read-only with Delete, Repeat, and Show on chart); decide how an edit coexists with later source revisions ([D135](journal.md)).
+  - Launcher shortcut to favourites ([spec 3.6](spec.md#36-composer--level-a), [D119](journal.md)).
+  - Structured components from the local companion API, if [D154](journal.md) is decided.
+
 ### Later: Glucometer Calibration
 
 - **Status:** open *(coarse; Level F, `full` only)*
