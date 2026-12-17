@@ -22,15 +22,16 @@ class SqlDelightFoodDefaultsSource(
         if (normalized.isEmpty()) return emptyList()
         return queries.selectAll().executeAsList()
             .map(::toEntry)
-            .filter { entry -> entry.matches(normalized) }
+            .filter { entry -> entry.matchesQuery(normalized) }
             .map { entry -> entry.item }
     }
 
     override fun findPortionConversion(food: String, unit: NaturalUnit): PortionConversion? {
         val normalized = food.trim().lowercase()
+        if (normalized.isEmpty()) return null
         val match = queries.selectAll().executeAsList()
             .map(::toEntry)
-            .firstOrNull { entry -> entry.item.naturalUnit == unit && entry.matches(normalized) }
+            .firstOrNull { entry -> entry.item.naturalUnit == unit && entry.matchesFood(normalized) }
         return match?.let { entry ->
             PortionConversion(
                 food = entry.item.name,
@@ -65,9 +66,14 @@ class SqlDelightFoodDefaultsSource(
         val item: FoodDefaultItem,
         val aliases: List<String>,
     ) {
-        fun matches(normalized: String): Boolean =
-            item.name.lowercase().contains(normalized) ||
-                item.nameRu?.lowercase()?.contains(normalized) == true ||
-                aliases.any { alias -> alias.contains(normalized) || normalized.contains(alias) }
+        fun matchesQuery(normalizedQuery: String): Boolean =
+            item.name.lowercase().contains(normalizedQuery) ||
+                item.nameRu?.lowercase()?.contains(normalizedQuery) == true ||
+                aliases.any { alias -> alias.contains(normalizedQuery) }
+
+        fun matchesFood(normalizedFood: String): Boolean =
+            item.name.trim().lowercase() == normalizedFood ||
+                item.nameRu?.trim()?.lowercase() == normalizedFood ||
+                aliases.any { alias -> alias == normalizedFood }
     }
 }

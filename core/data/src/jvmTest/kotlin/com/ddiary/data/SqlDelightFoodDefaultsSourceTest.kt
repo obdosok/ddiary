@@ -27,6 +27,8 @@ class SqlDelightFoodDefaultsSourceTest {
         assertEquals("Яйцо", lower.single().nameRu)
         assertEquals(lower, source.lookup("Яйцо"))
         assertEquals(lower, source.lookup("  Яйцо  "))
+        assertEquals("Banana, raw (medium)", source.lookup("Банан").single().name)
+        assertEquals("Banana, raw (medium)", source.lookup("банан").single().name)
     }
 
     @Test
@@ -44,6 +46,8 @@ class SqlDelightFoodDefaultsSourceTest {
     @Test
     fun lookupReturnsEmptyWhenNothingMatchesOrTheQueryIsBlank() {
         assertTrue(source.lookup("pizza").isEmpty())
+        assertTrue(source.lookup("pineapple").isEmpty())
+        assertTrue(source.lookup("eggplant").isEmpty())
         assertTrue(source.lookup("").isEmpty())
         assertTrue(source.lookup("   ").isEmpty())
     }
@@ -78,5 +82,10 @@ class SqlDelightFoodDefaultsSourceTest {
     fun portionConversionReturnsNullForUnknownFoodOrUnit() {
         assertNull(source.findPortionConversion("banana", NaturalUnit.SLICE))
         assertNull(source.findPortionConversion("pizza", NaturalUnit.PIECE))
+        assertNull(source.findPortionConversion("pineapple", NaturalUnit.PIECE))
+        assertNull(source.findPortionConversion("eggplant", NaturalUnit.PIECE))
+        assertNull(source.findPortionConversion("ban", NaturalUnit.PIECE))
+        assertNull(source.findPortionConversion("", NaturalUnit.PIECE))
+        assertNull(source.findPortionConversion("   ", NaturalUnit.PIECE))
     }
 }

@@ -19,6 +19,16 @@ class FoodDefaultMigrationTest {
     @Test
     fun migratingFromVersionElevenCreatesAndSeedsTheFoodDefaults() {
         LevelADatabase.Schema.migrate(driver, oldVersion = 11, newVersion = 12).value
+        val migrated = LevelADatabase(driver).foodDefaultQueries.selectAll().executeAsList()
+
+        val freshDriver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        val fresh = try {
+            LevelADatabase.Schema.create(freshDriver).value
+            LevelADatabase(freshDriver).foodDefaultQueries.selectAll().executeAsList()
+        } finally {
+            freshDriver.close()
+        }
+        assertEquals(fresh, migrated)
 
         assertSeededRows(LevelADatabase(driver))
     }
