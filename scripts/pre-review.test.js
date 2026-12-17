@@ -57,7 +57,7 @@ describe("makeReviewClone", () => {
         ["git", "checkout", "--quiet", "--detach", "abc123", dir],
       ]);
     } finally {
-      fs.rmSync(dir, { recursive: true, force: true });
+      fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -69,7 +69,7 @@ describe("makeReviewClone", () => {
         /git clone failed: fatal: no repo/,
       );
     } finally {
-      fs.rmSync(tmpRoot, { recursive: true, force: true });
+      fs.rmSync(tmpRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

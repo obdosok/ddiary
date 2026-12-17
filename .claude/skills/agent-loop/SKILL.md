@@ -2,7 +2,7 @@
 name: agent-loop
 description: Runbook for the lead agent in the ddiary delivery loop (D108, D109) - plan with the owner, run the developer agent headless in a separate clone with scripts/agent-run.js, pre-review and review the branch, push, open the PR, merge feature PRs, and the scheduled lead loop.
 metadata:
-   version: 3.7.0
+   version: 3.7.1
 ---
 
 # Lead Runbook (ddiary)
@@ -87,7 +87,7 @@ The script (T02.39) runs `opencode-cli run --standalone --auto` in the clone and
 
 - **Watchdog** (owner, 2026-12-14, replaces D109's "never poll" for developer runs): progress is a working-tree or `HEAD` change in the clone or a new CLI event; none within 6 minutes of start, or for 10 minutes later, kills only the run's own process tree and reruns once as a fresh session. A second stall exits `2`.
 - **Model ladder** (D108): starts at `--model` (default the first rung); a "Free usage limit reached" error reruns the same prompt on the next rung of `--ladder` (default `opencode/deepseek-v4.1-flash-free,deepseek/deepseek-flash,deepseek/deepseek-v4-pro`); that is not a failed round. Exhausted ladder exits `3` — escalate to the owner.
-- **Runner** ([D163](../../../docs/journal.md)): `--runner claude` drives the Claude Code CLI instead of OpenCode (`--cli` the real `claude.exe`, not the `.cmd` shim; prompt on stdin; `acceptEdits` with the tools Bash, Read, Edit, Write, Glob, Grep; no attribution lines; default ladder `claude-haiku-5-5,claude-sonnet-5-5`). Use Sonnet for L and M tasks and Haiku for S tasks and small fix rounds; check every test or guard change in the diff (the Haiku trial weakened a guard).
+- **Runner** ([D163](../../../docs/journal.md)): `--runner claude` drives the Claude Code CLI instead of OpenCode (`--cli` the real `claude.exe`, not the `.cmd` shim; prompt on stdin; `acceptEdits` with the tools Bash, Read, Edit, Write, Glob, Grep and the `opencode.json` denies as `permissions.deny` (push, `gh`, `curl`, branch and config changes, `--no-verify`, secret files, hooks, CI and detekt config; leading wildcards catch an `rtk`-rewritten command, [D166](../../../docs/journal.md)); no attribution lines; default ladder `claude-haiku-5-5,claude-sonnet-5-5`). Use Sonnet for L and M tasks and Haiku for S tasks and small fix rounds; check every test or guard change in the diff (the Haiku trial weakened a guard).
 - **Integrity check** (section 7), then the hand-off and session id on stdout, and one row in `<metrics-file>` (model, minutes, tokens and cost from the run's own events); the script refuses a metrics path inside the repository or the clone (D111).
 - **Exit codes:** `0` hand-off ready, `2` stalled twice, `3` ladder exhausted, `4` integrity failed, `5` run failed or no hand-off, `6` overall timeout (`--timeout-min`, default 90), `1` bad arguments. On a non-zero exit the last output lines are printed; read only those, never the whole log (D109).
 
