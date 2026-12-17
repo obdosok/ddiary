@@ -29,6 +29,7 @@ import com.ddiary.ui.chart.ChartOpenCallbacks
 import com.ddiary.ui.chart.ChartLoadedRange
 import com.ddiary.ui.chart.ChartMinimapState
 import com.ddiary.ui.chart.ChartRangeBarActions
+import com.ddiary.ui.chart.ChartRecordRef
 import com.ddiary.ui.chart.ChartSpan
 import com.ddiary.ui.chart.ChartViewport
 import com.ddiary.ui.chart.chartDatePickerDialog
@@ -53,6 +54,7 @@ data class HomeChart(
     val actions: ChartScreenActions,
     val display: ChartDisplay,
     val onFullscreen: () -> Unit,
+    val onOpenRecord: (ChartRecordRef) -> Unit = {},
 )
 
 /**
@@ -152,7 +154,10 @@ private fun homeChartCanvas(
             content = content,
             modifier = Modifier.matchParentSize(),
             slots = slots,
-            callbacks = ChartOpenCallbacks(onOpenSources = onOpenSources),
+            callbacks = ChartOpenCallbacks(
+                onOpenSources = onOpenSources,
+                onOpenRecord = chart.onOpenRecord,
+            ),
             navigation = chart.actions.navigation,
         )
         if (content.emptyState != ChartEmptyState.NO_DATA_SOURCE) {
@@ -160,6 +165,7 @@ private fun homeChartCanvas(
                 content = content,
                 modifier = Modifier.matchParentSize(),
                 navigation = chart.actions.navigation,
+                onOpenRecord = chart.onOpenRecord,
             )
         }
         if (chart.state.loadError) {
