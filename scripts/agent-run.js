@@ -37,7 +37,17 @@ const USAGE_LIMITS = {
   claude: /usage limit|rate limit|limit reached|out of extra usage/i,
 };
 const CLAUDE_TOOLS = "Bash Read Edit Write Glob Grep";
-const CLAUDE_SETTINGS = '{"includeCoAuthoredBy":false}';
+// The developer never pushes, opens PRs, leaves its branch, reaches the network or edits checks (D108):
+// the same denies as opencode.json, for the Claude Code runner.
+// Leading wildcards also catch wrapped commands such as a command-rewriting hook's "rtk git push".
+const CLAUDE_DENY = [
+  "Bash(*git push*)", "Bash(*git switch*)", "Bash(*git checkout*)", "Bash(*git reset --hard*)",
+  "Bash(*git config*)", "Bash(*git worktree*)", "Bash(*git remote*)", "Bash(*git -C *)",
+  "Bash(gh:*)", "Bash(rtk gh:*)", "Bash(*curl *)", "Bash(*--no-verify*)",
+  "Read(**/.env)", "Read(**/.env.*)", "Read(**/*.jks)", "Read(**/*.keystore)", "Read(**/local.properties)",
+  "Edit(opencode.json)", "Edit(.githooks/**)", "Edit(.github/**)", "Edit(config/detekt/**)",
+];
+const CLAUDE_SETTINGS = JSON.stringify({ includeCoAuthoredBy: false, permissions: { deny: CLAUDE_DENY } });
 const MINUTE = 60 * 1000;
 const ROOT = path.resolve(__dirname, "..");
 
@@ -395,6 +405,7 @@ module.exports = {
   isInside,
   parseArgs,
   buildCliArgs,
+  CLAUDE_DENY,
   watchdogDecision,
   parseEvents,
   usageLimitHit,

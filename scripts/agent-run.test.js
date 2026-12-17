@@ -11,6 +11,7 @@ const {
   DEFAULT_LADDERS,
   parseArgs,
   buildCliArgs,
+  CLAUDE_DENY,
   watchdogDecision,
   parseEvents,
   classifyAttempt,
@@ -311,10 +312,18 @@ describe("claude runner", () => {
   it("builds fresh and resumed args without the prompt", () => {
     const base = [
       "-p", "--model", "m", "--permission-mode", "acceptEdits", "--allowedTools", "Bash Read Edit Write Glob Grep",
-      "--settings", '{"includeCoAuthoredBy":false}', "--output-format", "stream-json", "--verbose",
+      "--settings", JSON.stringify({ includeCoAuthoredBy: false, permissions: { deny: CLAUDE_DENY } }),
+      "--output-format", "stream-json", "--verbose",
     ];
     assert.deepEqual(buildCliArgs({ title: "T", model: "m", session: null, prompt: "do it", runner: "claude" }), [...base, "--no-session-persistence"]);
     assert.deepEqual(buildCliArgs({ title: "T", model: "m", session: "cl_9", prompt: "do it", runner: "claude" }), [...base, "--resume", "cl_9"]);
+  });
+
+  it("denies what opencode.json denies", () => {
+    for (const rule of ["Bash(*git push*)", "Bash(gh:*)", "Bash(rtk gh:*)", "Bash(*curl *)", "Bash(*git switch*)", "Bash(*--no-verify*)",
+      "Read(**/local.properties)", "Edit(.githooks/**)", "Edit(.github/**)", "Edit(config/detekt/**)", "Edit(opencode.json)"]) {
+      assert.ok(CLAUDE_DENY.includes(rule), rule);
+    }
   });
 
   it("parses the result line", () => {
