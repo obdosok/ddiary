@@ -22,7 +22,6 @@
     <string name="full_tir_coverage">данные %1$d%%</string>
     <string name="full_tir_content_description">Время в диапазоне за 24 часа, %1$d процентов, диапазон %2$s</string>
     <string name="full_tir_range_description">от %1$s до %2$s %3$s</string>
-    <string name="full_trend_separator">" · "</string>
     <string name="full_trend_app">тренд рассчитан приложением</string>
     <string name="full_trend_app_spoken">рассчитано приложением</string>
     <string name="full_trend_flat">стабильно</string>

@@ -22,7 +22,6 @@
     <string name="full_tir_coverage">data %1$d%%</string>
     <string name="full_tir_content_description">Time in range, last 24 hours, %1$d percent, range %2$s</string>
     <string name="full_tir_range_description">%1$s to %2$s %3$s</string>
-    <string name="full_trend_separator">" · "</string>
     <string name="full_trend_app">app-computed trend</string>
     <string name="full_trend_app_spoken">app-computed</string>
     <string name="full_trend_flat">steady</string>

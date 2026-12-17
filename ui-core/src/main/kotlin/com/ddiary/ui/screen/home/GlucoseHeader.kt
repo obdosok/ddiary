@@ -1,22 +1,42 @@
 package com.ddiary.ui.screen.home
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 import com.ddiary.ui.R
 import com.ddiary.ui.component.outOfRangeMarker
 import com.ddiary.ui.theme.DdiaryColors
 import com.ddiary.ui.theme.DdiaryDimensions
 import com.ddiary.ui.theme.DdiaryTypography
+
+private const val NON_BREAKING_SPACE = "\u00A0"
+private const val TREND_ARROW_CAP_RATIO = 0.7f
+private val POPUP_ELEVATION = 4.dp
 
 /**
  * Reading header with the source and age states of UI spec 0006 section 2: fresh, stale with a
@@ -64,8 +84,7 @@ internal fun glucoseHeader(
                     .semantics(mergeDescendants = true) { contentDescription = description },
                 verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space1),
             ) {
-                headerValueRow(reading, slots.trailing)
-                headerMetaRow(reading, slots.meta)
+                headerValueRow(reading, slots.trailing, slots.meta)
                 if (reading.isOutOfRange) {
                     outOfRangeMarker()
                 }
@@ -85,6 +104,7 @@ internal fun glucoseHeader(
 private fun headerValueRow(
     reading: HomeHeaderReading,
     trailing: (@Composable () -> Unit)?,
+    headerMeta: (@Composable () -> Unit)?,
 ) {
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     val typography = DdiaryTypography.from(MaterialTheme.typography)
@@ -92,55 +112,92 @@ private fun headerValueRow(
     val muted = reading.freshness != HomeHeaderFreshness.FRESH
     val valueText = if (reading.freshness == HomeHeaderFreshness.NO_DATA) NO_VALUE else reading.valueText
     val trend = reading.sourceTrend.takeIf { reading.freshness != HomeHeaderFreshness.NO_DATA }
-    Row {
+    val age = ageText(reading.age)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = valueText,
+                style = typography.valueHero,
+                color = if (muted) colors.glucoseUnit else colors.glucoseValue,
+                maxLines = 1,
+                softWrap = false,
+            )
+            if (trend != null) sourceTrend(trend, colors, typography)
+            trailing?.invoke()
+        }
         Text(
-            text = valueText,
-            style = typography.valueHero,
-            color = if (muted) colors.glucoseUnit else colors.glucoseValue,
-            modifier = Modifier.alignByBaseline(),
-        )
-        Text(
-            text = reading.unitText,
+            text = if (showStale) stringResource(R.string.header_stale_age, age) else age,
             style = typography.meta,
-            color = colors.glucoseUnit,
-            modifier = Modifier
-                .alignByBaseline()
-                .padding(start = DdiaryDimensions.space1),
+            color = if (showStale) colors.validationError else colors.glucoseUnit,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.padding(start = DdiaryDimensions.space1),
         )
-        if (trend != null) {
-            Text(
-                text = trend.arrowText,
-                style = typography.title,
-                color = colors.glucoseValue,
-                modifier = Modifier
-                    .alignByBaseline()
-                    .padding(start = DdiaryDimensions.space2),
-            )
-            Text(
-                text = trend.deltaText,
-                style = typography.meta,
-                color = colors.glucoseUnit,
-                modifier = Modifier
-                    .alignByBaseline()
-                    .padding(start = DdiaryDimensions.space1),
-            )
-        }
-        if (showStale) {
-            Text(
-                text = stringResource(R.string.header_stale),
-                style = typography.meta,
-                color = colors.glucoseUnit,
-                modifier = Modifier
-                    .alignByBaseline()
-                    .padding(start = DdiaryDimensions.space1),
-            )
-        }
-        trailing?.invoke()
+        headerInfoButton(reading, headerMeta)
     }
 }
 
 @Composable
-private fun headerMetaRow(
+private fun sourceTrend(
+    trend: HeaderSourceTrend,
+    colors: DdiaryColors,
+    typography: DdiaryTypography,
+) {
+    val arrowSize = typography.valueHero.fontSize * TREND_ARROW_CAP_RATIO
+    Text(
+        text = trend.arrowText,
+        style = typography.title.copy(fontSize = arrowSize, lineHeight = arrowSize),
+        color = colors.glucoseValue,
+        modifier = Modifier.padding(start = DdiaryDimensions.space2),
+    )
+    Text(
+        text = trend.deltaText.substringBefore(NON_BREAKING_SPACE),
+        style = typography.meta,
+        color = colors.glucoseUnit,
+        modifier = Modifier.padding(start = DdiaryDimensions.space1),
+    )
+}
+
+@Composable
+private fun headerInfoButton(
+    reading: HomeHeaderReading,
+    headerMeta: (@Composable () -> Unit)?,
+) {
+    var infoOpen by rememberSaveable { mutableStateOf(false) }
+    Box {
+        IconButton(
+            onClick = { infoOpen = !infoOpen },
+            modifier = Modifier.size(DdiaryDimensions.minTouchTarget),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_info),
+                contentDescription = stringResource(R.string.header_info),
+            )
+        }
+        if (infoOpen) {
+            val offsetY = with(LocalDensity.current) {
+                DdiaryDimensions.minTouchTarget.roundToPx()
+            }
+            Popup(
+                alignment = Alignment.TopEnd,
+                offset = IntOffset(0, offsetY),
+                onDismissRequest = { infoOpen = false },
+                properties = PopupProperties(focusable = true),
+            ) {
+                headerInfoContent(reading, headerMeta)
+            }
+        }
+    }
+}
+
+@Composable
+private fun headerInfoContent(
     reading: HomeHeaderReading,
     headerMeta: (@Composable () -> Unit)?,
 ) {
@@ -153,20 +210,25 @@ private fun headerMetaRow(
         HomeHeaderSource.OTHER -> stringResource(R.string.home_tile_age_ago, age)
     }
     val showTrend = reading.sourceTrend != null && reading.freshness != HomeHeaderFreshness.NO_DATA
-    Row {
-        Text(text = sourceAgeText, style = typography.meta, color = colors.glucoseUnit)
-        if (showTrend) {
-            Text(
-                text = stringResource(R.string.history_row_subtitle_separator),
-                style = typography.meta,
-                color = colors.glucoseUnit,
-            )
-            Text(
-                text = stringResource(R.string.header_trend_from_source),
-                style = typography.meta,
-                color = colors.glucoseUnit,
-            )
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = POPUP_ELEVATION,
+    ) {
+        Column(
+            modifier = Modifier.padding(DdiaryDimensions.space3),
+            verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space1),
+        ) {
+            Text(text = reading.unitText, style = typography.meta, color = colors.glucoseUnit)
+            Text(text = sourceAgeText, style = typography.meta, color = colors.glucoseUnit)
+            if (showTrend) {
+                Text(
+                    text = stringResource(R.string.header_trend_from_source),
+                    style = typography.meta,
+                    color = colors.glucoseUnit,
+                )
+            }
+            headerMeta?.invoke()
         }
-        headerMeta?.invoke()
     }
 }

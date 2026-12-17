@@ -18,8 +18,6 @@ import com.ddiary.ui.theme.DdiaryDimensions
 import com.ddiary.ui.theme.DdiaryTypography
 import kotlin.math.abs
 
-private const val NON_BREAKING_SPACE = "\u00A0"
-
 /**
  * Assembles the Level B chart slots from [state] (UI spec 0014 section 2). `GlucoseReading`
  * carries no source trend today, so Level A never shows one and a source trend wins when it
@@ -44,7 +42,7 @@ fun rememberLevelBChartSlots(
         formatter.formatUnit(unit),
     )
     val deltaText = state.trend?.let { trend ->
-        formatter.formatDelta(trend.delta5MgDl, unit) + NON_BREAKING_SPACE + formatter.formatUnit(unit)
+        formatter.formatDelta(trend.delta5MgDl, unit)
     }
     val deltaMagnitudeText = state.trend?.let { trend ->
         formatter.formatDelta(abs(trend.delta5MgDl), unit)

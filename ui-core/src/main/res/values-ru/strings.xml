@@ -31,6 +31,8 @@
     <string name="header_source_companion">Компаньон · %1$s назад</string>
     <string name="header_trend_from_source">тренд от источника</string>
     <string name="header_stale">устарело</string>
+    <string name="header_stale_age">устарело · %1$s</string>
+    <string name="header_info">Источник и тренд</string>
     <string name="header_stale_card">Последнее значение %1$s назад</string>
     <string name="header_stale_waiting">ожидаем новое значение</string>
     <string name="header_no_data_card">Нет данных CGM %1$s</string>
