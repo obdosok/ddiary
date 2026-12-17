@@ -1,0 +1,56 @@
+package com.ddiary.ui.full.home
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.ddiary.insights.TimeInRange
+import com.ddiary.ui.full.R
+import com.ddiary.ui.screen.home.statTile
+
+private const val LOW_COVERAGE_THRESHOLD = 0.70
+private const val PERCENT_SCALE = 100
+
+/**
+ * Home TIR 24 h tile using the Level A stat tile: empty while loading, "—" with no data, and the
+ * whole percent with the range or low-coverage meta (UI spec 0014 sections 2, 3 and 7).
+ */
+@Composable
+fun timeInRangeTile(
+    tir: TimeInRange?,
+    rangeText: String,
+    rangeDescription: String,
+    modifier: Modifier = Modifier,
+) {
+    val title = stringResource(R.string.full_tir_title)
+    val valueText: String
+    val secondaryText: String?
+    val description: String
+    when (tir) {
+        null -> {
+            valueText = ""
+            secondaryText = null
+            description = title
+        }
+        TimeInRange.NoData -> {
+            valueText = stringResource(R.string.full_tir_no_data)
+            secondaryText = null
+            description = title
+        }
+        is TimeInRange.Measured -> {
+            valueText = stringResource(R.string.full_tir_value, tir.percent)
+            secondaryText = if (tir.coverage < LOW_COVERAGE_THRESHOLD) {
+                stringResource(R.string.full_tir_coverage, (tir.coverage * PERCENT_SCALE).toInt())
+            } else {
+                rangeText
+            }
+            description = stringResource(R.string.full_tir_content_description, tir.percent, rangeDescription)
+        }
+    }
+    statTile(
+        label = title,
+        valueText = valueText,
+        secondaryText = secondaryText,
+        contentDescription = description,
+        modifier = modifier,
+    )
+}

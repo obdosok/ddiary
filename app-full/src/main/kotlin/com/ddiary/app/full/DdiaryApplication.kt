@@ -31,6 +31,7 @@ class DdiaryApplication : Application() {
     private var historySlice: HistoryDependencies? = null
     private var settingsComponents: SettingsSlice? = null
     private var basalComponents: BasalSlice? = null
+    private var syncComponents: SyncComponents? = null
     private var levelBComponents: LevelBWiring? = null
 
     val logging: LoggingComponents
@@ -54,6 +55,8 @@ class DdiaryApplication : Application() {
     val basal: BasalSlice
         get() = requireNotNull(basalComponents) { "The basal slice is created in onCreate" }
 
+    val sync: SyncComponents
+        get() = requireNotNull(syncComponents) { "The sync slice is created in onCreate" }
     val levelB: LevelBWiring
         get() = requireNotNull(levelBComponents) { "The Level B wiring is created in onCreate" }
 
@@ -109,6 +112,7 @@ class DdiaryApplication : Application() {
             glucoseRepository, insulinRepository, insulinCatalogRepository, injectionSiteRepository,
         )
         composerSlice = composerDependencies(composerRepositories, logging, localDateTimeConverter)
+        syncComponents = syncSlice(database, composerRepositories, mealRepository, logging, localOffsetResolver)
         settingsComponents = settingsSlice(
             repository = settingsRepository,
             siteRepository = injectionSiteRepository,

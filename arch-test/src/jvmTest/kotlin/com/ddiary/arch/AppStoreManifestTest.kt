@@ -17,9 +17,16 @@ class AppStoreManifestTest {
     }
 
     @Test
-    fun flagsAnyDeclaredPermission() {
+    fun flagsAnyDeclaredPermissionOtherThanLoopbackInternet() {
+        val manifest = validManifest(permission = "android.permission.BLUETOOTH_SCAN")
+        val violations = EditionManifestCheck.violations(manifest)
+        assertTrue(violations.any { "permission" in it && "BLUETOOTH_SCAN" in it }, "Got: $violations")
+    }
+
+    @Test
+    fun allowsInternetPermissionForTheLoopbackCompanionSource() {
         val violations = EditionManifestCheck.violations(validManifest(permission = "android.permission.INTERNET"))
-        assertTrue(violations.any { "permission" in it && "INTERNET" in it }, "Got: $violations")
+        assertEquals(emptyList(), violations)
     }
 
     @Test
@@ -134,9 +141,12 @@ internal object EditionManifestCheck {
 
     private fun permissionViolations(root: Element): List<String> =
         listOf("uses-permission", "uses-permission-sdk-23").flatMap { tag ->
-            root.getElementsByTagName(tag).asElements().map { element ->
-                "Manifest declares permission '${element.getAttributeNS(ANDROID_NS, "name")}' ($tag)."
-            }
+            root.getElementsByTagName(tag).asElements()
+                .map { element -> element.getAttributeNS(ANDROID_NS, "name") }
+                .filterNot { it == "android.permission.INTERNET" }
+                .map { name ->
+                    "Manifest declares permission '$name' ($tag)."
+                }
         }
 
     private fun exportViolations(root: Element): List<String> {
