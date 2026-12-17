@@ -15,6 +15,7 @@ import com.ddiary.diary.SettingsRepository
 import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.platform.logging.LoggingComponents
 import com.ddiary.ui.chart.ChartDisplay
+import com.ddiary.ui.chart.ChartOpenCallbacks
 import com.ddiary.ui.extension.ChartSlots
 import com.ddiary.ui.screen.chart.ChartDependencies
 import com.ddiary.ui.screen.chart.ChartNavigationAction
@@ -94,10 +95,12 @@ internal fun chartFullscreenDestination(
         actions = chartScreenActions(chart.viewModel),
         display = chart.display,
         slots = chart.slots,
-        onOpenSources = {
-            chart.viewModel.onChartNavigation(ChartNavigationAction.FullscreenChanged(false))
-            onOpenSources()
-        },
+        callbacks = ChartOpenCallbacks(
+            onOpenSources = {
+                chart.viewModel.onChartNavigation(ChartNavigationAction.FullscreenChanged(false))
+                onOpenSources()
+            },
+        ),
     )
     return true
 }

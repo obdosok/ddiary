@@ -25,6 +25,7 @@ import com.ddiary.ui.R
 import com.ddiary.ui.chart.ChartCanvasState
 import com.ddiary.ui.chart.ChartDisplay
 import com.ddiary.ui.chart.ChartEmptyState
+import com.ddiary.ui.chart.ChartOpenCallbacks
 import com.ddiary.ui.chart.ChartLoadedRange
 import com.ddiary.ui.chart.ChartMinimapState
 import com.ddiary.ui.chart.ChartRangeBarActions
@@ -151,7 +152,7 @@ private fun homeChartCanvas(
             content = content,
             modifier = Modifier.matchParentSize(),
             slots = slots,
-            onOpenSources = onOpenSources,
+            callbacks = ChartOpenCallbacks(onOpenSources = onOpenSources),
             navigation = chart.actions.navigation,
         )
         if (content.emptyState != ChartEmptyState.NO_DATA_SOURCE) {
