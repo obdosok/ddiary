@@ -3,6 +3,7 @@ package com.ddiary.app.full
 import com.ddiary.diary.DeleteRecordUseCase
 import com.ddiary.diary.GlucoseEntryService
 import com.ddiary.diary.InsulinEntryService
+import com.ddiary.diary.FavouritesUseCase
 import com.ddiary.diary.MealRepository
 import com.ddiary.diary.ObserveInjectionSitesUseCase
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
@@ -22,6 +23,7 @@ import com.ddiary.ui.time.LocalDateTimeConverter
 internal fun composerDependencies(
     repositories: ComposerRepositories,
     mealRepository: MealRepository,
+    favourites: FavouritesUseCase,
     logging: LoggingComponents,
     localDateTimeConverter: LocalDateTimeConverter,
 ): ComposerDependencies {
@@ -52,6 +54,7 @@ internal fun composerDependencies(
             logger = logging.logger,
         ),
         mealEntryService = mealEntryService(mealRepository, logging),
+        favourites = favourites,
         observeInsulinCatalog = ObserveInsulinCatalogUseCase(insulinCatalogRepository),
         observeInjectionSites = ObserveInjectionSitesUseCase(repositories.injectionSites),
         resolveDefaultInsulin = resolveDefaultInsulin,

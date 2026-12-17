@@ -95,6 +95,7 @@ class ComposerViewModel(
         store = store,
         environment = MealFormEnvironment(
             entryService = dependencies.mealEntryService,
+            favourites = dependencies.favourites,
             idGenerator = dependencies.idGenerator,
             logger = dependencies.logger,
             time = dependencies.clock,

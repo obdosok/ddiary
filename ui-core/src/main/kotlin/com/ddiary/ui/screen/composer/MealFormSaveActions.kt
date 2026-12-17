@@ -5,6 +5,7 @@ import com.ddiary.common.IdGenerator
 import com.ddiary.common.LogEventCode
 import com.ddiary.common.Logger
 import com.ddiary.common.TraceId
+import com.ddiary.diary.FavouritesUseCase
 import com.ddiary.diary.MealEntryInput
 import com.ddiary.diary.MealEntryService
 import com.ddiary.diary.RecordType
@@ -102,6 +103,7 @@ private val MEAL_SAVE_FAILED = LogEventCode("ui.meal_save_failed")
 
 internal data class MealFormEnvironment(
     val entryService: MealEntryService,
+    val favourites: FavouritesUseCase,
     val idGenerator: IdGenerator,
     val logger: Logger,
     val time: Clock,

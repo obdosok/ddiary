@@ -48,6 +48,7 @@ internal fun mealComponentEditor(
     errors: MealComponentErrors?,
     enabled: Boolean,
     controller: MealFormController,
+    inFavourites: Boolean,
 ) {
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
@@ -78,13 +79,7 @@ internal fun mealComponentEditor(
             inlineError(mealErrorMessage(overWeight, formatter), typography, colors)
         }
         mealBadges(draft)
-        editorActions(
-            enabled = enabled,
-            componentName = draft.nameText,
-            typography = typography,
-            onCollapse = controller::onComponentCollapsed,
-            onRemove = { controller.onComponentRemoved(draft.key) },
-        )
+        editorActions(draft = draft, enabled = enabled, inFavourites = inFavourites, controller = controller)
     }
 }
 
@@ -216,26 +211,35 @@ internal fun stepperButton(
 
 @Composable
 private fun editorActions(
+    draft: MealComponentDraft,
     enabled: Boolean,
-    componentName: String,
-    typography: DdiaryTypography,
-    onCollapse: () -> Unit,
-    onRemove: () -> Unit,
+    inFavourites: Boolean,
+    controller: MealFormController,
 ) {
-    val removeDescription = stringResource(R.string.meal_component_remove_description, componentName)
+    val typography = DdiaryTypography.from(MaterialTheme.typography)
+    val removeDescription = stringResource(R.string.meal_component_remove_description, draft.nameText)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
     ) {
         AssistChip(
-            onClick = onCollapse,
+            onClick = controller::onComponentCollapsed,
             enabled = enabled,
             modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),
             label = { Text(text = stringResource(R.string.meal_collapse), style = typography.label) },
         )
+        AssistChip(
+            onClick = { controller.onFavouriteToggled(draft.key) },
+            enabled = enabled,
+            modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),
+            label = {
+                val labelRes = if (inFavourites) R.string.meal_favourite_remove else R.string.meal_favourite_add
+                Text(text = stringResource(labelRes), style = typography.label)
+            },
+        )
         Spacer(modifier = Modifier.weight(1f))
         TextButton(
-            onClick = onRemove,
+            onClick = { controller.onComponentRemoved(draft.key) },
             enabled = enabled,
             modifier = Modifier
                 .heightIn(min = DdiaryDimensions.minTouchTarget)
