@@ -4,6 +4,7 @@ import com.ddiary.diary.MealImportWrite
 import com.ddiary.diary.MealImportWriteResult
 import com.ddiary.diary.MealReading
 import com.ddiary.diary.MealRepository
+import com.ddiary.domain.meal.MealComponent
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 
@@ -27,4 +28,10 @@ internal class ShellFakeMealRepository : MealRepository {
     override fun observeHasMealsBefore(utcEpochMs: Long): Flow<Boolean> = flowOf(false)
 
     override fun observeLatestMeals(limit: Long): Flow<List<MealReading>> = flowOf(emptyList())
+
+    override suspend fun searchMeals(query: String, limit: Int): List<MealReading> = emptyList()
+
+    override suspend fun searchComponents(query: String, limit: Int): List<MealComponent> = emptyList()
+
+    override fun observeMealsMatching(query: String): Flow<List<MealReading>> = flowOf(emptyList())
 }

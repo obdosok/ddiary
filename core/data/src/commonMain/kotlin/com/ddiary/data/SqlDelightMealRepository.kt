@@ -3,18 +3,11 @@ package com.ddiary.data
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import com.ddiary.data.db.LevelADatabase
-import com.ddiary.data.db.Meal
-import com.ddiary.data.db.Meal_component
 import com.ddiary.diary.MealImportWrite
 import com.ddiary.diary.MealImportWriteResult
 import com.ddiary.diary.MealReading
 import com.ddiary.diary.MealRepository
-import com.ddiary.domain.EventTime
-import com.ddiary.domain.SourceId
-import com.ddiary.domain.meal.CarbsSource
 import com.ddiary.domain.meal.MealComponent
-import com.ddiary.domain.meal.MealDuration
-import com.ddiary.domain.meal.MealRecord
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -23,8 +16,8 @@ import kotlinx.coroutines.withContext
 /**
  * SQLDelight adapter for [MealRepository]; the injected I/O dispatcher runs both writes and reads,
  * so composition roots keep SQLite off the main thread (docs/specs/0003-core-data.md; ADR 0007).
- * Imported meals carry zero components; the range read hides soft-deleted rows and returns meals
- * ordered by event time then id with components in stored order.
+ * Imported meals normally carry zero components; the range read hides soft-deleted rows and returns
+ * meals ordered by event time then id with components in stored order.
  */
 class SqlDelightMealRepository(
     database: LevelADatabase,
@@ -40,6 +33,7 @@ class SqlDelightMealRepository(
     MealRepository {
     private val queries = database.mealQueries
     private val importWriter = MealImportWriter(queries)
+    private val mapper = MealRowMapper(queries)
 
     override suspend fun importBatch(writes: List<MealImportWrite>): MealImportWriteResult =
         withContext(ioDispatcher) {
@@ -75,13 +69,16 @@ class SqlDelightMealRepository(
                 reported_fat_g = meal.reportedFatGrams,
                 carbs_source = meal.carbsSource?.code,
                 analysis_text = meal.analysis,
+                search_key = mealSearchKey(meal.text, meal.components.map { it.name }),
             )
             importWriter.insertComponents(reading.id, meal.components)
         }
     }
 
     override suspend fun findActiveById(id: String): MealReading? = withContext(ioDispatcher) {
-        queries.selectActiveById(id).executeAsOneOrNull()?.let(::toMealReading)
+        queries.selectActiveById(id).executeAsOneOrNull()?.let { row ->
+            mapper.toMealReading(row, mapper.componentsFor(row.id))
+        }
     }
 
     override suspend fun update(reading: MealReading): Boolean = withContext(ioDispatcher) {
@@ -96,6 +93,7 @@ class SqlDelightMealRepository(
                 portion_factor = meal.portionFactor,
                 duration_minutes = meal.duration?.minutes?.toLong(),
                 updated_at_ms = reading.updatedAtMs,
+                search_key = mealSearchKey(meal.text, meal.components.map { it.name }),
             ).value > 0L
             if (changed) {
                 queries.deleteComponents(reading.id)
@@ -112,7 +110,7 @@ class SqlDelightMealRepository(
         queries.selectMealsBetween(from_utc_ms = fromUtcEpochMs, to_utc_ms = toUtcEpochMs)
             .asFlow()
             .mapToList(ioDispatcher)
-            .map { rows -> withContext(ioDispatcher) { rows.map(::toMealReading) } }
+            .map { rows -> withContext(ioDispatcher) { mapper.toMealReadings(rows) } }
 
     override fun observeHasMealsBefore(utcEpochMs: Long): Flow<Boolean> =
         queries.selectHasMealsBefore(utcEpochMs)
@@ -124,48 +122,24 @@ class SqlDelightMealRepository(
         queries.selectLatestMeals(limit)
             .asFlow()
             .mapToList(ioDispatcher)
-            .map { rows -> withContext(ioDispatcher) { rows.map(::toMealReading) } }
+            .map { rows -> withContext(ioDispatcher) { mapper.toMealReadings(rows) } }
 
-    private fun toMealReading(row: Meal): MealReading {
-        val components = queries.selectComponentsByMealId(row.id).executeAsList().map(::toComponent)
-        return MealReading(
-            id = row.id,
-            meal = MealRecord(
-                text = row.text,
-                components = components,
-                reportedCarbsGrams = row.reported_carbs_g,
-                reportedProteinGrams = row.reported_protein_g,
-                reportedFatGrams = row.reported_fat_g,
-                carbsSource = row.carbs_source?.let(CarbsSource::fromCode),
-                analysis = row.analysis_text,
-                source = SourceId(row.source),
-                portionFactor = row.portion_factor,
-                duration = row.duration_minutes?.let(::toDuration),
-            ),
-            eventTime = EventTime(
-                utcEpochMs = row.timestamp_utc_ms,
-                utcOffsetSeconds = row.utc_offset_sec.toInt(),
-            ),
-            externalId = row.external_id,
-            updatedAtMs = row.updated_at_ms,
-            sourceRevision = row.source_revision,
-            photoFileRef = row.photo_file_ref,
-        )
-    }
+    override suspend fun searchMeals(query: String, limit: Int): List<MealReading> =
+        withContext(ioDispatcher) {
+            val rows = queries.searchMeals(query = query.lowercase(), limit = limit.toLong()).executeAsList()
+            mapper.toMealReadings(rows)
+        }
 
-    private fun toComponent(row: Meal_component): MealComponent = MealComponentColumns(
-        name = row.name,
-        unitCode = row.unit_code,
-        quantity = row.quantity,
-        gramsPerUnit = row.grams_per_unit,
-        texture = row.texture,
-        isDish = row.is_dish != 0L,
-        macroSource = row.macro_source,
-        carbsG = row.carbs_g,
-        proteinG = row.protein_g,
-        fatG = row.fat_g,
-    ).toComponent()
+    override suspend fun searchComponents(query: String, limit: Int): List<MealComponent> =
+        withContext(ioDispatcher) {
+            queries.searchComponents(query = query.lowercase(), limit = limit.toLong())
+                .executeAsList()
+                .map(mapper::toSearchedComponent)
+        }
 
-    private fun toDuration(minutes: Long): MealDuration? =
-        if (minutes in 0L..Int.MAX_VALUE.toLong()) MealDuration.fromMinutes(minutes.toInt()) else null
+    override fun observeMealsMatching(query: String): Flow<List<MealReading>> =
+        queries.observeMealsMatching(query = query.lowercase())
+            .asFlow()
+            .mapToList(ioDispatcher)
+            .map { rows -> withContext(ioDispatcher) { mapper.toMealReadings(rows) } }
 }

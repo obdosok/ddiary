@@ -29,6 +29,7 @@ data class HistoryDisplay(
     val searchTypeInsulin: String,
     val searchTypeGlucose: String,
     val searchTypeFingerstick: String,
+    val searchTypeMeal: String,
     val rowMealCarbsTemplate: String,
     val rowCarbsNotSet: String,
     val gramsFormatter: GramsFormatter,

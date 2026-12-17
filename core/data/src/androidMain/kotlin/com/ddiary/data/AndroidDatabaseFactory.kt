@@ -10,8 +10,11 @@ import com.ddiary.data.db.LevelADatabase
  * ADR 0003). Pass the application context: the driver keeps it for the database lifetime.
  */
 class AndroidDatabaseFactory(private val context: Context) {
-    fun create(databaseName: String = DEFAULT_DATABASE_NAME): LevelADatabase =
-        LevelADatabase(AndroidSqliteDriver(LevelADatabase.Schema, context, databaseName))
+    fun create(databaseName: String = DEFAULT_DATABASE_NAME): LevelADatabase {
+        val database = LevelADatabase(AndroidSqliteDriver(LevelADatabase.Schema, context, databaseName))
+        MealSearchKeyBackfill(database).run()
+        return database
+    }
 
     companion object {
         const val DEFAULT_DATABASE_NAME: String = "ddiary.db"

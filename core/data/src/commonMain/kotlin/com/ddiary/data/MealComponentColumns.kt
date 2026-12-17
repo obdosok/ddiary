@@ -19,6 +19,8 @@ internal data class MealComponentColumns(
     val proteinG: Double,
     val fatG: Double,
 ) {
+    val nameKey: String get() = componentNameKey(name)
+
     fun toComponent(): MealComponent = MealComponent(
         name = name,
         naturalUnit = NaturalUnit.fromCode(unitCode),

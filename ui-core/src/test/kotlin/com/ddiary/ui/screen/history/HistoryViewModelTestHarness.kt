@@ -99,6 +99,7 @@ internal fun historyDisplay(
     searchTypeInsulin = "insulin",
     searchTypeGlucose = "glucose",
     searchTypeFingerstick = "fingerstick",
+    searchTypeMeal = "meal",
     rowMealCarbsTemplate = "%1\$s g carbs",
     rowCarbsNotSet = "Carbs not set",
     gramsFormatter = GramsFormatter(locale),

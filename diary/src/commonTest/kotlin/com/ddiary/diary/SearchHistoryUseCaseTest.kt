@@ -7,6 +7,11 @@ import com.ddiary.domain.glucose.GlucoseValue
 import com.ddiary.domain.insulin.InjectionSite
 import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.domain.insulin.InsulinUnits
+import com.ddiary.domain.meal.MacroSource
+import com.ddiary.domain.meal.Macronutrients
+import com.ddiary.domain.meal.MealComponent
+import com.ddiary.domain.meal.MealRecord
+import com.ddiary.domain.meal.NaturalUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -17,7 +22,8 @@ import kotlinx.coroutines.test.runTest
 class SearchHistoryUseCaseTest {
     private val glucose = FakeGlucoseRepository()
     private val insulin = FakeInsulinRepository()
-    private val useCase = SearchHistoryUseCase(glucose, insulin)
+    private val meals = FakeMealRepository()
+    private val useCase = SearchHistoryUseCase(glucose, insulin, meals)
 
     @Test
     fun matchesLocalizedTypeWordsInsulinNamesAndSiteLabelsCaseInsensitively() = runTest {
@@ -83,6 +89,67 @@ class SearchHistoryUseCaseTest {
         assertFalse(feed.hasMore)
     }
 
+    @Test
+    fun matchesMealTextComponentsAndMealWordBeyondSevenDaysAndHidesDeletedMeals() = runTest {
+        meals.emitMeals(
+            listOf(
+                meal(
+                    id = "borscht",
+                    text = "Борщ с пастой",
+                    components = listOf(component("Свёкла")),
+                    utcEpochMs = NOW - 30 * DAY_MS,
+                ),
+                meal(
+                    id = "imported",
+                    text = "Imported snack",
+                    components = emptyList(),
+                    utcEpochMs = NOW - HOUR_MS,
+                    source = SourceId.LOCAL_COMPANION,
+                ),
+                meal(
+                    id = "deleted",
+                    text = "Борщ удалённый",
+                    components = listOf(component("Лук")),
+                    utcEpochMs = NOW - 2 * HOUR_MS,
+                ),
+            ),
+        )
+        meals.markDeletedByUser("deleted")
+
+        assertEquals(listOf("borscht"), useCase.search("борщ", russian).first().recordIds())
+        assertEquals(listOf("borscht"), useCase.search("БОРЩ", russian).first().recordIds())
+        assertEquals(listOf("borscht"), useCase.search("свёкла", russian).first().recordIds())
+        assertEquals(listOf("borscht"), useCase.search("СВЁКЛА", russian).first().recordIds())
+        assertEquals(listOf("imported", "borscht"), useCase.search("meal", english).first().recordIds())
+        assertEquals(listOf("imported", "borscht"), useCase.search("ЕДА", russian).first().recordIds())
+        assertTrue(useCase.search("удалённый", russian).first().recordIds().isEmpty())
+        assertTrue(useCase.search("лук", russian).first().recordIds().isEmpty())
+        assertTrue(meals.matchingQueries.contains(""))
+        assertTrue(meals.matchingQueries.contains("борщ"))
+    }
+
+    private fun meal(
+        id: String,
+        text: String,
+        components: List<MealComponent>,
+        utcEpochMs: Long,
+        source: SourceId = SourceId.MANUAL,
+    ): MealReading = MealReading(
+        id = id,
+        meal = MealRecord(text = text, components = components, source = source),
+        eventTime = EventTime(utcEpochMs, 0),
+        externalId = null,
+        updatedAtMs = utcEpochMs,
+    )
+
+    private fun component(name: String): MealComponent = MealComponent(
+        name = name,
+        naturalUnit = NaturalUnit.G,
+        unitCount = 100.0,
+        macrosPerUnit = Macronutrients(carbsGrams = 0.08, proteinGrams = 0.01, fatGrams = 0.002),
+        macroSource = MacroSource.MANUAL,
+    )
+
     private fun reading(
         id: String,
         utcEpochMs: Long,
@@ -125,6 +192,7 @@ class SearchHistoryUseCaseTest {
         insulin = "инсулин",
         glucose = "глюкоза",
         fingerstick = "глюкометр",
+        meal = "еда",
         siteLabels = mapOf(
             InjectionSite.ABDOMEN to "Живот",
             InjectionSite.ARM to "Плечо",
@@ -138,6 +206,7 @@ class SearchHistoryUseCaseTest {
         insulin = "insulin",
         glucose = "glucose",
         fingerstick = "fingerstick",
+        meal = "meal",
         siteLabels = mapOf(
             InjectionSite.ABDOMEN to "Abdomen",
             InjectionSite.ARM to "Arm",

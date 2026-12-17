@@ -1,5 +1,6 @@
 package com.ddiary.diary
 
+import com.ddiary.domain.meal.MealComponent
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -13,6 +14,9 @@ internal class FakeMealRepository : MealRepository {
     val userDeletedIds = mutableSetOf<String>()
     var failure: Throwable? = null
     var updateFailure: Throwable? = null
+    val searchMealCalls = mutableListOf<Pair<String, Int>>()
+    val searchComponentCalls = mutableListOf<Pair<String, Int>>()
+    val matchingQueries = mutableListOf<String>()
     private val rows = MutableStateFlow<List<Stored>>(emptyList())
 
     val activeMeals: List<MealReading>
@@ -110,6 +114,60 @@ internal class FakeMealRepository : MealRepository {
                 )
                 .take(limit.toInt())
         }
+
+    override suspend fun searchMeals(query: String, limit: Int): List<MealReading> {
+        failure?.let { throw it }
+        searchMealCalls += query to limit
+        val normalized = query.lowercase()
+        return rows.value
+            .filter { stored -> stored.deletedBy == null }
+            .map { it.reading }
+            .filter { reading ->
+                reading.meal.components.isNotEmpty() &&
+                    searchKey(reading).contains(normalized)
+            }
+            .sortedWith(
+                compareByDescending<MealReading> { it.eventTime.utcEpochMs }.thenByDescending { it.id },
+            )
+            .take(limit)
+    }
+
+    override suspend fun searchComponents(query: String, limit: Int): List<MealComponent> {
+        failure?.let { throw it }
+        searchComponentCalls += query to limit
+        val normalized = query.lowercase()
+        return rows.value
+            .filter { stored -> stored.deletedBy == null }
+            .map { it.reading }
+            .sortedWith(
+                compareByDescending<MealReading> { it.eventTime.utcEpochMs }.thenByDescending { it.id },
+            )
+            .flatMap { it.meal.components }
+            .filter { component ->
+                val key = component.name.trim().lowercase()
+                normalized.isEmpty() || key.contains(normalized)
+            }
+            .distinctBy { it.name.trim().lowercase() }
+            .take(limit)
+    }
+
+    override fun observeMealsMatching(query: String): Flow<List<MealReading>> {
+        matchingQueries += query
+        val normalized = query.lowercase()
+        return rows.map { list ->
+            list.filter { stored ->
+                stored.deletedBy == null &&
+                    (normalized.isEmpty() || searchKey(stored.reading).contains(normalized))
+            }
+                .map { it.reading }
+                .sortedWith(compareBy<MealReading> { it.eventTime.utcEpochMs }.thenBy { it.id })
+        }
+    }
+
+    private fun searchKey(reading: MealReading): String =
+        (reading.meal.text + " " + reading.meal.components.joinToString(" ") { it.name })
+            .trim()
+            .lowercase()
 
     fun emitMeals(meals: List<MealReading>) {
         rows.value = meals.map { Stored(it) }

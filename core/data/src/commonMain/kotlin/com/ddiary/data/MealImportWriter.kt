@@ -47,6 +47,7 @@ internal class MealImportWriter(private val queries: MealQueries) {
             analysis_text = meal.analysis,
             source_revision = reading.sourceRevision,
             updated_at_ms = reading.updatedAtMs,
+            search_key = mealSearchKey(meal.text, meal.components.map { it.name }),
         )
         queries.deleteComponents(id)
         insertComponents(id, meal.components)
@@ -73,6 +74,7 @@ internal class MealImportWriter(private val queries: MealQueries) {
             reported_fat_g = meal.reportedFatGrams,
             carbs_source = meal.carbsSource?.code,
             analysis_text = meal.analysis,
+            search_key = mealSearchKey(meal.text, meal.components.map { it.name }),
         )
         insertComponents(reading.id, meal.components)
         return true
@@ -114,6 +116,7 @@ internal class MealImportWriter(private val queries: MealQueries) {
                 carbs_g = columns.carbsG,
                 protein_g = columns.proteinG,
                 fat_g = columns.fatG,
+                name_key = columns.nameKey,
             )
         }
     }

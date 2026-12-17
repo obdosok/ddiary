@@ -616,6 +616,15 @@ class ChartEditorNavigationTest {
         override fun observeHasMealsBefore(utcEpochMs: Long): Flow<Boolean> = flowOf(false)
 
         override fun observeLatestMeals(limit: Long): Flow<List<MealReading>> = flowOf(emptyList())
+
+        override suspend fun searchMeals(query: String, limit: Int): List<MealReading> = emptyList()
+
+        override suspend fun searchComponents(
+            query: String,
+            limit: Int,
+        ): List<com.ddiary.domain.meal.MealComponent> = emptyList()
+
+        override fun observeMealsMatching(query: String): Flow<List<MealReading>> = flowOf(emptyList())
     }
 
     private class FakeInsulinRepository : InsulinRepository {

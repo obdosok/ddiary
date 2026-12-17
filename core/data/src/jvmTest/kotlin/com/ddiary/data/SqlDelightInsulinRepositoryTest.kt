@@ -599,7 +599,7 @@ class SqlDelightInsulinRepositoryTest {
         matchBasal: Boolean = false,
         matchedSites: Set<String> = emptySet(),
     ): Flow<List<InsulinRecord>> = repository.observeSearchDoses(
-        HistorySearchFilter(query, matchGlucose = false, matchBolus, matchBasal, matchedSites),
+        HistorySearchFilter(query, matchGlucose = false, matchBolus, matchBasal, matchMeal = false, matchedSites),
     )
 
     private suspend fun SqlDelightInsulinRepository.find(

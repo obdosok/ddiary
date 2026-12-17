@@ -20,4 +20,21 @@ class HistoryStringsTest {
             RuntimeEnvironment.getApplication().getString(R.string.history_row_subtitle_separator),
         )
     }
+
+    @Test
+    fun englishHistorySearchWordForMeals() {
+        assertEquals(
+            "meal",
+            RuntimeEnvironment.getApplication().getString(R.string.history_search_type_meal),
+        )
+    }
+
+    @Test
+    @Config(qualifiers = "ru-rRU-w411dp-h891dp")
+    fun russianHistorySearchWordForMeals() {
+        assertEquals(
+            "еда",
+            RuntimeEnvironment.getApplication().getString(R.string.history_search_type_meal),
+        )
+    }
 }

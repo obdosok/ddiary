@@ -10,5 +10,6 @@ data class HistorySearchFilter(
     val matchGlucose: Boolean,
     val matchBolus: Boolean,
     val matchBasal: Boolean,
+    val matchMeal: Boolean,
     val matchedSites: Set<String>,
 )

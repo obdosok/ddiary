@@ -163,6 +163,7 @@ class SqlDelightMealRepositoryTest {
             reported_fat_g = null,
             carbs_source = "portion-scaled",
             analysis_text = null,
+            search_key = null,
         )
 
         val stored = repository.observeMealsBetween(0, Long.MAX_VALUE).first().single()
