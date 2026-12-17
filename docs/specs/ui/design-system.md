@@ -33,6 +33,7 @@ A fixed Material 3 colour scheme on neutral graphite surfaces. Violet is reserve
 | `outline` / `outlineVariant` | `#C9CCCF` / `#E3E5E6` | `#3A4047` / `#2C3136` | Borders, dividers, chart grid |
 | `primary` / `onPrimary` | `#5646C8` / `#FFFFFF` | `#B9AEFF` / `#241A6B` | Primary buttons, selected tab, focus |
 | `primaryContainer` / `onPrimaryContainer` | `#E6E1FF` / `#1E1460` | `#3B2FA0` / `#E6E1FF` | Navigation indicator, selected chips |
+| `warning` | `#F2A600` | `#C98E0A` | The "stale · 22 min" line and the overdue basal clock; always with text, never the glucose value or `error` |
 | `error` family | Material 3 baseline | Material 3 baseline | Input validation and failure banners only |
 
 Measured contrast (WCAG): text roles are at least 5.5:1 on every surface they sit on; `primary` on `surface` is 6.8:1 (light) and 8.3:1 (dark). `error` never marks a glucose value, a range, or the out-of-range marker ([`:ui-core` spec](../0006-ui-core.md#material-3-theme-tokens)).
@@ -110,7 +111,7 @@ Level A components live in `:ui-core`; each takes only Level A data. `full` comp
 
 | Component | Anatomy | Notes |
 | :--- | :--- | :--- |
-| `GlucoseHeader` | `valueHero` without a unit label + trend arrow and delta without unit (only when the source or the app provides them), the age small at the top-right corner with an info button whose popup shows the unit and the source name | Age over 15 min shows the value in `onSurfaceVariant` with "stale" and a card with the age and source; over 1 hour the value is replaced by "—" and the card says "No CGM data for 3 h" with a link to data sources (a reading that old must not read as current). `full` slot: range badge (B), app-computed delta (B). |
+| `GlucoseHeader` | A card centred on `valueHero` without a unit label + the trend arrow after it (only when the source or the app provides one); under them one small line with the unitless delta and, from 5 minutes, the age; an info button in the card's top-right corner whose popup shows the unit and the source name. Header, tiles, basal row and chart card share one card style (`surfaceContainer`, `medium`, `space3` × `space2` padding, `space2` gaps) | Age over 15 min shows the value in `onSurfaceVariant` with "stale" and a card with the age and source; over 1 hour the value is replaced by "—" and the card says "No CGM data for 3 h" with a link to data sources (a reading that old must not read as current). `full` slot: range badge (B), app-computed delta (B). |
 | `StatTile` | `meta` label over `valueTile` value + `meta` secondary line | Home tiles: last insulin ("4 U · 22 min"), last meal ("45 g · 1 h 10 min"), insulin in 24 h. `full` adds IOB/COB (F) and TIR (B) tiles in the same grid. |
 | `TimelineRow` | Leading type glyph in its data colour, value + unit, description, trailing time | One row per event in History (and the pre-EP03 Home list); the whole row opens the editor; merged for TalkBack. |
 | `FavouriteChip` | ★ + name + count × unit + carbs | Shown first on an empty meal form; one tap fills the form, Save logs it. Pinned from a component's "☆ Favourite". |
