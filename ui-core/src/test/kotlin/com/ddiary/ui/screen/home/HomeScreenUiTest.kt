@@ -6,9 +6,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -209,6 +211,44 @@ class HomeScreenUiTest {
             .assertHeightIsAtLeast(48.dp)
             .performClick()
         assertEquals(1, sourceClicks)
+    }
+
+    @Test
+    fun homeChartHidesTheProgressBarDuringTheInitialLocalLoad() {
+        showHome(
+            emptyState(),
+            chart = sampleChart(state = chartState().copy(isLoading = true)),
+        )
+        composeRule.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate))
+            .assertDoesNotExist()
+    }
+
+    @Test
+    fun homeChartShowsTheProgressBarWhileAnOlderDayLoads() {
+        showHome(
+            emptyState(),
+            chart = sampleChart(state = chartState().copy(isLoading = true, isLoadingDay = true)),
+        )
+        composeRule.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate))
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun homeChartShowsTheDayLoadErrorAndRetryCallback() {
+        var retries = 0
+        showHome(
+            emptyState(),
+            chart = sampleChart(
+                state = chartState().copy(loadError = true),
+                onRetryLoad = { retries += 1 },
+            ),
+        )
+        composeRule.onNodeWithText("Couldn't load this day.").assertIsDisplayed()
+        composeRule.onNodeWithText("Try again")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+        assertEquals(1, retries)
     }
 
     @Test
@@ -435,6 +475,7 @@ class HomeScreenUiTest {
         onFullscreen: () -> Unit = {},
         today: () -> LocalDate = { LocalDate.of(2026, 12, 15) },
         onDateSelected: (LocalDate) -> Unit = {},
+        onRetryLoad: () -> Unit = {},
     ): HomeChart = HomeChart(
         state = state,
         actions = ChartScreenActions(
@@ -444,7 +485,7 @@ class HomeScreenUiTest {
             onJumpToDate = {},
             onDatePickerDismissed = {},
             onDateSelected = onDateSelected,
-            onRetryLoad = {},
+            onRetryLoad = onRetryLoad,
         ),
         display = ChartDisplay(
             formatting = ChartFormatting(

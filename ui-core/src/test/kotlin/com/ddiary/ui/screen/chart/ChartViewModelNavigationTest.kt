@@ -91,6 +91,23 @@ class ChartViewModelNavigationTest {
     }
 
     @Test
+    fun initialLoadAndChipChangeDoNotMarkTheStateAsDayLoading() = runChartTest {
+        val now = epochMs(2026, 12, 15, 16, 0)
+        val live = reading("live", now - HOUR_MS, 100.0)
+        val repository = ChartFakeGlucoseRepository().apply { emit(listOf(live)) }
+        val viewModel = createViewModel(repository, clock = FakeClock(now))
+        assertTrue(viewModel.state.value.isLoading)
+        assertFalse(viewModel.state.value.isLoadingDay)
+        advanceUntilIdle()
+
+        viewModel.selectSpan(ChartSpan.THREE_HOURS)
+        assertTrue(viewModel.state.value.isLoading)
+        assertFalse(viewModel.state.value.isLoadingDay)
+        advanceUntilIdle()
+        assertFalse(viewModel.state.value.isLoading)
+    }
+
+    @Test
     fun aLiveEmissionAfterAFailedOlderDayLoadKeepsTheErrorAndTheWindowUntilRetry() = runChartTest {
         val now = epochMs(2026, 12, 15, 16, 0)
         val live = reading("live", now - HOUR_MS, 100.0)

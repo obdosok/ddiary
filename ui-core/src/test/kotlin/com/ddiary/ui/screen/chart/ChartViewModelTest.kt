@@ -393,12 +393,20 @@ class ChartViewModelTest {
         )
         advanceUntilIdle()
         assertEquals(DisplayUnit.MG_DL, viewModel.state.value.displayUnit)
+        viewModel.selectSpan(ChartSpan.THREE_HOURS)
+        advanceUntilIdle()
+        val viewport = viewModel.state.value.viewport
+        viewModel.onChartNavigation(ChartNavigationAction.FullscreenChanged(true))
 
         settings.setDisplayUnit(DisplayUnit.MMOL_L)
         advanceUntilIdle()
 
-        assertEquals(DisplayUnit.MMOL_L, viewModel.state.value.displayUnit)
-        assertEquals(1, viewModel.state.value.points.size)
+        val state = viewModel.state.value
+        assertEquals(DisplayUnit.MMOL_L, state.displayUnit)
+        assertEquals(1, state.points.size)
+        assertEquals(ChartSpan.THREE_HOURS, state.span)
+        assertEquals(viewport, state.viewport)
+        assertTrue(state.navigation.fullscreen)
     }
 
     @Test

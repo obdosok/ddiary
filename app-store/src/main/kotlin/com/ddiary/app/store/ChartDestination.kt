@@ -61,7 +61,7 @@ internal fun rememberChartDestination(
     displayUnit: DisplayUnit,
 ): ChartDestination {
     val viewModel: ChartViewModel = viewModel(
-        key = "chart-${displayUnit.name}-${locale.toLanguageTag()}",
+        key = "chart",
         factory = remember(application) { chartViewModelFactory(application.chart) },
     )
     return ChartDestination(

@@ -111,6 +111,7 @@ class ChartViewModel(private val dependencies: ChartDependencies) : ViewModel() 
         mutableState.update {
             it.copy(
                 isLoading = true,
+                isLoadingDay = false,
                 loadError = false,
             )
         }
@@ -138,7 +139,7 @@ class ChartViewModel(private val dependencies: ChartDependencies) : ViewModel() 
             if (failure is CancellationException || failure is Error) throw failure
             if (failure != null && generation == observationGeneration) {
                 logChartLoadFailure(logger, clock, traceId, failure)
-                mutableState.update { it.copy(isLoading = false, loadError = true) }
+                mutableState.update { it.copy(isLoading = false, isLoadingDay = false, loadError = true) }
             }
         }
     }
@@ -179,6 +180,7 @@ class ChartViewModel(private val dependencies: ChartDependencies) : ViewModel() 
                     events = events,
                     emptyState = emptyState,
                     isLoading = false,
+                    isLoadingDay = false,
                     loadError = false,
                     navigation = state.navigation.copy(
                         loadedRange = ChartLoadedRange(loadedFrom, now),

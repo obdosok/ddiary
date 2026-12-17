@@ -115,7 +115,7 @@ private fun fullscreenChartContent(
                 onJumpToDate = actions.onJumpToDate,
             ),
         )
-        if (state.isLoading) {
+        if (state.isLoadingDay) {
             LinearProgressIndicator(
                 modifier = Modifier
                     .fillMaxWidth()

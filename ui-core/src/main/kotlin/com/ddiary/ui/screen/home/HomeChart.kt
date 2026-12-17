@@ -96,7 +96,7 @@ fun homeChartCard(
                     onFullscreen = chart.onFullscreen,
                 ),
             )
-            if (state.isLoading) {
+            if (state.isLoadingDay) {
                 LinearProgressIndicator(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -180,17 +180,28 @@ private fun BoxScope.homeChartDayLoadError(onRetry: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
     ) {
-        Text(
-            text = stringResource(R.string.chart_day_load_error),
-            style = typography.body,
-            color = colors.glucoseValue,
-            textAlign = TextAlign.Center,
-        )
-        Button(
-            onClick = onRetry,
-            modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            shape = MaterialTheme.shapes.medium,
         ) {
-            Text(text = stringResource(R.string.common_retry))
+            Column(
+                modifier = Modifier.padding(DdiaryDimensions.space4),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
+            ) {
+                Text(
+                    text = stringResource(R.string.chart_day_load_error),
+                    style = typography.body,
+                    color = colors.glucoseValue,
+                    textAlign = TextAlign.Center,
+                )
+                Button(
+                    onClick = onRetry,
+                    modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),
+                ) {
+                    Text(text = stringResource(R.string.common_retry))
+                }
+            }
         }
     }
 }

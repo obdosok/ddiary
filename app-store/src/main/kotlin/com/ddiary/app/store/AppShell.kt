@@ -58,19 +58,19 @@ internal fun appShell(
     settings: SettingsViewModels,
 ) {
     val shellViewModel: ShellViewModel = viewModel()
+    val snackbarHostState = remember { SnackbarHostState() }
+    dataSourcesHost(settings.dataSources, snackbarHostState)
     if (chartFullscreenDestination(chart) { shellViewModel.onDestinationSelected(ShellDestination.SETTINGS) }) return
     val destination by shellViewModel.destination.collectAsStateWithLifecycle()
     val homeState by homeViewModel.state.collectAsStateWithLifecycle()
     val historyState by historyViewModel.state.collectAsStateWithLifecycle()
     val composerState by composerViewModel.state.collectAsStateWithLifecycle()
-    val snackbarHostState = remember { SnackbarHostState() }
     val saveableStateHolder = rememberSaveableStateHolder()
     val settingsRoute = rememberSettingsRoute(destination, composerState.isOpen, settings) {
         if (destination == ShellDestination.HISTORY) historyViewModel.onSearchQueryChanged("")
         shellViewModel.onBack()
     }
     composerSnackbarHost(composerViewModel, snackbarHostState)
-    dataSourcesHost(settings.dataSources, snackbarHostState)
     shellScaffold(
         bottomBar = BottomBarConfig(
             selectedItem = destination.barItem,

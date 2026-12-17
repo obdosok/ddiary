@@ -299,6 +299,18 @@ class AppShellSearchTest {
         composeRule.onNodeWithText("Settings").assertIsDisplayed()
     }
 
+    @Test
+    fun newInstallationDialogShowsOverFullscreen() {
+        val statuses = MutableStateFlow<SyncStatus?>(null)
+        val fixture = showAppShell(statuses)
+        composeRule.waitUntil(5_000) { fixture.chart.state.value.navigation.loadedRange != null }
+        composeRule.onNodeWithContentDescription("Full screen").performClick()
+        composeRule.waitForIdle()
+        composeRule.runOnUiThread { statuses.value = SyncStatus(NOW_MS, null, "new_installation") }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("New companion installation").assertIsDisplayed()
+    }
+
     private fun openHistoryWithSearch(query: String): Fixture {
         val fixture = showAppShell()
         composeRule.onNodeWithText("History").performClick()
@@ -309,7 +321,7 @@ class AppShellSearchTest {
         return fixture
     }
 
-    private fun showAppShell(): Fixture {
+    private fun showAppShell(syncStatus: Flow<SyncStatus?> = flowOf(null)): Fixture {
         val deps = ShellTestDeps()
         val home = homeViewModel(deps)
         val history = historyViewModel(deps)
@@ -331,7 +343,7 @@ class AppShellSearchTest {
         val siteEdit = siteEditViewModel(deps)
         val basalSchedule = basalScheduleViewModel(deps)
         val targetRange = targetRangeViewModel(deps)
-        val dataSources = dataSourcesViewModel(deps)
+        val dataSources = dataSourcesViewModel(deps, syncStatus)
         composeRule.setContent {
             DdiaryTheme(darkTheme = false) {
                 appShell(
@@ -352,9 +364,12 @@ class AppShellSearchTest {
         return Fixture(history, shell, chart.viewModel)
     }
 
-    private fun dataSourcesViewModel(deps: ShellTestDeps): DataSourcesViewModel = DataSourcesViewModel(
+    private fun dataSourcesViewModel(
+        deps: ShellTestDeps,
+        syncStatus: Flow<SyncStatus?>,
+    ): DataSourcesViewModel = DataSourcesViewModel(
         syncLocalCompanion = { SyncResult.Failed },
-        observeSyncStatus = { flowOf<SyncStatus?>(null) },
+        observeSyncStatus = { syncStatus },
         confirmNewSourceInstallation = { _, _ -> },
         idGenerator = deps.idGenerator,
         time = ManualGlucoseTime(deps.clock, deps.converter),
