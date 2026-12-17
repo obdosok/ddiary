@@ -67,7 +67,10 @@ import com.ddiary.domain.insulin.InsulinCatalogEntry
 import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.domain.insulin.InsulinUnits
 import com.ddiary.insights.LevelBSettingsStore
+import com.ddiary.insights.ObserveGlucoseTrendUseCase
+import com.ddiary.insights.ObserveLatestRangeStatusUseCase
 import com.ddiary.insights.ObserveTargetRangeUseCase
+import com.ddiary.insights.ObserveTimeInRangeUseCase
 import com.ddiary.insights.TargetRange
 import com.ddiary.insights.UpdateTargetRangeUseCase
 import com.ddiary.platform.logging.LoggingComponents
@@ -383,8 +386,12 @@ class ChartEditorNavigationTest {
 
     private fun targetRangeViewModel(deps: ShellTestDeps): TargetRangeViewModel {
         val store = FakeLevelBSettingsStore()
+        val target = ObserveTargetRangeUseCase(store)
         val wiring = LevelBWiring(
-            observeTargetRange = ObserveTargetRangeUseCase(store),
+            observeTargetRange = target,
+            observeLatestRangeStatus = ObserveLatestRangeStatusUseCase(FakeGlucoseRepository(), target, deps.clock),
+            observeGlucoseTrend = ObserveGlucoseTrendUseCase(FakeGlucoseRepository(), deps.clock),
+            observeTimeInRange = ObserveTimeInRangeUseCase(FakeGlucoseRepository(), target, deps.clock),
             updateTargetRange = UpdateTargetRangeUseCase(store, deps.clock, deps.logger),
             idGenerator = deps.idGenerator,
         )
