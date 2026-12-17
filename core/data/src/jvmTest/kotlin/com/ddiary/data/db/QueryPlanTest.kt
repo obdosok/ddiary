@@ -19,12 +19,12 @@ class QueryPlanTest {
     @Test
     fun everyStatementUsesAnIndexOrAReasonedScanAllowlist() {
         val unallowlistedScans = mutableListOf<String>()
-        for (source in QUERY_SOURCES) {
+        for (source in sqFiles()) {
             for (query in labelledStatements(source)) {
-                val scans = explainQueryPlan(query.sql).filter { TABLE_SCAN.containsMatchIn(it) }
-                if (scans.isEmpty()) continue
+                if (!SELECT_STATEMENT.containsMatchIn(query.sql.trimStart())) continue
+                val scans = scanRows(explainQueryPlan(query.sql))
                 val reason = ALLOWLIST[query.key]
-                if (reason == null) {
+                if (scans.isNotEmpty() && reason == null) {
                     unallowlistedScans += "${query.key}: ${scans.joinToString("; ")}"
                 }
             }
@@ -36,6 +36,17 @@ class QueryPlanTest {
                 unallowlistedScans.joinToString("\n"),
         )
     }
+
+    @Test
+    fun aliasedUnindexedQueryOnGuardedTableIsReportedAsAScan() {
+        val plan = explainQueryPlan("SELECT * FROM meal AS m")
+        assertTrue(
+            scanRows(plan).isNotEmpty(),
+            "Expected a SCAN row for an aliased unindexed meal query, got: $plan",
+        )
+    }
+
+    private fun scanRows(details: List<String>): List<String> = details.filter { it.startsWith("SCAN ") }
 
     private fun explainQueryPlan(sql: String): List<String> {
         val withNamedParameters = NAMED_LIST_PARAMETER.replace(sql, "IN ($1)")
@@ -60,8 +71,8 @@ class QueryPlanTest {
         return details
     }
 
-    private fun labelledStatements(source: String): List<LabelledStatement> {
-        val lines = resolveSqFile(source).readLines()
+    private fun labelledStatements(source: SqFile): List<LabelledStatement> {
+        val lines = source.file.readLines()
         val statements = mutableListOf<LabelledStatement>()
         var label: String? = null
         val sql = mutableListOf<String>()
@@ -76,41 +87,48 @@ class QueryPlanTest {
             } else if (!trimmed.startsWith("--")) {
                 if (trimmed.endsWith(";")) {
                     sql += trimmed.removeSuffix(";")
-                    statements += LabelledStatement(source, requireNotNull(label), sql.joinToString("\n"))
+                    statements += LabelledStatement(source.source, requireNotNull(label), sql.joinToString("\n"))
                     label = null
                 } else {
                     sql += line.trimEnd()
                 }
             }
         }
-        check(label == null) { "$source ended inside an unterminated query: $label" }
+        check(label == null) { "${source.source} ended inside an unterminated query: $label" }
         return statements
     }
 
-    private fun resolveSqFile(source: String): File {
-        val relative = "src/commonMain/sqldelight/com/ddiary/data/db/$source"
+    private fun sqFiles(): List<SqFile> {
+        val relative = "src/commonMain/sqldelight/com/ddiary/data/db"
         val roots = generateSequence(File("").absoluteFile) { it.parentFile }.toList()
-        return roots.firstNotNullOfOrNull { root ->
-            File(root, relative).takeIf(File::isFile)
-                ?: File(root, "core/data/$relative").takeIf(File::isFile)
-        } ?: error("Cannot locate $source from ${File("").absolutePath}")
+        val directory = roots.firstNotNullOfOrNull { root ->
+            File(root, relative).takeIf(File::isDirectory)
+                ?: File(root, "core/data/$relative").takeIf(File::isDirectory)
+        } ?: error("Cannot locate $relative from ${File("").absolutePath}")
+        return directory.walkTopDown()
+            .filter { it.isFile && it.extension == "sq" }
+            .map { SqFile(it.relativeTo(directory).invariantSeparatorsPath, it) }
+            .sortedBy { it.source }
+            .toList()
     }
+
+    private data class SqFile(val source: String, val file: File)
 
     private data class LabelledStatement(val source: String, val label: String, val sql: String) {
         val key: String = "$source:$label"
     }
 
     private companion object {
-        val QUERY_SOURCES = listOf("GlucoseReading.sq", "InsulinDose.sq", "Meal.sq")
-
         val QUERY_LABEL = Regex("^([A-Za-z_][A-Za-z0-9_]*):$")
+        val SELECT_STATEMENT = Regex("(?i)^SELECT\\b")
         val NAMED_LIST_PARAMETER = Regex("(?i)\\bIN\\s+(:[A-Za-z_][A-Za-z0-9_]*)")
         val NAMED_PARAMETER = Regex(":([A-Za-z_][A-Za-z0-9_]*)")
         val POSITIONAL_PARAMETER = Regex("\\?")
-        val TABLE_SCAN = Regex("\\bSCAN\\s+(glucose_reading|insulin_dose|meal|meal_component)\\b")
 
-        // Every entry is an intentional full scan without a matching B-tree index; new scans fail the test.
+        // Scan allowlist for QueryPlanTest; see docs/specs/0003-core-data.md.
         val ALLOWLIST = mapOf(
+            "BasalSchedule.sq:selectAll" to
+                "Basal schedule holds at most two rows (dose_index 0 and 1) and reads them in primary-key order.",
             "GlucoseReading.sq:selectVisible" to
                 "Whole-table standard glucose observation still used by the manual glucose screens.",
             "GlucoseReading.sq:selectAllForAudit" to
@@ -121,6 +139,14 @@ class QueryPlanTest {
                 "Existing limited latest fingerstick read orders by timestamp then id without a covering index.",
             "GlucoseReading.sq:selectSearchReadingsBySource" to
                 "Glucose has no searchable text; History search loads one source's visible readings.",
+            "GlucoseReading.sq:selectHasVisibleBefore" to
+                "EXISTS wrapper is SCAN CONSTANT ROW; inner lookup uses glucose_reading_timestamp_utc_ms.",
+            "GlucoseReading.sq:selectHasAnyVisibleBefore" to
+                "EXISTS wrapper is SCAN CONSTANT ROW; inner lookup uses glucose_reading_timestamp_utc_ms.",
+            "InjectionSite.sq:selectAll" to
+                "Tiny user-editable injection-site catalog ordered by site_order without an index.",
+            "InsulinCatalog.sq:selectAll" to
+                "Tiny built-in and custom insulin catalog ordered by catalog_order without an index.",
             "InsulinDose.sq:selectAllForAudit" to
                 "Whole-table audit observation keeps soft-deleted doses.",
             "InsulinDose.sq:selectVisibleDoses" to
@@ -135,10 +161,14 @@ class QueryPlanTest {
                 "Latest insulin of a category joins the catalog and orders by timestamp then id without an index.",
             "InsulinDose.sq:countActiveDosesForInsulin" to
                 "Catalog lock checks active dose count per insulin; insulin_id has no index.",
+            "InsulinDose.sq:selectHasDosesBefore" to
+                "EXISTS wrapper is SCAN CONSTANT ROW; inner lookup uses insulin_dose_timestamp_utc_ms.",
             "Meal.sq:selectAllForAudit" to
                 "Whole-table audit observation keeps soft-deleted meals.",
             "Meal.sq:selectLatestMeals" to
                 "Existing limited latest meals read orders by timestamp then id without a covering index.",
+            "Meal.sq:selectHasMealsBefore" to
+                "EXISTS wrapper is SCAN CONSTANT ROW; inner lookup uses meal_timestamp_utc_ms.",
         )
     }
 }
