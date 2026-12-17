@@ -1,30 +1,41 @@
 package com.ddiary.ui.chart
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import com.ddiary.ui.R
+import com.ddiary.ui.theme.DdiaryColors
 import com.ddiary.ui.theme.DdiaryDimensions
+import com.ddiary.ui.theme.DdiaryTypography
+
+private const val CHIP_HORIZONTAL_PADDING_DP = 8
 
 /**
  * Range chips 3 h · 6 h · 24 h · 3 d with 48 dp targets that wrap at large font, plus the Now,
  * Jump to date, and Fullscreen icon buttons (UI spec 0006); no chip is selected while zoomed.
+ * Compact chips keep the seven controls on one line at 360 dp when the font scale is default.
  * The actions data class keeps the optional icon callbacks under the parameter limit.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun chartRangeBar(
     selectedSpan: ChartSpan?,
@@ -33,17 +44,14 @@ fun chartRangeBar(
 ) {
     FlowRow(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
+        horizontalArrangement = Arrangement.Start,
         verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space1),
     ) {
         ChartSpan.entries.forEach { span ->
-            FilterChip(
+            chartRangeChip(
+                label = stringResource(spanLabelRes(span)),
                 selected = span == selectedSpan,
                 onClick = { actions.onSpanSelected(span) },
-                modifier = Modifier
-                    .heightIn(min = DdiaryDimensions.minTouchTarget)
-                    .widthIn(min = DdiaryDimensions.minTouchTarget),
-                label = { Text(text = stringResource(spanLabelRes(span))) },
             )
         }
         chartRangeIconButton(
@@ -63,6 +71,50 @@ fun chartRangeBar(
             onClick = { actions.onFullscreen?.invoke() },
             iconRes = R.drawable.ic_chart_fullscreen,
             labelRes = R.string.chart_fullscreen,
+        )
+    }
+}
+
+@Composable
+private fun chartRangeChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val colors = DdiaryColors.from(MaterialTheme.colorScheme)
+    val typography = DdiaryTypography.from(MaterialTheme.typography)
+    val container = if (selected) {
+        MaterialTheme.colorScheme.primaryContainer
+    } else {
+        MaterialTheme.colorScheme.surface
+    }
+    val content = if (selected) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        colors.glucoseValue
+    }
+    Box(
+        modifier = Modifier
+            .sizeIn(
+                minWidth = DdiaryDimensions.minTouchTarget,
+                minHeight = DdiaryDimensions.minTouchTarget,
+            )
+            .selectable(selected = selected, role = Role.Checkbox, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = typography.label,
+            color = content,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier
+                .clip(MaterialTheme.shapes.small)
+                .background(container)
+                .padding(
+                    horizontal = CHIP_HORIZONTAL_PADDING_DP.dp,
+                    vertical = DdiaryDimensions.space1,
+                ),
         )
     }
 }

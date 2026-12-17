@@ -1,0 +1,291 @@
+package com.ddiary.ui.screen.home
+
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import com.ddiary.diary.GlucoseReading
+import com.ddiary.domain.EventTime
+import com.ddiary.domain.SourceId
+import com.ddiary.domain.glucose.DisplayUnit
+import com.ddiary.domain.glucose.GlucosePlausibilityStatus
+import com.ddiary.domain.glucose.GlucoseValue
+import com.ddiary.domain.insulin.InsulinUnits
+import com.ddiary.ui.chart.ChartDisplay
+import com.ddiary.ui.chart.ChartFormatting
+import com.ddiary.ui.chart.ChartLoadedRange
+import com.ddiary.ui.chart.ChartNavigationState
+import com.ddiary.ui.chart.ChartPoint
+import com.ddiary.ui.chart.ChartSpan
+import com.ddiary.ui.chart.ChartViewport
+import com.ddiary.ui.extension.ChartSlots
+import com.ddiary.ui.format.GlucoseFormatter
+import com.ddiary.ui.format.UnitLabels
+import com.ddiary.ui.screen.chart.ChartScreenActions
+import com.ddiary.ui.screen.chart.ChartUiState
+import com.ddiary.ui.theme.DdiaryTheme
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneOffset
+import java.util.Locale
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], qualifiers = "en-rUS-w360dp-h800dp")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class HomeOneScreenLayoutUiTest {
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    @Test
+    fun homeFitsOneScreenWithThreeTilesBasalCardAndChart() {
+        showHome(baseState())
+        val scrollNode = composeRule.onNode(hasScrollAction()).fetchSemanticsNode()
+        val range = scrollNode.config[SemanticsProperties.VerticalScrollAxisRange]
+        assertEquals(0f, range.maxValue(), "Home must not scroll at the default font scale")
+        val rootBounds = composeRule.onRoot().fetchSemanticsNode().boundsInRoot
+        val visibleBottom = rootBounds.bottom - with(composeRule.density) { CONTENT_BOTTOM_DP.dp.toPx() }
+        val minimap = composeRule.onNodeWithContentDescription(MINIMAP_DESCRIPTION)
+            .fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            minimap.bottom <= visibleBottom + 0.5f,
+            "minimap bottom ${minimap.bottom} must be inside $visibleBottom",
+        )
+    }
+
+    @Test
+    fun threeTilesShareOneRowWithEqualHeightInOrder() {
+        showHome(baseState())
+        val insulin = composeRule.onNodeWithContentDescription("Insulin, 4 units, 22 minutes ago")
+            .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val last24h = composeRule.onNodeWithContentDescription("Last 24 hours, 18 units of insulin")
+            .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val tir = composeRule.onNodeWithContentDescription("TIR 24 h")
+            .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertEquals(insulin.top, last24h.top, 0.5f)
+        assertEquals(insulin.top, tir.top, 0.5f)
+        assertEquals(insulin.height, last24h.height, 0.5f)
+        assertEquals(insulin.height, tir.height, 0.5f)
+        assertTrue(
+            insulin.left < last24h.left && last24h.left < tir.left,
+            "tiles must be ordered Insulin, Last 24 h, TIR",
+        )
+    }
+
+    @Test
+    fun chipsAndIconsShareOneLineWithTouchTargets() {
+        showHome(baseState())
+        composeRule.onNodeWithText("6 h").assertIsSelected()
+        assertRangeRowFitsOnOneLine(
+            labels = listOf("3 h", "6 h", "24 h", "3 d"),
+            icons = listOf("Back to now", "Go to date", "Full screen"),
+        )
+    }
+
+    @Test
+    @Config(qualifiers = "ru-rRU-w360dp-h800dp")
+    fun chipsAndIconsShareOneLineInRussian() {
+        showHome(baseState())
+        assertRangeRowFitsOnOneLine(
+            labels = listOf("3 ч", "6 ч", "24 ч", "3 д"),
+            icons = listOf("К текущему времени", "Перейти к дате", "На весь экран"),
+        )
+    }
+
+    @Test
+    fun noBasalReminderGivesTheChartCardMoreHeight() {
+        val state = mutableStateOf(baseState())
+        composeRule.setContent {
+            DdiaryTheme(darkTheme = false) {
+                homeScreen(
+                    state = state.value,
+                    actions = HomeActions(onRetryLoad = {}),
+                    chart = sampleChart(),
+                    contentPadding = PaddingValues(top = CONTENT_TOP_DP.dp, bottom = CONTENT_BOTTOM_DP.dp),
+                    slots = baseSlots(),
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        val withBasal = chartCanvasHeightPx()
+        state.value = baseState().copy(basalReminder = null)
+        composeRule.waitForIdle()
+        val withoutBasal = chartCanvasHeightPx()
+        assertTrue(withoutBasal > withBasal, "chart card must grow when the basal card is absent")
+    }
+
+    @Test
+    fun largeFontScaleScrollsHomeAndKeepsTheCanvasMinimumHeight() {
+        composeRule.setContent {
+            val hostDensity = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(hostDensity.density, fontScale = 2f)) {
+                DdiaryTheme(darkTheme = false) {
+                    homeScreen(
+                        state = baseState(),
+                        actions = HomeActions(onRetryLoad = {}),
+                        chart = sampleChart(),
+                        contentPadding = PaddingValues(top = CONTENT_TOP_DP.dp, bottom = CONTENT_BOTTOM_DP.dp),
+                        slots = baseSlots(),
+                    )
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        val scrollNode = composeRule.onNode(hasScrollAction()).fetchSemanticsNode()
+        val range = scrollNode.config[SemanticsProperties.VerticalScrollAxisRange]
+        assertTrue(range.maxValue() > 0f, "Home must scroll at font scale 2.0")
+        val canvasHeight = chartCanvasHeightPx()
+        val minimumCanvas = with(composeRule.density) { MIN_CANVAS_DP.dp.toPx() }
+        assertTrue(canvasHeight >= minimumCanvas - 0.5f, "canvas height $canvasHeight must keep $minimumCanvas")
+    }
+
+    private fun assertRangeRowFitsOnOneLine(labels: List<String>, icons: List<String>) {
+        val density = composeRule.density
+        val targetPx = with(density) { 48.dp.toPx() }
+        val screenRight = with(density) { 360.dp.toPx() }
+        val bounds = labels.map {
+            composeRule.onNodeWithText(it).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        } + icons.map {
+            composeRule.onNodeWithContentDescription(it).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        }
+        val top = bounds.first().top
+        bounds.forEach { rect ->
+            assertEquals(top, rect.top, 0.5f, "chips and icons must share one line")
+            assertTrue(rect.width >= targetPx - 0.5f, "control width ${rect.width} must be at least 48 dp")
+            assertTrue(rect.height >= targetPx - 0.5f, "control height ${rect.height} must be at least 48 dp")
+            assertTrue(rect.right <= screenRight + 0.5f, "control right ${rect.right} must stay inside 360 dp")
+        }
+    }
+
+    private fun chartCanvasHeightPx(): Float = composeRule
+        .onNodeWithContentDescription("Glucose chart", substring = true)
+        .fetchSemanticsNode()
+        .size
+        .height
+        .toFloat()
+
+    private fun baseState(): HomeUiState = HomeUiState(
+        isLoading = false,
+        latestReading = HomeHeaderReading("124", "mg/dL", HomeAge.Minutes(5), false),
+        tiles = HomeTilesUi(
+            insulinDoseText = "4",
+            insulinAge = HomeAge.Minutes(22),
+            insulinLast24hText = "18",
+            insulinDosePluralCount = 4,
+            insulinLast24hPluralCount = 18,
+        ),
+        basalReminder = BasalReminderUi(
+            insulinId = "tresiba",
+            standardDose = InsulinUnits(14.0),
+            insulinName = "Tresiba",
+            doseText = "14",
+            dosePluralCount = 14,
+            age = HomeAge.Minutes(25),
+            isOverdue = false,
+            titleText = "Basal at 15:00",
+            lineText = "Tresiba · 14 U as scheduled · in 25 min",
+        ),
+        loadError = false,
+    )
+
+    private fun baseSlots(): ChartSlots = ChartSlots(
+        extraTiles = {
+            statTile(
+                label = "TIR",
+                valueText = "72%",
+                secondaryText = null,
+                contentDescription = "TIR 24 h",
+            )
+        },
+    )
+
+    private fun showHome(state: HomeUiState) {
+        composeRule.setContent {
+            DdiaryTheme(darkTheme = false) {
+                homeScreen(
+                    state = state,
+                    actions = HomeActions(onRetryLoad = {}),
+                    chart = sampleChart(),
+                    contentPadding = PaddingValues(top = CONTENT_TOP_DP.dp, bottom = CONTENT_BOTTOM_DP.dp),
+                    slots = baseSlots(),
+                )
+            }
+        }
+        composeRule.waitForIdle()
+    }
+
+    private fun sampleChart(): HomeChart = HomeChart(
+        state = ChartUiState(
+            span = ChartSpan.SIX_HOURS,
+            viewport = ChartViewport.endingAt(CHART_NOW, ChartSpan.SIX_HOURS),
+            followingNow = true,
+            displayUnit = DisplayUnit.MG_DL,
+            points = listOf(
+                ChartPoint.from(
+                    GlucoseReading(
+                        id = "chart-reading",
+                        value = GlucoseValue.fromMgDl(124.0),
+                        status = GlucosePlausibilityStatus.OK,
+                        eventTime = EventTime(CHART_NOW - HOUR_MS, 0),
+                        source = SourceId.LOCAL_COMPANION,
+                        externalId = null,
+                        updatedAtMs = 0L,
+                    ),
+                ),
+            ),
+            emptyState = null,
+            isLoading = false,
+            loadError = false,
+            navigation = ChartNavigationState(
+                loadedRange = ChartLoadedRange(CHART_NOW - 3 * DAY_MS, CHART_NOW),
+            ),
+        ),
+        actions = ChartScreenActions(
+            onSpanSelected = {},
+            onNow = {},
+            onMinimapTap = {},
+            onJumpToDate = {},
+            onDatePickerDismissed = {},
+            onDateSelected = {},
+            onRetryLoad = {},
+        ),
+        display = ChartDisplay(
+            formatting = ChartFormatting(
+                unit = DisplayUnit.MG_DL,
+                formatter = GlucoseFormatter(Locale.ENGLISH, UnitLabels("mg/dL", "mmol/L")),
+                locale = Locale.ENGLISH,
+            ),
+            offsetSecondsAt = { 0 },
+            today = { LocalDate.of(2026, 12, 15) },
+        ),
+        onFullscreen = {},
+    )
+
+    private companion object {
+        const val HOUR_MS = 60 * 60 * 1_000L
+        const val DAY_MS = 24 * HOUR_MS
+        const val CONTENT_TOP_DP = 24
+        const val CONTENT_BOTTOM_DP = 104
+        const val MIN_CANVAS_DP = 120
+        const val MINIMAP_DESCRIPTION = "Overview of 3 days. Tap to move there."
+        val CHART_NOW: Long =
+            LocalDateTime.of(2026, 12, 15, 16, 0).toInstant(ZoneOffset.UTC).toEpochMilli()
+    }
+}

@@ -15,7 +15,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -46,7 +51,8 @@ import com.ddiary.ui.theme.DdiaryTypography
 import kotlin.math.abs
 
 private const val LOADING_BAR_HEIGHT_DP = 4
-private const val CHART_MIN_HEIGHT_DP = 160
+internal const val HOME_CHART_MIN_HEIGHT_DP = 160
+private const val CHART_CANVAS_MIN_HEIGHT_DP = 120
 
 /** Render inputs of the Home chart card: the chart state holder's state, actions, and display. */
 data class HomeChart(
@@ -86,44 +92,90 @@ fun homeChartCard(
         color = MaterialTheme.colorScheme.surfaceContainer,
         shape = MaterialTheme.shapes.medium,
     ) {
-        Column(
-            modifier = Modifier.padding(DdiaryDimensions.space3),
-            verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
-        ) {
-            chartRangeBar(
-                selectedSpan = state.span,
-                actions = ChartRangeBarActions(
-                    onSpanSelected = chart.actions.onSpanSelected,
-                    onNow = chart.actions.onNow,
-                    onJumpToDate = chart.actions.onJumpToDate,
-                    onFullscreen = chart.onFullscreen,
-                ),
-            )
-            if (state.isLoadingDay) {
-                LinearProgressIndicator(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = LOADING_BAR_HEIGHT_DP.dp),
+        Layout(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = DdiaryDimensions.space3),
+            content = {
+                homeChartTop(state, chart)
+                homeChartCanvas(
+                    chart = chart,
+                    content = content,
+                    slots = slots,
+                    onOpenSources = onOpenSources,
                 )
-            }
-            homeChartCanvas(
-                chart = chart,
-                content = content,
-                slots = slots,
-                onOpenSources = onOpenSources,
-            )
-            chartMinimap(
-                state = ChartMinimapState(
-                    points = state.points,
-                    viewport = viewport,
-                    loadedFromUtcMs = loadedRange.fromUtcMs,
-                    loadedToUtcMs = loadedRange.toUtcMs,
-                ),
-                onTap = chart.actions.onMinimapTap,
-            )
+                chartMinimap(
+                    state = ChartMinimapState(
+                        points = state.points,
+                        viewport = viewport,
+                        loadedFromUtcMs = loadedRange.fromUtcMs,
+                        loadedToUtcMs = loadedRange.toUtcMs,
+                    ),
+                    onTap = chart.actions.onMinimapTap,
+                    modifier = Modifier.padding(horizontal = DdiaryDimensions.space3),
+                )
+            },
+        ) { measurables, constraints ->
+            measureChartCardLayout(measurables, constraints)
         }
     }
     homeChartDatePicker(chart)
+}
+
+@Composable
+private fun homeChartTop(state: ChartUiState, chart: HomeChart) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
+    ) {
+        chartRangeBar(
+            selectedSpan = state.span,
+            actions = ChartRangeBarActions(
+                onSpanSelected = chart.actions.onSpanSelected,
+                onNow = chart.actions.onNow,
+                onJumpToDate = chart.actions.onJumpToDate,
+                onFullscreen = chart.onFullscreen,
+            ),
+        )
+        if (state.isLoadingDay) {
+            LinearProgressIndicator(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = DdiaryDimensions.space3)
+                    .heightIn(min = LOADING_BAR_HEIGHT_DP.dp),
+            )
+        }
+    }
+}
+
+private fun MeasureScope.measureChartCardLayout(
+    measurables: List<Measurable>,
+    constraints: Constraints,
+): MeasureResult {
+    val width = constraints.maxWidth
+    val gap = DdiaryDimensions.space2.roundToPx()
+    val top = measurables[0].measure(Constraints(minWidth = width, maxWidth = width))
+    val minimap = measurables[2].measure(Constraints(minWidth = width, maxWidth = width))
+    val canvasMinHeight = CHART_CANVAS_MIN_HEIGHT_DP.dp.roundToPx()
+    val fixedHeight = top.height + gap + gap + minimap.height
+    val naturalHeight = fixedHeight + canvasMinHeight
+    val maxHeight = if (constraints.hasBoundedHeight) constraints.maxHeight else Int.MAX_VALUE
+    val cardHeight = maxOf(constraints.minHeight, naturalHeight).coerceAtMost(maxHeight)
+    val canvasHeight = maxOf(canvasMinHeight, cardHeight - fixedHeight)
+    val canvas = measurables[1].measure(
+        Constraints(
+            minWidth = width,
+            maxWidth = width,
+            minHeight = canvasHeight,
+            maxHeight = canvasHeight,
+        ),
+    )
+    val height = maxOf(cardHeight, top.height + gap + canvas.height + gap + minimap.height)
+    return layout(width, height) {
+        top.placeRelative(0, 0)
+        canvas.placeRelative(0, top.height + gap)
+        minimap.placeRelative(0, top.height + gap + canvas.height + gap)
+    }
 }
 
 @Composable
@@ -148,7 +200,8 @@ private fun homeChartCanvas(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = CHART_MIN_HEIGHT_DP.dp),
+            .heightIn(min = CHART_CANVAS_MIN_HEIGHT_DP.dp)
+            .padding(horizontal = DdiaryDimensions.space3),
     ) {
         glucoseChartCanvas(
             content = content,
