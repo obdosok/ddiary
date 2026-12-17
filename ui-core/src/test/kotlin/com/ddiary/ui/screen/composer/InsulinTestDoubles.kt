@@ -213,6 +213,7 @@ internal class InsulinFakes(
     val catalog: FakeInsulinCatalogRepository = FakeInsulinCatalogRepository(),
     val sites: FakeSiteRepository = FakeSiteRepository(),
     val meal: FakeMealRepository = FakeMealRepository(),
+    val favourites: FakeFavouriteRepository = FakeFavouriteRepository(),
 )
 
 internal fun existingInsulinRecord(

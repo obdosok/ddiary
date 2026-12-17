@@ -425,6 +425,7 @@ class AppShellSearchTest {
                 composerDependencies(
                     ComposerRepositories(deps.glucose, deps.insulin, deps.catalog, deps.sites),
                     deps.meal,
+                    favouritesUseCase(deps.favourites, deps.meal, logging),
                     logging,
                     deps.converter,
                 ),
@@ -553,6 +554,7 @@ class AppShellSearchTest {
         val glucose = AppShellFakeGlucoseRepository()
         val insulin = FakeInsulinRepository()
         val meal = ShellFakeMealRepository()
+        val favourites = FakeFavouriteRepository()
         val catalog = FakeCatalogRepository()
         val settings = FakeSettingsRepository()
         val sites = FakeSiteRepository()

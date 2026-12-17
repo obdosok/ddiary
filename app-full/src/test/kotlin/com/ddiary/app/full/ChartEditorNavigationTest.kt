@@ -341,6 +341,7 @@ class ChartEditorNavigationTest {
                 composerDependencies(
                     ComposerRepositories(deps.glucose, deps.insulin, deps.catalog, deps.sites),
                     deps.meal,
+                    favouritesUseCase(deps.favourites, deps.meal, logging),
                     logging,
                     deps.converter,
                 ),
@@ -466,6 +467,7 @@ class ChartEditorNavigationTest {
         val glucose = FakeGlucoseRepository()
         val insulin = FakeInsulinRepository()
         val meal = ShellFakeMealRepository()
+        val favourites = FakeFavouriteRepository()
         val catalog = FakeCatalogRepository()
         val settings = FakeSettingsRepository()
         val sites = FakeSiteRepository()

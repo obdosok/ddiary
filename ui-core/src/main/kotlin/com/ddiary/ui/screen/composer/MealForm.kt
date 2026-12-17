@@ -21,11 +21,14 @@ import com.ddiary.ui.R
 import com.ddiary.ui.theme.DdiaryDimensions
 import com.ddiary.ui.theme.DdiaryTypography
 
-/** Meal form layout: description, component rows or editor, add-component name field. */
+/** Meal form layout: favourites on an empty form, description, component rows or editor, add-component name field. */
 @Composable
-internal fun mealForm(state: MealFormUiState, controller: MealFormController) {
+internal fun mealForm(state: MealFormUiState, controller: MealFormController, editing: Boolean) {
     val enabled = !state.isSaving
     Column(verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space4)) {
+        if (state.isEmptyNewForm(editing)) {
+            mealQuickChips(state.favourites, enabled, controller)
+        }
         descriptionField(state, controller, enabled)
         componentsSection(state, controller, enabled)
         addComponentSection(controller, enabled)
@@ -63,6 +66,7 @@ private fun componentsSection(state: MealFormUiState, controller: MealFormContro
                     errors = state.errors[key],
                     enabled = enabled,
                     controller = controller,
+                    inFavourites = state.hasComponentFavourite(draft.nameText),
                 )
             } else {
                 mealComponentRow(

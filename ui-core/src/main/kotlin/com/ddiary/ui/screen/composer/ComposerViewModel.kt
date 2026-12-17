@@ -39,6 +39,7 @@ class ComposerViewModel(
     private val effectChannel = Channel<ComposerUiEffect>(Channel.BUFFERED)
     private val store = ComposerStateStore(
         freshState(anchor = time.nowEventTime(), isOpen = false, display = display),
+        onClosed = { mealForm.stopFavourites() },
     )
     private val glucoseRepository = dependencies.glucoseRepository
     private val insulinRepository = dependencies.insulinRepository
@@ -91,10 +92,11 @@ class ComposerViewModel(
             onSaved = recordActions::onSaved,
         ),
     )
-    val mealForm = MealFormController(
+    val mealForm: MealFormController = MealFormController(
         store = store,
         environment = MealFormEnvironment(
             entryService = dependencies.mealEntryService,
+            favourites = dependencies.favourites,
             idGenerator = dependencies.idGenerator,
             logger = dependencies.logger,
             time = dependencies.clock,
@@ -123,7 +125,7 @@ class ComposerViewModel(
             freshState(anchor = time.nowEventTime(), isOpen = true, display = display)
                 .copy(selectedTab = ComposerTab.INSULIN)
         }
-        mealForm.onOpened()
+        mealForm.onOpened(showFavourites = false)
         insulinForm.onOpened(
             basalOpening = InsulinFormOpening(
                 category = InsulinCategory.BASAL,
@@ -135,7 +137,7 @@ class ComposerViewModel(
 
     fun onEditOpened(recordId: String) {
         loadJob?.cancel()
-        mealForm.onOpened()
+        mealForm.onOpened(showFavourites = false)
         loadJob = viewModelScope.launch {
             val outcome = runCatching {
                 glucoseRepository.findActiveById(recordId)?.let(HistoryRecord::Glucose)
@@ -281,13 +283,19 @@ private fun freshState(
     discardDialogVisible = false,
 )
 
-internal class ComposerStateStore(initial: ComposerUiState) {
+internal class ComposerStateStore(
+    initial: ComposerUiState,
+    // Runs on every transition to closed, whichever path closed the sheet (Save, Discard, Show on chart, Delete).
+    private val onClosed: () -> Unit = {},
+) {
     private val mutableState = MutableStateFlow(initial)
     val state: StateFlow<ComposerUiState> = mutableState.asStateFlow()
 
     fun current(): ComposerUiState = mutableState.value
 
     fun update(transform: (ComposerUiState) -> ComposerUiState) {
+        val wasOpen = mutableState.value.isOpen
         mutableState.update(transform)
+        if (wasOpen && !mutableState.value.isOpen) onClosed()
     }
 }

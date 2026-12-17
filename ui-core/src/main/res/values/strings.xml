@@ -159,6 +159,11 @@
     <string name="meal_protein">Protein, g</string>
     <string name="meal_fat">Fat, g</string>
     <string name="meal_collapse">Collapse</string>
+    <string name="meal_favourites_label">Favourites · tap and Save</string>
+    <string name="meal_favourite_component_chip">★ %1$s · %2$s · %3$s g</string>
+    <string name="meal_favourite_meal_chip">★ %1$s · meal · %2$s g</string>
+    <string name="meal_favourite_add">☆ Add to favourites</string>
+    <string name="meal_favourite_remove">★ In favourites</string>
     <string name="meal_add_component">+ Component</string>
     <string name="meal_totals_factor">×%1$s to the whole meal</string>
     <string name="meal_totals">Total: C %1$s g · P %2$s g · F %3$s g · %4$s kcal</string>

@@ -4,6 +4,7 @@ import com.ddiary.common.Clock
 import com.ddiary.common.IdGenerator
 import com.ddiary.common.Logger
 import com.ddiary.diary.DeleteRecordUseCase
+import com.ddiary.diary.FavouritesUseCase
 import com.ddiary.diary.GlucoseEntryService
 import com.ddiary.diary.GlucoseRepository
 import com.ddiary.diary.InsulinEntryService
@@ -24,6 +25,7 @@ data class ComposerDependencies(
     val glucoseEntryService: GlucoseEntryService,
     val insulinEntryService: InsulinEntryService,
     val mealEntryService: MealEntryService,
+    val favourites: FavouritesUseCase,
     val observeInsulinCatalog: ObserveInsulinCatalogUseCase,
     val observeInjectionSites: ObserveInjectionSitesUseCase,
     val resolveDefaultInsulin: ResolveDefaultInsulinUseCase,

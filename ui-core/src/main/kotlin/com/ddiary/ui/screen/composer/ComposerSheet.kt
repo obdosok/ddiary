@@ -128,6 +128,7 @@ private fun ColumnScope.sheetForm(state: ComposerUiState, viewModel: ComposerVie
             ComposerTab.MEAL -> mealForm(
                 state = state.meal,
                 controller = viewModel.mealForm,
+                editing = state.editingRecordId != null,
             )
 
             ComposerTab.INSULIN -> insulinForm(

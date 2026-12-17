@@ -1,8 +1,11 @@
 package com.ddiary.app.store
 
+import com.ddiary.data.SqlDelightFavouriteRepository
+import com.ddiary.data.db.LevelADatabase
 import com.ddiary.diary.DeleteRecordUseCase
 import com.ddiary.diary.GlucoseEntryService
 import com.ddiary.diary.InsulinEntryService
+import com.ddiary.diary.FavouritesUseCase
 import com.ddiary.diary.MealRepository
 import com.ddiary.diary.ObserveInjectionSitesUseCase
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
@@ -13,6 +16,7 @@ import com.ddiary.platform.logging.LoggingComponents
 import com.ddiary.ui.screen.composer.ComposerDependencies
 import com.ddiary.ui.screen.composer.ComposerRepositories
 import com.ddiary.ui.time.LocalDateTimeConverter
+import kotlinx.coroutines.Dispatchers
 
 /**
  * Assembles the composer slice around the process repositories and logging ports, so the Insulin
@@ -22,6 +26,7 @@ import com.ddiary.ui.time.LocalDateTimeConverter
 internal fun composerDependencies(
     repositories: ComposerRepositories,
     mealRepository: MealRepository,
+    favourites: FavouritesUseCase,
     logging: LoggingComponents,
     localDateTimeConverter: LocalDateTimeConverter,
 ): ComposerDependencies {
@@ -52,6 +57,7 @@ internal fun composerDependencies(
             logger = logging.logger,
         ),
         mealEntryService = mealEntryService(mealRepository, logging),
+        favourites = favourites,
         observeInsulinCatalog = ObserveInsulinCatalogUseCase(insulinCatalogRepository),
         observeInjectionSites = ObserveInjectionSitesUseCase(repositories.injectionSites),
         resolveDefaultInsulin = resolveDefaultInsulin,
@@ -79,3 +85,18 @@ internal fun composerDependencies(
         localDateTimeConverter = localDateTimeConverter,
     )
 }
+
+/** Builds the composer slice with the favourites use case over the process database. */
+internal fun composerDependencies(
+    database: LevelADatabase,
+    repositories: ComposerRepositories,
+    mealRepository: MealRepository,
+    logging: LoggingComponents,
+    localDateTimeConverter: LocalDateTimeConverter,
+): ComposerDependencies = composerDependencies(
+    repositories = repositories,
+    mealRepository = mealRepository,
+    favourites = favouritesUseCase(SqlDelightFavouriteRepository(database, Dispatchers.IO), mealRepository, logging),
+    logging = logging,
+    localDateTimeConverter = localDateTimeConverter,
+)

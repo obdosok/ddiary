@@ -95,11 +95,7 @@ class DdiaryApplication : Application() {
         val basalScheduleRepository = SqlDelightBasalScheduleRepository(database, Dispatchers.IO)
         val localDateTimeConverter = createLocalDateTimeConverter()
         val localOffsetResolver = SystemZoneLocalOffsetResolver(ZoneId::systemDefault).also { offsets = it }
-        manualGlucoseSlice = manualGlucoseDependencies(
-            repository = glucoseRepository,
-            logging = logging,
-            localDateTimeConverter = localDateTimeConverter,
-        )
+        manualGlucoseSlice = manualGlucoseDependencies(glucoseRepository, logging, localDateTimeConverter)
         basalComponents = basalSlice(
             repository = basalScheduleRepository,
             insulinRepository = insulinRepository,
@@ -126,7 +122,8 @@ class DdiaryApplication : Application() {
         val composerRepositories = ComposerRepositories(
             glucoseRepository, insulinRepository, insulinCatalogRepository, injectionSiteRepository,
         )
-        composerSlice = composerDependencies(composerRepositories, mealRepository, logging, localDateTimeConverter)
+        composerSlice = composerDependencies(
+            database, composerRepositories, mealRepository, logging, localDateTimeConverter)
         chartComponents = chartSlice(
             composerRepositories, mealRepository, settingsRepository, logging, localDateTimeConverter,
         )
