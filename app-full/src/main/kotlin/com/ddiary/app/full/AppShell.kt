@@ -15,7 +15,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ddiary.ui.screen.composer.ComposerViewModel
-import com.ddiary.ui.screen.composer.composerSheet
 import com.ddiary.ui.screen.composer.composerSnackbarHost
 import com.ddiary.ui.screen.history.HistoryActions
 import com.ddiary.ui.screen.history.HistoryViewModel
@@ -23,7 +22,6 @@ import com.ddiary.ui.screen.history.historyScreen
 import com.ddiary.ui.screen.home.HomeActions
 import com.ddiary.ui.screen.home.HomeViewModel
 import com.ddiary.ui.screen.home.homeScreen
-import com.ddiary.ui.screen.home.rememberHomeChart
 import com.ddiary.ui.screen.settings.BasalScheduleUiState
 import com.ddiary.ui.screen.settings.BasalScheduleViewModel
 import com.ddiary.ui.screen.settings.DataSourcesActions
@@ -60,11 +58,11 @@ internal fun appShell(
     val shellViewModel: ShellViewModel = viewModel()
     val snackbarHostState = remember { SnackbarHostState() }
     dataSourcesHost(settings.dataSources, snackbarHostState)
-    if (chartFullscreenDestination(chart) { shellViewModel.onDestinationSelected(ShellDestination.SETTINGS) }) return
+    val composerState by composerViewModel.state.collectAsStateWithLifecycle()
+    if (chartFullscreenRoute(chart, composerViewModel, shellViewModel, composerState.isOpen)) return
     val destination by shellViewModel.destination.collectAsStateWithLifecycle()
     val homeState by homeViewModel.state.collectAsStateWithLifecycle()
     val historyState by historyViewModel.state.collectAsStateWithLifecycle()
-    val composerState by composerViewModel.state.collectAsStateWithLifecycle()
     val saveableStateHolder = rememberSaveableStateHolder()
     val settingsRoute = rememberSettingsRoute(destination, composerState.isOpen, settings) {
         if (destination == ShellDestination.HISTORY) historyViewModel.onSearchQueryChanged("")
@@ -92,7 +90,7 @@ internal fun appShell(
                         onRefresh = settings.dataSources::onRefresh,
                         onOpenSources = openSources(settingsRoute, shellViewModel),
                     ),
-                    chart = rememberHomeChart(chart.viewModel, chart.display, chart::openFullscreen),
+                    chart = rememberChartCard(chart, composerViewModel),
                     contentPadding = contentPadding,
                     slots = chart.slots,
                 )
@@ -111,7 +109,7 @@ internal fun appShell(
             }
         }
     }
-    if (composerState.isOpen) composerSheet(composerViewModel)
+    composerHost(composerState.isOpen, composerViewModel, chart.viewModel, shellViewModel)
 }
 
 private fun openSources(

@@ -241,7 +241,7 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
   7. [T03.15](tasks/C03/T03.15-favourites-storage.md) — Store favourite components and meals (A)
   8. [T04.22](tasks/C04/T04.22-meal-suggestions.md) — Meal suggestions from past meals, past components, and the library: part 1 use case and reads (A), part 2 form autocomplete and component search (B)
   9. [T04.25](tasks/C04/T04.25-history-meal-text-search.md) — Search meal text and components in History (A, with T04.22 part 1)
-  10. [T04.24](tasks/C04/T04.24-history-meal-rows-and-editor.md) — Manual meal rows in History and Home, the meal editor, and imported meals read-only with Delete (B)
+  10. [T04.24](tasks/C04/T04.24-history-meal-rows-and-editor.md) — Manual meal rows in History, the meal editor, and imported meals read-only with Delete (B)
   11. [T04.15](tasks/C04/T04.15-repeat-meal-end-to-end.md) — Implement Repeat Meal end-to-end (B)
   12. [T04.23](tasks/C04/T04.23-favourites-in-the-meal-form.md) — Favourites in the meal form (B)
   13. [T04.26](tasks/C04/T04.26-home-last-meal-tile.md) — Last-meal tile on Home (B, after EP03's Home changes)

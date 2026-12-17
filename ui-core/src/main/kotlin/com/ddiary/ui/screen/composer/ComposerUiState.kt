@@ -1,5 +1,7 @@
 package com.ddiary.ui.screen.composer
 
+import com.ddiary.domain.EventTime
+
 /** Immutable composer sheet state (docs/specs/ui/0013-home-and-app-shell.md). */
 data class ComposerUiState(
     val isOpen: Boolean,
@@ -12,6 +14,7 @@ data class ComposerUiState(
     val deletePrompt: DeleteRecordPrompt? = null,
     val deleteErrorVisible: Boolean = false,
     val isDeleting: Boolean = false,
+    val pendingShowOnChart: EventTime? = null,
 )
 
 internal fun ComposerUiState.closed(): ComposerUiState = copy(
@@ -21,4 +24,5 @@ internal fun ComposerUiState.closed(): ComposerUiState = copy(
     deletePrompt = null,
     deleteErrorVisible = false,
     isDeleting = false,
+    pendingShowOnChart = null,
 )
