@@ -45,7 +45,7 @@ internal class ChartNavigationController(
                 state.update { it.copy(navigation = it.navigation.copy(datePickerVisible = false)) }
                 jumpToDay(action.date)
             }
-            is ChartNavigationAction.FocusTime -> focusOn(action.utcMs)
+            is ChartNavigationAction.FocusTime -> focusOn(action.utcMs, action.utcOffsetSeconds)
             is ChartNavigationAction.FullscreenChanged -> state.update {
                 it.copy(navigation = it.navigation.copy(fullscreen = action.visible))
             }
@@ -60,7 +60,7 @@ internal class ChartNavigationController(
         val current = state.value
         val loadedRange = currentLoadedRange(now)
         val dayStart = chartStartOfDayUtcMs(date, converter)
-        if (dayStart < loadedRange.fromUtcMs) {
+        if (dayStart < loadedRange.fromUtcMs || dayStart >= loadedRange.toUtcMs) {
             requestDayLoad(ChartDayLoadRequest(chartDayLoadedRange(date, converter), viewport))
         } else {
             val custom = current.navigation.customRange
@@ -77,13 +77,13 @@ internal class ChartNavigationController(
         }
     }
 
-    fun focusOn(utcMs: Long) {
+    fun focusOn(utcMs: Long, utcOffsetSeconds: Int) {
         val now = clock.nowUtcEpochMs()
         val current = state.value
         val loadedRange = currentLoadedRange(now)
         val spanMs = current.viewport?.spanMillis ?: ChartSpan.SIX_HOURS.millis
-        if (utcMs < loadedRange.fromUtcMs) {
-            val date = chartLocalDateAt(utcMs, clock.currentUtcOffsetSeconds())
+        if (utcMs < loadedRange.fromUtcMs || utcMs >= loadedRange.toUtcMs) {
+            val date = chartLocalDateAt(utcMs, utcOffsetSeconds)
             val dayRange = chartDayLoadedRange(date, converter)
             requestDayLoad(
                 ChartDayLoadRequest(dayRange, ChartViewport.centredOn(utcMs, spanMs, dayRange)),
@@ -129,18 +129,16 @@ internal class ChartNavigationController(
         state.value.navigation.loadedRange ?: chartDefaultLoadedRange(nowUtcMs)
 
     fun updateDisplayUnitIfDayLoadActive(unit: DisplayUnit): Boolean {
-        val current = state.value
-        val active = current.navigation.customRange || (lastRequest != null && current.isLoading)
-        if (!active) return false
+        if (!dayLoadActive(state.value)) return false
         state.update { latest ->
-            if (latest.navigation.customRange || (lastRequest != null && latest.isLoading)) {
-                latest.copy(displayUnit = unit)
-            } else {
-                latest
-            }
+            if (dayLoadActive(latest)) latest.copy(displayUnit = unit) else latest
         }
         return true
     }
+
+    private fun dayLoadActive(current: ChartUiState): Boolean =
+        current.navigation.customRange ||
+            (lastRequest != null && (current.isLoading || current.loadError))
 
     private fun applyLocalViewport(viewport: ChartViewport, loadedRange: ChartLoadedRange) {
         state.update { currentState ->
@@ -162,10 +160,15 @@ internal class ChartNavigationController(
         loader.load(
             scope = scope,
             range = request.loadedRange,
-            onLoaded = { readings ->
+            onLoaded = { window ->
                 if (lastRequest === request) {
                     state.update { current ->
-                        val points = readings.map(ChartPoint::from)
+                        val points = window.readings
+                            .filter {
+                                it.eventTime.utcEpochMs >= request.loadedRange.fromUtcMs &&
+                                    it.eventTime.utcEpochMs < request.loadedRange.toUtcMs
+                            }
+                            .map(ChartPoint::from)
                         val hasReading = points.any {
                             it.utcMs in request.viewport.startUtcMs..request.viewport.endUtcMs
                         }
@@ -180,6 +183,7 @@ internal class ChartNavigationController(
                             viewport = request.viewport,
                             followingNow = false,
                             points = points,
+                            events = chartEventsInRange(window, request.loadedRange),
                             emptyState = emptyState,
                             isLoading = false,
                             loadError = false,

@@ -1,6 +1,8 @@
 package com.ddiary.ui.screen.chart
 
+import com.ddiary.diary.ChartWindow
 import com.ddiary.ui.chart.ChartEmptyState
+import com.ddiary.ui.chart.ChartEvent
 import com.ddiary.ui.chart.ChartLoadedRange
 import com.ddiary.ui.chart.ChartSpan
 import com.ddiary.ui.chart.ChartViewport
@@ -11,6 +13,7 @@ import java.time.ZoneOffset
 
 private const val ONE_DAY = 1L
 private const val TWO_DAYS = 2L
+private const val ONE_MILLISECOND = 1L
 
 internal fun chartLocalDateAt(utcMs: Long, offsetSeconds: Int): LocalDate =
     Instant.ofEpochMilli(utcMs)
@@ -35,6 +38,17 @@ internal fun chartDayLoadedRange(date: LocalDate, converter: LocalDateTimeConver
 
 internal fun chartDefaultLoadedRange(nowUtcMs: Long): ChartLoadedRange =
     ChartLoadedRange(fromUtcMs = nowUtcMs - ChartSpan.THREE_DAYS.millis, toUtcMs = nowUtcMs)
+
+internal fun chartEvents(window: ChartWindow, fromUtcMs: Long, toUtcMsInclusive: Long): List<ChartEvent> {
+    val doses = window.doses.filterNot { it.isAirShot }.map { record -> ChartEvent.from(record) }
+    val meals = window.meals.map { record -> ChartEvent.from(record) }
+    return (doses + meals)
+        .filter { it.utcMs in fromUtcMs..toUtcMsInclusive }
+        .sortedWith(compareBy<ChartEvent> { it.utcMs }.thenBy { it.id })
+}
+
+internal fun chartEventsInRange(window: ChartWindow, range: ChartLoadedRange): List<ChartEvent> =
+    chartEvents(window, range.fromUtcMs, range.toUtcMs - ONE_MILLISECOND)
 
 internal fun chartEmptyStateForViewport(viewport: ChartViewport, state: ChartUiState): ChartEmptyState? {
     if (state.points.any { it.utcMs in viewport.startUtcMs..viewport.endUtcMs }) return null

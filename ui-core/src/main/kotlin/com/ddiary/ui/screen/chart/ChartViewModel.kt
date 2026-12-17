@@ -7,7 +7,6 @@ import com.ddiary.diary.ChartWindow
 import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.ui.chart.ChartEmptyState
 import com.ddiary.ui.chart.ChartLoadedRange
-import com.ddiary.ui.chart.ChartEvent
 import com.ddiary.ui.chart.ChartPoint
 import com.ddiary.ui.chart.ChartSpan
 import com.ddiary.ui.chart.ChartViewport
@@ -217,11 +216,3 @@ private data class ChartObservation(
     val displayUnit: DisplayUnit,
     val hasAnyReadings: Boolean?,
 )
-
-private fun chartEvents(window: ChartWindow, loadedFrom: Long, now: Long): List<ChartEvent> {
-    val doses = window.doses.filterNot { it.isAirShot }.map { record -> ChartEvent.from(record) }
-    val meals = window.meals.map { record -> ChartEvent.from(record) }
-    return (doses + meals)
-        .filter { it.utcMs in loadedFrom..now }
-        .sortedWith(compareBy<ChartEvent> { it.utcMs }.thenBy { it.id })
-}

@@ -8,7 +8,7 @@ sealed interface ChartNavigationAction {
 
     data class DateSelected(val date: LocalDate) : ChartNavigationAction
 
-    data class FocusTime(val utcMs: Long) : ChartNavigationAction
+    data class FocusTime(val utcMs: Long, val utcOffsetSeconds: Int) : ChartNavigationAction
 
     data class FullscreenChanged(val visible: Boolean) : ChartNavigationAction
 }

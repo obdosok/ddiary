@@ -1,9 +1,12 @@
 package com.ddiary.ui.screen.chart
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsAtLeast
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -16,9 +19,10 @@ import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.glucose.GlucoseValue
 import com.ddiary.ui.chart.ChartDisplay
 import com.ddiary.ui.chart.ChartEmptyState
+import com.ddiary.ui.chart.ChartEvent
+import com.ddiary.ui.chart.ChartEventKind
 import com.ddiary.ui.chart.ChartFormatting
 import com.ddiary.ui.chart.ChartLoadedRange
-import com.ddiary.ui.chart.ChartNavigationCallbacks
 import com.ddiary.ui.chart.ChartNavigationState
 import com.ddiary.ui.chart.ChartPoint
 import com.ddiary.ui.chart.ChartRangeBarActions
@@ -27,6 +31,8 @@ import com.ddiary.ui.chart.ChartViewport
 import com.ddiary.ui.chart.chartIsDateSelectable
 import com.ddiary.ui.chart.chartLocalDateToUtcDateMillis
 import com.ddiary.ui.chart.chartRangeBar
+import com.ddiary.ui.extension.ChartBackgroundLayer
+import com.ddiary.ui.extension.ChartSlots
 import com.ddiary.ui.format.GlucoseFormatter
 import com.ddiary.ui.format.UnitLabels
 import com.ddiary.ui.theme.DdiaryTheme
@@ -49,7 +55,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ChartNavigationUiTest {
     @get:Rule
-    val composeRule = createComposeRule()
+    val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
     fun rangeBarShowsJumpToDateAndFullscreenIconButtonsWith48DpTargets() {
@@ -98,7 +104,6 @@ class ChartNavigationUiTest {
                         onJumpToDate = { jumpClicks += 1 },
                         onDateSelected = { selected = it },
                     ),
-                    navigation = ChartNavigationCallbacks(),
                     display = display(today),
                 )
             }
@@ -123,7 +128,6 @@ class ChartNavigationUiTest {
                 fullscreenChartScreen(
                     state = chartState(now, datePickerVisible = true),
                     actions = actions(onDatePickerDismissed = { dismissed = true }),
-                    navigation = ChartNavigationCallbacks(),
                     display = display(today),
                 )
             }
@@ -154,7 +158,6 @@ class ChartNavigationUiTest {
                 fullscreenChartScreen(
                     state = state,
                     actions = actions(onRetryLoad = { retries += 1 }),
-                    navigation = ChartNavigationCallbacks(),
                     display = display(today),
                 )
             }
@@ -168,7 +171,104 @@ class ChartNavigationUiTest {
         composeRule.waitForIdle()
         assertEquals(1, retries)
         composeRule.onNodeWithContentDescription(
-            "Glucose chart, 6 h: latest 124, lowest 124, highest 124 mg/dL. ",
+            "Glucose chart, 6 h: latest 124, lowest 124, highest 124 mg/dL. " +
+                "Boluses: 0, basal doses: 0, meals: 0, fingersticks: 0.",
+        ).assertIsDisplayed()
+    }
+
+    @Test
+    fun fullscreenChartScreenForwardsTheOpenSourcesCallback() {
+        val today = LocalDate.of(2026, 12, 15)
+        val now = utc(2026, 12, 15, 16, 0)
+        var sourceClicks = 0
+        val state = chartState(now, datePickerVisible = false).copy(
+            emptyState = ChartEmptyState.NO_DATA_SOURCE,
+        )
+        composeRule.setContent {
+            DdiaryTheme(darkTheme = false) {
+                fullscreenChartScreen(
+                    state = state,
+                    actions = actions(),
+                    display = display(today),
+                    onOpenSources = { sourceClicks += 1 },
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Data sources")
+            .assertIsDisplayed()
+            .performClick()
+        composeRule.waitForIdle()
+        assertEquals(1, sourceClicks)
+    }
+
+    @Test
+    fun fullscreenChartScreenDrawsTheProvidedChartSlots() {
+        val today = LocalDate.of(2026, 12, 15)
+        val now = utc(2026, 12, 15, 16, 0)
+        val reading = reading("a", now - HOUR_MS, 124.0)
+        var backgroundDraws = 0
+        val slots = ChartSlots(
+            background = ChartBackgroundLayer { _, _, _ -> backgroundDraws += 1 },
+        )
+        val state = chartState(now, datePickerVisible = false).copy(
+            points = listOf(ChartPoint.from(reading)),
+            emptyState = null,
+        )
+        composeRule.setContent {
+            DdiaryTheme(darkTheme = false) {
+                fullscreenChartScreen(
+                    state = state,
+                    actions = actions(),
+                    display = display(today),
+                    slots = slots,
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.runOnUiThread {
+            val view = composeRule.activity.window.decorView
+            val bitmap = Bitmap.createBitmap(
+                view.width.coerceAtLeast(1),
+                view.height.coerceAtLeast(1),
+                Bitmap.Config.ARGB_8888,
+            )
+            view.draw(Canvas(bitmap))
+        }
+        assertTrue(backgroundDraws > 0)
+    }
+
+    @Test
+    fun fullscreenChartScreenShowsTheChartEventsInTheCanvas() {
+        val today = LocalDate.of(2026, 12, 15)
+        val now = utc(2026, 12, 15, 16, 0)
+        val reading = reading("a", now - HOUR_MS, 124.0)
+        val meal = ChartEvent(
+            id = "meal",
+            utcMs = now - 2 * HOUR_MS,
+            offsetSeconds = 0,
+            kind = ChartEventKind.MEAL,
+            carbsGrams = 40.0,
+            mealText = "Breakfast",
+        )
+        val state = chartState(now, datePickerVisible = false).copy(
+            points = listOf(ChartPoint.from(reading)),
+            events = listOf(meal),
+            emptyState = null,
+        )
+        composeRule.setContent {
+            DdiaryTheme(darkTheme = false) {
+                fullscreenChartScreen(
+                    state = state,
+                    actions = actions(),
+                    display = display(today),
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription(
+            "Glucose chart, 6 h: latest 124, lowest 124, highest 124 mg/dL. " +
+                "Boluses: 0, basal doses: 0, meals: 1, fingersticks: 0.",
         ).assertIsDisplayed()
     }
 

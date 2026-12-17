@@ -1,5 +1,6 @@
 package com.ddiary.ui.screen.chart
 
+import com.ddiary.ui.chart.ChartNavigationCallbacks
 import com.ddiary.ui.chart.ChartSpan
 import java.time.LocalDate
 
@@ -12,4 +13,5 @@ data class ChartScreenActions(
     val onDatePickerDismissed: () -> Unit,
     val onDateSelected: (LocalDate) -> Unit,
     val onRetryLoad: () -> Unit,
+    val navigation: ChartNavigationCallbacks = ChartNavigationCallbacks(),
 )

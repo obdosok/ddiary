@@ -8,7 +8,7 @@ import com.ddiary.common.Logger
 import com.ddiary.common.RedactedError
 import com.ddiary.common.Severity
 import com.ddiary.common.TraceId
-import com.ddiary.diary.GlucoseReading
+import com.ddiary.diary.ChartWindow
 import com.ddiary.diary.ObserveChartWindowUseCase
 import com.ddiary.ui.chart.ChartLoadedRange
 import kotlin.coroutines.cancellation.CancellationException
@@ -57,7 +57,7 @@ internal class ChartDayLoader(
     fun load(
         scope: CoroutineScope,
         range: ChartLoadedRange,
-        onLoaded: (List<GlucoseReading>) -> Unit,
+        onLoaded: (ChartWindow) -> Unit,
         onFailed: () -> Unit,
     ) {
         job?.cancel()
@@ -68,12 +68,7 @@ internal class ChartDayLoader(
             val failure = runCatching {
                 observeChartWindow(range.fromUtcMs, inclusiveTo).collect { window ->
                     if (requestGeneration == generation) {
-                        onLoaded(
-                            window.readings.filter {
-                                it.eventTime.utcEpochMs >= range.fromUtcMs &&
-                                    it.eventTime.utcEpochMs < range.toUtcMs
-                            },
-                        )
+                        onLoaded(window)
                     }
                 }
             }.exceptionOrNull()

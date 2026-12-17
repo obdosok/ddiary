@@ -31,9 +31,9 @@ import androidx.compose.ui.unit.dp
 import com.ddiary.ui.R
 import com.ddiary.ui.chart.ChartCanvasState
 import com.ddiary.ui.chart.ChartDisplay
+import com.ddiary.ui.chart.ChartEmptyState
 import com.ddiary.ui.chart.ChartLoadedRange
 import com.ddiary.ui.chart.ChartMinimapState
-import com.ddiary.ui.chart.ChartNavigationCallbacks
 import com.ddiary.ui.chart.ChartRangeBarActions
 import com.ddiary.ui.chart.ChartSpan
 import com.ddiary.ui.chart.ChartViewport
@@ -42,6 +42,7 @@ import com.ddiary.ui.chart.chartMinimap
 import com.ddiary.ui.chart.chartRangeBar
 import com.ddiary.ui.chart.chartReadout
 import com.ddiary.ui.chart.glucoseChartCanvas
+import com.ddiary.ui.extension.ChartSlots
 import com.ddiary.ui.theme.DdiaryColors
 import com.ddiary.ui.theme.DdiaryDimensions
 import com.ddiary.ui.theme.DdiaryTypography
@@ -57,8 +58,9 @@ private const val LOADING_BAR_HEIGHT_DP = 4
 fun fullscreenChartScreen(
     state: ChartUiState,
     actions: ChartScreenActions,
-    navigation: ChartNavigationCallbacks,
     display: ChartDisplay,
+    slots: ChartSlots = ChartSlots(),
+    onOpenSources: (() -> Unit)? = null,
 ) {
     hideSystemBarsWhileVisible()
     val viewport = state.viewport ?: return
@@ -69,12 +71,13 @@ fun fullscreenChartScreen(
         formatting = display.formatting,
         offsetSecondsAt = display.offsetSecondsAt,
         emptyState = state.emptyState,
+        events = state.events,
     )
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = DdiaryColors.from(MaterialTheme.colorScheme).screenBackground,
     ) {
-        fullscreenChartContent(state, actions, navigation, content)
+        fullscreenChartContent(state, actions, content, slots, onOpenSources)
     }
     if (state.navigation.datePickerVisible) {
         chartDatePickerDialog(
@@ -90,8 +93,9 @@ fun fullscreenChartScreen(
 private fun fullscreenChartContent(
     state: ChartUiState,
     actions: ChartScreenActions,
-    navigation: ChartNavigationCallbacks,
     content: ChartCanvasState,
+    slots: ChartSlots,
+    onOpenSources: (() -> Unit)?,
 ) {
     val viewport = state.viewport ?: return
     val loadedRange = state.navigation.loadedRange
@@ -125,13 +129,19 @@ private fun fullscreenChartContent(
             glucoseChartCanvas(
                 content = content,
                 modifier = Modifier.matchParentSize(),
-                navigation = navigation,
+                slots = slots,
+                onOpenSources = onOpenSources,
+                navigation = actions.navigation,
             )
-            chartReadout(
-                content = content,
-                modifier = Modifier.matchParentSize(),
-                navigation = navigation,
-            )
+            // UI spec 0006: with no data source the chart shows the Sources action; the readout's
+            // full-size gesture layer must not cover it.
+            if (content.emptyState != ChartEmptyState.NO_DATA_SOURCE) {
+                chartReadout(
+                    content = content,
+                    modifier = Modifier.matchParentSize(),
+                    navigation = actions.navigation,
+                )
+            }
             if (state.loadError) {
                 chartDayLoadError(onRetry = actions.onRetryLoad)
             }
