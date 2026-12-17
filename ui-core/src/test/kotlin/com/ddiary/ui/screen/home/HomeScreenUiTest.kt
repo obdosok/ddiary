@@ -63,7 +63,7 @@ class HomeScreenUiTest {
         showHome(emptyState())
         composeRule.onNode(hasText("—") and hasText("No readings yet")).assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Insulin, no doses yet").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Last 24 hours, 0 units of insulin").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Last 24 hours, 0 units of bolus insulin").assertIsDisplayed()
         composeRule.onNodeWithText("Last 24 h", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithText("0 U", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithText("Full history").assertDoesNotExist()
@@ -85,7 +85,7 @@ class HomeScreenUiTest {
             ),
         )
         val insulin = composeRule.onNodeWithContentDescription("Insulin, 4 units, 22 minutes ago")
-        val last24h = composeRule.onNodeWithContentDescription("Last 24 hours, 18 units of insulin")
+        val last24h = composeRule.onNodeWithContentDescription("Last 24 hours, 18 units of bolus insulin")
         insulin.assertIsDisplayed()
         last24h.assertIsDisplayed()
         composeRule.onNodeWithText("4 U", useUnmergedTree = true).assertIsDisplayed()
@@ -110,7 +110,7 @@ class HomeScreenUiTest {
             ),
         )
         composeRule.onNodeWithContentDescription("Insulin, 1 unit, 1 minute ago").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Last 24 hours, 1 unit of insulin").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Last 24 hours, 1 unit of bolus insulin").assertIsDisplayed()
     }
 
     @Test

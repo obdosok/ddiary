@@ -47,10 +47,10 @@
     <string name="header_content_description_no_source_stale_trend">Глюкоза %1$s %2$s, %3$s, устарело, тренд от источника</string>
     <string name="home_tile_insulin">Инсулин</string>
     <string name="home_tile_insulin_24h">За 24 ч</string>
-    <string name="home_tile_insulin_24h_secondary">инсулин</string>
+    <string name="home_tile_insulin_24h_secondary">болюс</string>
     <string name="home_tile_insulin_content_description">Инсулин, %1$s, %2$s</string>
     <string name="home_tile_insulin_content_description_no_dose">Инсулин, доз пока нет</string>
-    <string name="home_tile_insulin_24h_content_description">За 24 часа, %1$s инсулина</string>
+    <string name="home_tile_insulin_24h_content_description">За 24 часа, %1$s болюсного инсулина</string>
     <string name="home_tile_insulin_24h_content_description_placeholder">За 24 часа, —</string>
     <plurals name="home_tile_insulin_units">
         <item quantity="one">%1$s единица</item>
