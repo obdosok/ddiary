@@ -100,19 +100,20 @@ internal class MealImportWriter(private val queries: MealQueries) {
 
     fun insertComponents(mealId: String, components: List<MealComponent>) {
         components.forEachIndexed { index, component ->
+            val columns = component.toColumns()
             queries.insertComponent(
                 meal_id = mealId,
                 component_order = index.toLong(),
-                name = component.name,
-                unit_code = component.naturalUnit.code,
-                quantity = component.unitCount,
-                grams_per_unit = component.gramsPerUnit,
-                texture = component.texture?.code,
-                is_dish = if (component.isDish) 1L else 0L,
-                macro_source = component.macroSource?.code,
-                carbs_g = component.macrosPerUnit.carbsGrams,
-                protein_g = component.macrosPerUnit.proteinGrams,
-                fat_g = component.macrosPerUnit.fatGrams,
+                name = columns.name,
+                unit_code = columns.unitCode,
+                quantity = columns.quantity,
+                grams_per_unit = columns.gramsPerUnit,
+                texture = columns.texture,
+                is_dish = if (columns.isDish) 1L else 0L,
+                macro_source = columns.macroSource,
+                carbs_g = columns.carbsG,
+                protein_g = columns.proteinG,
+                fat_g = columns.fatG,
             )
         }
     }
