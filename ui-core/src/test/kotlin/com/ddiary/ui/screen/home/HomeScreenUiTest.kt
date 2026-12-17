@@ -269,7 +269,7 @@ class HomeScreenUiTest {
             .assertIsDisplayed()
         val extraTile = composeRule.onNodeWithText("TIR 72%")
         extraTile.assertIsDisplayed()
-        val last24h = composeRule.onNodeWithContentDescription("Last 24 hours, 0 units of insulin")
+        val last24h = composeRule.onNodeWithContentDescription("Last 24 hours, 0 units of bolus insulin")
             .fetchSemanticsNode().boundsInRoot
         val extraTileBounds = extraTile.fetchSemanticsNode().boundsInRoot
         assertTrue(

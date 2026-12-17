@@ -75,7 +75,7 @@ class HomeOneScreenLayoutUiTest {
         showHome(baseState())
         val insulin = composeRule.onNodeWithContentDescription("Insulin, 4 units, 22 minutes ago")
             .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        val last24h = composeRule.onNodeWithContentDescription("Last 24 hours, 18 units of insulin")
+        val last24h = composeRule.onNodeWithContentDescription("Last 24 hours, 18 units of bolus insulin")
             .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         val tir = composeRule.onNodeWithContentDescription("TIR 24 h")
             .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
