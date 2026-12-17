@@ -205,6 +205,26 @@ class DataSourcesViewModelTest {
     }
 
     @Test
+    fun refreshWhileANewInstallationIsPendingSyncsWithoutConfirming() = runDataSourcesTest {
+        val order = mutableListOf<String>()
+        val statuses = MutableStateFlow<SyncStatus?>(SyncStatus(nowMs, null, "new_installation"))
+        val viewModel = createViewModel(
+            statuses = statuses,
+            sync = {
+                order += "sync"
+                SyncResult.NewSourceInstallation
+            },
+            confirm = { _, _ -> order += "confirm" },
+        )
+        advanceUntilIdle()
+
+        viewModel.onRefresh()
+        advanceUntilIdle()
+
+        assertEquals(listOf("sync"), order)
+    }
+
+    @Test
     fun importConfirmsThenSyncsWithTheCompanionSource() = runDataSourcesTest {
         val order = mutableListOf<String>()
         val confirmed = mutableListOf<Pair<SourceId, TraceId>>()
