@@ -674,7 +674,7 @@ class ComposerViewModelTest {
                 insulinRepository = insulinRepository,
                 deleteRecord = deleteRecord,
                 restoreRecord = RestoreRecordUseCase(repository, insulinRepository, mealRepository, clock, logger),
-                undoSave = UndoSaveUseCase(deleteRecord, repository, insulinRepository, clock, logger),
+                undoSave = UndoSaveUseCase(deleteRecord, repository, insulinRepository, mealRepository, clock, logger),
                 idGenerator = idGenerator,
                 logger = logger,
                 clock = clock,

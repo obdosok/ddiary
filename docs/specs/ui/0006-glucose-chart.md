@@ -5,7 +5,7 @@
 - **Functional spec:** [docs/spec.md 2.2](../../spec.md#22-storage-plausibility-and-refresh-frequency-level-a), [2.3](../../spec.md#23-chart-display-current-trend-and-navigation-mixed-levels-a-b-f), [4.3](../../spec.md#43-actions-on-records-level-a-unexplained-rise-edits-are-level-f-full-only) (Show on chart, deleted imported records)
 - **Module spec:** [docs/specs/0006-ui-core.md](../0006-ui-core.md), [docs/specs/0004-diary.md](../0004-diary.md), [local-events-api-v1.md](../local-events-api-v1.md)
 - **Edition / Level:** Level A (`store` + `full`); the range band, range colours, Low/High badge, app-computed trend, and TIR tile are Level B (`full` only, UI spec 0014, T10.31); forecast and What-if are Level F (later)
-- **Prototype:** [UI prototype v8](prototype/README.md) — the Home chart card and fullscreen chart (`index.html#home`, phase EP03), the reading header with the "CGM data" demo switch, and Settings → Data sources (`index.html#settings`); the Home layout and bottom bar are [UI spec 0013](0013-home-and-app-shell.md), the record editor is [UI spec 0004](0004-history-and-edit.md)
+- **Prototype:** [UI prototype v10](prototype/README.md) — the Home chart card and fullscreen chart (`index.html#home`, phase EP03), the reading header with the "CGM data" demo switch, and Settings → Data sources (`index.html#settings`); the Home layout and bottom bar are [UI spec 0013](0013-home-and-app-shell.md), the record editor is [UI spec 0004](0004-history-and-edit.md)
 
 ---
 
@@ -20,9 +20,9 @@
 
 | State | Shows | Rule |
 | :--- | :--- | :--- |
-| Fresh | One line: value in `valueHero` without a unit label, then any trend; the age "3 min" small at the top-right corner with an info button (ⓘ, 48 dp target) after it; the info popup shows the unit ("mg/dL"), "Companion · 3 min ago" and any trend origin | The unit stays in the spoken header, the popup and Settings; the number format already differs (mg/dL whole, mmol/L one decimal). No separate meta line ([D159](../../journal.md)). The latest standard-visible reading of any source (a newer fingerstick wins and reads "fingerstick · 3 min ago"); age updates every minute. Only the local companion is "Companion" and only manual readings are "fingerstick"; another source shows the age only. A manual fingerstick always keeps this look at any age |
-| Source trend | Arrow about the height of the value's capitals and a smaller signed delta without unit after the value; "trend from source" in the info popup | Only when the source sends delta or trend (spec 2.3); the companion sends none, so the Level A header shows none; never computed in Level A |
-| Stale | Value in the muted style; the corner age reads "stale · 22 min" in the warning style; card "Last value 22 min ago · waiting for a new value" with **Refresh** and **Sources** | The latest non-manual reading is older than 15 minutes |
+| Fresh | A card centred on the value: the value in `valueHero` without a unit label, then any trend arrow; under them one small line with the delta ("−3 in 5 min") when there is a trend, then the age only while the reading is late ("6 min ago", from 5 minutes); an info button (ⓘ, 48 dp target) in the card's top-right corner; the info popup shows the unit ("mg/dL"), "Companion · 3 min ago" and any trend origin | The unit stays in the spoken header, the popup and Settings; the number format already differs (mg/dL whole, mmol/L one decimal) ([D159](../../journal.md)). Under 5 minutes the age is only in the popup and the spoken header, so a 1-minute source does not show "0 min" all the time; from 5 minutes it is on the card, so an old value never reads as current ([D164](../../journal.md)). The latest standard-visible reading of any source (a newer fingerstick wins and reads "fingerstick · 3 min ago"); age updates every minute. Only the local companion is "Companion" and only manual readings are "fingerstick"; another source shows the age only. A manual fingerstick always keeps this look at any age |
+| Source trend | Arrow about the height of the value's capitals after the value; the signed delta without unit on the line under it; "trend from source" in the info popup | Only when the source sends delta or trend (spec 2.3); the companion sends none, so the Level A header shows none; never computed in Level A |
+| Stale | Value in the muted style; the line under the value reads "stale · 22 min" in the warning style; card "Last value 22 min ago · waiting for a new value" with **Refresh** and **Sources** | The latest non-manual reading is older than 15 minutes |
 | No data | "—" instead of the value; card "No CGM data for 3 h · the companion is not responding" with **Refresh** and **Sources** | The latest non-manual reading is older than 1 hour; the second line names the last sync result (not responding, or no new readings) and is omitted while the result is unknown; a passive display, not the Level B alert |
 | No reading ever | "—" and "No readings yet" | As in EP02a |
 
@@ -30,20 +30,20 @@
 
 | Element | Control | Default | Rules | Mapping |
 | :--- | :--- | :--- | :--- | :--- |
-| Range chips | Chips 3 h · 6 h · 24 h · 3 d; then icon buttons Now, Jump to date, Fullscreen, in one row at the default font scale | 6 h, ending now | A chip sets the visible span and returns the window to now; compact chips keep the row on one line ([D158](../../journal.md)) | `ChartViewport` |
+| Toolbar and span | Home: icon buttons Now, Jump to date, Fullscreen at the end of the card's top row, no span chips; fullscreen adds the chips 3 h · 6 h · 24 h · 3 d | 6 h, ending now | On Home pinch changes the span and Now returns to 6 h ending now; in fullscreen a chip sets the span and returns the window to now ([D158](../../journal.md), [D164](../../journal.md)) | `ChartViewport` |
 | Reading line | Line through the readings; dots when the span is 6 h or less | — | Standard-visible readings only (`IMPLAUSIBLE` and deleted hidden); the line connects only readings of the same source channel and breaks where two of them are more than 15 minutes apart, so overlapping channels draw as separate strands instead of a zigzag ([D142](../../journal.md)); fingersticks are markers, not line points | `ObserveChartWindowUseCase` (T10.2) |
 | `LO` / `HI` | A "LO" or "HI" label at the bottom or top edge at the reading's time | — | Shown as distinct markers, never as a number (spec 2.2) | `GlucosePlausibilityStatus` |
 | Y axis | Gridlines with labels in the display unit: 50 … 300 mg/dL, or 3 … 15 mmol/L | 40–300 mg/dL | Extends upwards in 50 mg/dL steps (up to 500) when a visible value is higher; never rescales below 40 | `DisplayUnit` |
 | X axis | Hours (span ≤ 6 h), every 6 h (≤ 24 h), dates (3 d); a faint line at midnight | — | Local time of each reading's own UTC offset | `EventTime` |
 | Readout | Touch and hold, then drag: a vertical line and "13:20 · 124 mg/dL · 4 U bolus" | Hidden | Snaps to the nearest reading; lists the events within 15 minutes | — |
 | Pan and zoom | One-finger drag pans; pinch zooms | — | Span between 1 h and 3 d; panning stops at now and at the oldest loaded day | T10.29 |
-| Minimap | Strip under the chart with the 3 loaded days: the glucose line, small meal and insulin marks, a faint line with the date at each midnight, and the visible window as a frame | Last 3 days | Tap moves the window there; dragging the frame pans the main chart with it, stopping at now and the oldest loaded day; after a jump to an older date it shows that day ±1 day ([D158](../../journal.md)) | T10.29, T10.34 |
-| Now | Icon button | — | Returns the window's end to now and follows new readings again | — |
+| Minimap | Strip under the chart with the 3 loaded days: the glucose line, small meal and insulin marks, a clearly visible line at each midnight without a date label, and the visible window as a frame | Last 3 days | Tap moves the window there; dragging the frame pans the main chart with it, stopping at now and the oldest loaded day; after a jump to an older date it shows that day ±1 day ([D158](../../journal.md)) | T10.29, T10.34 |
+| Now | Icon button | — | Returns the window to the default 6 h ending now and follows new readings again ([D164](../../journal.md)) | — |
 | Jump to date | Icon button opening a date picker | Today | Days after today are disabled; picking a day shows that whole day (24 h); data older than 3 days loads through `:diary` | T10.29 |
-| Fullscreen | Icon button | — | Opens the chart alone: system bars hidden, landscape allowed, the same chips and readout; back returns to Home with the same window | T10.29 |
+| Fullscreen | Icon button | — | Opens the chart alone: system bars hidden, landscape allowed, the span chips and the same readout; back returns to Home with the same window | T10.29 |
 | Event markers | Bolus: filled triangle in the top lane; basal: outlined triangle; meal: circle in the bottom lane; fingerstick: diamond at its value | — | Dose and carbs labels when the span is 24 h or less (an imported meal without carbs has no label, never "0 g"); air shots are not drawn (they stay in History); an `OUT_OF_RANGE` fingerstick has the neutral mark | T10.30 |
 
-- **Following now:** while the window ends at now, new readings move it; after a pan or a jump it stays where the user left it until Now or a chip.
+- **Following now:** while the window ends at now, new readings move it; after a pan, zoom or jump it stays where the user left it until Now (or a chip in fullscreen).
 - **Marker taps:** every marker has a 48 dp hit area; a tap opens the record editor (UI spec 0004) for insulin and fingersticks; a meal marker shows its text and carbs in the readout until EP02b's meal editor; when several markers share the tapped spot, a small menu lists them.
 - **Level B/F slots** (filled only by `:app-full`, T10.32): a line style per value (Level A: one neutral colour; it colours the minimap line too), a background layer (range band), a header trailing slot (badge, app-computed trend), and the extra-tiles slot of UI spec 0013; the `headerMeta` slot adds lines to the header's info popup ([D159](../../journal.md)).
 - **Derived values:** unit conversion only (`GlucoseValue`, `DisplayUnit`); no statistics in Level A.
@@ -95,7 +95,9 @@
 | `header_source_companion` | Companion · %1$s ago | Компаньон · %1$s назад | `%1$s` = age |
 | `header_trend_from_source` | trend from source | тренд от источника | Only when the source sends it |
 | `header_stale` | stale | устарело | Corner age prefix |
-| `header_stale_age` | stale · %1$s | устарело · %1$s | Corner age when stale; `%1$s` = age |
+| `header_stale_age` | stale · %1$s | устарело · %1$s | Age line when stale; `%1$s` = age |
+| `header_delta` | %1$s in 5 min | %1$s за 5 мин | Line under the value; `%1$s` = signed delta without unit |
+| `header_late_age` | %1$s ago | %1$s назад | Age on the line under the value from 5 minutes; `%1$s` = age |
 | `header_info` | Source and trend | Источник и тренд | Info button content description |
 | `header_stale_card` | Last value %1$s ago | Последнее значение %1$s назад | `%1$s` = age |
 | `header_stale_waiting` | waiting for a new value | ожидаем новое значение | Second line |
@@ -165,7 +167,7 @@
 
 - **Content descriptions:** the chart is one node read as `chart_summary` for the visible window, with custom actions "Earlier" and "Later" that move the window by one span; each marker is its own focusable node after the chart ("Bolus 4 units, 13:20"); insulin and fingerstick markers have the action "Edit", a meal marker shows its text and carbs in the readout, and LO and HI markers have no action; the minimap and icon buttons have their labels; LO and HI markers read "low, below sensor range" and "high, above sensor range".
 - **Touch targets:** markers, chips, icon buttons, Refresh, and dialog buttons at least 48 dp.
-- **Dynamic text:** at large font scales the chips wrap to two lines and the chart keeps at least 160 dp of height; Home may scroll (D117); axis labels keep their size and thin out instead of overlapping.
+- **Dynamic text:** at large font scales the fullscreen chips wrap to two lines; on Home the chart keeps at least 160 dp of height; Home may scroll (D117); axis labels keep their size and thin out instead of overlapping.
 - **Semantics:** the reading header is one merged node whose description uses the `header_content_description*` keys and includes "stale" in the stale state; the stale and no-data cards and the sync snackbars are announced (live region); stale is "stale" text plus the muted style, never colour alone; the new-installation dialog focuses "Not now" first.
 
 ## 8. Edition and Level of Every Element

@@ -65,7 +65,7 @@ internal fun createComposerViewModel(
             insulinRepository = insulin.repository,
             deleteRecord = deleteRecord,
             restoreRecord = RestoreRecordUseCase(repository, insulin.repository, mealRepository, clock, logger),
-            undoSave = UndoSaveUseCase(deleteRecord, repository, insulin.repository, clock, logger),
+            undoSave = UndoSaveUseCase(deleteRecord, repository, insulin.repository, mealRepository, clock, logger),
             idGenerator = idGenerator,
             logger = logger,
             clock = clock,

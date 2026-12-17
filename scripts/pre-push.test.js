@@ -12,6 +12,8 @@ const {
   parsePushedRefs,
   getChangedFilesForRef,
   isDocsOnlyPush,
+  getChangedFilesForPush,
+  checkModeArgs,
   makeWorktreePath,
   cleanGitEnv,
   removeWorktree,
@@ -376,6 +378,57 @@ describe("verifyShas", () => {
       assert.equal(git(dir, ["worktree", "list", "--porcelain"]).split("\n\n").length, 1);
     } finally {
       fs.rmSync(wtBase, { recursive: true, force: true });
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("checkModeArgs", () => {
+  const modules = [{ path: ":diary", dir: "diary", buildText: 'kotlin("multiplatform")' }];
+
+  it("passes the affected tests for a module change", () => {
+    assert.deepEqual(checkModeArgs({ changedFiles: ["diary/src/A.kt"] }, modules, {}), [
+      "--skip-script-tests",
+      "--affected-tests=:diary:jvmTest",
+    ]);
+    assert.deepEqual(checkModeArgs({ changedFiles: ["diary/src/A.kt", "scripts/a.js"] }, modules, {}), [
+      "--affected-tests=:diary:jvmTest",
+    ]);
+  });
+
+  it("keeps the docs-only skip and skips Gradle when no module is touched", () => {
+    assert.deepEqual(checkModeArgs({ skipGradle: true }, modules, {}), ["--skip-gradle"]);
+    assert.deepEqual(checkModeArgs({ skipGradle: true, changedFiles: ["docs/a.md"] }, modules, {}), [
+      "--skip-gradle",
+      "--skip-script-tests",
+    ]);
+    assert.deepEqual(checkModeArgs({ changedFiles: ["scripts/a.js"] }, modules, {}), ["--skip-gradle"]);
+  });
+
+  it("runs the full check without a change set, for root Gradle files, or when forced", () => {
+    assert.deepEqual(checkModeArgs({}, modules, {}), []);
+    assert.deepEqual(checkModeArgs({ changedFiles: ["build.gradle.kts"] }, modules, {}), ["--skip-script-tests"]);
+    assert.deepEqual(
+      checkModeArgs({ changedFiles: ["diary/src/A.kt"] }, modules, { DDIARY_PRE_PUSH_FULL: "1" }),
+      [],
+    );
+  });
+});
+
+describe("getChangedFilesForPush", () => {
+  it("unions the refs' files and returns null when any ref is unknown", () => {
+    const { dir, base, docsSha, codeSha } = createDocsRepo();
+    try {
+      const files = getChangedFilesForPush([{ localSha: codeSha, remoteSha: base }], { repoRoot: dir });
+      assert.ok(files.length > 0);
+      assert.equal(
+        getChangedFilesForPush(
+          [{ localSha: docsSha, remoteSha: base }, { localSha: codeSha, remoteSha: "" }],
+          { repoRoot: dir },
+        ),
+        null,
+      );
+    } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });

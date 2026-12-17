@@ -14,6 +14,7 @@ class UndoSaveUseCase(
     private val deleteRecord: DeleteRecordUseCase,
     private val glucoseRepository: GlucoseRepository,
     private val insulinRepository: InsulinRepository,
+    private val mealRepository: MealRepository,
     private val clock: Clock,
     private val logger: Logger,
 ) {
@@ -39,6 +40,17 @@ class UndoSaveUseCase(
             } else {
                 insulinRepository.update(previous.copy(updatedAtMs = clock.nowUtcEpochMs()))
                 true
+            }
+        }
+        return if (restored) RecordActionResult.Done else RecordActionResult.NotFound
+    }
+
+    suspend fun undoEdit(previous: MealReading, traceId: TraceId): RecordActionResult {
+        val restored = persistRecordWrite(traceId, clock, logger, RECORD_UNDO_FAILED) {
+            if (mealRepository.findActiveById(previous.id) == null) {
+                false
+            } else {
+                mealRepository.update(previous.copy(updatedAtMs = clock.nowUtcEpochMs()))
             }
         }
         return if (restored) RecordActionResult.Done else RecordActionResult.NotFound

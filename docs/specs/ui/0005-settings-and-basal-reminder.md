@@ -5,7 +5,7 @@
 - **Functional spec:** [docs/spec.md 5.1](../../spec.md#51-global-units-target-range-and-language-mixed-levels-a-b), [5.2](../../spec.md#52-insulin-catalog-and-basal-schedule-mixed-levels-a-f), [3.1.1](../../spec.md#311-record-fields-level-a), [3.1.4](../../spec.md#314-basal-insulin-and-persistent-reminder-button-level-a)
 - **Module spec:** [docs/specs/0006-ui-core.md](../0006-ui-core.md), [docs/specs/0004-diary.md](../0004-diary.md)
 - **Edition / Level:** Level A (`store` + `full`); target range, alerts, profile, and model are Level B/F (`full` only, EP05)
-- **Prototype:** [UI prototype v7](prototype/README.md) — Settings (`index.html#settings`, medium fidelity) and the basal card on Home
+- **Prototype:** [UI prototype v10](prototype/README.md) — Settings (`index.html#settings`, medium fidelity) and the basal card on Home
 
 ---
 
@@ -58,7 +58,7 @@
 **Basal reminder card (Home)**
 
 - **When it shows:** for each scheduled dose, from 1 hour before its time until a basal dose (manual or NFC, not an air shot) is logged within that window; the window ends when the next scheduled dose's window opens. No snooze and no dismiss ([D118](../../journal.md)). There is no system notification in EP02a ([D125](../../journal.md)).
-- **Content:** title "Basal at 15:00"; secondary line "Tresiba · 14 U as scheduled · in 25 min", which after the time becomes "… · 10 min ago"; one button "Add".
+- **Content:** one slim row on Home: a clock icon (warning colour once the time has passed), "Basal at 15:00" then "Tresiba · 14 U · in 25 min", which after the time becomes "… · 10 min ago", wrapping to a second line only at large font scales; a text button "Add" at the end ([D164](../../journal.md)).
 - **Action:** "Add" opens the composer on the Insulin form prefilled with Basal, the scheduled insulin, the standard dose, and time Now; every field stays editable and nothing is saved until the user taps Save. The duplicate check applies as for any new record.
 - **Confirmed state:** once a matching basal dose is logged, the card disappears; the Insulin tile and the latest records show the dose (prototype v7).
 
@@ -136,8 +136,8 @@
 | `basal_standard_dose` | Standard dose | Обычная доза | Field |
 | `basal_error_times_too_close` | Leave at least 2 hours between the doses. | Между дозами должно быть не меньше 2 часов. | Inline |
 | `basal_card_title` | Basal at %1$s | Базал в %1$s | `%1$s` = scheduled time |
-| `basal_card_due_in` | %1$s · %2$s as scheduled · in %3$s | %1$s · %2$s по расписанию · через %3$s | Insulin, dose with unit, age |
-| `basal_card_overdue` | %1$s · %2$s as scheduled · %3$s ago | %1$s · %2$s по расписанию · время прошло %3$s назад | Same placeholders |
+| `basal_card_due_in` | %1$s · %2$s · in %3$s | %1$s · %2$s · через %3$s | Insulin, dose with unit, age |
+| `basal_card_overdue` | %1$s · %2$s · %3$s ago | %1$s · %2$s · %3$s назад | Same placeholders |
 | `basal_card_add` | Add | Добавить | Button |
 | `insulin_choose`, `insulin_error_required`, `insulin_error_not_positive`, `unit_insulin_value`, `age_minutes`, `common_save`, `common_cancel` | (existing) | (existing) | UI specs 0002, 0013, 0001 |
 
