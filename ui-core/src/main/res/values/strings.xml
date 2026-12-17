@@ -151,6 +151,8 @@
     <string name="history_source_companion">Companion</string>
     <string name="history_row_air_shot">air shot</string>
     <string name="history_row_fingerstick">Fingerstick</string>
+    <string name="history_row_meal_carbs">%1$s g carbs</string>
+    <string name="history_row_carbs_not_set">Carbs not set</string>
     <string name="history_row_subtitle_separator">" · "</string>
     <string name="settings_title">Settings</string>
     <string name="settings_section_general">General</string>
@@ -218,9 +220,15 @@
     <string name="chart_empty_window">No glucose readings in this period</string>
     <string name="chart_empty_no_source">Glucose readings appear here once a data source is connected.</string>
     <string name="chart_summary">Glucose chart, %1$s: latest %2$s, lowest %3$s, highest %4$s %5$s. %6$s</string>
+    <string name="chart_summary_events">Boluses: %1$d, basal doses: %2$d, meals: %3$d, fingersticks: %4$d.</string>
     <string name="chart_readout">%1$s · %2$s</string>
     <string name="chart_jump_to_date">Go to date</string>
     <string name="chart_fullscreen">Full screen</string>
     <string name="chart_day_load_error">Couldn\'t load this day.</string>
+    <string name="chart_marker_bolus">%1$s bolus</string>
+    <string name="chart_marker_basal">%1$s basal</string>
+    <string name="chart_marker_carbs">%1$s g</string>
+    <string name="chart_marker_meal">%1$s · %2$s</string>
+    <string name="chart_marker_meal_no_carbs">Carbs not set</string>
     <string name="sources_title">Data sources</string>
 </resources>

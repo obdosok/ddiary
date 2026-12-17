@@ -121,6 +121,16 @@ internal class FakeGlucoseRepository : GlucoseRepository {
             list.filter { it.id !in deleted && it.eventTime.utcEpochMs >= fromUtcEpochMs }
         }
 
+    override fun observeManualReadingsFrom(fromUtcEpochMs: Long): Flow<List<GlucoseReading>> =
+        combine(readings, deletedIds) { list, deleted ->
+            list.filter {
+                it.id !in deleted &&
+                    it.status != GlucosePlausibilityStatus.IMPLAUSIBLE &&
+                    it.source == SourceId.MANUAL &&
+                    it.eventTime.utcEpochMs >= fromUtcEpochMs
+            }.sortedWith(compareBy<GlucoseReading> { it.eventTime.utcEpochMs }.thenBy { it.id })
+        }
+
     override fun observeReadingsBetween(
         fromUtcEpochMs: Long,
         toUtcEpochMs: Long,
@@ -133,6 +143,29 @@ internal class FakeGlucoseRepository : GlucoseRepository {
                     it.eventTime.utcEpochMs < toUtcEpochMs
             }
         }
+
+    override fun observeLatestReading(): Flow<GlucoseReading?> =
+        observationFailure?.let { failure -> flow<GlucoseReading?> { throw failure } }
+            ?: combine(readings, deletedIds) { list, deleted ->
+                list.filter {
+                    it.id !in deleted && it.status != GlucosePlausibilityStatus.IMPLAUSIBLE
+                }.maxWithOrNull(compareBy<GlucoseReading> { it.eventTime.utcEpochMs }.thenBy { it.id })
+            }
+
+    override fun observeLatestManualReadings(limit: Long): Flow<List<GlucoseReading>> =
+        observationFailure?.let { failure -> flow<List<GlucoseReading>> { throw failure } }
+            ?: combine(readings, deletedIds) { list, deleted ->
+                list.filter {
+                    it.id !in deleted &&
+                        it.status != GlucosePlausibilityStatus.IMPLAUSIBLE &&
+                        it.source == SourceId.MANUAL
+                }
+                    .sortedWith(
+                        compareByDescending<GlucoseReading> { it.eventTime.utcEpochMs }
+                            .thenByDescending { it.id },
+                    )
+                    .take(limit.toInt())
+            }
 
     override fun observeHasReadingsBefore(source: SourceId, utcEpochMs: Long): Flow<Boolean> =
         combine(readings, deletedIds) { list, deleted ->

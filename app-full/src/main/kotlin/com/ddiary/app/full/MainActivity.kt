@@ -3,10 +3,14 @@ package com.ddiary.app.full
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ddiary.common.AppLocale
+import com.ddiary.ui.full.settings.TargetRangeViewModel
 import com.ddiary.ui.locale.resolveLocale
 import com.ddiary.ui.screen.composer.ComposerViewModel
 import com.ddiary.ui.screen.composer.composerViewModelFactory
@@ -28,6 +32,7 @@ import com.ddiary.ui.screen.settings.insulinEditViewModelFactory
 import com.ddiary.ui.screen.settings.settingsViewModelFactory
 import com.ddiary.ui.screen.settings.siteEditViewModelFactory
 import com.ddiary.ui.theme.DdiaryTheme
+import java.util.Locale
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -40,12 +45,7 @@ class MainActivity : ComponentActivity() {
         val composerDependencies = application.composer
         val displayUnitFlow = application.settings.observeDisplayUnit()
         val settingsDependencies = application.settingsDependencies()
-        val settingsFactory = settingsViewModelFactory(settingsDependencies)
-        val catalogFactory = insulinCatalogViewModelFactory(settingsDependencies)
-        val editFactory = insulinEditViewModelFactory(settingsDependencies)
-        val basalScheduleFactory = basalScheduleViewModelFactory(settingsDependencies, locale)
-        val sitesFactory = injectionSitesViewModelFactory(settingsDependencies)
-        val siteEditFactory = siteEditViewModelFactory(settingsDependencies)
+        val targetRangeFactory = application.levelB.targetRangeViewModelFactory(resources, locale)
         setContent {
             DdiaryTheme {
                 val displayUnit by displayUnitFlow.collectAsStateWithLifecycle(initialValue = null)
@@ -75,22 +75,49 @@ class MainActivity : ComponentActivity() {
                         viewModel(key = "history-$localeKey", factory = historyFactory)
                     val composer: ComposerViewModel =
                         viewModel(key = "composer-$localeKey", factory = composerFactory)
-                    val settings: SettingsViewModel = viewModel(factory = settingsFactory)
-                    val catalog: InsulinCatalogViewModel =
-                        viewModel(key = "insulin-catalog", factory = catalogFactory)
-                    val edit: InsulinEditViewModel =
-                        viewModel(key = "insulin-edit", factory = editFactory)
-                    val sites: InjectionSitesViewModel =
-                        viewModel(key = "injection-sites", factory = sitesFactory)
-                    val siteEdit: SiteEditViewModel = viewModel(key = "site-edit", factory = siteEditFactory)
-                    val basalSchedule: BasalScheduleViewModel =
-                        viewModel(key = "basal-schedule-${locale.toLanguageTag()}", factory = basalScheduleFactory)
-                    val settingsViewModels = SettingsViewModels(settings, catalog, edit, sites, siteEdit, basalSchedule)
+                    val settingsViewModels =
+                        rememberSettingsViewModels(settingsDependencies, targetRangeFactory, locale)
                     appShell(home, history, composer, settingsViewModels)
                 }
             }
         }
     }
+}
+
+@Composable
+private fun rememberSettingsViewModels(
+    dependencies: SettingsDependencies,
+    targetRangeFactory: ViewModelProvider.Factory,
+    locale: Locale,
+): SettingsViewModels {
+    val settings: SettingsViewModel = viewModel(
+        factory = remember(dependencies) { settingsViewModelFactory(dependencies) },
+    )
+    val catalog: InsulinCatalogViewModel = viewModel(
+        key = "insulin-catalog",
+        factory = remember(dependencies) { insulinCatalogViewModelFactory(dependencies) },
+    )
+    val edit: InsulinEditViewModel = viewModel(
+        key = "insulin-edit",
+        factory = remember(dependencies) { insulinEditViewModelFactory(dependencies) },
+    )
+    val sites: InjectionSitesViewModel = viewModel(
+        key = "injection-sites",
+        factory = remember(dependencies) { injectionSitesViewModelFactory(dependencies) },
+    )
+    val siteEdit: SiteEditViewModel = viewModel(
+        key = "site-edit",
+        factory = remember(dependencies) { siteEditViewModelFactory(dependencies) },
+    )
+    val basalSchedule: BasalScheduleViewModel = viewModel(
+        key = "basal-schedule-${locale.toLanguageTag()}",
+        factory = remember(dependencies, locale) { basalScheduleViewModelFactory(dependencies, locale) },
+    )
+    val targetRange: TargetRangeViewModel = viewModel(
+        key = "target-range-${locale.toLanguageTag()}",
+        factory = targetRangeFactory,
+    )
+    return SettingsViewModels(settings, catalog, edit, sites, siteEdit, basalSchedule, targetRange)
 }
 
 private fun DdiaryApplication.settingsDependencies(): SettingsDependencies = SettingsDependencies(

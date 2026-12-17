@@ -171,6 +171,16 @@ internal class FakeGlucoseRepository : GlucoseRepository {
             }
         }
 
+    override fun observeManualReadingsFrom(fromUtcEpochMs: Long): Flow<List<GlucoseReading>> =
+        combine(readings, deletedRevision) { list, _ ->
+            list.filter {
+                it.id !in deletedIds &&
+                    it.status != GlucosePlausibilityStatus.IMPLAUSIBLE &&
+                    it.source == SourceId.MANUAL &&
+                    it.eventTime.utcEpochMs >= fromUtcEpochMs
+            }.sortedWith(compareBy<GlucoseReading> { it.eventTime.utcEpochMs }.thenBy { it.id })
+        }
+
     override fun observeReadingsBetween(
         fromUtcEpochMs: Long,
         toUtcEpochMs: Long,
@@ -182,6 +192,26 @@ internal class FakeGlucoseRepository : GlucoseRepository {
                     it.eventTime.utcEpochMs >= fromUtcEpochMs &&
                     it.eventTime.utcEpochMs < toUtcEpochMs
             }.sortedWith(compareBy<GlucoseReading> { it.eventTime.utcEpochMs }.thenBy { it.id })
+        }
+
+    override fun observeLatestReading(): Flow<GlucoseReading?> =
+        combine(readings, deletedRevision) { list, _ ->
+            list.filter {
+                it.id !in deletedIds && it.status != GlucosePlausibilityStatus.IMPLAUSIBLE
+            }.maxWithOrNull(compareBy<GlucoseReading> { it.eventTime.utcEpochMs }.thenBy { it.id })
+        }
+
+    override fun observeLatestManualReadings(limit: Long): Flow<List<GlucoseReading>> =
+        combine(readings, deletedRevision) { list, _ ->
+            list.filter {
+                it.id !in deletedIds &&
+                    it.status != GlucosePlausibilityStatus.IMPLAUSIBLE &&
+                    it.source == SourceId.MANUAL
+            }
+                .sortedWith(
+                    compareByDescending<GlucoseReading> { it.eventTime.utcEpochMs }.thenByDescending { it.id },
+                )
+                .take(limit.toInt())
         }
 
     override fun observeHasReadingsBefore(source: SourceId, utcEpochMs: Long): Flow<Boolean> =
@@ -236,6 +266,16 @@ internal class FixedGlucoseRepository(
         readings.filter { it.eventTime.utcEpochMs >= fromUtcEpochMs },
     )
 
+    override fun observeManualReadingsFrom(fromUtcEpochMs: Long): Flow<List<GlucoseReading>> = flowOf(
+        readings
+            .filter {
+                it.source == SourceId.MANUAL &&
+                    it.status != GlucosePlausibilityStatus.IMPLAUSIBLE &&
+                    it.eventTime.utcEpochMs >= fromUtcEpochMs
+            }
+            .sortedWith(compareBy<GlucoseReading> { it.eventTime.utcEpochMs }.thenBy { it.id }),
+    )
+
     override fun observeReadingsBetween(
         fromUtcEpochMs: Long,
         toUtcEpochMs: Long,
@@ -245,6 +285,21 @@ internal class FixedGlucoseRepository(
                 it.eventTime.utcEpochMs >= fromUtcEpochMs &&
                 it.eventTime.utcEpochMs < toUtcEpochMs
         }.sortedWith(compareBy<GlucoseReading> { it.eventTime.utcEpochMs }.thenBy { it.id }),
+    )
+
+    override fun observeLatestReading(): Flow<GlucoseReading?> = flowOf(
+        readings
+            .filter { it.status != GlucosePlausibilityStatus.IMPLAUSIBLE }
+            .maxWithOrNull(compareBy<GlucoseReading> { it.eventTime.utcEpochMs }.thenBy { it.id }),
+    )
+
+    override fun observeLatestManualReadings(limit: Long): Flow<List<GlucoseReading>> = flowOf(
+        readings
+            .filter {
+                it.source == SourceId.MANUAL && it.status != GlucosePlausibilityStatus.IMPLAUSIBLE
+            }
+            .sortedWith(compareByDescending<GlucoseReading> { it.eventTime.utcEpochMs }.thenByDescending { it.id })
+            .take(limit.toInt()),
     )
 
     override fun observeHasReadingsBefore(source: SourceId, utcEpochMs: Long): Flow<Boolean> = flowOf(
@@ -409,6 +464,22 @@ internal class FakeInsulinRepository : InsulinRepository {
                 it.id !in deletedIds &&
                     it.eventTime.utcEpochMs >= fromUtcEpochMs &&
                     it.eventTime.utcEpochMs < toUtcEpochMs
+            }.sortedWith(compareBy<InsulinRecord> { it.eventTime.utcEpochMs }.thenBy { it.id })
+        }
+
+    override fun observeLatestVisibleDoses(limit: Long): Flow<List<InsulinRecord>> =
+        combine(visibleDoses, deletedRevision) { list, _ ->
+            list.filter { it.id !in deletedIds && !it.isAirShot }
+                .sortedWith(
+                    compareByDescending<InsulinRecord> { it.eventTime.utcEpochMs }.thenByDescending { it.id },
+                )
+                .take(limit.toInt())
+        }
+
+    override fun observeVisibleDosesSince(fromUtcEpochMs: Long): Flow<List<InsulinRecord>> =
+        combine(visibleDoses, deletedRevision) { list, _ ->
+            list.filter {
+                it.id !in deletedIds && !it.isAirShot && it.eventTime.utcEpochMs >= fromUtcEpochMs
             }.sortedWith(compareBy<InsulinRecord> { it.eventTime.utcEpochMs }.thenBy { it.id })
         }
 

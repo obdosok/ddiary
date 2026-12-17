@@ -161,6 +161,8 @@
     <string name="history_source_companion">Компаньон</string>
     <string name="history_row_air_shot">air-shot</string>
     <string name="history_row_fingerstick">Глюкометр</string>
+    <string name="history_row_meal_carbs">%1$s г углеводов</string>
+    <string name="history_row_carbs_not_set">Углеводы не указаны</string>
     <string name="history_row_subtitle_separator">" · "</string>
     <string name="settings_title">Настройки</string>
     <string name="settings_section_general">Основное</string>
@@ -228,9 +230,15 @@
     <string name="chart_empty_window">За этот период нет измерений глюкозы</string>
     <string name="chart_empty_no_source">Измерения глюкозы появятся здесь после подключения источника данных.</string>
     <string name="chart_summary">График глюкозы, %1$s: последнее %2$s, минимум %3$s, максимум %4$s %5$s. %6$s</string>
+    <string name="chart_summary_events">Болюсов: %1$d, базала: %2$d, приёмов пищи: %3$d, измерений глюкометром: %4$d.</string>
     <string name="chart_readout">%1$s · %2$s</string>
     <string name="chart_jump_to_date">Перейти к дате</string>
     <string name="chart_fullscreen">На весь экран</string>
     <string name="chart_day_load_error">Не удалось загрузить этот день.</string>
+    <string name="chart_marker_bolus">%1$s болюс</string>
+    <string name="chart_marker_basal">%1$s базал</string>
+    <string name="chart_marker_carbs">%1$s г</string>
+    <string name="chart_marker_meal">%1$s · %2$s</string>
+    <string name="chart_marker_meal_no_carbs">Углеводы не указаны</string>
     <string name="sources_title">Источники данных</string>
 </resources>

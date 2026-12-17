@@ -2,6 +2,7 @@ package com.ddiary.ui.screen.history
 
 import com.ddiary.diary.GlucoseReading
 import com.ddiary.diary.InsulinRecord
+import com.ddiary.diary.MealReading
 import com.ddiary.diary.ObserveHistoryUseCase
 import com.ddiary.diary.ObserveInjectionSitesUseCase
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
@@ -12,7 +13,9 @@ import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.glucose.GlucoseValue
 import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.domain.insulin.InsulinUnits
+import com.ddiary.domain.meal.MealRecord
 import com.ddiary.ui.format.GlucoseFormatter
+import com.ddiary.ui.format.GramsFormatter
 import com.ddiary.ui.format.HistoryDateFormatter
 import com.ddiary.ui.format.InsulinDoseFormatter
 import com.ddiary.ui.format.UnitLabels
@@ -37,6 +40,7 @@ internal fun historyEpochMs(year: Int, month: Int, day: Int, hour: Int, minute: 
 internal data class HistoryFakes(
     val glucose: HistoryFakeGlucoseRepository = HistoryFakeGlucoseRepository(),
     val insulin: HistoryFakeInsulinRepository = HistoryFakeInsulinRepository(),
+    val meal: HistoryFakeMealRepository = HistoryFakeMealRepository(),
     val catalog: HistoryFakeCatalogRepository = HistoryFakeCatalogRepository(),
     val sites: HistoryFakeSiteRepository = HistoryFakeSiteRepository(),
 )
@@ -54,7 +58,7 @@ internal fun createHistoryViewModel(
     idGenerator: FakeIdGenerator = FakeIdGenerator(),
     render: HistoryRenderOptions = HistoryRenderOptions(),
 ): HistoryViewModel = HistoryViewModel(
-    observeHistory = ObserveHistoryUseCase(fakes.glucose, fakes.insulin, clock),
+    observeHistory = ObserveHistoryUseCase(fakes.glucose, fakes.insulin, fakes.meal, clock),
     observations = HistoryObservations(
         insulinCatalog = ObserveInsulinCatalogUseCase(fakes.catalog),
         injectionSites = ObserveInjectionSitesUseCase(fakes.sites),
@@ -95,6 +99,9 @@ internal fun historyDisplay(
     searchTypeInsulin = "insulin",
     searchTypeGlucose = "glucose",
     searchTypeFingerstick = "fingerstick",
+    rowMealCarbsTemplate = "%1\$s g carbs",
+    rowCarbsNotSet = "Carbs not set",
+    gramsFormatter = GramsFormatter(locale),
     dayFormatter = HistoryDateFormatter(locale),
 )
 
@@ -132,6 +139,26 @@ internal fun historyInsulin(
     source = SourceId.MANUAL,
     externalId = null,
     updatedAtMs = utcEpochMs,
+)
+
+internal fun historyMeal(
+    id: String,
+    utcEpochMs: Long,
+    text: String = "beet soup",
+    carbsGrams: Double? = 41.0,
+    source: SourceId = SourceId.LOCAL_COMPANION,
+): MealReading = MealReading(
+    id = id,
+    meal = MealRecord(
+        text = text,
+        components = emptyList(),
+        reportedCarbsGrams = carbsGrams,
+        source = source,
+    ),
+    eventTime = EventTime(utcEpochMs, 0),
+    externalId = "ext-$id",
+    updatedAtMs = utcEpochMs,
+    sourceRevision = 1L,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)

@@ -12,6 +12,7 @@ import com.ddiary.diary.HomeReadModel
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.ui.component.TimelineRecordKind
+import com.ddiary.ui.format.formatTemplate
 import com.ddiary.ui.screen.manualglucose.ManualGlucoseTime
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -148,6 +149,26 @@ class HomeViewModel(
                 TimelineRecordKind.INSULIN_BOLUS
             },
         )
+        is HomeRecord.Meal -> {
+            val meal = record.meal
+            val valueText = meal.meal.carbsGrams?.let { carbs ->
+                formatTemplate(display.rowMealCarbsTemplate, display.gramsFormatter.format(carbs))
+            } ?: display.rowCarbsNotSet
+            val subtitleParts = buildList {
+                add(meal.meal.text)
+                if (meal.meal.isImported) add(display.sourceCompanion)
+            }
+            HomeRecordRow(
+                id = meal.id,
+                valueText = valueText,
+                unitText = null,
+                eventTimeText = display.insulinFormatter.formatTime(meal.eventTime),
+                isOutOfRange = false,
+                kind = TimelineRecordKind.MEAL,
+                subtitleText = subtitleParts.joinToString(display.subtitleSeparator),
+                editable = false,
+            )
+        }
     }
 
     private fun ageAt(eventMs: Long, nowMs: Long): HomeAge = ageBetweenUtcMs(eventMs, nowMs)

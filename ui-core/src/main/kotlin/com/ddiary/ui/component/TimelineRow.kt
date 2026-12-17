@@ -93,24 +93,39 @@ internal fun timelineRow(
 @Composable
 private fun recordGlyph(kind: TimelineRecordKind, modifier: Modifier = Modifier) {
     val dataColors = DdiaryTheme.dataColors
-    val color = if (kind == TimelineRecordKind.GLUCOSE) dataColors.dataFingerstick else dataColors.dataInsulin
+    val color = when (kind) {
+        TimelineRecordKind.GLUCOSE -> dataColors.dataFingerstick
+        TimelineRecordKind.MEAL -> dataColors.dataMeal
+        TimelineRecordKind.INSULIN_BOLUS, TimelineRecordKind.INSULIN_BASAL -> dataColors.dataInsulin
+    }
     Canvas(modifier = modifier.size(GLYPH_SIZE)) {
         val inset = GLYPH_INSET
         val path = Path()
-        if (kind == TimelineRecordKind.GLUCOSE) {
-            path.moveTo(size.width / 2f, inset)
-            path.lineTo(size.width - inset, size.height / 2f)
-            path.lineTo(size.width / 2f, size.height - inset)
-            path.lineTo(inset, size.height / 2f)
-            path.close()
-            drawPath(path = path, color = color, style = Stroke(width = GLYPH_STROKE_WIDTH))
-        } else {
-            path.moveTo(inset, inset)
-            path.lineTo(size.width - inset, inset)
-            path.lineTo(size.width / 2f, size.height - inset)
-            path.close()
-            val style = if (kind == TimelineRecordKind.INSULIN_BOLUS) Fill else Stroke(width = GLYPH_STROKE_WIDTH)
-            drawPath(path = path, color = color, style = style)
+        when (kind) {
+            TimelineRecordKind.GLUCOSE -> {
+                path.moveTo(size.width / 2f, inset)
+                path.lineTo(size.width - inset, size.height / 2f)
+                path.lineTo(size.width / 2f, size.height - inset)
+                path.lineTo(inset, size.height / 2f)
+                path.close()
+                drawPath(path = path, color = color, style = Stroke(width = GLYPH_STROKE_WIDTH))
+            }
+            TimelineRecordKind.MEAL -> drawCircle(
+                color = color,
+                radius = size.minDimension / 2f - inset,
+            )
+            TimelineRecordKind.INSULIN_BOLUS, TimelineRecordKind.INSULIN_BASAL -> {
+                path.moveTo(inset, inset)
+                path.lineTo(size.width - inset, inset)
+                path.lineTo(size.width / 2f, size.height - inset)
+                path.close()
+                val style = if (kind == TimelineRecordKind.INSULIN_BOLUS) {
+                    Fill
+                } else {
+                    Stroke(width = GLYPH_STROKE_WIDTH)
+                }
+                drawPath(path = path, color = color, style = style)
+            }
         }
     }
 }

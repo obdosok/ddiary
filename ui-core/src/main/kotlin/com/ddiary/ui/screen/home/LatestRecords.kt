@@ -36,7 +36,11 @@ internal fun latestRecords(
             rows.forEach { row ->
                 timelineRow(
                     row = row.toTimelineRowContent(),
-                    onClick = actions.onRecordClick?.let { click -> { click(row.id) } },
+                    onClick = if (row.editable) {
+                        actions.onRecordClick?.let { click -> { click(row.id) } }
+                    } else {
+                        null
+                    },
                     onClickLabel = stringResource(R.string.history_row_edit_action),
                 )
             }
@@ -66,5 +70,6 @@ private fun HomeRecordRow.toTimelineRowContent(): TimelineRowContent = TimelineR
     title = valueText,
     eventTimeText = eventTimeText,
     unitText = unitText,
+    subtitleText = subtitleText,
     isOutOfRange = isOutOfRange,
 )

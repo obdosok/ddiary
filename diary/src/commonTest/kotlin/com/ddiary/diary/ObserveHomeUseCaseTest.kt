@@ -6,18 +6,27 @@ import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.glucose.GlucoseValue
 import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.domain.insulin.InsulinUnits
+import com.ddiary.domain.meal.MealRecord
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 
 class ObserveHomeUseCaseTest {
     private val clock = FakeClock(epochMs = NOW)
     private val glucose = FakeGlucoseRepository()
     private val insulin = FakeInsulinRepository()
-    private val useCase = ObserveHomeUseCase(glucose, insulin, clock)
+    private val meal = FakeMealRepository()
+    private val useCase = ObserveHomeUseCase(glucose, insulin, meal, clock)
 
     @Test
     fun emptyDiaryYieldsEmptyHome() = runTest {
@@ -106,9 +115,97 @@ class ObserveHomeUseCaseTest {
                 when (record) {
                     is HomeRecord.Glucose -> record.reading.id
                     is HomeRecord.Insulin -> record.record.id
+                    is HomeRecord.Meal -> record.meal.id
                 }
             },
         )
+    }
+
+    @Test
+    fun latestRecordsIncludeImportedMeals() = runTest {
+        glucose.emit(listOf(reading("glucose", NOW - 3 * HOUR_MS, SourceId.MANUAL)))
+        insulin.emitDoses(listOf(dose("insulin", NOW - HOUR_MS)))
+        meal.emitMeals(
+            listOf(
+                mealReading("meal", NOW - 2 * HOUR_MS),
+                mealReading("older-meal", NOW - 4 * HOUR_MS),
+            ),
+        )
+
+        val home = useCase().first()
+
+        assertEquals(listOf("insulin", "meal", "glucose"), home.latestRecords.map(::homeRecordId))
+        val mealRecord = assertIs<HomeRecord.Meal>(home.latestRecords[1])
+        assertEquals("meal", mealRecord.meal.id)
+    }
+
+    @Test
+    fun refreshSlidesThe24HourWindowFromTheCurrentClock() = runTest {
+        insulin.emitDoses(
+            listOf(
+                dose("leaving", NOW - 24 * HOUR_MS, doseUnits = 4.0),
+                dose("staying", NOW - HOUR_MS, doseUnits = 2.0),
+            ),
+        )
+        val refresh = MutableStateFlow(0L)
+        val homes = mutableListOf<HomeReadModel>()
+        val collector = launch(UnconfinedTestDispatcher(testScheduler)) {
+            useCase(refresh).collect { homes += it }
+        }
+        assertEquals(6.0, homes.last().insulinLast24h.units)
+
+        clock.epochMs = NOW + 2 * HOUR_MS
+        refresh.value = 1L
+
+        assertEquals(2.0, homes.last().insulinLast24h.units)
+        collector.cancel()
+    }
+
+    @Test
+    fun neverSubscribesToTheWholeTableObservations() = runTest {
+        glucose.emit(
+            listOf(
+                reading("manual", NOW - HOUR_MS, SourceId.MANUAL),
+                reading("cgm", NOW - 1_000L, SourceId.CGM_DIRECT),
+            ),
+        )
+        insulin.emitDoses(listOf(dose("insulin", NOW - MINUTE_MS)))
+        val failingGlucose = object : GlucoseRepository by glucose {
+            override fun observeReadings(): Flow<List<GlucoseReading>> =
+                error("whole-table glucose observation must not be used")
+
+            override fun observeAuditReadings(): Flow<List<GlucoseReading>> =
+                error("audit glucose observation must not be used")
+        }
+        val failingInsulin = object : InsulinRepository by insulin {
+            override fun observeVisibleDoses(): Flow<List<InsulinRecord>> =
+                error("whole-table insulin observation must not be used")
+        }
+
+        val home = ObserveHomeUseCase(failingGlucose, failingInsulin, meal, clock)().first()
+
+        assertEquals("manual", home.latestManualGlucose?.id)
+        assertEquals("insulin", home.lastInsulin?.id)
+        assertEquals(4.0, home.insulinLast24h.units)
+    }
+
+    @Test
+    fun latestGlucoseHeaderComesFromTheBoundedLatestReadingRead() = runTest {
+        val known = reading("bounded-latest", NOW - MINUTE_MS, SourceId.LOCAL_COMPANION)
+        var observeReadingsCalled = false
+        val boundedGlucose = object : GlucoseRepository by glucose {
+            override fun observeReadings(): Flow<List<GlucoseReading>> {
+                observeReadingsCalled = true
+                error("whole-table glucose observation must not be used for the header")
+            }
+
+            override fun observeLatestReading(): Flow<GlucoseReading?> = flowOf(known)
+        }
+
+        val home = ObserveHomeUseCase(boundedGlucose, insulin, meal, clock)().first()
+
+        assertEquals(known, home.latestGlucose)
+        assertTrue(!observeReadingsCalled)
     }
 
     @Test
@@ -147,6 +244,26 @@ class ObserveHomeUseCaseTest {
         externalId = null,
         updatedAtMs = utcEpochMs,
     )
+
+    private fun mealReading(id: String, utcEpochMs: Long): MealReading = MealReading(
+        id = id,
+        meal = MealRecord(
+            text = "beet soup",
+            components = emptyList(),
+            reportedCarbsGrams = 41.0,
+            source = SourceId.LOCAL_COMPANION,
+        ),
+        eventTime = EventTime(utcEpochMs, 0),
+        externalId = "ext-$id",
+        updatedAtMs = utcEpochMs,
+        sourceRevision = 1L,
+    )
+
+    private fun homeRecordId(record: HomeRecord): String = when (record) {
+        is HomeRecord.Glucose -> record.reading.id
+        is HomeRecord.Insulin -> record.record.id
+        is HomeRecord.Meal -> record.meal.id
+    }
 
     private fun dose(
         id: String,

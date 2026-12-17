@@ -7,10 +7,15 @@ import kotlinx.coroutines.flow.Flow
  * Persistence port implemented by `:core:data` (ADR 0007). Both observations return readings ordered by
  * event time ascending, then id; the standard one hides `IMPLAUSIBLE` and soft-deleted rows, the audit one
  * keeps them (docs/specs/0003-core-data.md). [observeReadingsFrom] keeps the standard visibility and returns
- * readings whose instants lie at or after `fromUtcEpochMs`, with no upper bound. [observeReadingsBetween]
+ * readings whose instants lie at or after `fromUtcEpochMs`, with no upper bound; [observeManualReadingsFrom]
+ * keeps the same visibility and window but returns only manual readings (`source = 'manual'`), feeding
+ * History without loading sensor rows. [observeReadingsBetween]
  * keeps the same standard visibility and ordering and returns readings in the half-open window
  * `[fromUtcEpochMs, toUtcEpochMs)` — `fromUtcEpochMs` inclusive, `toUtcEpochMs` exclusive.
  * [observeHasReadingsBefore] reports whether a visible reading from [source] is strictly older than [utcEpochMs].
+ * [observeLatestReading] returns the newest standard-visible reading of any source by event time then
+ * id descending, or `null` when none; [observeLatestManualReadings] returns the newest [limit]
+ * standard-visible manual readings (`source = 'manual'`) in the same descending order.
  * [findActiveById] returns a non-deleted reading regardless of plausibility, and [update] changes an
  * active row's editable fields in place while leaving its provenance untouched (docs/specs/0003-core-data.md).
  * Soft delete and restore come from [RecordActionsRepository].
@@ -19,7 +24,7 @@ import kotlinx.coroutines.flow.Flow
  * with the source marker, and a user-deleted row is never restored by any import
  * (docs/specs/0003-core-data.md; D135).
  */
-interface GlucoseRepository : RecordActionsRepository {
+interface GlucoseRepository : RecordActionsRepository, GlucoseHomeReadRepository, GlucoseHistoryReadRepository {
     suspend fun save(reading: GlucoseReading)
 
     suspend fun importBatch(writes: List<GlucoseImportWrite>): GlucoseImportWriteResult

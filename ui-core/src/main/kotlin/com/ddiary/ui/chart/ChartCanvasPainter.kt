@@ -13,6 +13,7 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.unit.dp
+import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.ui.extension.ChartLineStyle
 import com.ddiary.ui.extension.ChartSlots
 
@@ -29,9 +30,27 @@ private const val ZERO = 0f
 internal data class ChartCanvasPalette(
     val lineColor: Color,
     val fingerstickColor: Color,
+    val insulinColor: Color,
+    val mealColor: Color,
     val gridColor: Color,
     val surfaceColor: Color,
+    val neutralColor: Color,
+    val neutralContainerColor: Color,
 )
+
+internal data class ManualPointMark(
+    val fillColor: Color,
+    val strokeColor: Color,
+)
+
+internal fun manualPointMark(
+    status: GlucosePlausibilityStatus,
+    palette: ChartCanvasPalette,
+): ManualPointMark = if (status == GlucosePlausibilityStatus.OUT_OF_RANGE) {
+    ManualPointMark(fillColor = palette.neutralContainerColor, strokeColor = palette.neutralColor)
+} else {
+    ManualPointMark(fillColor = palette.surfaceColor, strokeColor = palette.fingerstickColor)
+}
 
 internal data class ChartCanvasLabels(
     val lo: String,
@@ -43,15 +62,24 @@ internal data class ChartCanvasLabels(
 internal fun chartLineWidth(baseWidthPx: Float, style: ChartLineStyle): Float =
     baseWidthPx * style.widthScale
 
-/** Draws the chart layers: background slot, grid, strands, dots, manual diamonds, axes, LO/HI. */
+internal data class ChartCanvasVisuals(
+    val palette: ChartCanvasPalette,
+    val labels: ChartCanvasLabels,
+    val markers: List<ChartMarker>,
+)
+
+/** Draws the chart layers: background slot, grid, strands, dots, manual diamonds, events, axes, LO/HI. */
 internal class ChartCanvasPainter(
     private val geometry: ChartGeometry,
     private val gutters: ChartGutters,
     private val content: ChartCanvasState,
     private val slots: ChartSlots,
-    private val palette: ChartCanvasPalette,
-    private val labels: ChartCanvasLabels,
+    private val visuals: ChartCanvasVisuals,
 ) {
+    private val palette = visuals.palette
+    private val labels = visuals.labels
+    private val markers = visuals.markers
+
     fun paint(scope: DrawScope) {
         scope.withTransform({ translate(gutters.left, gutters.top) }) {
             clipRect(left = ZERO, top = ZERO, right = geometry.size.width, bottom = geometry.size.height) {
@@ -61,6 +89,7 @@ internal class ChartCanvasPainter(
                 drawStrands()
                 drawDots()
                 drawManualPoints()
+                ChartMarkerPainter(markers, geometry, palette, labels).paint(this)
             }
             drawEdgeLabels()
             drawYLabels()
@@ -161,8 +190,9 @@ internal class ChartCanvasPainter(
                 lineTo(x - radius, y)
                 close()
             }
-            drawPath(path, color = palette.surfaceColor)
-            drawPath(path, color = palette.fingerstickColor, style = Stroke(width = stroke))
+            val mark = manualPointMark(point.status, palette)
+            drawPath(path, color = mark.fillColor)
+            drawPath(path, color = mark.strokeColor, style = Stroke(width = stroke))
         }
     }
 

@@ -119,6 +119,22 @@ internal class FakeInsulinRepository : InsulinRepository {
             }.sortedWith(compareBy<InsulinRecord> { it.eventTime.utcEpochMs }.thenBy { it.id })
         }
 
+    override fun observeLatestVisibleDoses(limit: Long): Flow<List<InsulinRecord>> =
+        combine(visibleDoses, deletedIds) { list, deleted ->
+            list.filter { it.id !in deleted && !it.isAirShot }
+                .sortedWith(
+                    compareByDescending<InsulinRecord> { it.eventTime.utcEpochMs }.thenByDescending { it.id },
+                )
+                .take(limit.toInt())
+        }
+
+    override fun observeVisibleDosesSince(fromUtcEpochMs: Long): Flow<List<InsulinRecord>> =
+        combine(visibleDoses, deletedIds) { list, deleted ->
+            list.filter {
+                it.id !in deleted && !it.isAirShot && it.eventTime.utcEpochMs >= fromUtcEpochMs
+            }.sortedWith(compareBy<InsulinRecord> { it.eventTime.utcEpochMs }.thenBy { it.id })
+        }
+
     override suspend fun importBatch(writes: List<InsulinImportWrite>): InsulinImportWriteResult =
         InsulinImportWriteResult(written = 0, ignored = 0)
 

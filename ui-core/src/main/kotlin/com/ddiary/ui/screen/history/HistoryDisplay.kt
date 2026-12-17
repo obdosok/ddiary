@@ -1,5 +1,6 @@
 package com.ddiary.ui.screen.history
 
+import com.ddiary.ui.format.GramsFormatter
 import com.ddiary.ui.format.HistoryDateFormatter
 import com.ddiary.ui.format.InsulinDoseFormatter
 import com.ddiary.ui.screen.manualglucose.ManualGlucoseDisplay
@@ -28,5 +29,8 @@ data class HistoryDisplay(
     val searchTypeInsulin: String,
     val searchTypeGlucose: String,
     val searchTypeFingerstick: String,
+    val rowMealCarbsTemplate: String,
+    val rowCarbsNotSet: String,
+    val gramsFormatter: GramsFormatter,
     val dayFormatter: HistoryDateFormatter,
 )

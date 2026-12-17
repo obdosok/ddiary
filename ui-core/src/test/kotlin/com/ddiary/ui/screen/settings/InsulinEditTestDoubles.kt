@@ -42,6 +42,11 @@ internal class UsageInsulinRepository : InsulinRepository {
 
     override fun observeDosesFrom(fromUtcEpochMs: Long): Flow<List<InsulinRecord>> = flowOf(emptyList())
 
+    override fun observeLatestVisibleDoses(limit: Long): Flow<List<InsulinRecord>> = flowOf(emptyList())
+
+    override fun observeVisibleDosesSince(fromUtcEpochMs: Long): Flow<List<InsulinRecord>> =
+        flowOf(emptyList())
+
     override fun observeDosesBetween(
         fromUtcEpochMs: Long,
         toUtcEpochMs: Long,

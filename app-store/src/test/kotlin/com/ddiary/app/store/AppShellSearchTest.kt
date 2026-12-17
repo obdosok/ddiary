@@ -38,6 +38,10 @@ import com.ddiary.diary.InsulinImportWrite
 import com.ddiary.diary.InsulinImportWriteResult
 import com.ddiary.diary.InsulinRecord
 import com.ddiary.diary.InsulinRepository
+import com.ddiary.diary.MealImportWrite
+import com.ddiary.diary.MealImportWriteResult
+import com.ddiary.diary.MealReading
+import com.ddiary.diary.MealRepository
 import com.ddiary.diary.ObserveBasalScheduleUseCase
 import com.ddiary.diary.ObserveDefaultInjectionSiteUseCase
 import com.ddiary.diary.ObserveDisplayUnitUseCase
@@ -283,7 +287,7 @@ class AppShellSearchTest {
         homeViewModelFactory(
             deps.resources,
             HomeDependencies(
-                observeHome = ObserveHomeUseCase(deps.glucose, deps.insulin, deps.clock),
+                observeHome = ObserveHomeUseCase(deps.glucose, deps.insulin, deps.meal, deps.clock),
                 basalReminder = BasalReminderUseCase(deps.basal, deps.insulin, deps.clock, UtcOffsetResolver),
                 observeInsulinCatalog = ObserveInsulinCatalogUseCase(deps.catalog),
                 idGenerator = deps.idGenerator,
@@ -301,7 +305,7 @@ class AppShellSearchTest {
         historyViewModelFactory(
             deps.resources,
             HistoryDependencies(
-                observeHistory = ObserveHistoryUseCase(deps.glucose, deps.insulin, deps.clock),
+                observeHistory = ObserveHistoryUseCase(deps.glucose, deps.insulin, deps.meal, deps.clock),
                 observeInsulinCatalog = ObserveInsulinCatalogUseCase(deps.catalog),
                 observeInjectionSites = ObserveInjectionSitesUseCase(deps.sites),
                 idGenerator = deps.idGenerator,
@@ -413,6 +417,7 @@ class AppShellSearchTest {
         val logger = SilentLogger()
         val glucose = FakeGlucoseRepository()
         val insulin = FakeInsulinRepository()
+        val meal = FakeMealRepository()
         val catalog = FakeCatalogRepository()
         val settings = FakeSettingsRepository()
         val sites = FakeSiteRepository()
@@ -476,6 +481,15 @@ class AppShellSearchTest {
         override fun observeReadingsFrom(fromUtcEpochMs: Long): Flow<List<GlucoseReading>> =
             readings.map { list -> list.filter { it.eventTime.utcEpochMs >= fromUtcEpochMs } }
 
+        override fun observeManualReadingsFrom(fromUtcEpochMs: Long): Flow<List<GlucoseReading>> =
+            readings.map { list ->
+                list.filter {
+                    it.source == SourceId.MANUAL &&
+                        it.status != GlucosePlausibilityStatus.IMPLAUSIBLE &&
+                        it.eventTime.utcEpochMs >= fromUtcEpochMs
+                }.sortedWith(compareBy<GlucoseReading> { it.eventTime.utcEpochMs }.thenBy { it.id })
+            }
+
         override fun observeReadingsBetween(
             fromUtcEpochMs: Long,
             toUtcEpochMs: Long,
@@ -486,6 +500,23 @@ class AppShellSearchTest {
                         it.eventTime.utcEpochMs >= fromUtcEpochMs &&
                         it.eventTime.utcEpochMs < toUtcEpochMs
                 }
+            }
+
+        override fun observeLatestReading(): Flow<GlucoseReading?> =
+            readings.map { list ->
+                list.filter { it.status != GlucosePlausibilityStatus.IMPLAUSIBLE }
+                    .maxWithOrNull(compareBy<GlucoseReading> { it.eventTime.utcEpochMs }.thenBy { it.id })
+            }
+
+        override fun observeLatestManualReadings(limit: Long): Flow<List<GlucoseReading>> =
+            readings.map { list ->
+                list.filter {
+                    it.source == SourceId.MANUAL && it.status != GlucosePlausibilityStatus.IMPLAUSIBLE
+                }
+                    .sortedWith(
+                        compareByDescending<GlucoseReading> { it.eventTime.utcEpochMs }.thenByDescending { it.id },
+                    )
+                    .take(limit.toInt())
             }
 
         override fun observeHasReadingsBefore(source: SourceId, utcEpochMs: Long): Flow<Boolean> =
@@ -504,6 +535,18 @@ class AppShellSearchTest {
             }
     }
 
+    private class FakeMealRepository : MealRepository {
+        override suspend fun importBatch(writes: List<MealImportWrite>): MealImportWriteResult =
+            MealImportWriteResult(written = 0, ignored = 0)
+
+        override fun observeMealsBetween(fromUtcEpochMs: Long, toUtcEpochMs: Long): Flow<List<MealReading>> =
+            flowOf(emptyList())
+
+        override fun observeHasMealsBefore(utcEpochMs: Long): Flow<Boolean> = flowOf(false)
+
+        override fun observeLatestMeals(limit: Long): Flow<List<MealReading>> = flowOf(emptyList())
+    }
+
     private class FakeInsulinRepository : InsulinRepository {
         override suspend fun save(record: InsulinRecord) = Unit
 
@@ -518,6 +561,11 @@ class AppShellSearchTest {
         override fun observeVisibleDoses(): Flow<List<InsulinRecord>> = flowOf(emptyList())
 
         override fun observeDosesFrom(fromUtcEpochMs: Long): Flow<List<InsulinRecord>> = flowOf(emptyList())
+
+        override fun observeLatestVisibleDoses(limit: Long): Flow<List<InsulinRecord>> = flowOf(emptyList())
+
+        override fun observeVisibleDosesSince(fromUtcEpochMs: Long): Flow<List<InsulinRecord>> =
+            flowOf(emptyList())
 
         override fun observeDosesBetween(
             fromUtcEpochMs: Long,

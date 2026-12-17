@@ -4,6 +4,8 @@ import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import com.ddiary.data.db.Glucose_reading
 import com.ddiary.data.db.LevelADatabase
+import com.ddiary.diary.GlucoseHistoryReadRepository
+import com.ddiary.diary.GlucoseHomeReadRepository
 import com.ddiary.diary.GlucoseImportWrite
 import com.ddiary.diary.GlucoseImportWriteResult
 import com.ddiary.diary.GlucoseReading
@@ -34,7 +36,10 @@ class SqlDelightGlucoseRepository(
         database.glucoseReadingQueries.softDeleteActive(deleted_at_ms = deletedAtMs, id = id)
     },
     restoreQuery = { id -> database.glucoseReadingQueries.restoreDeleted(id = id) },
-), GlucoseRepository {
+),
+    GlucoseHomeReadRepository by SqlDelightGlucoseHomeReader(database, ioDispatcher),
+    GlucoseHistoryReadRepository by SqlDelightGlucoseHistoryReader(database, ioDispatcher),
+    GlucoseRepository {
     private val queries = database.glucoseReadingQueries
     private val importWriter = GlucoseImportWriter(queries)
 
@@ -115,7 +120,7 @@ class SqlDelightGlucoseRepository(
 
 }
 
-private fun toReading(row: Glucose_reading): GlucoseReading = GlucoseReading(
+internal fun toReading(row: Glucose_reading): GlucoseReading = GlucoseReading(
     id = row.id,
     value = GlucoseValue.fromMgDl(row.mg_dl),
     status = GlucosePlausibilityStatus.valueOf(row.plausibility_status),
