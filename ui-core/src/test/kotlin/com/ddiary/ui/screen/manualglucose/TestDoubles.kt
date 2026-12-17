@@ -121,6 +121,16 @@ internal class FakeGlucoseRepository : GlucoseRepository {
             list.filter { it.id !in deleted && it.eventTime.utcEpochMs >= fromUtcEpochMs }
         }
 
+    override fun observeManualReadingsFrom(fromUtcEpochMs: Long): Flow<List<GlucoseReading>> =
+        combine(readings, deletedIds) { list, deleted ->
+            list.filter {
+                it.id !in deleted &&
+                    it.status != GlucosePlausibilityStatus.IMPLAUSIBLE &&
+                    it.source == SourceId.MANUAL &&
+                    it.eventTime.utcEpochMs >= fromUtcEpochMs
+            }.sortedWith(compareBy<GlucoseReading> { it.eventTime.utcEpochMs }.thenBy { it.id })
+        }
+
     override fun observeReadingsBetween(
         fromUtcEpochMs: Long,
         toUtcEpochMs: Long,

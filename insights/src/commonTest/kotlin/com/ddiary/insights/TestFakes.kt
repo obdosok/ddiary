@@ -58,6 +58,13 @@ internal class FakeGlucoseRepository : GlucoseRepository {
             visible(list, deleted).filter { it.eventTime.utcEpochMs >= fromUtcEpochMs }
         }
 
+    override fun observeManualReadingsFrom(fromUtcEpochMs: Long): Flow<List<GlucoseReading>> =
+        combine(readings, deletedIds) { list, deleted ->
+            visible(list, deleted).filter {
+                it.source == SourceId.MANUAL && it.eventTime.utcEpochMs >= fromUtcEpochMs
+            }
+        }
+
     override fun observeReadingsBetween(fromUtcEpochMs: Long, toUtcEpochMs: Long): Flow<List<GlucoseReading>> =
         combine(readings, deletedIds) { list, deleted ->
             visible(list, deleted).filter { it.eventTime.utcEpochMs in fromUtcEpochMs until toUtcEpochMs }

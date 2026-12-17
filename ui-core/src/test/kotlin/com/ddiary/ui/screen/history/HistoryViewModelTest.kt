@@ -166,6 +166,53 @@ class HistoryViewModelTest {
     }
 
     @Test
+    fun mapsImportedMealRowWithCarbsMealTextCompanionAndNoEdit() = runHistoryTest {
+        val meal = HistoryFakeMealRepository().apply {
+            emitMeals(
+                listOf(
+                    historyMeal(
+                        id = "meal",
+                        utcEpochMs = historyEpochMs(2026, 12, 14, 12, 30),
+                        text = "beet soup",
+                        carbsGrams = 41.0,
+                    ),
+                ),
+            )
+        }
+        val viewModel = createHistoryViewModel(fakes = HistoryFakes(meal = meal))
+        advanceUntilIdle()
+
+        val row = viewModel.state.value.days.single().rows.single()
+        assertEquals("meal", row.id)
+        assertEquals(TimelineRecordKind.MEAL, row.kind)
+        assertEquals("41 g carbs", row.title)
+        assertEquals("beet soup · Companion", row.subtitle)
+        assertFalse(row.editable)
+    }
+
+    @Test
+    fun mapsImportedMealWithoutCarbsAsCarbsNotSetNeverZero() = runHistoryTest {
+        val meal = HistoryFakeMealRepository().apply {
+            emitMeals(
+                listOf(
+                    historyMeal(
+                        id = "meal",
+                        utcEpochMs = historyEpochMs(2026, 12, 14, 12, 30),
+                        text = "mystery dish",
+                        carbsGrams = null,
+                    ),
+                ),
+            )
+        }
+        val viewModel = createHistoryViewModel(fakes = HistoryFakes(meal = meal))
+        advanceUntilIdle()
+
+        val row = viewModel.state.value.days.single().rows.single()
+        assertEquals("Carbs not set", row.title)
+        assertEquals("mystery dish · Companion", row.subtitle)
+    }
+
+    @Test
     fun labelsAHiddenCustomSiteWithItsNameNotItsId() = runHistoryTest {
         val insulin = HistoryFakeInsulinRepository().apply {
             emitDoses(

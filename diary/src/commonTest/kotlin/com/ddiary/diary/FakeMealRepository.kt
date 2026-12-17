@@ -40,6 +40,25 @@ internal class FakeMealRepository : MealRepository {
                 .sortedWith(compareBy<MealReading> { it.eventTime.utcEpochMs }.thenBy { it.id })
         }
 
+    override fun observeHasMealsBefore(utcEpochMs: Long): Flow<Boolean> =
+        rows.map { list ->
+            list.any { stored -> stored.deletedBy == null && stored.reading.eventTime.utcEpochMs < utcEpochMs }
+        }
+
+    override fun observeLatestMeals(limit: Long): Flow<List<MealReading>> =
+        rows.map { list ->
+            list.filter { stored -> stored.deletedBy == null }
+                .map { it.reading }
+                .sortedWith(
+                    compareByDescending<MealReading> { it.eventTime.utcEpochMs }.thenByDescending { it.id },
+                )
+                .take(limit.toInt())
+        }
+
+    fun emitMeals(meals: List<MealReading>) {
+        rows.value = meals.map { Stored(it) }
+    }
+
     fun markDeletedByUser(id: String) {
         rows.value = rows.value.map { stored ->
             if (stored.reading.id == id) stored.copy(deletedBy = DELETED_BY_USER) else stored

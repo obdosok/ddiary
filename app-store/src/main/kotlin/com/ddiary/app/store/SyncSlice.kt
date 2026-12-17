@@ -5,7 +5,6 @@ import android.app.Application
 import android.os.Bundle
 import com.ddiary.common.LocalOffsetResolver
 import com.ddiary.common.TraceId
-import com.ddiary.data.SqlDelightMealRepository
 import com.ddiary.data.SqlDelightSyncCursorRepository
 import com.ddiary.data.db.LevelADatabase
 import com.ddiary.diary.ConfirmNewSourceInstallationUseCase
@@ -13,6 +12,7 @@ import com.ddiary.diary.GlucoseEntryService
 import com.ddiary.diary.IngestionRouter
 import com.ddiary.diary.InsulinEntryService
 import com.ddiary.diary.MealEntryService
+import com.ddiary.diary.MealRepository
 import com.ddiary.diary.ObserveSyncStatusUseCase
 import com.ddiary.diary.ResolveDefaultInsulinUseCase
 import com.ddiary.diary.SyncCursorStore
@@ -28,10 +28,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
-internal fun syncSlice(
-    application: Application,
+internal fun Application.syncSlice(
     database: LevelADatabase,
     repositories: ComposerRepositories,
+    mealRepository: MealRepository,
     logging: LoggingComponents,
     localOffsetResolver: LocalOffsetResolver,
 ): SyncComponents {
@@ -55,7 +55,7 @@ internal fun syncSlice(
             logger = logging.logger,
         ),
         meal = MealEntryService(
-            repository = SqlDelightMealRepository(database, Dispatchers.IO),
+            repository = mealRepository,
             clock = logging.clock,
             idGenerator = logging.idGenerator,
             logger = logging.logger,
@@ -73,7 +73,7 @@ internal fun syncSlice(
     val trigger = ForegroundSyncTrigger {
         scope.launch { syncLocalCompanion(TraceId(logging.idGenerator.nextId())) }
     }
-    application.registerActivityLifecycleCallbacks(ForegroundSyncLifecycleCallbacks(trigger))
+    registerActivityLifecycleCallbacks(ForegroundSyncLifecycleCallbacks(trigger))
     return SyncComponents(
         syncLocalCompanion = syncLocalCompanion,
         observeSyncStatus = ObserveSyncStatusUseCase(cursorRepository),

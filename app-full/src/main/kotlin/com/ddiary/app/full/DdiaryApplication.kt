@@ -7,6 +7,7 @@ import com.ddiary.data.SqlDelightGlucoseRepository
 import com.ddiary.data.SqlDelightInjectionSiteRepository
 import com.ddiary.data.SqlDelightInsulinCatalogRepository
 import com.ddiary.data.SqlDelightInsulinRepository
+import com.ddiary.data.SqlDelightMealRepository
 import com.ddiary.data.SqlDelightSettingsRepository
 import com.ddiary.diary.ObserveHistoryUseCase
 import com.ddiary.diary.ObserveHomeUseCase
@@ -31,6 +32,7 @@ class DdiaryApplication : Application() {
     private var settingsComponents: SettingsSlice? = null
     private var basalComponents: BasalSlice? = null
     private var syncComponents: SyncComponents? = null
+    private var levelBComponents: LevelBWiring? = null
 
     val logging: LoggingComponents
         get() = requireNotNull(components) { "Logging components are created in onCreate" }
@@ -55,6 +57,8 @@ class DdiaryApplication : Application() {
 
     val sync: SyncComponents
         get() = requireNotNull(syncComponents) { "The sync slice is created in onCreate" }
+    val levelB: LevelBWiring
+        get() = requireNotNull(levelBComponents) { "The Level B wiring is created in onCreate" }
 
     override fun onCreate() {
         super.onCreate()
@@ -67,6 +71,7 @@ class DdiaryApplication : Application() {
         val database = AndroidDatabaseFactory(this).create()
         val glucoseRepository = SqlDelightGlucoseRepository(database, Dispatchers.IO)
         val insulinRepository = SqlDelightInsulinRepository(database, Dispatchers.IO)
+        val mealRepository = SqlDelightMealRepository(database, Dispatchers.IO)
         val insulinCatalogRepository = SqlDelightInsulinCatalogRepository(database, Dispatchers.IO)
         val settingsRepository = SqlDelightSettingsRepository(database, Dispatchers.IO)
         val injectionSiteRepository = SqlDelightInjectionSiteRepository(database, Dispatchers.IO)
@@ -87,7 +92,7 @@ class DdiaryApplication : Application() {
         )
         basalComponents = basal
         homeSlice = HomeDependencies(
-            observeHome = ObserveHomeUseCase(glucoseRepository, insulinRepository, logging.clock),
+            observeHome = ObserveHomeUseCase(glucoseRepository, insulinRepository, mealRepository, logging.clock),
             basalReminder = basal.basalReminder,
             observeInsulinCatalog = ObserveInsulinCatalogUseCase(insulinCatalogRepository),
             idGenerator = logging.idGenerator,
@@ -96,7 +101,7 @@ class DdiaryApplication : Application() {
             localDateTimeConverter = localDateTimeConverter,
         )
         historySlice = HistoryDependencies(
-            observeHistory = ObserveHistoryUseCase(glucoseRepository, insulinRepository, logging.clock),
+            observeHistory = ObserveHistoryUseCase(glucoseRepository, insulinRepository, mealRepository, logging.clock),
             observeInsulinCatalog = ObserveInsulinCatalogUseCase(insulinCatalogRepository),
             observeInjectionSites = ObserveInjectionSitesUseCase(injectionSiteRepository),
             idGenerator = logging.idGenerator,
@@ -107,7 +112,7 @@ class DdiaryApplication : Application() {
             glucoseRepository, insulinRepository, insulinCatalogRepository, injectionSiteRepository,
         )
         composerSlice = composerDependencies(composerRepositories, logging, localDateTimeConverter)
-        syncComponents = syncSlice(this, database, composerRepositories, logging, localOffsetResolver)
+        syncComponents = syncSlice(database, composerRepositories, mealRepository, logging, localOffsetResolver)
         settingsComponents = settingsSlice(
             repository = settingsRepository,
             siteRepository = injectionSiteRepository,
@@ -115,5 +120,6 @@ class DdiaryApplication : Application() {
             insulinRepository = insulinRepository,
             logging = logging,
         )
+        levelBComponents = levelBWiring(this, logging)
     }
 }

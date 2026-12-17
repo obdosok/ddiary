@@ -53,6 +53,7 @@ dependencies {
     implementation(project(":core:domain"))
     implementation(project(":diary"))
     implementation(project(":ingest:local-events"))
+    implementation(project(":insights"))
     implementation(project(":platform:logging"))
     implementation(project(":ui-core"))
     implementation(project(":ui-full"))

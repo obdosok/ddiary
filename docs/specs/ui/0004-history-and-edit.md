@@ -1,7 +1,7 @@
 # UI Spec 0004: History, Search, and Record Edit
 
 - **Status:** Approved (2026-12-15)
-- **Epic:** [EP02a](../../epics.md#ep02a--app-shell--diary) (meal rows and Repeat meal: EP02b; Show on chart: EP03)
+- **Epic:** [EP02a](../../epics.md#ep02a--app-shell--diary) (manual meal rows and Repeat meal: EP02b; imported meals, imported insulin rows, and Show on chart: EP03)
 - **Functional spec:** [docs/spec.md 4.1](../../spec.md#41-display-and-data-loading-level-a), [4.2](../../spec.md#42-search-level-a-unexplained-rise-categories-are-level-f-full-only), [4.3](../../spec.md#43-actions-on-records-level-a-unexplained-rise-edits-are-level-f-full-only), [3.1.1](../../spec.md#311-record-fields-level-a), [3.1.3](../../spec.md#313-air-shot--priming-handling-level-a--data-hygiene)
 - **Module spec:** [docs/specs/0006-ui-core.md](../0006-ui-core.md), [docs/specs/0004-diary.md](../0004-diary.md)
 - **Edition / Level:** Level A (`store` + `full`); unexplained-rise categories are Level F (`full` only, later)
@@ -11,8 +11,8 @@
 
 ## 1. Purpose and Entry Points
 
-- **Purpose:** look through what was recorded, find a record, and correct or delete it. History lists manual events and manual glucose readings only; continuous sensor readings stay on the chart ([D118](../../journal.md)). In EP02a it holds glucose readings and insulin doses; meal rows join in EP02b and imported records in EP03.
-- **Entry points:** the History item of the bottom bar; "Full history" on Home; a latest-record row on Home and a History row open the record editor.
+- **Purpose:** look through what was recorded, find a record, and correct or delete it. History lists manual events and manual glucose readings only; continuous sensor readings stay on the chart ([D118](../../journal.md)). In EP02a it holds glucose readings and insulin doses; imported insulin and read-only imported meal rows join in EP03; manual meal rows and the meal editor join in EP02b.
+- **Entry points:** the History item of the bottom bar; "Full history" on Home; a latest-record row on Home and a History row open the record editor, except read-only imported meal rows.
 
 ## 2. Fields and Validation
 
@@ -22,13 +22,13 @@
 | :--- | :--- | :--- | :--- | :--- |
 | Search | Text field with a search icon, hint "Search: “basal”, “Fiasp”" | Empty | Local only; case-insensitive substring match; no network | `SearchHistoryUseCase` (T04.13) |
 | Day header | Heading per local day: "Today", "Yesterday", then the date ("12 December") | — | Days follow the record's own UTC offset; empty days are not shown | Event local date |
-| Record row | `TimelineRow` (UI spec 0013): glyph, title, subtitle, local time | — | Newest first within a day; the whole row (at least 48 dp) opens the editor | `HistoryRecord` |
+| Record row | `TimelineRow` (UI spec 0013): glyph, title, subtitle, local time | — | Newest first within a day; the whole row (at least 48 dp) opens the editor, except read-only imported meal rows (no edit action or delete until EP02b) | `HistoryRecord` |
 
 - **What search matches in EP02a:** the event type words (bolus, basal, insulin, glucose, fingerstick, in the app language), the insulin name, and the injection site name. Meal description and component text join in EP02b ([D125](../../journal.md)). Search covers all of history, not only the loaded 7 days.
 - **Row content:**
   - Insulin: title "4 U bolus" / "14 U basal"; subtitle "Fiasp · Abdomen, left · NFC pen · air shot" — the site part reads "site not set" when there is none; the source part appears for every record that is not manual (NFC pen, Companion, later AI estimate for meals); "air shot" only for an air shot.
   - Glucose: title "124 mg/dL" in the current display unit; subtitle "Fingerstick", plus the neutral "Outside the usual range" mark from UI spec 0001 for a saved out-of-range value.
-  - Meal (EP02b): title "45 g carbs", subtitle name, portions, kcal, and the photo thumbnail; an imported meal without carbs reads "Carbs not set", never "0 g".
+  - Meal: title "45 g carbs", or "Carbs not set" for an imported meal without carbs (never "0 g"); imported meal rows in EP03 are read-only (no edit action, no delete) with the meal text as subtitle followed by the source part for non-manual sources ("Companion"). Manual meal rows in EP02b add portions, kcal, and the photo thumbnail.
 - **Paging:** the first load shows the last 7 days; scrolling to the end loads the previous 7 days, until there is nothing older.
 
 **Record editor** — the composer sheet in edit mode (navigation map rule 1): the title "Edit", the type tabs show the record's type and are disabled, and the form is the same as the new-record form, filled with the record.
@@ -96,7 +96,8 @@
 | `history_row_fingerstick` | Fingerstick | Глюкометр | Glucose subtitle |
 | `history_row_subtitle_separator` | ` · ` | ` · ` | Joins insulin subtitle parts in the order name, site, source, air shot |
 | `history_row_edit_action` | Edit | Изменить | Row action label on clickable History and Home rows |
-| `history_row_carbs_not_set` | Carbs not set | Углеводы не указаны | Imported meal (EP02b/EP03) |
+| `history_row_meal_carbs` | %1$s g carbs | %1$s г углеводов | Meal row title; `%1$s` = formatted carbs |
+| `history_row_carbs_not_set` | Carbs not set | Углеводы не указаны | Meal row without carbs (EP02b/EP03) |
 | `history_search_type_bolus`, `history_search_type_basal`, `history_search_type_insulin`, `history_search_type_glucose`, `history_search_type_fingerstick` | bolus, basal, insulin, glucose, fingerstick | болюс, базал, инсулин, глюкоза, глюкометр | Words search matches for each type, in the app language |
 | `editor_repeat_meal` | Repeat meal | Повторить еду | EP02b |
 | `editor_show_on_chart` | Show on chart | Показать на графике | EP03 |
@@ -121,7 +122,7 @@
 
 | UI element | Level | Edition | Owner module | Notes |
 | :--- | :---: | :---: | :--- | :--- |
-| History list, day headers, rows, paging | A | `store + full` | `:ui-core` | Manual records only (D118) |
+| History list, day headers, rows, paging | A | `store + full` | `:ui-core` | Manual records and imported meals (D118); imported meal rows read-only until EP02b |
 | Search | A | `store + full` | `:ui-core` | Local only |
 | Record editor, time shifts, site and side edit, air-shot switch | A | `store + full` | `:ui-core` | Data hygiene; no dose suggestion |
 | Delete dialog and Undo | A | `store + full` | `:ui-core` | Soft delete (T04.19) |

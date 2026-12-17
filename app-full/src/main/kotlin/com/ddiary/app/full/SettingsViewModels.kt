@@ -1,5 +1,6 @@
 package com.ddiary.app.full
 
+import com.ddiary.ui.full.settings.TargetRangeViewModel
 import com.ddiary.ui.screen.settings.BasalScheduleViewModel
 import com.ddiary.ui.screen.settings.InjectionSitesViewModel
 import com.ddiary.ui.screen.settings.InsulinCatalogViewModel
@@ -14,4 +15,5 @@ internal data class SettingsViewModels(
     val sites: InjectionSitesViewModel,
     val siteEdit: SiteEditViewModel,
     val basalSchedule: BasalScheduleViewModel,
+    val targetRange: TargetRangeViewModel,
 )

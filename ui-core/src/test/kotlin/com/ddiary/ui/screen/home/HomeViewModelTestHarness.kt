@@ -7,6 +7,7 @@ import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.domain.insulin.InsulinCatalogEntry
 import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.ui.format.GlucoseFormatter
+import com.ddiary.ui.format.GramsFormatter
 import com.ddiary.ui.format.InsulinDoseFormatter
 import com.ddiary.ui.format.UnitLabels
 import com.ddiary.ui.screen.manualglucose.ManualGlucoseDisplay
@@ -72,4 +73,9 @@ internal fun homeDisplay(
     ageMinutesTemplate = "%1\$d min",
     ageHoursTemplate = "%1\$d h",
     ageHoursMinutesTemplate = "%1\$d h %2\$d min",
+    rowMealCarbsTemplate = "%1\$s g carbs",
+    rowCarbsNotSet = "Carbs not set",
+    sourceCompanion = "Companion",
+    subtitleSeparator = " · ",
+    gramsFormatter = GramsFormatter(locale),
 )
