@@ -2,9 +2,16 @@ package com.ddiary.app.full
 
 import android.content.res.Resources
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ddiary.diary.MealRepository
@@ -27,10 +34,12 @@ import com.ddiary.ui.screen.chart.fullscreenChartScreen
 import com.ddiary.ui.screen.composer.ComposerRepositories
 import com.ddiary.ui.screen.composer.ComposerViewModel
 import com.ddiary.ui.screen.composer.composerSheet
+import com.ddiary.ui.screen.composer.composerSnackbarHost
 import com.ddiary.ui.screen.home.HomeChart
 import com.ddiary.ui.screen.home.chartScreenActions
 import com.ddiary.ui.screen.home.createChartDisplay
 import com.ddiary.ui.screen.home.rememberHomeChart
+import com.ddiary.ui.theme.DdiaryDimensions
 import com.ddiary.ui.time.LocalDateTimeConverter
 import java.util.Locale
 
@@ -130,16 +139,25 @@ internal fun chartFullscreenRoute(
     shellViewModel: ShellViewModel,
     composerOpen: Boolean,
 ): Boolean {
-    if (!chartFullscreenDestination(
+    val state by chart.viewModel.state.collectAsStateWithLifecycle()
+    if (!state.navigation.fullscreen) return false
+    val snackbarHostState = remember { SnackbarHostState() }
+    composerSnackbarHost(composerViewModel, snackbarHostState)
+    Box(modifier = Modifier.fillMaxSize()) {
+        chartFullscreenDestination(
             chart = chart,
             composerOpen = composerOpen,
             onOpenSources = { shellViewModel.onDestinationSelected(ShellDestination.SETTINGS) },
             onOpenRecord = { composerViewModel.onEditOpened(it.id) },
         )
-    ) {
-        return false
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(DdiaryDimensions.screenPadding),
+        )
+        composerHost(composerOpen, composerViewModel, chart.viewModel, shellViewModel)
     }
-    composerHost(composerOpen, composerViewModel, chart.viewModel, shellViewModel)
     return true
 }
 

@@ -1,7 +1,12 @@
 package com.ddiary.app.store
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -172,6 +177,31 @@ class ChartEditorNavigationTest {
         composeRule.waitForIdle()
 
         assertFalse(fixture.composer.state.value.isOpen)
+        assertTrue(fixture.chart.state.value.navigation.fullscreen)
+        assertEquals(ShellDestination.HOME, fixture.shell.destination.value)
+        composeRule.onNodeWithText("Settings").assertDoesNotExist()
+    }
+
+    @Test
+    fun deletingARecordFromTheFullscreenEditorShowsTheDeletedSnackbarWhileFullscreen() {
+        val fixture = showAppShell()
+        composeRule.onNodeWithContentDescription("Full screen").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription("Bolus 4 units", substring = true).performClick()
+        composeRule.waitUntil(5_000) { fixture.composer.state.value.editingRecordId == "insulin-1" }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Delete").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNode(
+            hasText("Delete") and hasAnyAncestor(hasAnyDescendant(hasText("Delete record?"))),
+        ).performClick()
+
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodesWithText("Record deleted").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("Record deleted").assertIsDisplayed()
+        composeRule.onNodeWithText("Undo").assertIsDisplayed()
         assertTrue(fixture.chart.state.value.navigation.fullscreen)
         assertEquals(ShellDestination.HOME, fixture.shell.destination.value)
         composeRule.onNodeWithText("Settings").assertDoesNotExist()
@@ -564,7 +594,11 @@ class ChartEditorNavigationTest {
             records.value = records.value.map { if (it.id == record.id) record else it }
         }
 
-        override suspend fun softDelete(id: String, deletedAtMs: Long): Boolean = false
+        override suspend fun softDelete(id: String, deletedAtMs: Long): Boolean {
+            if (records.value.none { it.id == id }) return false
+            records.value = records.value.filterNot { it.id == id }
+            return true
+        }
 
         override suspend fun restore(id: String): Boolean = false
 
