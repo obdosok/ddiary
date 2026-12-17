@@ -21,4 +21,18 @@
     <string name="full_tir_no_data">—</string>
     <string name="full_tir_coverage">данные %1$d%%</string>
     <string name="full_tir_content_description">Время в диапазоне за 24 часа, %1$d процентов, диапазон %2$s</string>
+    <string name="full_tir_range_description">от %1$s до %2$s %3$s</string>
+    <string name="full_trend_separator">" · "</string>
+    <string name="full_trend_app">тренд рассчитан приложением</string>
+    <string name="full_trend_flat">стабильно</string>
+    <string name="full_trend_rising">растёт</string>
+    <string name="full_trend_falling">падает</string>
+    <string name="full_trend_rising_fast">быстро растёт</string>
+    <string name="full_trend_falling_fast">быстро падает</string>
+    <string name="full_trend_rising_very_fast">очень быстро растёт</string>
+    <string name="full_trend_falling_very_fast">очень быстро падает</string>
+    <string name="full_trend_content_description">%1$s, %2$s</string>
+    <string name="full_trend_delta_description">%1$s за 5 минут</string>
+    <string name="full_trend_plus">плюс %1$s</string>
+    <string name="full_trend_minus">минус %1$s</string>
 </resources>

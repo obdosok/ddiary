@@ -74,7 +74,7 @@ internal fun rememberChartDestination(
             clock = application.logging.clock,
             offsetSecondsAt = application.offsetResolver::offsetSecondsAt,
         ),
-        slots = ChartSlots(),
+        slots = rememberLevelBHomeSlots(application.levelB, resources, locale, displayUnit),
     )
 }
 
