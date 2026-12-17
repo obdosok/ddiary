@@ -73,11 +73,14 @@
 | `full_target_save_error` | Couldn't save the range. | Не удалось сохранить диапазон. | Banner |
 | `full_badge_low` | ▼ Low | ▼ Низко | Header badge |
 | `full_badge_high` | ▲ High | ▲ Высоко | Header badge |
+| `full_badge_low_description` | low | низко | Header badge accessibility label |
+| `full_badge_high_description` | high | высоко | Header badge accessibility label |
 | `full_trend_app` | app-computed trend | тренд рассчитан приложением | Meta line |
 | `full_tir_title` | TIR 24 h | TIR 24 ч | Tile title |
 | `full_tir_value` | %1$d%% | %1$d%% | Tile value |
+| `full_tir_no_data` | — | — | Tile value when no data |
 | `full_tir_coverage` | data %1$d%% | данные %1$d%% | Tile meta when coverage is low |
-| `full_tir_content_description` | Time in range, last 24 hours, %1$d percent, range %2$s | Время в диапазоне за 24 часа, %1$d процентов, диапазон %2$s | Tile accessibility label |
+| `full_tir_content_description` | Time in range, last 24 hours, %1$d percent, range %2$s | Время в диапазоне за 24 часа, %1$d процентов, диапазон %2$s | Tile accessibility label; `%2$s` = spoken range, e.g. "70 to 180 mg/dL" |
 | `full_trend_flat`, `full_trend_rising`, `full_trend_falling`, `full_trend_rising_fast`, `full_trend_falling_fast`, `full_trend_rising_very_fast`, `full_trend_falling_very_fast` | steady, rising, falling, rising fast, falling fast, rising very fast, falling very fast | стабильно, растёт, падает, быстро растёт, быстро падает, очень быстро растёт, очень быстро падает | TalkBack for the arrow |
 
 *(Level B copy lives in `:ui-full` resources, [ADR 0004](../../adr/0004-shared-level-a-ui-and-localization.md) amendment, D121.)*

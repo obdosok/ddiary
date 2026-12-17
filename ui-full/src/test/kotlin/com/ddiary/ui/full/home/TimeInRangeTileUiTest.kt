@@ -41,11 +41,11 @@ class TimeInRangeTileUiTest {
     }
 
     @Test
-    fun measuredShowsThePercentTheRangeAndTheContentDescription() {
+    fun measuredShowsThePercentTheRangeAndTheSpokenRangeAndUnit() {
         showTile(TimeInRange.Measured(percent = 88, coverage = 0.70))
 
         composeRule.onNodeWithContentDescription(
-            "Time in range, last 24 hours, 88 percent, range 70–180",
+            "Time in range, last 24 hours, 88 percent, range 70 to 180 mg/dL",
         ).assertIsDisplayed()
         composeRule.onNodeWithText("88%", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithText("70–180", useUnmergedTree = true).assertIsDisplayed()
@@ -53,27 +53,24 @@ class TimeInRangeTileUiTest {
     }
 
     @Test
-    fun coverageBelowSeventyPercentShowsTheCoverageMeta() {
-        showTile(TimeInRange.Measured(percent = 88, coverage = 0.69))
+    fun coverageBelowSeventyPercentShowsTheFlooredCoverageMeta() {
+        showTile(TimeInRange.Measured(percent = 88, coverage = 0.696))
 
         composeRule.onNodeWithText("data 69%", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithText("70–180", useUnmergedTree = true).assertDoesNotExist()
         composeRule.onNodeWithContentDescription(
-            "Time in range, last 24 hours, 88 percent, range 70–180",
+            "Time in range, last 24 hours, 88 percent, range 70 to 180 mg/dL",
         ).assertIsDisplayed()
-    }
-
-    @Test
-    fun lowCoverageRoundsToWholePercent() {
-        showTile(TimeInRange.Measured(percent = 50, coverage = 0.45))
-
-        composeRule.onNodeWithText("data 45%", useUnmergedTree = true).assertIsDisplayed()
     }
 
     private fun showTile(tir: TimeInRange?) {
         composeRule.setContent {
             DdiaryTheme(darkTheme = false) {
-                timeInRangeTile(tir = tir, rangeText = "70–180")
+                timeInRangeTile(
+                    tir = tir,
+                    rangeText = "70–180",
+                    rangeDescription = "70 to 180 mg/dL",
+                )
             }
         }
         composeRule.waitForIdle()

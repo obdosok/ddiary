@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.ddiary.insights.RangeStatus
 import com.ddiary.ui.full.R
@@ -23,16 +24,27 @@ private val BADGE_TEXT_COLOR = Color.Black
  */
 @Composable
 fun rangeBadge(status: RangeStatus?, modifier: Modifier = Modifier) {
-    val textRes = when (status) {
-        RangeStatus.BELOW -> R.string.full_badge_low
-        RangeStatus.ABOVE -> R.string.full_badge_high
+    val textRes: Int
+    val descriptionRes: Int
+    when (status) {
+        RangeStatus.BELOW -> {
+            textRes = R.string.full_badge_low
+            descriptionRes = R.string.full_badge_low_description
+        }
+        RangeStatus.ABOVE -> {
+            textRes = R.string.full_badge_high
+            descriptionRes = R.string.full_badge_high_description
+        }
         RangeStatus.IN_RANGE, null -> return
     }
+    val description = stringResource(descriptionRes)
     val colors = rememberRangeColors()
     val container = if (status == RangeStatus.BELOW) colors.low else colors.high
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     Surface(
-        modifier = modifier.semantics(mergeDescendants = true) {},
+        modifier = modifier.semantics {
+            contentDescription = description
+        },
         color = container,
         contentColor = BADGE_TEXT_COLOR,
         shape = MaterialTheme.shapes.small,

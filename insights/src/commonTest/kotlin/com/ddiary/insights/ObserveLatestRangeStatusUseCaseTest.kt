@@ -22,20 +22,30 @@ class ObserveLatestRangeStatusUseCaseTest {
     private val refreshMs = 30_000L
 
     @Test
-    fun freshReadingAtFifteenMinutesStillShowsTheRangeStatus() {
+    fun automaticReadingAtFifteenMinutesStillShowsTheRangeStatus() {
         val reading = reading("r", base, mgDl = 60.0)
 
         assertEquals(
             RangeStatus.BELOW,
-            latestRangeStatus(listOf(reading), TargetRange.DEFAULT, base + FIFTEEN_MINUTES_MS),
+            latestRangeStatus(reading, TargetRange.DEFAULT, base + FIFTEEN_MINUTES_MS),
         )
     }
 
     @Test
-    fun readingOlderThanFifteenMinutesIsStale() {
+    fun automaticReadingPastFifteenMinutesIsStale() {
         val reading = reading("r", base, mgDl = 60.0)
 
-        assertNull(latestRangeStatus(listOf(reading), TargetRange.DEFAULT, base + FIFTEEN_MINUTES_MS + 60_000L))
+        assertNull(latestRangeStatus(reading, TargetRange.DEFAULT, base + FIFTEEN_MINUTES_MS + 1_000L))
+    }
+
+    @Test
+    fun oldManualFingerstickStillShowsItsStatus() {
+        val manual = reading("manual", base, mgDl = 60.0, source = SourceId.MANUAL)
+
+        assertEquals(
+            RangeStatus.BELOW,
+            latestRangeStatus(manual, TargetRange.DEFAULT, base + 3 * HOUR_MS),
+        )
     }
 
     @Test
@@ -43,46 +53,50 @@ class ObserveLatestRangeStatusUseCaseTest {
         val lo = reading("lo", base, mgDl = 100.0, status = GlucosePlausibilityStatus.LO)
         val hi = reading("hi", base, mgDl = 100.0, status = GlucosePlausibilityStatus.HI)
 
-        assertEquals(RangeStatus.BELOW, latestRangeStatus(listOf(lo), TargetRange.DEFAULT, base))
-        assertEquals(RangeStatus.ABOVE, latestRangeStatus(listOf(hi), TargetRange.DEFAULT, base))
+        assertEquals(RangeStatus.BELOW, latestRangeStatus(lo, TargetRange.DEFAULT, base))
+        assertEquals(RangeStatus.ABOVE, latestRangeStatus(hi, TargetRange.DEFAULT, base))
     }
 
     @Test
-    fun manualReadingsAreIgnored() {
-        val manual = reading("manual", base, mgDl = 60.0, source = SourceId.MANUAL)
-        val automatic = reading("auto", base - 60_000L, mgDl = 120.0)
+    fun noReadingIsNull() {
+        assertNull(latestRangeStatus(null, TargetRange.DEFAULT, base))
+    }
+
+    @Test
+    fun manualFingerstickNewerThanCgmGivesItsStatus() = runTest {
+        val repository = FakeGlucoseRepository()
+        repository.emit(
+            listOf(
+                reading("cgm", base - 60_000L, mgDl = 120.0),
+                reading("manual", base, mgDl = 60.0, source = SourceId.MANUAL),
+            ),
+        )
+        val clock = VirtualTimeClock(base, testScheduler)
 
         assertEquals(
-            RangeStatus.IN_RANGE,
-            latestRangeStatus(listOf(manual, automatic), TargetRange.DEFAULT, base),
+            RangeStatus.BELOW,
+            useCase(repository, FakeLevelBSettingsStore(), clock)().first(),
         )
     }
 
     @Test
-    fun implausibleReadingsAreIgnored() {
-        val implausible = reading("bad", base, mgDl = 60.0, status = GlucosePlausibilityStatus.IMPLAUSIBLE)
-        val automatic = reading("auto", base - 60_000L, mgDl = 200.0)
+    fun oldManualReadingStillShowsAfterTicks() = runTest {
+        val repository = FakeGlucoseRepository()
+        repository.emit(listOf(reading("manual", base - HOUR_MS, mgDl = 60.0, source = SourceId.MANUAL)))
+        val clock = VirtualTimeClock(base, testScheduler)
+        val useCase = useCase(repository, FakeLevelBSettingsStore(), clock)
+        val emissions = mutableListOf<RangeStatus?>()
+        val job = launch(UnconfinedTestDispatcher(testScheduler)) {
+            useCase().collect { emissions += it }
+        }
+        runCurrent()
+        assertEquals(RangeStatus.BELOW, emissions.last())
 
-        assertEquals(
-            RangeStatus.ABOVE,
-            latestRangeStatus(listOf(implausible, automatic), TargetRange.DEFAULT, base),
-        )
-    }
+        advanceTimeBy(2 * refreshMs)
+        runCurrent()
 
-    @Test
-    fun futureReadingsAreIgnored() {
-        val future = reading("future", base + 60_000L, mgDl = 60.0)
-        val automatic = reading("auto", base, mgDl = 120.0)
-
-        assertEquals(
-            RangeStatus.IN_RANGE,
-            latestRangeStatus(listOf(future, automatic), TargetRange.DEFAULT, base),
-        )
-    }
-
-    @Test
-    fun noEligibleReadingIsNull() {
-        assertNull(latestRangeStatus(emptyList(), TargetRange.DEFAULT, base))
+        assertEquals(RangeStatus.BELOW, emissions.last())
+        job.cancel()
     }
 
     @Test
@@ -169,5 +183,6 @@ class ObserveLatestRangeStatusUseCaseTest {
 
     private companion object {
         const val FIFTEEN_MINUTES_MS = 15L * 60L * 1_000L
+        const val HOUR_MS = 60L * 60L * 1_000L
     }
 }
