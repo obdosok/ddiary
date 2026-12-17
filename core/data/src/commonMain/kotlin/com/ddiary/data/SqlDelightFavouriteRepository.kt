@@ -29,7 +29,7 @@ class SqlDelightFavouriteRepository(
         queries.selectAll()
             .asFlow()
             .mapToList(ioDispatcher)
-            .map { rows -> withContext(ioDispatcher) { rows.map(::toFavourite) } }
+            .map { rows -> withContext(ioDispatcher) { toFavourites(rows) } }
 
     override suspend fun save(id: String, favourite: Favourite): Unit = withContext(ioDispatcher) {
         database.transaction {
@@ -91,13 +91,21 @@ class SqlDelightFavouriteRepository(
         }
     }
 
-    private fun toFavourite(row: FavouriteRow): Favourite = Favourite(
-        kind = favouriteKindFromStorageCode(row.kind),
-        name = row.name,
-        components = queries.selectComponentsByFavouriteId(row.id).executeAsList().map(::toComponent),
-        portionFactor = row.portion_factor,
-        pinnedAtMs = row.pinned_at_ms,
-    )
+    private fun toFavourites(rows: List<FavouriteRow>): List<Favourite> {
+        if (rows.isEmpty()) return emptyList()
+        val componentsByFavouriteId = queries.selectComponentsByFavouriteIds(rows.map { it.id })
+            .executeAsList()
+            .groupBy { it.favourite_id }
+        return rows.map { row ->
+            Favourite(
+                kind = favouriteKindFromStorageCode(row.kind),
+                name = row.name,
+                components = componentsByFavouriteId[row.id].orEmpty().map(::toComponent),
+                portionFactor = row.portion_factor,
+                pinnedAtMs = row.pinned_at_ms,
+            )
+        }
+    }
 
     private fun toComponent(row: Favourite_component): MealComponent = MealComponentColumns(
         name = row.name,

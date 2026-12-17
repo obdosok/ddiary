@@ -78,6 +78,12 @@ FROM favourite_component
 WHERE favourite_id = :favourite_id
 ORDER BY component_order ASC;
 
+selectComponentsByFavouriteIds:
+SELECT *
+FROM favourite_component
+WHERE favourite_id IN :favourite_ids
+ORDER BY favourite_id ASC, component_order ASC;
+
 deleteComponents:
 DELETE FROM favourite_component
 WHERE favourite_id = :favourite_id;
