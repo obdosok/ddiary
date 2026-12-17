@@ -102,9 +102,13 @@ internal class HistoryFakeGlucoseRepository : GlucoseRepository {
         }
     }
 
-    override fun observeHasReadingsBefore(source: SourceId, utcEpochMs: Long): Flow<Boolean> = failedOr {
+    override fun observeHasReadingsBefore(source: SourceId?, utcEpochMs: Long): Flow<Boolean> = failedOr {
         readings.map { list ->
-            list.any { it.source == source && it.eventTime.utcEpochMs < utcEpochMs }
+            list.any {
+                it.status != GlucosePlausibilityStatus.IMPLAUSIBLE &&
+                    (source == null || it.source == source) &&
+                    it.eventTime.utcEpochMs < utcEpochMs
+            }
         }
     }
 

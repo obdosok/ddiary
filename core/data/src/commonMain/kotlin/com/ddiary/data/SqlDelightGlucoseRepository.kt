@@ -99,11 +99,18 @@ class SqlDelightGlucoseRepository(
             .mapToList(ioDispatcher)
             .map { rows -> rows.map(::toReading) }
 
-    override fun observeHasReadingsBefore(source: SourceId, utcEpochMs: Long): Flow<Boolean> =
-        queries.selectHasVisibleBefore(source.value, utcEpochMs)
-            .asFlow()
-            .mapToList(ioDispatcher)
-            .map { counts -> counts.first() > 0L }
+    override fun observeHasReadingsBefore(source: SourceId?, utcEpochMs: Long): Flow<Boolean> =
+        if (source == null) {
+            queries.selectHasAnyVisibleBefore(utcEpochMs)
+                .asFlow()
+                .mapToList(ioDispatcher)
+                .map { results -> results.first() }
+        } else {
+            queries.selectHasVisibleBefore(source.value, utcEpochMs)
+                .asFlow()
+                .mapToList(ioDispatcher)
+                .map { results -> results.first() }
+        }
 
     override fun observeSearchReadings(
         source: SourceId,

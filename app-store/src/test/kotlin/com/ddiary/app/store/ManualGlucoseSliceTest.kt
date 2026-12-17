@@ -191,9 +191,13 @@ private class RecordingGlucoseRepository : GlucoseRepository {
                 .take(limit.toInt())
         }
 
-    override fun observeHasReadingsBefore(source: SourceId, utcEpochMs: Long): Flow<Boolean> =
+    override fun observeHasReadingsBefore(source: SourceId?, utcEpochMs: Long): Flow<Boolean> =
         readings.map { list ->
-            list.any { it.source == source && it.eventTime.utcEpochMs < utcEpochMs }
+            list.any {
+                it.status != GlucosePlausibilityStatus.IMPLAUSIBLE &&
+                    (source == null || it.source == source) &&
+                    it.eventTime.utcEpochMs < utcEpochMs
+            }
         }
 
     override fun observeSearchReadings(source: SourceId, filter: HistorySearchFilter): Flow<List<GlucoseReading>> =

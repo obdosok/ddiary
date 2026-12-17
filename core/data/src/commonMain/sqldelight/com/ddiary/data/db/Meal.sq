@@ -79,10 +79,13 @@ WHERE deleted_at_ms IS NULL
 ORDER BY timestamp_utc_ms ASC, id ASC;
 
 selectHasMealsBefore:
-SELECT COUNT(*)
-FROM meal
-WHERE deleted_at_ms IS NULL
-  AND timestamp_utc_ms < :utc_epoch_ms;
+SELECT CAST(EXISTS(
+    SELECT 1
+    FROM meal
+    WHERE deleted_at_ms IS NULL
+      AND timestamp_utc_ms < :utc_epoch_ms
+    LIMIT 1
+) AS INTEGER);
 
 selectLatestMeals:
 SELECT *

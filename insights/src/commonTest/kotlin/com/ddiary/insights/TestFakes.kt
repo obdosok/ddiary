@@ -84,12 +84,12 @@ internal class FakeGlucoseRepository : GlucoseRepository {
         return GlucoseImportWriteResult(written = active.size, ignored = writes.size - active.size)
     }
 
-    override fun observeHasReadingsBefore(source: SourceId, utcEpochMs: Long): Flow<Boolean> =
+    override fun observeHasReadingsBefore(source: SourceId?, utcEpochMs: Long): Flow<Boolean> =
         combine(readings, deletedIds) { list, deleted ->
             list.any {
                 it.id !in deleted &&
                     it.status != GlucosePlausibilityStatus.IMPLAUSIBLE &&
-                    it.source == source &&
+                    (source == null || it.source == source) &&
                     it.eventTime.utcEpochMs < utcEpochMs
             }
         }

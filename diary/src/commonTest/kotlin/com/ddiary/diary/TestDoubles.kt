@@ -214,12 +214,12 @@ internal class FakeGlucoseRepository : GlucoseRepository {
                 .take(limit.toInt())
         }
 
-    override fun observeHasReadingsBefore(source: SourceId, utcEpochMs: Long): Flow<Boolean> =
+    override fun observeHasReadingsBefore(source: SourceId?, utcEpochMs: Long): Flow<Boolean> =
         combine(readings, deletedRevision) { list, _ ->
             list.any {
                 it.id !in deletedIds &&
                     it.status != GlucosePlausibilityStatus.IMPLAUSIBLE &&
-                    it.source == source &&
+                    (source == null || it.source == source) &&
                     it.eventTime.utcEpochMs < utcEpochMs
             }
         }
@@ -302,8 +302,12 @@ internal class FixedGlucoseRepository(
             .take(limit.toInt()),
     )
 
-    override fun observeHasReadingsBefore(source: SourceId, utcEpochMs: Long): Flow<Boolean> = flowOf(
-        readings.any { it.source == source && it.eventTime.utcEpochMs < utcEpochMs },
+    override fun observeHasReadingsBefore(source: SourceId?, utcEpochMs: Long): Flow<Boolean> = flowOf(
+        readings.any {
+            it.status != GlucosePlausibilityStatus.IMPLAUSIBLE &&
+                (source == null || it.source == source) &&
+                it.eventTime.utcEpochMs < utcEpochMs
+        },
     )
 
     override fun observeSearchReadings(source: SourceId, filter: HistorySearchFilter): Flow<List<GlucoseReading>> =

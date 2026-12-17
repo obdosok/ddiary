@@ -25,10 +25,6 @@ import com.ddiary.diary.BasalSchedule
 import com.ddiary.diary.BasalScheduleRepository
 import com.ddiary.diary.CustomInjectionSite
 import com.ddiary.diary.EditCustomInsulinUseCase
-import com.ddiary.diary.GlucoseImportWrite
-import com.ddiary.diary.GlucoseImportWriteResult
-import com.ddiary.diary.GlucoseReading
-import com.ddiary.diary.GlucoseRepository
 import com.ddiary.diary.HideCustomInsulinUseCase
 import com.ddiary.diary.HideCustomSiteUseCase
 import com.ddiary.diary.HistorySearchFilter
@@ -46,7 +42,6 @@ import com.ddiary.diary.ObserveBasalScheduleUseCase
 import com.ddiary.diary.ObserveChartWindowUseCase
 import com.ddiary.diary.ObserveDefaultInjectionSiteUseCase
 import com.ddiary.diary.ObserveDisplayUnitUseCase
-import com.ddiary.diary.ObserveGlucoseReadingsUseCase
 import com.ddiary.diary.ObserveHistoryUseCase
 import com.ddiary.diary.ObserveHomeUseCase
 import com.ddiary.diary.ObserveInjectionSitesUseCase
@@ -66,11 +61,7 @@ import com.ddiary.insights.ObserveTargetRangeUseCase
 import com.ddiary.insights.ObserveTimeInRangeUseCase
 import com.ddiary.insights.TargetRange
 import com.ddiary.insights.UpdateTargetRangeUseCase
-import com.ddiary.domain.EventTime
-import com.ddiary.domain.SourceId
 import com.ddiary.domain.glucose.DisplayUnit
-import com.ddiary.domain.glucose.GlucosePlausibilityStatus
-import com.ddiary.domain.glucose.GlucoseValue
 import com.ddiary.domain.insulin.InsulinCatalogEntry
 import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.domain.insulin.InsulinUnits
@@ -384,7 +375,7 @@ class AppShellSearchTest {
         chartViewModelFactory(
             ChartDependencies(
                 observeChartWindow = ObserveChartWindowUseCase(deps.glucose, deps.insulin, deps.meal),
-                observeReadings = ObserveGlucoseReadingsUseCase(deps.glucose),
+                glucoseRepository = deps.glucose,
                 observeDisplayUnit = ObserveDisplayUnitUseCase(deps.settings),
                 idGenerator = deps.idGenerator,
                 logger = deps.logger,
@@ -482,9 +473,13 @@ class AppShellSearchTest {
         val wiring = LevelBWiring(
             observeTargetRange = target,
             updateTargetRange = UpdateTargetRangeUseCase(store, deps.clock, deps.logger),
-            observeLatestRangeStatus = ObserveLatestRangeStatusUseCase(FakeGlucoseRepository(), target, deps.clock),
-            observeGlucoseTrend = ObserveGlucoseTrendUseCase(FakeGlucoseRepository(), deps.clock),
-            observeTimeInRange = ObserveTimeInRangeUseCase(FakeGlucoseRepository(), target, deps.clock),
+            observeLatestRangeStatus = ObserveLatestRangeStatusUseCase(
+                AppShellFakeGlucoseRepository(),
+                target,
+                deps.clock,
+            ),
+            observeGlucoseTrend = ObserveGlucoseTrendUseCase(AppShellFakeGlucoseRepository(), deps.clock),
+            observeTimeInRange = ObserveTimeInRangeUseCase(AppShellFakeGlucoseRepository(), target, deps.clock),
             idGenerator = deps.idGenerator,
         )
         return ViewModelProvider(
@@ -558,7 +553,7 @@ class AppShellSearchTest {
         val clock = FixedClock()
         val idGenerator = SequentialIdGenerator()
         val logger = SilentLogger()
-        val glucose = FakeGlucoseRepository()
+        val glucose = AppShellFakeGlucoseRepository()
         val insulin = FakeInsulinRepository()
         val meal = FakeMealRepository()
         val catalog = FakeCatalogRepository()
@@ -587,95 +582,6 @@ class AppShellSearchTest {
 
     private class SilentLogger : Logger {
         override fun log(record: LogRecord) = Unit
-    }
-
-    private class FakeGlucoseRepository : GlucoseRepository {
-        private val readings = MutableStateFlow(
-            listOf(
-                GlucoseReading(
-                    id = "reading-1",
-                    value = GlucoseValue.fromMgDl(124.0),
-                    status = GlucosePlausibilityStatus.OK,
-                    eventTime = EventTime(NOW_MS - 6 * HOUR_MS, 0),
-                    source = SourceId.MANUAL,
-                    externalId = null,
-                    updatedAtMs = NOW_MS,
-                ),
-            ),
-        )
-
-        override suspend fun save(reading: GlucoseReading) = Unit
-
-        override suspend fun importBatch(writes: List<GlucoseImportWrite>): GlucoseImportWriteResult =
-            GlucoseImportWriteResult(written = 0, ignored = 0)
-
-        override suspend fun findActiveById(id: String): GlucoseReading? = null
-
-        override suspend fun update(reading: GlucoseReading) = Unit
-
-        override suspend fun softDelete(id: String, deletedAtMs: Long): Boolean = false
-
-        override suspend fun restore(id: String): Boolean = false
-
-        override fun observeReadings(): Flow<List<GlucoseReading>> = readings
-
-        override fun observeAuditReadings(): Flow<List<GlucoseReading>> = readings
-
-        override fun observeReadingsFrom(fromUtcEpochMs: Long): Flow<List<GlucoseReading>> =
-            readings.map { list -> list.filter { it.eventTime.utcEpochMs >= fromUtcEpochMs } }
-
-        override fun observeManualReadingsFrom(fromUtcEpochMs: Long): Flow<List<GlucoseReading>> =
-            readings.map { list ->
-                list.filter {
-                    it.source == SourceId.MANUAL &&
-                        it.status != GlucosePlausibilityStatus.IMPLAUSIBLE &&
-                        it.eventTime.utcEpochMs >= fromUtcEpochMs
-                }.sortedWith(compareBy<GlucoseReading> { it.eventTime.utcEpochMs }.thenBy { it.id })
-            }
-
-        override fun observeReadingsBetween(
-            fromUtcEpochMs: Long,
-            toUtcEpochMs: Long,
-        ): Flow<List<GlucoseReading>> =
-            readings.map { list ->
-                list.filter {
-                    it.status != GlucosePlausibilityStatus.IMPLAUSIBLE &&
-                        it.eventTime.utcEpochMs >= fromUtcEpochMs &&
-                        it.eventTime.utcEpochMs < toUtcEpochMs
-                }
-            }
-
-        override fun observeLatestReading(): Flow<GlucoseReading?> =
-            readings.map { list ->
-                list.filter { it.status != GlucosePlausibilityStatus.IMPLAUSIBLE }
-                    .maxWithOrNull(compareBy<GlucoseReading> { it.eventTime.utcEpochMs }.thenBy { it.id })
-            }
-
-        override fun observeLatestManualReadings(limit: Long): Flow<List<GlucoseReading>> =
-            readings.map { list ->
-                list.filter {
-                    it.source == SourceId.MANUAL && it.status != GlucosePlausibilityStatus.IMPLAUSIBLE
-                }
-                    .sortedWith(
-                        compareByDescending<GlucoseReading> { it.eventTime.utcEpochMs }.thenByDescending { it.id },
-                    )
-                    .take(limit.toInt())
-            }
-
-        override fun observeHasReadingsBefore(source: SourceId, utcEpochMs: Long): Flow<Boolean> =
-            readings.map { list -> list.any { it.source == source && it.eventTime.utcEpochMs < utcEpochMs } }
-
-        override fun observeSearchReadings(
-            source: SourceId,
-            filter: HistorySearchFilter,
-        ): Flow<List<GlucoseReading>> =
-            if (!filter.matchGlucose) {
-                flowOf(emptyList())
-            } else {
-                readings.map { list ->
-                    list.filter { it.source == source && it.status != GlucosePlausibilityStatus.IMPLAUSIBLE }
-                }
-            }
     }
 
     private class FakeMealRepository : MealRepository {
