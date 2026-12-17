@@ -159,6 +159,30 @@ class MealTextSearchRepositoryTest {
     }
 
     @Test
+    fun searchAndObserveLoadComponentsForMoreThanFiveHundredMatchingMeals() = runTest {
+        val count = 501
+        val writes = (1..count).map { index ->
+            MealImportWrite.Active(
+                importedReading(
+                    id = "bulk-$index",
+                    text = "Oats bowl $index",
+                    components = listOf(oats.copy(name = "Oats $index")),
+                    timestamp = BASE_MS + index,
+                ),
+            )
+        }
+        assertEquals(count, repository.importBatch(writes).written)
+
+        val searched = repository.searchMeals("oats", count + 10)
+
+        assertEquals(count, searched.size)
+        assertTrue(searched.all { it.meal.components.single().name.startsWith("Oats ") })
+        val observed = repository.observeMealsMatching("oats").first()
+        assertEquals(count, observed.size)
+        assertTrue(observed.all { it.meal.components.single().name.startsWith("Oats ") })
+    }
+
+    @Test
     fun searchComponentsReturnsNewestUsePerNameKeyNewestFirst() = runTest {
         repository.insertManual(
             manualReading(

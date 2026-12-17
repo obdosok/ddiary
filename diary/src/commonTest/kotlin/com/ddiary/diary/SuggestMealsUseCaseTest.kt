@@ -11,15 +11,20 @@ import com.ddiary.domain.meal.MealDuration
 import com.ddiary.domain.meal.MealRecord
 import com.ddiary.domain.meal.MealTexture
 import com.ddiary.domain.meal.NaturalUnit
+import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 
 class SuggestMealsUseCaseTest {
     private val meals = FakeMealRepository()
     private val food = FakeFoodDefaultsSource()
-    private val useCase = SuggestMealsUseCase(meals, food)
+    private val ioDispatcher = UnconfinedTestDispatcher()
+    private val useCase = SuggestMealsUseCase(meals, food, ioDispatcher)
 
     @Test
     fun suggestsMealsAndComponentsForTrimmedMixedCaseCyrillicAndLatinQueries() = runTest {
@@ -48,11 +53,11 @@ class SuggestMealsUseCaseTest {
         assertEquals(listOf(component("Свёкла")), cyrillic.meals.single().components)
         assertEquals(1.5, cyrillic.meals.single().portionFactor)
         assertEquals(MealDuration.ABOUT_30, cyrillic.meals.single().duration)
-        assertEquals("борщ" to 3, meals.searchMealCalls.first())
+        assertEquals("борщ" to 15, meals.searchMealCalls.first())
 
         val latin = useCase.suggest(" OaTs ")
 
-        assertEquals("oats" to 3, meals.searchMealCalls.last())
+        assertEquals("oats" to 15, meals.searchMealCalls.last())
         assertEquals("oats" to 3, meals.searchComponentCalls.last())
         assertEquals(listOf(oats), latin.meals)
         assertEquals(2.0, latin.meals.single().portionFactor)
@@ -82,7 +87,7 @@ class SuggestMealsUseCaseTest {
         val twoChars = useCase.suggest("  БО ")
 
         assertEquals(listOf("Борщ"), twoChars.meals.map { it.text })
-        assertEquals("бо" to 3, meals.searchMealCalls.single())
+        assertEquals("бо" to 15, meals.searchMealCalls.single())
         assertEquals(listOf("бо"), food.queries)
     }
 
@@ -103,7 +108,7 @@ class SuggestMealsUseCaseTest {
 
         assertEquals(listOf("Oats 5", "Oats 4", "Oats 3"), suggested.meals.map { it.text })
         assertEquals(listOf("Oats 5", "Oats 4", "Oats 3"), suggested.components.map { it.name })
-        assertEquals("oats" to 3, meals.searchMealCalls.single())
+        assertEquals("oats" to 15, meals.searchMealCalls.single())
         assertEquals(listOf("oats" to 3), meals.searchComponentCalls)
         assertTrue(food.queries.isEmpty())
 
@@ -139,7 +144,7 @@ class SuggestMealsUseCaseTest {
             override suspend fun searchComponents(query: String, limit: Int): List<MealComponent> =
                 listOf(component("Oats", unitCount = 2.0), component("oats", unitCount = 9.0), component("Oat bran"))
         }
-        val dedupingUseCase = SuggestMealsUseCase(duplicateComponents, food)
+        val dedupingUseCase = SuggestMealsUseCase(duplicateComponents, food, ioDispatcher)
 
         val result = dedupingUseCase.suggest("OA")
 
@@ -282,6 +287,35 @@ class SuggestMealsUseCaseTest {
         assertEquals(listOf("Oats"), useCase.searchComponents("oats").map { it.name })
     }
 
+    @Test
+    fun duplicateNewestTextsDoNotStarveOlderDistinctMealSuggestions() = runTest {
+        meals.emitMeals(
+            listOf(
+                mealReading("newest", "Oats", listOf(component("Oats")), 5_000),
+                mealReading("duplicate", "oats", listOf(component("Oats")), 4_000),
+                mealReading("third", "Oats hot", listOf(component("Oats hot")), 3_000),
+                mealReading("older", "Oats cold", listOf(component("Oats cold")), 2_000),
+            ),
+        )
+
+        val result = useCase.suggest("oats")
+
+        assertEquals(listOf("Oats", "Oats hot", "Oats cold"), result.meals.map { it.text })
+        assertEquals("oats" to 15, meals.searchMealCalls.single())
+    }
+
+    @Test
+    fun libraryLookupRunsOnTheInjectedDispatcher() = runTest {
+        val dispatcher = RecordingDispatcher(StandardTestDispatcher(testScheduler))
+        val libraryFood = FakeFoodDefaultsSource().apply { items = listOf(foodItem("Oats")) }
+        val dispatchedUseCase = SuggestMealsUseCase(FakeMealRepository(), libraryFood, dispatcher)
+
+        val result = dispatchedUseCase.suggest("oa")
+
+        assertEquals(listOf("Oats"), result.components.map { it.name })
+        assertTrue(dispatcher.dispatchCount > 0, "library lookup must run on the injected dispatcher")
+    }
+
     private fun component(
         name: String,
         unitCount: Double = 2.0,
@@ -365,5 +399,14 @@ class SuggestMealsUseCaseTest {
             food: String,
             unit: NaturalUnit,
         ): com.ddiary.domain.meal.PortionConversion? = null
+    }
+
+    private class RecordingDispatcher(private val delegate: CoroutineDispatcher) : CoroutineDispatcher() {
+        var dispatchCount = 0
+
+        override fun dispatch(context: CoroutineContext, block: Runnable) {
+            dispatchCount++
+            delegate.dispatch(context, block)
+        }
     }
 }

@@ -36,10 +36,6 @@ import com.ddiary.diary.InsulinImportWrite
 import com.ddiary.diary.InsulinImportWriteResult
 import com.ddiary.diary.InsulinRecord
 import com.ddiary.diary.InsulinRepository
-import com.ddiary.diary.MealImportWrite
-import com.ddiary.diary.MealImportWriteResult
-import com.ddiary.diary.MealReading
-import com.ddiary.diary.MealRepository
 import com.ddiary.diary.ObserveBasalScheduleUseCase
 import com.ddiary.diary.ObserveChartWindowUseCase
 import com.ddiary.diary.ObserveDefaultInjectionSiteUseCase
@@ -556,37 +552,6 @@ class ChartEditorNavigationTest {
                     list.filter { it.source == source && it.status != GlucosePlausibilityStatus.IMPLAUSIBLE }
                 }
             }
-    }
-
-    private class FakeMealRepository : MealRepository {
-        override suspend fun importBatch(writes: List<MealImportWrite>): MealImportWriteResult =
-            MealImportWriteResult(written = 0, ignored = 0)
-
-        override suspend fun insertManual(reading: MealReading) = Unit
-
-        override suspend fun findActiveById(id: String): MealReading? = null
-
-        override suspend fun update(reading: MealReading): Boolean = false
-
-        override suspend fun softDelete(id: String, deletedAtMs: Long): Boolean = false
-
-        override suspend fun restore(id: String): Boolean = false
-
-        override fun observeMealsBetween(fromUtcEpochMs: Long, toUtcEpochMs: Long): Flow<List<MealReading>> =
-            flowOf(emptyList())
-
-        override fun observeHasMealsBefore(utcEpochMs: Long): Flow<Boolean> = flowOf(false)
-
-        override fun observeLatestMeals(limit: Long): Flow<List<MealReading>> = flowOf(emptyList())
-
-        override suspend fun searchMeals(query: String, limit: Int): List<MealReading> = emptyList()
-
-        override suspend fun searchComponents(
-            query: String,
-            limit: Int,
-        ): List<com.ddiary.domain.meal.MealComponent> = emptyList()
-
-        override fun observeMealsMatching(query: String): Flow<List<MealReading>> = flowOf(emptyList())
     }
 
     private class FakeInsulinRepository : InsulinRepository {

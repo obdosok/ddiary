@@ -3,10 +3,15 @@ package com.ddiary.data
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.ddiary.data.db.LevelADatabase
 import java.util.Properties
+import kotlin.coroutines.CoroutineContext
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
 
 class MealSearchKeyBackfillTest {
     private val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, Properties(), LevelADatabase.Schema)
@@ -18,14 +23,23 @@ class MealSearchKeyBackfillTest {
     }
 
     @Test
-    fun fillsNullKeysInBatchesWithKotlinLowercaseAndASecondRunIsANoOp() {
+    fun fillsNullKeysInBatchesWithKotlinLowercaseAndASecondRunIsANoOp() = runTest {
         seedRows()
-        val backfill = MealSearchKeyBackfill(database)
+        val backfill = MealSearchKeyBackfill(database, UnconfinedTestDispatcher(testScheduler))
 
         assertEquals((501 + 1) + (2 + 1), backfill.run())
 
         assertFilledKeys()
         assertSecondRunIsANoOp(backfill)
+    }
+
+    @Test
+    fun runsOnTheInjectedDispatcher() = runTest {
+        val dispatcher = RecordingDispatcher(StandardTestDispatcher(testScheduler))
+        val backfill = MealSearchKeyBackfill(database, dispatcher)
+
+        assertEquals(0, backfill.run())
+        assertTrue(dispatcher.dispatchCount > 0, "backfill must run on the injected I/O dispatcher")
     }
 
     private fun seedRows() {
@@ -89,7 +103,7 @@ class MealSearchKeyBackfillTest {
         )
     }
 
-    private fun assertSecondRunIsANoOp(backfill: MealSearchKeyBackfill) {
+    private suspend fun assertSecondRunIsANoOp(backfill: MealSearchKeyBackfill) {
         val rows = database.mealQueries.selectAllForAudit().executeAsList()
         val ids = rows.map { it.id }
         val mealSnapshot = rows.associate { it.id to it.search_key }
@@ -162,5 +176,14 @@ class MealSearchKeyBackfillTest {
             fat_g = 1.0,
             name_key = nameKey,
         )
+    }
+
+    private class RecordingDispatcher(private val delegate: CoroutineDispatcher) : CoroutineDispatcher() {
+        var dispatchCount = 0
+
+        override fun dispatch(context: CoroutineContext, block: Runnable) {
+            dispatchCount++
+            delegate.dispatch(context, block)
+        }
     }
 }

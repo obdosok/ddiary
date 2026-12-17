@@ -12,12 +12,11 @@ import com.ddiary.domain.meal.MealComponent
 import com.ddiary.domain.meal.MealDuration
 import com.ddiary.domain.meal.MealRecord
 
-/** Maps generated meal rows to domain/diary records, loading components in one `IN` query. */
+/** Maps generated meal rows to domain/diary records, loading components in chunked `IN` queries. */
 internal class MealRowMapper(private val queries: MealQueries) {
     fun toMealReadings(rows: List<Meal>): List<MealReading> {
         if (rows.isEmpty()) return emptyList()
-        val componentsByMealId = queries.selectComponentsByMealIds(rows.map { it.id })
-            .executeAsList()
+        val componentsByMealId = queries.selectComponentsByMealIdsChunked(rows.map { it.id })
             .groupBy({ it.meal_id }, ::toComponent)
         return rows.map { row -> toMealReading(row, componentsByMealId[row.id].orEmpty()) }
     }
@@ -78,3 +77,11 @@ internal class MealRowMapper(private val queries: MealQueries) {
     private fun toDuration(minutes: Long): MealDuration? =
         if (minutes in 0L..Int.MAX_VALUE.toLong()) MealDuration.fromMinutes(minutes.toInt()) else null
 }
+
+internal const val MEAL_COMPONENT_LOAD_CHUNK_SIZE = 500
+
+/** Keeps each component query within SQLite's bind-variable limit (docs/specs/0003-core-data.md). */
+internal fun MealQueries.selectComponentsByMealIdsChunked(mealIds: List<String>): List<Meal_component> =
+    mealIds.chunked(MEAL_COMPONENT_LOAD_CHUNK_SIZE).flatMap { chunk ->
+        selectComponentsByMealIds(chunk).executeAsList()
+    }
