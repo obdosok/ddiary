@@ -69,6 +69,7 @@ internal fun composerDependencies(
             deleteRecord = deleteRecord,
             glucoseRepository = glucoseRepository,
             insulinRepository = insulinRepository,
+            mealRepository = mealRepository,
             clock = logging.clock,
             logger = logging.logger,
         ),
