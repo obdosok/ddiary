@@ -26,8 +26,8 @@ internal fun MealComponentDraft.gramsError(): MealValidationError? {
 internal fun MealComponentDraft.withGramsText(text: String, formatter: MealNumberFormatter): MealComponentDraft {
     val typed = parseMealNumber(text)
     return when {
-        text.isBlank() -> withBasis(false, formatter).copy(gramsText = text, gramsPerUnit = null)
-        typed == null || typed <= 0.0 -> copy(gramsText = text)
+        text.isBlank() || typed == null || typed <= 0.0 ->
+            withBasis(false, formatter).copy(gramsText = text, gramsPerUnit = null)
         else -> withGrams(typed, text, formatter)
     }
 }
