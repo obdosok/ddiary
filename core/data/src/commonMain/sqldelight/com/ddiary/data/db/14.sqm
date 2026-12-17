@@ -1,0 +1,14 @@
+DROP INDEX glucose_reading_timestamp_utc_ms;
+
+CREATE INDEX glucose_reading_timestamp_utc_ms
+ON glucose_reading(timestamp_utc_ms, id);
+
+DROP INDEX insulin_dose_timestamp_utc_ms;
+
+CREATE INDEX insulin_dose_timestamp_utc_ms
+ON insulin_dose(timestamp_utc_ms, id);
+
+DROP INDEX meal_timestamp_utc_ms;
+
+CREATE INDEX meal_timestamp_utc_ms
+ON meal(timestamp_utc_ms, id);

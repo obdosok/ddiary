@@ -19,6 +19,7 @@ class QueryPlanTest {
     @Test
     fun everyStatementUsesAnIndexOrAReasonedScanAllowlist() {
         val unallowlistedScans = mutableListOf<String>()
+        val staleAllowlist = mutableListOf<String>()
         for (source in sqFiles()) {
             for (query in labelledStatements(source)) {
                 if (!SELECT_STATEMENT.containsMatchIn(query.sql.trimStart())) continue
@@ -27,6 +28,9 @@ class QueryPlanTest {
                 if (scans.isNotEmpty() && reason == null) {
                     unallowlistedScans += "${query.key}: ${scans.joinToString("; ")}"
                 }
+                if (reason != null && scans.isEmpty()) {
+                    staleAllowlist += query.key
+                }
             }
         }
 
@@ -34,6 +38,10 @@ class QueryPlanTest {
             unallowlistedScans.isEmpty(),
             "Unindexed table scans must be indexed or added to ALLOWLIST with a reason:\n" +
                 unallowlistedScans.joinToString("\n"),
+        )
+        assertTrue(
+            staleAllowlist.isEmpty(),
+            "ALLOWLIST entries that no longer scan must be removed:\n" + staleAllowlist.joinToString("\n"),
         )
     }
 
@@ -48,10 +56,24 @@ class QueryPlanTest {
 
     @Test
     fun existsSubqueryScanOnGuardedTableIsReportedAsAScan() {
-        val plan = explainQueryPlan("SELECT EXISTS(SELECT 1 FROM meal)")
+        val plan = explainQueryPlan("SELECT EXISTS(SELECT 1 FROM meal WHERE text = 'x')")
         assertTrue(
             scanRows(plan).any { it.startsWith("SCAN meal") },
             "Expected a SCAN meal row for a scan inside an EXISTS subquery, got: $plan",
+        )
+    }
+
+    @Test
+    fun newestFirstLimitReadsHaveNoTempBTree() {
+        val statements = sqFiles().flatMap(::labelledStatements).associateBy { it.key }
+        val missing = LIMIT_WALK_READS.filterNot(statements::containsKey)
+        assertTrue(missing.isEmpty(), "Named LIMIT reads not found in the .sq files: $missing")
+        val withTempBTree = LIMIT_WALK_READS.filter { key ->
+            explainQueryPlan(statements.getValue(key).sql).any { "USE TEMP B-TREE" in it }
+        }
+        assertTrue(
+            withTempBTree.isEmpty(),
+            "Newest-first LIMIT reads must walk the timestamp index without a temp B-tree: $withTempBTree",
         )
     }
 
@@ -135,22 +157,31 @@ class QueryPlanTest {
         val NAMED_PARAMETER = Regex(":([A-Za-z_][A-Za-z0-9_]*)")
         val POSITIONAL_PARAMETER = Regex("\\?")
 
+        val LIMIT_WALK_READS = setOf(
+            "GlucoseReading.sq:selectLatestVisibleReading",
+            "InsulinDose.sq:selectLatestVisibleDoses",
+            "InsulinDose.sq:selectLatestInsulinIdOfCategory",
+            "Meal.sq:selectLatestMeals",
+        )
+        const val LIMIT_WALK_REASON =
+            "LIMIT-bounded newest-first walk of the (timestamp_utc_ms, id) index, no temp B-tree."
+
         // Scan allowlist for QueryPlanTest; see docs/specs/0003-core-data.md.
         val ALLOWLIST = mapOf(
             "BasalSchedule.sq:selectAll" to
                 "Basal schedule holds at most two rows (dose_index 0 and 1) and reads them in primary-key order.",
+            "Favourite.sq:selectAll" to
+                "All favourites are listed newest pin first through the favourite_pinned_at_ms index without a filter.",
+            "FoodDefault.sq:selectAll" to
+                "Small seeded food library loaded for Unicode-safe name and alias matching in Kotlin.",
             "GlucoseReading.sq:selectVisible" to
                 "Whole-table standard glucose observation still used by the manual glucose screens.",
             "GlucoseReading.sq:selectAllForAudit" to
                 "Whole-table audit observation keeps IMPLAUSIBLE and soft-deleted readings.",
-            "GlucoseReading.sq:selectLatestVisibleReading" to
-                "Existing LIMIT 1 latest reading read orders by timestamp then id without a covering index.",
+            "GlucoseReading.sq:selectLatestVisibleReading" to LIMIT_WALK_REASON,
             "GlucoseReading.sq:selectLatestVisibleManualReadings" to
-                "Existing limited latest fingerstick read orders by timestamp then id without a covering index.",
-            "FoodDefault.sq:selectAll" to
-                "Small seeded food library loaded for Unicode-safe name and alias matching in Kotlin.",
-            "Favourite.sq:selectAll" to
-                "All favourites are listed newest pin first through the favourite_pinned_at_ms index without a filter.",
+                "Limited latest fingerstick read filters source = 'manual' and sorts in a temp B-tree; " +
+                    "no (source, timestamp_utc_ms, id) index exists.",
             "GlucoseReading.sq:selectSearchReadingsBySource" to
                 "Glucose has no searchable text; History search loads one source's visible readings.",
             "InjectionSite.sq:selectAll" to
@@ -161,20 +192,17 @@ class QueryPlanTest {
                 "Whole-table audit observation keeps soft-deleted doses.",
             "InsulinDose.sq:selectVisibleDoses" to
                 "Whole-table visible insulin observation still exists outside Home's bounded reads.",
-            "InsulinDose.sq:selectLatestVisibleDoses" to
-                "Existing limited latest doses read orders by timestamp then id without a covering index.",
+            "InsulinDose.sq:selectLatestVisibleDoses" to LIMIT_WALK_REASON,
             "InsulinDose.sq:selectDistinctSites" to
                 "History search collects distinct injection sites across active doses; injection_site has no index.",
             "InsulinDose.sq:selectSearchDoses" to
                 "History search ORs category, insulin, and site predicates across the dose-catalog join.",
-            "InsulinDose.sq:selectLatestInsulinIdOfCategory" to
-                "Latest insulin of a category joins the catalog and orders by timestamp then id without an index.",
+            "InsulinDose.sq:selectLatestInsulinIdOfCategory" to LIMIT_WALK_REASON,
             "InsulinDose.sq:countActiveDosesForInsulin" to
                 "Catalog lock checks active dose count per insulin; insulin_id has no index.",
             "Meal.sq:selectAllForAudit" to
                 "Whole-table audit observation keeps soft-deleted meals.",
-            "Meal.sq:selectLatestMeals" to
-                "Existing limited latest meals read orders by timestamp then id without a covering index.",
+            "Meal.sq:selectLatestMeals" to LIMIT_WALK_REASON,
             "Meal.sq:searchMeals" to
                 "instr match over meal.search_key scans meal; newest meals with components bounded by LIMIT.",
             "Meal.sq:searchComponents" to
