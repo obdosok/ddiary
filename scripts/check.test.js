@@ -37,15 +37,41 @@ describe("formatTail", () => {
 
 describe("parseArgs", () => {
   it("defaults to full mode", () => {
-    assert.deepEqual(parseArgs([]), { fast: false, skipGradle: false });
+    assert.deepEqual(parseArgs([]), { fast: false, skipGradle: false, affectedTests: null });
   });
 
   it("enables fast mode when --fast is passed", () => {
-    assert.deepEqual(parseArgs(["--fast"]), { fast: true, skipGradle: false });
+    assert.deepEqual(parseArgs(["--fast"]), { fast: true, skipGradle: false, affectedTests: null });
   });
 
   it("skips Gradle when --skip-gradle is passed", () => {
-    assert.deepEqual(parseArgs(["--skip-gradle"]), { fast: false, skipGradle: true });
+    assert.deepEqual(parseArgs(["--skip-gradle"]), { fast: false, skipGradle: true, affectedTests: null });
+  });
+
+  it("reads the affected test tasks", () => {
+    assert.deepEqual(parseArgs(["--affected-tests=:diary:jvmTest,:ui-core:testDebugUnitTest"]).affectedTests, [
+      ":diary:jvmTest",
+      ":ui-core:testDebugUnitTest",
+    ]);
+    assert.deepEqual(parseArgs(["--affected-tests="]).affectedTests, []);
+  });
+});
+
+describe("buildGradleArgs affected mode", () => {
+  it("runs the base checks and the given tests without Android artifacts", () => {
+    assert.deepEqual(buildGradleArgs({}, [":diary:jvmTest", ":arch-test:jvmTest"]), [
+      "checkModuleDependencies",
+      "verifySqlDelightMigration",
+      "detektAll",
+      ":arch-test:jvmTest",
+      ":diary:jvmTest",
+    ]);
+  });
+
+  it("ignores the affected tests on CI", () => {
+    const ci = buildGradleArgs({ CI: "true" }, [":diary:jvmTest"]);
+    assert.ok(ci.includes(":app-full:assembleDebug"));
+    assert.ok(ci.includes("jvmTest"));
   });
 });
 

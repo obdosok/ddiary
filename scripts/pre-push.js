@@ -7,6 +7,8 @@
  * skips deletions, and verifies each distinct local SHA in a clean temporary detached
  * worktree using `node scripts/check.js`, removing the worktree afterwards even on failure.
  * A push whose every ref changes only Markdown files runs the check without the Gradle step.
+ * Any other push runs Gradle only for the touched modules and their dependents
+ * (scripts/affected-modules.js, D163); DDIARY_PRE_PUSH_FULL=1 forces the full check, and CI always runs it.
  */
 
 const crypto = require("node:crypto");
@@ -14,6 +16,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
+const { planGradle, readModules } = require("./affected-modules");
 
 const ROOT = path.resolve(__dirname, "..");
 const ZERO_SHA_RE = /^0+$/;
@@ -144,11 +147,40 @@ function cleanGitEnv(env = process.env) {
   return cleaned;
 }
 
-function defaultRunCheck(worktreeDir, sha, checkOptions = {}) {
-  const args = [path.join(worktreeDir, "scripts", "check.js")];
-  if (checkOptions.skipGradle) {
-    args.push("--skip-gradle");
+/** Union of the changed files of every pushed ref, or null when any ref's set is unknown. */
+function getChangedFilesForPush(refs, options = {}) {
+  const repoRoot = options.repoRoot || ROOT;
+  const all = new Set();
+  for (const ref of refs) {
+    const files = getChangedFilesForRef(repoRoot, ref.localSha, ref.remoteSha, options);
+    if (files === null) {
+      return null;
+    }
+    files.forEach((file) => all.add(file));
   }
+  return [...all];
+}
+
+/** check.js mode arguments for one SHA; `modules` are the pushed tree's Gradle modules. */
+function checkModeArgs(checkOptions, modules, env = process.env) {
+  if (checkOptions.skipGradle) {
+    return ["--skip-gradle"];
+  }
+  if (!checkOptions.changedFiles || env.DDIARY_PRE_PUSH_FULL === "1") {
+    return [];
+  }
+  const plan = planGradle(checkOptions.changedFiles, modules);
+  if (plan.mode === "skip") {
+    return ["--skip-gradle"];
+  }
+  return plan.mode === "affected" ? [`--affected-tests=${plan.testTasks.join(",")}`] : [];
+}
+
+function defaultRunCheck(worktreeDir, sha, checkOptions = {}) {
+  const args = [
+    path.join(worktreeDir, "scripts", "check.js"),
+    ...checkModeArgs(checkOptions, checkOptions.changedFiles ? readModules(worktreeDir) : []),
+  ];
   const res = spawnSync(process.execPath, args, {
     cwd: worktreeDir,
     env: cleanGitEnv(process.env),
@@ -166,6 +198,9 @@ function verifyShas(shas, options = {}) {
   const baseDir = options.baseDir || os.tmpdir();
   const runCheck = options.runCheck || defaultRunCheck;
   const checkOptions = { skipGradle: Boolean(options.skipGradle) };
+  if (options.changedFiles) {
+    checkOptions.changedFiles = options.changedFiles;
+  }
 
   for (const sha of shas) {
     const worktreeDir = makeWorktreePath(sha, baseDir);
@@ -203,7 +238,10 @@ function main() {
   if (refs.length === 0) {
     return 0;
   }
-  return verifyShas(parsePushedShas(stdinText), { skipGradle: isDocsOnlyPush(refs) });
+  return verifyShas(parsePushedShas(stdinText), {
+    skipGradle: isDocsOnlyPush(refs),
+    changedFiles: getChangedFilesForPush(refs),
+  });
 }
 
 module.exports = {
@@ -212,6 +250,8 @@ module.exports = {
   getChangedFilesForRef,
   isDocsOnlyChangedSet,
   isDocsOnlyPush,
+  getChangedFilesForPush,
+  checkModeArgs,
   makeWorktreePath,
   cleanGitEnv,
   removeWorktree,

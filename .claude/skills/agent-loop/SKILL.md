@@ -2,7 +2,7 @@
 name: agent-loop
 description: Runbook for the lead agent in the ddiary delivery loop (D108, D109) - plan with the owner, run the developer agent headless in a separate clone with scripts/agent-run.js, pre-review and review the branch, push, open the PR, merge feature PRs, and the scheduled lead loop.
 metadata:
-   version: 3.5.0
+   version: 3.6.0
 ---
 
 # Lead Runbook (ddiary)
@@ -157,7 +157,7 @@ Review the diff with [code-review](../code-review/SKILL.md), depth by risk:
 | ordinary code | full diff + 1–2 mutation probes |
 | medical safety, time/zone, storage | full review + edge-case probes |
 
-Nobody runs the full `node scripts/check.js` as a separate step: the pre-push hook on the lead's own push is the single full gate before CI ([D144](../../../docs/journal.md)). The lead is the single reviewer. At most **2 review rounds**, then climb the model ladder.
+Nobody runs the full `node scripts/check.js` as a separate step: the pre-push hook on the lead's own push checks the touched modules and their dependents, and CI runs the full check ([D144](../../../docs/journal.md), [D163](../../../docs/journal.md)). Set `DDIARY_PRE_PUSH_FULL=1` on a push to force the full check locally. The lead is the single reviewer. At most **2 review rounds**, then climb the model ladder.
 
 Size check ([D156](../../../docs/journal.md)): compare the branch's `node scripts/pr-size.js` main lines with the task's expected size. At twice the estimate or more, ask whether the change could be half as large; the lead writes one line of reason in the PR body or sends the branch back for a simpler change. It is a signal, never a reason to compress formatting or drop tests.
 

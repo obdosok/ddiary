@@ -32,14 +32,22 @@ val writeModuleDependencyGraph = tasks.register<WriteModuleGraphTask>("writeModu
     outputFile.set(moduleGraphSnapshot)
 }
 
+// The root project's own resolvable configuration: resolving :arch-test's classpath directly is
+// not allowed with org.gradle.parallel (D163).
+val archTestRuntime = configurations.create("archTestRuntime") {
+    isCanBeConsumed = false
+    isCanBeResolved = true
+}
+dependencies {
+    add(archTestRuntime.name, project(mapOf("path" to ":arch-test", "configuration" to "jvmRuntimeElements")))
+}
+
 // Single source of truth: delegates parsing & validation to :arch-test's ModuleCatalogKt (T02.2).
 val checkModuleDependencies = tasks.register<JavaExec>("checkModuleDependencies") {
     group = "verification"
     description = "Verifies included Gradle subprojects and project(...) dependencies against docs/architecture.md Section 2.2."
     dependsOn(writeModuleDependencyGraph)
-    val archTestProject = project(":arch-test")
-    classpath(archTestProject.configurations.named("jvmRuntimeClasspath"))
-    classpath(archTestProject.tasks.named("jvmJar"))
+    classpath(archTestRuntime)
     mainClass.set("com.ddiary.arch.ModuleCatalogKt")
     inputs.file(architectureCatalogFile).withPropertyName("architectureCatalog")
     inputs.file(moduleGraphSnapshot).withPropertyName("moduleGraphSnapshot")
