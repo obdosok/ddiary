@@ -2,7 +2,7 @@
 name: agent-loop
 description: Runbook for the lead agent in the ddiary delivery loop (D108, D109) - plan with the owner, run the developer agent headless in a separate clone with scripts/agent-run.js, pre-review and review the branch, push, open the PR, merge feature PRs, and the scheduled lead loop.
 metadata:
-   version: 3.4.0
+   version: 3.5.0
 ---
 
 # Lead Runbook (ddiary)
@@ -67,6 +67,10 @@ Parallel developers are not capped; plan to keep merge conflicts low ([D145](../
 - A PR that adds a port method updates every implementation and fake on main, in every module's test sources, in the same PR; other branches merge origin/main before the final check and fix their own new fakes.
 - Never stack a PR on another PR's branch: merged branches are not deleted here, so GitHub does not retarget it and the merge lands in a dead branch. Open the PR once its base is in main, against main.
 - Merge each PR promptly after green CI; the next branch starts from fresh origin/main.
+
+The epic lead also owns the epic's security and performance ([D156](../../../docs/journal.md)): at planning, update `docs/security/threat-model.md` for any new trust boundary and design the range reads and indexes the screens need; at the retro, run a security and performance pass (trust boundaries, manifest, growing-table queries, timers, battery) and bring the findings to the owner, who decides. Optionally, once the first user-visible UI PR merges, install that build on the owner's phone with [phone-acceptance](../phone-acceptance/SKILL.md) for a short look.
+
+Every task gets an expected size at planning (S up to 150, M up to 500, L up to 1000 lines of main code and docs, tests excluded, D133).
 
 ## 5. Developer run
 
@@ -155,6 +159,8 @@ Review the diff with [code-review](../code-review/SKILL.md), depth by risk:
 
 Nobody runs the full `node scripts/check.js` as a separate step: the pre-push hook on the lead's own push is the single full gate before CI ([D144](../../../docs/journal.md)). The lead is the single reviewer. At most **2 review rounds**, then climb the model ladder.
 
+Size check ([D156](../../../docs/journal.md)): compare the branch's `node scripts/pr-size.js` main lines with the task's expected size. At twice the estimate or more, ask whether the change could be half as large; the lead writes one line of reason in the PR body or sends the branch back for a simpler change. It is a signal, never a reason to compress formatting or drop tests.
+
 Quality metric (D109): defects found after merge (phone acceptance, CI, later PRs), targeted at about zero. If the starting model needs escalation or lets defects through on two PRs in a row, move the starting rung up.
 
 ## 10. Push and PR
@@ -168,6 +174,7 @@ gh run watch <run-id> --exit-status
 - Push from a developer clone only while its agent is idle (no `agent-run.js` running in it); a push or fetch during a run of the same branch fails the integrity check.
 - The pre-push hook runs the check; a docs-only push skips Gradle and says so (T02.34). CI always runs the full check.
 - Wait for CI with `gh run watch` in the background; never poll.
+- The PR body has a **Decisions** section: each decision not fixed by the spec or task, who made it (developer, stream lead, epic lead, owner), and every deviation from a spec or a module `AGENTS.md` rule; `none` when there is none ([D156](../../../docs/journal.md)).
 - `agent-run.js` appends the metrics row; after the review fill in its rounds and the defects the lead's review caught (D109, D111). Keep these numbers out of the repository and PR bodies; the PR body carries only the change and the lead's review notes.
 - Record the outcome in the task file or journal (never set `[decided]`); keep the journal to real decisions only (D109).
 
