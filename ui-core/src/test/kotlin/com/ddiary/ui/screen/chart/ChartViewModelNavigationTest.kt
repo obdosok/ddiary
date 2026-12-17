@@ -3,7 +3,6 @@ package com.ddiary.ui.screen.chart
 import com.ddiary.diary.GlucoseReading
 import com.ddiary.diary.ObserveChartWindowUseCase
 import com.ddiary.diary.ObserveDisplayUnitUseCase
-import com.ddiary.diary.ObserveGlucoseReadingsUseCase
 import com.ddiary.domain.DomainError
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
@@ -182,7 +181,7 @@ class ChartViewModelNavigationTest {
     ): ChartViewModel = ChartViewModel(
         ChartDependencies(
             observeChartWindow = ObserveChartWindowUseCase(repository, deps.insulin, deps.meals),
-            observeReadings = ObserveGlucoseReadingsUseCase(repository),
+            glucoseRepository = repository,
             observeDisplayUnit = ObserveDisplayUnitUseCase(deps.settings),
             idGenerator = deps.idGenerator,
             logger = deps.logger,

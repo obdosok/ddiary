@@ -96,12 +96,25 @@ ORDER BY timestamp_utc_ms DESC, id DESC
 LIMIT :limit;
 
 selectHasVisibleBefore:
-SELECT COUNT(*)
-FROM glucose_reading
-WHERE plausibility_status IN ('OK', 'OUT_OF_RANGE', 'LO', 'HI')
-  AND deleted_at_ms IS NULL
-  AND source = :source
-  AND timestamp_utc_ms < :utc_epoch_ms;
+SELECT EXISTS(
+    SELECT 1
+    FROM glucose_reading
+    WHERE plausibility_status IN ('OK', 'OUT_OF_RANGE', 'LO', 'HI')
+      AND deleted_at_ms IS NULL
+      AND source = :source
+      AND timestamp_utc_ms < :utc_epoch_ms
+    LIMIT 1
+);
+
+selectHasAnyVisibleBefore:
+SELECT EXISTS(
+    SELECT 1
+    FROM glucose_reading
+    WHERE plausibility_status IN ('OK', 'OUT_OF_RANGE', 'LO', 'HI')
+      AND deleted_at_ms IS NULL
+      AND timestamp_utc_ms < :utc_epoch_ms
+    LIMIT 1
+);
 
 selectSearchReadingsBySource:
 SELECT *

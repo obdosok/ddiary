@@ -147,7 +147,7 @@ class SqlDelightInsulinRepository(
         queries.selectHasDosesBefore(utcEpochMs)
             .asFlow()
             .mapToList(ioDispatcher)
-            .map { counts -> counts.first() > 0L }
+            .map { results -> results.first() }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeSearchDoses(filter: HistorySearchFilter): Flow<List<InsulinRecord>> {

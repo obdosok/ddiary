@@ -285,7 +285,7 @@ class SqlDelightInsulinRepositoryTest {
     }
 
     @Test
-    fun observeHasDosesBeforeCountsAirShotsAndExcludesDeletedRows() = runTest {
+    fun observeHasDosesBeforeIncludesAirShotsAndExcludesDeletedRows() = runTest {
         val repository = repository()
         repository.save(TestRecord(id = "active", utcEpochMs = 1_000, isAirShot = true).toRecord())
         insertRaw(id = "deleted", timestampUtcMs = 100, deletedAtMs = 5_000)

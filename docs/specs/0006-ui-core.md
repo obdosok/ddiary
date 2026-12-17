@@ -30,6 +30,7 @@ Level A Android/Compose library (`com.ddiary.ui`) consumed by `:app-store` and `
 The chart's pure logic and Compose components live in `com.ddiary.ui.chart` and its state holder in `com.ddiary.ui.screen.chart` (parts 1–2 of [T10.2](../tasks/C10/T10.2-ui-core-glucose-chart-canvas.md)); navigation and jump/focus/fullscreen arrive in T10.29 parts A–B, marker layout, drawing, readout events, and summary counts in T10.30 part B1, and marker taps, the marker menu, the tapped-meal readout, and marker TalkBack nodes in T10.30 part B2 (`FullscreenChartScreen` forwards its `onOpenRecord` callback to the canvas and readout layers). `com.ddiary.ui.extension` ships the chart extension slots with part 1 of T10.2. `com.ddiary.ui.udf` is not built by T10.1: it arrives with its first consumer, the state-holder contract in [T10.7](../tasks/C10/T10.7-screen-manual-glucose-entry-and-list.md).
 - **Data sources:** `com.ddiary.ui.screen.settings` holds `DataSourcesSection`, `NewSourceInstallationDialog`, and `DataSourcesViewModel` (status line from `ObserveSyncStatusUseCase`, single-flight Refresh with one-shot snackbar effects, and `ConfirmNewSourceInstallationUseCase` only on the user's Import; UI spec 0006).
 - **Show on chart and chart marker taps:** `ComposerUiState.pendingShowOnChart` and `ComposerViewModel.onShowOnChart`/`onDiscardConfirmed` close the edited record through the discard guard when dirty and return its stored time and UTC offset; `composerSheet` shows the en/ru `editor_show_on_chart` chip in edit mode, and the app shell switches to Home and sends `ChartNavigationAction.FocusTime` (and leaves fullscreen). `HomeChart` and `FullscreenChartScreen` forward `ChartOpenCallbacks.onOpenRecord` to the record editor for insulin and fingerstick records, and both apps keep the fullscreen route behind the editor so closing returns there. Built by [T11.10](../tasks/C11/T11.10-app-store-wire-3-day-chart.md) part 2 ([UI spec 0004](ui/0004-history-and-edit.md), [UI spec 0006](ui/0006-glucose-chart.md)).
+- **Chart empty-state existence read:** when the 3-day chart window has no readings, `ChartViewModel` checks for older standard-visible readings through the bounded `GlucoseRepository.observeHasReadingsBefore(utcEpochMs = ...)` port read (no source) wired through `ChartDependencies`; it never subscribes to the whole-table `observeReadings()` observation (T03.16).
 
 ## Build, Module, and Exact Dependencies
 
@@ -53,7 +54,7 @@ Only the approved D54 family and the project modules are used by T10.1; the T10.
 
 | Coordinate | Version | Why T10.7 needs it | Approval |
 | :--- | :--- | :--- | :--- |
-| `project(":diary")` | workspace | `GlucoseEntryService`, `ObserveGlucoseReadingsUseCase`, `GlucoseInput`, `GlucoseReading` | Architecture 2.2; ADR 0007 |
+| `project(":diary")` | workspace | `GlucoseEntryService`, `ObserveGlucoseReadingsUseCase`, `GlucoseRepository`, `GlucoseInput`, `GlucoseReading` | Architecture 2.2; ADR 0007 |
 | `org.jetbrains.kotlinx:kotlinx-coroutines-core` | `1.11.0` | `StateFlow`, `viewModelScope`, one-shot effects | D52, D101 |
 | `androidx.lifecycle:lifecycle-viewmodel-compose` | `2.9.4` | `viewModel()` and screen-scoped state holder | D54 |
 | `androidx.lifecycle:lifecycle-runtime-compose` | `2.9.4` | `collectAsStateWithLifecycle()` in the composable | D54 |

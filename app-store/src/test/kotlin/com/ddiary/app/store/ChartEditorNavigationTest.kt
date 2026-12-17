@@ -44,7 +44,6 @@ import com.ddiary.diary.ObserveBasalScheduleUseCase
 import com.ddiary.diary.ObserveChartWindowUseCase
 import com.ddiary.diary.ObserveDefaultInjectionSiteUseCase
 import com.ddiary.diary.ObserveDisplayUnitUseCase
-import com.ddiary.diary.ObserveGlucoseReadingsUseCase
 import com.ddiary.diary.ObserveHistoryUseCase
 import com.ddiary.diary.ObserveHomeUseCase
 import com.ddiary.diary.ObserveInjectionSitesUseCase
@@ -281,7 +280,7 @@ class ChartEditorNavigationTest {
         chartViewModelFactory(
             ChartDependencies(
                 observeChartWindow = ObserveChartWindowUseCase(deps.glucose, deps.insulin, deps.meal),
-                observeReadings = ObserveGlucoseReadingsUseCase(deps.glucose),
+                glucoseRepository = deps.glucose,
                 observeDisplayUnit = ObserveDisplayUnitUseCase(deps.settings),
                 idGenerator = deps.idGenerator,
                 logger = deps.logger,
@@ -537,8 +536,14 @@ class ChartEditorNavigationTest {
                     .take(limit.toInt())
             }
 
-        override fun observeHasReadingsBefore(source: SourceId, utcEpochMs: Long): Flow<Boolean> =
-            readings.map { list -> list.any { it.source == source && it.eventTime.utcEpochMs < utcEpochMs } }
+        override fun observeHasReadingsBefore(source: SourceId?, utcEpochMs: Long): Flow<Boolean> =
+            readings.map { list ->
+                list.any {
+                    it.status != GlucosePlausibilityStatus.IMPLAUSIBLE &&
+                        (source == null || it.source == source) &&
+                        it.eventTime.utcEpochMs < utcEpochMs
+                }
+            }
 
         override fun observeSearchReadings(
             source: SourceId,

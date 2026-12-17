@@ -17,7 +17,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ddiary.diary.MealRepository
 import com.ddiary.diary.ObserveChartWindowUseCase
 import com.ddiary.diary.ObserveDisplayUnitUseCase
-import com.ddiary.diary.ObserveGlucoseReadingsUseCase
 import com.ddiary.diary.SettingsRepository
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.glucose.DisplayUnit
@@ -61,7 +60,7 @@ internal fun chartSlice(
     localDateTimeConverter: LocalDateTimeConverter,
 ): ChartDependencies = ChartDependencies(
     observeChartWindow = ObserveChartWindowUseCase(repositories.glucose, repositories.insulin, mealRepository),
-    observeReadings = ObserveGlucoseReadingsUseCase(repositories.glucose),
+    glucoseRepository = repositories.glucose,
     observeDisplayUnit = ObserveDisplayUnitUseCase(settingsRepository),
     idGenerator = logging.idGenerator,
     logger = logging.logger,
