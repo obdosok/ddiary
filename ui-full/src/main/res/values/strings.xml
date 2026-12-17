@@ -24,6 +24,7 @@
     <string name="full_tir_range_description">%1$s to %2$s %3$s</string>
     <string name="full_trend_separator">" · "</string>
     <string name="full_trend_app">app-computed trend</string>
+    <string name="full_trend_app_spoken">app-computed</string>
     <string name="full_trend_flat">steady</string>
     <string name="full_trend_rising">rising</string>
     <string name="full_trend_falling">falling</string>
@@ -31,7 +32,7 @@
     <string name="full_trend_falling_fast">falling fast</string>
     <string name="full_trend_rising_very_fast">rising very fast</string>
     <string name="full_trend_falling_very_fast">falling very fast</string>
-    <string name="full_trend_content_description">%1$s, %2$s</string>
+    <string name="full_trend_content_description">%1$s, %2$s, %3$s</string>
     <string name="full_trend_delta_description">%1$s in 5 minutes</string>
     <string name="full_trend_plus">plus %1$s</string>
     <string name="full_trend_minus">minus %1$s</string>

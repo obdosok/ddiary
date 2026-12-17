@@ -86,7 +86,7 @@ class LevelBChartSlotsUiTest {
         composeRule.onNodeWithText("\u25BC Low").assertIsDisplayed()
         composeRule.onNodeWithText("\u2197").assertIsDisplayed()
         composeRule.onNodeWithText("+4\u00A0mg/dL").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("rising, plus 4 in 5 minutes").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("rising, plus 4 in 5 minutes, app-computed").assertIsDisplayed()
         composeRule.onNodeWithText("app-computed trend").assertIsDisplayed()
         composeRule.onNodeWithText("88%", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithText("70\u2013180", useUnmergedTree = true).assertIsDisplayed()

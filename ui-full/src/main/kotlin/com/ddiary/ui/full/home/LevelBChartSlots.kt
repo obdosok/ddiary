@@ -16,6 +16,7 @@ import com.ddiary.ui.full.R
 import com.ddiary.ui.theme.DdiaryColors
 import com.ddiary.ui.theme.DdiaryDimensions
 import com.ddiary.ui.theme.DdiaryTypography
+import kotlin.math.abs
 
 private const val NON_BREAKING_SPACE = "\u00A0"
 
@@ -45,6 +46,9 @@ fun rememberLevelBChartSlots(
     val deltaText = state.trend?.let { trend ->
         formatter.formatDelta(trend.delta5MgDl, unit) + NON_BREAKING_SPACE + formatter.formatUnit(unit)
     }
+    val deltaMagnitudeText = state.trend?.let { trend ->
+        formatter.formatDelta(abs(trend.delta5MgDl), unit)
+    }
     val textMeasurer = rememberTextMeasurer()
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     val themeColors = DdiaryColors.from(MaterialTheme.colorScheme)
@@ -62,7 +66,7 @@ fun rememberLevelBChartSlots(
         headerTrailing = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 rangeBadge(state.status, Modifier.padding(start = DdiaryDimensions.space2))
-                appTrend(state.trend, deltaText.orEmpty())
+                appTrend(state.trend, deltaText.orEmpty(), deltaMagnitudeText.orEmpty())
             }
         },
         headerMeta = { appTrendMeta(state.trend) },

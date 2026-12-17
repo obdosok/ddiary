@@ -25,7 +25,7 @@ class AppTrendUiTest {
 
     @Test
     fun trendIsHiddenWhenNull() {
-        showTrend(null, "+4\u00A0mg/dL")
+        showTrend(null, "+4\u00A0mg/dL", "4")
 
         composeRule.onNodeWithText("marker").assertIsDisplayed()
         composeRule.onNodeWithText("\u2197").assertDoesNotExist()
@@ -34,20 +34,20 @@ class AppTrendUiTest {
 
     @Test
     fun risingShowsTheArrowTheDeltaAndItsSpokenDescription() {
-        showTrend(GlucoseTrend(delta5MgDl = 4.0, arrow = TrendArrow.RISING), "+4\u00A0mg/dL")
+        showTrend(GlucoseTrend(delta5MgDl = 4.0, arrow = TrendArrow.RISING), "+4\u00A0mg/dL", "4")
 
         composeRule.onNodeWithText("\u2197").assertIsDisplayed()
         composeRule.onNodeWithText("+4\u00A0mg/dL").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("rising, plus 4 in 5 minutes").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("rising, plus 4 in 5 minutes, app-computed").assertIsDisplayed()
     }
 
     @Test
     fun fallingShowsTheArrowTheDeltaAndItsSpokenDescription() {
-        showTrend(GlucoseTrend(delta5MgDl = -12.0, arrow = TrendArrow.FALLING), "\u221212\u00A0mg/dL")
+        showTrend(GlucoseTrend(delta5MgDl = -12.0, arrow = TrendArrow.FALLING), "\u221212\u00A0mg/dL", "12")
 
         composeRule.onNodeWithText("\u2198").assertIsDisplayed()
         composeRule.onNodeWithText("\u221212\u00A0mg/dL").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("falling, minus 12 in 5 minutes").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("falling, minus 12 in 5 minutes, app-computed").assertIsDisplayed()
     }
 
     @Test
@@ -66,12 +66,12 @@ class AppTrendUiTest {
         composeRule.onNodeWithText("app-computed trend").assertDoesNotExist()
     }
 
-    private fun showTrend(trend: GlucoseTrend?, deltaText: String) {
+    private fun showTrend(trend: GlucoseTrend?, deltaText: String, deltaMagnitudeText: String) {
         composeRule.setContent {
             DdiaryTheme(darkTheme = false) {
                 Column {
                     Text("marker")
-                    appTrend(trend, deltaText)
+                    appTrend(trend, deltaText, deltaMagnitudeText)
                 }
             }
         }

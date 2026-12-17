@@ -16,8 +16,7 @@ import com.ddiary.ui.theme.DdiaryColors
 import com.ddiary.ui.theme.DdiaryDimensions
 import com.ddiary.ui.theme.DdiaryTypography
 
-private const val MINUS_SIGN = "\u2212"
-private const val PLUS_SIGN = "+"
+private const val NON_BREAKING_SPACE = "\u00A0"
 
 /**
  * App-computed arrow and delta for the header trailing slot (UI spec 0014 sections 2 and 7);
@@ -27,12 +26,13 @@ private const val PLUS_SIGN = "+"
 fun appTrend(
     trend: GlucoseTrend?,
     deltaText: String,
+    deltaMagnitudeText: String,
     modifier: Modifier = Modifier,
 ) {
     if (trend == null) return
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     val typography = DdiaryTypography.from(MaterialTheme.typography)
-    val description = appTrendDescription(trend, deltaText)
+    val description = appTrendDescription(trend, deltaText, deltaMagnitudeText)
     Row(
         modifier = modifier
             .padding(start = DdiaryDimensions.space2)
@@ -76,17 +76,43 @@ fun appTrendMeta(trend: GlucoseTrend?, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun appTrendDescription(trend: GlucoseTrend, deltaText: String): String {
+private fun appTrendDescription(
+    trend: GlucoseTrend,
+    deltaText: String,
+    deltaMagnitudeText: String,
+): String {
     val word = stringResource(trendWordRes(trend.arrow))
-    val visibleNumber = deltaText.takeWhile { !it.isWhitespace() }
-    val magnitude = visibleNumber.removePrefix(PLUS_SIGN).removePrefix(MINUS_SIGN)
-    val signedDelta = when {
-        visibleNumber.startsWith(PLUS_SIGN) -> stringResource(R.string.full_trend_plus, magnitude)
-        visibleNumber.startsWith(MINUS_SIGN) -> stringResource(R.string.full_trend_minus, magnitude)
-        else -> magnitude
+    val signedDeltaText = deltaText.substringBefore(NON_BREAKING_SPACE)
+    val magnitude = deltaMagnitudeText.removePrefix("+")
+    val sign = spokenSign(signedDeltaText, deltaMagnitudeText, trend.delta5MgDl)
+    val signedDelta = when (sign) {
+        SpokenSign.PLUS -> stringResource(R.string.full_trend_plus, magnitude)
+        SpokenSign.MINUS -> stringResource(R.string.full_trend_minus, magnitude)
+        SpokenSign.NONE -> magnitude
     }
     val delta = stringResource(R.string.full_trend_delta_description, signedDelta)
-    return stringResource(R.string.full_trend_content_description, word, delta)
+    return stringResource(
+        R.string.full_trend_content_description,
+        word,
+        delta,
+        stringResource(R.string.full_trend_app_spoken),
+    )
+}
+
+internal enum class SpokenSign { PLUS, MINUS, NONE }
+
+internal fun spokenSign(
+    signedDeltaText: String,
+    deltaMagnitudeText: String,
+    deltaMgDl: Double,
+): SpokenSign {
+    // The formatter gives a positive magnitude a leading '+'; the spoken magnitude is unsigned.
+    val magnitude = deltaMagnitudeText.removePrefix("+")
+    return when {
+        signedDeltaText != magnitude && deltaMgDl > 0.0 -> SpokenSign.PLUS
+        signedDeltaText != magnitude && deltaMgDl < 0.0 -> SpokenSign.MINUS
+        else -> SpokenSign.NONE
+    }
 }
 
 private fun trendWordRes(arrow: TrendArrow): Int = when (arrow) {

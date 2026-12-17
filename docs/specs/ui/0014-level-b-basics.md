@@ -77,6 +77,7 @@
 | `full_badge_high_description` | high | высоко | Header badge accessibility label |
 | `full_trend_separator` | ` · ` | ` · ` | Joins the app-computed trend meta |
 | `full_trend_app` | app-computed trend | тренд рассчитан приложением | Meta line |
+| `full_trend_app_spoken` | app-computed | рассчитано приложением | Spoken app-computed marker in the trend accessibility label |
 | `full_tir_title` | TIR 24 h | TIR 24 ч | Tile title |
 | `full_tir_value` | %1$d%% | %1$d%% | Tile value |
 | `full_tir_no_data` | — | — | Tile value when no data |
@@ -84,7 +85,7 @@
 | `full_tir_content_description` | Time in range, last 24 hours, %1$d percent, range %2$s | Время в диапазоне за 24 часа, %1$d процентов, диапазон %2$s | Tile accessibility label; `%2$s` = spoken range, e.g. "70 to 180 mg/dL" |
 | `full_tir_range_description` | %1$s to %2$s %3$s | от %1$s до %2$s %3$s | Spoken target range for the TIR tile; bounds and unit |
 | `full_trend_flat`, `full_trend_rising`, `full_trend_falling`, `full_trend_rising_fast`, `full_trend_falling_fast`, `full_trend_rising_very_fast`, `full_trend_falling_very_fast` | steady, rising, falling, rising fast, falling fast, rising very fast, falling very fast | стабильно, растёт, падает, быстро растёт, быстро падает, очень быстро растёт, очень быстро падает | TalkBack for the arrow |
-| `full_trend_content_description` | %1$s, %2$s | %1$s, %2$s | Trend arrow word and delta accessibility label |
+| `full_trend_content_description` | %1$s, %2$s, %3$s | %1$s, %2$s, %3$s | Trend arrow word, delta, and app-computed marker accessibility label |
 | `full_trend_delta_description` | %1$s in 5 minutes | %1$s за 5 минут | Spoken delta in the trend label; `%1$s` = spoken signed delta |
 | `full_trend_plus` | plus %1$s | плюс %1$s | Spoken positive delta |
 | `full_trend_minus` | minus %1$s | минус %1$s | Spoken negative delta |

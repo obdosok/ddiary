@@ -108,7 +108,7 @@ internal fun rememberLevelBHomeSlots(
     displayUnit: DisplayUnit,
 ): ChartSlots {
     val viewModel: LevelBHomeViewModel = viewModel(
-        key = "level-b-home-${displayUnit.name}-${locale.toLanguageTag()}",
+        key = "level-b-home",
         factory = remember(wiring) { wiring.levelBHomeViewModelFactory() },
     )
     val state by viewModel.state.collectAsStateWithLifecycle()
