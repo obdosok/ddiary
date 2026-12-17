@@ -30,14 +30,14 @@
 
 | Element | Control | Default | Rules | Mapping |
 | :--- | :--- | :--- | :--- | :--- |
-| Range chips | Chips 3 h · 6 h · 24 h · 3 d; then icon buttons Now, Jump to date, Fullscreen | 6 h, ending now | A chip sets the visible span and returns the window to now | `ChartViewport` |
+| Range chips | Chips 3 h · 6 h · 24 h · 3 d; then icon buttons Now, Jump to date, Fullscreen, in one row at the default font scale | 6 h, ending now | A chip sets the visible span and returns the window to now; compact chips keep the row on one line ([D158](../../journal.md)) | `ChartViewport` |
 | Reading line | Line through the readings; dots when the span is 6 h or less | — | Standard-visible readings only (`IMPLAUSIBLE` and deleted hidden); the line connects only readings of the same source channel and breaks where two of them are more than 15 minutes apart, so overlapping channels draw as separate strands instead of a zigzag ([D142](../../journal.md)); fingersticks are markers, not line points | `ObserveChartWindowUseCase` (T10.2) |
 | `LO` / `HI` | A "LO" or "HI" label at the bottom or top edge at the reading's time | — | Shown as distinct markers, never as a number (spec 2.2) | `GlucosePlausibilityStatus` |
 | Y axis | Gridlines with labels in the display unit: 50 … 300 mg/dL, or 3 … 15 mmol/L | 40–300 mg/dL | Extends upwards in 50 mg/dL steps (up to 500) when a visible value is higher; never rescales below 40 | `DisplayUnit` |
 | X axis | Hours (span ≤ 6 h), every 6 h (≤ 24 h), dates (3 d); a faint line at midnight | — | Local time of each reading's own UTC offset | `EventTime` |
 | Readout | Touch and hold, then drag: a vertical line and "13:20 · 124 mg/dL · 4 U bolus" | Hidden | Snaps to the nearest reading; lists the events within 15 minutes | — |
 | Pan and zoom | One-finger drag pans; pinch zooms | — | Span between 1 h and 3 d; panning stops at now and at the oldest loaded day | T10.29 |
-| Minimap | Strip under the chart with the 3 loaded days and the visible window as a frame | Last 3 days | Tap moves the window there; after a jump to an older date it shows that day ±1 day | T10.29 |
+| Minimap | Strip under the chart with the 3 loaded days: the glucose line, small meal and insulin marks, a faint line with the date at each midnight, and the visible window as a frame | Last 3 days | Tap moves the window there; dragging the frame pans the main chart with it, stopping at now and the oldest loaded day; after a jump to an older date it shows that day ±1 day ([D158](../../journal.md)) | T10.29, T10.34 |
 | Now | Icon button | — | Returns the window's end to now and follows new readings again | — |
 | Jump to date | Icon button opening a date picker | Today | Days after today are disabled; picking a day shows that whole day (24 h); data older than 3 days loads through `:diary` | T10.29 |
 | Fullscreen | Icon button | — | Opens the chart alone: system bars hidden, landscape allowed, the same chips and readout; back returns to Home with the same window | T10.29 |
@@ -45,7 +45,7 @@
 
 - **Following now:** while the window ends at now, new readings move it; after a pan or a jump it stays where the user left it until Now or a chip.
 - **Marker taps:** every marker has a 48 dp hit area; a tap opens the record editor (UI spec 0004) for insulin and fingersticks; a meal marker shows its text and carbs in the readout until EP02b's meal editor; when several markers share the tapped spot, a small menu lists them.
-- **Level B/F slots** (filled only by `:app-full`, T10.32): a line style per value (Level A: one neutral colour), a background layer (range band), a header trailing slot (badge, app-computed trend), and the extra-tiles slot of UI spec 0013.
+- **Level B/F slots** (filled only by `:app-full`, T10.32): a line style per value (Level A: one neutral colour; it colours the minimap line too), a background layer (range band), a header trailing slot (badge, app-computed trend), and the extra-tiles slot of UI spec 0013.
 - **Derived values:** unit conversion only (`GlucoseValue`, `DisplayUnit`); no statistics in Level A.
 
 **Data sources** (Settings section, UI spec 0005 row "Data sources")
@@ -114,7 +114,7 @@
 | `chart_now` | Back to now | К текущему времени | Icon button label |
 | `chart_jump_to_date` | Go to date | Перейти к дате | Icon button label |
 | `chart_fullscreen` | Full screen | На весь экран | Icon button label |
-| `chart_minimap` | Overview of 3 days. Tap to move there. | Обзор 3 дней. Нажмите, чтобы перейти. | Minimap label |
+| `chart_minimap` | Overview of 3 days. Tap or drag the frame to move there. | Обзор 3 дней. Нажмите или потяните рамку, чтобы перейти. | Minimap label |
 | `chart_action_earlier`, `chart_action_later` | Earlier, Later | Раньше, Позже | TalkBack custom actions on the chart |
 | `chart_lo`, `chart_hi` | LO, HI | LO, HI | Markers; not translated |
 | `chart_empty_window` | No glucose readings in this period | За этот период нет измерений глюкозы | Chart area |
