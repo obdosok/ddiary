@@ -22,18 +22,16 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.ddiary.ui.R
 import com.ddiary.ui.extension.ChartLineStyle
 import com.ddiary.ui.theme.DdiaryDimensions
 import com.ddiary.ui.theme.DdiaryTheme
-import com.ddiary.ui.theme.DdiaryTypography
 import kotlin.math.abs
 import kotlin.math.roundToLong
 
-private const val MINIMAP_MIDNIGHT_ALPHA = 0.55f
+private const val MINIMAP_MIDNIGHT_ALPHA = 0.45f
 private const val ZERO_FRACTION = 0f
 private const val ONE_FRACTION = 1f
 private const val ZERO = 0f
@@ -84,13 +82,9 @@ fun chartMinimap(
         insulin = DdiaryTheme.dataColors.dataInsulin,
         meal = DdiaryTheme.dataColors.dataMeal,
         frame = MaterialTheme.colorScheme.onSurface,
-        dayLine = MaterialTheme.colorScheme.outlineVariant.copy(alpha = MINIMAP_MIDNIGHT_ALPHA),
+        dayLine = MaterialTheme.colorScheme.onSurface.copy(alpha = MINIMAP_MIDNIGHT_ALPHA),
     )
     val label = stringResource(R.string.chart_minimap)
-    val labelStyle = DdiaryTypography.from(MaterialTheme.typography).meta.copy(
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    val textMeasurer = rememberTextMeasurer()
     val minGrabPx = with(LocalDensity.current) { DdiaryDimensions.minTouchTarget.toPx() }
     var size by remember { mutableStateOf(IntSize.Zero) }
     val gestures = rememberMinimapGestureModifier(state, size, minGrabPx, onTap, onPan)
@@ -103,7 +97,7 @@ fun chartMinimap(
             .then(gestures),
     ) {
         Canvas(modifier = Modifier.matchParentSize()) {
-            drawMinimap(state, lineStyle, colors, labelStyle, textMeasurer)
+            drawMinimap(state, lineStyle, colors)
         }
     }
 }

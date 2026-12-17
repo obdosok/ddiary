@@ -2,8 +2,6 @@ package com.ddiary.ui.chart
 
 import androidx.compose.ui.graphics.Color
 import com.ddiary.ui.extension.ChartLineStyle
-import com.ddiary.ui.format.HistoryDateFormatter
-import java.util.Locale
 import kotlin.math.roundToLong
 
 private const val MILLIS_PER_DAY = 86_400_000L
@@ -37,15 +35,6 @@ internal fun chartMinimapMidnights(
     stepMs = MILLIS_PER_DAY,
     offsetSecondsAt = offsetSecondsAt,
 )
-
-internal fun chartMinimapDateLabel(
-    utcMs: Long,
-    offsetSecondsAt: (Long) -> Int,
-    locale: Locale,
-): String {
-    val localDate = chartLocalDateAt(utcMs, offsetSecondsAt)
-    return HistoryDateFormatter(locale).formatDay(localDate.toEpochDay())
-}
 
 internal fun chartMinimapDragDeltaMs(
     deltaPx: Float,
