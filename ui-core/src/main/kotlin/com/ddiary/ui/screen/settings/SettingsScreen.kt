@@ -115,6 +115,12 @@ private fun settingsList(
                     onRouteChange = actions.onRouteChange,
                 )
             }
+            settingsGroup(heading = stringResource(R.string.sources_title)) {
+                dataSourcesSection(
+                    state = state.dataSources,
+                    actions = actions.dataSources,
+                )
+            }
             fullSections?.invoke()
             settingsGroup(heading = stringResource(R.string.settings_section_other)) {
                 aboutRow(onClick = { actions.onRouteChange(SettingsRoute.ABOUT) })

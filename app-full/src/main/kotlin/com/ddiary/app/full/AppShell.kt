@@ -25,6 +25,7 @@ import com.ddiary.ui.screen.home.HomeViewModel
 import com.ddiary.ui.screen.home.homeScreen
 import com.ddiary.ui.screen.settings.BasalScheduleUiState
 import com.ddiary.ui.screen.settings.BasalScheduleViewModel
+import com.ddiary.ui.screen.settings.DataSourcesActions
 import com.ddiary.ui.screen.settings.InjectionSitesActions
 import com.ddiary.ui.screen.settings.InsulinEditUiState
 import com.ddiary.ui.screen.settings.InsulinEditViewModel
@@ -35,6 +36,7 @@ import com.ddiary.ui.screen.settings.SettingsRoute
 import com.ddiary.ui.screen.settings.SiteEditUiState
 import com.ddiary.ui.screen.settings.SiteEditViewModel
 import com.ddiary.ui.screen.settings.basalScheduleScreen
+import com.ddiary.ui.screen.settings.dataSourcesHost
 import com.ddiary.ui.screen.settings.insulinEditForm
 import com.ddiary.ui.screen.settings.settingsRouteSaver
 import com.ddiary.ui.screen.settings.settingsScreen
@@ -65,6 +67,7 @@ internal fun appShell(
         shellViewModel.onBack()
     }
     composerSnackbarHost(composerViewModel, snackbarHostState)
+    dataSourcesHost(settings.dataSources, snackbarHostState)
     shellScaffold(
         bottomBar = BottomBarConfig(
             selectedItem = destination.barItem,
@@ -85,6 +88,11 @@ internal fun appShell(
                         onFullHistoryClick = { shellViewModel.onDestinationSelected(ShellDestination.HISTORY) },
                         onBasalAddClick = composerViewModel::onOpenedForBasal,
                         onRecordClick = composerViewModel::onEditOpened,
+                        onRefresh = settings.dataSources::onRefresh,
+                        onOpenSources = {
+                            settingsRoute.value = SettingsRoute.LIST
+                            shellViewModel.onDestinationSelected(ShellDestination.SETTINGS)
+                        },
                     ),
                     contentPadding = contentPadding,
                 )
@@ -98,7 +106,8 @@ internal fun appShell(
                     contentPadding = contentPadding,
                     onRecordClick = composerViewModel::onEditOpened,
                 )
-                ShellDestination.SETTINGS -> settingsRouteContent(settingsRoute, settings, contentPadding)
+                ShellDestination.SETTINGS ->
+                    settingsRouteContent(settingsRoute, settings, contentPadding)
             }
         }
     }
@@ -148,9 +157,10 @@ private fun settingsDestination(
     val state by settings.settings.state.collectAsStateWithLifecycle()
     val catalogState by settings.insulinCatalog.state.collectAsStateWithLifecycle()
     val sitesState by settings.sites.state.collectAsStateWithLifecycle()
+    val dataSourcesState by settings.dataSources.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     settingsScreen(
-        state = state.copy(catalog = catalogState, sites = sitesState),
+        state = state.copy(catalog = catalogState, sites = sitesState, dataSources = dataSourcesState),
         actions = SettingsActions(
             onDisplayUnitSelected = settings.settings::onDisplayUnitSelected,
             onLanguageClick = { openAppLanguageSettings(context) },
@@ -162,6 +172,10 @@ private fun settingsDestination(
                 onDefaultRowClick = settings.sites::onDefaultRowClick,
                 onDefaultSelected = settings.sites::onDefaultSelected,
                 onDefaultDismiss = settings.sites::onDefaultPickerDismissed,
+            ),
+            dataSources = DataSourcesActions(
+                onRefresh = settings.dataSources::onRefresh,
+                onReview = settings.dataSources::onReviewClicked,
             ),
         ),
         route = route,

@@ -9,4 +9,5 @@ data class SettingsActions(
     val onRouteChange: (SettingsRoute) -> Unit = {},
     val onInsulinEdit: (String?) -> Unit = {},
     val sites: InjectionSitesActions = InjectionSitesActions(),
+    val dataSources: DataSourcesActions = DataSourcesActions(),
 )

@@ -54,6 +54,8 @@ import com.ddiary.diary.ResolveDefaultInsulinUseCase
 import com.ddiary.diary.SaveBasalScheduleUseCase
 import com.ddiary.diary.SetDefaultInjectionSiteUseCase
 import com.ddiary.diary.SettingsRepository
+import com.ddiary.diary.SyncResult
+import com.ddiary.diary.SyncStatus
 import com.ddiary.diary.UpdateDisplayUnitUseCase
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
@@ -74,6 +76,7 @@ import com.ddiary.ui.screen.home.HomeDependencies
 import com.ddiary.ui.screen.home.HomeViewModel
 import com.ddiary.ui.screen.home.homeViewModelFactory
 import com.ddiary.ui.screen.settings.BasalScheduleViewModel
+import com.ddiary.ui.screen.settings.DataSourcesViewModel
 import com.ddiary.ui.screen.settings.InjectionSitesViewModel
 import com.ddiary.ui.screen.settings.InsulinCatalogViewModel
 import com.ddiary.ui.screen.settings.InsulinEditViewModel
@@ -264,6 +267,7 @@ class AppShellSearchTest {
         val sites = injectionSitesViewModel(deps)
         val siteEdit = siteEditViewModel(deps)
         val basalSchedule = basalScheduleViewModel(deps)
+        val dataSources = dataSourcesViewModel(deps)
         val shell = ShellViewModel()
         composeRule.setContent {
             DdiaryTheme(darkTheme = false) {
@@ -271,7 +275,7 @@ class AppShellSearchTest {
                     home,
                     history,
                     composer,
-                    SettingsViewModels(settings, catalog, edit, sites, siteEdit, basalSchedule),
+                    SettingsViewModels(settings, catalog, edit, sites, siteEdit, basalSchedule, dataSources),
                     shell,
                 )
             }
@@ -281,6 +285,14 @@ class AppShellSearchTest {
         composeRule.waitForIdle()
         return Fixture(history, shell)
     }
+
+    private fun dataSourcesViewModel(deps: ShellTestDeps): DataSourcesViewModel = DataSourcesViewModel(
+        syncLocalCompanion = { SyncResult.Failed },
+        observeSyncStatus = { flowOf<SyncStatus?>(null) },
+        confirmNewSourceInstallation = { _, _ -> },
+        idGenerator = deps.idGenerator,
+        clock = deps.clock,
+    )
 
     private fun homeViewModel(deps: ShellTestDeps): HomeViewModel = ViewModelProvider(
         composeRule.activity,
