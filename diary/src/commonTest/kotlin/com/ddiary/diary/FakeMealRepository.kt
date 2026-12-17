@@ -47,9 +47,10 @@ internal class FakeMealRepository : MealRepository {
         return rows.value.lastOrNull { it.reading.id == id && it.deletedBy == null }?.reading
     }
 
-    override suspend fun update(reading: MealReading) {
+    override suspend fun update(reading: MealReading): Boolean {
         failure?.let { throw it }
         updateFailure?.let { throw it }
+        if (rows.value.none { it.reading.id == reading.id && it.deletedBy == null }) return false
         updated += reading
         rows.value = rows.value.map { stored ->
             if (stored.reading.id == reading.id && stored.deletedBy == null) {
@@ -58,6 +59,7 @@ internal class FakeMealRepository : MealRepository {
                 stored
             }
         }
+        return true
     }
 
     override suspend fun softDelete(id: String, deletedAtMs: Long): Boolean {

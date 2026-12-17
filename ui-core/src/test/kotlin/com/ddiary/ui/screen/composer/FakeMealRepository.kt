@@ -22,8 +22,10 @@ internal class FakeMealRepository : MealRepository {
     override suspend fun findActiveById(id: String): MealReading? =
         meals.value.lastOrNull { it.id == id && it.id !in deletedIds.value }
 
-    override suspend fun update(reading: MealReading) {
-        meals.value = meals.value.map { if (it.id == reading.id && it.id !in deletedIds.value) reading else it }
+    override suspend fun update(reading: MealReading): Boolean {
+        if (reading.id in deletedIds.value || meals.value.none { it.id == reading.id }) return false
+        meals.value = meals.value.map { if (it.id == reading.id) reading else it }
+        return true
     }
 
     override suspend fun softDelete(id: String, deletedAtMs: Long): Boolean {

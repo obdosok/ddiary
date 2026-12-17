@@ -49,9 +49,7 @@ class MealEntryService(
         val existing = persistRecordWrite(traceId, clock, logger, MEAL_WRITE_FAILED) {
             repository.findActiveById(id)
         } ?: throw DomainError.NotFound()
-        if (existing.meal.isImported) {
-            throw DomainError.Validation(DomainError.Field.MEAL_SOURCE)
-        }
+        ensureEditable(existing)
         validateComponents(input.components)
         validatePortionFactor(input.portionFactor)
         validateEventTime(input.eventTime)
@@ -65,8 +63,11 @@ class MealEntryService(
             eventTime = input.eventTime,
             updatedAtMs = clock.nowUtcEpochMs(),
         )
-        persistRecordWrite(traceId, clock, logger, MEAL_WRITE_FAILED) {
+        val changed = persistRecordWrite(traceId, clock, logger, MEAL_WRITE_FAILED) {
             repository.update(updated)
+        }
+        if (!changed) {
+            throw DomainError.NotFound()
         }
         return updated
     }
@@ -106,6 +107,12 @@ class MealEntryService(
             repository.importBatch(writes)
         }
         return MealImportResult(result.written, result.ignored, skippedInvalid, skippedFuture)
+    }
+
+    private fun ensureEditable(existing: MealReading) {
+        if (existing.meal.isImported) {
+            throw DomainError.Validation(DomainError.Field.MEAL_SOURCE)
+        }
     }
 
     private fun validateComponents(components: List<MealComponent>) {

@@ -88,10 +88,11 @@ class SqlDelightMealRepository(
         queries.selectActiveById(id).executeAsOneOrNull()?.let(::toMealReading)
     }
 
-    override suspend fun update(reading: MealReading): Unit = withContext(ioDispatcher) {
+    override suspend fun update(reading: MealReading): Boolean = withContext(ioDispatcher) {
+        var changed = false
         database.transaction {
             val meal = reading.meal
-            val changed = queries.updateActive(
+            changed = queries.updateActive(
                 id = reading.id,
                 timestamp_utc_ms = reading.eventTime.utcEpochMs,
                 utc_offset_sec = reading.eventTime.utcOffsetSeconds.toLong(),
@@ -105,6 +106,7 @@ class SqlDelightMealRepository(
                 importWriter.insertComponents(reading.id, meal.components)
             }
         }
+        changed
     }
 
     override fun observeMealsBetween(

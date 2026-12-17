@@ -20,6 +20,7 @@ import kotlin.coroutines.CoroutineContext
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFails
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -125,7 +126,7 @@ class SqlDelightMealManualRepositoryTest {
             photoFileRef = "photo-new",
         )
 
-        repository.update(edited)
+        assertTrue(repository.update(edited))
 
         val stored = requireNotNull(repository.findActiveById("meal-1"))
         assertEquals("meal-1", stored.id)
@@ -159,7 +160,7 @@ class SqlDelightMealManualRepositoryTest {
             updatedAtMs = NOW_MS + 10_000,
         )
 
-        repository.update(edited)
+        assertFalse(repository.update(edited))
 
         assertNull(repository.findActiveById("meal-1"))
         val row = database.mealQueries.selectAllForAudit().executeAsList().single()
@@ -172,12 +173,81 @@ class SqlDelightMealManualRepositoryTest {
             database.mealQueries.selectComponentsByMealId("meal-1").executeAsList().map { it.name },
         )
 
-        repository.update(
-            manualReading(id = "missing").copy(
-                meal = MealRecord(text = "Toast", components = listOf(toast), source = SourceId.MANUAL),
+        assertFalse(
+            repository.update(
+                manualReading(id = "missing").copy(
+                    meal = MealRecord(text = "Toast", components = listOf(toast), source = SourceId.MANUAL),
+                ),
             ),
         )
         assertTrue(database.mealQueries.selectComponentsByMealId("missing").executeAsList().isEmpty())
+    }
+
+    @Test
+    fun updateReturnsFalseWhenMealIsSoftDeletedBetweenFindAndUpdate() = runTest {
+        val original = manualReading(id = "meal-1")
+        repository.insertManual(original)
+        val found = requireNotNull(repository.findActiveById("meal-1"))
+        repository.softDelete("meal-1", NOW_MS + 5_000)
+
+        assertFalse(
+            repository.update(
+                found.copy(
+                    meal = found.meal.copy(text = "Should not apply", components = listOf(toast)),
+                    updatedAtMs = NOW_MS + 10_000,
+                ),
+            ),
+        )
+
+        assertNull(repository.findActiveById("meal-1"))
+        val row = database.mealQueries.selectAllForAudit().executeAsList().single()
+        assertEquals(original.meal.text, row.text)
+        assertEquals(NOW_MS, row.updated_at_ms)
+        assertEquals(
+            listOf("Oats", "Nuts"),
+            database.mealQueries.selectComponentsByMealId("meal-1").executeAsList().map { it.name },
+        )
+    }
+
+    @Test
+    fun insertManualRollsBackMealWhenComponentInsertFails() = runTest {
+        failMealComponentInserts()
+
+        assertFails {
+            repository.insertManual(manualReading(id = "meal-1"))
+        }
+
+        assertTrue(database.mealQueries.selectAllForAudit().executeAsList().isEmpty())
+        assertNull(repository.findActiveById("meal-1"))
+        assertTrue(database.mealQueries.selectComponentsByMealId("meal-1").executeAsList().isEmpty())
+    }
+
+    @Test
+    fun updateRollsBackMealAndComponentsWhenComponentInsertFails() = runTest {
+        val original = manualReading(id = "meal-1")
+        repository.insertManual(original)
+        failMealComponentInserts()
+        val edited = original.copy(
+            meal = original.meal.copy(text = "Toast", components = listOf(toast), portionFactor = 2.0),
+            eventTime = EventTime(utcEpochMs = BASE_MS - 60_000, utcOffsetSeconds = 3_600),
+            updatedAtMs = NOW_MS + 10_000,
+        )
+
+        assertFails {
+            repository.update(edited)
+        }
+
+        val row = database.mealQueries.selectAllForAudit().executeAsList().single()
+        assertEquals(original.meal.text, row.text)
+        assertEquals(original.meal.portionFactor, row.portion_factor)
+        assertEquals(BASE_MS, row.timestamp_utc_ms)
+        assertEquals(7_200L, row.utc_offset_sec)
+        assertEquals(30L, row.duration_minutes)
+        assertEquals(NOW_MS, row.updated_at_ms)
+        val components = database.mealQueries.selectComponentsByMealId("meal-1").executeAsList()
+        assertEquals(listOf("Oats", "Nuts"), components.map { it.name })
+        assertEquals(listOf(2.0, 1.5), components.map { it.quantity })
+        assertEquals(original, repository.findActiveById("meal-1"))
     }
 
     @Test
@@ -319,6 +389,15 @@ class SqlDelightMealManualRepositoryTest {
         externalId = null,
         updatedAtMs = NOW_MS,
     )
+
+    private fun failMealComponentInserts() {
+        driver.execute(
+            null,
+            "CREATE TRIGGER fail_meal_component_insert BEFORE INSERT ON meal_component " +
+                "BEGIN SELECT RAISE(ABORT, 'test'); END;",
+            0,
+        )
+    }
 
     private fun importedReading(
         id: String,

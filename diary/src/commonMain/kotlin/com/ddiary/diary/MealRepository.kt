@@ -9,8 +9,9 @@ import kotlinx.coroutines.flow.Flow
  * with the source marker, and a user-deleted meal is never changed by any import (D135).
  * [insertManual] writes a manual meal and its components atomically; [findActiveById] returns one
  * active row (soft-deleted rows return `null`); [update] changes an active row's editable fields
- * and replaces its components while leaving provenance untouched. Soft delete and restore come
- * from [RecordActionsRepository].
+ * and replaces its components while leaving provenance untouched, returning `false` when no active
+ * row has that id (for example when it was soft-deleted after [findActiveById]). Soft delete and
+ * restore come from [RecordActionsRepository].
  * [observeMealsBetween] returns active meals in the half-open window
  * `[fromUtcEpochMs, toUtcEpochMs)` — from inclusive, to exclusive — hiding soft-deleted rows and
  * ordered by event time then id for the chart and History. [observeHasMealsBefore] reports whether an
@@ -25,7 +26,7 @@ interface MealRepository : RecordActionsRepository {
 
     suspend fun findActiveById(id: String): MealReading?
 
-    suspend fun update(reading: MealReading)
+    suspend fun update(reading: MealReading): Boolean
 
     fun observeMealsBetween(fromUtcEpochMs: Long, toUtcEpochMs: Long): Flow<List<MealReading>>
 

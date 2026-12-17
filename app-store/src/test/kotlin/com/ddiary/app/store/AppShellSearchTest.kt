@@ -637,7 +637,7 @@ class AppShellSearchTest {
 
         override suspend fun findActiveById(id: String): MealReading? = null
 
-        override suspend fun update(reading: MealReading) = Unit
+        override suspend fun update(reading: MealReading): Boolean = false
 
         override suspend fun softDelete(id: String, deletedAtMs: Long): Boolean = false
 

@@ -197,6 +197,28 @@ class MealEntryServiceManualTest {
     }
 
     @Test
+    fun editThrowsNotFoundWhenMealIsSoftDeletedBetweenFindAndUpdate() = runTest {
+        val existing = existingManualMeal()
+        repository.insertManual(existing)
+        val racingRepository = object : MealRepository by repository {
+            override suspend fun update(reading: MealReading): Boolean {
+                repository.softDelete(reading.id, clock.epochMs)
+                return repository.update(reading)
+            }
+        }
+        val racingService = MealEntryService(racingRepository, clock, idGenerator, logger)
+
+        val error = assertFailsWith<DomainError.NotFound> {
+            racingService.edit(existing.id, input(text = "Toast"), traceId)
+        }
+
+        assertEquals("Record not found", error.message)
+        assertNull(repository.findActiveById(existing.id))
+        assertTrue(repository.updated.isEmpty())
+        assertTrue(logger.records.isEmpty())
+    }
+
+    @Test
     fun editRejectsImportedMealWithoutChangingIt() = runTest {
         val imported = importedMeal()
         repository.insertManual(imported)
