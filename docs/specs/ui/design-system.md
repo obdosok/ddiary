@@ -110,7 +110,7 @@ Level A components live in `:ui-core`; each takes only Level A data. `full` comp
 
 | Component | Anatomy | Notes |
 | :--- | :--- | :--- |
-| `GlucoseHeader` | `valueHero` + unit + trend arrow and delta (only when the source provides them) + reading age | Shows the source name. Age over 15 min shows the value in `onSurfaceVariant` with "stale" and a card with the age and source; over 1 hour the value is replaced by "—" and the card says "No CGM data for 3 h" with a link to data sources (a reading that old must not read as current). `full` slot: range badge (B), app-computed delta (B). |
+| `GlucoseHeader` | `valueHero` without a unit label + trend arrow and delta without unit (only when the source or the app provides them), the age small at the top-right corner with an info button whose popup shows the unit and the source name | Age over 15 min shows the value in `onSurfaceVariant` with "stale" and a card with the age and source; over 1 hour the value is replaced by "—" and the card says "No CGM data for 3 h" with a link to data sources (a reading that old must not read as current). `full` slot: range badge (B), app-computed delta (B). |
 | `StatTile` | `meta` label over `valueTile` value + `meta` secondary line | Home tiles: last insulin ("4 U · 22 min"), last meal ("45 g · 1 h 10 min"), insulin in 24 h. `full` adds IOB/COB (F) and TIR (B) tiles in the same grid. |
 | `TimelineRow` | Leading type glyph in its data colour, value + unit, description, trailing time | One row per event in History (and the pre-EP03 Home list); the whole row opens the editor; merged for TalkBack. |
 | `FavouriteChip` | ★ + name + count × unit + carbs | Shown first on an empty meal form; one tap fills the form, Save logs it. Pinned from a component's "☆ Favourite". |

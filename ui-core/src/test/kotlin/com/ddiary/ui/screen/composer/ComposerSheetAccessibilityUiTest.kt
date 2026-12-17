@@ -34,22 +34,27 @@ class ComposerSheetAccessibilityUiTest {
         composeRule.showComposerSheet()
 
         composeRule.onNodeWithText("New entry").assertIsDisplayed()
-        composeRule.onNodeWithText("Dose").assertExists()
         composeRule.onNodeWithText("Save").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("60 minutes earlier").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("30 minutes earlier").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("10 minutes earlier").assertIsDisplayed()
 
         assertTouchTarget(composeRule.onNodeWithText("Cancel"))
+        assertTouchTarget(composeRule.onNodeWithText("Meal"))
+        assertTouchTarget(composeRule.onNodeWithText("Insulin"))
         assertTouchTarget(composeRule.onNodeWithText("Glucose"))
         assertTouchTarget(composeRule.onNodeWithText("Now"))
         assertTouchTarget(composeRule.onNodeWithContentDescription("60 minutes earlier"))
         assertTouchTarget(composeRule.onNodeWithContentDescription("30 minutes earlier"))
         assertTouchTarget(composeRule.onNodeWithContentDescription("10 minutes earlier"))
-        assertTouchTarget(composeRule.onNode(hasSetTextAction()))
+        assertTouchTarget(composeRule.onNode(hasSetTextAction() and hasText("What did you eat")))
         composeRule.onNodeWithText("Save")
             .assertWidthIsAtLeast(48.dp)
             .assertHeightIsEqualTo(56.dp)
+
+        composeRule.selectInsulinTab()
+        composeRule.onNodeWithText("Dose").assertExists()
+        assertTouchTarget(composeRule.onNode(hasSetTextAction() and hasText("Dose")))
     }
 
     @Test

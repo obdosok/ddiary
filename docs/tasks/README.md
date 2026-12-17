@@ -26,7 +26,7 @@ What this task delivers and any scope boundaries.
 ## Done when
 
 - Verifiable acceptance condition.
-- `node scripts/check.js` passes *(proved by CI; the pre-push hook checks the touched modules; developers run only the touched modules' tests, [D144](../journal.md), [D163](../journal.md))*.
+- `node scripts/check.js` passes *(proved by CI; the pre-push hook checks the touched modules; developers run only the touched modules' tests, [D144](../journal.md), [D165](../journal.md))*.
 
 ## History
 

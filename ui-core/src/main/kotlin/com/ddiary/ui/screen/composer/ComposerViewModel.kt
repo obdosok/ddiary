@@ -119,7 +119,10 @@ class ComposerViewModel(
         loadJob?.cancel()
         glucoseForm.clearPendingSave()
         recordActions.onEditorOpened(null)
-        store.update { freshState(anchor = time.nowEventTime(), isOpen = true, display = display) }
+        store.update {
+            freshState(anchor = time.nowEventTime(), isOpen = true, display = display)
+                .copy(selectedTab = ComposerTab.INSULIN)
+        }
         mealForm.onOpened()
         insulinForm.onOpened(
             basalOpening = InsulinFormOpening(
@@ -258,7 +261,7 @@ private fun freshState(
 ): ComposerUiState = ComposerUiState(
     isOpen = isOpen,
     editingRecordId = null,
-    selectedTab = ComposerTab.INSULIN,
+    selectedTab = ComposerTab.MEAL,
     time = TimeChipState(
         anchor = anchor,
         opening = anchor,

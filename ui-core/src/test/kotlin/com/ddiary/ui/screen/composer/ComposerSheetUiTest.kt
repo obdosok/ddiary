@@ -10,6 +10,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -46,12 +47,14 @@ class ComposerSheetUiTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun showsTheInsulinAndGlucoseTabs() {
+    fun showsMealInsulinAndGlucoseTabsAndOpensOnMeal() {
         composeRule.showComposerSheet()
         composeRule.onNodeWithText("New entry").assertIsDisplayed()
-        composeRule.onNodeWithText("Glucose").assertIsDisplayed()
+        composeRule.onNodeWithText("Meal").assertIsDisplayed().assertIsSelected()
         composeRule.onNodeWithText("Insulin").assertExists()
-        composeRule.onNodeWithText("Meal").assertDoesNotExist()
+        composeRule.onNodeWithText("Glucose").assertIsDisplayed()
+        composeRule.onNodeWithText("What did you eat").assertIsDisplayed()
+        composeRule.onNodeWithText("+ Component").assertIsDisplayed()
     }
 
     @Test
@@ -117,6 +120,7 @@ class ComposerSheetUiTest {
 
         composeRule.onNodeWithText("Edit").assertIsDisplayed()
         composeRule.onNodeWithText("New entry").assertDoesNotExist()
+        composeRule.onNodeWithText("Meal").assertIsNotEnabled()
         composeRule.onNodeWithText("Insulin").assertIsNotEnabled()
         composeRule.onNodeWithText("Glucose").assertIsNotEnabled()
     }

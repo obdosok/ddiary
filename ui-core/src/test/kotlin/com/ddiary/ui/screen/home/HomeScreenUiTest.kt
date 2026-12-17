@@ -136,7 +136,7 @@ class HomeScreenUiTest {
     }
 
     @Test
-    fun readingHeaderShowsValueUnitAgeAndTheNeutralOutOfRangeMarker() {
+    fun readingHeaderShowsValueAgeAndTheNeutralOutOfRangeMarker() {
         showHome(
             emptyState().copy(
                 latestReading = HomeHeaderReading(
@@ -147,8 +147,8 @@ class HomeScreenUiTest {
                 ),
             ),
         )
-        composeRule.onNode(hasText("124") and hasText("mg/dL") and hasText("fingerstick · 25 min ago"))
-            .assertIsDisplayed()
+        composeRule.onNode(hasText("124") and hasText("25 min")).assertIsDisplayed()
+        composeRule.onNodeWithText("mg/dL").assertDoesNotExist()
         composeRule.onNodeWithText("Outside usual range").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("This reading is outside the usual range.").assertIsDisplayed()
     }
@@ -160,6 +160,8 @@ class HomeScreenUiTest {
                 latestReading = HomeHeaderReading("124", "mg/dL", HomeAge.HoursMinutes(2, 5), false),
             ),
         )
+        composeRule.onNode(hasText("124") and hasText("2 h 5 min")).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Source and trend").performClick()
         composeRule.onNodeWithText("fingerstick · 2 h 5 min ago").assertIsDisplayed()
     }
 
@@ -170,6 +172,8 @@ class HomeScreenUiTest {
                 latestReading = HomeHeaderReading("124", "mg/dL", HomeAge.Hours(2), false),
             ),
         )
+        composeRule.onNode(hasText("124") and hasText("2 h")).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Source and trend").performClick()
         composeRule.onNodeWithText("fingerstick · 2 h ago").assertIsDisplayed()
     }
 
@@ -290,13 +294,14 @@ class HomeScreenUiTest {
             ),
             slots = ChartSlots(
                 headerTrailing = { Text("In range") },
-                headerMeta = { Text(" · app-computed trend") },
+                headerMeta = { Text("app-computed trend") },
                 extraTiles = { Text("TIR 72%") },
             ),
         )
         composeRule.onNodeWithText("In range").assertIsDisplayed()
-        composeRule.onNodeWithText(" · app-computed trend", substring = true, useUnmergedTree = true)
-            .assertIsDisplayed()
+        composeRule.onNodeWithText("app-computed trend").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Source and trend").performClick()
+        composeRule.onNodeWithText("app-computed trend").assertIsDisplayed()
         val extraTile = composeRule.onNodeWithText("TIR 72%")
         extraTile.assertIsDisplayed()
         val last24h = composeRule.onNodeWithContentDescription("Last 24 hours, 0 units of bolus insulin")

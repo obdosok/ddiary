@@ -19,10 +19,11 @@ class MealMigrationTest {
 
     @Test
     fun migratingFromVersionTenAddsMealTablesAndIndexes() {
+        // Migration 14.sqm alters glucose and insulin indexes that this empty database does not have.
         LevelADatabase.Schema.migrate(
             driver,
             oldVersion = 10,
-            newVersion = LevelADatabase.Schema.version,
+            newVersion = 14,
         ).value
 
         assertMealSchema()

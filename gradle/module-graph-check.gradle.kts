@@ -33,7 +33,7 @@ val writeModuleDependencyGraph = tasks.register<WriteModuleGraphTask>("writeModu
 }
 
 // The root project's own resolvable configuration: resolving :arch-test's classpath directly is
-// not allowed with org.gradle.parallel (D163).
+// not allowed with org.gradle.parallel (D165).
 val archTestRuntime = configurations.create("archTestRuntime") {
     isCanBeConsumed = false
     isCanBeResolved = true

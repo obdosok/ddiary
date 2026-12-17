@@ -11,7 +11,7 @@
  *   5. Module graph check, SQLDelight migration check, Kotlin static analysis, KMP JVM tests, Android library unit tests (testDebugUnitTest), and the Android artifacts (:core:data AAR, :ui-core AAR, :ui-full AAR, :app-store APK, :app-full APK) in one Gradle invocation
  * Docs-only mode (--skip-gradle; pre-push of a push that changes no Gradle module):
  *   the same steps as full mode without the Gradle invocation; CI always runs full mode
- * Affected mode (--affected-tests=<tasks>; pre-push, D163): the same steps, but Gradle runs only the
+ * Affected mode (--affected-tests=<tasks>; pre-push, D165): the same steps, but Gradle runs only the
  *   module graph, SQLDelight migration, detekt and :arch-test checks plus the given test tasks
  *   (touched modules and their dependents) and no Android artifacts; CI always runs full mode
  * Fast mode (--fast; pre-commit):

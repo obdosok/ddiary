@@ -44,6 +44,7 @@ internal fun typeTabs(
 
 private val ComposerTab.labelRes: Int
     get() = when (this) {
+        ComposerTab.MEAL -> R.string.composer_tab_meal
         ComposerTab.INSULIN -> R.string.composer_tab_insulin
         ComposerTab.GLUCOSE -> R.string.composer_tab_glucose
     }

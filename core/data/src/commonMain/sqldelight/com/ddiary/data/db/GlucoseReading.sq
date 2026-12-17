@@ -20,7 +20,7 @@ ON glucose_reading(source, external_id)
 WHERE external_id IS NOT NULL;
 
 CREATE INDEX glucose_reading_timestamp_utc_ms
-ON glucose_reading(timestamp_utc_ms);
+ON glucose_reading(timestamp_utc_ms, id);
 
 insert:
 INSERT INTO glucose_reading(

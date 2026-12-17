@@ -2,7 +2,7 @@
 name: agent-loop
 description: Runbook for the lead agent in the ddiary delivery loop (D108, D109) - plan with the owner, run the developer agent headless in a separate clone with scripts/agent-run.js, pre-review and review the branch, push, open the PR, merge feature PRs, and the scheduled lead loop.
 metadata:
-   version: 3.6.0
+   version: 3.7.0
 ---
 
 # Lead Runbook (ddiary)
@@ -87,6 +87,7 @@ The script (T02.39) runs `opencode-cli run --standalone --auto` in the clone and
 
 - **Watchdog** (owner, 2026-12-14, replaces D109's "never poll" for developer runs): progress is a working-tree or `HEAD` change in the clone or a new CLI event; none within 6 minutes of start, or for 10 minutes later, kills only the run's own process tree and reruns once as a fresh session. A second stall exits `2`.
 - **Model ladder** (D108): starts at `--model` (default the first rung); a "Free usage limit reached" error reruns the same prompt on the next rung of `--ladder` (default `opencode/deepseek-v4.1-flash-free,deepseek/deepseek-flash,deepseek/deepseek-v4-pro`); that is not a failed round. Exhausted ladder exits `3` — escalate to the owner.
+- **Runner** ([D163](../../../docs/journal.md)): `--runner claude` drives the Claude Code CLI instead of OpenCode (`--cli` the real `claude.exe`, not the `.cmd` shim; prompt on stdin; `acceptEdits` with the tools Bash, Read, Edit, Write, Glob, Grep; no attribution lines; default ladder `claude-haiku-5-5,claude-sonnet-5-5`). Use Sonnet for L and M tasks and Haiku for S tasks and small fix rounds; check every test or guard change in the diff (the Haiku trial weakened a guard).
 - **Integrity check** (section 7), then the hand-off and session id on stdout, and one row in `<metrics-file>` (model, minutes, tokens and cost from the run's own events); the script refuses a metrics path inside the repository or the clone (D111).
 - **Exit codes:** `0` hand-off ready, `2` stalled twice, `3` ladder exhausted, `4` integrity failed, `5` run failed or no hand-off, `6` overall timeout (`--timeout-min`, default 90), `1` bad arguments. On a non-zero exit the last output lines are printed; read only those, never the whole log (D109).
 
@@ -157,7 +158,7 @@ Review the diff with [code-review](../code-review/SKILL.md), depth by risk:
 | ordinary code | full diff + 1–2 mutation probes |
 | medical safety, time/zone, storage | full review + edge-case probes |
 
-Nobody runs the full `node scripts/check.js` as a separate step: the pre-push hook on the lead's own push checks the touched modules and their dependents, and CI runs the full check ([D144](../../../docs/journal.md), [D163](../../../docs/journal.md)). Set `DDIARY_PRE_PUSH_FULL=1` on a push to force the full check locally. The lead is the single reviewer. At most **2 review rounds**, then climb the model ladder.
+Nobody runs the full `node scripts/check.js` as a separate step: the pre-push hook on the lead's own push checks the touched modules and their dependents, and CI runs the full check ([D144](../../../docs/journal.md), [D165](../../../docs/journal.md)). Set `DDIARY_PRE_PUSH_FULL=1` on a push to force the full check locally. The lead is the single reviewer. At most **2 review rounds**, then climb the model ladder.
 
 Size check ([D156](../../../docs/journal.md)): compare the branch's `node scripts/pr-size.js` main lines with the task's expected size. At twice the estimate or more, ask whether the change could be half as large; the lead writes one line of reason in the PR body or sends the branch back for a simpler change. It is a signal, never a reason to compress formatting or drop tests.
 

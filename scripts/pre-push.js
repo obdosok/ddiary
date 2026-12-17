@@ -8,7 +8,7 @@
  * worktree using `node scripts/check.js`, removing the worktree afterwards even on failure.
  * A push whose every ref changes only Markdown files runs the check without the Gradle step.
  * Any other push runs Gradle only for the touched modules and their dependents
- * (scripts/affected-modules.js, D163); DDIARY_PRE_PUSH_FULL=1 forces the full check, and CI always runs it.
+ * (scripts/affected-modules.js, D165); DDIARY_PRE_PUSH_FULL=1 forces the full check, and CI always runs it.
  */
 
 const crypto = require("node:crypto");

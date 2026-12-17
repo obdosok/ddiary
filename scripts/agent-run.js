@@ -5,16 +5,19 @@
  * Runs the developer agent headless in its own clone (T02.39, D108, D109).
  * Watchdog: no progress (working tree / HEAD change or a new CLI event) within --first-change-min
  * of start, or for --idle-min later, kills only this run's process tree and reruns once as a
- * fresh session; a "Free usage limit reached" or "Insufficient Balance" (HTTP 402) error moves to the
- * next rung of the model ladder.
+ * fresh session; a usage-limit error moves to the next rung of the model ladder ("Free usage limit
+ * reached" / "Insufficient Balance" (HTTP 402) for OpenCode; usage, rate or extra-usage limit messages
+ * for Claude Code).
  * Afterwards it checks the clone's integrity, prints the hand-off and appends a metrics row to
  * a file outside the repository.
  *
  * Usage:
- *   node scripts/agent-run.js --clone <dir> --cli <opencode-cli> --prompt-file <file> --title <t>
- *     [--model <rung>] [--ladder a,b,c] [--session <id>] [--base origin/main]
+ *   node scripts/agent-run.js --clone <dir> --cli <opencode-or-claude-cli> --prompt-file <file> --title <t>
+ *     [--runner opencode|claude] [--model <rung>] [--ladder a,b,c] [--session <id>] [--base origin/main]
  *     [--user-name <n>] [--user-email <e>] [--metrics-file <file>]
  *     [--timeout-min 90] [--first-change-min 6] [--idle-min 10]
+ * --runner claude drives the Claude Code CLI (prompt on stdin, stream-json events; default ladder
+ * claude-haiku-5-5,claude-sonnet-5-5); the default runner is opencode.
  * Environment fallbacks: AGENT_CLONE, AGENT_CLI, AGENT_USER_NAME, AGENT_USER_EMAIL, AGENT_METRICS_FILE.
  */
 
@@ -25,7 +28,16 @@ const { cleanGitEnv } = require("./pre-push");
 
 const EXIT = { handoff: 0, usage: 1, stalled: 2, ladder: 3, integrity: 4, failed: 5, timeout: 6 };
 const DEFAULT_LADDER = ["opencode/deepseek-v4.1-flash-free", "deepseek/deepseek-flash", "deepseek/deepseek-v4-pro"];
-const USAGE_LIMIT = /free usage limit reached|insufficient balance/i;
+const DEFAULT_LADDERS = {
+  opencode: DEFAULT_LADDER,
+  claude: ["claude-haiku-5-5", "claude-sonnet-5-5"],
+};
+const USAGE_LIMITS = {
+  opencode: /free usage limit reached|insufficient balance/i,
+  claude: /usage limit|rate limit|limit reached|out of extra usage/i,
+};
+const CLAUDE_TOOLS = "Bash Read Edit Write Glob Grep";
+const CLAUDE_SETTINGS = '{"includeCoAuthoredBy":false}';
 const MINUTE = 60 * 1000;
 const ROOT = path.resolve(__dirname, "..");
 
@@ -36,10 +48,14 @@ function parseArgs(argv, env = process.env) {
     flags[argv[i].slice(2)] = argv[i + 1];
     i += 1;
   }
-  const ladder = flags.ladder ? flags.ladder.split(",").map((m) => m.trim()).filter(Boolean) : DEFAULT_LADDER;
+  const runner = flags.runner || "opencode";
+  if (!DEFAULT_LADDERS[runner]) throw new Error(`unknown runner: ${runner} (opencode or claude)`);
+  const defaultLadder = DEFAULT_LADDERS[runner];
+  const ladder = flags.ladder ? flags.ladder.split(",").map((m) => m.trim()).filter(Boolean) : defaultLadder;
   const model = flags.model || ladder[0];
   const options = {
     clone: flags.clone || env.AGENT_CLONE,
+    runner,
     cli: flags.cli || env.AGENT_CLI,
     promptFile: flags["prompt-file"],
     title: flags.title,
@@ -66,7 +82,15 @@ function isInside(file, dir) {
   return relative === "" || (!relative.startsWith("..") && !path.isAbsolute(relative));
 }
 
-function buildCliArgs({ title, model, session, prompt, agent }) {
+function buildCliArgs({ title, model, session, prompt, agent, runner = "opencode" }) {
+  if (runner === "claude") {
+    // The prompt goes to stdin: it can exceed the Windows command-line limit.
+    return [
+      "-p", "--model", model, "--permission-mode", "acceptEdits", "--allowedTools", CLAUDE_TOOLS,
+      "--settings", CLAUDE_SETTINGS, "--output-format", "stream-json", "--verbose",
+      ...(session ? ["--resume", session] : ["--no-session-persistence"]),
+    ];
+  }
   const args = ["run", "--standalone", "--auto", "--format", "json", "--title", title, "-m", model];
   if (agent) args.push("--agent", agent);
   if (session) args.push("-s", session);
@@ -79,7 +103,35 @@ function watchdogDecision({ startedAt, lastProgressAt, now, firstChangeMs, idleM
   return now - lastProgressAt >= idleMs ? "stall" : "ok";
 }
 
-function parseEvents(text) {
+function parseClaudeEvents(text) {
+  const result = { sessionId: null, handoff: "", tokens: { input: 0, output: 0, reasoning: 0, cacheRead: 0 }, cost: 0 };
+  for (const line of text.split(/\r?\n/)) {
+    let event;
+    try {
+      event = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    if (!event || typeof event !== "object") continue;
+    result.sessionId = event.session_id || result.sessionId;
+    if (event.type === "result") {
+      const usage = event.usage || {};
+      result.handoff = typeof event.result === "string" ? event.result : "";
+      result.cost = event.total_cost_usd || 0;
+      result.tokens = {
+        input: usage.input_tokens || 0,
+        output: usage.output_tokens || 0,
+        reasoning: (usage.output_tokens_details && usage.output_tokens_details.thinking_tokens) || 0,
+        cacheRead: usage.cache_read_input_tokens || 0,
+      };
+      result.isError = event.is_error === true;
+    }
+  }
+  return result;
+}
+
+function parseEvents(text, runner = "opencode") {
+  if (runner === "claude") return parseClaudeEvents(text);
   const result = { sessionId: null, handoff: "", tokens: { input: 0, output: 0, reasoning: 0, cacheRead: 0 }, cost: 0 };
   let lastTextMessage = null;
   for (const line of text.split(/\r?\n/)) {
@@ -111,23 +163,26 @@ function parseEvents(text) {
  * files the developer reads (this script, the agent-loop skill), and a tool output quoting it once
  * moved a healthy run up the ladder.
  */
-function usageLimitHit(output) {
+function usageLimitHit(output, runner = "opencode") {
+  const limit = USAGE_LIMITS[runner];
   return output.split(/\r?\n/).some((line) => {
-    if (!USAGE_LIMIT.test(line)) return false;
+    if (!limit.test(line)) return false;
     try {
       const event = JSON.parse(line);
-      return Boolean(event) && event.type === "error";
+      if (!event) return false;
+      // Claude reports a hit as a failed result line; a healthy result may merely mention a limit.
+      return event.type === "error" || (runner === "claude" && event.type === "result" && event.is_error === true);
     } catch {
       return true;
     }
   });
 }
 
-function classifyAttempt({ exitCode, output, stalled, timedOut }) {
+function classifyAttempt({ exitCode, output, stalled, timedOut, runner = "opencode" }) {
   if (timedOut) return "timeout";
   if (stalled) return "stall";
-  if (exitCode === 0 && parseEvents(output).handoff) return "done";
-  if (usageLimitHit(output)) return "usage-limit";
+  if (exitCode === 0 && parseEvents(output, runner).handoff) return "done";
+  if (usageLimitHit(output, runner)) return "usage-limit";
   return "failed";
 }
 
@@ -232,11 +287,12 @@ function formatMetricsRow({ date, title, attempts, minutes, exitName }) {
 
 function startAttempt({ options, model, session, prompt, git, spawnFn = spawn, killFn = killTree, now = Date.now, pollMs = 30 * 1000 }) {
   return new Promise((resolve) => {
-    const child = spawnFn(options.cli, buildCliArgs({ title: options.title, model, session, prompt, agent: options.agent }), {
+    const runner = options.runner || "opencode";
+    const child = spawnFn(options.cli, buildCliArgs({ title: options.title, model, session, prompt, agent: options.agent, runner }), {
       cwd: options.clone,
       env: cleanGitEnv(process.env),
       detached: process.platform !== "win32",
-      stdio: ["ignore", "pipe", "pipe"],
+      stdio: [runner === "claude" ? "pipe" : "ignore", "pipe", "pipe"],
     });
     const startedAt = now();
     let output = "";
@@ -254,6 +310,12 @@ function startAttempt({ options, model, session, prompt, git, spawnFn = spawn, k
     child.stderr.on("data", (chunk) => {
       output += chunk;
     });
+    if (runner === "claude") {
+      child.stdin.on("error", (error) => {
+        output += `\n${error.message}`;
+      });
+      child.stdin.end(prompt);
+    }
     const timer = setInterval(() => {
       const print = fingerprint(git);
       if (print !== lastPrint) {
@@ -273,8 +335,8 @@ function startAttempt({ options, model, session, prompt, git, spawnFn = spawn, k
       if (settled) return;
       settled = true;
       clearInterval(timer);
-      const outcome = classifyAttempt({ exitCode, output, stalled, timedOut });
-      resolve({ outcome, output, usage: parseEvents(output), minutes: (now() - startedAt) / MINUTE });
+      const outcome = classifyAttempt({ exitCode, output, stalled, timedOut, runner });
+      resolve({ outcome, output, usage: parseEvents(output, runner), minutes: (now() - startedAt) / MINUTE });
     };
     child.on("error", (error) => {
       output += `\n${error.message}`;
@@ -329,11 +391,13 @@ async function main(argv = process.argv.slice(2)) {
 module.exports = {
   EXIT,
   DEFAULT_LADDER,
+  DEFAULT_LADDERS,
   isInside,
   parseArgs,
   buildCliArgs,
   watchdogDecision,
   parseEvents,
+  usageLimitHit,
   classifyAttempt,
   runWithLadder,
   killTree,

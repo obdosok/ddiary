@@ -2,7 +2,7 @@
 "use strict";
 
 /**
- * Maps a pushed change set to the Gradle test tasks the pre-push hook runs (D163):
+ * Maps a pushed change set to the Gradle test tasks the pre-push hook runs (D165):
  * the touched modules plus every module that depends on them, read from settings.gradle.kts
  * and each module's `project(":...")` dependencies. Root Gradle files force the full check;
  * CI always runs the full check.
