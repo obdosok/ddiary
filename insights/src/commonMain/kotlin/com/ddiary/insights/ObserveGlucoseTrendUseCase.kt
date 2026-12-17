@@ -29,9 +29,7 @@ private val READING_ORDER = compareBy<GlucoseReading> { it.eventTime.utcEpochMs 
 /**
  * Observes the app-computed raw 5-minute difference on the five-minute series for the latest
  * reading, recomputed when readings change and on every refresh tick so the trend clears once
- * the latest reading is older than six minutes. `GlucoseReading` carries no source trend, so
- * `:ui-full` shows this trend only when the source sends none (T10.32)
- * (docs/specs/0007-insights.md section 3, D150).
+ * the latest reading is older than six minutes (docs/specs/0007-insights.md section 3, D150).
  */
 class ObserveGlucoseTrendUseCase(
     private val glucoseRepository: GlucoseRepository,

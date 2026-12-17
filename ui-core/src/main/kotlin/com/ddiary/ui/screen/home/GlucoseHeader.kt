@@ -28,7 +28,7 @@ internal fun glucoseHeader(
     showNoReading: Boolean,
     onRefresh: (() -> Unit)? = null,
     onOpenSources: (() -> Unit)? = null,
-    trailing: (@Composable () -> Unit)? = null,
+    slots: HeaderSlots = HeaderSlots(),
 ) {
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     val typography = DdiaryTypography.from(MaterialTheme.typography)
@@ -64,8 +64,8 @@ internal fun glucoseHeader(
                     .semantics(mergeDescendants = true) { contentDescription = description },
                 verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space1),
             ) {
-                headerValueRow(reading, trailing)
-                headerMetaRow(reading)
+                headerValueRow(reading, slots.trailing)
+                headerMetaRow(reading, slots.meta)
                 if (reading.isOutOfRange) {
                     outOfRangeMarker()
                 }
@@ -140,7 +140,10 @@ private fun headerValueRow(
 }
 
 @Composable
-private fun headerMetaRow(reading: HomeHeaderReading) {
+private fun headerMetaRow(
+    reading: HomeHeaderReading,
+    headerMeta: (@Composable () -> Unit)?,
+) {
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     val age = ageText(reading.age)
@@ -164,5 +167,6 @@ private fun headerMetaRow(reading: HomeHeaderReading) {
                 color = colors.glucoseUnit,
             )
         }
+        headerMeta?.invoke()
     }
 }

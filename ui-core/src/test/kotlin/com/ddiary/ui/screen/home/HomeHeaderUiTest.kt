@@ -315,7 +315,7 @@ class HomeHeaderUiTest {
                     showNoReading = reading == null,
                     onRefresh = onRefresh,
                     onOpenSources = onOpenSources,
-                    trailing = trailing,
+                    slots = HeaderSlots(trailing = trailing),
                 )
             }
         }

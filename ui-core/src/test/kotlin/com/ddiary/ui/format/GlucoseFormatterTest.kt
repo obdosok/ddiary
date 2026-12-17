@@ -57,6 +57,31 @@ class GlucoseFormatterTest {
     fun formatsTheRangeByJoiningTheBoundsWithAnEnDash() {
         assertEquals("30\u2013500\u00A0mg/dL", formatter.formatRange(30.0, 500.0, DisplayUnit.MG_DL))
         assertEquals("1.7\u201327.7\u00A0mmol/L", formatter.formatRange(30.0, 500.0, DisplayUnit.MMOL_L))
+        assertEquals("30\u2013500", formatter.formatRange(30.0, 500.0, DisplayUnit.MG_DL, includeUnit = false))
+        assertEquals("1.7\u201327.7", formatter.formatRange(30.0, 500.0, DisplayUnit.MMOL_L, includeUnit = false))
+    }
+
+    @Test
+    fun formatsSignedDeltasInBothUnitsUsingTheDisplayRounding() {
+        assertEquals("+5", formatter.formatDelta(5.4, DisplayUnit.MG_DL))
+        assertEquals("\u221212", formatter.formatDelta(-12.4, DisplayUnit.MG_DL))
+        assertEquals("+0.2", formatter.formatDelta(3.6, DisplayUnit.MMOL_L))
+        assertEquals("\u22120.3", formatter.formatDelta(-5.4, DisplayUnit.MMOL_L))
+    }
+
+    @Test
+    fun formatsDeltasThatRoundToZeroWithoutASign() {
+        assertEquals("0", formatter.formatDelta(0.4, DisplayUnit.MG_DL))
+        assertEquals("0", formatter.formatDelta(-0.4, DisplayUnit.MG_DL))
+        assertEquals("0.0", formatter.formatDelta(0.5, DisplayUnit.MMOL_L))
+        assertEquals("0.0", formatter.formatDelta(-0.5, DisplayUnit.MMOL_L))
+        assertEquals("0.0", formatter.formatDelta(0.0, DisplayUnit.MMOL_L))
+    }
+
+    @Test
+    fun formatsRussianDeltasWithADecimalComma() {
+        assertEquals("+0,2", russianFormatter.formatDelta(3.6, DisplayUnit.MMOL_L))
+        assertEquals("\u22120,3", russianFormatter.formatDelta(-5.4, DisplayUnit.MMOL_L))
     }
 
     @Test
