@@ -46,7 +46,17 @@ class QueryPlanTest {
         )
     }
 
-    private fun scanRows(details: List<String>): List<String> = details.filter { it.startsWith("SCAN ") }
+    @Test
+    fun existsSubqueryScanOnGuardedTableIsReportedAsAScan() {
+        val plan = explainQueryPlan("SELECT EXISTS(SELECT 1 FROM meal)")
+        assertTrue(
+            scanRows(plan).any { it.startsWith("SCAN meal") },
+            "Expected a SCAN meal row for a scan inside an EXISTS subquery, got: $plan",
+        )
+    }
+
+    private fun scanRows(details: List<String>): List<String> =
+        details.filter { it.startsWith("SCAN ") && it != "SCAN CONSTANT ROW" }
 
     private fun explainQueryPlan(sql: String): List<String> {
         val withNamedParameters = NAMED_LIST_PARAMETER.replace(sql, "IN ($1)")
@@ -139,10 +149,6 @@ class QueryPlanTest {
                 "Existing limited latest fingerstick read orders by timestamp then id without a covering index.",
             "GlucoseReading.sq:selectSearchReadingsBySource" to
                 "Glucose has no searchable text; History search loads one source's visible readings.",
-            "GlucoseReading.sq:selectHasVisibleBefore" to
-                "EXISTS wrapper is SCAN CONSTANT ROW; inner lookup uses glucose_reading_timestamp_utc_ms.",
-            "GlucoseReading.sq:selectHasAnyVisibleBefore" to
-                "EXISTS wrapper is SCAN CONSTANT ROW; inner lookup uses glucose_reading_timestamp_utc_ms.",
             "InjectionSite.sq:selectAll" to
                 "Tiny user-editable injection-site catalog ordered by site_order without an index.",
             "InsulinCatalog.sq:selectAll" to
@@ -161,14 +167,10 @@ class QueryPlanTest {
                 "Latest insulin of a category joins the catalog and orders by timestamp then id without an index.",
             "InsulinDose.sq:countActiveDosesForInsulin" to
                 "Catalog lock checks active dose count per insulin; insulin_id has no index.",
-            "InsulinDose.sq:selectHasDosesBefore" to
-                "EXISTS wrapper is SCAN CONSTANT ROW; inner lookup uses insulin_dose_timestamp_utc_ms.",
             "Meal.sq:selectAllForAudit" to
                 "Whole-table audit observation keeps soft-deleted meals.",
             "Meal.sq:selectLatestMeals" to
                 "Existing limited latest meals read orders by timestamp then id without a covering index.",
-            "Meal.sq:selectHasMealsBefore" to
-                "EXISTS wrapper is SCAN CONSTANT ROW; inner lookup uses meal_timestamp_utc_ms.",
         )
     }
 }
