@@ -273,14 +273,17 @@ class SettingsScreenUiTest {
     @Test
     fun otherHeadingDirectlyFollowsTheInsulinsGroupWithoutFullSections() {
         showSettings()
-        val lastInsulinRow = composeRule.onNodeWithText("Basal schedule").fetchSemanticsNode().boundsInRoot
+        val lastSectionRow = composeRule
+            .onNodeWithText("Nightscout, xDrip+, Health Connect")
+            .fetchSemanticsNode()
+            .boundsInRoot
         val other = composeRule.onNodeWithText("Other").fetchSemanticsNode().boundsInRoot
         val expectedGap = with(composeRule.density) { DdiaryDimensions.sectionGap.toPx() }
         assertEquals(
             expectedGap,
-            other.top - lastInsulinRow.bottom,
+            other.top - lastSectionRow.bottom,
             1f,
-            "Other $other should directly follow the Insulins row $lastInsulinRow",
+            "Other $other should directly follow the Data sources row $lastSectionRow",
         )
     }
 

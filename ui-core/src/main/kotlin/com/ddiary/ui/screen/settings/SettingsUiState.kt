@@ -11,4 +11,5 @@ data class SettingsUiState(
     val basalSchedule: BasalSchedule? = null,
     val catalog: InsulinCatalogUiState = InsulinCatalogUiState(),
     val sites: InjectionSitesUiState = InjectionSitesUiState(),
+    val dataSources: DataSourcesUiState = DataSourcesUiState(),
 )
