@@ -11,7 +11,7 @@
 
 ## 1. Purpose and Entry Points
 
-- **Purpose:** the app's frame. The bottom navigation reaches every destination; Home shows at a glance the current reading, recent insulin, and the latest records; the ＋ composer sheet records a new event from anywhere. This spec owns the shell, Home, and the composer frame; each form inside the sheet has its own spec ([0001 Glucose](0001-manual-glucose.md), [0002 Insulin](0002-manual-insulin-logging.md), 0003 Meal (`docs/specs/ui/0003-manual-meal-logging.md`) in EP02b).
+- **Purpose:** the app's frame. The bottom navigation reaches every destination; Home shows at a glance the current reading, recent insulin, and the glucose chart; the ＋ composer sheet records a new event from anywhere. This spec owns the shell, Home, and the composer frame; each form inside the sheet has its own spec ([0001 Glucose](0001-manual-glucose.md), [0002 Insulin](0002-manual-insulin-logging.md), 0003 Meal (`docs/specs/ui/0003-manual-meal-logging.md`) in EP02b).
 - **Entry points:** the launcher opens Home. There is no deep link in EP02a (navigation map rule 5 comes later).
 
 **EP02a phase rules ([D125](../../journal.md))**
@@ -31,8 +31,8 @@ Home has no input fields. Its read-only elements:
 | Stat tile "Insulin" (`StatTile`) | Tile | Last dose "4 U" and its age "22 min" | Air shots excluded; no dose → "—" with no age line | Home read model (T04.17) |
 | Stat tile "Last 24 h" | Tile | Plain sum of logged doses in the last 24 hours "18 U", secondary line "insulin" | Air shots excluded; a display, not an assessment ([D118](../../journal.md)); no doses → "0 U" | Home read model (T04.17) |
 | Basal reminder slot | Card | Defined by UI spec 0005 | Shown only while a reminder is due | `BasalReminderUseCase` (T04.16) |
-| Latest records | `TimelineRow` × up to 3 | The three latest manual records, newest first, as in History | Soft-deleted records hidden; fewer than three → only those | T11.28 (glucose), T04.17 (glucose and insulin) |
-| Full history | Secondary full-width button | "Full history" | Shown under the records when at least one record exists | — |
+| Chart card | Card | Range chips 3 h · 6 h · 24 h · 3 d, Now, Jump to date, Fullscreen, chart, readout, minimap | Replaces the EP02a latest records and Full history button from EP03; all states and controls are in UI spec 0006 section 2 | `ChartViewModel` (T10.2, T10.29, T11.10) |
+| Extra tiles slot | Slot | `ChartSlots.extraTiles` | Level B/F tiles render in the tiles area after the stat tiles; the `headerTrailing` slot feeds the reading header | `:ui-full` via `ChartSlots` |
 
 - **Ages:** "N min" below 1 hour, "N h M min" from 1 hour ("2 h" when minutes are 0), counted from `Clock` and refreshed at least once a minute while Home is visible. Times in rows use the record's stored UTC offset (`ui-core/AGENTS.md`).
 - **Tiles order:** Insulin, then (EP02b) Meal, then Last 24 h; `full` tiles follow in the same grid (section 8).
@@ -49,7 +49,7 @@ Home has no input fields. Its read-only elements:
 
 **Empty (first run)**
 
-- Header "—" with "No readings yet"; Insulin tile "—"; Last 24 h "0 U"; latest records show "No records yet. Tap ＋ to add the first one." and no Full history button.
+- Header "—" with "No readings yet"; Insulin tile "—"; Last 24 h "0 U"; the chart card shows its no-source state from UI spec 0006 section 3 with the Data sources action.
 
 **Loading**
 
@@ -80,7 +80,7 @@ Home has no input fields. Its read-only elements:
 - **Bottom bar:** `store`: Home · History · ＋ · Settings. `full`: Home · History · ＋ · Analytics · Settings (Analytics from EP05). ＋ is the centre slot and opens the sheet; it is not a destination. The selected destination uses `primaryContainer` for the indicator.
 - **Destinations:** Home is the start destination. History and Settings show a placeholder screen with their title until T04.11 and T04.12 land.
 - **Back:** from any destination back goes to Home; back on Home exits. With the sheet open, back closes the sheet (with the discard dialog when needed); with a dialog open, back dismisses the dialog as its safe choice.
-- **Outbound from Home:** a latest-record row opens the editor of that record (from T04.14; before that the row is not clickable); Full history opens History; the basal card opens the prefilled Insulin form (UI spec 0005).
+- **Outbound from Home:** the chart card controls open their states, the fullscreen route, and the date picker; Sources opens Settings; the basal card opens the prefilled Insulin form (UI spec 0005).
 - **State preservation:** the selected destination, an open sheet, its tab, and entered values survive rotation (state holders); on process death the app reopens on Home with no sheet and nothing half-saved.
 - **Implementation:** navigation is Compose state owned by each app's shell; no navigation library ([ADR 0004 amendment](../../adr/0004-shared-level-a-ui-and-localization.md)).
 
@@ -89,7 +89,7 @@ Home has no input fields. Its read-only elements:
 | Module | File responsibility |
 | :--- | :--- |
 | each app | `AppShell` (scaffold, bottom bar, destination state, back handling) |
-| `:ui-core` | `BottomBar` items (Level A), `HomeScreen` layout, `GlucoseHeader`, `StatTileGrid`, `LatestRecords`, `TimelineRow`, `HomeViewModel` + `HomeUiState` |
+| `:ui-core` | `BottomBar` items (Level A), `HomeScreen` layout, `GlucoseHeader`, `StatTileGrid`, `HomeChartCard` (UI spec 0006), `TimelineRow`, `HomeViewModel` + `HomeUiState` |
 | `:ui-core` | `ComposerSheet` (frame, title, footer), `TypeTabs`, `TimeChip` + its pure offset logic, `DiscardDialog`, `ComposerViewModel` (tab, time, dirty state) |
 | tests | one test file per state holder and one for the time-chip logic |
 
@@ -119,8 +119,8 @@ Home has no input fields. Its read-only elements:
 | `home_tile_insulin_content_description_no_dose` | Insulin, no doses yet | Инсулин, доз пока нет | Spoken Insulin tile without a dose |
 | `home_tile_insulin_24h_content_description` | Last 24 hours, %1$s of insulin | За 24 часа, %1$s инсулина | Spoken Last 24 h tile; `%1$s` = units plural |
 | `home_tile_insulin_24h_content_description_placeholder` | Last 24 hours, — | За 24 часа, — | Spoken Last 24 h tile before the first emission |
-| `home_records_empty` | No records yet. Tap ＋ to add the first one. | Записей пока нет. Нажмите ＋, чтобы добавить первую. | Empty records |
-| `home_full_history` | Full history | Вся история | Button |
+| `home_records_empty` | No records yet. Tap ＋ to add the first one. | Записей пока нет. Нажмите ＋, чтобы добавить первую. | EP02a empty records (replaced by the chart card) |
+| `home_full_history` | Full history | Вся история | EP02a button (replaced by the chart card) |
 | `home_load_error` | Couldn't load the diary. | Не удалось загрузить дневник. | Banner |
 | `composer_title_new` | New entry | Новая запись | Sheet title |
 | `composer_title_edit` | Edit | Редактировать | Sheet title |
