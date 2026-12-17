@@ -8,7 +8,6 @@ import com.ddiary.data.SqlDelightGlucoseRepository
 import com.ddiary.data.SqlDelightInjectionSiteRepository
 import com.ddiary.data.SqlDelightInsulinCatalogRepository
 import com.ddiary.data.SqlDelightInsulinRepository
-import com.ddiary.data.SqlDelightFavouriteRepository
 import com.ddiary.data.SqlDelightMealRepository
 import com.ddiary.data.SqlDelightSettingsRepository
 import com.ddiary.data.db.LevelADatabase
@@ -90,18 +89,13 @@ class DdiaryApplication : Application() {
         val glucoseRepository = SqlDelightGlucoseRepository(database, Dispatchers.IO)
         val insulinRepository = SqlDelightInsulinRepository(database, Dispatchers.IO)
         val mealRepository = SqlDelightMealRepository(database, Dispatchers.IO)
-        val favouriteRepository = SqlDelightFavouriteRepository(database, Dispatchers.IO)
         val insulinCatalogRepository = SqlDelightInsulinCatalogRepository(database, Dispatchers.IO)
         val settingsRepository = SqlDelightSettingsRepository(database, Dispatchers.IO)
         val injectionSiteRepository = SqlDelightInjectionSiteRepository(database, Dispatchers.IO)
         val basalScheduleRepository = SqlDelightBasalScheduleRepository(database, Dispatchers.IO)
         val localDateTimeConverter = createLocalDateTimeConverter()
         val localOffsetResolver = SystemZoneLocalOffsetResolver(ZoneId::systemDefault).also { offsets = it }
-        manualGlucoseSlice = manualGlucoseDependencies(
-            repository = glucoseRepository,
-            logging = logging,
-            localDateTimeConverter = localDateTimeConverter,
-        )
+        manualGlucoseSlice = manualGlucoseDependencies(glucoseRepository, logging, localDateTimeConverter)
         basalComponents = basalSlice(
             repository = basalScheduleRepository,
             insulinRepository = insulinRepository,
@@ -128,10 +122,8 @@ class DdiaryApplication : Application() {
         val composerRepositories = ComposerRepositories(
             glucoseRepository, insulinRepository, insulinCatalogRepository, injectionSiteRepository,
         )
-        val favourites = favouritesUseCase(favouriteRepository, mealRepository, logging)
         composerSlice = composerDependencies(
-            composerRepositories, mealRepository, favourites, logging, localDateTimeConverter,
-        )
+            database, composerRepositories, mealRepository, logging, localDateTimeConverter)
         chartComponents = chartSlice(
             composerRepositories, mealRepository, settingsRepository, logging, localDateTimeConverter,
         )

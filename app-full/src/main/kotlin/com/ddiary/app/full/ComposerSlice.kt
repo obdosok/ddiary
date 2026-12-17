@@ -1,5 +1,7 @@
 package com.ddiary.app.full
 
+import com.ddiary.data.SqlDelightFavouriteRepository
+import com.ddiary.data.db.LevelADatabase
 import com.ddiary.diary.DeleteRecordUseCase
 import com.ddiary.diary.GlucoseEntryService
 import com.ddiary.diary.InsulinEntryService
@@ -14,6 +16,7 @@ import com.ddiary.platform.logging.LoggingComponents
 import com.ddiary.ui.screen.composer.ComposerDependencies
 import com.ddiary.ui.screen.composer.ComposerRepositories
 import com.ddiary.ui.time.LocalDateTimeConverter
+import kotlinx.coroutines.Dispatchers
 
 /**
  * Assembles the composer slice around the process repositories and logging ports, so the Insulin
@@ -82,3 +85,18 @@ internal fun composerDependencies(
         localDateTimeConverter = localDateTimeConverter,
     )
 }
+
+/** Builds the composer slice with the favourites use case over the process database. */
+internal fun composerDependencies(
+    database: LevelADatabase,
+    repositories: ComposerRepositories,
+    mealRepository: MealRepository,
+    logging: LoggingComponents,
+    localDateTimeConverter: LocalDateTimeConverter,
+): ComposerDependencies = composerDependencies(
+    repositories = repositories,
+    mealRepository = mealRepository,
+    favourites = favouritesUseCase(SqlDelightFavouriteRepository(database, Dispatchers.IO), mealRepository, logging),
+    logging = logging,
+    localDateTimeConverter = localDateTimeConverter,
+)
