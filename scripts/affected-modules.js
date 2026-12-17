@@ -15,6 +15,7 @@ const FULL_CHECK_FILES = new Set(["build.gradle.kts", "settings.gradle.kts", "gr
 const FULL_CHECK_DIRS = ["gradle/"];
 // Gradle reads these two files (:arch-test Konsist tests and gradle/module-graph-check.gradle.kts).
 const GRADLE_READ_MARKDOWN_FILES = new Set(["docs/architecture.md", "docs/specs/0001-core-domain.md"]);
+const SCRIPT_TEST_DIRS = ["scripts/", ".githooks/", ".agents/"];
 const INCLUDE_RE = /include\(\s*"(:[^"]+)"\s*\)/g;
 const PROJECT_DEP_RE = /project\(\s*"(:[^"]+)"\s*\)/g;
 
@@ -110,4 +111,9 @@ function planGradle(files, modules) {
   return { mode: "affected", testTasks };
 }
 
-module.exports = { readModules, testTaskFor, moduleForFile, withDependents, planGradle, GRADLE_READ_MARKDOWN_FILES };
+/** True when a changed file is covered by the agent hook and script tests. */
+function touchesScriptTests(files) {
+  return files.some((file) => SCRIPT_TEST_DIRS.some((dir) => file.replace(/\\/g, "/").startsWith(dir)));
+}
+
+module.exports = { touchesScriptTests, readModules, testTaskFor, moduleForFile, withDependents, planGradle, GRADLE_READ_MARKDOWN_FILES };

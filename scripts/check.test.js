@@ -37,15 +37,15 @@ describe("formatTail", () => {
 
 describe("parseArgs", () => {
   it("defaults to full mode", () => {
-    assert.deepEqual(parseArgs([]), { fast: false, skipGradle: false, affectedTests: null });
+    assert.deepEqual(parseArgs([]), { fast: false, skipGradle: false, skipScriptTests: false, affectedTests: null });
   });
 
   it("enables fast mode when --fast is passed", () => {
-    assert.deepEqual(parseArgs(["--fast"]), { fast: true, skipGradle: false, affectedTests: null });
+    assert.deepEqual(parseArgs(["--fast"]), { fast: true, skipGradle: false, skipScriptTests: false, affectedTests: null });
   });
 
   it("skips Gradle when --skip-gradle is passed", () => {
-    assert.deepEqual(parseArgs(["--skip-gradle"]), { fast: false, skipGradle: true, affectedTests: null });
+    assert.deepEqual(parseArgs(["--skip-gradle"]), { fast: false, skipGradle: true, skipScriptTests: false, affectedTests: null });
   });
 
   it("reads the affected test tasks", () => {
@@ -54,6 +54,20 @@ describe("parseArgs", () => {
       ":ui-core:testDebugUnitTest",
     ]);
     assert.deepEqual(parseArgs(["--affected-tests="]).affectedTests, []);
+  });
+});
+
+describe("buildCheckPlan --skip-script-tests", () => {
+  const opts = { fast: false, skipGradle: true, stagedFiles: [], gitleaksBin: "gitleaks", nodeBin: "node", gradlewBin: "./gradlew" };
+
+  it("leaves out the script tests locally", () => {
+    const steps = buildCheckPlan({ ...opts, skipScriptTests: true, env: {} });
+    assert.ok(!steps.some((step) => step.label === "Agent hook and script tests"));
+  });
+
+  it("keeps them on CI", () => {
+    const steps = buildCheckPlan({ ...opts, skipScriptTests: true, env: { CI: "true" } });
+    assert.ok(steps.some((step) => step.label === "Agent hook and script tests"));
   });
 });
 

@@ -388,18 +388,26 @@ describe("checkModeArgs", () => {
 
   it("passes the affected tests for a module change", () => {
     assert.deepEqual(checkModeArgs({ changedFiles: ["diary/src/A.kt"] }, modules, {}), [
+      "--skip-script-tests",
+      "--affected-tests=:diary:jvmTest",
+    ]);
+    assert.deepEqual(checkModeArgs({ changedFiles: ["diary/src/A.kt", "scripts/a.js"] }, modules, {}), [
       "--affected-tests=:diary:jvmTest",
     ]);
   });
 
   it("keeps the docs-only skip and skips Gradle when no module is touched", () => {
     assert.deepEqual(checkModeArgs({ skipGradle: true }, modules, {}), ["--skip-gradle"]);
+    assert.deepEqual(checkModeArgs({ skipGradle: true, changedFiles: ["docs/a.md"] }, modules, {}), [
+      "--skip-gradle",
+      "--skip-script-tests",
+    ]);
     assert.deepEqual(checkModeArgs({ changedFiles: ["scripts/a.js"] }, modules, {}), ["--skip-gradle"]);
   });
 
   it("runs the full check without a change set, for root Gradle files, or when forced", () => {
     assert.deepEqual(checkModeArgs({}, modules, {}), []);
-    assert.deepEqual(checkModeArgs({ changedFiles: ["build.gradle.kts"] }, modules, {}), []);
+    assert.deepEqual(checkModeArgs({ changedFiles: ["build.gradle.kts"] }, modules, {}), ["--skip-script-tests"]);
     assert.deepEqual(
       checkModeArgs({ changedFiles: ["diary/src/A.kt"] }, modules, { DDIARY_PRE_PUSH_FULL: "1" }),
       [],

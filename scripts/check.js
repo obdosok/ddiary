@@ -11,6 +11,8 @@
  *   5. Module graph check, SQLDelight migration check, Kotlin static analysis, KMP JVM tests, Android library unit tests (testDebugUnitTest), and the Android artifacts (:core:data AAR, :ui-core AAR, :ui-full AAR, :app-store APK, :app-full APK) in one Gradle invocation
  * Docs-only mode (--skip-gradle; pre-push of a push that changes no Gradle module):
  *   the same steps as full mode without the Gradle invocation; CI always runs full mode
+ * --skip-script-tests (pre-push when no scripts/, .githooks/ or .agents/ file changed) leaves out the
+ *   script tests; CI always runs them
  * Affected mode (--affected-tests=<tasks>; pre-push, D165): the same steps, but Gradle runs only the
  *   module graph, SQLDelight migration, detekt and :arch-test checks plus the given test tasks
  *   (touched modules and their dependents) and no Android artifacts; CI always runs full mode
@@ -26,6 +28,7 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { formatStagedSizeWarning } = require("./pr-size");
 const { cleanGitEnv } = require("./pre-push");
+const { touchesScriptTests } = require("./affected-modules");
 
 const ROOT = path.resolve(__dirname, "..");
 const MAX_FAILURE_LINES = 25;
@@ -54,6 +57,7 @@ function parseArgs(argv) {
   return {
     fast: argv.includes("--fast"),
     skipGradle: argv.includes("--skip-gradle"),
+    skipScriptTests: argv.includes("--skip-script-tests"),
     affectedTests: affectedArg === undefined
       ? null
       : affectedArg.slice(AFFECTED_TESTS_PREFIX.length).split(",").filter(Boolean),
@@ -152,10 +156,7 @@ function requireAndroidSdk(options = {}) {
 }
 
 function shouldRunScriptTests(stagedFiles) {
-  return stagedFiles.some((file) => {
-    const normalized = file.replace(/\\/g, "/");
-    return normalized.startsWith("scripts/") || normalized.startsWith(".githooks/");
-  });
+  return touchesScriptTests(stagedFiles);
 }
 
 function getTrackedFiles(root = ROOT) {
@@ -282,6 +283,7 @@ function runKotlinFileLengthCheck(options = {}) {
 function buildCheckPlan({
   fast,
   skipGradle = false,
+  skipScriptTests = false,
   affectedTests = null,
   env = process.env,
   stagedFiles = [],
@@ -305,7 +307,7 @@ function buildCheckPlan({
     });
   }
 
-  if (!fast || shouldRunScriptTests(stagedFiles)) {
+  if (fast ? shouldRunScriptTests(stagedFiles) : !skipScriptTests || isCiEnv(env)) {
     steps.push({
       label: "Agent hook and script tests",
       cmd: nodeBin,
@@ -500,7 +502,7 @@ function resolveStepEnv(step, env = process.env) {
 function main(argv = process.argv.slice(2)) {
   checkHooksPath();
 
-  const { fast, skipGradle, affectedTests } = parseArgs(argv);
+  const { fast, skipGradle, skipScriptTests, affectedTests } = parseArgs(argv);
   const gitleaks = resolveGitleaks();
   if (!gitleaks) {
     console.error(
@@ -519,6 +521,7 @@ function main(argv = process.argv.slice(2)) {
   const steps = buildCheckPlan({
     fast,
     skipGradle,
+    skipScriptTests,
     affectedTests,
     env: process.env,
     stagedFiles,

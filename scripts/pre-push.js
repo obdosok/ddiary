@@ -7,6 +7,7 @@
  * skips deletions, and verifies each distinct local SHA in a clean temporary detached
  * worktree using `node scripts/check.js`, removing the worktree afterwards even on failure.
  * A push whose every ref changes only Markdown files runs the check without the Gradle step.
+ * Script tests run only when scripts/, .githooks/ or .agents/ changed.
  * Any other push runs Gradle only for the touched modules and their dependents
  * (scripts/affected-modules.js, D165); DDIARY_PRE_PUSH_FULL=1 forces the full check, and CI always runs it.
  */
@@ -16,7 +17,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { planGradle, readModules } = require("./affected-modules");
+const { planGradle, readModules, touchesScriptTests } = require("./affected-modules");
 
 const ROOT = path.resolve(__dirname, "..");
 const ZERO_SHA_RE = /^0+$/;
@@ -163,13 +164,19 @@ function getChangedFilesForPush(refs, options = {}) {
 
 /** check.js mode arguments for one SHA; `modules` are the pushed tree's Gradle modules. */
 function checkModeArgs(checkOptions, modules, env = process.env) {
+  const files = checkOptions.changedFiles;
+  if (!files || env.DDIARY_PRE_PUSH_FULL === "1") {
+    return checkOptions.skipGradle ? ["--skip-gradle"] : [];
+  }
+  const scriptArgs = touchesScriptTests(files) ? [] : ["--skip-script-tests"];
   if (checkOptions.skipGradle) {
-    return ["--skip-gradle"];
+    return ["--skip-gradle", ...scriptArgs];
   }
-  if (!checkOptions.changedFiles || env.DDIARY_PRE_PUSH_FULL === "1") {
-    return [];
-  }
-  const plan = planGradle(checkOptions.changedFiles, modules);
+  return [...scriptArgs, ...gradleModeArgs(files, modules)];
+}
+
+function gradleModeArgs(files, modules) {
+  const plan = planGradle(files, modules);
   if (plan.mode === "skip") {
     return ["--skip-gradle"];
   }
