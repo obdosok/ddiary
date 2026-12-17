@@ -25,6 +25,7 @@ fun composerViewModelFactory(
                 time = ManualGlucoseTime(dependencies.clock, dependencies.localDateTimeConverter),
                 display = display,
                 insulinFormatter = InsulinDoseFormatter(locale),
+                mealFormatter = MealNumberFormatter(locale),
             )
         }
     }

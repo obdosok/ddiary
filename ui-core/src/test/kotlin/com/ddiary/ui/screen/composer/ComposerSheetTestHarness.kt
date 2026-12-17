@@ -8,6 +8,7 @@ import androidx.compose.ui.test.performTextInput
 import com.ddiary.diary.DeleteRecordUseCase
 import com.ddiary.diary.GlucoseEntryService
 import com.ddiary.diary.InsulinEntryService
+import com.ddiary.diary.MealEntryService
 import com.ddiary.diary.ObserveInjectionSitesUseCase
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
 import com.ddiary.diary.ResolveDefaultInsulinUseCase
@@ -41,7 +42,7 @@ internal fun createComposerViewModel(
     logger: FakeLogger = FakeLogger(),
 ): ComposerViewModel {
     val converter = DeviceZoneLocalDateTimeConverter(ZoneOffset.UTC)
-    val mealRepository = FakeMealRepository()
+    val mealRepository = insulin.meal
     val deleteRecord = DeleteRecordUseCase(repository, insulin.repository, mealRepository, clock, logger)
     return ComposerViewModel(
         dependencies = ComposerDependencies(
@@ -54,6 +55,7 @@ internal fun createComposerViewModel(
                 idGenerator = idGenerator,
                 logger = logger,
             ),
+            mealEntryService = MealEntryService(mealRepository, clock, idGenerator, logger),
             observeInsulinCatalog = ObserveInsulinCatalogUseCase(insulin.catalog),
             observeInjectionSites = ObserveInjectionSitesUseCase(insulin.sites),
             resolveDefaultInsulin = ResolveDefaultInsulinUseCase(insulin.catalog, insulin.repository),
@@ -73,6 +75,7 @@ internal fun createComposerViewModel(
             formatter = GlucoseFormatter(Locale.ENGLISH, UnitLabels(mgDl = "mg/dL", mmolL = "mmol/L")),
         ),
         insulinFormatter = InsulinDoseFormatter(Locale.US),
+        mealFormatter = MealNumberFormatter(Locale.US),
     )
 }
 

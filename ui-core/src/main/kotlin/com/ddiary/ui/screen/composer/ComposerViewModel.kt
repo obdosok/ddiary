@@ -34,6 +34,7 @@ class ComposerViewModel(
     private val time: ManualGlucoseTime,
     private val display: ManualGlucoseDisplay,
     private val insulinFormatter: InsulinDoseFormatter,
+    private val mealFormatter: MealNumberFormatter,
 ) : ViewModel() {
     private val effectChannel = Channel<ComposerUiEffect>(Channel.BUFFERED)
     private val store = ComposerStateStore(
@@ -90,6 +91,19 @@ class ComposerViewModel(
             onSaved = recordActions::onSaved,
         ),
     )
+    val mealForm = MealFormController(
+        store = store,
+        environment = MealFormEnvironment(
+            entryService = dependencies.mealEntryService,
+            idGenerator = dependencies.idGenerator,
+            logger = dependencies.logger,
+            time = dependencies.clock,
+            formatter = mealFormatter,
+            scope = viewModelScope,
+            effectChannel = effectChannel,
+            onSaved = recordActions::onSaved,
+        ),
+    )
 
     fun onOpened() {
         loadJob?.cancel()
@@ -97,6 +111,7 @@ class ComposerViewModel(
         recordActions.onEditorOpened(null)
         store.update { freshState(anchor = time.nowEventTime(), isOpen = true, display = display) }
         insulinForm.onOpened()
+        mealForm.onOpened()
     }
 
     /** Opens the Insulin form for the basal reminder card with the user's scheduled values prefilled. */
@@ -105,6 +120,7 @@ class ComposerViewModel(
         glucoseForm.clearPendingSave()
         recordActions.onEditorOpened(null)
         store.update { freshState(anchor = time.nowEventTime(), isOpen = true, display = display) }
+        mealForm.onOpened()
         insulinForm.onOpened(
             basalOpening = InsulinFormOpening(
                 category = InsulinCategory.BASAL,
@@ -116,6 +132,7 @@ class ComposerViewModel(
 
     fun onEditOpened(recordId: String) {
         loadJob?.cancel()
+        mealForm.onOpened()
         loadJob = viewModelScope.launch {
             val outcome = runCatching {
                 glucoseRepository.findActiveById(recordId)?.let(HistoryRecord::Glucose)
@@ -226,11 +243,12 @@ class ComposerViewModel(
 }
 
 private fun ComposerUiState.isBusy(): Boolean =
-    glucose.isSaving || insulin.isSaving || isDeleting
+    glucose.isSaving || insulin.isSaving || meal.isSaving || isDeleting
 
 private fun ComposerUiState.isDirty(): Boolean =
     glucose.valueText != glucose.openingValueText ||
         insulin.differsFromOpening() ||
+        meal.differsFromOpening() ||
         time.selected != time.opening
 
 private fun freshState(
@@ -256,6 +274,7 @@ private fun freshState(
         rangeText = display.rangeText(),
     ),
     insulin = InsulinFormUiState(),
+    meal = MealFormUiState(),
     discardDialogVisible = false,
 )
 

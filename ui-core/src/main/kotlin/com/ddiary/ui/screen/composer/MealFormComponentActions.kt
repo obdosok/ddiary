@@ -1,0 +1,66 @@
+package com.ddiary.ui.screen.composer
+
+import com.ddiary.domain.meal.NaturalUnit
+
+fun MealFormController.onDescriptionChanged(text: String) = edit {
+    it.copy(description = text, saveErrorVisible = false)
+}
+
+fun MealFormController.onComponentNameChanged(key: Long, text: String) =
+    changeComponent(key, { it.copy(name = null) }) { it.copy(nameText = text) }
+
+fun MealFormController.onComponentCountChanged(key: Long, text: String) =
+    changeComponent(key, { it.copy(count = null) }) {
+        it.copy(countText = text, countExact = null)
+    }
+
+fun MealFormController.onComponentCarbsChanged(key: Long, text: String) =
+    changeComponent(key, { it.copy(carbs = null, overWeight = null) }) {
+        it.copy(carbsText = text, carbsExact = null)
+    }
+
+fun MealFormController.onComponentProteinChanged(key: Long, text: String) =
+    changeComponent(key, { it.copy(protein = null, overWeight = null) }) {
+        it.copy(proteinText = text, proteinExact = null)
+    }
+
+fun MealFormController.onComponentFatChanged(key: Long, text: String) =
+    changeComponent(key, { it.copy(fat = null, overWeight = null) }) {
+        it.copy(fatText = text, fatExact = null)
+    }
+
+fun MealFormController.onComponentCountIncremented(key: Long) = stepCount(key, direction = 1)
+
+fun MealFormController.onComponentCountDecremented(key: Long) = stepCount(key, direction = -1)
+
+private fun MealFormController.changeComponent(
+    key: Long,
+    clearError: (MealComponentErrors) -> MealComponentErrors,
+    transform: (MealComponentDraft) -> MealComponentDraft,
+) = edit { meal -> meal.editComponent(key, clearError, transform) }
+
+private fun MealFormController.stepCount(key: Long, direction: Int) {
+    val draft = store.current().meal.components.firstOrNull { it.key == key }
+    val current = draft?.countValue()?.takeIf { it.isFinite() }
+    if (draft != null && current != null) {
+        val step = if (draft.unit == NaturalUnit.G || draft.unit == NaturalUnit.ML) {
+            STEP_GRAMS_OR_ML
+        } else {
+            STEP_COUNTED
+        }
+        val next = current + step * direction
+        if (next.isFinite() && next > 0.0) {
+            this.edit { meal ->
+                meal.editComponent(key, { it.copy(count = null) }) {
+                    it.copy(
+                        countText = environment.formatter.formatCount(next),
+                        countExact = next,
+                    )
+                }
+            }
+        }
+    }
+}
+
+private const val STEP_GRAMS_OR_ML = 10.0
+private const val STEP_COUNTED = 0.5
