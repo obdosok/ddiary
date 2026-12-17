@@ -10,4 +10,15 @@
     <string name="full_target_error_order">Low must be below High</string>
     <string name="full_target_reset">Reset to %1$s</string>
     <string name="full_target_save_error">Couldn\'t save the range.</string>
+
+    <!-- home -->
+    <string name="full_badge_low">▼ Low</string>
+    <string name="full_badge_high">▲ High</string>
+    <string name="full_badge_low_description">low</string>
+    <string name="full_badge_high_description">high</string>
+    <string name="full_tir_title">TIR 24 h</string>
+    <string name="full_tir_value">%1$d%%</string>
+    <string name="full_tir_no_data">—</string>
+    <string name="full_tir_coverage">data %1$d%%</string>
+    <string name="full_tir_content_description">Time in range, last 24 hours, %1$d percent, range %2$s</string>
 </resources>

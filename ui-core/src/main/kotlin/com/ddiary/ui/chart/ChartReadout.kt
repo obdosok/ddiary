@@ -32,16 +32,30 @@ import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private const val CROSSHAIR_WIDTH_DP = 1
 private const val READOUT_GAP_DP = 4
+
+private const val MILLIS_PER_MINUTE = 60_000L
+private const val READOUT_EVENT_WINDOW_MINUTES = 15L
+private const val READOUT_EVENT_WINDOW_MS = READOUT_EVENT_WINDOW_MINUTES * MILLIS_PER_MINUTE
 
 internal data class ChartReadoutSnapshot(
     val point: ChartPoint,
     val x: Float,
     val timeText: String,
     val valueText: String,
+    val events: List<ChartEvent> = emptyList(),
+    val eventTexts: List<String> = emptyList(),
+)
+
+internal data class ChartReadoutLabels(
+    val lo: String,
+    val hi: String,
+    val eventLabels: ChartEventLabels? = null,
 )
 
 /**
@@ -64,14 +78,15 @@ fun chartReadout(
     var snapshot by remember { mutableStateOf<ChartReadoutSnapshot?>(null) }
     val loLabel = stringResource(R.string.chart_lo)
     val hiLabel = stringResource(R.string.chart_hi)
+    val eventLabels = chartEventLabels()
     val readoutGestures = geometry?.let { currentGeometry ->
         fun update(offset: Offset) {
             snapshot = chartReadoutAt(
                 xInPlot = offset.x - gutters.left,
                 geometry = currentGeometry,
                 formatting = content.formatting,
-                loLabel = loLabel,
-                hiLabel = hiLabel,
+                labels = ChartReadoutLabels(lo = loLabel, hi = hiLabel, eventLabels = eventLabels),
+                events = content.events,
             )
         }
         ChartReadoutGestures(
@@ -112,6 +127,7 @@ fun chartReadout(
                 gutters = gutters,
                 chartWidthPx = canvasSize.width,
                 gapPx = with(density) { READOUT_GAP_DP.dp.toPx() },
+                locale = content.formatting.locale,
             )
         }
     }
@@ -123,6 +139,7 @@ private fun chartReadoutLabel(
     gutters: ChartGutters,
     chartWidthPx: Int,
     gapPx: Float,
+    locale: Locale,
 ) {
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     val typography = DdiaryTypography.from(MaterialTheme.typography)
@@ -134,8 +151,15 @@ private fun chartReadoutLabel(
         chartWidthPx = chartWidthPx,
     )
     val labelY = gutters.top.roundToInt().coerceAtLeast(0)
+    val template = stringResource(R.string.chart_readout)
     Text(
-        text = stringResource(R.string.chart_readout, current.timeText, current.valueText),
+        text = chartReadoutText(
+            template = template,
+            timeText = current.timeText,
+            valueText = current.valueText,
+            eventTexts = current.eventTexts,
+            locale = locale,
+        ),
         style = typography.label,
         color = colors.glucoseValue,
         modifier = Modifier
@@ -144,6 +168,20 @@ private fun chartReadoutLabel(
             .background(MaterialTheme.colorScheme.surface)
             .padding(DdiaryDimensions.space1),
     )
+}
+
+internal fun chartReadoutText(
+    template: String,
+    timeText: String,
+    valueText: String,
+    eventTexts: List<String>,
+    locale: Locale,
+): String {
+    var text = String.format(locale, template, timeText, valueText)
+    for (eventText in eventTexts) {
+        text = String.format(locale, template, text, eventText)
+    }
+    return text
 }
 
 internal fun chartReadoutLabelX(
@@ -160,8 +198,8 @@ internal fun chartReadoutAt(
     xInPlot: Float,
     geometry: ChartGeometry,
     formatting: ChartFormatting,
-    loLabel: String,
-    hiLabel: String,
+    labels: ChartReadoutLabels,
+    events: List<ChartEvent> = emptyList(),
 ): ChartReadoutSnapshot? {
     val width = geometry.size.width
     if (width <= 0f) return null
@@ -172,15 +210,23 @@ internal fun chartReadoutAt(
     return point?.let { nearest ->
         val timeText = formatReadoutTime(nearest, formatting)
         val valueText = when (nearest.status) {
-            GlucosePlausibilityStatus.LO -> loLabel
-            GlucosePlausibilityStatus.HI -> hiLabel
+            GlucosePlausibilityStatus.LO -> labels.lo
+            GlucosePlausibilityStatus.HI -> labels.hi
             else -> formatting.formatter.format(nearest.value, formatting.unit)
         }
+        val nearby = events
+            .filter { abs(it.utcMs - nearest.utcMs) <= READOUT_EVENT_WINDOW_MS }
+            .sortedWith(compareBy<ChartEvent> { it.utcMs }.thenBy { it.id })
+        val eventTexts = labels.eventLabels?.let { eventLabels ->
+            nearby.mapNotNull { event -> chartEventReadoutText(event, formatting, eventLabels) }
+        }.orEmpty()
         ChartReadoutSnapshot(
             point = nearest,
             x = geometry.xFor(nearest.utcMs),
             timeText = timeText,
             valueText = valueText,
+            events = nearby,
+            eventTexts = eventTexts,
         )
     }
 }

@@ -9,6 +9,28 @@ internal data class ChartSummaryValues(
     val unit: String,
 )
 
+internal data class ChartSummaryEventCounts(
+    val boluses: Int,
+    val basalDoses: Int,
+    val meals: Int,
+    val fingersticks: Int,
+)
+
+internal fun chartSummaryEventCounts(
+    points: List<ChartPoint>,
+    events: List<ChartEvent>,
+    viewport: ChartViewport,
+): ChartSummaryEventCounts {
+    val visibleEvents = events.filter { it.utcMs in viewport.startUtcMs..viewport.endUtcMs }
+    val fingersticks = visibleChartPoints(points, viewport).count { it.isManual }
+    return ChartSummaryEventCounts(
+        boluses = visibleEvents.count { it.kind == ChartEventKind.BOLUS },
+        basalDoses = visibleEvents.count { it.kind == ChartEventKind.BASAL },
+        meals = visibleEvents.count { it.kind == ChartEventKind.MEAL },
+        fingersticks = fingersticks,
+    )
+}
+
 internal fun chartSummaryValues(
     points: List<ChartPoint>,
     viewport: ChartViewport,
