@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
@@ -16,6 +17,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import com.ddiary.diary.GlucoseReading
 import com.ddiary.domain.EventTime
@@ -28,6 +30,7 @@ import com.ddiary.ui.chart.ChartDisplay
 import com.ddiary.ui.chart.ChartEmptyState
 import com.ddiary.ui.chart.ChartFormatting
 import com.ddiary.ui.chart.ChartLoadedRange
+import com.ddiary.ui.chart.ChartNavigationCallbacks
 import com.ddiary.ui.chart.ChartNavigationState
 import com.ddiary.ui.chart.ChartPoint
 import com.ddiary.ui.chart.ChartSpan
@@ -68,7 +71,9 @@ class HomeScreenUiTest {
         composeRule.onNodeWithText("0 U", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithText("bolus", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithText("Full history").assertDoesNotExist()
-        composeRule.onNodeWithContentDescription("Overview of 3 days. Tap to move there.").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(
+            "Overview of 3 days. Tap or drag the frame to move there.",
+        ).assertIsDisplayed()
     }
 
     @Test
@@ -183,7 +188,9 @@ class HomeScreenUiTest {
         composeRule.onNodeWithText("3 d").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Back to now").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Go to date").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Overview of 3 days. Tap to move there.").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(
+            "Overview of 3 days. Tap or drag the frame to move there.",
+        ).assertIsDisplayed()
         composeRule.onNodeWithContentDescription(
             "Glucose chart, 6 h: latest 124, lowest 124, highest 124 mg/dL. " +
                 "Boluses: 0, basal doses: 0, meals: 0, fingersticks: 0.",
@@ -193,6 +200,29 @@ class HomeScreenUiTest {
             .assertWidthIsAtLeast(48.dp)
             .performClick()
         assertEquals(1, fullscreenClicks)
+    }
+
+    @Test
+    fun homeChartMinimapDragCallsThePanNavigationCallback() {
+        val panDeltas = mutableListOf<Long>()
+        val base = sampleChart()
+        val chart = base.copy(
+            actions = base.actions.copy(
+                navigation = ChartNavigationCallbacks(onPan = { panDeltas += it }),
+            ),
+        )
+        showHome(emptyState(), chart = chart)
+        val minimap = composeRule.onNodeWithContentDescription(
+            "Overview of 3 days. Tap or drag the frame to move there.",
+        )
+        val width = minimap.fetchSemanticsNode().size.width.toFloat()
+        minimap.performTouchInput {
+            down(Offset(width * 0.96f, centerY))
+            moveTo(Offset(width * 0.7f, centerY))
+            up()
+        }
+        composeRule.waitForIdle()
+        assertTrue(panDeltas.isNotEmpty() && panDeltas.all { it < 0L })
     }
 
     @Test
@@ -437,7 +467,7 @@ class HomeScreenUiTest {
         with(composeRule.density) {
             val headerTop = composeRule.onNodeWithText("124").fetchSemanticsNode().boundsInRoot.top
             val minimapBottom = composeRule
-                .onNodeWithContentDescription("Overview of 3 days. Tap to move there.")
+                .onNodeWithContentDescription("Overview of 3 days. Tap or drag the frame to move there.")
                 .fetchSemanticsNode().boundsInRoot.bottom
             assertTrue(headerTop >= topInset.toPx(), "header top $headerTop should clear $topInset")
             assertTrue(

@@ -6,6 +6,7 @@ import com.ddiary.domain.glucose.GlucoseValue
 import com.ddiary.domain.glucose.MAX_PLAUSIBLE_MG_DL
 import com.ddiary.ui.format.HistoryDateFormatter
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -27,6 +28,38 @@ private const val MMOL_TICK_STEP = 3
 private fun ChartAxes.xFor(utcMs: Long): Float = chartXFor(utcMs, viewport, size.width)
 
 private fun ChartAxes.yFor(mgDl: Double): Float = chartYFor(mgDl, minMgDl, maxMgDl, size.height)
+
+internal fun chartLocalDateAt(utcMs: Long, offsetSecondsAt: (Long) -> Int): LocalDate {
+    val offset = ZoneOffset.ofTotalSeconds(offsetSecondsAt(utcMs))
+    return Instant.ofEpochMilli(utcMs).atOffset(offset).toLocalDate()
+}
+
+internal fun localWallTicks(
+    fromUtcMs: Long,
+    toUtcMs: Long,
+    stepMs: Long,
+    offsetSecondsAt: (Long) -> Int,
+): List<Long> {
+    val startOffsetSeconds = offsetSecondsAt(fromUtcMs)
+    val localStartMs = fromUtcMs + startOffsetSeconds * MILLIS_PER_SECOND
+    var localMs = ceilToMultiple(localStartMs, stepMs)
+    val ticks = mutableListOf<Long>()
+    while (true) {
+        val approximateUtc = localMs - startOffsetSeconds * MILLIS_PER_SECOND
+        var utcMs = localMs - offsetSecondsAt(approximateUtc) * MILLIS_PER_SECOND
+        val correctedOffset = offsetSecondsAt(utcMs)
+        utcMs = localMs - correctedOffset * MILLIS_PER_SECOND
+        if (utcMs >= toUtcMs) break
+        if (utcMs >= fromUtcMs && utcMs !in ticks) ticks += utcMs
+        localMs += stepMs
+    }
+    return ticks
+}
+
+private fun ceilToMultiple(value: Long, step: Long): Long {
+    val floor = value.floorDiv(step) * step
+    return if (floor == value) value else floor + step
+}
 
 /**
  * Chart axes: Y bounds and ticks in the display unit, span-specific X ticks, and midnight lines
@@ -58,7 +91,8 @@ class ChartAxes(
 
     val xTicks: List<XTick> = buildXTicks()
 
-    val midnightLinesX: List<Float> = localWallTicks(MILLIS_PER_DAY).map { xFor(it) }
+    val midnightLinesX: List<Float> =
+        localWallTicks(viewport.startUtcMs, viewport.endUtcMs, MILLIS_PER_DAY, offsetSecondsAt).map { xFor(it) }
 
     private fun computeMaxMgDl(visible: List<ChartPoint>): Double {
         val highest = visible
@@ -99,10 +133,18 @@ class ChartAxes(
         return ticks
     }
 
-    private fun buildXTicks(): List<XTick> = when {
-        viewport.spanMillis <= SIX_HOURS_MS -> localWallTicks(MILLIS_PER_HOUR).map { timeTick(it) }
-        viewport.spanMillis <= TWENTY_FOUR_HOURS_MS -> localWallTicks(SIX_HOUR_TICK_STEP_MS).map { timeTick(it) }
-        else -> localWallTicks(MILLIS_PER_DAY).map { dateTick(it) }
+    private fun buildXTicks(): List<XTick> {
+        val stepMs = when {
+            viewport.spanMillis <= SIX_HOURS_MS -> MILLIS_PER_HOUR
+            viewport.spanMillis <= TWENTY_FOUR_HOURS_MS -> SIX_HOUR_TICK_STEP_MS
+            else -> MILLIS_PER_DAY
+        }
+        val ticks = localWallTicks(viewport.startUtcMs, viewport.endUtcMs, stepMs, offsetSecondsAt)
+        return if (viewport.spanMillis <= TWENTY_FOUR_HOURS_MS) {
+            ticks.map { timeTick(it) }
+        } else {
+            ticks.map { dateTick(it) }
+        }
     }
 
     private fun timeTick(utcMs: Long): XTick {
@@ -112,30 +154,7 @@ class ChartAxes(
     }
 
     private fun dateTick(utcMs: Long): XTick {
-        val offset = ZoneOffset.ofTotalSeconds(offsetSecondsAt(utcMs))
-        val localDate = Instant.ofEpochMilli(utcMs).atOffset(offset).toLocalDate()
+        val localDate = chartLocalDateAt(utcMs, offsetSecondsAt)
         return XTick(utcMs, dateFormatter.formatDay(localDate.toEpochDay()), xFor(utcMs))
-    }
-
-    private fun localWallTicks(stepMs: Long): List<Long> {
-        val startOffsetSeconds = offsetSecondsAt(viewport.startUtcMs)
-        val localStartMs = viewport.startUtcMs + startOffsetSeconds * MILLIS_PER_SECOND
-        var localMs = ceilToMultiple(localStartMs, stepMs)
-        val ticks = mutableListOf<Long>()
-        while (true) {
-            val approximateUtc = localMs - startOffsetSeconds * MILLIS_PER_SECOND
-            var utcMs = localMs - offsetSecondsAt(approximateUtc) * MILLIS_PER_SECOND
-            val correctedOffset = offsetSecondsAt(utcMs)
-            utcMs = localMs - correctedOffset * MILLIS_PER_SECOND
-            if (utcMs >= viewport.endUtcMs) break
-            if (utcMs >= viewport.startUtcMs && utcMs !in ticks) ticks += utcMs
-            localMs += stepMs
-        }
-        return ticks
-    }
-
-    private fun ceilToMultiple(value: Long, step: Long): Long {
-        val floor = value.floorDiv(step) * step
-        return if (floor == value) value else floor + step
     }
 }

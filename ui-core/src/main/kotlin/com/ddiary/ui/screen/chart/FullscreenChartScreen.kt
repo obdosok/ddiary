@@ -170,16 +170,32 @@ private fun fullscreenChartContent(request: FullscreenChartRequest, content: Cha
                 chartDayLoadError(onRetry = actions.onRetryLoad)
             }
         }
-        chartMinimap(
-            state = ChartMinimapState(
-                points = state.points,
-                viewport = viewport,
-                loadedFromUtcMs = loadedRange.fromUtcMs,
-                loadedToUtcMs = loadedRange.toUtcMs,
-            ),
-            onTap = actions.onMinimapTap,
-        )
+        fullscreenChartMinimap(state, viewport, loadedRange, actions, request)
     }
+}
+
+@Composable
+private fun fullscreenChartMinimap(
+    state: ChartUiState,
+    viewport: ChartViewport,
+    loadedRange: ChartLoadedRange,
+    actions: ChartScreenActions,
+    request: FullscreenChartRequest,
+) {
+    chartMinimap(
+        state = ChartMinimapState(
+            points = state.points,
+            viewport = viewport,
+            loadedFromUtcMs = loadedRange.fromUtcMs,
+            loadedToUtcMs = loadedRange.toUtcMs,
+            formatting = request.display.formatting,
+            offsetSecondsAt = request.display.offsetSecondsAt,
+            events = state.events,
+        ),
+        onTap = actions.onMinimapTap,
+        onPan = actions.navigation.onPan,
+        lineStyle = request.slots.lineStyle,
+    )
 }
 
 @Composable
