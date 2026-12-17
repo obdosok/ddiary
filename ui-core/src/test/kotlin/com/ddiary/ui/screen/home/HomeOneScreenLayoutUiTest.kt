@@ -283,7 +283,7 @@ class HomeOneScreenLayoutUiTest {
         const val DAY_MS = 24 * HOUR_MS
         const val CONTENT_TOP_DP = 24
         const val CONTENT_BOTTOM_DP = 104
-        const val MIN_CANVAS_DP = 120
+        const val MIN_CANVAS_DP = 160
         const val MINIMAP_DESCRIPTION = "Overview of 3 days. Tap to move there."
         val CHART_NOW: Long =
             LocalDateTime.of(2026, 12, 15, 16, 0).toInstant(ZoneOffset.UTC).toEpochMilli()

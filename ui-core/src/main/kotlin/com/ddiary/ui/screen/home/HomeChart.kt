@@ -52,7 +52,7 @@ import kotlin.math.abs
 
 private const val LOADING_BAR_HEIGHT_DP = 4
 internal const val HOME_CHART_MIN_HEIGHT_DP = 160
-private const val CHART_CANVAS_MIN_HEIGHT_DP = 120
+private const val CHART_CANVAS_MIN_HEIGHT_DP = 160
 
 /** Render inputs of the Home chart card: the chart state holder's state, actions, and display. */
 data class HomeChart(
