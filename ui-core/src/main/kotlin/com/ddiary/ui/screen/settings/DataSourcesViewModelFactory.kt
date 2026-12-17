@@ -14,6 +14,7 @@ fun dataSourcesViewModelFactory(dependencies: DataSourcesDependencies): ViewMode
                 confirmNewSourceInstallation = dependencies.confirmNewSourceInstallation,
                 idGenerator = dependencies.idGenerator,
                 clock = dependencies.clock,
+                logger = dependencies.logger,
             )
         }
     }

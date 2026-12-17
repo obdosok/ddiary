@@ -1,14 +1,17 @@
 package com.ddiary.ui.screen.settings
 
+import com.ddiary.common.Severity
 import com.ddiary.common.TraceId
 import com.ddiary.diary.SyncResult
 import com.ddiary.diary.SyncStatus
 import com.ddiary.domain.SourceId
 import com.ddiary.ui.screen.manualglucose.FakeClock
 import com.ddiary.ui.screen.manualglucose.FakeIdGenerator
+import com.ddiary.ui.screen.manualglucose.FakeLogger
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -271,10 +274,34 @@ class DataSourcesViewModelTest {
     }
 
     @Test
-    fun aThrowingSyncMapsToFailedWithoutSwallowingCancellation() = runDataSourcesTest {
+    fun statusWithoutAResultCodeButWithALastSuccessShowsConnected() = runDataSourcesTest {
+        val statuses = MutableStateFlow<SyncStatus?>(null)
+        val viewModel = createViewModel(statuses)
+        advanceUntilIdle()
+        statuses.value = SyncStatus(nowMs, nowMs - 120_000L, null)
+        advanceUntilIdle()
+        assertEquals(LocalCompanionStatus.Connected(nowMs - 120_000L), viewModel.state.value.status)
+    }
+
+    @Test
+    fun statusWithoutAResultCodeAndWithoutALastSuccessShowsNeverSynced() = runDataSourcesTest {
+        val statuses = MutableStateFlow<SyncStatus?>(null)
+        val viewModel = createViewModel(statuses)
+        advanceUntilIdle()
+        statuses.value = SyncStatus(nowMs, null, null)
+        advanceUntilIdle()
+        assertEquals(LocalCompanionStatus.NeverSynced, viewModel.state.value.status)
+    }
+
+    @Test
+    fun aThrowingSyncMapsToFailedAndLogsTheFailureOnce() = runDataSourcesTest {
+        val idGenerator = FakeIdGenerator()
+        val logger = FakeLogger()
         val viewModel = createViewModel(
             statuses = MutableStateFlow(null),
             sync = { error("network crashed") },
+            idGenerator = idGenerator,
+            logger = logger,
         )
         advanceUntilIdle()
         val effects = mutableListOf<DataSourcesUiEffect>()
@@ -284,6 +311,11 @@ class DataSourcesViewModelTest {
         advanceUntilIdle()
         assertEquals(listOf<DataSourcesUiEffect>(DataSourcesUiEffect.Failed), effects)
         assertFalse(viewModel.state.value.isSyncing)
+        val record = logger.records.single()
+        assertEquals("ui.sync_refresh_failed", record.eventCode.value)
+        assertEquals(Severity.ERROR, record.severity)
+        assertEquals(TraceId(idGenerator.issued.single()), record.traceId)
+        assertNotNull(record.error)
         collector.cancel()
     }
 
@@ -297,13 +329,14 @@ class DataSourcesViewModelTest {
         sync: suspend (TraceId) -> SyncResult = { SyncResult.Failed },
         confirm: suspend (SourceId, TraceId) -> Unit = { _, _ -> },
         idGenerator: FakeIdGenerator = FakeIdGenerator(),
-        clock: FakeClock = FakeClock(nowMs),
+        logger: FakeLogger = FakeLogger(),
     ): DataSourcesViewModel = DataSourcesViewModel(
         syncLocalCompanion = sync,
         observeSyncStatus = { _: SourceId -> statuses as Flow<SyncStatus?> },
         confirmNewSourceInstallation = confirm,
         idGenerator = idGenerator,
-        clock = clock,
+        clock = FakeClock(nowMs),
+        logger = logger,
     )
 
     private fun TestScope.collectEffects(

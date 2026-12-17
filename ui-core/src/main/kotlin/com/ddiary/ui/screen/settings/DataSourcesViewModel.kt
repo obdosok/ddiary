@@ -4,6 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ddiary.common.Clock
 import com.ddiary.common.IdGenerator
+import com.ddiary.common.LogEventCode
+import com.ddiary.common.LogRecord
+import com.ddiary.common.Logger
+import com.ddiary.common.RedactedError
+import com.ddiary.common.Severity
 import com.ddiary.common.TraceId
 import com.ddiary.diary.SyncResult
 import com.ddiary.diary.SyncStatus
@@ -25,6 +30,7 @@ data class DataSourcesDependencies(
     val confirmNewSourceInstallation: suspend (SourceId, TraceId) -> Unit,
     val idGenerator: IdGenerator,
     val clock: Clock,
+    val logger: Logger,
 )
 
 /**
@@ -38,6 +44,7 @@ class DataSourcesViewModel(
     private val confirmNewSourceInstallation: suspend (SourceId, TraceId) -> Unit,
     private val idGenerator: IdGenerator,
     private val clock: Clock,
+    private val logger: Logger,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(DataSourcesUiState(nowMs = clock.nowUtcEpochMs()))
     private val effectChannel = Channel<DataSourcesUiEffect>(Channel.BUFFERED)
@@ -94,6 +101,7 @@ class DataSourcesViewModel(
             }
             val failure = outcome.exceptionOrNull()
             if (failure is CancellationException || failure is Error) throw failure
+            if (failure != null) logRefreshFailure(traceId, failure)
             val result = outcome.getOrDefault(SyncResult.Failed)
             if (result is SyncResult.NewSourceInstallation) autoDialogShown = true
             mutableState.update { current ->
@@ -107,15 +115,37 @@ class DataSourcesViewModel(
             syncResultEffect(result)?.let { effectChannel.send(it) }
         }
     }
+
+    private fun logRefreshFailure(traceId: TraceId, failure: Throwable) {
+        logger.log(
+            LogRecord(
+                traceId = traceId,
+                utcEpochMs = clock.nowUtcEpochMs(),
+                severity = Severity.ERROR,
+                eventCode = SYNC_REFRESH_FAILED,
+                error = RedactedError.from(failure),
+            ),
+        )
+    }
+}
+
+private val SYNC_REFRESH_FAILED = LogEventCode("ui.sync_refresh_failed")
+
+private object SyncResultCodes {
+    const val SYNCED = "synced"
+    const val NEW_INSTALLATION = "new_installation"
+    const val UNREACHABLE = "unreachable"
+    const val FAILED = "failed"
 }
 
 internal fun mapSyncStatus(status: SyncStatus?): LocalCompanionStatus = when {
     status == null -> LocalCompanionStatus.NeverSynced
-    status.resultCode == "synced" -> status.lastSuccessAtMs
-        ?.let { LocalCompanionStatus.Connected(it) }
-        ?: LocalCompanionStatus.NeverSynced
-    status.resultCode == "new_installation" -> LocalCompanionStatus.NewInstallation
-    status.resultCode == "unreachable" || status.resultCode == "failed" ->
+    status.resultCode == null || status.resultCode == SyncResultCodes.SYNCED ->
+        status.lastSuccessAtMs
+            ?.let { LocalCompanionStatus.Connected(it) }
+            ?: LocalCompanionStatus.NeverSynced
+    status.resultCode == SyncResultCodes.NEW_INSTALLATION -> LocalCompanionStatus.NewInstallation
+    status.resultCode == SyncResultCodes.UNREACHABLE || status.resultCode == SyncResultCodes.FAILED ->
         status.lastSuccessAtMs
             ?.let { LocalCompanionStatus.NotResponding(it) }
             ?: LocalCompanionStatus.NeverSynced

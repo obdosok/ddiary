@@ -292,6 +292,7 @@ class AppShellSearchTest {
         confirmNewSourceInstallation = { _, _ -> },
         idGenerator = deps.idGenerator,
         clock = deps.clock,
+        logger = deps.logger,
     )
 
     private fun homeViewModel(deps: ShellTestDeps): HomeViewModel = ViewModelProvider(
