@@ -20,6 +20,7 @@ import com.ddiary.domain.SourceId
 import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.glucose.GlucoseValue
+import com.ddiary.domain.insulin.InsulinUnits
 import com.ddiary.ui.chart.ChartDisplay
 import com.ddiary.ui.chart.ChartEmptyState
 import com.ddiary.ui.chart.ChartEvent
@@ -27,8 +28,11 @@ import com.ddiary.ui.chart.ChartEventKind
 import com.ddiary.ui.chart.ChartFormatting
 import com.ddiary.ui.chart.ChartLoadedRange
 import com.ddiary.ui.chart.ChartNavigationState
+import com.ddiary.ui.chart.ChartOpenCallbacks
 import com.ddiary.ui.chart.ChartPoint
 import com.ddiary.ui.chart.ChartRangeBarActions
+import com.ddiary.ui.chart.ChartRecordKind
+import com.ddiary.ui.chart.ChartRecordRef
 import com.ddiary.ui.chart.ChartSpan
 import com.ddiary.ui.chart.ChartViewport
 import com.ddiary.ui.chart.chartIsDateSelectable
@@ -218,7 +222,7 @@ class ChartNavigationUiTest {
                     state = state,
                     actions = actions(),
                     display = display(today),
-                    onOpenSources = { sourceClicks += 1 },
+                    callbacks = ChartOpenCallbacks(onOpenSources = { sourceClicks += 1 }),
                 )
             }
         }
@@ -228,6 +232,49 @@ class ChartNavigationUiTest {
             .performClick()
         composeRule.waitForIdle()
         assertEquals(1, sourceClicks)
+    }
+
+    @Test
+    fun fullscreenChartScreenForwardsSourcesAndMarkerCallbacksTogether() {
+        val today = LocalDate.of(2026, 12, 15)
+        val now = utc(2026, 12, 15, 16, 0)
+        var sourceClicks = 0
+        val opened = mutableListOf<ChartRecordRef>()
+        val state = chartState(now, datePickerVisible = false).copy(
+            emptyState = ChartEmptyState.NO_DATA_SOURCE,
+            events = listOf(
+                ChartEvent(
+                    id = "bolus-1",
+                    utcMs = utc(2026, 12, 15, 13, 20),
+                    offsetSeconds = 0,
+                    kind = ChartEventKind.BOLUS,
+                    dose = InsulinUnits(4.0),
+                ),
+            ),
+        )
+        val chartDisplay = display(today)
+        val ukDisplay = chartDisplay.copy(
+            formatting = chartDisplay.formatting.copy(locale = Locale.UK),
+        )
+        composeRule.setContent {
+            DdiaryTheme(darkTheme = false) {
+                fullscreenChartScreen(
+                    state = state,
+                    actions = actions(),
+                    display = ukDisplay,
+                    callbacks = ChartOpenCallbacks(
+                        onOpenSources = { sourceClicks += 1 },
+                        onOpenRecord = { opened += it },
+                    ),
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Data sources").assertIsDisplayed().performClick()
+        composeRule.onNodeWithContentDescription("Bolus 4 units, 13:20").performClick()
+        composeRule.waitForIdle()
+        assertEquals(1, sourceClicks)
+        assertEquals(listOf(ChartRecordRef(ChartRecordKind.INSULIN, "bolus-1")), opened)
     }
 
     @Test

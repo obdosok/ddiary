@@ -230,6 +230,21 @@
     <string name="chart_marker_carbs">%1$s g</string>
     <string name="chart_marker_meal">%1$s · %2$s</string>
     <string name="chart_marker_meal_no_carbs">Carbs not set</string>
+    <string name="chart_marker_edit">Edit</string>
+    <plurals name="chart_marker_units">
+        <item quantity="one">%1$s unit</item>
+        <item quantity="other">%1$s units</item>
+    </plurals>
+    <string name="chart_marker_bolus_description">Bolus %1$s, %2$s</string>
+    <string name="chart_marker_basal_description">Basal %1$s, %2$s</string>
+    <string name="chart_marker_meal_description">Meal %1$s, %2$s</string>
+    <string name="chart_marker_fingerstick_description">Fingerstick %1$s, %2$s</string>
+    <string name="chart_marker_lo_description">low, below sensor range</string>
+    <string name="chart_marker_hi_description">high, above sensor range</string>
+    <string name="chart_marker_menu_bolus">Bolus %1$s · %2$s</string>
+    <string name="chart_marker_menu_basal">Basal %1$s · %2$s</string>
+    <string name="chart_marker_menu_meal">%1$s · %2$s</string>
+    <string name="chart_marker_menu_fingerstick">Fingerstick %1$s · %2$s</string>
     <string name="sources_title">Data sources</string>
     <string name="sources_companion">Local companion</string>
     <string name="sources_status_connected">Connected · synced %1$s, %2$s ago</string>

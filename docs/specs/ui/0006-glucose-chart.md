@@ -128,6 +128,18 @@
 | `chart_marker_carbs` | %1$s g | %1$s г | Meal marker label and readout carbs |
 | `chart_marker_meal` | %1$s · %2$s | %1$s · %2$s | Meal readout line: text and carbs |
 | `chart_marker_meal_no_carbs` | Carbs not set | Углеводы не указаны | Meal readout |
+| `chart_marker_edit` | Edit | Изменить | Marker node action label |
+| `chart_marker_units` (plural) | %1$s unit / %1$s units | %1$s единица / %1$s единицы / %1$s единиц | Spoken insulin dose unit in marker descriptions |
+| `chart_marker_bolus_description` | Bolus %1$s, %2$s | Болюс %1$s, %2$s | Spoken marker; units, time |
+| `chart_marker_basal_description` | Basal %1$s, %2$s | Базал %1$s, %2$s | Spoken marker; units, time |
+| `chart_marker_meal_description` | Meal %1$s, %2$s | Приём пищи %1$s, %2$s | Spoken marker; meal line, time |
+| `chart_marker_fingerstick_description` | Fingerstick %1$s, %2$s | Глюкометр %1$s, %2$s | Spoken marker; value, time |
+| `chart_marker_lo_description` | low, below sensor range | низкое, ниже диапазона датчика | Spoken LO marker |
+| `chart_marker_hi_description` | high, above sensor range | высокое, выше диапазона датчика | Spoken HI marker |
+| `chart_marker_menu_bolus` | Bolus %1$s · %2$s | Болюс %1$s · %2$s | Marker menu line; dose with unit, time |
+| `chart_marker_menu_basal` | Basal %1$s · %2$s | Базал %1$s · %2$s | Marker menu line; dose with unit, time |
+| `chart_marker_menu_meal` | %1$s · %2$s | %1$s · %2$s | Marker menu line; meal line, time |
+| `chart_marker_menu_fingerstick` | Fingerstick %1$s · %2$s | Глюкометр %1$s · %2$s | Marker menu line; value, time |
 | `sources_title` | Data sources | Источники данных | Section heading |
 | `sources_companion` | Local companion | Локальный компаньон | Row |
 | `sources_status_connected` | Connected · synced %1$s, %2$s ago | Подключён · синхронизация %1$s, %2$s назад | `%1$s` time, `%2$s` age |
@@ -149,7 +161,7 @@
 
 ## 7. Accessibility
 
-- **Content descriptions:** the chart is one node read as `chart_summary` for the visible window, with custom actions "Earlier" and "Later" that move the window by one span; each marker is its own focusable node after the chart ("Bolus 4 units, 13:20") with the action "Edit"; the minimap and icon buttons have their labels; LO and HI markers read "low, below sensor range" and "high, above sensor range".
+- **Content descriptions:** the chart is one node read as `chart_summary` for the visible window, with custom actions "Earlier" and "Later" that move the window by one span; each marker is its own focusable node after the chart ("Bolus 4 units, 13:20"); insulin and fingerstick markers have the action "Edit", a meal marker shows its text and carbs in the readout, and LO and HI markers have no action; the minimap and icon buttons have their labels; LO and HI markers read "low, below sensor range" and "high, above sensor range".
 - **Touch targets:** markers, chips, icon buttons, Refresh, and dialog buttons at least 48 dp.
 - **Dynamic text:** at large font scales the chips wrap to two lines and the chart keeps at least 160 dp of height; Home may scroll (D117); axis labels keep their size and thin out instead of overlapping.
 - **Semantics:** the reading header is one merged node whose description uses the `header_content_description*` keys and includes "stale" in the stale state; the stale and no-data cards and the sync snackbars are announced (live region); stale is "stale" text plus the muted style, never colour alone; the new-installation dialog focuses "Not now" first.
