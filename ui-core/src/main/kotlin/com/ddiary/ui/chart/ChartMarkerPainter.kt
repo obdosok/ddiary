@@ -9,9 +9,7 @@ import androidx.compose.ui.unit.dp
 
 private const val MARKER_RADIUS_DP = 5
 private const val MARKER_STROKE_DP = 1.5f
-private const val MARKER_LANE_INSET_DP = 4
 private const val LABEL_TEXT_GAP_DP = 2
-private const val LANE_HALF_DIVISOR = 2f
 private const val ZERO = 0f
 
 /**
@@ -34,14 +32,11 @@ internal class ChartMarkerPainter(
     }
 
     private fun laneY(scope: DrawScope, lane: ChartMarkerLane): Float = with(scope) {
-        val radius = MARKER_RADIUS_DP.dp.toPx()
-        val inset = MARKER_LANE_INSET_DP.dp.toPx()
-        val half = geometry.size.height / LANE_HALF_DIVISOR
-        if (lane == ChartMarkerLane.TOP) {
-            (inset + radius).coerceAtMost(half)
-        } else {
-            (geometry.size.height - inset - radius).coerceAtLeast(half)
-        }
+        chartMarkerLaneCenterY(
+            lane = lane,
+            height = geometry.size.height,
+            insetPx = CHART_MARKER_LANE_CENTER_DP.dp.toPx(),
+        )
     }
 
     private fun drawShape(scope: DrawScope, marker: ChartMarker, y: Float) {

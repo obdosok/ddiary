@@ -1,0 +1,119 @@
+package com.ddiary.ui.chart
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import com.ddiary.ui.theme.DdiaryColors
+
+@Composable
+internal fun rememberChartMarkerTargets(
+    content: ChartCanvasState,
+    geometry: ChartGeometry?,
+): List<ChartMarkerTarget> {
+    val density = LocalDensity.current
+    val laneInsetPx = with(density) { CHART_MARKER_LANE_CENTER_DP.dp.toPx() }
+    return remember(geometry, content.events, laneInsetPx) {
+        geometry?.let { chartMarkerTargets(content.events, it, laneInsetPx) }.orEmpty()
+    }
+}
+
+@Composable
+internal fun rememberChartMarkerTapHandler(
+    content: ChartCanvasState,
+    geometry: ChartGeometry?,
+    gutters: ChartGutters,
+    markerTap: ChartMarkerTapController,
+    onOpenRecord: (ChartRecordRef) -> Unit,
+): (Offset) -> Unit {
+    val density = LocalDensity.current
+    val halfExtentPx = with(density) { CHART_MARKER_TOUCH_HALF_DP.dp.toPx() }
+    val targets = rememberChartMarkerTargets(content, geometry)
+    val latestOnOpenRecord by rememberUpdatedState(onOpenRecord)
+    return { offset ->
+        val hits = chartMarkerHits(
+            targets = targets,
+            x = offset.x - gutters.left,
+            y = offset.y - gutters.top,
+            halfExtentPx = halfExtentPx,
+        )
+        markerTap.onTap(hits, latestOnOpenRecord)
+    }
+}
+
+@Composable
+internal fun BoxScope.chartMarkerLayer(
+    content: ChartCanvasState,
+    geometry: ChartGeometry?,
+    boxSize: IntSize,
+    markerTap: ChartMarkerTapController,
+    onOpenRecord: (ChartRecordRef) -> Unit,
+) {
+    val density = LocalDensity.current
+    val gutters = remember(density) { chartGutters(density) }
+    chartMarkerAccessibilityNodes(
+        targets = rememberChartMarkerTargets(content, geometry),
+        geometry = geometry,
+        boxSize = boxSize,
+        content = content,
+        onOpenRecord = onOpenRecord,
+    )
+    chartMealReadoutOverlay(markerTap.mealEvent, content, geometry, gutters, boxSize)
+    chartMarkerMenuHost(markerTap, content, onOpenRecord)
+}
+
+@Composable
+internal fun chartMarkerMenuHost(
+    markerTap: ChartMarkerTapController,
+    content: ChartCanvasState,
+    onOpenRecord: (ChartRecordRef) -> Unit,
+) {
+    if (markerTap.menuTargets.isEmpty()) return
+    chartMarkerMenu(
+        targets = markerTap.menuTargets,
+        content = content,
+        onSelect = { target -> markerTap.select(target, onOpenRecord) },
+        onDismiss = markerTap::dismissMenu,
+    )
+}
+
+@Composable
+internal fun chartMealReadoutOverlay(
+    mealEvent: ChartEvent?,
+    content: ChartCanvasState,
+    geometry: ChartGeometry?,
+    gutters: ChartGutters,
+    boxSize: IntSize,
+) {
+    if (mealEvent == null || geometry == null) return
+    val mealLine = chartEventReadoutText(mealEvent, content.formatting, chartEventLabels()) ?: return
+    val density = LocalDensity.current
+    val gapPx = with(density) { READOUT_GAP_DP.dp.toPx() }
+    val color = DdiaryColors.from(MaterialTheme.colorScheme).glucoseUnit
+    val mealX = geometry.xFor(mealEvent.utcMs)
+    Canvas(modifier = Modifier.fillMaxSize()) {
+        val x = gutters.left + mealX
+        drawLine(
+            color = color,
+            start = Offset(x, gutters.top),
+            end = Offset(x, gutters.top + geometry.size.height),
+            strokeWidth = CROSSHAIR_WIDTH_DP.dp.toPx(),
+        )
+    }
+    chartReadoutBubble(
+        text = mealLine,
+        anchorX = gutters.left + mealX,
+        gutters = gutters,
+        chartWidthPx = boxSize.width,
+        gapPx = gapPx,
+    )
+}

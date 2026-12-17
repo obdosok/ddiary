@@ -500,6 +500,36 @@ class ChartUiTest {
     }
 
     @Test
+    fun theCanvasForwardsSourcesAndMarkerCallbacksTogether() {
+        val now = utc(2026, 12, 15, 16, 0)
+        val opened = mutableListOf<ChartRecordRef>()
+        var sourceClicks = 0
+        val content = canvasState(
+            now = now,
+            points = emptyList(),
+            locale = Locale.UK,
+            events = listOf(bolusEvent("bolus-1", utc(2026, 12, 15, 13, 20), 4.0)),
+        ).copy(emptyState = ChartEmptyState.NO_DATA_SOURCE)
+        composeRule.setContent {
+            DdiaryTheme(darkTheme = false) {
+                glucoseChartCanvas(
+                    content = content,
+                    callbacks = ChartOpenCallbacks(
+                        onOpenSources = { sourceClicks += 1 },
+                        onOpenRecord = { opened += it },
+                    ),
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Data sources").assertIsDisplayed().performClick()
+        composeRule.onNodeWithContentDescription("Bolus 4 units, 13:20").performClick()
+        composeRule.waitForIdle()
+        assertEquals(1, sourceClicks)
+        assertEquals(listOf(ChartRecordRef(ChartRecordKind.INSULIN, "bolus-1")), opened)
+    }
+
+    @Test
     fun theNoDataSourceStateShowsTheSourcesButtonOnlyWhenTheCallbackIsProvided() {
         val now = utc(2026, 12, 15, 16, 0)
         var clicks = 0
@@ -508,7 +538,7 @@ class ChartUiTest {
             DdiaryTheme(darkTheme = false) {
                 glucoseChartCanvas(
                     content = empty.copy(emptyState = ChartEmptyState.NO_DATA_SOURCE),
-                    onOpenSources = { clicks += 1 },
+                    callbacks = ChartOpenCallbacks(onOpenSources = { clicks += 1 }),
                 )
             }
         }

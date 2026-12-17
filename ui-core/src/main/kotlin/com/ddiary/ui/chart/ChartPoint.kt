@@ -16,9 +16,11 @@ data class ChartPoint(
     val status: GlucosePlausibilityStatus,
     val strand: String,
     val isManual: Boolean = false,
+    val id: String = "",
 ) {
     companion object {
         fun from(reading: GlucoseReading): ChartPoint = ChartPoint(
+            id = reading.id,
             utcMs = reading.eventTime.utcEpochMs,
             offsetSeconds = reading.eventTime.utcOffsetSeconds,
             value = reading.value,
