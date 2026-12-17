@@ -5,10 +5,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -90,21 +91,21 @@ class HomeOneScreenLayoutUiTest {
     }
 
     @Test
-    fun chipsAndIconsShareOneLineWithTouchTargets() {
+    fun iconsShareOneLineAtTheEndWithTouchTargets() {
         showHome(baseState())
-        composeRule.onNodeWithText("6 h").assertIsSelected()
-        assertRangeRowFitsOnOneLine(
-            labels = listOf("3 h", "6 h", "24 h", "3 d"),
+        listOf("3 h", "6 h", "24 h", "3 d").forEach { label ->
+            composeRule.onAllNodesWithText(label).assertCountEquals(0)
+        }
+        assertIconRowFitsOnOneLine(
             icons = listOf("Back to now", "Go to date", "Full screen"),
         )
     }
 
     @Test
     @Config(qualifiers = "ru-rRU-w360dp-h800dp")
-    fun chipsAndIconsShareOneLineInRussian() {
+    fun iconsShareOneLineAtTheEndInRussian() {
         showHome(baseState())
-        assertRangeRowFitsOnOneLine(
-            labels = listOf("3 ч", "6 ч", "24 ч", "3 д"),
+        assertIconRowFitsOnOneLine(
             icons = listOf("К текущему времени", "Перейти к дате", "На весь экран"),
         )
     }
@@ -156,18 +157,18 @@ class HomeOneScreenLayoutUiTest {
         assertTrue(canvasHeight >= minimumCanvas - 0.5f, "canvas height $canvasHeight must keep $minimumCanvas")
     }
 
-    private fun assertRangeRowFitsOnOneLine(labels: List<String>, icons: List<String>) {
+    private fun assertIconRowFitsOnOneLine(icons: List<String>) {
         val density = composeRule.density
         val targetPx = with(density) { 48.dp.toPx() }
         val screenRight = with(density) { 360.dp.toPx() }
-        val bounds = labels.map {
-            composeRule.onNodeWithText(it).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        } + icons.map {
+        val bounds = icons.map {
             composeRule.onNodeWithContentDescription(it).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         }
         val top = bounds.first().top
+        val rightHalf = screenRight / 2
         bounds.forEach { rect ->
-            assertEquals(top, rect.top, 0.5f, "chips and icons must share one line")
+            assertTrue(rect.left >= rightHalf, "icons must sit at the end of the row")
+            assertEquals(top, rect.top, 0.5f, "icons must share one line")
             assertTrue(rect.width >= targetPx - 0.5f, "control width ${rect.width} must be at least 48 dp")
             assertTrue(rect.height >= targetPx - 0.5f, "control height ${rect.height} must be at least 48 dp")
             assertTrue(rect.right <= screenRight + 0.5f, "control right ${rect.right} must stay inside 360 dp")

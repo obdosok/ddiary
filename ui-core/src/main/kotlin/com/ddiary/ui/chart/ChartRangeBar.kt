@@ -30,10 +30,11 @@ import com.ddiary.ui.theme.DdiaryTypography
 private const val CHIP_HORIZONTAL_PADDING_DP = 8
 
 /**
- * Range chips 3 h · 6 h · 24 h · 3 d with 48 dp targets that wrap at large font, plus the Now,
- * Jump to date, and Fullscreen icon buttons (UI spec 0006); no chip is selected while zoomed.
- * Compact chips keep the seven controls on one line at 360 dp when the font scale is default.
- * The actions data class keeps the optional icon callbacks under the parameter limit.
+ * Range chips 3 h · 6 h · 24 h · 3 d (only when a span callback is given: fullscreen, not Home)
+ * with 48 dp targets that wrap at large font, plus the Now, Jump to date, and Fullscreen icon
+ * buttons, which sit at the end of the row when there are no chips (UI spec 0006); no chip is
+ * selected while zoomed. Compact chips keep the seven controls on one line at 360 dp when the font
+ * scale is default. The actions data class keeps the optional callbacks under the parameter limit.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -42,17 +43,20 @@ fun chartRangeBar(
     actions: ChartRangeBarActions,
     modifier: Modifier = Modifier,
 ) {
+    val onSpanSelected = actions.onSpanSelected
     FlowRow(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.Start,
+        horizontalArrangement = if (onSpanSelected == null) Arrangement.End else Arrangement.Start,
         verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space1),
     ) {
-        ChartSpan.entries.forEach { span ->
-            chartRangeChip(
-                label = stringResource(spanLabelRes(span)),
-                selected = span == selectedSpan,
-                onClick = { actions.onSpanSelected(span) },
-            )
+        if (onSpanSelected != null) {
+            ChartSpan.entries.forEach { span ->
+                chartRangeChip(
+                    label = stringResource(spanLabelRes(span)),
+                    selected = span == selectedSpan,
+                    onClick = { onSpanSelected(span) },
+                )
+            }
         }
         chartRangeIconButton(
             visible = actions.onNow != null,

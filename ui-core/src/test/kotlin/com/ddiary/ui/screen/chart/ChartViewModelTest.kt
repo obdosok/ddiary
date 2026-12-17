@@ -220,7 +220,7 @@ class ChartViewModelTest {
     }
 
     @Test
-    fun nowReturnsToNowWithTheCurrentSpanAndFollowsAgain() = runChartTest {
+    fun nowAfterAZoomAndAPanReturnsToTheDefaultSixHoursEndingNowAndFollowsAgain() = runChartTest {
         val now = epochMs(2026, 12, 15, 16, 0)
         val clock = FakeClock(now)
         val repository = ChartFakeGlucoseRepository()
@@ -234,9 +234,9 @@ class ChartViewModelTest {
         viewModel.onNow()
 
         val stateAfterNow = viewModel.state.value
-        assertEquals(ChartViewport.endingAt(clock.epochMs, (4.5 * HOUR_MS).toLong()), stateAfterNow.viewport)
+        assertEquals(ChartViewport.endingAt(clock.epochMs, ChartSpan.SIX_HOURS), stateAfterNow.viewport)
         assertTrue(stateAfterNow.followingNow)
-        assertNull(stateAfterNow.span)
+        assertEquals(ChartSpan.SIX_HOURS, stateAfterNow.span)
 
         clock.epochMs += TEN_MINUTES_MS
         val reading = reading("a", clock.epochMs, 120.0)
@@ -244,7 +244,7 @@ class ChartViewModelTest {
         advanceUntilIdle()
 
         val stateAfterEmission = viewModel.state.value
-        assertEquals(ChartViewport.endingAt(clock.epochMs, (4.5 * HOUR_MS).toLong()), stateAfterEmission.viewport)
+        assertEquals(ChartViewport.endingAt(clock.epochMs, ChartSpan.SIX_HOURS), stateAfterEmission.viewport)
         assertTrue(stateAfterEmission.followingNow)
     }
 
