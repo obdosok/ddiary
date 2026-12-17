@@ -92,6 +92,7 @@
 | `meal_component_carbs` | C %1$s g | У %1$s г | Row trailing |
 | `meal_component_name` | Component name | Название компонента | Field |
 | `meal_component_remove` | Remove component | Убрать компонент | Icon button |
+| `meal_component_remove_description` | Remove %1$s | Убрать: %1$s | Icon button content description |
 | `meal_component_less` | %1$s: less | %1$s: меньше | Stepper |
 | `meal_component_more` | %1$s: more | %1$s: больше | Stepper |
 | `meal_unit_change` | %1$s: unit %2$s, change | %1$s: единица %2$s, изменить | Unit chip |

@@ -10,8 +10,11 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -86,7 +89,6 @@ class ComposerMealFormUiTest {
         composeRule.typeInto("Protein, g", "12")
         composeRule.typeInto("Fat, g", "9")
         composeRule.onNodeWithText("Total: C 45 g · P 12 g · F 9 g · 309 kcal = C×4 + P×4 + F×9")
-            .performScrollTo()
             .assertIsDisplayed()
 
         viewModel.mealForm.store.updateMeal { it.copy(portionFactor = 1.5) }
@@ -94,7 +96,7 @@ class ComposerMealFormUiTest {
 
         val expected = "×1.5 to the whole meal · " +
             "Total: C 68 g · P 18 g · F 14 g · 464 kcal = C×4 + P×4 + F×9"
-        composeRule.onNodeWithText(expected).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(expected).assertIsDisplayed()
     }
 
     @Test
@@ -175,7 +177,6 @@ class ComposerMealFormUiTest {
         composeRule.onNode(hasSetTextAction() and hasText("What did you eat"))
             .assertTextContains("Toast")
         composeRule.onNodeWithText("Total: C 50 g · P 20 g · F 10 g · 370 kcal = C×4 + P×4 + F×9")
-            .performScrollTo()
             .assertIsDisplayed()
         assertTrue(repository.inserted.isEmpty())
         assertTrue(viewModel.state.value.isOpen)
@@ -233,6 +234,106 @@ class ComposerMealFormUiTest {
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
         assertTrue(repository.inserted.isEmpty())
         assertNotNull(viewModel.state.value.meal.errors.values.firstOrNull()?.carbs)
+    }
+
+    @Test
+    fun totalsBarStaysInTheFooterOutsideTheScrollContainer() {
+        composeRule.showComposerSheet()
+        listOf("One", "Two", "Three", "Four").forEach { name ->
+            composeRule.addComponentByName(name)
+            composeRule.onNodeWithText("Collapse").performScrollTo().performClick()
+            composeRule.waitForIdle()
+        }
+
+        composeRule.onNodeWithText("Components · tap for details").performScrollTo().assertIsDisplayed()
+
+        val totals = "Total: C 0 g · P 0 g · F 0 g · 0 kcal = C×4 + P×4 + F×9"
+        composeRule.onNodeWithText(totals).assertIsDisplayed()
+        composeRule.onNode(hasText(totals) and hasAnyAncestor(hasScrollAction())).assertDoesNotExist()
+        composeRule.onNodeWithText("Save").assertIsDisplayed()
+    }
+
+    @Test
+    fun removeButtonDescribesItsComponent() {
+        val viewModel = composeRule.showComposerSheet()
+        composeRule.addComponentByName("Oats")
+
+        composeRule.onNodeWithText("Remove component").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Remove Oats").performScrollTo().assertIsDisplayed().performClick()
+        composeRule.waitForIdle()
+        assertTrue(viewModel.state.value.meal.components.isEmpty())
+    }
+
+    @Test
+    fun unitDialogShowsAUserUnitCheckedAndPrefilled() {
+        composeRule.showComposerSheet()
+        composeRule.addComponentByName("Nuts")
+        composeRule.onNodeWithContentDescription("Nuts: unit g, change")
+            .performScrollTo()
+            .performClick()
+        composeRule.onNode(hasSetTextAction() and hasText("Your unit")).performTextInput("handful")
+        composeRule.onNodeWithText("Use").performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithContentDescription("Nuts: unit handful, change")
+            .performScrollTo()
+            .performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNode(hasSetTextAction() and hasText("Your unit")).assertTextContains("handful")
+        composeRule.onNode(hasText("handful") and isSelectable()).assertIsSelected()
+    }
+
+    @Test
+    @Config(fontScale = 1.5f)
+    fun macroFieldsStackAtOnePointFiveFontScale() {
+        assertMacroFieldsStack()
+    }
+
+    @Test
+    @Config(fontScale = 2.0f)
+    fun macroFieldsStackAtTwoFontScale() {
+        assertMacroFieldsStack()
+    }
+
+    @Test
+    @Config(fontScale = 1.5f)
+    fun unitDialogUseCanBeScrolledIntoViewAtOnePointFiveFontScale() {
+        assertUnitDialogUseScrollable()
+    }
+
+    @Test
+    @Config(fontScale = 2.0f)
+    fun unitDialogUseCanBeScrolledIntoViewAtTwoFontScale() {
+        assertUnitDialogUseScrollable()
+    }
+
+    private fun assertMacroFieldsStack() {
+        composeRule.showComposerSheet()
+        composeRule.addComponentByName("Oats")
+
+        composeRule.onNodeWithText("Carbs, g").performScrollTo()
+        val carbsTop = composeRule.onNodeWithText("Carbs, g").fetchSemanticsNode().positionInRoot.y
+        val proteinTop = composeRule.onNodeWithText("Protein, g").fetchSemanticsNode().positionInRoot.y
+        val fatTop = composeRule.onNodeWithText("Fat, g").fetchSemanticsNode().positionInRoot.y
+        assertTrue(carbsTop < proteinTop, "carbs=$carbsTop protein=$proteinTop fat=$fatTop")
+        assertTrue(proteinTop < fatTop, "carbs=$carbsTop protein=$proteinTop fat=$fatTop")
+
+        listOf("Carbs, g", "Protein, g", "Fat, g").forEach {
+            composeRule.onNodeWithText(it).performScrollTo().assertIsDisplayed()
+        }
+        composeRule.onNodeWithText("Save").assertIsDisplayed()
+    }
+
+    private fun assertUnitDialogUseScrollable() {
+        composeRule.showComposerSheet()
+        composeRule.addComponentByName("Oats")
+        composeRule.onNodeWithContentDescription("Oats: unit g, change")
+            .performScrollTo()
+            .performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Use").performScrollTo().assertIsDisplayed()
     }
 
     private fun androidx.compose.ui.test.junit4.ComposeContentTestRule.addComponentByName(name: String) {

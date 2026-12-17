@@ -137,6 +137,7 @@
     <string name="meal_component_carbs">C %1$s g</string>
     <string name="meal_component_name">Component name</string>
     <string name="meal_component_remove">Remove component</string>
+    <string name="meal_component_remove_description">Remove %1$s</string>
     <string name="meal_component_less">%1$s: less</string>
     <string name="meal_component_more">%1$s: more</string>
     <string name="meal_unit_change">%1$s: unit %2$s, change</string>

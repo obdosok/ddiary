@@ -21,7 +21,7 @@ import com.ddiary.ui.R
 import com.ddiary.ui.theme.DdiaryDimensions
 import com.ddiary.ui.theme.DdiaryTypography
 
-/** Meal form layout: description, component rows or editor, add-component name field, totals. */
+/** Meal form layout: description, component rows or editor, add-component name field. */
 @Composable
 internal fun mealForm(state: MealFormUiState, controller: MealFormController) {
     val enabled = !state.isSaving
@@ -29,7 +29,6 @@ internal fun mealForm(state: MealFormUiState, controller: MealFormController) {
         descriptionField(state, controller, enabled)
         componentsSection(state, controller, enabled)
         addComponentSection(controller, enabled)
-        mealTotalsBar(state = state)
     }
 }
 

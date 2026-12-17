@@ -73,6 +73,7 @@ internal fun mealComponentEditor(
         }
         editorActions(
             enabled = enabled,
+            componentName = draft.nameText,
             typography = typography,
             onCollapse = controller::onComponentCollapsed,
             onRemove = { controller.onComponentRemoved(draft.key) },
@@ -287,10 +288,12 @@ private fun macroField(modifier: Modifier, field: MacroFieldData, enabled: Boole
 @Composable
 private fun editorActions(
     enabled: Boolean,
+    componentName: String,
     typography: DdiaryTypography,
     onCollapse: () -> Unit,
     onRemove: () -> Unit,
 ) {
+    val removeDescription = stringResource(R.string.meal_component_remove_description, componentName)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
@@ -305,7 +308,9 @@ private fun editorActions(
         TextButton(
             onClick = onRemove,
             enabled = enabled,
-            modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),
+            modifier = Modifier
+                .heightIn(min = DdiaryDimensions.minTouchTarget)
+                .semantics { contentDescription = removeDescription },
         ) {
             Text(text = stringResource(R.string.meal_component_remove), style = typography.label)
         }

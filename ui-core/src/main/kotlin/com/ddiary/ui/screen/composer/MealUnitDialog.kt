@@ -1,12 +1,14 @@
 package com.ddiary.ui.screen.composer
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -16,11 +18,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.ddiary.domain.meal.NaturalUnit
@@ -66,7 +69,8 @@ internal fun mealUnitDialog(
 ) {
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     val customLabel = stringResource(R.string.meal_unit_custom)
-    var customUnit by remember { mutableStateOf("") }
+    val customCurrent = current.code.takeIf { code -> BUILT_IN_UNITS.none { it.code == code } }
+    var customUnit by rememberSaveable { mutableStateOf(customCurrent.orEmpty()) }
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -78,14 +82,21 @@ internal fun mealUnitDialog(
                 .padding(DdiaryDimensions.screenPadding),
         ) {
             Column(
-                modifier = Modifier.padding(DdiaryDimensions.screenPadding),
+                modifier = Modifier
+                    .padding(DdiaryDimensions.screenPadding)
+                    .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
             ) {
                 Text(
                     text = stringResource(R.string.meal_unit_dialog_title),
                     style = typography.title,
                 )
-                unitOptions(current = current, onSelected = onSelected, typography = typography)
+                unitOptions(
+                    current = current,
+                    customCurrent = customCurrent,
+                    onSelected = onSelected,
+                    typography = typography,
+                )
                 customUnitField(
                     value = customUnit,
                     label = customLabel,
@@ -108,25 +119,47 @@ internal fun mealUnitDialog(
 @Composable
 private fun unitOptions(
     current: NaturalUnit,
+    customCurrent: String?,
     onSelected: (String) -> Unit,
     typography: DdiaryTypography,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space1)) {
         BUILT_IN_UNITS.forEach { unit ->
-            val selected = unit == current
-            val label = naturalUnitLabel(unit)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = DdiaryDimensions.minTouchTarget)
-                    .clickable { onSelected(unit.code) },
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
-            ) {
-                RadioButton(selected = selected, onClick = null)
-                Text(text = label, style = typography.body)
-            }
+            unitOptionRow(
+                label = naturalUnitLabel(unit),
+                selected = unit == current,
+                onClick = { onSelected(unit.code) },
+                typography = typography,
+            )
         }
+        customCurrent?.let { code ->
+            unitOptionRow(
+                label = code,
+                selected = true,
+                onClick = { onSelected(code) },
+                typography = typography,
+            )
+        }
+    }
+}
+
+@Composable
+private fun unitOptionRow(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    typography: DdiaryTypography,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = DdiaryDimensions.minTouchTarget)
+            .selectable(selected = selected, onClick = onClick, role = Role.RadioButton),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
+    ) {
+        RadioButton(selected = selected, onClick = null)
+        Text(text = label, style = typography.body)
     }
 }
 

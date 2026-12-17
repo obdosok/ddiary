@@ -167,6 +167,7 @@ private fun sheetFooter(state: ComposerUiState, viewModel: ComposerViewModel, ty
     }
     when (state.selectedTab) {
         ComposerTab.MEAL -> {
+            mealTotalsBar(state = state.meal)
             if (state.meal.noComponentsError) {
                 Text(
                     text = stringResource(R.string.meal_error_no_components),
