@@ -1,0 +1,179 @@
+package com.ddiary.ui.full.home
+
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import com.ddiary.domain.glucose.DisplayUnit
+import com.ddiary.insights.GlucoseTrend
+import com.ddiary.insights.RangeStatus
+import com.ddiary.insights.TargetRange
+import com.ddiary.insights.TrendArrow
+import com.ddiary.ui.chart.ChartDisplay
+import com.ddiary.ui.chart.ChartFormatting
+import com.ddiary.ui.format.GlucoseFormatter
+import com.ddiary.ui.format.UnitLabels
+import com.ddiary.ui.screen.chart.ChartScreenActions
+import com.ddiary.ui.screen.chart.ChartUiState
+import com.ddiary.ui.screen.home.HomeActions
+import com.ddiary.ui.screen.home.HomeAge
+import com.ddiary.ui.screen.home.HomeChart
+import com.ddiary.ui.screen.home.HomeHeaderFreshness
+import com.ddiary.ui.screen.home.HomeHeaderReading
+import com.ddiary.ui.screen.home.HomeHeaderSource
+import com.ddiary.ui.screen.home.HomeTilesUi
+import com.ddiary.ui.screen.home.HomeUiState
+import com.ddiary.ui.screen.home.homeScreen
+import com.ddiary.ui.theme.DdiaryTheme
+import java.time.LocalDate
+import java.util.Locale
+import kotlin.test.Test
+import kotlin.test.assertTrue
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], qualifiers = "en-rUS-w360dp-h891dp")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class LevelBHeaderLayoutUiTest {
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private val formatter = GlucoseFormatter(Locale.ENGLISH, UnitLabels(mgDl = "mg/dL", mmolL = "mmol/L"))
+
+    @Test
+    fun freshReadingWithFullSlotsSharesOneRowInHomeContentWidth() {
+        showHome(FRESH_READING)
+        assertHeaderSharesOneRow(ageText = "5 min")
+    }
+
+    @Test
+    fun staleReadingWithFullSlotsSharesOneRowInHomeContentWidth() {
+        showHome(STALE_READING)
+        assertHeaderSharesOneRow(ageText = "stale · 22 min")
+    }
+
+    private fun assertHeaderSharesOneRow(ageText: String) {
+        val value = bounds("124")
+        val badge = bounds("\u25BC Low")
+        val arrow = bounds("\u2197")
+        val delta = bounds("+4")
+        val age = bounds(ageText)
+        val info = composeRule.onNodeWithContentDescription("Source and trend")
+            .fetchSemanticsNode().boundsInRoot
+        val density = composeRule.density
+        val contentLeft = with(density) { 16.dp.toPx() }
+        val contentRight = with(density) { (360 - 16).dp.toPx() }
+        assertTrue(value.left >= contentLeft - 0.5f, "header must start inside Home padding")
+        assertTrue(value.right <= badge.left + 0.5f, "range badge must follow the value")
+        assertTrue(badge.right <= arrow.left + 0.5f, "trend arrow must follow the range badge")
+        assertTrue(arrow.right <= delta.left + 0.5f, "delta must follow the trend arrow")
+        assertTrue(delta.right <= age.left + 0.5f, "corner age must follow the trend")
+        assertTrue(age.right <= info.left + 0.5f, "info button must follow the corner age")
+        assertTrue(info.right <= contentRight + 0.5f, "info button must stay inside Home's content width")
+        listOf("value" to value, "badge" to badge, "arrow" to arrow, "delta" to delta, "age" to age, "info" to info)
+            .forEach { (name, rect) ->
+                assertTrue(
+                    rect.top >= value.top - 0.5f && rect.bottom <= value.bottom + 0.5f,
+                    "$name node $rect must share the single value row $value",
+                )
+            }
+    }
+
+    private fun bounds(text: String): Rect = composeRule.onNodeWithText(text, useUnmergedTree = true)
+        .fetchSemanticsNode().boundsInRoot
+
+    private fun showHome(reading: HomeHeaderReading) {
+        val state = LevelBHomeState(
+            range = TargetRange.DEFAULT,
+            status = RangeStatus.BELOW,
+            trend = GlucoseTrend(delta5MgDl = 4.0, arrow = TrendArrow.RISING),
+            timeInRange = null,
+        )
+        composeRule.setContent {
+            val hostDensity = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(hostDensity.density, fontScale = 1f)) {
+                DdiaryTheme(darkTheme = false) {
+                    val slots = rememberLevelBChartSlots(
+                        state = state,
+                        colors = rememberRangeColors(),
+                        formatter = formatter,
+                        unit = DisplayUnit.MG_DL,
+                    )
+                    homeScreen(
+                        state = homeState(reading),
+                        actions = HomeActions(onRetryLoad = {}),
+                        chart = homeChart(),
+                        contentPadding = PaddingValues(),
+                        slots = slots,
+                    )
+                }
+            }
+        }
+        composeRule.waitForIdle()
+    }
+
+    private fun homeState(reading: HomeHeaderReading): HomeUiState = HomeUiState(
+        isLoading = false,
+        latestReading = reading,
+        tiles = HomeTilesUi(
+            insulinDoseText = null,
+            insulinAge = null,
+            insulinLast24hText = "0",
+            insulinDosePluralCount = null,
+            insulinLast24hPluralCount = 0,
+        ),
+        basalReminder = null,
+        loadError = false,
+    )
+
+    private fun homeChart(): HomeChart = HomeChart(
+        state = ChartUiState(),
+        actions = ChartScreenActions(
+            onSpanSelected = {},
+            onNow = {},
+            onMinimapTap = {},
+            onJumpToDate = {},
+            onDatePickerDismissed = {},
+            onDateSelected = {},
+            onRetryLoad = {},
+        ),
+        display = ChartDisplay(
+            formatting = ChartFormatting(
+                unit = DisplayUnit.MG_DL,
+                formatter = formatter,
+                locale = Locale.ENGLISH,
+            ),
+            offsetSecondsAt = { 0 },
+            today = { LocalDate.of(2026, 12, 15) },
+        ),
+        onFullscreen = {},
+    )
+
+    private companion object {
+        val FRESH_READING = HomeHeaderReading(
+            valueText = "124",
+            unitText = "mg/dL",
+            age = HomeAge.Minutes(5),
+            isOutOfRange = false,
+            source = HomeHeaderSource.COMPANION,
+        )
+
+        val STALE_READING = HomeHeaderReading(
+            valueText = "124",
+            unitText = "mg/dL",
+            age = HomeAge.Minutes(22),
+            isOutOfRange = false,
+            source = HomeHeaderSource.COMPANION,
+            freshness = HomeHeaderFreshness.STALE,
+        )
+    }
+}

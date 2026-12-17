@@ -2,9 +2,15 @@ package com.ddiary.ui.screen.home
 
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsAtLeast
@@ -23,6 +29,7 @@ import com.ddiary.domain.glucose.GlucoseValue
 import com.ddiary.ui.theme.DdiaryTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -375,6 +382,66 @@ class HomeHeaderUiTest {
         assertTrue(info.width >= target - 0.5f, "info target width ${info.width} must be at least 48 dp")
         assertTrue(info.height >= target - 0.5f, "info target height ${info.height} must be at least 48 dp")
         composeRule.onNodeWithText("mg/dL").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w360dp-h800dp")
+    fun headerWrapsTheCornerAgeAtFontScale2On360DpWithoutClipping() {
+        val reading = HomeHeaderReading(
+            valueText = "124",
+            unitText = "mg/dL",
+            age = HomeAge.Minutes(22),
+            isOutOfRange = false,
+            source = HomeHeaderSource.COMPANION,
+            freshness = HomeHeaderFreshness.STALE,
+            sourceTrend = HeaderSourceTrend(arrowText = "\u2197", deltaText = "+4\u00A0mg/dL"),
+        )
+        composeRule.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 2f)) {
+                DdiaryTheme(darkTheme = false) {
+                    glucoseHeader(
+                        reading = reading,
+                        showNoReading = false,
+                        onRefresh = {},
+                        onOpenSources = {},
+                    )
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        val value = composeRule.onNodeWithText("124", useUnmergedTree = true)
+        value.assertIsDisplayed()
+        val valueLayout = textLayout(value)
+        assertTrue(
+            valueLayout.size.width >= valueLayout.multiParagraph.maxIntrinsicWidth - 0.5f,
+            "the value must not be clipped: width ${valueLayout.size.width} " +
+                "is below intrinsic ${valueLayout.multiParagraph.maxIntrinsicWidth}",
+        )
+        val age = composeRule.onNodeWithText("stale · 22 min", useUnmergedTree = true)
+        age.assertIsDisplayed()
+        val ageLayout = textLayout(age)
+        assertFalse(ageLayout.hasVisualOverflow, "the corner age must not be clipped")
+        assertTrue(
+            ageLayout.lineCount >= 2,
+            "the corner age must be allowed to wrap to a second line at font scale 2.0",
+        )
+        val info = composeRule.onNodeWithContentDescription("Source and trend")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .assertWidthIsAtLeast(48.dp)
+        val screenWidth = with(composeRule.density) { 360.dp.toPx() }
+        val infoBounds = info.fetchSemanticsNode().boundsInRoot
+        assertTrue(infoBounds.right <= screenWidth + 0.5f, "the info button must stay inside 360 dp")
+        info.performClick()
+        composeRule.onNodeWithText("mg/dL").assertIsDisplayed()
+    }
+
+    private fun textLayout(node: SemanticsNodeInteraction): TextLayoutResult {
+        val results = mutableListOf<TextLayoutResult>()
+        val action = node.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action
+        assertTrue(action?.invoke(results) == true, "text layout result must be available")
+        return results.single()
     }
 
     private fun mappedAtMinutes(minutes: Int, unit: DisplayUnit): HomeHeaderReading =

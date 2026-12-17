@@ -24,6 +24,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
@@ -118,7 +119,6 @@ private fun headerValueRow(
         verticalAlignment = Alignment.Top,
     ) {
         Row(
-            modifier = Modifier.weight(1f),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -126,18 +126,21 @@ private fun headerValueRow(
                 style = typography.valueHero,
                 color = if (muted) colors.glucoseUnit else colors.glucoseValue,
                 maxLines = 1,
-                softWrap = false,
             )
             if (trend != null) sourceTrend(trend, colors, typography)
             trailing?.invoke()
         }
         Text(
             text = if (showStale) stringResource(R.string.header_stale_age, age) else age,
-            style = typography.meta,
-            color = if (showStale) colors.validationError else colors.glucoseUnit,
-            maxLines = 1,
-            softWrap = false,
-            modifier = Modifier.padding(start = DdiaryDimensions.space1),
+            style = if (showStale) {
+                typography.meta.copy(fontWeight = FontWeight.SemiBold)
+            } else {
+                typography.meta
+            },
+            color = if (showStale) colors.glucoseValue else colors.glucoseUnit,
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = DdiaryDimensions.space1),
         )
         headerInfoButton(reading, headerMeta)
     }
