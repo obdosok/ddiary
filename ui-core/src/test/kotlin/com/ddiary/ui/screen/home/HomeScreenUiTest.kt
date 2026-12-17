@@ -147,7 +147,7 @@ class HomeScreenUiTest {
                 ),
             ),
         )
-        composeRule.onNode(hasText("124") and hasText("25 min")).assertIsDisplayed()
+        composeRule.onNode(hasText("124") and hasText("25 min ago")).assertIsDisplayed()
         composeRule.onNodeWithText("mg/dL").assertDoesNotExist()
         composeRule.onNodeWithText("Outside usual range").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("This reading is outside the usual range.").assertIsDisplayed()
@@ -160,7 +160,7 @@ class HomeScreenUiTest {
                 latestReading = HomeHeaderReading("124", "mg/dL", HomeAge.HoursMinutes(2, 5), false),
             ),
         )
-        composeRule.onNode(hasText("124") and hasText("2 h 5 min")).assertIsDisplayed()
+        composeRule.onNode(hasText("124") and hasText("2 h 5 min ago")).assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Source and trend").performClick()
         composeRule.onNodeWithText("fingerstick · 2 h 5 min ago").assertIsDisplayed()
     }
@@ -172,7 +172,7 @@ class HomeScreenUiTest {
                 latestReading = HomeHeaderReading("124", "mg/dL", HomeAge.Hours(2), false),
             ),
         )
-        composeRule.onNode(hasText("124") and hasText("2 h")).assertIsDisplayed()
+        composeRule.onNode(hasText("124") and hasText("2 h ago")).assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Source and trend").performClick()
         composeRule.onNodeWithText("fingerstick · 2 h ago").assertIsDisplayed()
     }
@@ -365,7 +365,7 @@ class HomeScreenUiTest {
                     age = HomeAge.Minutes(25),
                     isOverdue = false,
                     titleText = "Basal at 15:00",
-                    lineText = "Tresiba · 14 U as scheduled · in 25 min",
+                    lineText = "Tresiba · 14 U · in 25 min",
                 ),
             ),
             actions = HomeActions(
@@ -377,7 +377,7 @@ class HomeScreenUiTest {
             ),
         )
         composeRule.onNodeWithText("Basal at 15:00").assertIsDisplayed()
-        composeRule.onNodeWithText("Tresiba · 14 U as scheduled · in 25 min").assertIsDisplayed()
+        composeRule.onNodeWithText("Tresiba · 14 U · in 25 min").assertIsDisplayed()
         composeRule.onNodeWithContentDescription(
             "Basal at 15:00, Tresiba, 14 units as scheduled, in 25 minutes",
         ).assertIsDisplayed()
@@ -410,7 +410,7 @@ class HomeScreenUiTest {
                     age = HomeAge.Minutes(10),
                     isOverdue = true,
                     titleText = "Basal at 15:00",
-                    lineText = "Tresiba · 14 U as scheduled · 10 min ago",
+                    lineText = "Tresiba · 14 U · 10 min ago",
                 ),
             ),
             actions = HomeActions(onRetryLoad = {}, onBasalAddClick = { _, _ -> addCalls += 1 }),

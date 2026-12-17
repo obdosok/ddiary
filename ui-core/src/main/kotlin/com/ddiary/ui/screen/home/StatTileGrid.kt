@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -40,7 +39,7 @@ internal fun statTileGrid(
         modifier = modifier
             .fillMaxWidth()
             .height(IntrinsicSize.Min),
-        horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.tileGap),
+        horizontalArrangement = Arrangement.spacedBy(HomeCardGap),
     ) {
         statTile(
             label = stringResource(R.string.home_tile_insulin),
@@ -107,15 +106,13 @@ fun statTile(
 ) {
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     val typography = DdiaryTypography.from(MaterialTheme.typography)
-    Surface(
+    homeCard(
         modifier = modifier
             .fillMaxWidth()
             .clearAndSetSemantics { this.contentDescription = contentDescription },
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = MaterialTheme.shapes.medium,
     ) {
         Column(
-            modifier = Modifier.padding(DdiaryDimensions.space2),
+            modifier = Modifier.padding(HomeCardPadding),
             verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space1),
         ) {
             Text(text = label, style = typography.meta, color = colors.glucoseUnit)

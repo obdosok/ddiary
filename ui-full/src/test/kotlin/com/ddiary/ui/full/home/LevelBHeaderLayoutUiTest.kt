@@ -50,22 +50,29 @@ class LevelBHeaderLayoutUiTest {
     private val formatter = GlucoseFormatter(Locale.ENGLISH, UnitLabels(mgDl = "mg/dL", mmolL = "mmol/L"))
 
     @Test
-    fun freshReadingWithFullSlotsSharesOneRowInHomeContentWidth() {
+    fun freshReadingWithFullSlotsPutsArrowAfterTheValueAndDeltaWithAgeOnTheLine() {
         showHome(FRESH_READING)
-        assertHeaderSharesOneRow(ageText = "5 min")
+        assertHeaderLayout(ageText = "5 min ago")
     }
 
     @Test
-    fun staleReadingWithFullSlotsSharesOneRowInHomeContentWidth() {
+    fun staleReadingWithFullSlotsPutsArrowAfterTheValueAndDeltaWithStaleOnTheLine() {
         showHome(STALE_READING)
-        assertHeaderSharesOneRow(ageText = "stale · 22 min")
+        assertHeaderLayout(ageText = "stale · 22 min")
     }
 
-    private fun assertHeaderSharesOneRow(ageText: String) {
+    @Test
+    fun readingUnderFiveMinutesShowsOnlyTheDeltaOnTheLine() {
+        showHome(FRESH_READING.copy(age = HomeAge.Minutes(2)))
+        bounds("+4 in 5 min")
+        composeRule.onNodeWithText("2 min ago", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    private fun assertHeaderLayout(ageText: String) {
         val value = bounds("124")
-        val badge = bounds("\u25BC Low")
         val arrow = bounds("\u2197")
-        val delta = bounds("+4")
+        val badge = bounds("\u25BC Low")
+        val delta = bounds("+4 in 5 min")
         val age = bounds(ageText)
         val info = composeRule.onNodeWithContentDescription("Source and trend")
             .fetchSemanticsNode().boundsInRoot
@@ -73,19 +80,13 @@ class LevelBHeaderLayoutUiTest {
         val contentLeft = with(density) { 16.dp.toPx() }
         val contentRight = with(density) { (360 - 16).dp.toPx() }
         assertTrue(value.left >= contentLeft - 0.5f, "header must start inside Home padding")
-        assertTrue(value.right <= badge.left + 0.5f, "range badge must follow the value")
-        assertTrue(badge.right <= arrow.left + 0.5f, "trend arrow must follow the range badge")
-        assertTrue(arrow.right <= delta.left + 0.5f, "delta must follow the trend arrow")
-        assertTrue(delta.right <= age.left + 0.5f, "corner age must follow the trend")
-        assertTrue(age.right <= info.left + 0.5f, "info button must follow the corner age")
+        assertTrue(value.right <= arrow.left + 0.5f, "trend arrow must follow the value")
+        assertTrue(arrow.right <= badge.left + 0.5f, "range badge must follow the trend arrow")
+        assertTrue(delta.top >= value.bottom - 0.5f, "the delta line must sit under the value row")
+        assertTrue(delta.right <= age.left + 0.5f, "age must follow the delta on the same line")
+        assertTrue(age.top < delta.bottom && age.bottom > delta.top, "delta and age share one line")
         assertTrue(info.right <= contentRight + 0.5f, "info button must stay inside Home's content width")
-        listOf("value" to value, "badge" to badge, "arrow" to arrow, "delta" to delta, "age" to age, "info" to info)
-            .forEach { (name, rect) ->
-                assertTrue(
-                    rect.top >= value.top - 0.5f && rect.bottom <= value.bottom + 0.5f,
-                    "$name node $rect must share the single value row $value",
-                )
-            }
+        assertTrue(info.left >= badge.right - 0.5f, "info button sits in the corner, clear of the value row")
     }
 
     private fun bounds(text: String): Rect = composeRule.onNodeWithText(text, useUnmergedTree = true)

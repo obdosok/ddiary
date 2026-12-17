@@ -51,7 +51,7 @@ fun homeScreen(
                 .padding(contentPadding),
         ) {
             val verticalPaddingPx = with(LocalDensity.current) {
-                DdiaryDimensions.screenPadding.roundToPx()
+                HomeCardGap.roundToPx()
             }
             val viewportHeightPx = (constraints.maxHeight - 2 * verticalPaddingPx).coerceAtLeast(0)
             val scrollState = rememberScrollState()
@@ -63,7 +63,7 @@ fun homeScreen(
                 Layout(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = DdiaryDimensions.screenPadding),
+                        .padding(vertical = HomeCardGap),
                     content = {
                         homeFixedSections(state, actions, slots)
                         Box(
@@ -97,7 +97,7 @@ private fun homeFixedSections(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = DdiaryDimensions.screenPadding),
-        verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.sectionGap),
+        verticalArrangement = Arrangement.spacedBy(HomeCardGap),
     ) {
         glucoseHeader(
             reading = state.latestReading,
@@ -106,6 +106,7 @@ private fun homeFixedSections(
             onOpenSources = actions.onOpenSources,
             slots = HeaderSlots(
                 trailing = slots.headerTrailing,
+                delta = slots.headerDelta,
                 meta = slots.headerMeta,
             ),
         )
@@ -128,7 +129,7 @@ private fun MeasureScope.measureHomeLayout(
     viewportHeightPx: Int,
 ): MeasureResult {
     val width = constraints.maxWidth
-    val gap = DdiaryDimensions.sectionGap.roundToPx()
+    val gap = HomeCardGap.roundToPx()
     val fixed = measurables[0].measure(Constraints(minWidth = width, maxWidth = width))
     val gapBeforeChart = if (fixed.height > 0) gap else 0
     val remainingHeight = (viewportHeightPx - fixed.height - gapBeforeChart).coerceAtLeast(0)

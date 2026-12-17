@@ -5,6 +5,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 
 private const val LIGHT_BACKGROUND_ARGB = 0xFFFBFBFA
 private const val LIGHT_SURFACE_ARGB = 0xFFFFFFFF
@@ -17,6 +18,10 @@ private const val LIGHT_PRIMARY_ARGB = 0xFF5646C8
 private const val LIGHT_ON_PRIMARY_ARGB = 0xFFFFFFFF
 private const val LIGHT_PRIMARY_CONTAINER_ARGB = 0xFFE6E1FF
 private const val LIGHT_ON_PRIMARY_CONTAINER_ARGB = 0xFF1E1460
+
+private const val LIGHT_WARNING_ARGB = 0xFFF2A600
+private const val DARK_WARNING_ARGB = 0xFFC98E0A
+private const val DARK_LUMINANCE_LIMIT = 0.5f
 
 private const val DARK_BACKGROUND_ARGB = 0xFF14171A
 private const val DARK_SURFACE_ARGB = 0xFF1B1F23
@@ -78,6 +83,7 @@ data class DdiaryColors(
     val validationErrorOnContainer: Color,
     val screenBackground: Color,
     val divider: Color,
+    val warning: Color,
 ) {
     companion object {
         fun from(colorScheme: ColorScheme): DdiaryColors = DdiaryColors(
@@ -90,6 +96,11 @@ data class DdiaryColors(
             validationErrorOnContainer = colorScheme.onErrorContainer,
             screenBackground = colorScheme.background,
             divider = colorScheme.outlineVariant,
+            warning = if (colorScheme.background.luminance() < DARK_LUMINANCE_LIMIT) {
+                Color(DARK_WARNING_ARGB)
+            } else {
+                Color(LIGHT_WARNING_ARGB)
+            },
         )
     }
 }

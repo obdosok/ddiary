@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -34,13 +33,9 @@ internal fun headerCard(
     val secondLine = headerCardSecondLine(reading)
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     val typography = DdiaryTypography.from(MaterialTheme.typography)
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = MaterialTheme.shapes.medium,
-    ) {
+    homeCard(modifier = modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier.padding(DdiaryDimensions.space3),
+            modifier = Modifier.padding(HomeCardPadding),
             verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
         ) {
             Column(

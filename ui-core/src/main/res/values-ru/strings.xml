@@ -32,6 +32,8 @@
     <string name="header_trend_from_source">тренд от источника</string>
     <string name="header_stale">устарело</string>
     <string name="header_stale_age">устарело · %1$s</string>
+    <string name="header_delta">%1$s за 5 мин</string>
+    <string name="header_late_age">%1$s назад</string>
     <string name="header_info">Источник и тренд</string>
     <string name="header_stale_card">Последнее значение %1$s назад</string>
     <string name="header_stale_waiting">ожидаем новое значение</string>
@@ -81,8 +83,8 @@
     <string name="home_records_empty">Записей пока нет. Нажмите ＋, чтобы добавить первую.</string>
     <string name="home_full_history">Вся история</string>
     <string name="basal_card_title">Базал в %1$s</string>
-    <string name="basal_card_due_in">%1$s · %2$s по расписанию · через %3$s</string>
-    <string name="basal_card_overdue">%1$s · %2$s по расписанию · время прошло %3$s назад</string>
+    <string name="basal_card_due_in">%1$s · %2$s · через %3$s</string>
+    <string name="basal_card_overdue">%1$s · %2$s · %3$s назад</string>
     <string name="basal_card_add">Добавить</string>
     <string name="basal_card_add_content_description">Добавить дозу базала</string>
     <string name="basal_card_content_description_due_in">%1$s, %2$s, %3$s по расписанию, через %4$s</string>

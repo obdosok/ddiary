@@ -87,15 +87,11 @@ fun homeChartCard(
     )
     val loadedRange = state.navigation.loadedRange
         ?: ChartLoadedRange(viewport.startUtcMs, viewport.endUtcMs)
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = MaterialTheme.shapes.medium,
-    ) {
+    homeCard(modifier = modifier.fillMaxWidth()) {
         Layout(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = DdiaryDimensions.space3),
+                .padding(vertical = HomeCardPadding.calculateTopPadding()),
             content = {
                 homeChartTop(state, chart)
                 homeChartCanvas(
