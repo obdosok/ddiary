@@ -99,6 +99,8 @@ describe("parseEvents and classifyAttempt", () => {
     assert.equal(classifyAttempt({ exitCode: 1, output: "Error: Free usage limit reached", stalled: false }), "usage-limit");
     const errorEvent = JSON.stringify({ type: "error", error: { message: "Free usage limit reached" } });
     assert.equal(classifyAttempt({ exitCode: 1, output: errorEvent, stalled: false }), "usage-limit");
+    const noBalance = JSON.stringify({ type: "error", error: { message: "402 Insufficient Balance" } });
+    assert.equal(classifyAttempt({ exitCode: 1, output: noBalance, stalled: false }), "usage-limit");
     const quoted = JSON.stringify({ type: "tool_use", part: { state: { output: 'const USAGE_LIMIT = /free usage limit reached/i;' } } });
     assert.equal(classifyAttempt({ exitCode: 0, output: `${quoted}\n${output}`, stalled: false }), "done");
     assert.equal(classifyAttempt({ exitCode: 1, output: quoted, stalled: false }), "failed");

@@ -16,7 +16,24 @@ const {
   shouldRunScriptTests,
   buildCheckPlan,
   getStagedSizeWarning,
+  formatTail,
 } = require("./check");
+
+describe("formatTail", () => {
+  it("prints a failing node:test case before the summary tail", () => {
+    const lines = ["not ok 3 - flaky case", "  error: 'boom'"];
+    for (let i = 0; i < 40; i += 1) lines.push(`ok ${i + 10} - passing case`);
+    lines.push("# fail 1");
+    const tail = formatTail(lines.join("\n"), "");
+    assert.ok(tail.startsWith("not ok 3 - flaky case\n  error: 'boom'"), tail);
+    assert.ok(tail.endsWith("# fail 1"), tail);
+  });
+
+  it("keeps only the tail when nothing reports not ok", () => {
+    const lines = Array.from({ length: 40 }, (_, i) => `line ${i}`);
+    assert.equal(formatTail(lines.join("\n"), ""), lines.slice(-25).join("\n"));
+  });
+});
 
 describe("parseArgs", () => {
   it("defaults to full mode", () => {

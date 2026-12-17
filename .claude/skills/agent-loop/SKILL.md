@@ -2,7 +2,7 @@
 name: agent-loop
 description: Runbook for the lead agent in the ddiary delivery loop (D108, D109) - plan with the owner, run the developer agent headless in a separate clone with scripts/agent-run.js, pre-review and review the branch, push, open the PR, merge feature PRs, and the scheduled lead loop.
 metadata:
-   version: 3.3.0
+   version: 3.4.0
 ---
 
 # Lead Runbook (ddiary)
@@ -63,8 +63,9 @@ Parallel developers are not capped; plan to keep merge conflicts low ([D145](../
 - Give each stream, and each of a stream's two clones, disjoint files; the plan names who owns which shared file. A second clone's PR never touches the files of the first clone's open PR.
 - One stream owns all the epic's database migrations.
 - App shell wiring goes into per-feature files (a destination, its helpers and its wiring in the feature's own file), so streams never edit the same function in `AppShell.kt`.
-- String keys go in per-feature blocks in `strings.xml` (en and ru), not all at the file's end.
-- A PR that adds a port method updates every fake on main in the same PR; other branches merge origin/main before the final check and fix their own new fakes.
+- String keys go in per-feature blocks in `strings.xml` (en and ru), not all at the file's end; spec text likewise goes in per-feature bullets, not into a paragraph another stream is extending.
+- A PR that adds a port method updates every implementation and fake on main, in every module's test sources, in the same PR; other branches merge origin/main before the final check and fix their own new fakes.
+- Never stack a PR on another PR's branch: merged branches are not deleted here, so GitHub does not retarget it and the merge lands in a dead branch. Open the PR once its base is in main, against main.
 - Merge each PR promptly after green CI; the next branch starts from fresh origin/main.
 
 ## 5. Developer run
@@ -105,7 +106,7 @@ Commits approved; never push, never open a PR.
 
 Setup: you are in your own clone on branch <branch>, created from origin/main <sha>. Do not create or switch branches, do not fetch. Do not use web search.
 
-A task's "`node scripts/check.js` passes" is proved by the pre-push hook and CI, not by you. Run only the touched modules' tests: during TDD and once more before hand-off and their detekt (for example `./gradlew -q :diary:jvmTest :diary:detekt :core:data:jvmTest :core:data:detekt`), plus `node scripts/check.js --fast` for docs. Do not run the full `node scripts/check.js`: the pre-push full check is the gate. Run Gradle quietly (`./gradlew -q ...`) so only failures are printed, and rerun only the failing test class while fixing it.
+A task's "`node scripts/check.js` passes" is proved by the pre-push hook and CI, not by you. Run only the touched modules' tests: during TDD and once more before hand-off and their `detektAll` (plain `detekt` skips test source sets), plus `:arch-test:jvmTest` (for example `./gradlew -q :diary:jvmTest :diary:detektAll :core:data:jvmTest :core:data:detektAll :arch-test:jvmTest`), plus `node scripts/check.js --fast` for docs. Do not run the full `node scripts/check.js`: the pre-push full check is the gate. Run Gradle quietly (`./gradlew -q ...`) so only failures are printed, and rerun only the failing test class while fixing it.
 
 Reading (every tool output stays in your context and is re-sent on every later step):
 - Read only what you need: find the heading or symbol with grep, then read that range; never read a whole spec or a large test file to find one section.
