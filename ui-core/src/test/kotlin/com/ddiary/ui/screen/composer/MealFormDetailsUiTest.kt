@@ -1,5 +1,6 @@
 package com.ddiary.ui.screen.composer
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
@@ -16,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.assertCountEquals
@@ -102,6 +104,23 @@ class MealFormDetailsUiTest {
     }
 
     @Test
+    fun libraryGramsShowSizeChipsInsteadOfTheGramsField() {
+        composeRule.showWith(slice().copy(smallGrams = 15.0, largeGrams = 60.0))
+
+        composeRule.onNodeWithText("small").performScrollTo().assertIsDisplayed()
+        composeRule.onAllNodes(hasSetTextAction() and hasText("Grams in 1 slice")).assertCountEquals(0)
+    }
+
+    @Test
+    fun withoutLibraryGramsTheGramsFieldReplacesTheSizeChips() {
+        composeRule.showWith(slice())
+
+        composeRule.onNode(hasSetTextAction() and hasText("Grams in 1 slice")).performScrollTo().assertIsDisplayed()
+        composeRule.onAllNodesWithText("small").assertCountEquals(0)
+        composeRule.onAllNodesWithText("large").assertCountEquals(0)
+    }
+
+    @Test
     fun noSizeChipsWithoutLibraryGramsAndTypingGramsShowsAnError() {
         composeRule.showWith(slice())
 
@@ -183,6 +202,27 @@ class MealFormDetailsUiTest {
         viewModel.mealForm.onPortionFactorChanged(1.5)
         composeRule.waitForIdle()
         composeRule.onNodeWithText("×1.5 to the whole meal", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun theSliderSetProgressSnapsToTheQuarterStepAndReachesTheTotals() {
+        val viewModel = composeRule.showWith(slice())
+        viewModel.mealForm.store.updateMeal { it.copy(detailsExpanded = true) }
+        composeRule.waitForIdle()
+
+        val slider = composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))
+            .performScrollTo()
+        slider.performSemanticsAction(SemanticsActions.SetProgress) { it(1.6f) }
+        composeRule.waitForIdle()
+
+        assertEquals(1.5, viewModel.state.value.meal.portionFactor)
+        composeRule.onNodeWithText("×1.5 to the whole meal", substring = true).assertIsDisplayed()
+
+        slider.performSemanticsAction(SemanticsActions.SetProgress) { it(9f) }
+        composeRule.waitForIdle()
+
+        assertEquals(3.0, viewModel.state.value.meal.portionFactor)
+        composeRule.onNodeWithText("×3 to the whole meal", substring = true).assertIsDisplayed()
     }
 
     @Test

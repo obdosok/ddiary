@@ -66,8 +66,11 @@ internal fun mealComponentEditor(
             onClick = { controller.onUnitDialogOpened(draft.key) },
         )
         if (draft.showsGrams()) {
-            mealGramsField(draft, errors?.grams, enabled, controller)
-            if (draft.hasSizes()) mealSizeRow(draft, enabled, controller)
+            if (draft.hasSizes()) {
+                mealSizeRow(draft, enabled, controller)
+            } else {
+                mealGramsField(draft, errors?.grams, enabled, controller)
+            }
         }
         mealTextureRow(draft, enabled, controller)
         mealMacrosRow(draft, errors, enabled, controller)
