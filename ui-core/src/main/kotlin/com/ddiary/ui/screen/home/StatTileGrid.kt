@@ -33,7 +33,7 @@ internal fun statTileGrid(tiles: HomeTilesUi, modifier: Modifier = Modifier) {
             label = stringResource(R.string.home_tile_insulin),
             valueText = insulinValue,
             secondaryText = tiles.insulinAge?.let { ageText(it) },
-            description = insulinTileDescription(tiles),
+            contentDescription = insulinTileDescription(tiles),
             modifier = Modifier.weight(1f),
         )
         statTile(
@@ -44,7 +44,7 @@ internal fun statTileGrid(tiles: HomeTilesUi, modifier: Modifier = Modifier) {
             } else {
                 null
             },
-            description = last24hTileDescription(tiles),
+            contentDescription = last24hTileDescription(tiles),
             modifier = Modifier.weight(1f),
         )
     }
@@ -69,12 +69,13 @@ private fun last24hTileDescription(tiles: HomeTilesUi): String {
     return stringResource(R.string.home_tile_insulin_24h_content_description, units)
 }
 
+/** Level A stat tile reused by `:ui-full` tiles so both editions share the same anatomy. */
 @Composable
-private fun statTile(
+fun statTile(
     label: String,
     valueText: String,
     secondaryText: String?,
-    description: String,
+    contentDescription: String,
     modifier: Modifier = Modifier,
 ) {
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
@@ -82,7 +83,7 @@ private fun statTile(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .clearAndSetSemantics { contentDescription = description },
+            .clearAndSetSemantics { this.contentDescription = contentDescription },
         color = MaterialTheme.colorScheme.surfaceContainer,
         shape = MaterialTheme.shapes.medium,
     ) {

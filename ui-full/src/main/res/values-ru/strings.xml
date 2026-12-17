@@ -10,4 +10,15 @@
     <string name="full_target_error_order">Нижняя граница должна быть меньше верхней</string>
     <string name="full_target_reset">Сбросить на %1$s</string>
     <string name="full_target_save_error">Не удалось сохранить диапазон.</string>
+
+    <!-- home -->
+    <string name="full_badge_low">▼ Низко</string>
+    <string name="full_badge_high">▲ Высоко</string>
+    <string name="full_badge_low_description">низко</string>
+    <string name="full_badge_high_description">высоко</string>
+    <string name="full_tir_title">TIR 24 ч</string>
+    <string name="full_tir_value">%1$d%%</string>
+    <string name="full_tir_no_data">—</string>
+    <string name="full_tir_coverage">данные %1$d%%</string>
+    <string name="full_tir_content_description">Время в диапазоне за 24 часа, %1$d процентов, диапазон %2$s</string>
 </resources>
