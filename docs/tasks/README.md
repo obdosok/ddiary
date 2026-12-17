@@ -17,6 +17,7 @@ One file per task under `docs/tasks/<component>/<task-id>-<slug>.md` (e.g., `doc
 - **Uses concepts:** [T01.6](../C01/T01.6-composite-meal-and-portion-scaling.md) *(optional; concept-owning tasks from [docs/specs/0001-core-domain.md](../../specs/0001-core-domain.md#domain-concepts))*
 - **Related:** other tasks, journal entries, or spec/ADR/module-spec sections (or `none`)
 - **Risk:** R0 | R1 | R2 | R3 *(set at planning; picks the models, [agent-loop skill](../../../.claude/skills/agent-loop/SKILL.md#1-roles-and-when-to-escalate))*
+- **Size:** S | M | L *(expected at planning: S up to 150, M up to 500, L up to 1000 lines of main code and docs, tests excluded; the actual lines go into `History` at done, [D156](../journal.md))*
 
 ## Description
 
@@ -30,7 +31,7 @@ What this task delivers and any scope boundaries.
 ## History
 
 - YYYY-MM-DD: created (ready | blocked)
-- YYYY-MM-DD: status -> done (PR #N)
+- YYYY-MM-DD: status -> done (PR #N, N main lines)
 ```
 
 - `Epic:` is either a link to `[EPxx](../../epics.md#...)` or `none` (bugs, tech debt, harness/process work, small single-component work; see [docs/epics.md](../epics.md#epic-rules--lifecycle)).
