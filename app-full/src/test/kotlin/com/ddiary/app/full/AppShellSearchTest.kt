@@ -34,10 +34,6 @@ import com.ddiary.diary.InsulinImportWrite
 import com.ddiary.diary.InsulinImportWriteResult
 import com.ddiary.diary.InsulinRecord
 import com.ddiary.diary.InsulinRepository
-import com.ddiary.diary.MealImportWrite
-import com.ddiary.diary.MealImportWriteResult
-import com.ddiary.diary.MealReading
-import com.ddiary.diary.MealRepository
 import com.ddiary.diary.ObserveBasalScheduleUseCase
 import com.ddiary.diary.ObserveChartWindowUseCase
 import com.ddiary.diary.ObserveDefaultInjectionSiteUseCase
@@ -428,6 +424,7 @@ class AppShellSearchTest {
                 deps.resources,
                 composerDependencies(
                     ComposerRepositories(deps.glucose, deps.insulin, deps.catalog, deps.sites),
+                    deps.meal,
                     logging,
                     deps.converter,
                 ),
@@ -555,7 +552,7 @@ class AppShellSearchTest {
         val logger = SilentLogger()
         val glucose = AppShellFakeGlucoseRepository()
         val insulin = FakeInsulinRepository()
-        val meal = FakeMealRepository()
+        val meal = ShellFakeMealRepository()
         val catalog = FakeCatalogRepository()
         val settings = FakeSettingsRepository()
         val sites = FakeSiteRepository()
@@ -582,18 +579,6 @@ class AppShellSearchTest {
 
     private class SilentLogger : Logger {
         override fun log(record: LogRecord) = Unit
-    }
-
-    private class FakeMealRepository : MealRepository {
-        override suspend fun importBatch(writes: List<MealImportWrite>): MealImportWriteResult =
-            MealImportWriteResult(written = 0, ignored = 0)
-
-        override fun observeMealsBetween(fromUtcEpochMs: Long, toUtcEpochMs: Long): Flow<List<MealReading>> =
-            flowOf(emptyList())
-
-        override fun observeHasMealsBefore(utcEpochMs: Long): Flow<Boolean> = flowOf(false)
-
-        override fun observeLatestMeals(limit: Long): Flow<List<MealReading>> = flowOf(emptyList())
     }
 
     private class FakeInsulinRepository : InsulinRepository {

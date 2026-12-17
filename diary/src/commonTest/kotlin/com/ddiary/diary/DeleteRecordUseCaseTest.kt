@@ -9,6 +9,10 @@ import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.glucose.GlucoseValue
 import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.domain.insulin.InsulinUnits
+import com.ddiary.domain.meal.Macronutrients
+import com.ddiary.domain.meal.MealComponent
+import com.ddiary.domain.meal.MealRecord
+import com.ddiary.domain.meal.NaturalUnit
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -23,7 +27,8 @@ class DeleteRecordUseCaseTest {
     private val logger = FakeLogger()
     private val glucoseRepository = FakeGlucoseRepository()
     private val insulinRepository = FakeInsulinRepository()
-    private val useCase = DeleteRecordUseCase(glucoseRepository, insulinRepository, clock, logger)
+    private val mealRepository = FakeMealRepository()
+    private val useCase = DeleteRecordUseCase(glucoseRepository, insulinRepository, mealRepository, clock, logger)
     private val traceId = TraceId("trace-1")
     private val reading = GlucoseReading(
         id = "glucose-1",
@@ -47,19 +52,59 @@ class DeleteRecordUseCaseTest {
         externalId = "ext-insulin-1",
         updatedAtMs = 1_699_999_001_000L,
     )
+    private val manualMeal = MealReading(
+        id = "meal-1",
+        meal = MealRecord(
+            text = "Porridge",
+            components = listOf(
+                MealComponent(
+                    name = "Oats",
+                    naturalUnit = NaturalUnit.PIECE,
+                    unitCount = 1.0,
+                    macrosPerUnit = Macronutrients(carbsGrams = 30.0, proteinGrams = 5.0, fatGrams = 3.0),
+                ),
+            ),
+            source = SourceId.MANUAL,
+        ),
+        eventTime = EventTime(utcEpochMs = 1_699_999_000_000L, utcOffsetSeconds = 7200),
+        externalId = null,
+        updatedAtMs = 1_699_999_001_000L,
+    )
+    private val importedMeal = MealReading(
+        id = "meal-imported-1",
+        meal = MealRecord(
+            text = "beet soup",
+            components = emptyList(),
+            reportedCarbsGrams = 41.0,
+            source = SourceId.LOCAL_COMPANION,
+        ),
+        eventTime = EventTime(utcEpochMs = 1_699_999_000_000L, utcOffsetSeconds = 7200),
+        externalId = "ext-meal-1",
+        updatedAtMs = 1_699_999_001_000L,
+        sourceRevision = 2,
+    )
 
     @Test
-    fun softDeletesAnyGlucoseOrInsulinSourceWithTheClockTimestamp() = runTest {
+    fun softDeletesAnyGlucoseInsulinOrMealSourceWithTheClockTimestamp() = runTest {
         glucoseRepository.emit(listOf(reading))
         insulinRepository.existing += dose
+        mealRepository.emitMeals(listOf(manualMeal, importedMeal))
 
         assertEquals(RecordActionResult.Done, useCase(RecordType.GLUCOSE, reading.id, traceId))
         assertEquals(RecordActionResult.Done, useCase(RecordType.INSULIN, dose.id, traceId))
+        assertEquals(RecordActionResult.Done, useCase(RecordType.MEAL, manualMeal.id, traceId))
+        assertEquals(RecordActionResult.Done, useCase(RecordType.MEAL, importedMeal.id, traceId))
 
         assertEquals(listOf(reading.id to clock.epochMs), glucoseRepository.softDeleteCalls)
         assertEquals(listOf(dose.id to clock.epochMs), insulinRepository.softDeleteCalls)
+        assertEquals(
+            listOf(manualMeal.id to clock.epochMs, importedMeal.id to clock.epochMs),
+            mealRepository.softDeleteCalls,
+        )
         assertTrue(glucoseRepository.findActiveById(reading.id) == null)
         assertTrue(insulinRepository.findActiveById(dose.id) == null)
+        assertTrue(mealRepository.activeMeals.isEmpty())
+        assertEquals(setOf(manualMeal.id, importedMeal.id), mealRepository.userDeletedIds)
         assertTrue(logger.records.isEmpty())
     }
 
@@ -73,11 +118,19 @@ class DeleteRecordUseCaseTest {
             RecordActionResult.NotFound,
             useCase(RecordType.INSULIN, "missing", traceId),
         )
+        assertEquals(
+            RecordActionResult.NotFound,
+            useCase(RecordType.MEAL, "missing", traceId),
+        )
 
         glucoseRepository.emit(listOf(reading))
+        mealRepository.emitMeals(listOf(manualMeal))
         assertEquals(RecordActionResult.Done, useCase(RecordType.GLUCOSE, reading.id, traceId))
         assertEquals(RecordActionResult.NotFound, useCase(RecordType.GLUCOSE, reading.id, traceId))
+        assertEquals(RecordActionResult.Done, useCase(RecordType.MEAL, manualMeal.id, traceId))
+        assertEquals(RecordActionResult.NotFound, useCase(RecordType.MEAL, manualMeal.id, traceId))
         assertEquals(setOf(reading.id), glucoseRepository.deletedIds)
+        assertEquals(setOf(manualMeal.id), mealRepository.userDeletedIds)
         assertTrue(logger.records.isEmpty())
     }
 
@@ -109,6 +162,15 @@ class DeleteRecordUseCaseTest {
         assertFailsWith<DomainError.Storage> { useCase(RecordType.INSULIN, dose.id, traceId) }
         assertEquals("diary.record_delete_failed", logger.records.single().eventCode.value)
         assertEquals(traceId, logger.records.single().traceId)
+
+        logger.records.clear()
+        mealRepository.emitMeals(listOf(manualMeal))
+        mealRepository.failure = IllegalStateException("SECRET-MEAL-TEXT could not be deleted")
+        assertFailsWith<DomainError.Storage> { useCase(RecordType.MEAL, manualMeal.id, traceId) }
+        val mealRecord = logger.records.single()
+        assertEquals("diary.record_delete_failed", mealRecord.eventCode.value)
+        assertEquals(traceId, mealRecord.traceId)
+        assertFalse(mealRecord.toString().contains("SECRET-MEAL-TEXT"))
     }
 
     @Test
@@ -120,6 +182,10 @@ class DeleteRecordUseCaseTest {
         insulinRepository.existing += dose
         insulinRepository.failure = AssertionError("fatal")
         assertFailsWith<AssertionError> { useCase(RecordType.INSULIN, dose.id, traceId) }
+
+        mealRepository.emitMeals(listOf(manualMeal))
+        mealRepository.failure = CancellationException("cancelled")
+        assertFailsWith<CancellationException> { useCase(RecordType.MEAL, manualMeal.id, traceId) }
 
         assertTrue(logger.records.isEmpty())
     }

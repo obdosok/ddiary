@@ -3,6 +3,7 @@ package com.ddiary.app.store
 import com.ddiary.diary.DeleteRecordUseCase
 import com.ddiary.diary.GlucoseEntryService
 import com.ddiary.diary.InsulinEntryService
+import com.ddiary.diary.MealRepository
 import com.ddiary.diary.ObserveInjectionSitesUseCase
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
 import com.ddiary.diary.ResolveDefaultInsulinUseCase
@@ -20,6 +21,7 @@ import com.ddiary.ui.time.LocalDateTimeConverter
  */
 internal fun composerDependencies(
     repositories: ComposerRepositories,
+    mealRepository: MealRepository,
     logging: LoggingComponents,
     localDateTimeConverter: LocalDateTimeConverter,
 ): ComposerDependencies {
@@ -29,6 +31,7 @@ internal fun composerDependencies(
     val deleteRecord = DeleteRecordUseCase(
         glucoseRepository = glucoseRepository,
         insulinRepository = insulinRepository,
+        mealRepository = mealRepository,
         clock = logging.clock,
         logger = logging.logger,
     )
@@ -57,6 +60,7 @@ internal fun composerDependencies(
         restoreRecord = RestoreRecordUseCase(
             glucoseRepository = glucoseRepository,
             insulinRepository = insulinRepository,
+            mealRepository = mealRepository,
             clock = logging.clock,
             logger = logging.logger,
         ),

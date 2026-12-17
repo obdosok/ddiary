@@ -6,13 +6,14 @@ import com.ddiary.common.Logger
 import com.ddiary.common.TraceId
 
 /**
- * Clears `deleted_at_ms` on one soft-deleted glucose or insulin record for the delete "Undo";
- * restoring an already active record is a no-op, and NFC pen and companion rows restore the same
- * way (spec 4.3; D135; T04.19).
+ * Clears `deleted_at_ms` on one soft-deleted glucose, insulin, or meal record for the delete
+ * "Undo"; restoring an already active record is a no-op, and NFC pen, companion, and imported
+ * meal rows restore the same way (spec 4.3; D135; T04.19; T04.10).
  */
 class RestoreRecordUseCase(
     private val glucoseRepository: GlucoseRepository,
     private val insulinRepository: InsulinRepository,
+    private val mealRepository: MealRepository,
     private val clock: Clock,
     private val logger: Logger,
 ) {
@@ -21,6 +22,7 @@ class RestoreRecordUseCase(
             when (type) {
                 RecordType.GLUCOSE -> glucoseRepository.findActiveById(id) != null
                 RecordType.INSULIN -> insulinRepository.findActiveById(id) != null
+                RecordType.MEAL -> mealRepository.findActiveById(id) != null
             }
         }
         if (active) return RecordActionResult.Done
@@ -28,6 +30,7 @@ class RestoreRecordUseCase(
             when (type) {
                 RecordType.GLUCOSE -> glucoseRepository.restore(id)
                 RecordType.INSULIN -> insulinRepository.restore(id)
+                RecordType.MEAL -> mealRepository.restore(id)
             }
         }
         return if (restored) RecordActionResult.Done else RecordActionResult.NotFound

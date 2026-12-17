@@ -148,7 +148,7 @@ Home has no input fields. Its read-only elements:
 
 ## 7. Accessibility
 
-- **Content descriptions:** ＋ "New entry"; bar items use their labels; the header is one merged node reading its `header_content_description*` string (UI spec 0006 section 6, adding "stale" in the stale state); each tile is one merged node ("Insulin, 4 units, 22 minutes ago"; "Last 24 hours, 18 units of insulin"); each `TimelineRow` is one merged node opening the editor.
+- **Content descriptions:** ＋ "New entry"; bar items use their labels; the header is one merged node reading its `header_content_description*` string (UI spec 0006 section 6, adding "stale" in the stale state); each tile is one merged node ("Insulin, 4 units, 22 minutes ago"; "Last 24 hours, 18 units of bolus insulin"); each `TimelineRow` is one merged node opening the editor.
 - **Touch targets:** bar items, chips, and rows at least 48 dp; Save 56 dp high.
 - **Dynamic text:** at large font scales tiles wrap to two lines and Home may scroll (section 3); the bottom bar keeps labels on one line and ellipsizes them.
 - **Insets:** edge-to-edge per [design system 5](design-system.md#5-edge-to-edge-and-insets): the header starts below the status bar, the bottom bar sits above the navigation bar, the sheet applies `imePadding()` and keeps Save above the keyboard (this closes T10.21).

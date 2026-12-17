@@ -7,9 +7,9 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 
 /**
- * Shared soft-delete/restore implementation for glucose and insulin adapters; each table supplies
- * its own active-only update queries, run inside a transaction on the injected I/O dispatcher
- * (docs/specs/0003-core-data.md; T04.19).
+ * Shared soft-delete/restore implementation for the glucose, insulin, and meal adapters; each
+ * table supplies its own active-only queries, run inside a transaction on the injected I/O
+ * dispatcher (docs/specs/0003-core-data.md; T04.19, T04.10).
  */
 open class SqlDelightRecordActions internal constructor(
     protected val database: LevelADatabase,
