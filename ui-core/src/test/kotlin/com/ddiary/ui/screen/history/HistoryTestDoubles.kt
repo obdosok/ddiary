@@ -24,6 +24,7 @@ import com.ddiary.domain.insulin.InsulinUnits
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -230,31 +231,68 @@ internal class HistoryFakeInsulinRepository : InsulinRepository {
 internal class HistoryFakeMealRepository : MealRepository {
     var failure: Throwable? = null
     private val meals = MutableStateFlow<List<MealReading>>(emptyList())
+    private val deletedIds = MutableStateFlow<Set<String>>(emptySet())
 
     fun emitMeals(records: List<MealReading>) {
         meals.value = records
+        deletedIds.value = emptySet()
     }
 
     override suspend fun importBatch(writes: List<MealImportWrite>): MealImportWriteResult =
         MealImportWriteResult(written = 0, ignored = 0)
 
+    override suspend fun insertManual(reading: MealReading) {
+        failure?.let { throw it }
+        meals.value = meals.value + reading
+    }
+
+    override suspend fun findActiveById(id: String): MealReading? {
+        failure?.let { throw it }
+        return meals.value.lastOrNull { it.id == id && it.id !in deletedIds.value }
+    }
+
+    override suspend fun update(reading: MealReading): Boolean {
+        failure?.let { throw it }
+        if (reading.id in deletedIds.value || meals.value.none { it.id == reading.id }) return false
+        meals.value = meals.value.map { if (it.id == reading.id) reading else it }
+        return true
+    }
+
+    override suspend fun softDelete(id: String, deletedAtMs: Long): Boolean {
+        failure?.let { throw it }
+        if (id in deletedIds.value || meals.value.none { it.id == id }) return false
+        deletedIds.value = deletedIds.value + id
+        return true
+    }
+
+    override suspend fun restore(id: String): Boolean {
+        failure?.let { throw it }
+        if (id !in deletedIds.value) return false
+        deletedIds.value = deletedIds.value - id
+        return true
+    }
+
     override fun observeMealsBetween(fromUtcEpochMs: Long, toUtcEpochMs: Long): Flow<List<MealReading>> =
         failedOr {
-            meals.map { list ->
-                list.filter { it.eventTime.utcEpochMs in fromUtcEpochMs until toUtcEpochMs }
-                    .sortedWith(compareBy<MealReading> { it.eventTime.utcEpochMs }.thenBy { it.id })
+            combine(meals, deletedIds) { list, deleted ->
+                list.filter {
+                    it.id !in deleted && it.eventTime.utcEpochMs in fromUtcEpochMs until toUtcEpochMs
+                }.sortedWith(compareBy<MealReading> { it.eventTime.utcEpochMs }.thenBy { it.id })
             }
         }
 
     override fun observeHasMealsBefore(utcEpochMs: Long): Flow<Boolean> = failedOr {
-        meals.map { list -> list.any { it.eventTime.utcEpochMs < utcEpochMs } }
+        combine(meals, deletedIds) { list, deleted ->
+            list.any { it.id !in deleted && it.eventTime.utcEpochMs < utcEpochMs }
+        }
     }
 
     override fun observeLatestMeals(limit: Long): Flow<List<MealReading>> = failedOr {
-        meals.map { list ->
-            list.sortedWith(
-                compareByDescending<MealReading> { it.eventTime.utcEpochMs }.thenByDescending { it.id },
-            ).take(limit.toInt())
+        combine(meals, deletedIds) { list, deleted ->
+            list.filter { it.id !in deleted }
+                .sortedWith(
+                    compareByDescending<MealReading> { it.eventTime.utcEpochMs }.thenByDescending { it.id },
+                ).take(limit.toInt())
         }
     }
 

@@ -12,6 +12,9 @@ sealed class DomainError(message: String, cause: Throwable? = null) : Exception(
         INSULIN_ID,
         INJECTION_SIDE,
         AIR_SHOT,
+        MEAL_COMPONENTS,
+        PORTION_FACTOR,
+        MEAL_SOURCE,
     }
 
     class Validation(val field: Field) : DomainError("Invalid input")

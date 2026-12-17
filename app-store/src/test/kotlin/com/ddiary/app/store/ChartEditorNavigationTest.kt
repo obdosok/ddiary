@@ -333,6 +333,7 @@ class ChartEditorNavigationTest {
                 deps.resources,
                 composerDependencies(
                     ComposerRepositories(deps.glucose, deps.insulin, deps.catalog, deps.sites),
+                    deps.meal,
                     logging,
                     deps.converter,
                 ),
@@ -560,6 +561,16 @@ class ChartEditorNavigationTest {
     private class FakeMealRepository : MealRepository {
         override suspend fun importBatch(writes: List<MealImportWrite>): MealImportWriteResult =
             MealImportWriteResult(written = 0, ignored = 0)
+
+        override suspend fun insertManual(reading: MealReading) = Unit
+
+        override suspend fun findActiveById(id: String): MealReading? = null
+
+        override suspend fun update(reading: MealReading): Boolean = false
+
+        override suspend fun softDelete(id: String, deletedAtMs: Long): Boolean = false
+
+        override suspend fun restore(id: String): Boolean = false
 
         override fun observeMealsBetween(fromUtcEpochMs: Long, toUtcEpochMs: Long): Flow<List<MealReading>> =
             flowOf(emptyList())

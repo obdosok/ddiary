@@ -126,7 +126,7 @@ class DdiaryApplication : Application() {
         val composerRepositories = ComposerRepositories(
             glucoseRepository, insulinRepository, insulinCatalogRepository, injectionSiteRepository,
         )
-        composerSlice = composerDependencies(composerRepositories, logging, localDateTimeConverter)
+        composerSlice = composerDependencies(composerRepositories, mealRepository, logging, localDateTimeConverter)
         chartComponents = chartSlice(
             composerRepositories, mealRepository, settingsRepository, logging, localDateTimeConverter,
         )
