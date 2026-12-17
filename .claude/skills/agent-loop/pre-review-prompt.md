@@ -20,6 +20,8 @@ Check, and cite the rule you rely on (file and section or journal id):
 6. Tests that do not test: assertions on mocks, tautologies, missing failure paths, behavior changed without a test.
 7. D124: a Kotlin file over 500 lines in main or 800 in tests, or a file mixing responsibilities that will cross the limit.
 8. Scope creep: changes the task does not ask for, refactors folded into a feature change, process files touched by a feature change.
+9. Security: external or stored input crossing a trust boundary in `docs/security/threat-model.md` used without validation of bounds, units, timestamps or provenance; a new exported component, permission, cleartext host or backup rule.
+10. Performance: a read of a whole growing table (glucose, insulin, meals) where a time-bounded or `LIMIT` query would do, a query per row (N+1), `COUNT(*)` where `EXISTS` answers the question, a timer or loop that runs while no screen observes it, database or network work on the main thread.
 
 Final message only, in this format and nothing else:
 
