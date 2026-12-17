@@ -78,6 +78,27 @@ class MealAiCliTest {
     }
 
     @Test
+    fun matchesFoodDefaultsBySubstringOnlyAndPortionsExactly() {
+        val source = JsonFoodDefaultsSource.fromClasspath()
+
+        assertTrue(source.lookup("pineapple").isEmpty(), "pineapple must not match apple")
+        assertTrue(source.lookup("eggplant").isEmpty(), "eggplant must not match egg")
+        assertTrue(source.lookup("   ").isEmpty(), "blank query must return empty")
+
+        val piece = com.ddiary.domain.meal.NaturalUnit.PIECE
+        assertEquals(
+            50.0,
+            source.findPortionConversion("egg", piece)?.gramsPerUnit,
+            "Exact alias must resolve portion conversion",
+        )
+        assertEquals(
+            null,
+            source.findPortionConversion("   ", piece),
+            "Blank food must not resolve portion conversion",
+        )
+    }
+
+    @Test
     fun resolvesSystemDefaultAndExplicitLocale() {
         assertEquals("ru", MealAiCli.resolveLanguageTag(AppLocale.Explicit("ru"), systemLanguageTag = "en-US"))
         assertEquals("en-US", MealAiCli.resolveLanguageTag(AppLocale.SystemDefault, systemLanguageTag = "en-US"))
