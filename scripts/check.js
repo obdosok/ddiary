@@ -9,8 +9,13 @@
  *   3. Agent hook and harness script regression tests (node:test)
  *   4. Docs consistency check (scripts/docs-check.js)
  *   5. Module graph check, SQLDelight migration check, Kotlin static analysis, KMP JVM tests, Android library unit tests (testDebugUnitTest), and the Android artifacts (:core:data AAR, :ui-core AAR, :ui-full AAR, :app-store APK, :app-full APK) in one Gradle invocation
- * Docs-only mode (--skip-gradle; pre-push of a push that changes only Markdown):
+ * Docs-only mode (--skip-gradle; pre-push of a push that changes no Gradle module):
  *   the same steps as full mode without the Gradle invocation; CI always runs full mode
+ * --skip-script-tests (pre-push when no scripts/, .githooks/ or .agents/ file changed) leaves out the
+ *   script tests; CI always runs them
+ * Affected mode (--affected-tests=<tasks>; pre-push, D165): the same steps, but Gradle runs only the
+ *   module graph, SQLDelight migration, detekt and :arch-test checks plus the given test tasks
+ *   (touched modules and their dependents) and no Android artifacts; CI always runs full mode
  * Fast mode (--fast; pre-commit):
  *   1. UTF-8 BOM check and Kotlin file-length limit of tracked files
  *   2. Secret scan of staged changes (gitleaks --staged)
@@ -23,6 +28,7 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { formatStagedSizeWarning } = require("./pr-size");
 const { cleanGitEnv } = require("./pre-push");
+const { touchesScriptTests } = require("./affected-modules");
 
 const ROOT = path.resolve(__dirname, "..");
 const MAX_FAILURE_LINES = 25;
@@ -37,17 +43,36 @@ const SCRIPT_TEST_FILES = [
   path.join("scripts", "arch-map.test.js"),
   path.join("scripts", "agent-run.test.js"),
   path.join("scripts", "pre-review.test.js"),
+  path.join("scripts", "affected-modules.test.js"),
 ];
 const BOM_BYTES = [0xef, 0xbb, 0xbf];
 const BINARY_EXTENSIONS = new Set([".jar", ".db", ".png", ".webp", ".zip", ".aar", ".apk", ".jks", ".keystore"]);
 const KOTLIN_MAX_LINES = { main: 500, test: 800 };
 
+const AFFECTED_TESTS_PREFIX = "--affected-tests=";
+const AFFECTED_BASE_TASKS = ["checkModuleDependencies", "verifySqlDelightMigration", "detektAll", ":arch-test:jvmTest"];
+
 function parseArgs(argv) {
-  return { fast: argv.includes("--fast"), skipGradle: argv.includes("--skip-gradle") };
+  const affectedArg = argv.find((arg) => arg.startsWith(AFFECTED_TESTS_PREFIX));
+  return {
+    fast: argv.includes("--fast"),
+    skipGradle: argv.includes("--skip-gradle"),
+    skipScriptTests: argv.includes("--skip-script-tests"),
+    affectedTests: affectedArg === undefined
+      ? null
+      : affectedArg.slice(AFFECTED_TESTS_PREFIX.length).split(",").filter(Boolean),
+  };
 }
 
-function buildGradleArgs(env = process.env) {
-  const isCi = Boolean(env && env.CI && env.CI !== "0" && env.CI !== "false");
+function isCiEnv(env) {
+  return Boolean(env && env.CI && env.CI !== "0" && env.CI !== "false");
+}
+
+function buildGradleArgs(env = process.env, affectedTests = null) {
+  const isCi = isCiEnv(env);
+  if (affectedTests && !isCi) {
+    return [...new Set([...AFFECTED_BASE_TASKS, ...affectedTests])];
+  }
   return isCi
     ? [
         "checkModuleDependencies",
@@ -131,10 +156,7 @@ function requireAndroidSdk(options = {}) {
 }
 
 function shouldRunScriptTests(stagedFiles) {
-  return stagedFiles.some((file) => {
-    const normalized = file.replace(/\\/g, "/");
-    return normalized.startsWith("scripts/") || normalized.startsWith(".githooks/");
-  });
+  return touchesScriptTests(stagedFiles);
 }
 
 function getTrackedFiles(root = ROOT) {
@@ -261,6 +283,8 @@ function runKotlinFileLengthCheck(options = {}) {
 function buildCheckPlan({
   fast,
   skipGradle = false,
+  skipScriptTests = false,
+  affectedTests = null,
   env = process.env,
   stagedFiles = [],
   gitleaksBin,
@@ -283,7 +307,7 @@ function buildCheckPlan({
     });
   }
 
-  if (!fast || shouldRunScriptTests(stagedFiles)) {
+  if (fast ? shouldRunScriptTests(stagedFiles) : !skipScriptTests || isCiEnv(env)) {
     steps.push({
       label: "Agent hook and script tests",
       cmd: nodeBin,
@@ -301,10 +325,13 @@ function buildCheckPlan({
   });
 
   if (!fast && !skipGradle) {
+    const affected = Boolean(affectedTests) && !isCiEnv(env);
     steps.push({
-      label: "Module graph check, SQLDelight migration check, Kotlin static analysis (detekt), KMP JVM tests, Android unit tests, :core:data AAR, :ui-core AAR, :ui-full AAR, :app-store debug APK, and :app-full debug APK",
+      label: affected
+        ? "Module graph check, SQLDelight migration check, detekt, :arch-test, and the affected modules' tests (pre-push; CI runs the full check)"
+        : "Module graph check, SQLDelight migration check, Kotlin static analysis (detekt), KMP JVM tests, Android unit tests, :core:data AAR, :ui-core AAR, :ui-full AAR, :app-store debug APK, and :app-full debug APK",
       cmd: gradlewBin,
-      args: buildGradleArgs(env),
+      args: buildGradleArgs(env, affectedTests),
       useJavaEnv: true,
     });
   }
@@ -475,7 +502,7 @@ function resolveStepEnv(step, env = process.env) {
 function main(argv = process.argv.slice(2)) {
   checkHooksPath();
 
-  const { fast, skipGradle } = parseArgs(argv);
+  const { fast, skipGradle, skipScriptTests, affectedTests } = parseArgs(argv);
   const gitleaks = resolveGitleaks();
   if (!gitleaks) {
     console.error(
@@ -494,6 +521,8 @@ function main(argv = process.argv.slice(2)) {
   const steps = buildCheckPlan({
     fast,
     skipGradle,
+    skipScriptTests,
+    affectedTests,
     env: process.env,
     stagedFiles,
     gitleaksBin: gitleaks,
@@ -512,8 +541,8 @@ function main(argv = process.argv.slice(2)) {
 
   if (skipGradle && !fast) {
     console.log(
-      "==> Gradle step skipped: every changed file in this push is Markdown documentation " +
-        "(docs-only pre-push; CI still runs the full check).",
+      "==> Gradle step skipped: no changed file in this push belongs to a Gradle module " +
+        "(pre-push; CI still runs the full check).",
     );
   }
 

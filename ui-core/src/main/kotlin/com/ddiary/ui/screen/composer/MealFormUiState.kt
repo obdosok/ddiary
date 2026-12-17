@@ -16,6 +16,7 @@ data class MealFormUiState(
     val unitDialogFor: Long? = null,
     val portionFactor: Double = 1.0,
     val duration: MealDuration? = null,
+    val detailsExpanded: Boolean = false,
     val openingDescription: String = "",
     val openingComponents: List<MealComponentDraft> = emptyList(),
     val openingPortionFactor: Double = 1.0,
