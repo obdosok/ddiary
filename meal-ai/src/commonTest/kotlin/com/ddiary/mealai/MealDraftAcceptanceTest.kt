@@ -57,6 +57,7 @@ class MealDraftAcceptanceTest {
             draftJson(components = listOf(componentJson(name = " "))),
             draftJson(components = listOf(componentJson(name = "n".repeat(121)))),
             draftJson(components = listOf(componentJson(unit = "egg"))),
+            draftJson(components = listOf(componentJson(unit = "handful"))),
             draftJson(components = listOf(componentJson(count = "0.0"))),
             draftJson(components = listOf(componentJson(count = "NaN"))),
             draftJson(components = listOf(componentJson(carbs = "500.1"))),

@@ -2,6 +2,7 @@ package com.ddiary.mealai.cli
 
 import com.ddiary.domain.meal.FoodDefaultItem
 import com.ddiary.domain.meal.FoodDefaultsSource
+import com.ddiary.domain.meal.MealTexture
 import com.ddiary.domain.meal.NaturalUnit
 import com.ddiary.domain.meal.PortionConversion
 import kotlinx.serialization.SerialName
@@ -63,7 +64,8 @@ class JsonFoodDefaultsSource(
         fun parse(rawJson: String): JsonFoodDefaultsSource {
             val dto = json.decodeFromString<FoodDefaultsFileDto>(rawJson)
             val records = dto.entries.map { entry ->
-                val unit = requireNotNull(NaturalUnit.fromCode(entry.naturalUnit)) {
+                val unit = NaturalUnit.fromCode(entry.naturalUnit).takeIf { it.isBuiltIn }
+                requireNotNull(unit) {
                     "Unknown natural_unit '${entry.naturalUnit}' for '${entry.name}'"
                 }
                 require(entry.source.isNotBlank()) { "Every food default entry must cite a source" }
@@ -76,6 +78,10 @@ class JsonFoodDefaultsSource(
                         proteinPerUnitGrams = entry.proteinPerUnitG,
                         fatPerUnitGrams = entry.fatPerUnitG,
                         source = entry.source,
+                        texture = entry.texture?.let(MealTexture::fromCode),
+                        smallGrams = entry.smallGrams,
+                        largeGrams = entry.largeGrams,
+                        nameRu = entry.nameRu,
                     ),
                     aliases = entry.aliases.map { it.lowercase() },
                 )
@@ -99,5 +105,9 @@ class JsonFoodDefaultsSource(
         @SerialName("protein_per_unit_g") val proteinPerUnitG: Double,
         @SerialName("fat_per_unit_g") val fatPerUnitG: Double,
         val source: String,
+        val texture: String? = null,
+        @SerialName("small_grams") val smallGrams: Double? = null,
+        @SerialName("large_grams") val largeGrams: Double? = null,
+        @SerialName("name_ru") val nameRu: String? = null,
     )
 }

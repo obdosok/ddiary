@@ -164,7 +164,7 @@ object MealAiCli {
         out("--- Meal Draft (editable, not saved) ---")
         out("Dish: ${draft.name.orEmpty()} (confidence: $confidence)")
         for (c in draft.components) {
-            val grams = c.totalGrams?.let { " (~${formatNum(it)} g)" } ?: ""
+            val grams = c.gramsPerUnit?.let { " (~${formatNum(it * c.unitCount)} g)" } ?: ""
             val t = c.totalMacros
             out(
                 "  - ${c.name}: ${formatNum(c.unitCount)} x ${c.naturalUnit.code}$grams | " +

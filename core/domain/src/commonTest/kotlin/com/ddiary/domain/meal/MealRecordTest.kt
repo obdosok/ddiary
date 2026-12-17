@@ -154,7 +154,7 @@ class MealRecordTest {
             naturalUnit = NaturalUnit.G,
             unitCount = 250.0,
             macrosPerUnit = Macronutrients(carbsGrams = 0.12, proteinGrams = 0.02, fatGrams = 0.01),
-            totalGrams = 250.0,
+            gramsPerUnit = 1.0,
         )
         val record = MealRecord(
             text = "beet soup",
@@ -183,7 +183,7 @@ class MealRecordTest {
             naturalUnit = NaturalUnit.G,
             unitCount = 250.0,
             macrosPerUnit = Macronutrients(carbsGrams = 0.12, proteinGrams = 0.02, fatGrams = 0.01),
-            totalGrams = 250.0,
+            gramsPerUnit = 1.0,
         )
         val record = MealRecord(
             text = "beet soup",
@@ -206,7 +206,7 @@ class MealRecordTest {
             naturalUnit = NaturalUnit.G,
             unitCount = 250.0,
             macrosPerUnit = Macronutrients(carbsGrams = 0.12, proteinGrams = 0.02, fatGrams = 0.01),
-            totalGrams = 250.0,
+            gramsPerUnit = 1.0,
         )
         val record = MealRecord(
             text = "beet soup",
@@ -271,6 +271,75 @@ class MealRecordTest {
                     reportedFatGrams = bad,
                     source = SourceId.LOCAL_COMPANION,
                 )
+            }
+        }
+    }
+
+    @Test
+    fun portionFactorMultipliesComponentCarbsAndKcalWhileKeepingComponentsUnscaled() {
+        val toast = MealComponent(
+            name = "Toast",
+            naturalUnit = NaturalUnit.SLICE,
+            unitCount = 2.0,
+            macrosPerUnit = Macronutrients(carbsGrams = 15.0, proteinGrams = 3.0, fatGrams = 1.0),
+            gramsPerUnit = 30.0,
+        )
+        val record = MealRecord(
+            text = "toast",
+            components = listOf(toast),
+            portionFactor = 1.5,
+            duration = MealDuration.ABOUT_30,
+        )
+
+        // Base: carbs 30, protein 6, fat 2; kcal 30*4 + 6*4 + 2*9 = 162.
+        // ×1.5: carbs 45, protein 9, fat 3; kcal 45*4 + 9*4 + 3*9 = 243.
+        assertEquals(45.0, record.totalMacros.carbsGrams, 1e-9)
+        assertEquals(9.0, record.totalMacros.proteinGrams, 1e-9)
+        assertEquals(3.0, record.totalMacros.fatGrams, 1e-9)
+        assertEquals(243.0, requireNotNull(record.kcal), 1e-9)
+        assertEquals(45.0, requireNotNull(record.carbsGrams), 1e-9)
+        assertEquals(listOf(toast), record.components)
+        assertEquals(1.5, record.portionFactor)
+        assertEquals(MealDuration.ABOUT_30, record.duration)
+    }
+
+    @Test
+    fun importedReportedGramsAreNeverMultipliedByPortionFactor() {
+        val component = MealComponent(
+            name = "Beet soup",
+            naturalUnit = NaturalUnit.G,
+            unitCount = 250.0,
+            macrosPerUnit = Macronutrients(carbsGrams = 0.12, proteinGrams = 0.02, fatGrams = 0.01),
+            gramsPerUnit = 1.0,
+        )
+        val record = MealRecord(
+            text = "beet soup",
+            components = listOf(component),
+            reportedCarbsGrams = 41.0,
+            reportedProteinGrams = 12.5,
+            reportedFatGrams = 3.0,
+            source = SourceId.LOCAL_COMPANION,
+            portionFactor = 1.5,
+        )
+
+        assertEquals(41.0, requireNotNull(record.carbsGrams), 1e-9)
+        // Reported kcal = 41*4 + 12.5*4 + 3*9 = 241, never multiplied.
+        assertEquals(241.0, requireNotNull(record.kcal), 1e-9)
+        // Components still scale with the factor: carbs 30 * 1.5 = 45.
+        assertEquals(45.0, record.totalMacros.carbsGrams, 1e-9)
+    }
+
+    @Test
+    fun rejectsInvalidPortionFactor() {
+        val component = MealComponent(
+            name = "Toast",
+            naturalUnit = NaturalUnit.SLICE,
+            unitCount = 1.0,
+            macrosPerUnit = Macronutrients(carbsGrams = 15.0, proteinGrams = 3.0, fatGrams = 1.0),
+        )
+        for (bad in listOf(0.0, -1.0, Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY)) {
+            assertFailsWith<IllegalArgumentException> {
+                MealRecord(text = "toast", components = listOf(component), portionFactor = bad)
             }
         }
     }

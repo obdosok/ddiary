@@ -12,9 +12,12 @@ import com.ddiary.diary.MealRepository
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
 import com.ddiary.domain.meal.CarbsSource
+import com.ddiary.domain.meal.MacroSource
 import com.ddiary.domain.meal.Macronutrients
 import com.ddiary.domain.meal.MealComponent
+import com.ddiary.domain.meal.MealDuration
 import com.ddiary.domain.meal.MealRecord
+import com.ddiary.domain.meal.MealTexture
 import com.ddiary.domain.meal.NaturalUnit
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
@@ -80,6 +83,8 @@ class SqlDelightMealRepository(
                 carbsSource = row.carbs_source?.let(CarbsSource::fromCode),
                 analysis = row.analysis_text,
                 source = SourceId(row.source),
+                portionFactor = row.portion_factor,
+                duration = row.duration_minutes?.let(::toDuration),
             ),
             eventTime = EventTime(
                 utcEpochMs = row.timestamp_utc_ms,
@@ -88,22 +93,25 @@ class SqlDelightMealRepository(
             externalId = row.external_id,
             updatedAtMs = row.updated_at_ms,
             sourceRevision = row.source_revision,
-            portionFactor = row.portion_factor,
-            durationMinutes = row.duration_minutes?.toInt(),
             photoFileRef = row.photo_file_ref,
         )
     }
 
     private fun toComponent(row: Meal_component): MealComponent = MealComponent(
         name = row.name,
-        naturalUnit = NaturalUnit.fromCode(row.unit_code)
-            ?: error("Unknown meal component unit code in storage"),
+        naturalUnit = NaturalUnit.fromCode(row.unit_code),
         unitCount = row.quantity,
         macrosPerUnit = Macronutrients(
             carbsGrams = row.carbs_g,
             proteinGrams = row.protein_g,
             fatGrams = row.fat_g,
         ),
-        totalGrams = row.grams_per_unit?.let { it * row.quantity },
+        gramsPerUnit = row.grams_per_unit,
+        texture = row.texture?.let(MealTexture::fromCode),
+        isDish = row.is_dish != 0L,
+        macroSource = row.macro_source?.let(MacroSource::fromCode),
     )
+
+    private fun toDuration(minutes: Long): MealDuration? =
+        if (minutes in 0L..Int.MAX_VALUE.toLong()) MealDuration.fromMinutes(minutes.toInt()) else null
 }
