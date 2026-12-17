@@ -5,6 +5,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.TextMeasurer
@@ -84,23 +85,37 @@ private fun DrawScope.drawMinimapLine(
     val baseWidth = MINIMAP_LINE_WIDTH_DP.dp.toPx()
     for (strand in chartLineStrands(points, loadedFromUtcMs, loadedToUtcMs)) {
         if (strand.size < 2) continue
-        for (index in 1 until strand.size) {
-            val start = strand[index - 1]
-            val end = strand[index]
-            val style = chartMinimapSegmentStyle(end, lineStyle, defaultColor)
-            drawLine(
-                color = style.color,
-                start = Offset(
-                    chartMinimapFraction(start.utcMs, loadedFromUtcMs, loadedToUtcMs) * size.width,
-                    minimapY(start.value.mgDl, size.height),
-                ),
-                end = Offset(
-                    chartMinimapFraction(end.utcMs, loadedFromUtcMs, loadedToUtcMs) * size.width,
-                    minimapY(end.value.mgDl, size.height),
-                ),
-                strokeWidth = chartLineWidth(baseWidth, style),
-                cap = StrokeCap.Round,
+        if (lineStyle == null) {
+            val path = Path()
+            strand.forEachIndexed { index, point ->
+                val x = chartMinimapFraction(point.utcMs, loadedFromUtcMs, loadedToUtcMs) * size.width
+                val y = minimapY(point.value.mgDl, size.height)
+                if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            }
+            drawPath(
+                path = path,
+                color = defaultColor,
+                style = Stroke(width = baseWidth, cap = StrokeCap.Round, join = StrokeJoin.Round),
             )
+        } else {
+            for (index in 1 until strand.size) {
+                val start = strand[index - 1]
+                val end = strand[index]
+                val style = lineStyle.invoke(end)
+                drawLine(
+                    color = style.color,
+                    start = Offset(
+                        chartMinimapFraction(start.utcMs, loadedFromUtcMs, loadedToUtcMs) * size.width,
+                        minimapY(start.value.mgDl, size.height),
+                    ),
+                    end = Offset(
+                        chartMinimapFraction(end.utcMs, loadedFromUtcMs, loadedToUtcMs) * size.width,
+                        minimapY(end.value.mgDl, size.height),
+                    ),
+                    strokeWidth = chartLineWidth(baseWidth, style),
+                    cap = StrokeCap.Round,
+                )
+            }
         }
     }
 }
