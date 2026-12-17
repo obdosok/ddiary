@@ -2,6 +2,7 @@ package com.ddiary.ui.screen.composer
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -29,6 +30,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ddiary.domain.EventTime
 import com.ddiary.ui.R
 import com.ddiary.ui.screen.manualglucose.datePickerDialog
 import com.ddiary.ui.screen.manualglucose.outOfRangeDialog
@@ -44,7 +46,10 @@ import kotlinx.coroutines.launch
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun composerSheet(viewModel: ComposerViewModel) {
+fun composerSheet(
+    viewModel: ComposerViewModel,
+    onShowOnChart: ((EventTime) -> Unit)? = null,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
@@ -55,13 +60,17 @@ fun composerSheet(viewModel: ComposerViewModel) {
         },
         sheetState = sheetState,
     ) {
-        sheetContent(state = state, viewModel = viewModel)
+        sheetContent(state = state, viewModel = viewModel, onShowOnChart = onShowOnChart)
     }
-    composerDialogs(state = state, viewModel = viewModel)
+    composerDialogs(state = state, viewModel = viewModel, onShowOnChart = onShowOnChart)
 }
 
 @Composable
-private fun sheetContent(state: ComposerUiState, viewModel: ComposerViewModel) {
+private fun sheetContent(
+    state: ComposerUiState,
+    viewModel: ComposerViewModel,
+    onShowOnChart: ((EventTime) -> Unit)?,
+) {
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     val isSaving = when (state.selectedTab) {
         ComposerTab.INSULIN -> state.insulin.isSaving
@@ -93,27 +102,54 @@ private fun sheetContent(state: ComposerUiState, viewModel: ComposerViewModel) {
             enabled = !isSaving && !state.isDeleting,
             controller = viewModel.timeChip,
         )
-        Column(
-            modifier = Modifier
-                .weight(1f, fill = false)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space4),
-        ) {
-            when (state.selectedTab) {
-                ComposerTab.INSULIN -> insulinForm(
-                    state = state.insulin,
-                    controller = viewModel.insulinForm,
-                    isEditing = state.editingRecordId != null,
-                )
-
-                ComposerTab.GLUCOSE -> glucoseForm(
-                    state = state.glucose,
-                    onValueChange = viewModel.glucoseForm::onValueChanged,
-                )
-            }
+        if (state.editingRecordId != null && onShowOnChart != null) {
+            showOnChartChip(
+                enabled = !isSaving && !state.isDeleting,
+                onClick = { viewModel.onShowOnChart()?.let(onShowOnChart) },
+                typography = typography,
+            )
         }
+        sheetForm(state, viewModel)
         sheetFooter(state = state, viewModel = viewModel, typography = typography)
     }
+}
+
+@Composable
+private fun ColumnScope.sheetForm(state: ComposerUiState, viewModel: ComposerViewModel) {
+    Column(
+        modifier = Modifier
+            .weight(1f, fill = false)
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space4),
+    ) {
+        when (state.selectedTab) {
+            ComposerTab.INSULIN -> insulinForm(
+                state = state.insulin,
+                controller = viewModel.insulinForm,
+                isEditing = state.editingRecordId != null,
+            )
+
+            ComposerTab.GLUCOSE -> glucoseForm(
+                state = state.glucose,
+                onValueChange = viewModel.glucoseForm::onValueChanged,
+            )
+        }
+    }
+}
+
+@Composable
+private fun showOnChartChip(enabled: Boolean, onClick: () -> Unit, typography: DdiaryTypography) {
+    AssistChip(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),
+        label = {
+            Text(
+                text = stringResource(R.string.editor_show_on_chart),
+                style = typography.label,
+            )
+        },
+    )
 }
 
 @Composable
@@ -235,7 +271,11 @@ private fun saveButton(
 }
 
 @Composable
-private fun composerDialogs(state: ComposerUiState, viewModel: ComposerViewModel) {
+private fun composerDialogs(
+    state: ComposerUiState,
+    viewModel: ComposerViewModel,
+    onShowOnChart: ((EventTime) -> Unit)?,
+) {
     state.glucose.pendingOutOfRange?.let { confirmation ->
         outOfRangeDialog(
             confirmation = confirmation,
@@ -274,7 +314,12 @@ private fun composerDialogs(state: ComposerUiState, viewModel: ComposerViewModel
         )
     }
     if (state.discardDialogVisible) {
-        discardDialog(onKeepEditing = viewModel::onDiscardDismissed, onDiscard = viewModel::onDiscardConfirmed)
+        discardDialog(
+            onKeepEditing = viewModel::onDiscardDismissed,
+            onDiscard = {
+                viewModel.onDiscardConfirmed()?.let { time -> onShowOnChart?.invoke(time) }
+            },
+        )
     }
     state.deletePrompt?.let { prompt ->
         deleteRecordDialog(

@@ -246,6 +246,7 @@
     <string name="chart_marker_menu_meal">%1$s · %2$s</string>
     <string name="chart_marker_menu_fingerstick">Fingerstick %1$s · %2$s</string>
     <string name="sources_title">Data sources</string>
+    <string name="editor_show_on_chart">Show on chart</string>
     <string name="sources_companion">Local companion</string>
     <string name="sources_status_connected">Connected · synced %1$s, %2$s ago</string>
     <string name="sources_status_not_responding">Not responding · last sync %1$s ago</string>

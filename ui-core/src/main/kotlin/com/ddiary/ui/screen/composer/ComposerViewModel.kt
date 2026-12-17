@@ -124,7 +124,13 @@ class ComposerViewModel(
             val failure = outcome.exceptionOrNull()
             if (failure is CancellationException || failure is Error) throw failure
             if (failure != null) {
-                logLoadFailure(failure)
+                logManualGlucoseFailure(
+                    logger = logger,
+                    utcEpochMs = clock.nowUtcEpochMs(),
+                    eventCode = RECORD_LOAD_FAILED,
+                    traceId = TraceId(idGenerator.nextId()),
+                    failure = failure,
+                )
                 return@launch
             }
             outcome.getOrNull()?.let(::openEdit)
@@ -139,25 +145,48 @@ class ComposerViewModel(
     /** Returns true when the sheet must stay open, because the discard dialog took over the close. */
     fun onDismissRequested(): Boolean {
         val snapshot = store.current()
-        if (snapshot.glucose.isSaving || snapshot.insulin.isSaving || snapshot.isDeleting) return true
-        val dirty = snapshot.glucose.valueText != snapshot.glucose.openingValueText ||
-            snapshot.insulin.differsFromOpening() ||
-            snapshot.time.selected != snapshot.time.opening
+        if (snapshot.isBusy()) return true
+        val dirty = snapshot.isDirty()
         if (dirty) {
-            store.update { it.copy(discardDialogVisible = true) }
+            store.update { it.copy(discardDialogVisible = true, pendingShowOnChart = null) }
         } else {
             close()
         }
         return dirty
     }
 
-    fun onDiscardConfirmed() {
-        if (store.current().isDeleting) return
+    /**
+     * Closes the editor for "Show on chart" and returns the record's stored time and UTC offset;
+     * unsaved edits go through the discard dialog first, and null means the editor stays open
+     * (UI spec 0004).
+     */
+    fun onShowOnChart(): EventTime? {
+        val snapshot = store.current()
+        val allowed = snapshot.editingRecordId != null && !snapshot.isBusy()
+        val target = snapshot.time.opening
+        return when {
+            !allowed -> null
+            snapshot.isDirty() -> {
+                store.update { it.copy(discardDialogVisible = true, pendingShowOnChart = target) }
+                null
+            }
+            else -> {
+                close()
+                target
+            }
+        }
+    }
+
+    fun onDiscardConfirmed(): EventTime? {
+        val snapshot = store.current()
+        if (snapshot.isDeleting) return null
+        val target = snapshot.pendingShowOnChart
         close()
+        return target
     }
 
     fun onDiscardDismissed() {
-        store.update { it.copy(discardDialogVisible = false) }
+        store.update { it.copy(discardDialogVisible = false, pendingShowOnChart = null) }
     }
 
     private fun close() {
@@ -191,20 +220,18 @@ class ComposerViewModel(
         if (record is HistoryRecord.Insulin) insulinForm.onOpened(record.record)
     }
 
-    private fun logLoadFailure(failure: Throwable) {
-        logManualGlucoseFailure(
-            logger = logger,
-            utcEpochMs = clock.nowUtcEpochMs(),
-            eventCode = RECORD_LOAD_FAILED,
-            traceId = TraceId(idGenerator.nextId()),
-            failure = failure,
-        )
-    }
-
     private companion object {
         val RECORD_LOAD_FAILED = LogEventCode("ui.composer_record_load_failed")
     }
 }
+
+private fun ComposerUiState.isBusy(): Boolean =
+    glucose.isSaving || insulin.isSaving || isDeleting
+
+private fun ComposerUiState.isDirty(): Boolean =
+    glucose.valueText != glucose.openingValueText ||
+        insulin.differsFromOpening() ||
+        time.selected != time.opening
 
 private fun freshState(
     anchor: EventTime,

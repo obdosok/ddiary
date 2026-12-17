@@ -12,10 +12,12 @@ import com.ddiary.diary.ObserveChartWindowUseCase
 import com.ddiary.diary.ObserveDisplayUnitUseCase
 import com.ddiary.diary.ObserveGlucoseReadingsUseCase
 import com.ddiary.diary.SettingsRepository
+import com.ddiary.domain.EventTime
 import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.platform.logging.LoggingComponents
 import com.ddiary.ui.chart.ChartDisplay
 import com.ddiary.ui.chart.ChartOpenCallbacks
+import com.ddiary.ui.chart.ChartRecordRef
 import com.ddiary.ui.extension.ChartSlots
 import com.ddiary.ui.screen.chart.ChartDependencies
 import com.ddiary.ui.screen.chart.ChartNavigationAction
@@ -23,8 +25,12 @@ import com.ddiary.ui.screen.chart.ChartViewModel
 import com.ddiary.ui.screen.chart.chartViewModelFactory
 import com.ddiary.ui.screen.chart.fullscreenChartScreen
 import com.ddiary.ui.screen.composer.ComposerRepositories
+import com.ddiary.ui.screen.composer.ComposerViewModel
+import com.ddiary.ui.screen.composer.composerSheet
+import com.ddiary.ui.screen.home.HomeChart
 import com.ddiary.ui.screen.home.chartScreenActions
 import com.ddiary.ui.screen.home.createChartDisplay
+import com.ddiary.ui.screen.home.rememberHomeChart
 import com.ddiary.ui.time.LocalDateTimeConverter
 import java.util.Locale
 
@@ -85,11 +91,15 @@ internal fun rememberChartDestination(
 @Composable
 internal fun chartFullscreenDestination(
     chart: ChartDestination,
+    composerOpen: Boolean,
     onOpenSources: () -> Unit,
+    onOpenRecord: (ChartRecordRef) -> Unit,
 ): Boolean {
     val state by chart.viewModel.state.collectAsStateWithLifecycle()
     if (!state.navigation.fullscreen) return false
-    BackHandler { chart.viewModel.onChartNavigation(ChartNavigationAction.FullscreenChanged(false)) }
+    BackHandler(enabled = !composerOpen) {
+        chart.viewModel.onChartNavigation(ChartNavigationAction.FullscreenChanged(false))
+    }
     fullscreenChartScreen(
         state = state,
         actions = chartScreenActions(chart.viewModel),
@@ -100,7 +110,53 @@ internal fun chartFullscreenDestination(
                 chart.viewModel.onChartNavigation(ChartNavigationAction.FullscreenChanged(false))
                 onOpenSources()
             },
+            onOpenRecord = onOpenRecord,
         ),
     )
     return true
+}
+
+@Composable
+internal fun rememberChartCard(chart: ChartDestination, composerViewModel: ComposerViewModel): HomeChart =
+    rememberHomeChart(chart.viewModel, chart.display, chart::openFullscreen) { ref ->
+        composerViewModel.onEditOpened(ref.id)
+    }
+
+/** Renders the fullscreen route with the editor shell; a marker tap keeps fullscreen behind it. */
+@Composable
+internal fun chartFullscreenRoute(
+    chart: ChartDestination,
+    composerViewModel: ComposerViewModel,
+    shellViewModel: ShellViewModel,
+    composerOpen: Boolean,
+): Boolean {
+    if (!chartFullscreenDestination(
+            chart = chart,
+            composerOpen = composerOpen,
+            onOpenSources = { shellViewModel.onDestinationSelected(ShellDestination.SETTINGS) },
+            onOpenRecord = { composerViewModel.onEditOpened(it.id) },
+        )
+    ) {
+        return false
+    }
+    composerHost(composerOpen, composerViewModel, chart.viewModel, shellViewModel)
+    return true
+}
+
+/** Show on chart: leaves fullscreen, focuses Home on the record's time and stored offset. */
+internal fun showOnChart(viewModel: ChartViewModel, shell: ShellViewModel, time: EventTime) {
+    viewModel.onChartNavigation(ChartNavigationAction.FullscreenChanged(false))
+    viewModel.onChartNavigation(ChartNavigationAction.FocusTime(time.utcEpochMs, time.utcOffsetSeconds))
+    shell.onDestinationSelected(ShellDestination.HOME)
+}
+
+@Composable
+internal fun composerHost(
+    open: Boolean,
+    composerViewModel: ComposerViewModel,
+    chart: ChartViewModel,
+    shell: ShellViewModel,
+) {
+    if (!open) return
+    composerSheet(composerViewModel) { time -> showOnChart(chart, shell, time) }
 }
