@@ -124,6 +124,7 @@ class ComposerViewModel(
             scope = viewModelScope,
             effectChannel = effectChannel,
             onSaved = recordActions::onSaved,
+            ai = dependencies.mealAi,
         ),
     )
 

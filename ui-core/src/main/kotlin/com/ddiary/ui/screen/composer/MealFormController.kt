@@ -15,12 +15,16 @@ class MealFormController internal constructor(
     internal var quickJob: Job? = null
     internal var searchJob: Job? = null
     internal var togetherJob: Job? = null
+    internal var aiJob: Job? = null
+    internal var aiToken = 0L
+    internal var aiPendingTurn: MealAiTurn? = null
     internal val favouritesInFlight = mutableSetOf<Long>()
 
     /** A basal reminder or an existing record hides the favourite chips, so it does not observe the list. */
     fun onOpened(showFavourites: Boolean = true) {
         session += 1
         stopSearch()
+        stopAi()
         store.updateMeal { MealFormUiState() }
         if (showFavourites) {
             observeFavourites()
@@ -105,7 +109,7 @@ class MealFormController internal constructor(
     fun onSaveClicked() {
         val composer = store.current()
         val meal = composer.meal
-        if (!meal.isSaving && !composer.isDeleting) {
+        if (!meal.isSaving && !meal.ai.inFlight && !composer.isDeleting) {
             if (meal.components.isEmpty()) {
                 store.updateMeal {
                     it.copy(noComponentsError = true, errors = emptyMap(), saveErrorVisible = false)
