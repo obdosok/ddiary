@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.heading
@@ -83,6 +84,11 @@ internal fun mealCompactField(
                     label = config.label?.let { { Text(text = it) } },
                     placeholder = config.placeholder?.let { { Text(text = it) } },
                     contentPadding = PaddingValues(DdiaryDimensions.space2),
+                    colors = if (config.flat) {
+                        OutlinedTextFieldDefaults.colors(unfocusedBorderColor = Color.Transparent)
+                    } else {
+                        OutlinedTextFieldDefaults.colors()
+                    },
                 )
             },
         )

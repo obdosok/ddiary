@@ -1,9 +1,7 @@
 package com.ddiary.ui.screen.composer
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15,33 +13,30 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import com.ddiary.ui.R
 import com.ddiary.ui.theme.DdiaryColors
-import com.ddiary.ui.theme.DdiaryDimensions
 import com.ddiary.ui.theme.DdiaryTypography
 
-/** The "+ Component" chip; opened, it shows the search field, its results and the new-component row. */
+/** The last row of the Components group: "+ Component"; opened, it shows the search field and its results. */
 @Composable
 internal fun addComponentSection(state: MealFormUiState, controller: MealFormController, enabled: Boolean) {
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     val search = state.componentSearch
-    Column(verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2)) {
-        if (!search.open) {
-            AssistChip(
-                onClick = controller::onComponentSearchOpened,
-                enabled = enabled,
-                label = {
-                    mealChipText(stringResource(R.string.meal_add_component))
-                },
-            )
-        }
-        if (search.open) {
-            componentSearchBody(search, controller, enabled)
-        } else {
-            Text(
-                text = stringResource(R.string.meal_add_component_hint),
-                style = typography.meta,
-                color = colors.glucoseUnit,
-            )
+    if (search.open) {
+        componentSearchBody(search, controller, enabled)
+    } else {
+        groupRow(onClick = if (enabled) controller::onComponentSearchOpened else null) {
+            Column {
+                Text(
+                    text = stringResource(R.string.meal_add_component),
+                    style = typography.body,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    text = stringResource(R.string.meal_add_component_hint),
+                    style = typography.meta,
+                    color = colors.glucoseUnit,
+                )
+            }
         }
     }
 }

@@ -1,41 +1,49 @@
 package com.ddiary.ui.screen.composer
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Surface
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import com.ddiary.ui.R
 import com.ddiary.ui.theme.DdiaryColors
 import com.ddiary.ui.theme.DdiaryDimensions
 import com.ddiary.ui.theme.DdiaryTypography
 
 private const val STACKED_MACROS_FONT_SCALE = 1.5f
-private val BASIS_BORDER_WIDTH = 1.dp
-private val BASIS_CHIP_HEIGHT = 32.dp
-private const val SWAP_ARROWS = " \u21C4"
+private const val EMPTY_VALUE = "\u2014"
+private val MACRO_FIELD_HEIGHT = 48.dp
 
-/** Basis chip and the three labelled macro fields, shown and typed in the chosen basis (UI spec 0003 section 2). */
+/**
+ * NUTRITION: the basis segmented control "per 1 slice | per 100 g" and the three macro values as large numbers in
+ * one group, shown and typed in the chosen basis (UI spec 0003 section 2a).
+ */
 @Composable
-internal fun mealMacrosRow(
+internal fun mealNutritionSection(
     draft: MealComponentDraft,
     errors: MealComponentErrors?,
     enabled: Boolean,
@@ -43,63 +51,54 @@ internal fun mealMacrosRow(
 ) {
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
-    val locale = LocalConfiguration.current.locales[0]
-    val formatter = remember(locale) { MealNumberFormatter(locale) }
+    val formatter = rememberMealFormatter()
     val available = draft.gramsLimit() != null
-    val stacked = LocalDensity.current.fontScale >= STACKED_MACROS_FONT_SCALE
     val fields = macroFields(draft, errors, controller)
-    Column(verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space1)) {
-        val chip: @Composable () -> Unit = { basisChip(draft, enabled && available, typography, controller) }
-        if (stacked) {
-            chip()
-            fields.forEach { macroField(Modifier.fillMaxWidth(), it, enabled) }
+    val basisLabels = listOf(
+        stringResource(R.string.meal_basis_unit, naturalUnitLabel(draft.unit)),
+        stringResource(R.string.meal_basis_100g),
+    )
+    formGroup(
+        caption = stringResource(R.string.meal_nutrition_caption),
+        trailing = {
+            segmentedControl(
+                labels = basisLabels,
+                selectedIndex = if (draft.per100g) 1 else 0,
+                onSelected = { controller.onComponentBasisChanged(draft.key, it == 1) },
+                isEnabled = { enabled && (it == 0 || available) },
+            )
+        },
+    ) {
+        if (LocalDensity.current.fontScale >= STACKED_MACROS_FONT_SCALE) {
+            fields.forEachIndexed { index, field ->
+                if (index > 0) groupDivider()
+                groupRow {
+                    mealSectionLabel(stringResource(field.labelRes), modifier = Modifier.weight(1f))
+                    macroValueField(Modifier.weight(1f), field, enabled)
+                }
+            }
         } else {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
-                verticalAlignment = Alignment.Bottom,
-            ) {
-                chip()
-                fields.forEach { macroField(Modifier.weight(1f), it, enabled) }
+            Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+                fields.forEachIndexed { index, field ->
+                    if (index > 0) VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Column(
+                        modifier = Modifier.weight(1f).padding(vertical = DdiaryDimensions.space2),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        macroValueField(Modifier.fillMaxWidth(), field, enabled)
+                        mealSectionLabel(stringResource(field.labelRes))
+                    }
+                }
             }
         }
-        if (!available) {
-            Text(text = stringResource(R.string.meal_basis_needs_grams), style = typography.meta)
-        }
-        fields.forEach { field ->
-            field.error?.let { inlineError(mealErrorMessage(it, formatter), typography, colors) }
-        }
     }
-}
-
-@Composable
-private fun basisChip(
-    draft: MealComponentDraft,
-    enabled: Boolean,
-    typography: DdiaryTypography,
-    controller: MealFormController,
-) {
-    val basisLabel = if (draft.per100g) {
-        stringResource(R.string.meal_basis_100g)
-    } else {
-        stringResource(R.string.meal_basis_unit, naturalUnitLabel(draft.unit))
+    if (!available) {
+        Text(text = stringResource(R.string.meal_basis_needs_grams), style = typography.meta)
     }
-    Surface(
-        onClick = { controller.onComponentBasisChanged(draft.key, !draft.per100g) },
-        enabled = enabled,
-        modifier = Modifier.heightIn(min = BASIS_CHIP_HEIGHT),
-        shape = MaterialTheme.shapes.small,
-        color = Color.Transparent,
-        border = BorderStroke(BASIS_BORDER_WIDTH, MaterialTheme.colorScheme.outlineVariant),
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(
-                text = basisLabel + SWAP_ARROWS,
-                style = MaterialTheme.typography.labelMedium,
-                maxLines = 2,
-                modifier = Modifier.padding(horizontal = DdiaryDimensions.space2, vertical = DdiaryDimensions.space1),
-            )
-        }
+    fields.forEach { field ->
+        field.error?.let { inlineError(mealErrorMessage(it, formatter), typography, colors) }
     }
+    errors?.overWeight?.let { inlineError(mealErrorMessage(it, formatter), typography, colors) }
 }
 
 private fun macroFields(
@@ -125,7 +124,9 @@ private data class MacroFieldData(
     val value: String,
     val error: MealValidationError?,
     val onChange: (String) -> Unit,
-)
+) {
+    val labelRes: Int get() = kind.labelRes
+}
 
 private enum class MacroKind(val labelRes: Int) {
     CARBS(R.string.meal_carbs),
@@ -134,25 +135,42 @@ private enum class MacroKind(val labelRes: Int) {
 }
 
 @Composable
-private fun macroField(modifier: Modifier, field: MacroFieldData, enabled: Boolean) {
-    val typography = DdiaryTypography.from(MaterialTheme.typography)
-    val locale = LocalConfiguration.current.locales[0]
-    val formatter = remember(locale) { MealNumberFormatter(locale) }
-    val label = stringResource(field.kind.labelRes)
+private fun macroValueField(modifier: Modifier, field: MacroFieldData, enabled: Boolean) {
+    val colors = DdiaryColors.from(MaterialTheme.colorScheme)
+    val formatter = rememberMealFormatter()
+    val focusManager = LocalFocusManager.current
+    val label = stringResource(field.labelRes)
     val errorText = field.error?.let { mealErrorMessage(it, formatter) }.orEmpty()
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space1)) {
-        mealSectionLabel(label)
-        mealCompactNumberField(
-            value = field.value,
-            onValueChange = field.onChange,
-            enabled = enabled,
-            isError = field.error != null,
-            modifier = Modifier
-                .fillMaxWidth()
-                .semantics {
-                    contentDescription = label
-                    if (errorText.isNotEmpty()) error(errorText)
-                },
-        )
-    }
+    val color = if (field.error != null) colors.validationError else MaterialTheme.colorScheme.onSurface
+    BasicTextField(
+        value = field.value,
+        onValueChange = field.onChange,
+        modifier = modifier
+            .heightIn(min = MACRO_FIELD_HEIGHT)
+            .semantics {
+                contentDescription = label
+                if (errorText.isNotEmpty()) error(errorText)
+            },
+        enabled = enabled,
+        singleLine = true,
+        textStyle = MaterialTheme.typography.headlineSmall.copy(color = color, textAlign = TextAlign.Center),
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+        decorationBox = { inner ->
+            Box(
+                modifier = Modifier.fillMaxWidth().heightIn(min = MACRO_FIELD_HEIGHT),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (field.value.isEmpty()) {
+                    Text(
+                        text = EMPTY_VALUE,
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                inner()
+            }
+        },
+    )
 }
