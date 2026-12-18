@@ -114,7 +114,6 @@ class ComposerViewModel(
             entryService = dependencies.mealEntryService,
             favourites = dependencies.favourites,
             suggestMeals = dependencies.suggestMeals,
-            recentMeals = dependencies.recentMeals,
             quickMeals = dependencies.quickMeals,
             repeatMeal = dependencies.repeatMeal,
             idGenerator = dependencies.idGenerator,

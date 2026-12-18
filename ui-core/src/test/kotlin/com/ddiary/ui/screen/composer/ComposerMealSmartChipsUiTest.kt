@@ -1,7 +1,9 @@
 package com.ddiary.ui.screen.composer
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.ddiary.diary.MealReading
@@ -26,12 +28,13 @@ class ComposerMealSmartChipsUiTest {
 
     @Test
     fun theIdleFormShowsTheTimeOfDayChipsAndTheRecentRows() {
-        newForm(pastMeal("Porridge"))
+        newForm(pastMeal("Porridge"), pastMeal("Toast", hour = 2))
 
         composeRule.onNodeWithText("USUALLY AT THIS TIME").assertIsDisplayed()
         composeRule.onNodeWithText("Porridge · 30 g").assertIsDisplayed()
         composeRule.onNodeWithText("RECENT · REPEAT").assertIsDisplayed()
-        composeRule.onNodeWithText("today, 11:00").assertIsDisplayed()
+        composeRule.onNodeWithText("today, 02:00").assertIsDisplayed()
+        composeRule.onAllNodesWithText("today, 11:00").assertCountEquals(0)
     }
 
     @Test
@@ -55,7 +58,7 @@ class ComposerMealSmartChipsUiTest {
         viewModel.mealForm.onComponentCollapsed()
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("RECENT · REPEAT").assertDoesNotExist()
+        composeRule.onAllNodesWithText("RECENT · REPEAT").assertCountEquals(0)
         composeRule.onNodeWithText("Porridge · 30 g").performClick()
         composeRule.waitForIdle()
 
@@ -67,13 +70,13 @@ class ComposerMealSmartChipsUiTest {
 
     @Test
     fun aRecentRowRepeatsTheMeal() {
-        val viewModel = newForm(pastMeal("Porridge"))
+        val viewModel = newForm(pastMeal("Porridge"), pastMeal("Toast", hour = 2))
 
-        composeRule.onNodeWithText("today, 11:00").performClick()
+        composeRule.onNodeWithText("today, 02:00").performClick()
         composeRule.waitForIdle()
 
-        assertEquals("Porridge", viewModel.state.value.meal.description)
-        composeRule.onNodeWithText("RECENT · REPEAT").assertDoesNotExist()
+        assertEquals("Toast", viewModel.state.value.meal.description)
+        composeRule.onAllNodesWithText("RECENT · REPEAT").assertCountEquals(0)
     }
 
     private fun newForm(vararg meals: MealReading): ComposerViewModel {
@@ -84,9 +87,10 @@ class ComposerMealSmartChipsUiTest {
         return viewModel
     }
 
-    private fun pastMeal(text: String): MealReading = storedMeal(
+    /** A meal at [hour] o'clock on the fake clock's day: 11:00 is inside the chip window, 02:00 is not. */
+    private fun pastMeal(text: String, hour: Int = 11): MealReading = storedMeal(
         text = text,
-        time = EventTime(epochMs(2026, 12, 14, 11, 0), utcOffsetSeconds = 0),
+        time = EventTime(epochMs(2026, 12, 14, hour, 0), utcOffsetSeconds = 0),
         components = listOf(
             MealComponent(
                 name = "Oats",

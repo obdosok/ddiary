@@ -125,7 +125,7 @@ class ComposerMealRepeatUiTest {
     private fun recentMeal(text: String, id: String = STORED_MEAL_ID): MealReading =
         storedMeal(
             text = text,
-            time = EventTime(epochMs(2026, 12, 14, 11, 0), utcOffsetSeconds = 0),
+            time = EventTime(epochMs(2026, 12, 14, 2, 0), utcOffsetSeconds = 0),
             components = listOf(
                 MealComponent(
                     name = "Oats",

@@ -16,7 +16,8 @@ import com.ddiary.ui.theme.DdiaryDimensions
 
 /**
  * Meal form layout: search field, then either the inline results (field focused or with text) or the smart chips,
- * Components and details (UI spec 0003 section 2a).
+ * Components and details (UI spec 0003 section 2a). Details appear with the first component; an existing meal
+ * always shows them.
  */
 @Composable
 internal fun mealForm(state: MealFormUiState, controller: MealFormController, editing: Boolean, deleting: Boolean) {
@@ -31,7 +32,7 @@ internal fun mealForm(state: MealFormUiState, controller: MealFormController, ed
         } else {
             if (!editing) mealSmartChips(state, controller, enabled)
             if (state.components.isNotEmpty()) componentsSection(state, controller, enabled)
-            mealDetailsSection(state, controller, enabled)
+            if (editing || state.components.isNotEmpty()) mealDetailsSection(state, controller, enabled)
         }
     }
 }

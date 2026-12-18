@@ -15,7 +15,7 @@ class MealFormQuickChipsTest {
     private val now = epochMs(2026, 12, 14, 12, 30)
 
     @Test
-    fun theRecentBlockHoldsTheThreeNewestDistinctMealsAndStaysAbsentWithoutMeals() = runMealFormTest {
+    fun theRecentBlockHoldsTheThreeNewestMealsThatAreNotShownAsChipsAndStaysAbsentWithoutMeals() = runMealFormTest {
         val repository = FakeMealRepository()
         val viewModel = opened(repository)
         assertTrue(viewModel.state.value.meal.recent.isEmpty())
@@ -24,7 +24,8 @@ class MealFormQuickChipsTest {
         repository.seed(meal("dup", "meal 1", now - 9 * HOUR))
         advanceUntilIdle()
 
-        assertEquals(listOf("m1", "m2", "m3"), viewModel.state.value.meal.recent.map { it.id })
+        assertEquals(listOf("Meal 1", "Meal 2"), viewModel.state.value.meal.quick.map { it.name })
+        assertEquals(listOf("m3", "m4", "m5"), viewModel.state.value.meal.recent.map { it.id })
     }
 
     @Test
@@ -79,7 +80,7 @@ class MealFormQuickChipsTest {
         val repository = FakeMealRepository().apply { seed(importedMeal(carbs = 30.0, protein = null, fat = null)) }
         val viewModel = opened(repository)
 
-        viewModel.mealForm.onRecentPicked(viewModel.state.value.meal.recent.single())
+        viewModel.mealForm.onQuickMealPicked(viewModel.state.value.meal.quick.single())
         val key = viewModel.state.value.meal.components.single().key
         viewModel.mealForm.onSaveClicked()
         advanceUntilIdle()
@@ -119,22 +120,19 @@ class MealFormQuickChipsTest {
         repository.seed(meal("b", "B", now - 24 * HOUR))
         advanceUntilIdle()
 
-        assertEquals(listOf("a"), viewModel.state.value.meal.recent.map { it.id })
         assertEquals(listOf("A"), viewModel.state.value.meal.quick.map { it.name })
+        assertTrue(viewModel.state.value.meal.recent.isEmpty())
     }
 
     @Test
-    fun aReadFailureLeavesTheBlocksAbsentAndEachIsLoggedOnce() = runMealFormTest {
+    fun aReadFailureLeavesTheBlocksAbsentAndIsLoggedOnce() = runMealFormTest {
         val repository = FakeMealRepository().apply { latestFailure = IllegalStateException("disk") }
         val logger = FakeLogger()
         val viewModel = opened(repository, logger)
 
         assertTrue(viewModel.state.value.meal.recent.isEmpty())
         assertTrue(viewModel.state.value.meal.quick.isEmpty())
-        assertEquals(
-            listOf("ui.meal_recent_failed", "ui.meal_quick_failed"),
-            logger.records.map { it.eventCode.value }.sorted().reversed(),
-        )
+        assertEquals(listOf("ui.meal_quick_failed"), logger.records.map { it.eventCode.value })
     }
 
     private fun TestScope.opened(repository: FakeMealRepository, logger: FakeLogger = FakeLogger()): ComposerViewModel {
