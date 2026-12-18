@@ -39,7 +39,7 @@ class MealInputBoundsTest {
     fun jpegPhotosBecomeImagesAndBlankTextIsDropped() {
         val input = MealAnalysisInput.withJpegPhotos("  ", listOf(byteArrayOf(1, 2), byteArrayOf(3)))
         assertEquals(null, input.text)
-        assertEquals(listOf(2, 1), input.photoBytes.map { it.size })
+        assertEquals(listOf(2, 1), input.photos.map { it.bytes.size })
         assertEquals("image/jpeg", input.photos.first().mimeType)
         assertFailsWith<IllegalArgumentException> { MealAnalysisInput.withJpegPhotos(null, emptyList()) }
         assertFailsWith<IllegalArgumentException> {

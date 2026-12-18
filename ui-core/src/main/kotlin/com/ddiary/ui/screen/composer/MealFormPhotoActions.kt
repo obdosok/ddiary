@@ -21,18 +21,23 @@ fun MealFormController.onPhotoPicked(source: PhotoSource) {
         return
     }
     val startSession = session
+    val startEpoch = closeEpoch
     store.updateMeal { it.copy(photoBusy = true, ai = it.ai.copy(error = null)) }
     environment.scope.launch {
-        val traceId = TraceId(environment.idGenerator.nextId())
-        val ref = storePhoto(support, source, traceId)
-        if (startSession != session) {
+        var ref: PhotoRef? = null
+        try {
+            ref = storePhoto(support, source, TraceId(environment.idGenerator.nextId()))
+        } finally {
+            if (startSession == session && startEpoch == closeEpoch) store.updateMeal { it.copy(photoBusy = false) }
+        }
+        if (startSession != session || startEpoch != closeEpoch) {
             ref?.let { forget(it) }
         } else {
             store.updateMeal { meal ->
                 if (ref == null) {
-                    meal.copy(photoBusy = false, ai = meal.ai.copy(error = MealAiFormError.PHOTO))
+                    meal.copy(ai = meal.ai.copy(error = MealAiFormError.PHOTO))
                 } else {
-                    meal.copy(photoBusy = false, photos = meal.photos + ref, saveErrorVisible = false)
+                    meal.copy(photos = meal.photos + ref, saveErrorVisible = false)
                 }
             }
             if (ref != null) parseStraightAway()
