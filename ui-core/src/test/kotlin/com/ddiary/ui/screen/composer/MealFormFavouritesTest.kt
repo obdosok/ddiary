@@ -38,7 +38,7 @@ class MealFormFavouritesTest {
         harness.controller.onOpened()
         advanceUntilIdle()
 
-        harness.controller.onFavouriteTapped(harness.meal.favourites.single())
+        harness.controller.onQuickMealPicked(harness.meal.quick.single())
 
         assertEquals("Oats", harness.meal.description)
         val draft = harness.meal.components.single()
@@ -47,28 +47,32 @@ class MealFormFavouritesTest {
     }
 
     @Test
-    fun favouriteTapsAreIgnoredOnANonEmptyForm() = runMealFormTest {
+    fun aFavouriteTapAppendsToANonEmptyFormAndKeepsItsNameAndFactor() = runMealFormTest {
         val harness = createMealHarness(this)
-        harness.favouriteRepository.seed(componentFavourite())
+        harness.favouriteRepository.seed(mealFavourite(portionFactor = 1.5))
         harness.controller.onOpened()
         advanceUntilIdle()
         harness.controller.onComponentAdded("Rice")
 
-        harness.controller.onFavouriteTapped(componentFavourite())
+        harness.controller.onQuickMealPicked(harness.meal.quick.single())
 
-        assertEquals(listOf("Rice"), harness.meal.components.map { it.nameText })
+        assertEquals(listOf("Rice", "Oats"), harness.meal.components.map { it.nameText })
         assertEquals("", harness.meal.description)
+        assertEquals(1.0, harness.meal.portionFactor)
     }
 
     @Test
-    fun favouriteTapsAreIgnoredWhileAnExistingRecordIsEdited() = runMealFormTest {
+    fun severalChipTapsBuildOneMeal() = runMealFormTest {
         val harness = createMealHarness(this)
+        harness.favouriteRepository.seed(componentFavourite())
         harness.controller.onOpened()
-        harness.store.update { it.copy(editingRecordId = "meal-1") }
+        advanceUntilIdle()
+        val chip = harness.meal.quick.single()
 
-        harness.controller.onFavouriteTapped(componentFavourite())
+        harness.controller.onQuickMealPicked(chip)
+        harness.controller.onQuickMealPicked(chip)
 
-        assertTrue(harness.meal.components.isEmpty())
+        assertEquals(listOf("Oats", "Oats"), harness.meal.components.map { it.nameText })
     }
 
     @Test
@@ -77,7 +81,7 @@ class MealFormFavouritesTest {
         harness.favouriteRepository.seed(componentFavourite())
         harness.controller.onOpened()
         advanceUntilIdle()
-        harness.controller.onFavouriteTapped(harness.meal.favourites.single())
+        harness.controller.onQuickMealPicked(harness.meal.quick.single())
 
         harness.controller.onSaveClicked()
         advanceUntilIdle()
@@ -94,7 +98,7 @@ class MealFormFavouritesTest {
         harness.favouriteRepository.seed(mealFavourite(portionFactor = 1.5))
         harness.controller.onOpened()
         advanceUntilIdle()
-        harness.controller.onFavouriteTapped(harness.meal.favourites.single())
+        harness.controller.onQuickMealPicked(harness.meal.quick.single())
 
         harness.controller.onSaveClicked()
         advanceUntilIdle()
@@ -204,11 +208,13 @@ class MealFormFavouritesTest {
     @Test
     fun tappingAComponentFavouriteAfterAnEmptySaveClearsTheNoComponentsError() = runMealFormTest {
         val harness = createMealHarness(this)
+        harness.favouriteRepository.seed(componentFavourite())
         harness.controller.onOpened()
+        advanceUntilIdle()
         harness.controller.onSaveClicked()
         assertTrue(harness.meal.noComponentsError)
 
-        harness.controller.onFavouriteTapped(componentFavourite())
+        harness.controller.onQuickMealPicked(harness.meal.quick.single())
 
         assertFalse(harness.meal.noComponentsError)
         assertEquals(listOf("Oats"), harness.meal.components.map { it.nameText })
@@ -217,11 +223,13 @@ class MealFormFavouritesTest {
     @Test
     fun tappingAMealFavouriteAfterAnEmptySaveClearsTheNoComponentsError() = runMealFormTest {
         val harness = createMealHarness(this)
+        harness.favouriteRepository.seed(mealFavourite(portionFactor = 1.0))
         harness.controller.onOpened()
+        advanceUntilIdle()
         harness.controller.onSaveClicked()
         assertTrue(harness.meal.noComponentsError)
 
-        harness.controller.onFavouriteTapped(mealFavourite(portionFactor = 1.0))
+        harness.controller.onQuickMealPicked(harness.meal.quick.single())
 
         assertFalse(harness.meal.noComponentsError)
         assertEquals("Porridge", harness.meal.description)

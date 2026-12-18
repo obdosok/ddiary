@@ -2,7 +2,6 @@ package com.ddiary.ui.screen.composer
 
 import com.ddiary.common.LogEventCode
 import com.ddiary.common.TraceId
-import com.ddiary.diary.MealReading
 import com.ddiary.diary.RepeatComponent
 import com.ddiary.diary.RepeatMealDraft
 import com.ddiary.domain.meal.MacroSource
@@ -41,14 +40,6 @@ internal fun MealFormController.stopRecent() {
     recentJob = null
 }
 
-/** A Recent chip on an empty new form: Repeat meal of that meal into this form, keeping the chosen time. */
-fun MealFormController.onRecentTapped(reading: MealReading) {
-    val composer = store.current()
-    if (!editable() || !composer.meal.isEmptyNewForm(editing = composer.editingRecordId != null)) return
-    val draft = environment.repeatMeal.repeat(reading)
-    store.updateMeal { it.withRepeat(draft, this) }
-}
-
 /**
  * Replaces the form with a repeat draft of a new record: a new session so a late Save result of the
  * previous form is ignored, and the favourites and recent rows observed again.
@@ -59,6 +50,7 @@ internal fun MealFormController.openRepeat(draft: RepeatMealDraft) {
     store.updateMeal { MealFormUiState().withRepeat(draft, this) }
     observeFavourites()
     observeRecent()
+    observeQuick()
 }
 
 private fun MealFormUiState.withRepeat(draft: RepeatMealDraft, controller: MealFormController) = copy(
@@ -75,7 +67,7 @@ private fun MealFormUiState.withRepeat(draft: RepeatMealDraft, controller: MealF
 )
 
 // An unreported macro stays an empty field (no exact value), so Save reports it as required, never 0 g.
-private fun RepeatComponent.toDraft(key: Long, formatter: MealNumberFormatter): MealComponentDraft {
+internal fun RepeatComponent.toDraft(key: Long, formatter: MealNumberFormatter): MealComponentDraft {
     val grams = gramsPerUnit?.takeIf { naturalUnit != NaturalUnit.G }
     return MealComponentDraft(
         key = key,

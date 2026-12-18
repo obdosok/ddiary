@@ -17,6 +17,7 @@ import com.ddiary.diary.RepeatMealUseCase
 import com.ddiary.diary.ResolveDefaultInsulinUseCase
 import com.ddiary.diary.RestoreRecordUseCase
 import com.ddiary.diary.SuggestMealsUseCase
+import com.ddiary.diary.SuggestQuickMealsUseCase
 import com.ddiary.diary.UndoSaveUseCase
 import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.ui.format.GlucoseFormatter
@@ -65,6 +66,7 @@ internal fun createComposerViewModel(
             suggestMeals = SuggestMealsUseCase(mealRepository, insulin.foodDefaults, Dispatchers.Unconfined) { "en" },
             repeatMeal = RepeatMealUseCase(clock),
             recentMeals = ObserveRecentMealsUseCase(mealRepository),
+            quickMeals = SuggestQuickMealsUseCase(insulin.favourites, mealRepository, clock),
             observeInsulinCatalog = ObserveInsulinCatalogUseCase(insulin.catalog),
             observeInjectionSites = ObserveInjectionSitesUseCase(insulin.sites),
             resolveDefaultInsulin = ResolveDefaultInsulinUseCase(insulin.catalog, insulin.repository),

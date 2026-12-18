@@ -26,7 +26,7 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "en-rUS-w411dp-h891dp")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class ComposerMealSearchPageUiTest {
+class ComposerMealInlineSearchUiTest {
     @get:Rule
     val composeRule = createComposeRule()
 
@@ -56,7 +56,7 @@ class ComposerMealSearchPageUiTest {
     }
 
     @Test
-    fun theEntryRowReplacesTheDescriptionFieldAndOpensThePage() {
+    fun theFieldReplacesTheDescriptionFieldAndFocusShowsTheResultsInline() {
         composeRule.showComposerSheet(viewModel())
 
         composeRule.onNodeWithText(ENTRY).assertIsDisplayed()
@@ -66,12 +66,26 @@ class ComposerMealSearchPageUiTest {
         openSearch()
 
         composeRule.onNode(hasSetTextAction() and hasText(ENTRY)).assertIsDisplayed()
-        composeRule.onNodeWithText("Cancel").assertIsDisplayed()
         composeRule.onAllNodesWithText("Meal details").assertCountEquals(0)
     }
 
     @Test
-    fun cancelReturnsToTheFormWithoutChanges() {
+    fun typingShowsTheResultsAndHidesTheChipsAndTheRestOfTheForm() {
+        meals.seed(pastMeal(atMs = epochMs(2026, 12, 14, 11, 0)))
+        composeRule.showComposerSheet(viewModel())
+        composeRule.onNodeWithText("USUALLY AT THIS TIME").assertIsDisplayed()
+
+        openSearch()
+        typeQuery("porr")
+        awaitText("PAST MEALS")
+
+        composeRule.onAllNodesWithText("USUALLY AT THIS TIME").assertCountEquals(0)
+        composeRule.onAllNodesWithText("Recent · repeat", ignoreCase = true).assertCountEquals(0)
+        composeRule.onAllNodesWithText("Meal details").assertCountEquals(0)
+    }
+
+    @Test
+    fun clearReturnsToTheFormWithoutChanges() {
         meals.seed(pastMeal())
         val vm = viewModel()
         composeRule.showComposerSheet(vm)
@@ -79,7 +93,7 @@ class ComposerMealSearchPageUiTest {
         typeQuery("porr")
         awaitText("PAST MEALS")
 
-        composeRule.onNodeWithText("Cancel").performClick()
+        composeRule.onNodeWithContentDescription("Clear").performClick()
         composeRule.waitForIdle()
 
         assertEquals(emptyList(), vm.state.value.meal.components)
@@ -205,6 +219,7 @@ class ComposerMealSearchPageUiTest {
         composeRule.waitForIdle()
 
         composeRule.onAllNodesWithText("New food", substring = true).assertCountEquals(0)
+        composeRule.onNodeWithText("Meal details").assertIsDisplayed()
     }
 
     @Test

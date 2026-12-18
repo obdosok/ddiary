@@ -20,7 +20,7 @@ class MealFormStartingBasisTest {
             macrosPerUnit = Macronutrients(carbsGrams = 0.6, proteinGrams = 0.1, fatGrams = 0.05),
         )
         mealRepository.seed(pastMeal().let { it.copy(meal = it.meal.copy(components = listOf(component))) })
-        controller.onSearchOpened()
+        controller.onSearchFocusChanged(true)
     }
 
     @Test

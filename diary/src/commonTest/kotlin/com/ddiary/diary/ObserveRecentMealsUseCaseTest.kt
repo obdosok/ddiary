@@ -41,10 +41,10 @@ class ObserveRecentMealsUseCaseTest {
     }
 
     @Test
-    fun atMostFourMealsAreReturned() = runTest {
+    fun atMostThreeMealsAreReturned() = runTest {
         meals.emitMeals((1..7).map { manual("m$it", "Meal $it", it * 1_000L) })
 
-        assertEquals(listOf("m7", "m6", "m5", "m4"), useCase.observe().first().map { it.id })
+        assertEquals(listOf("m7", "m6", "m5"), useCase.observe().first().map { it.id })
     }
 
     @Test
@@ -58,7 +58,7 @@ class ObserveRecentMealsUseCaseTest {
                 ),
         )
 
-        assertEquals(listOf("r30", "old1", "old2", "old3"), useCase.observe().first().map { it.id })
+        assertEquals(listOf("r30", "old1", "old2"), useCase.observe().first().map { it.id })
     }
 
     @Test

@@ -32,6 +32,6 @@ internal fun ComposerUiState.closed(): ComposerUiState = copy(
     pendingRepeat = false,
 )
 
-/** The meal search page replaces the form body while it is open on the Meal tab. */
-internal fun ComposerUiState.searchPageOpen(): Boolean =
-    selectedTab == ComposerTab.MEAL && importedMeal == null && meal.search.open
+/** The inline meal search shows results while its field is focused or has text on the Meal tab. */
+internal fun ComposerUiState.searchActive(): Boolean =
+    selectedTab == ComposerTab.MEAL && importedMeal == null && meal.search.active

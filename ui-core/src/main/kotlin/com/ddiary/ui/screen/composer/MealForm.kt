@@ -1,14 +1,23 @@
 package com.ddiary.ui.screen.composer
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material3.AssistChip
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.ddiary.ui.R
 import com.ddiary.ui.theme.DdiaryDimensions
 
-/** Meal form layout: search entry, favourites, recent, Components, details (UI spec 0003 section 2a). */
+/**
+ * Meal form layout: search field, then either the inline results (field focused or with text) or the smart chips,
+ * Components and details (UI spec 0003 section 2a).
+ */
 @Composable
 internal fun mealForm(state: MealFormUiState, controller: MealFormController, editing: Boolean, deleting: Boolean) {
     val enabled = !state.isSaving
@@ -16,15 +25,25 @@ internal fun mealForm(state: MealFormUiState, controller: MealFormController, ed
         if (editing && state.mealFavouriteName() != null) {
             mealFavouriteChip(state.hasMealFavourite(), enabled && !deleting, controller::onMealFavouriteToggled)
         }
-        formGroup(caption = stringResource(R.string.meal_what_you_ate_caption)) {
-            mealSearchEntry(controller, enabled)
+        mealSearchField(state.search, controller, enabled)
+        if (state.search.active) {
+            searchResults(state.search, controller, enabled)
+        } else {
+            if (!editing) mealSmartChips(state, controller, enabled)
+            if (state.components.isNotEmpty()) componentsSection(state, controller, enabled)
+            mealDetailsSection(state, controller, enabled)
         }
-        if (state.isEmptyNewForm(editing)) {
-            mealQuickChips(state.favourites, enabled, controller)
-            mealRecentChips(state.recent, enabled, controller)
-        }
-        if (state.components.isNotEmpty()) componentsSection(state, controller, enabled)
-        mealDetailsSection(state, controller, enabled)
+    }
+}
+
+/** The results scroll into view as they arrive, so a small window shows them above the keyboard. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun searchResults(search: MealSearchState, controller: MealFormController, enabled: Boolean) {
+    val requester = remember { BringIntoViewRequester() }
+    LaunchedEffect(search.resultsQuery, search.meals, search.components) { requester.bringIntoView() }
+    Column(modifier = Modifier.bringIntoViewRequester(requester)) {
+        mealSearchResults(search, controller, enabled)
     }
 }
 

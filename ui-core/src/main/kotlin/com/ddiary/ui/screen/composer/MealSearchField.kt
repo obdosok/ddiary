@@ -4,40 +4,48 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ddiary.ui.R
 import com.ddiary.ui.theme.DdiaryDimensions
-import com.ddiary.ui.theme.DdiaryTypography
 
+private val FIELD_CORNER = 24.dp
 private val SEARCH_GLYPH_SIZE = 18.dp
 private val CLEAR_CIRCLE_SIZE = 28.dp
 private val CLEAR_GLYPH_SIZE = 12.dp
@@ -49,47 +57,69 @@ private const val SEARCH_RADIUS = 0.3f
 private const val SEARCH_HANDLE_END = 0.88f
 private const val CROSS_INSET = 0.2f
 
-/** The one entry of the form: a row-button that opens the search page (UI spec 0003 section 2a). */
+/**
+ * The one entry of the form: a rounded single-line search field at its top (UI spec 0003 section 2a). Focus or text
+ * shows the results below it; clear, or the keyboard closing on an empty field, returns to the normal form.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun mealSearchEntry(controller: MealFormController, enabled: Boolean) {
-    val typography = DdiaryTypography.from(MaterialTheme.typography)
-    groupRow(onClick = if (enabled) controller::onSearchOpened else null) {
-        searchGlyph(modifier = Modifier.clearAndSetSemantics {})
-        Text(
-            text = stringResource(R.string.meal_search_entry),
-            style = typography.body,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(start = DdiaryDimensions.space2),
-        )
+internal fun mealSearchField(search: MealSearchState, controller: MealFormController, enabled: Boolean) {
+    val focusManager = LocalFocusManager.current
+    val imeVisible = WindowInsets.isImeVisible
+    var imeWasVisible by remember { mutableStateOf(false) }
+    LaunchedEffect(imeVisible) {
+        if (imeWasVisible && !imeVisible && search.query.isEmpty()) focusManager.clearFocus()
+        imeWasVisible = imeVisible
     }
-}
-
-/** The search page: a focused field with Cancel on top, the results below (they sit above the keyboard). */
-@Composable
-internal fun ColumnScope.mealSearchPage(state: MealFormUiState, controller: MealFormController, enabled: Boolean) {
-    val search = state.search
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
-    val clear = stringResource(R.string.meal_search_clear)
-    val typography = DdiaryTypography.from(MaterialTheme.typography)
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    LaunchedEffect(search.active) { if (!search.active) focusManager.clearFocus() }
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = DdiaryDimensions.minTouchTarget)
+            .background(scheme.surfaceContainer, RoundedCornerShape(FIELD_CORNER))
+            .padding(start = DdiaryDimensions.space3),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         searchGlyph(modifier = Modifier.clearAndSetSemantics {})
-        mealCompactField(
+        BasicTextField(
             value = search.query,
             onValueChange = controller::onSearchChanged,
-            modifier = Modifier.weight(1f).focusRequester(focus),
+            modifier = Modifier
+                .weight(1f)
+                .semantics(mergeDescendants = true) {}
+                .heightIn(min = DdiaryDimensions.minTouchTarget)
+                .padding(horizontal = DdiaryDimensions.space2)
+                .onFocusChanged { controller.onSearchFocusChanged(it.isFocused) },
             enabled = enabled,
-            config = MealFieldConfig(placeholder = stringResource(R.string.meal_search_entry), flat = true),
+            singleLine = true,
+            textStyle = MaterialTheme.typography.bodyMedium.copy(color = scheme.onSurface),
+            cursorBrush = SolidColor(scheme.primary),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
+            decorationBox = { innerTextField ->
+                Box(
+                    modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    if (search.query.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.meal_search_entry),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = scheme.onSurfaceVariant,
+                        )
+                    }
+                    innerTextField()
+                }
+            },
         )
         if (search.query.isNotEmpty()) {
-            clearQueryButton(clear = clear, enabled = enabled, onClick = { controller.onSearchChanged("") })
+            clearQueryButton(
+                clear = stringResource(R.string.meal_search_clear),
+                enabled = enabled,
+                onClick = controller::onSearchClosed,
+            )
         }
-        TextButton(onClick = controller::onSearchClosed) {
-            Text(text = stringResource(R.string.common_cancel), style = typography.label)
-        }
-    }
-    Column(modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-        mealSearchResults(search, controller, enabled)
     }
 }
 

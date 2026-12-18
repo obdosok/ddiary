@@ -172,16 +172,28 @@
     <string name="meal_carbs">Углеводы, г</string>
     <string name="meal_protein">Белки, г</string>
     <string name="meal_fat">Жиры, г</string>
-    <string name="meal_favourites_label">Избранное · тап и «Сохранить»</string>
-    <string name="meal_favourite_component_chip">★ %1$s · %2$s · %3$s г</string>
-    <string name="meal_favourite_meal_chip">★ %1$s · еда · %2$s г</string>
-    <string name="meal_recent_label">Недавние</string>
-    <string name="meal_recent_chip">%1$s · %2$s г</string>
+    <string name="meal_quick_label">Обычно в это время</string>
+    <string name="meal_quick_chip">%1$s · %2$s г</string>
+    <string name="meal_recent_label">Недавно · повторить</string>
+    <string name="meal_recent_carbs">%1$s г</string>
+    <string name="meal_recent_today">сегодня, %1$s</string>
+    <string name="meal_recent_yesterday">вчера, %1$s</string>
+    <plurals name="meal_recent_days_ago">
+        <item quantity="one">%1$d день назад</item>
+        <item quantity="few">%1$d дня назад</item>
+        <item quantity="many">%1$d дней назад</item>
+        <item quantity="other">%1$d дня назад</item>
+    </plurals>
+    <plurals name="meal_recent_weeks_ago">
+        <item quantity="one">%1$d неделю назад</item>
+        <item quantity="few">%1$d недели назад</item>
+        <item quantity="many">%1$d недель назад</item>
+        <item quantity="other">%1$d недели назад</item>
+    </plurals>
     <string name="meal_favourite_add">☆ В избранное</string>
     <string name="meal_favourite_remove">★ В избранном</string>
     <string name="meal_sheet_back">‹ Приём</string>
     <string name="meal_sheet_done">Готово</string>
-    <string name="meal_what_you_ate_caption">Что вы съели</string>
     <string name="meal_name_caption">Название</string>
     <string name="meal_count_label">Количество</string>
     <string name="meal_unit_label">Единица</string>

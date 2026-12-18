@@ -11,11 +11,11 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 
-class MealFormRecentChipsTest {
+class MealFormQuickChipsTest {
     private val now = epochMs(2026, 12, 14, 12, 30)
 
     @Test
-    fun theRecentRowHoldsTheFourNewestDistinctMealsAndStaysAbsentWithoutMeals() = runMealFormTest {
+    fun theRecentBlockHoldsTheThreeNewestDistinctMealsAndStaysAbsentWithoutMeals() = runMealFormTest {
         val repository = FakeMealRepository()
         val viewModel = opened(repository)
         assertTrue(viewModel.state.value.meal.recent.isEmpty())
@@ -24,17 +24,29 @@ class MealFormRecentChipsTest {
         repository.seed(meal("dup", "meal 1", now - 9 * HOUR))
         advanceUntilIdle()
 
-        assertEquals(listOf("m1", "m2", "m3", "m4"), viewModel.state.value.meal.recent.map { it.id })
+        assertEquals(listOf("m1", "m2", "m3"), viewModel.state.value.meal.recent.map { it.id })
     }
 
     @Test
-    fun aTapRepeatsThatMealIntoTheEmptyFormKeepingTheChosenTime() = runMealFormTest {
+    fun theChipsRankPastMealsEatenAroundThisTimeOfDay() = runMealFormTest {
+        val repository = FakeMealRepository()
+        val viewModel = opened(repository)
+
+        repository.seed(meal("near", "Lunch", now - 24 * HOUR + HOUR))
+        repository.seed(meal("far", "Dinner", now - 24 * HOUR + 6 * HOUR))
+        advanceUntilIdle()
+
+        assertEquals(listOf("Lunch"), viewModel.state.value.meal.quick.map { it.name })
+    }
+
+    @Test
+    fun aRecentTapRepeatsThatMealIntoTheEmptyFormKeepingTheChosenTime() = runMealFormTest {
         val repository = FakeMealRepository().apply { seed(storedMeal(time = EventTime(now - 5 * HOUR, 0))) }
         val viewModel = opened(repository)
         viewModel.timeChip.onEarlierClicked(10)
         val chosen = viewModel.state.value.time.selected
 
-        viewModel.mealForm.onRecentTapped(viewModel.state.value.meal.recent.single())
+        viewModel.mealForm.onRecentPicked(viewModel.state.value.meal.recent.single())
 
         val meal = viewModel.state.value.meal
         assertEquals("Porridge", meal.description)
@@ -47,11 +59,27 @@ class MealFormRecentChipsTest {
     }
 
     @Test
-    fun aTapOnImportedMealLeavesUnreportedMacrosEmptyAndSaveLogsOnlyAfterTheyAreTyped() = runMealFormTest {
+    fun aRecentTapOnAFormWithComponentsAppendsAndKeepsTheFormValues() = runMealFormTest {
+        val repository = FakeMealRepository().apply { seed(storedMeal(time = EventTime(now - 5 * HOUR, 0))) }
+        val viewModel = opened(repository)
+        viewModel.mealForm.onComponentAdded("Rice")
+        viewModel.mealForm.onComponentCollapsed()
+
+        viewModel.mealForm.onRecentPicked(viewModel.state.value.meal.recent.single())
+
+        val meal = viewModel.state.value.meal
+        assertEquals(2, meal.components.size)
+        assertEquals("Rice", meal.components.first().nameText)
+        assertEquals("", meal.description)
+        assertEquals(1.0, meal.portionFactor)
+    }
+
+    @Test
+    fun aTapOnAnImportedMealLeavesUnreportedMacrosEmptyAndSaveLogsOnlyAfterTheyAreTyped() = runMealFormTest {
         val repository = FakeMealRepository().apply { seed(importedMeal(carbs = 30.0, protein = null, fat = null)) }
         val viewModel = opened(repository)
 
-        viewModel.mealForm.onRecentTapped(viewModel.state.value.meal.recent.single())
+        viewModel.mealForm.onRecentPicked(viewModel.state.value.meal.recent.single())
         val key = viewModel.state.value.meal.components.single().key
         viewModel.mealForm.onSaveClicked()
         advanceUntilIdle()
@@ -67,20 +95,7 @@ class MealFormRecentChipsTest {
     }
 
     @Test
-    fun aTapIsIgnoredOnceTheFormIsNotEmpty() = runMealFormTest {
-        val repository = FakeMealRepository().apply { seed(storedMeal()) }
-        val viewModel = opened(repository)
-        val recent = viewModel.state.value.meal.recent.single()
-        viewModel.mealForm.onDescriptionChanged("Typed")
-
-        viewModel.mealForm.onRecentTapped(recent)
-
-        assertEquals("Typed", viewModel.state.value.meal.description)
-        assertTrue(viewModel.state.value.meal.components.isEmpty())
-    }
-
-    @Test
-    fun theEditorNeverObservesRecentMeals() = runMealFormTest {
+    fun theEditorNeverObservesRecentOrQuickMeals() = runMealFormTest {
         val repository = FakeMealRepository()
         val viewModel = createComposerViewModel(insulin = InsulinFakes(meal = repository))
         viewModel.openMeal(storedMeal(), repository)
@@ -89,31 +104,37 @@ class MealFormRecentChipsTest {
         advanceUntilIdle()
 
         assertTrue(viewModel.state.value.meal.recent.isEmpty())
+        assertTrue(viewModel.state.value.meal.quick.isEmpty())
     }
 
     @Test
     fun closingTheSheetStopsTheObservation() = runMealFormTest {
         val repository = FakeMealRepository()
         val viewModel = opened(repository)
-        repository.seed(meal("a", "A", now - HOUR))
+        repository.seed(meal("a", "A", now - 24 * HOUR))
         advanceUntilIdle()
         viewModel.onDismissRequested()
         advanceUntilIdle()
 
-        repository.seed(meal("b", "B", now))
+        repository.seed(meal("b", "B", now - 24 * HOUR))
         advanceUntilIdle()
 
         assertEquals(listOf("a"), viewModel.state.value.meal.recent.map { it.id })
+        assertEquals(listOf("A"), viewModel.state.value.meal.quick.map { it.name })
     }
 
     @Test
-    fun aReadFailureLeavesTheRowAbsentAndIsLoggedOnce() = runMealFormTest {
+    fun aReadFailureLeavesTheBlocksAbsentAndEachIsLoggedOnce() = runMealFormTest {
         val repository = FakeMealRepository().apply { latestFailure = IllegalStateException("disk") }
         val logger = FakeLogger()
         val viewModel = opened(repository, logger)
 
         assertTrue(viewModel.state.value.meal.recent.isEmpty())
-        assertEquals(listOf("ui.meal_recent_failed"), logger.records.map { it.eventCode.value })
+        assertTrue(viewModel.state.value.meal.quick.isEmpty())
+        assertEquals(
+            listOf("ui.meal_recent_failed", "ui.meal_quick_failed"),
+            logger.records.map { it.eventCode.value }.sorted().reversed(),
+        )
     }
 
     private fun TestScope.opened(repository: FakeMealRepository, logger: FakeLogger = FakeLogger()): ComposerViewModel {
