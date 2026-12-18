@@ -53,7 +53,7 @@ fun MealFormController.onSearchClosed() {
  * One lookup for the inline search (the `:diary` use case owns ranking). A newer query cancels the older one and a
  * result is applied only while the field still holds the query it answers.
  */
-private fun MealFormController.requestSearch(text: String) {
+internal fun MealFormController.requestSearch(text: String) {
     searchJob?.cancel()
     val query = text.trim()
     searchJob = environment.scope.launch {
@@ -116,6 +116,7 @@ internal fun MealFormController.addPickedComponent(
     val draft = component.toDraft(key = key, formatter = environment.formatter).withStartingBasis(environment.formatter)
     store.updateMeal {
         reset(it).copy(
+            description = it.retypedTitleOrDescription(),
             components = it.components + draft,
             expandedKey = key,
             unitDialogFor = null,

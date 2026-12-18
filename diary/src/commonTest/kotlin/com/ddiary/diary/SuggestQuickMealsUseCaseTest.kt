@@ -226,6 +226,38 @@ class SuggestQuickMealsUseCaseTest {
     }
 
     @Test
+    fun aTitleOnlyManualMealIsARepeatRowWithoutCarbsAndItsDraftHasNoComponents() = runTest {
+        val titleOnly = MealReading(
+            id = "t",
+            meal = MealRecord(text = "Mystery stew", components = emptyList()),
+            eventTime = EventTime(now - DAY, 0),
+            externalId = null,
+            updatedAtMs = now - DAY,
+        )
+        meals.emitMeals(listOf(titleOnly, imported("n", "Imported soup", now - 2 * DAY, null)))
+
+        val rows = useCase.observe().first()
+
+        assertEquals(listOf("Mystery stew", "Imported soup"), rows.map { it.name })
+        assertEquals(listOf(null, null), rows.map { it.carbsGrams })
+        assertEquals("Mystery stew", rows.first().draft.text)
+        assertTrue(rows.all { it.draft.components.isEmpty() })
+    }
+
+    @Test
+    fun aZeroComponentFavouriteRowHasNullCarbsNeverZeroGrams() = runTest {
+        favourites.save(
+            "f1",
+            Favourite(kind = FavouriteKind.MEAL, name = "Stew", components = emptyList(), pinnedAtMs = 1),
+        )
+
+        val row = useCase.observe().first().single()
+
+        assertNull(row.carbsGrams)
+        assertEquals(QuickMealReason.FAVOURITE, row.reason)
+    }
+
+    @Test
     fun chipNameIsTheTextElseTheComponentNames() {
         assertEquals("Oats", manual("a", " Oats ", 1).chipName())
         val unnamed = MealReading(

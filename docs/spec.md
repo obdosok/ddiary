@@ -333,7 +333,7 @@ The AI nutrition estimation stack splits generic LLM transport and safety mechan
 
 ### 7.1. Input Modes *(Level A)*
 The user can submit any of the following to the LLM:
-1. **Photo only** (from camera or gallery).
+1. **Photo only** (from camera or gallery); up to 3 photos of one meal, for example a plate, its package label, or what was left, go in one request in capture order ([D187](journal.md)). Nutrition label mode takes exactly one.
 2. **Text description only** (e.g., *"bowl of borscht 350 g, slice of rye bread 40 g, and a spoon of sour cream"*).
 3. **Combination: photo + text description/clarification** (e.g., plate photo + *"this is quinoa with chicken, 250 g, sugar-free sauce"* — text takes priority when resolving ambiguities such as hidden ingredients, cooking method, and portion weight).
 4. **Nutrition label photo:** a photo of a package's nutrition table; the LLM reads the per-100 g values as printed into one component the user checks and completes with the weight eaten. It is offered next to barcode scanning (Section 3.2), for packages the barcode database does not know.

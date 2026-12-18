@@ -9,15 +9,18 @@ import com.ddiary.llm.LlmImage
  */
 data class MealAnalysisInput(
     val text: String? = null,
-    val photo: LlmImage? = null,
+    val photos: List<LlmImage> = emptyList(),
     val languageTag: String = "en",
     val mode: MealAnalysisMode = MealAnalysisMode.MEAL,
     val previousDraft: List<MealComponent>? = null,
     val clarification: String? = null,
 ) {
     init {
-        require(!text.isNullOrBlank() || photo != null) {
+        require(!text.isNullOrBlank() || photos.isNotEmpty()) {
             "MealAnalysisInput must include non-blank text or a photo"
+        }
+        require(photos.size <= MAX_PHOTOS) {
+            "MealAnalysisInput accepts at most $MAX_PHOTOS photos, got ${photos.size}"
         }
         require(text == null || text.length <= MAX_TEXT_LENGTH) {
             "MealAnalysisInput text length (${text?.length}) exceeds maximum of $MAX_TEXT_LENGTH characters"
@@ -33,14 +36,17 @@ data class MealAnalysisInput(
         ) {
             "MealAnalysisInput clarification must be non-blank and at most $MAX_CLARIFICATION_LENGTH characters"
         }
-        require(mode != MealAnalysisMode.LABEL || (photo != null && previousDraft == null)) {
-            "MealAnalysisInput label mode needs a photo and no previous draft"
+        require(mode != MealAnalysisMode.LABEL || (photos.size == 1 && previousDraft == null)) {
+            "MealAnalysisInput label mode needs exactly one photo and no previous draft"
         }
     }
 
     val isRefinement: Boolean get() = previousDraft != null
 
     companion object {
+        /** Owner-set bound for photos in one request (T05.15, D187); more is refused before any call. */
+        const val MAX_PHOTOS: Int = 3
+
         /** Owner-set bound for the meal text (T05.13, LLM10); longer text is refused before any call. */
         const val MAX_TEXT_LENGTH: Int = 500
 

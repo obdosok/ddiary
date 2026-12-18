@@ -15,7 +15,6 @@ import java.util.Properties
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -44,7 +43,7 @@ class MealPhotoSweepTest {
         return name
     }
 
-    private fun meal(id: String, ref: String?) = MealReading(
+    private fun meal(id: String, vararg refs: String) = MealReading(
         id = id,
         meal = MealRecord(
             text = "Oats",
@@ -56,7 +55,7 @@ class MealPhotoSweepTest {
         eventTime = EventTime(utcEpochMs = NOW_MS - 1_000, utcOffsetSeconds = 0),
         externalId = null,
         updatedAtMs = NOW_MS,
-        photoFileRef = ref,
+        photoRefs = refs.toList(),
     )
 
     @Test
@@ -81,6 +80,16 @@ class MealPhotoSweepTest {
         assertEquals(2, deleted)
         assertEquals(setOf(live, deletedRecently, llmOnly, fresh), files.files.keys)
         assertTrue(logger.records.isEmpty())
+    }
+
+    @Test
+    fun keepsAllThreePhotosOfAMealAndRemovesAnOrphan() = runTest {
+        val refs = listOf(photo(1), photo(2), photo(3))
+        photo(4)
+        meals.insertManual(meal("m", *refs.toTypedArray()))
+
+        assertEquals(1, sweep.run(traceId))
+        assertEquals(refs.toSet(), files.files.keys)
     }
 
     @Test
@@ -132,14 +141,17 @@ class MealPhotoSweepTest {
     }
 
     @Test
-    fun updateWritesAndClearsThePhotoRef() = runTest {
+    fun updateWritesReplacesAndClearsThePhotoList() = runTest {
         val ref = photo(1)
-        meals.insertManual(meal("m", null))
+        val other = photo(2)
+        meals.insertManual(meal("m"))
 
-        meals.update(meal("m", ref))
-        assertEquals(ref, meals.findActiveById("m")?.photoFileRef)
-        meals.update(meal("m", null))
-        assertNull(meals.findActiveById("m")?.photoFileRef)
+        meals.update(meal("m", ref, other))
+        assertEquals(listOf(ref, other), meals.findActiveById("m")?.photoRefs)
+        meals.update(meal("m", other))
+        assertEquals(listOf(other), meals.findActiveById("m")?.photoRefs)
+        meals.update(meal("m"))
+        assertEquals(emptyList(), meals.findActiveById("m")?.photoRefs)
     }
 
     @Test

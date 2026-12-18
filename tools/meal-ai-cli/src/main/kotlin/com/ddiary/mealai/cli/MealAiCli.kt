@@ -35,7 +35,7 @@ fun main(args: Array<String>) {
 /** Developer CLI runner for live meal-analysis testing (see docs/adr/0006-openai-compat-llm-adapter.md). */
 object MealAiCli {
     private const val USAGE: String =
-        "Usage: --text \"<meal description>\" [--image <path>] [--locale en|ru] [--mode meal|label] " +
+        "Usage: --text \"<meal description>\" [--image <path>]... (up to 3) [--locale en|ru] [--mode meal|label] " +
             "[--previous-draft-file <path> --clarify \"<text>\"] [--save-draft-file <path>] | --red-team <file> | " +
             "--decide <file> [--provider openai|gemini|both]"
 
@@ -59,7 +59,7 @@ object MealAiCli {
         }
         val configResult = CliConfigParser.parseEnvConfig(env)
         val imageResult = if (parsedArgs.error == null && configResult.error == null) {
-            CliConfigParser.loadImage(parsedArgs.imagePath)
+            CliConfigParser.loadImages(parsedArgs.imagePaths)
         } else {
             null
         }
@@ -74,7 +74,7 @@ object MealAiCli {
                 out("Error: ${configResult.error}")
                 1
             }
-            imageResult is ImageLoadResult.Failed -> {
+            imageResult is ImagesLoadResult.Failed -> {
                 out("Error: ${imageResult.reason}")
                 1
             }
@@ -87,7 +87,7 @@ object MealAiCli {
             else -> runConfigured(
                 parsedArgs = parsedArgs,
                 envConfig = requireNotNull(configResult.config),
-                photo = (imageResult as ImageLoadResult.Loaded).image,
+                photos = (imageResult as ImagesLoadResult.Loaded).images,
                 httpClientFactory = httpClientFactory,
                 out = out,
             )
@@ -97,7 +97,7 @@ object MealAiCli {
     private suspend fun runConfigured(
         parsedArgs: ParsedCliArgs,
         envConfig: CliEnvConfig,
-        photo: LlmImage?,
+        photos: List<LlmImage>,
         httpClientFactory: () -> HttpClient,
         out: (String) -> Unit,
     ): Int {
@@ -116,7 +116,7 @@ object MealAiCli {
                 envConfig = envConfig,
                 input = MealAnalysisInput(
                     text = parsedArgs.text,
-                    photo = photo,
+                    photos = photos,
                     languageTag = languageTag,
                     mode = parsedArgs.mode,
                     previousDraft = parsedArgs.previousDraftFile?.let(DraftFile::read),

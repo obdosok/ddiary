@@ -1,5 +1,6 @@
 package com.ddiary.ui.screen.home
 
+import com.ddiary.ui.screen.composer.storedMeal
 import com.ddiary.common.Severity
 import com.ddiary.diary.BasalReminderUseCase
 import com.ddiary.diary.BasalSchedule
@@ -139,6 +140,22 @@ class HomeViewModelTest {
         assertEquals("imported", meal.id)
         assertNull(meal.carbsText)
         assertEquals(HomeAge.Minutes(5), meal.age)
+    }
+
+    @Test
+    fun manualTitleOnlyMealKeepsNullCarbsTextForTheCarbsNotSetCopy() = runHomeTest {
+        val now = epochMs(2026, 12, 14, 12, 30)
+        val titleOnly = storedMeal(
+            text = "beet soup",
+            components = emptyList(),
+            time = EventTime(now - 5 * MINUTE_MS, 0),
+        )
+        val meals = HistoryFakeMealRepository().apply { emitMeals(listOf(titleOnly)) }
+        val viewModel = createViewModel(FakeGlucoseRepository(), FakeClock(now), extra = HomeTestExtra(meals))
+        advanceUntilIdle()
+
+        val meal = assertNotNull(viewModel.state.value.tiles.meal)
+        assertNull(meal.carbsText)
     }
 
     @Test

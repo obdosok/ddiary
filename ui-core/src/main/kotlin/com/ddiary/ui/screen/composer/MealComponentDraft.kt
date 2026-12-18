@@ -25,9 +25,6 @@ data class MealComponentDraft(
     val macroSource: MacroSource = MacroSource.MANUAL,
     val gramsText: String = "",
     val per100g: Boolean = false,
-    val smallGrams: Double? = null,
-    val mediumGrams: Double? = null,
-    val largeGrams: Double? = null,
     val macroAnchor: MacroAnchor? = null,
 )
 

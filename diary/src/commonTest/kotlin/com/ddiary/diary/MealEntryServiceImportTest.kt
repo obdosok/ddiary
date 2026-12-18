@@ -54,7 +54,7 @@ class MealEntryServiceImportTest {
         assertEquals(clock.epochMs, reading.updatedAtMs)
         assertEquals(1.0, reading.meal.portionFactor)
         assertNull(reading.meal.duration)
-        assertNull(reading.photoFileRef)
+        assertEquals(emptyList(), reading.photoRefs)
         assertEquals("  beet soup\nwith dill  ", reading.meal.text)
         assertTrue(reading.meal.components.isEmpty())
         assertEquals(41.0, reading.meal.reportedCarbsGrams)

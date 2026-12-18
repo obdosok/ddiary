@@ -58,6 +58,10 @@ internal fun MealFormController.applyMealPick(
     portionFactor: Double,
     duration: MealDuration?,
 ) {
+    if (drafts.isEmpty()) {
+        fillFieldWithTitle(text)
+        return
+    }
     store.updateMeal { meal ->
         val base = if (meal.components.isEmpty()) {
             meal.copy(description = text, portionFactor = portionFactor, duration = duration)
@@ -74,4 +78,24 @@ internal fun MealFormController.applyMealPick(
             search = MealSearchState(),
         )
     }
+}
+
+/**
+ * A meal without components (title-only or carb-less imported) puts its title into the search field with the inline
+ * results and "Save without parsing"; the name, factor, and duration of the form stay untouched (D186).
+ */
+private fun MealFormController.fillFieldWithTitle(text: String) {
+    val title = text.trim()
+    if (title.isEmpty()) return
+    store.updateMeal {
+        it.copy(
+            expandedKey = null,
+            errors = emptyMap(),
+            unitDialogFor = null,
+            noComponentsError = false,
+            saveErrorVisible = false,
+            search = MealSearchState(focused = true, query = title),
+        )
+    }
+    requestSearch(title)
 }

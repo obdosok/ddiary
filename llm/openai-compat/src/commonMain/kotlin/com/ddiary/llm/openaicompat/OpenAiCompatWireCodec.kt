@@ -172,37 +172,36 @@ internal object OpenAiCompatWireCodec {
         }
     }
 
-    private fun encodeUserMessage(msg: LlmMessage.User): JsonObject {
-        val photo = msg.photo
-        return if (photo == null) {
-            buildJsonObject {
-                put("role", "user")
-                put("content", msg.text.orEmpty())
-            }
-        } else {
-            val dataUrl = "data:${photo.mimeType};base64,${Base64.encode(photo.bytes)}"
-            buildJsonObject {
-                put("role", "user")
-                put(
-                    "content",
-                    buildJsonArray {
-                        if (!msg.text.isNullOrBlank()) {
-                            add(
-                                buildJsonObject {
-                                    put("type", "text")
-                                    put("text", msg.text)
-                                },
-                            )
-                        }
+    private fun encodeUserMessage(msg: LlmMessage.User): JsonObject = if (msg.photos.isEmpty()) {
+        buildJsonObject {
+            put("role", "user")
+            put("content", msg.text.orEmpty())
+        }
+    } else {
+        buildJsonObject {
+            put("role", "user")
+            put(
+                "content",
+                buildJsonArray {
+                    if (!msg.text.isNullOrBlank()) {
+                        add(
+                            buildJsonObject {
+                                put("type", "text")
+                                put("text", msg.text)
+                            },
+                        )
+                    }
+                    for (photo in msg.photos) {
+                        val dataUrl = "data:${photo.mimeType};base64,${Base64.encode(photo.bytes)}"
                         add(
                             buildJsonObject {
                                 put("type", "image_url")
                                 put("image_url", buildJsonObject { put("url", dataUrl) })
                             },
                         )
-                    },
-                )
-            }
+                    }
+                },
+            )
         }
     }
 

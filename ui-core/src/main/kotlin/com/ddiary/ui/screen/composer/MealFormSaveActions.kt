@@ -60,6 +60,21 @@ fun MealFormController.onSaveWithoutParsing() {
     val title = meal.search.query.trim()
     if (meal.isSaving || composer.isDeleting) return
     if (meal.components.isNotEmpty() || title.isEmpty()) return
+    writeTitleOnly(composer, title)
+}
+
+/** Save with no components and a non-blank field: the same write as "Save without parsing" (D186, T04.41). */
+internal fun MealFormController.saveTitleOnly(composer: ComposerUiState) {
+    val meal = composer.meal
+    val title = meal.search.query.trim()
+    val unchanged = composer.editingRecordId != null && meal.openingComponents.isEmpty() &&
+        title == meal.openingDescription.trim() && meal.portionFactor == meal.openingPortionFactor &&
+        meal.duration == meal.openingDuration && composer.time.selected == composer.time.opening
+    if (unchanged) store.update { it.closed() } else writeTitleOnly(composer, title)
+}
+
+private fun MealFormController.writeTitleOnly(composer: ComposerUiState, title: String) {
+    val meal = composer.meal
     val input = MealEntryInput(
         text = title,
         eventTime = composer.time.selected,

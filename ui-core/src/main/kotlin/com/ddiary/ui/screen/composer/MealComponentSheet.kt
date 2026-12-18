@@ -142,11 +142,7 @@ private fun amountGroup(
         if (draft.showsGrams()) {
             groupDivider()
             groupRow {
-                if (draft.hasSizes()) {
-                    mealSizeRow(draft, enabled, controller)
-                } else {
-                    mealGramsField(draft, gramsError, enabled, controller)
-                }
+                mealGramsField(draft, gramsError, enabled, controller)
             }
         }
     }

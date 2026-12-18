@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.assertCountEquals
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -113,5 +114,43 @@ class ComposerMealSummaryUiTest {
         composeRule.onNode(hasSetTextAction() and hasText("beet soup")).assertIsDisplayed()
         composeRule.onAllNodesWithText("ADDED").assertCountEquals(0)
         composeRule.onAllNodesWithText("Carbs not set").assertCountEquals(0)
+    }
+
+    @Test
+    fun aTitleOnlyMealInTheEditorHasNoFavouriteChipAndFooterSaveWritesTheTitle() {
+        val vm = viewModel()
+        val stored = storedMeal(text = "beet soup", components = emptyList())
+        meals.seed(stored)
+        composeRule.showComposerSheet(vm)
+        composeRule.runOnIdle { vm.openMeal(stored, meals) }
+        composeRule.waitForIdle()
+        composeRule.onAllNodesWithText("☆ Add the whole meal to favourites").assertCountEquals(0)
+        composeRule.onAllNodesWithText("★ Meal in favourites").assertCountEquals(0)
+
+        composeRule.onNode(hasSetTextAction() and hasText("beet soup")).performTextReplacement("beet soup with bread")
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Save").performClick()
+        composeRule.waitUntil(5_000L) { meals.updated.isNotEmpty() }
+        composeRule.waitForIdle()
+
+        assertEquals("beet soup with bread", meals.updated.single().meal.text)
+        assertTrue(meals.updated.single().meal.components.isEmpty())
+    }
+
+    @Test
+    fun aSearchResultOfATitleOnlyMealShowsCarbsUnknownAndATapFillsTheField() {
+        val vm = viewModel()
+        meals.seed(storedMeal(text = "beet soup", components = emptyList()))
+        composeRule.showComposerSheet(vm)
+        typeInField("beet")
+        composeRule.waitUntil(5_000L) { composeRule.onAllNodesWithText("Meal from history · carbs unknown")
+            .fetchSemanticsNodes().isNotEmpty() }
+
+        composeRule.onNodeWithText("Meal from history · carbs unknown").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals("beet soup", vm.state.value.meal.search.query)
+        assertTrue(vm.state.value.meal.components.isEmpty())
+        composeRule.onNodeWithText("Save without parsing").assertIsDisplayed()
     }
 }

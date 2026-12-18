@@ -4,13 +4,14 @@ import com.ddiary.common.ApiKey
 import com.ddiary.llm.LlmImage
 import com.ddiary.llm.LlmRequest
 import com.ddiary.llm.openaicompat.OpenAiCompatConfig
+import com.ddiary.mealai.MealAnalysisInput
 import com.ddiary.mealai.MealAnalysisMode
 import java.nio.file.Files
 import java.nio.file.Path
 
 internal data class ParsedCliArgs(
     val text: String? = null,
-    val imagePath: String? = null,
+    val imagePaths: List<String> = emptyList(),
     val localeTag: String? = null,
     val mode: MealAnalysisMode = MealAnalysisMode.MEAL,
     val previousDraftFile: String? = null,
@@ -37,6 +38,11 @@ internal sealed interface ImageLoadResult {
     data class Failed(val reason: String) : ImageLoadResult
 }
 
+internal sealed interface ImagesLoadResult {
+    data class Loaded(val images: List<LlmImage>) : ImagesLoadResult
+    data class Failed(val reason: String) : ImagesLoadResult
+}
+
 internal object CliConfigParser {
     private const val MILLIS_PER_SECOND = 1000L
     private const val DEFAULT_TIMEOUT_SECONDS = 60L
@@ -48,6 +54,7 @@ internal object CliConfigParser {
 
     fun parseArgs(args: Array<String>): ParsedCliArgs {
         val values = mutableMapOf<String, String>()
+        val imagePaths = mutableListOf<String>()
         var error: String? = null
         var i = 0
         while (i < args.size && error == null) {
@@ -59,19 +66,21 @@ internal object CliConfigParser {
                 flag == "--locale" && value.isBlank() -> "Missing or blank value for --locale"
                 else -> null
             }
-            if (error == null && value != null) values[flag] = if (flag == "--text") value else value.trim()
+            if (error == null && value != null) {
+                if (flag == "--image") imagePaths += value.trim()
+                values[flag] = if (flag == "--text") value else value.trim()
+            }
             i += 2
         }
         val mode = MealAnalysisMode.entries.firstOrNull { it.code == values["--mode"] }
             ?: MealAnalysisMode.MEAL
-        val finalError = error ?: validate(values, mode)
+        val finalError = error ?: validate(values, mode, imagePaths.size)
         val previousDraftFile = values["--previous-draft-file"]
         val clarification = values["--clarify"]
         val text = values["--text"]
-        val imagePath = values["--image"]
         return ParsedCliArgs(
             text = text,
-            imagePath = imagePath,
+            imagePaths = imagePaths,
             localeTag = values["--locale"],
             mode = mode,
             previousDraftFile = previousDraftFile,
@@ -84,17 +93,18 @@ internal object CliConfigParser {
         )
     }
 
-    private fun validate(values: Map<String, String>, mode: MealAnalysisMode): String? {
-        val imagePath = values["--image"]
+    private fun validate(values: Map<String, String>, mode: MealAnalysisMode, imageCount: Int): String? {
         val previousDraftFile = values["--previous-draft-file"]
         return when {
             standaloneFlags.any { it in values } -> validateStandalone(values)
             "--mode" in values && values["--mode"] != mode.code -> "--mode must be meal or label"
-            values["--text"].isNullOrBlank() && imagePath == null -> "Provide --text and/or --image"
+            values["--text"].isNullOrBlank() && imageCount == 0 -> "Provide --text and/or --image"
+            imageCount > MealAnalysisInput.MAX_PHOTOS ->
+                "--image can be given at most ${MealAnalysisInput.MAX_PHOTOS} times"
             (previousDraftFile == null) != (values["--clarify"] == null) ->
                 "--previous-draft-file and --clarify must be given together"
-            mode == MealAnalysisMode.LABEL && (imagePath == null || previousDraftFile != null) ->
-                "--mode label needs --image and no refinement"
+            mode == MealAnalysisMode.LABEL && (imageCount != 1 || previousDraftFile != null) ->
+                "--mode label needs exactly one --image and no refinement"
             else -> null
         }
     }
@@ -155,6 +165,17 @@ internal object CliConfigParser {
             )
             else -> ImageLoadResult.Loaded(LlmImage(bytes = Files.readAllBytes(path), mimeType = mimeType))
         }
+    }
+
+    fun loadImages(imagePaths: List<String>): ImagesLoadResult {
+        val images = mutableListOf<LlmImage>()
+        for (path in imagePaths) {
+            when (val loaded = loadImage(path)) {
+                is ImageLoadResult.Loaded -> loaded.image?.let(images::add)
+                is ImageLoadResult.Failed -> return ImagesLoadResult.Failed(loaded.reason)
+            }
+        }
+        return ImagesLoadResult.Loaded(images)
     }
 
     private fun parseApiKey(rawKey: String?): ApiKeyParseResult =
