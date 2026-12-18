@@ -1,7 +1,12 @@
 CREATE TABLE user_settings (
     id INTEGER PRIMARY KEY NOT NULL CHECK (id = 1),
     display_unit TEXT NOT NULL DEFAULT 'mg_dl' CHECK (display_unit IN ('mg_dl', 'mmol_l')),
-    default_injection_site TEXT
+    default_injection_site TEXT,
+    llm_provider TEXT,
+    llm_base_url TEXT,
+    llm_model TEXT,
+    llm_consent_host TEXT,
+    llm_consent_at_ms INTEGER
 );
 
 INSERT INTO user_settings(id, display_unit, default_injection_site)
@@ -40,3 +45,25 @@ UPDATE user_settings
 SET default_injection_site = NULL
 WHERE id = 1
   AND default_injection_site = :site_id;
+
+selectAiSettings:
+SELECT llm_provider, llm_base_url, llm_model, llm_consent_host, llm_consent_at_ms
+FROM user_settings
+WHERE id = 1;
+
+insertRowIfMissing:
+INSERT OR IGNORE INTO user_settings(id)
+VALUES (1);
+
+updateAiProvider:
+UPDATE user_settings
+SET llm_provider = :provider,
+    llm_base_url = :base_url,
+    llm_model = :model
+WHERE id = 1;
+
+updateAiConsent:
+UPDATE user_settings
+SET llm_consent_host = :host,
+    llm_consent_at_ms = :at_ms
+WHERE id = 1;
