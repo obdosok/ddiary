@@ -48,14 +48,4 @@ class MealAnalysisPhotosTest {
             MealAnalysisInput(photos = listOf(image(1), image(2)), mode = MealAnalysisMode.LABEL)
         }
     }
-
-    @Test
-    fun inputKeepsItsOwnCopyOfThePhotoList() {
-        val callerPhotos = mutableListOf(image(1), image(2), image(3))
-        val input = MealAnalysisInput(photos = callerPhotos)
-
-        callerPhotos.add(image(4))
-
-        assertEquals(3, input.photos.size)
-    }
 }

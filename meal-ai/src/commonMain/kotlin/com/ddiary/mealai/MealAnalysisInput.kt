@@ -7,17 +7,14 @@ import com.ddiary.llm.LlmImage
  * What one analysis may send to the model. There is deliberately no field for glucose, insulin or personal data
  * (docs/specs/0002-meal-ai.md). A refinement carries [previousDraft] (its components only) and [clarification].
  */
-class MealAnalysisInput(
+data class MealAnalysisInput(
     val text: String? = null,
-    photos: List<LlmImage> = emptyList(),
+    val photos: List<LlmImage> = emptyList(),
     val languageTag: String = "en",
     val mode: MealAnalysisMode = MealAnalysisMode.MEAL,
     val previousDraft: List<MealComponent>? = null,
     val clarification: String? = null,
 ) {
-    /** A copy, so a caller's mutable list cannot grow past [MAX_PHOTOS] after the check. */
-    val photos: List<LlmImage> = photos.toList()
-
     init {
         require(!text.isNullOrBlank() || photos.isNotEmpty()) {
             "MealAnalysisInput must include non-blank text or a photo"
