@@ -107,7 +107,7 @@ class SqlDelightMealManualRepositoryTest {
             ),
             externalId = "ext-orig",
             sourceRevision = 3,
-            photoFileRef = "photo-orig",
+            photoRefs = listOf("photo-orig", "photo-b"),
         )
         repository.insertManual(original)
         val replacement = toast
@@ -123,7 +123,7 @@ class SqlDelightMealManualRepositoryTest {
             externalId = "ext-new",
             updatedAtMs = NOW_MS + 10_000,
             sourceRevision = 9,
-            photoFileRef = "photo-new",
+            photoRefs = listOf("photo-new"),
         )
 
         assertTrue(repository.update(edited))
@@ -139,7 +139,7 @@ class SqlDelightMealManualRepositoryTest {
         assertEquals(SourceId.MANUAL, stored.source)
         assertEquals("ext-orig", stored.externalId)
         assertEquals(3, stored.sourceRevision)
-        assertEquals("photo-new", stored.photoFileRef)
+        assertEquals(listOf("photo-new"), stored.photoRefs)
         assertEquals(41.0, stored.meal.reportedCarbsGrams)
         assertEquals(2.0, stored.meal.reportedProteinGrams)
         assertEquals(1.0, stored.meal.reportedFatGrams)

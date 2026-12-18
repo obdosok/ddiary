@@ -46,7 +46,7 @@ class ComposerMealRepeatTest {
         assertEquals(storedMeal().meal.components, logged.meal.components)
         assertEquals(storedMeal().meal, repository.findActiveById(STORED_MEAL_ID)?.meal)
         assertTrue(repository.updated.isEmpty())
-        assertNull(logged.photoFileRef)
+        assertEquals(emptyList(), logged.photoRefs)
     }
 
     @Test

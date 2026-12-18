@@ -63,7 +63,7 @@ class SqlDelightMealRepository(
                 text = meal.text,
                 portion_factor = meal.portionFactor,
                 duration_minutes = meal.duration?.minutes?.toLong(),
-                photo_file_ref = reading.photoFileRef,
+                photo_file_ref = null,
                 reported_carbs_g = meal.reportedCarbsGrams,
                 reported_protein_g = meal.reportedProteinGrams,
                 reported_fat_g = meal.reportedFatGrams,
@@ -72,12 +72,13 @@ class SqlDelightMealRepository(
                 search_key = mealSearchKey(meal.text, meal.components.map { it.name }),
             )
             importWriter.insertComponents(reading.id, meal.components)
+            queries.insertPhotos(reading)
         }
     }
 
     override suspend fun findActiveById(id: String): MealReading? = withContext(ioDispatcher) {
         queries.selectActiveById(id).executeAsOneOrNull()?.let { row ->
-            mapper.toMealReading(row, mapper.componentsFor(row.id))
+            mapper.toMealReading(row, mapper.componentsFor(row.id), mapper.photosFor(row.id))
         }
     }
 
@@ -92,17 +93,19 @@ class SqlDelightMealRepository(
                 text = meal.text,
                 portion_factor = meal.portionFactor,
                 duration_minutes = meal.duration?.minutes?.toLong(),
-                photo_file_ref = reading.photoFileRef,
                 updated_at_ms = reading.updatedAtMs,
                 search_key = mealSearchKey(meal.text, meal.components.map { it.name }),
             ).value > 0L
             if (changed) {
                 queries.deleteComponents(reading.id)
                 importWriter.insertComponents(reading.id, meal.components)
+                queries.deletePhotos(reading.id)
+                queries.insertPhotos(reading)
             }
         }
         changed
     }
+
 
     override fun observeMealsBetween(
         fromUtcEpochMs: Long,

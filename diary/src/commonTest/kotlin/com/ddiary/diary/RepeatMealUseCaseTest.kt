@@ -134,7 +134,7 @@ class RepeatMealUseCaseTest {
         eventTime = EventTime(1_000L, 3_600),
         externalId = null,
         updatedAtMs = 1_000L,
-        photoFileRef = photo,
+        photoRefs = listOfNotNull(photo),
     )
 
     private fun imported(

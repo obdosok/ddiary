@@ -68,7 +68,7 @@ internal class MealImportWriter(private val queries: MealQueries) {
             text = meal.text,
             portion_factor = meal.portionFactor,
             duration_minutes = meal.duration?.minutes?.toLong(),
-            photo_file_ref = reading.photoFileRef,
+            photo_file_ref = null,
             reported_carbs_g = meal.reportedCarbsGrams,
             reported_protein_g = meal.reportedProteinGrams,
             reported_fat_g = meal.reportedFatGrams,

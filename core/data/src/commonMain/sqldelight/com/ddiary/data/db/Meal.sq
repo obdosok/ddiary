@@ -51,6 +51,13 @@ CREATE TABLE meal_component (
 CREATE INDEX meal_component_name_key
 ON meal_component(name_key);
 
+CREATE TABLE meal_photo (
+    meal_id TEXT NOT NULL REFERENCES meal(id),
+    ordinal INTEGER NOT NULL CHECK (ordinal BETWEEN 0 AND 2),
+    photo_ref TEXT NOT NULL,
+    PRIMARY KEY (meal_id, ordinal)
+);
+
 insert:
 INSERT INTO meal(
     id,
@@ -123,7 +130,6 @@ SET timestamp_utc_ms = :timestamp_utc_ms,
     text = :text,
     portion_factor = :portion_factor,
     duration_minutes = :duration_minutes,
-    photo_file_ref = :photo_file_ref,
     updated_at_ms = :updated_at_ms,
     search_key = :search_key
 WHERE id = :id
@@ -276,11 +282,25 @@ WHERE meal_id = :meal_id
   AND component_order = :component_order
   AND name_key IS NULL;
 
+deletePhotos:
+DELETE FROM meal_photo
+WHERE meal_id = :meal_id;
+
+insertPhoto:
+INSERT INTO meal_photo(meal_id, ordinal, photo_ref)
+VALUES (?, ?, ?);
+
+selectPhotosByMealIds:
+SELECT *
+FROM meal_photo
+WHERE meal_id IN :meal_ids
+ORDER BY meal_id ASC, ordinal ASC;
+
 selectReferencedPhotoRefs:
-SELECT photo_file_ref AS ref
-FROM meal
-WHERE photo_file_ref IS NOT NULL
-  AND (deleted_at_ms IS NULL OR deleted_at_ms > :deleted_after_ms)
+SELECT meal_photo.photo_ref AS ref
+FROM meal_photo
+JOIN meal ON meal.id = meal_photo.meal_id
+WHERE meal.deleted_at_ms IS NULL OR meal.deleted_at_ms > :deleted_after_ms
 UNION
 SELECT photo_file_ref
 FROM llm_request

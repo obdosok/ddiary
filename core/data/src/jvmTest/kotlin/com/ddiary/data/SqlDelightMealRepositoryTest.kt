@@ -213,7 +213,6 @@ class SqlDelightMealRepositoryTest {
                 meal = it.meal.copy(portionFactor = 1.5, duration = MealDuration.ABOUT_30),
                 eventTime = EventTime(utcEpochMs = BASE_MS + 300_000, utcOffsetSeconds = -3_600),
                 updatedAtMs = NOW_MS + 1_000,
-                photoFileRef = "meals/photo-1.jpg",
             )
         }
 
@@ -235,7 +234,7 @@ class SqlDelightMealRepositoryTest {
         assertEquals(NOW_MS + 1_000, updated.updatedAtMs)
         assertEquals(1.0, updated.meal.portionFactor)
         assertNull(updated.meal.duration)
-        assertNull(updated.photoFileRef)
+        assertEquals(emptyList(), updated.photoRefs)
 
         val equal = meal(id = "id-3", externalId = "ext-1", revision = 2, text = "equal")
         val lower = meal(id = "id-4", externalId = "ext-1", revision = 1, text = "lower")
@@ -254,14 +253,13 @@ class SqlDelightMealRepositoryTest {
     }
 
     @Test
-    fun higherRevisionImportKeepsLocallyChangedPortionFactorAndPhotoFileRef() = runTest {
+    fun higherRevisionImportKeepsLocallyChangedPortionFactorAndPhotos() = runTest {
         val repository = repository()
         repository.importBatch(listOf(MealImportWrite.Active(meal(id = "id-1", externalId = "ext-1", revision = 1))))
-        setLocalPortionAndPhoto(id = "id-1", portionFactor = 2.0, photoFileRef = "meals/local-1.jpg")
+        setLocalPortionAndPhoto(id = "id-1", portionFactor = 2.0, photoRef = "local-1.jpg")
         val next = meal(id = "id-2", externalId = "ext-1", revision = 2, text = "updated soup").let {
             it.copy(
                 meal = it.meal.copy(portionFactor = 0.5, duration = MealDuration.ABOUT_30),
-                photoFileRef = "meals/imported-2.jpg",
             )
         }
 
@@ -276,7 +274,7 @@ class SqlDelightMealRepositoryTest {
         assertEquals(2, updated.sourceRevision)
         assertEquals(2.0, updated.meal.portionFactor)
         assertNull(updated.meal.duration)
-        assertEquals("meals/local-1.jpg", updated.photoFileRef)
+        assertEquals(listOf("local-1.jpg"), updated.photoRefs)
     }
 
     @Test
@@ -623,10 +621,11 @@ class SqlDelightMealRepositoryTest {
         macrosPerUnit = Macronutrients(carbsGrams = 15.0, proteinGrams = 3.0, fatGrams = 1.0),
     )
 
-    private fun setLocalPortionAndPhoto(id: String, portionFactor: Double, photoFileRef: String) {
+    private fun setLocalPortionAndPhoto(id: String, portionFactor: Double, photoRef: String) {
+        driver.execute(null, "UPDATE meal SET portion_factor = $portionFactor WHERE id = '$id'", 0).value
         driver.execute(
             null,
-            "UPDATE meal SET portion_factor = $portionFactor, photo_file_ref = '$photoFileRef' WHERE id = '$id'",
+            "INSERT INTO meal_photo(meal_id, ordinal, photo_ref) VALUES ('$id', 0, '$photoRef')",
             0,
         ).value
     }
