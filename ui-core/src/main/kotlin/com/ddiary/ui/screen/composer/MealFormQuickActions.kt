@@ -2,7 +2,6 @@ package com.ddiary.ui.screen.composer
 
 import com.ddiary.common.LogEventCode
 import com.ddiary.common.TraceId
-import com.ddiary.diary.MealReading
 import com.ddiary.diary.QuickMeal
 import com.ddiary.diary.RepeatMealDraft
 import com.ddiary.domain.meal.MealDuration
@@ -13,15 +12,14 @@ import kotlinx.coroutines.launch
 private val QUICK_READ_FAILED = LogEventCode("ui.meal_quick_failed")
 
 /**
- * Collects the "Usually at this time" chips and the "Recent · repeat" rows from one read while a new entry sheet is
- * open; a read failure leaves both absent and is logged once (UI spec 0003 section 2a).
+ * Collects the "Repeat" list while a new entry sheet is open; a read failure leaves it absent and is logged once (UI spec 0003 section 2a).
  */
 internal fun MealFormController.observeQuick() {
     quickJob?.cancel()
     quickJob = environment.scope.launch {
         val failure = runCatching {
             environment.quickMeals.observe().collect { suggestions ->
-                store.updateMeal { it.copy(quick = suggestions.chips, recent = suggestions.recent) }
+                store.updateMeal { it.copy(quick = suggestions) }
             }
         }.exceptionOrNull()
         if (failure is CancellationException || failure is Error) throw failure
@@ -42,11 +40,8 @@ internal fun MealFormController.stopQuick() {
     quickJob = null
 }
 
-/** A chip is a ready meal: the same rule as a past-meal pick in search; the form's time never changes. */
+/** A row is a ready meal: the same rule as a past-meal pick in search; the form's time never changes. */
 fun MealFormController.onQuickMealPicked(quick: QuickMeal) = pickDraft(quick.draft)
-
-/** A Recent row repeats that meal with the same rule as a chip. */
-fun MealFormController.onRecentPicked(reading: MealReading) = pickDraft(environment.repeatMeal.repeat(reading))
 
 private fun MealFormController.pickDraft(draft: RepeatMealDraft) {
     if (!editable()) return

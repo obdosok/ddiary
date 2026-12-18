@@ -115,7 +115,6 @@ class ComposerViewModel(
             favourites = dependencies.favourites,
             suggestMeals = dependencies.suggestMeals,
             quickMeals = dependencies.quickMeals,
-            repeatMeal = dependencies.repeatMeal,
             idGenerator = dependencies.idGenerator,
             logger = dependencies.logger,
             time = dependencies.clock,

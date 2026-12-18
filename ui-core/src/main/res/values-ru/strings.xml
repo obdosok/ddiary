@@ -172,9 +172,9 @@
     <string name="meal_carbs">Углеводы, г</string>
     <string name="meal_protein">Белки, г</string>
     <string name="meal_fat">Жиры, г</string>
-    <string name="meal_quick_label">Обычно в это время</string>
-    <string name="meal_quick_chip">%1$s · %2$s г</string>
-    <string name="meal_recent_label">Недавно · повторить</string>
+    <string name="meal_repeat_label">Повторить</string>
+    <string name="meal_repeat_favourite">избранное</string>
+    <string name="meal_repeat_usual">обычно в это время</string>
     <string name="meal_recent_carbs">%1$s г</string>
     <string name="meal_recent_today">сегодня, %1$s</string>
     <string name="meal_recent_yesterday">вчера, %1$s</string>

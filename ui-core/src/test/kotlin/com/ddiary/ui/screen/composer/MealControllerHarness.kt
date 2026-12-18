@@ -3,7 +3,6 @@ package com.ddiary.ui.screen.composer
 import com.ddiary.diary.FavouritesUseCase
 import com.ddiary.diary.MealEntryService
 import com.ddiary.diary.RecordType
-import com.ddiary.diary.RepeatMealUseCase
 import com.ddiary.diary.SuggestMealsUseCase
 import com.ddiary.diary.SuggestQuickMealsUseCase
 import com.ddiary.domain.EventTime
@@ -83,7 +82,6 @@ internal fun createMealHarness(
             favourites = FavouritesUseCase(favouriteRepository, mealRepository, clock, idGenerator, logger),
             suggestMeals = SuggestMealsUseCase(mealRepository, foodDefaults, Dispatchers.Unconfined) { "en" },
             quickMeals = SuggestQuickMealsUseCase(favouriteRepository, mealRepository, clock),
-            repeatMeal = RepeatMealUseCase(clock),
             idGenerator = idGenerator,
             logger = logger,
             time = clock,

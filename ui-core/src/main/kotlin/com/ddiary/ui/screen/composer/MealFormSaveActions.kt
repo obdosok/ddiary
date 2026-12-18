@@ -9,7 +9,6 @@ import com.ddiary.diary.FavouritesUseCase
 import com.ddiary.diary.MealEntryInput
 import com.ddiary.diary.MealEntryService
 import com.ddiary.diary.RecordType
-import com.ddiary.diary.RepeatMealUseCase
 import com.ddiary.diary.SuggestMealsUseCase
 import com.ddiary.diary.SuggestQuickMealsUseCase
 import com.ddiary.domain.DomainError
@@ -120,7 +119,6 @@ internal data class MealFormEnvironment(
     val favourites: FavouritesUseCase,
     val suggestMeals: SuggestMealsUseCase,
     val quickMeals: SuggestQuickMealsUseCase,
-    val repeatMeal: RepeatMealUseCase,
     val idGenerator: IdGenerator,
     val logger: Logger,
     val time: Clock,

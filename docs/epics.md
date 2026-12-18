@@ -263,6 +263,7 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
   18. [T04.35](tasks/C04/T04.35-meal-form-polish.md) — Meal form polish after phone review (A)
   19. [T04.36](tasks/C04/T04.36-meal-smart-field.md) — One smart meal field: search and describe in one screen (A)
   20. [T04.37](tasks/C04/T04.37-meal-inline-search-and-smart-chips.md) — Meal form: inline search and smart chips (A)
+  21. [T04.39](tasks/C04/T04.39-meal-suggestion-list.md) — One smart "Repeat" suggestion list instead of chips and Recent (A)
 
 ---
 
