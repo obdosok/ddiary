@@ -51,7 +51,7 @@ class ComposerMealFormUiTest {
         composeRule.showComposerSheet()
 
         composeRule.onNodeWithText("Meal").assertIsDisplayed().assertIsSelected()
-        composeRule.onNodeWithText("What did you eat").assertIsDisplayed()
+        composeRule.onNodeWithText("For example: 2 cheese sandwiches").assertIsDisplayed()
         composeRule.onNodeWithText("COMPONENTS").assertIsDisplayed()
         composeRule.onNodeWithText("+ Component").assertIsDisplayed()
         composeRule.onNodeWithText("Carbs not set").assertIsDisplayed()
@@ -170,7 +170,7 @@ class ComposerMealFormUiTest {
         val viewModel = createComposerViewModel(insulin = InsulinFakes(meal = repository))
         viewModel.onOpened()
         composeRule.showComposerSheet(viewModel)
-        composeRule.typeInto("What did you eat", "Toast")
+        composeRule.typeInto("For example: 2 cheese sandwiches", "Toast")
         composeRule.addComponentByName("Oats")
         composeRule.typeInto("Carbs, g", "50")
         composeRule.typeInto("Protein, g", "20")
@@ -182,8 +182,7 @@ class ComposerMealFormUiTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("Couldn't save. Your entry is still here.").assertIsDisplayed()
-        composeRule.onNode(hasSetTextAction() and hasText("What did you eat"))
-            .assertTextContains("Toast")
+        composeRule.onNode(hasSetTextAction() and hasText("Toast")).assertIsDisplayed()
         composeRule.onNodeWithText("P 20 · F 10 · 370 kcal").assertIsDisplayed()
         assertTrue(repository.inserted.isEmpty())
         assertTrue(viewModel.state.value.isOpen)
@@ -192,7 +191,7 @@ class ComposerMealFormUiTest {
     @Test
     fun discardDialogAppearsWhenTheMealFormIsDirty() {
         val viewModel = composeRule.showComposerSheet()
-        composeRule.typeInto("What did you eat", "Toast")
+        composeRule.typeInto("For example: 2 cheese sandwiches", "Toast")
 
         composeRule.onNodeWithText("Cancel").performClick()
 

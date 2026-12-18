@@ -53,7 +53,7 @@ class ComposerSheetUiTest {
         composeRule.onNodeWithText("Meal").assertIsDisplayed().assertIsSelected()
         composeRule.onNodeWithText("Insulin").assertExists()
         composeRule.onNodeWithText("Glucose").assertIsDisplayed()
-        composeRule.onNodeWithText("What did you eat").assertIsDisplayed()
+        composeRule.onNodeWithText("For example: 2 cheese sandwiches").assertIsDisplayed()
         composeRule.onNodeWithText("+ Component").assertIsDisplayed()
     }
 

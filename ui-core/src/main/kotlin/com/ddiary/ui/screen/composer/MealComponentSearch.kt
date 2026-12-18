@@ -97,7 +97,10 @@ private fun componentSearchField(search: ComponentSearchState, controller: MealF
                 onValueChange = controller::onComponentSearchChanged,
                 modifier = Modifier.weight(1f).focusRequester(focus),
                 enabled = enabled,
-                config = MealFieldConfig(label = stringResource(R.string.meal_component_search_hint), flat = true),
+                config = MealFieldConfig(
+                    placeholder = stringResource(R.string.meal_component_search_hint),
+                    flat = true,
+                ),
             )
             if (search.query.isNotEmpty()) {
                 clearQueryButton(

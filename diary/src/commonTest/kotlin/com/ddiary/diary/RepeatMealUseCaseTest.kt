@@ -64,7 +64,7 @@ class RepeatMealUseCaseTest {
         assertEquals(1.0, draft.portionFactor)
         assertNull(draft.duration)
         val portion = draft.components.single()
-        assertEquals("portion", portion.name)
+        assertEquals("Pasta", portion.name)
         assertEquals(NaturalUnit.PORTION, portion.naturalUnit)
         assertEquals(1.0, portion.unitCount)
         assertEquals(45.0, portion.carbsGramsPerUnit)
@@ -106,6 +106,21 @@ class RepeatMealUseCaseTest {
 
         assertEquals("", draft.text)
         assertEquals(20.0, draft.components.single().carbsGramsPerUnit)
+        assertEquals("portion", draft.components.single().name)
+    }
+
+    @Test
+    fun importedMealComponentIsNamedAfterTheTrimmedText() {
+        val draft = useCase.repeat(imported(text = "  Pasta carbonara \n", carbs = 20.0))
+
+        assertEquals("Pasta carbonara", draft.components.single().name)
+    }
+
+    @Test
+    fun importedMealWithWhitespaceOnlyTextFallsBackToPortion() {
+        val draft = useCase.repeat(imported(text = "   ", carbs = 20.0))
+
+        assertEquals("portion", draft.components.single().name)
     }
 
     private fun manual(photo: String? = null): MealReading = MealReading(

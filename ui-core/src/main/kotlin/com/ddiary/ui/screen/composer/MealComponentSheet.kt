@@ -98,7 +98,7 @@ private fun nameGroup(
                     .semantics { if (errorText.isNotEmpty()) error(errorText) },
                 enabled = enabled,
                 config = MealFieldConfig(
-                    label = stringResource(R.string.meal_component_name),
+                    placeholder = stringResource(R.string.meal_component_name),
                     isError = error != null,
                     flat = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
@@ -130,6 +130,7 @@ private fun amountGroup(
 ) {
     val formatter = rememberMealFormatter()
     val countError = errors?.count?.let { mealErrorMessage(it, formatter) }.orEmpty()
+    val gramsError = errors?.grams?.let { mealErrorMessage(it, formatter) }.orEmpty()
     formGroup(caption = null) {
         countRow(draft, countError, enabled, controller)
         groupDivider()
@@ -140,13 +141,13 @@ private fun amountGroup(
                 if (draft.hasSizes()) {
                     mealSizeRow(draft, enabled, controller)
                 } else {
-                    mealGramsField(draft, errors?.grams, enabled, controller)
+                    mealGramsField(draft, gramsError, enabled, controller)
                 }
             }
         }
     }
-    if (countError.isNotEmpty()) {
-        inlineError(countError, DdiaryTypography.from(MaterialTheme.typography), validationColors())
+    listOf(countError, gramsError).filter { it.isNotEmpty() }.forEach {
+        inlineError(it, DdiaryTypography.from(MaterialTheme.typography), validationColors())
     }
 }
 

@@ -95,11 +95,7 @@ private fun durationControl(selected: MealDuration?, controller: MealFormControl
 private fun mealDetailsSummary(state: MealFormUiState, formatter: MealNumberFormatter): String {
     val textured = state.components.count { it.texture != null }
     val parts = listOfNotNull(
-        if (state.portionFactor != 1.0) {
-            stringResource(R.string.meal_details_portions, formatter.formatCount(state.portionFactor))
-        } else {
-            null
-        },
+        stringResource(R.string.meal_details_portion, formatter.formatCount(state.portionFactor)),
         state.duration?.let { duration ->
             if (duration == MealDuration.AT_ONCE) {
                 stringResource(R.string.meal_details_duration_at_once)
@@ -113,11 +109,7 @@ private fun mealDetailsSummary(state: MealFormUiState, formatter: MealNumberForm
             null
         },
     )
-    return if (parts.isEmpty()) {
-        stringResource(R.string.meal_details_empty)
-    } else {
-        parts.joinToString(SUMMARY_SEPARATOR)
-    }
+    return parts.joinToString(SUMMARY_SEPARATOR)
 }
 
 private fun durationLabelRes(duration: MealDuration): Int =

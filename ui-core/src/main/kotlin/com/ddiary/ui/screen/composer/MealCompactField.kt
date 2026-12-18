@@ -39,8 +39,8 @@ internal fun mealSectionLabel(text: String, modifier: Modifier = Modifier, isHea
 }
 
 /**
- * The meal form's text field in the density of prototype v9: about 40 dp high, 14 sp text, 11 sp floating label.
- * The label and placeholder are merged into the field's semantics like in a Material field.
+ * The meal form's text field in the density of prototype v9: about 40 dp high, 14 sp text. The caption
+ * belongs to the group above; the field has at most a placeholder, shown while it is empty, never a floating label.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -55,8 +55,8 @@ internal fun mealCompactField(
     val typography = MaterialTheme.typography
     val interactionSource = remember { MutableInteractionSource() }
     val singleLine = config.maxLines == 1
-    // The decoration reads its label and placeholder sizes from bodyLarge and bodySmall; use the compact ones.
-    val compact = typography.copy(bodyLarge = typography.bodyMedium, bodySmall = typography.labelSmall)
+    // The decoration reads its placeholder size from bodyLarge; use the compact one.
+    val compact = typography.copy(bodyLarge = typography.bodyMedium)
     MaterialTheme(typography = compact) {
         BasicTextField(
             value = value,
@@ -81,7 +81,6 @@ internal fun mealCompactField(
                     visualTransformation = VisualTransformation.None,
                     interactionSource = interactionSource,
                     isError = config.isError,
-                    label = config.label?.let { { Text(text = it) } },
                     placeholder = config.placeholder?.let { { Text(text = it) } },
                     contentPadding = PaddingValues(DdiaryDimensions.space2),
                     colors = if (config.flat) {
@@ -95,7 +94,7 @@ internal fun mealCompactField(
     }
 }
 
-/** [mealCompactField] for a decimal number; Done closes the keyboard. */
+/** A flat [mealCompactField] for a decimal number; Done closes the keyboard. */
 @Composable
 internal fun mealCompactNumberField(
     value: String,
@@ -112,6 +111,7 @@ internal fun mealCompactNumberField(
         enabled = enabled,
         config = MealFieldConfig(
             isError = isError,
+            flat = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
         ),
