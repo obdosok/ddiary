@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.ddiary.domain.meal.MacroSource
 import com.ddiary.ui.R
 import com.ddiary.ui.theme.DdiaryColors
 import com.ddiary.ui.theme.DdiaryDimensions
@@ -61,7 +62,7 @@ internal fun mealComponentRow(
             errorText?.let { inlineError(it, typography, colors) }
         }
         Text(
-            text = carbsGrams?.let { stringResource(R.string.meal_component_carbs, formatter.formatWhole(it)) }
+            text = carbsGrams?.let { stringResource(draft.carbsRes(), formatter.formatWhole(it)) }
                 ?: stringResource(R.string.meal_imported_carbs_not_set),
             style = typography.label,
             maxLines = 1,
@@ -78,6 +79,10 @@ internal fun mealComponentRow(
         }
     }
 }
+
+/** An AI estimate shows its carbs with "~" (UI spec 0003 section 9). */
+private fun MealComponentDraft.carbsRes(): Int =
+    if (macroSource == MacroSource.LLM) R.string.ai_estimate_carbs else R.string.meal_component_carbs
 
 private fun MealComponentErrors.firstError(): MealValidationError? =
     name ?: count ?: grams ?: carbs ?: protein ?: fat ?: overWeight

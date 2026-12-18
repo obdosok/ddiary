@@ -126,8 +126,10 @@ class DdiaryApplication : Application() {
         val composerRepositories = ComposerRepositories(
             glucoseRepository, insulinRepository, insulinCatalogRepository, injectionSiteRepository,
         )
+        val ai = AiWiring(this, settingsRepository, logging, database).also { aiComponents = it }
         composerSlice = composerDependencies(
-            database, composerRepositories, mealRepository, logging, localDateTimeConverter)
+            database, composerRepositories, mealRepository, logging, localDateTimeConverter,
+        ).copy(mealAi = ai.mealSupport)
         chartComponents = chartSlice(
             composerRepositories, mealRepository, settingsRepository, logging, localDateTimeConverter,
         )
@@ -141,7 +143,6 @@ class DdiaryApplication : Application() {
             insulinRepository = insulinRepository,
             logging = logging,
         )
-        aiComponents = AiWiring(this, settingsRepository, logging)
     }
 
     private fun createLocalDateTimeConverter(): LocalDateTimeConverter =

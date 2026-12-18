@@ -3,6 +3,9 @@ package com.ddiary.ui.screen.composer
 import com.ddiary.domain.meal.MacroSource
 import com.ddiary.mealai.MealAnalysisInput
 
+/** The parse row is offered only where the app wired the AI collaborators. */
+internal val MealFormController.aiWired: Boolean get() = environment.ai != null
+
 /** "Parse with AI": sends the field text only; a second tap while a request runs is ignored (D68). */
 fun MealFormController.onParseWithAi() {
     val meal = store.current().meal

@@ -25,7 +25,8 @@ data class MealAiState(
     val canRefine: Boolean get() = refinementsSent < MAX_REFINEMENTS
 
     /** Whether a refinement turn with [clarification] may go out now. */
-    fun canSend(clarification: String): Boolean = canRefine && !inFlight && clarification.isNotEmpty()
+    fun canSend(clarification: String): Boolean =
+        canRefine && !inFlight && clarification.isNotEmpty() && sourceText.isNotBlank()
 
     companion object {
         const val MAX_REFINEMENTS: Int = 3

@@ -29,15 +29,24 @@ internal fun mealForm(state: MealFormUiState, controller: MealFormController, ed
         val hasComponents = state.components.isNotEmpty()
         val addedNames = state.components.map { it.nameText.trim() }.filter { it.isNotEmpty() }
         if (!editing) LaunchedEffect(addedNames) { controller.refreshTogether(addedNames) }
-        if (hasComponents && !state.search.active) addedSection(state, controller, enabled)
+        val parsing = state.ai.inFlight && !state.ai.refining
+        if (parsing) {
+            aiParsingBlock(state.search.query.trim(), controller)
+        } else if (hasComponents && !state.search.active) {
+            addedSection(state, controller, enabled)
+        }
         mealSearchField(state.search, hasComponents, controller, enabled)
-        if (state.search.active) {
+        aiErrorBanner(state.ai)
+        if (parsing) {
+            Unit
+        } else if (state.search.active) {
             searchResults(state.search, hasComponents, controller, enabled)
         } else {
             if (!editing) mealRepeatList(state, controller, enabled)
             if (editing || hasComponents) mealDetailsSection(state, controller, enabled)
         }
     }
+    mealAiDialogs(state.ai.gate, controller)
 }
 
 /** The results scroll into view as they arrive, so a small window shows them above the keyboard. */
@@ -73,20 +82,26 @@ private fun mealFavouriteChip(inFavourites: Boolean, enabled: Boolean, onClick: 
 
 @Composable
 private fun addedSection(state: MealFormUiState, controller: MealFormController, enabled: Boolean) {
-    formGroup(caption = stringResource(R.string.meal_added_label)) {
+    val draftVersion = state.ai.current?.takeIf { state.hasAiComponent }
+    val caption = if (draftVersion != null) R.string.ai_added_draft else R.string.meal_added_label
+    formGroup(caption = stringResource(caption)) {
+        if (draftVersion != null) aiDraftHead(state.description, draftVersion)
         state.components.forEach { draft ->
             val key = draft.key
-            mealComponentRow(
-                draft = draft,
-                errors = state.errors[key],
-                carbsGrams = state.componentCarbs(key),
-                enabled = enabled,
-                actions = MealRowActions(
-                    onOpen = { controller.onComponentExpanded(key) },
-                    onRemove = { controller.onComponentRemoved(key) },
-                ),
-            )
+            aiChangedRow(key in state.ai.changedKeys) {
+                mealComponentRow(
+                    draft = draft,
+                    errors = state.errors[key],
+                    carbsGrams = state.componentCarbs(key),
+                    enabled = enabled,
+                    actions = MealRowActions(
+                        onOpen = { controller.onComponentExpanded(key) },
+                        onRemove = { controller.onComponentRemoved(key) },
+                    ),
+                )
+            }
             groupDivider()
         }
+        if (draftVersion != null) aiRefineLine(state.ai, controller, enabled)
     }
 }

@@ -90,9 +90,10 @@ private fun mealFooter(
             editing = editing,
             save = FooterSave(
                 isSaving = state.meal.isSaving,
-                enabled = !state.isDeleting,
+                enabled = !state.isDeleting && !state.meal.ai.inFlight,
                 onSave = viewModel.mealForm::onSaveClicked,
                 savingLabelRes = R.string.meal_saving,
+                labelRes = if (state.meal.hasAiComponent) R.string.ai_save_checked else R.string.common_save,
             ),
             onDelete = viewModel.recordActions::onDeleteRequested,
             typography = typography,
@@ -105,6 +106,7 @@ private data class FooterSave(
     val enabled: Boolean,
     val onSave: () -> Unit,
     val savingLabelRes: Int,
+    val labelRes: Int = R.string.common_save,
 )
 
 @Composable
@@ -155,7 +157,7 @@ private fun saveButton(
             .semantics { if (save.isSaving) liveRegion = LiveRegionMode.Polite },
     ) {
         Text(
-            text = stringResource(if (save.isSaving) save.savingLabelRes else R.string.common_save),
+            text = stringResource(if (save.isSaving) save.savingLabelRes else save.labelRes),
             style = typography.label,
         )
     }
