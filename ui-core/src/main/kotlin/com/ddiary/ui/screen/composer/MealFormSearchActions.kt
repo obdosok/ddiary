@@ -16,6 +16,7 @@ internal fun MealFormController.stopSearch() {
 }
 
 internal fun MealFormController.onClosed() {
+    closeEpoch += 1
     stopFavourites()
     stopQuick()
     stopSearch()

@@ -2,6 +2,7 @@ package com.ddiary.ui.screen.composer
 
 import com.ddiary.diary.Favourite
 import com.ddiary.diary.FavouriteKind
+import com.ddiary.diary.PhotoRef
 import com.ddiary.diary.QuickMeal
 import com.ddiary.diary.TogetherSuggestion
 import com.ddiary.diary.mealTextOrAuto
@@ -32,6 +33,11 @@ data class MealFormUiState(
     val openingDuration: MealDuration? = null,
     val search: MealSearchState = MealSearchState(),
     val ai: MealAiState = MealAiState(),
+    /** Up to [MAX_MEAL_PHOTOS] stored photos in capture order; the first is the cover (T04.33, D187). */
+    val photos: List<PhotoRef> = emptyList(),
+    val openingPhotos: List<PhotoRef> = emptyList(),
+    /** A photo is being read and stored; no other photo change or Save runs meanwhile. */
+    val photoBusy: Boolean = false,
 )
 
 /** The text saved for the meal and shown as the name placeholder: the typed name, else the component names. */
@@ -65,7 +71,8 @@ internal fun MealFormUiState.differsFromOpening(): Boolean =
     description != openingDescription ||
         components != openingComponents ||
         portionFactor != openingPortionFactor ||
-        duration != openingDuration
+        duration != openingDuration ||
+        photos != openingPhotos
 
 val MealFormUiState.totalMacros: Macronutrients
     get() = MealDraft(

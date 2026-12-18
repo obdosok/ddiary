@@ -6,12 +6,15 @@ import com.ddiary.mealai.MealAnalysisInput
 /** The parse row is offered only where the app wired the AI collaborators. */
 internal val MealFormController.aiWired: Boolean get() = environment.ai != null
 
-/** "Parse with AI": sends the field text only; a second tap while a request runs is ignored (D68). */
+/**
+ * "Parse with AI": sends the field text and the meal photos in one request; a second tap while a request runs is
+ * ignored (D68).
+ */
 fun MealFormController.onParseWithAi() {
     val meal = store.current().meal
     val text = meal.search.query.trim()
-    if (meal.ai.inFlight || meal.isSaving || text.isEmpty()) return
-    startAi(MealAiTurn(text = text), agreedHost = null)
+    if (meal.saveBlocked() || (text.isEmpty() && meal.photos.isEmpty())) return
+    startAi(MealAiTurn(text = text, photos = meal.photos), agreedHost = null)
 }
 
 fun MealFormController.onRefineTextChanged(text: String) = edit {
@@ -23,13 +26,13 @@ fun MealFormController.onRefineSent() {
     val meal = store.current().meal
     val rows = meal.components.filter { it.macroSource == MacroSource.LLM }
     val clarification = meal.ai.refineText.trim()
-    if (rows.isEmpty() || !meal.ai.canSend(clarification) || meal.isSaving) return
+    if (rows.isEmpty() || !meal.ai.canSend(clarification, meal.photos.isNotEmpty()) || meal.isSaving) return
     val invalid = rows.firstOrNull { it.validationErrors().hasErrors }
     if (invalid != null) {
         val errors = rows.associate { it.key to it.validationErrors() }.filterValues { it.hasErrors }
         store.updateMeal { it.copy(errors = errors, expandedKey = invalid.key) }
     } else {
-        startAi(MealAiTurn(meal.ai.sourceText, rows, clarification), agreedHost = null)
+        startAi(MealAiTurn(meal.ai.sourceText, meal.photos, rows, clarification), agreedHost = null)
     }
 }
 

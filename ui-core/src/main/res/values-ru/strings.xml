@@ -462,4 +462,26 @@
     <string name="ai_setup_title">Настройте ИИ</string>
     <string name="ai_setup_body">Выберите провайдера и добавьте свой ключ в настройках, чтобы оценивать еду.</string>
     <string name="ai_setup_open">Открыть настройки</string>
+    <string name="ai_photo_camera">Камера</string>
+    <string name="ai_photo_gallery">Галерея</string>
+    <string name="ai_quick_camera">Сфотографировать еду</string>
+    <string name="ai_remove_photo">Убрать фото</string>
+    <string name="ai_add_photo">Добавить фото %1$d/%2$d</string>
+    <string name="ai_photo_thumb">Фото еды %1$d</string>
+    <string name="ai_error_photo">Не удалось прочитать фото.</string>
+    <string name="ai_parsing_photo">ИИ разбирает фото</string>
+    <string name="ai_parse_photo">Разобрать фото с ИИ</string>
+    <string name="ai_parse_hint">текст · вернётся черновик, ничего не сохранится без вас</string>
+    <plurals name="ai_parse_hint_photos">
+        <item quantity="one">текст и %1$d фото · вернётся черновик, ничего не сохранится без вас</item>
+        <item quantity="few">текст и %1$d фото · вернётся черновик, ничего не сохранится без вас</item>
+        <item quantity="many">текст и %1$d фото · вернётся черновик, ничего не сохранится без вас</item>
+        <item quantity="other">текст и %1$d фото · вернётся черновик, ничего не сохранится без вас</item>
+    </plurals>
+    <plurals name="ai_parse_photo_hint">
+        <item quantity="one">%1$d фото · вернётся черновик, ничего не сохранится без вас</item>
+        <item quantity="few">%1$d фото · вернётся черновик, ничего не сохранится без вас</item>
+        <item quantity="many">%1$d фото · вернётся черновик, ничего не сохранится без вас</item>
+        <item quantity="other">%1$d фото · вернётся черновик, ничего не сохранится без вас</item>
+    </plurals>
 </resources>

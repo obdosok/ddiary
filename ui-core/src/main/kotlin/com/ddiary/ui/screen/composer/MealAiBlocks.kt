@@ -37,12 +37,13 @@ private const val PLACEHOLDER_ROWS = 2
 
 /** B1: "AI is parsing ..." with two placeholder rows and "Cancel parsing"; announced to screen readers. */
 @Composable
-internal fun aiParsingBlock(text: String, controller: MealFormController) {
+internal fun aiParsingBlock(state: MealFormUiState, controller: MealFormController) {
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     formGroup(caption = null) {
+        if (state.photos.isNotEmpty()) mealPhotoRows(state, controller, launcher = null)
         groupRow(modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
             Text(
-                text = stringResource(R.string.ai_parsing, text),
+                text = aiParsingText(state.search.query.trim()),
                 style = typography.body,
                 modifier = Modifier.weight(1f),
             )
@@ -64,6 +65,11 @@ internal fun aiParsingBlock(text: String, controller: MealFormController) {
         }
     }
 }
+
+/** "AI is parsing "<text>"", or "AI is parsing the photo" when only photos were sent. */
+@Composable
+private fun aiParsingText(text: String): String =
+    if (text.isEmpty()) stringResource(R.string.ai_parsing_photo) else stringResource(R.string.ai_parsing, text)
 
 /** The meal name at the top of the AI block; a tap shows the model's confidence and assumptions (B2). */
 @Composable
@@ -112,8 +118,7 @@ internal fun aiRefineLine(ai: MealAiState, controller: MealFormController, enabl
     val turn = ai.current?.turn
     if (ai.inFlight) {
         groupRow(modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
-            val parsing = stringResource(R.string.ai_parsing, ai.sourceText)
-            Text(text = parsing, style = typography.meta, modifier = Modifier.weight(1f))
+            Text(text = aiParsingText(ai.sourceText), style = typography.meta, modifier = Modifier.weight(1f))
             cancelParsingButton(controller)
         }
         return

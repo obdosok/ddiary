@@ -79,6 +79,7 @@ internal fun createComposerViewModel(
             clock = clock,
             localDateTimeConverter = converter,
             mealAi = insulin.mealAi,
+            mealPhotos = insulin.mealPhotos,
         ),
         time = ManualGlucoseTime(clock, converter),
         display = ManualGlucoseDisplay(
