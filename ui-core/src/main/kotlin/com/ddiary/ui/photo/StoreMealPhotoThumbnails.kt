@@ -10,6 +10,7 @@ import com.ddiary.common.TraceId
 import com.ddiary.diary.MealPhotoStore
 import com.ddiary.diary.PhotoRef
 import com.ddiary.diary.PhotoStoreResult
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.max
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
@@ -29,6 +30,13 @@ class StoreMealPhotoThumbnails(
     }
 
     private fun decode(bytes: ByteArray): ImageBitmap? {
+        val outcome = runCatching { decodeSampled(bytes) }
+        val failure = outcome.exceptionOrNull()
+        if (failure is CancellationException || (failure is Error && failure !is OutOfMemoryError)) throw failure
+        return outcome.getOrNull()
+    }
+
+    private fun decodeSampled(bytes: ByteArray): ImageBitmap? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
         var sample = 1
