@@ -17,6 +17,8 @@ internal data class ParsedCliArgs(
     val clarification: String? = null,
     val saveDraftFile: String? = null,
     val redTeamFile: String? = null,
+    val decideFile: String? = null,
+    val decideProvider: String? = null,
     val error: String? = null,
 )
 
@@ -41,7 +43,7 @@ internal object CliConfigParser {
 
     private val valueFlags = setOf(
         "--text", "--image", "--locale", "--mode", "--previous-draft-file", "--clarify", "--save-draft-file",
-        "--red-team",
+        "--red-team", "--decide", "--provider",
     )
 
     fun parseArgs(args: Array<String>): ParsedCliArgs {
@@ -76,6 +78,8 @@ internal object CliConfigParser {
             clarification = clarification,
             saveDraftFile = values["--save-draft-file"],
             redTeamFile = values["--red-team"],
+            decideFile = values["--decide"],
+            decideProvider = values["--provider"],
             error = finalError,
         )
     }
@@ -84,8 +88,7 @@ internal object CliConfigParser {
         val imagePath = values["--image"]
         val previousDraftFile = values["--previous-draft-file"]
         return when {
-            "--red-team" in values && values.size > 1 -> "--red-team runs alone; give no other flag"
-            "--red-team" in values -> null
+            standaloneFlags.any { it in values } -> validateStandalone(values)
             "--mode" in values && values["--mode"] != mode.code -> "--mode must be meal or label"
             values["--text"].isNullOrBlank() && imagePath == null -> "Provide --text and/or --image"
             (previousDraftFile == null) != (values["--clarify"] == null) ->
@@ -94,6 +97,17 @@ internal object CliConfigParser {
                 "--mode label needs --image and no refinement"
             else -> null
         }
+    }
+
+    private val standaloneFlags = listOf("--red-team", "--decide", "--provider")
+
+    private fun validateStandalone(values: Map<String, String>): String? = when {
+        "--red-team" in values -> if (values.size > 1) "--red-team runs alone; give no other flag" else null
+        "--decide" !in values -> "--provider needs --decide"
+        values.keys.any { it != "--decide" && it != "--provider" } -> "--decide takes only --provider"
+        values["--provider"] != null && values["--provider"] !in DecisionCli.PROVIDER_CHOICES ->
+            "--provider must be openai, gemini or both"
+        else -> null
     }
 
     fun parseEnvConfig(env: Map<String, String>): EnvConfigResult {
