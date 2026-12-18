@@ -24,6 +24,7 @@ internal fun mealForm(state: MealFormUiState, controller: MealFormController, ed
             mealRecentChips(state.recent, enabled, controller)
         }
         componentsSection(state, controller, enabled)
+        componentSearchResults(state.componentSearch, controller, enabled)
         mealDetailsSection(state, controller, enabled)
     }
 }

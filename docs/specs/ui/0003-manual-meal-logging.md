@@ -36,7 +36,7 @@
 | How long you ate | Chips at once / ~15 min / ~30 min / 45+ min; a second tap clears (inside Meal details) | None | Optional; none means unknown | `MealDuration?` |
 | Time | `TimeChip` (UI spec 0013) | Now | Never in the future | `EventTime` |
 
-- **Derived values:** the totals bar above the footer shows "×1.5 to the whole meal · " when the factor is not 1, then "Total: C 45 g · P 12 g · F 9 g · 309 kcal = C×4 + P×4 + F×9". Totals and each row's carbs include the factor; `kcal = carbs × 4 + protein × 4 + fat × 9` from `:core:domain`. Grams show whole numbers and per-unit macros up to one decimal; display rounding never goes back into a field or storage.
+- **Derived values:** the summary above Save shows CARBS with the carbs value, "P 12 · F 9 · 309 kcal" on the right, and "×1.5 to the whole meal" under the value when the factor is not 1; without a component that has values it shows "Carbs not set" and no macros line. Totals and each row's carbs include the factor; `kcal = carbs × 4 + protein × 4 + fat × 9` from `:core:domain`. Grams show whole numbers and per-unit macros up to one decimal; display rounding never goes back into a field or storage.
 - **Text when empty:** a meal saved without a description shows its component names joined by ", " in History and on Home.
 - **Submission rules:**
   - Save validates every component first; the first invalid one expands with its inline error and nothing is sent. With no components Save shows "Add at least one component."
@@ -58,7 +58,7 @@ The meal form follows the design concept the owner approved on 2026-12-18 (group
 
 ## 3. States (Empty, Loading, Error, Success)
 
-- **Empty:** a new form shows Favourites (when any), Recent (when any meal exists), the description, "+ Component", collapsed Meal details, and a totals bar of zeros. Without favourites or meals those rows are absent.
+- **Empty:** a new form shows Favourites (when any), Recent (when any meal exists), the description, "+ Component", collapsed Meal details, and a summary that says "Carbs not set". Without favourites or meals those rows are absent.
 - **Loading:** favourites, recent meals, and suggestions load from local storage; until they arrive their rows are absent (no spinner); the form stays usable.
 - **Error:** inline errors under the field (text plus error colour, announced): "Enter a name.", "Enter a number.", "Enter a value greater than 0.", "Enter a value of 0 or more.", "Carbs, protein and fat can't weigh more than %1$s g." A storage failure shows "Couldn't save. Your entry is still here." above the footer and keeps every value; the service logs `diary.meal_write_failed`, the form logs only an unexpected failure as `ui.meal_save_failed`, never with meal text, names, or grams.
 - **Success:** the sheet closes, the "Saved" snackbar with Undo shows (UI spec 0013), and Home, History, and the chart update reactively.
@@ -142,7 +142,11 @@ The meal form follows the design concept the owner approved on 2026-12-18 (group
 | `meal_add_component` | + Component | + Компонент | Last row of the Components group |
 | `meal_add_component_hint` | Search history and the food library | Поиск по истории и базе продуктов | Caption |
 | `meal_component_search_hint` | Food: bread, banana, rice… | Продукт: хлеб, банан, рис… | Field |
-| `meal_component_new` | Add "%1$s" as a new component | Добавить «%1$s» как новый компонент | Search row |
+| `meal_component_new` | New component "%1$s" | Новый компонент «%1$s» | Search row |
+| `meal_component_caption` | Component | Компонент | Search field caption (shown in capitals) |
+| `meal_search_clear` | Clear | Очистить | Search clear button content description |
+| `meal_search_history_caption` | From your history | Из вашей истории | Search result section (shown in capitals) |
+| `meal_search_library_caption` | From the food library | Из базы продуктов | Search result section (shown in capitals) |
 | `meal_details` | Meal details | Подробнее о приёме | Row |
 | `meal_details_empty` | portions, duration, texture · optional | порции, длительность, консистенция · необязательно | Row summary |
 | `meal_portions_label` | Portions of the whole meal: multiplies every component | Порции всего блюда: умножает все компоненты сразу | Section |
@@ -158,9 +162,10 @@ The meal form follows the design concept the owner approved on 2026-12-18 (group
 | `meal_portions_value` | ×%1$s | ×%1$s | Stepper value |
 | `meal_portions_less` | Fewer portions | Меньше порций | Stepper content description |
 | `meal_portions_more` | More portions | Больше порций | Stepper content description |
-| `meal_totals_factor` | ×%1$s to the whole meal | ×%1$s ко всему блюду | Totals bar |
-| `meal_totals` | Total: C %1$s g · P %2$s g · F %3$s g · %4$s kcal | Итого: У %1$s г · Б %2$s г · Ж %3$s г · %4$s ккал | Totals bar |
-| `meal_totals_formula` | = C×4 + P×4 + F×9 | = У×4 + Б×4 + Ж×9 | Totals bar |
+| `meal_totals_factor` | ×%1$s to the whole meal | ×%1$s ко всему блюду | Summary |
+| `meal_summary_carbs_caption` | Carbs | Углеводы | Summary caption (shown in capitals) |
+| `meal_summary_carbs_value` | %1$s g | %1$s г | Summary value, large |
+| `meal_summary_macros` | P %1$s · F %2$s · %3$s kcal | Б %1$s · Ж %2$s · %3$s ккал | Summary, small on the right |
 | `meal_error_no_components` | Add at least one component. | Добавьте хотя бы один компонент. | Save error |
 | `meal_error_name` | Enter a name. | Введите название. | Inline |
 | `meal_error_not_a_number` | Enter a number. | Введите число. | Inline |
@@ -176,9 +181,9 @@ The meal form follows the design concept the owner approved on 2026-12-18 (group
 
 ## 7. Accessibility
 
-- **Content descriptions:** steppers, remove, and the unit chip name their component ("Rye bread: more"); chips announce their selected state; the slider describes ×2 and ×0.75; the totals bar is one announced text including the factor.
+- **Content descriptions:** steppers, remove, and the unit chip name their component ("Rye bread: more"); chips announce their selected state; the slider describes ×2 and ×0.75; the summary reads the carbs value, then the macros line; the factor shows under the value.
 - **Touch targets:** every chip, stepper button, and collapsed row at least 48 dp (rows 52 dp); Save 56 dp.
-- **Dynamic text:** chip rows wrap except Recent, which scrolls horizontally; the form scrolls inside the sheet; the totals bar and Save stay visible above the keyboard; at `fontScale >= 1.5` the macro fields stack under their labels.
+- **Dynamic text:** chip rows wrap except Recent, which scrolls horizontally; the form scrolls inside the sheet; Save stays visible above the keyboard (the summary hides while it is open, D169); at `fontScale >= 1.5` the macro fields stack under their labels.
 - **Semantics:** inline errors are announced (live region); the expanded row is a group with its name as heading; colour is never the only cue (the source and dish badges are text).
 
 ## 8. Edition and Level of Every Element

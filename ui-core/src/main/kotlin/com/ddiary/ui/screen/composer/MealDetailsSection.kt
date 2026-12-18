@@ -1,6 +1,5 @@
 package com.ddiary.ui.screen.composer
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,13 +9,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -24,6 +20,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.ddiary.domain.meal.MealDuration
 import com.ddiary.ui.R
+import com.ddiary.ui.theme.DdiaryColors
 import com.ddiary.ui.theme.DdiaryDimensions
 import com.ddiary.ui.theme.DdiaryTypography
 
@@ -32,8 +29,8 @@ private const val SUMMARY_SEPARATOR = " · "
 private const val SLIDER_MIN = 0.25f
 private const val SLIDER_MAX = 3f
 private const val SLIDER_STEPS = 10
-private const val CARET_DOWN = "\u25BE"
-private const val CARET_UP = "\u25B4"
+private const val CHEVRON_COLLAPSED = "\u203A"
+private const val CHEVRON_EXPANDED = "\u2304"
 private const val PORTION_MINUS = "\u2212"
 private const val PORTION_PLUS = "+"
 
@@ -44,56 +41,53 @@ private val DURATION_CHOICES = listOf(
     MealChoice(MealDuration.OVER_45, R.string.meal_duration_45),
 )
 
-/** Collapsible "Meal details": portions of the whole meal and how long the meal took. */
+/** The "Meal details" group: one row with the summary; a tap expands portions and duration in the same group. */
 @Composable
 internal fun mealDetailsSection(state: MealFormUiState, controller: MealFormController, enabled: Boolean) {
     val typography = DdiaryTypography.from(MaterialTheme.typography)
-    val locale = LocalConfiguration.current.locales[0]
-    val formatter = remember(locale) { MealNumberFormatter(locale) }
-    Column(verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2)) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = ROW_HEIGHT)
-                .clickable(enabled = enabled, onClick = controller::onDetailsToggled)
-                .padding(horizontal = DdiaryDimensions.space2),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
+    val colors = DdiaryColors.from(MaterialTheme.colorScheme)
+    val formatter = rememberMealFormatter()
+    formGroup(caption = null) {
+        groupRow(
+            modifier = Modifier.heightIn(min = ROW_HEIGHT),
+            onClick = if (enabled) controller::onDetailsToggled else null,
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = stringResource(R.string.meal_details), style = typography.label)
-                Text(text = mealDetailsSummary(state, formatter), style = typography.meta)
+                Text(text = stringResource(R.string.meal_details), style = typography.body)
+                Text(text = mealDetailsSummary(state, formatter), style = typography.meta, color = colors.glucoseUnit)
             }
             Text(
-                text = if (state.detailsExpanded) CARET_UP else CARET_DOWN,
+                text = if (state.detailsExpanded) CHEVRON_EXPANDED else CHEVRON_COLLAPSED,
                 style = typography.label,
+                color = colors.glucoseUnit,
                 modifier = Modifier.clearAndSetSemantics {},
             )
         }
         if (state.detailsExpanded) {
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                shape = MaterialTheme.shapes.medium,
-                modifier = Modifier.fillMaxWidth(),
+            groupDivider()
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(DdiaryDimensions.space3),
+                verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(DdiaryDimensions.space3),
-                    verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
-                ) {
-                    portionsControl(state.portionFactor, controller, enabled, formatter)
-                    mealCompactChoiceRow(
-                        labelRes = R.string.meal_duration_label,
-                        choices = DURATION_CHOICES,
-                        selected = state.duration,
-                        enabled = enabled,
-                        onSelected = controller::onDurationSelected,
-                    )
-                    mealSectionLabel(stringResource(R.string.meal_texture_note))
-                }
+                portionsControl(state.portionFactor, controller, enabled, formatter)
+                durationControl(state.duration, controller, enabled)
+                mealSectionLabel(stringResource(R.string.meal_texture_note))
             }
         }
+    }
+}
+
+@Composable
+private fun durationControl(selected: MealDuration?, controller: MealFormController, enabled: Boolean) {
+    Column(verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space1)) {
+        mealSectionLabel(stringResource(R.string.meal_duration_label))
+        segmentedControl(
+            labels = DURATION_CHOICES.map { stringResource(it.labelRes) },
+            selectedIndex = DURATION_CHOICES.indexOfFirst { it.value == selected }.takeIf { it >= 0 },
+            onSelected = { controller.onDurationSelected(DURATION_CHOICES[it].value) },
+            modifier = Modifier.fillMaxWidth(),
+            isEnabled = { enabled },
+        )
     }
 }
 
