@@ -11,8 +11,10 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.content.TextContent
 import io.ktor.http.isSuccess
-import kotlinx.coroutines.TimeoutCancellationException
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.io.IOException
@@ -51,9 +53,11 @@ internal class DecisionClient(
         val started = clockMs()
         val body = provider.codec.encode(input, questions)
         val outcome = try {
-            withTimeout(timeoutMs) { send(body, questions) }
-        } catch (e: TimeoutCancellationException) {
-            Outcome.Failure("timeout after $timeoutMs ms (${e::class.simpleName})")
+            withTimeoutOrNull(timeoutMs) { send(body, questions) } ?: Outcome.Failure("timeout after $timeoutMs ms")
+        } catch (e: CancellationException) {
+            // Ktor may surface our timeout as a plain CancellationException; a cancelled caller still propagates.
+            if (!currentCoroutineContext().isActive) throw e
+            Outcome.Failure("timeout after $timeoutMs ms")
         } catch (e: IOException) {
             Outcome.Failure("network error (${e::class.simpleName})")
         }
