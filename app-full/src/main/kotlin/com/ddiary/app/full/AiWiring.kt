@@ -1,6 +1,7 @@
 package com.ddiary.app.full
 
 import android.content.Context
+import com.ddiary.common.AppLocale
 import com.ddiary.common.SecretName
 import com.ddiary.common.SecretStoreResult
 import com.ddiary.common.SecureSecretStore
@@ -19,6 +20,7 @@ import com.ddiary.mealai.CacheFailureReporter
 import com.ddiary.llm.openaicompat.OpenAiCompatLlmClient
 import com.ddiary.platform.keystore.Keystore
 import com.ddiary.platform.logging.LoggingComponents
+import com.ddiary.ui.locale.resolveLocale
 import com.ddiary.ui.screen.composer.MealAiSupport
 import com.ddiary.ui.screen.settings.AiSettingsDependencies
 import io.ktor.client.HttpClient
@@ -59,23 +61,22 @@ internal class AiWiring(
             cache = RequestCacheMealAnalysisCache(SqlDelightRequestCacheRepository(database, Dispatchers.IO)),
             reporter = CacheFailureReporter(logging.logger, logging.idGenerator, logging.clock::nowUtcEpochMs),
             nowMs = logging.clock::nowUtcEpochMs,
-            languageTag = { Locale.getDefault().language },
+            languageTag = {
+                resolveLocale(AppLocale.SystemDefault, context.resources.configuration.locales[0]).language
+            },
         ),
     )
 
-    /** Null until a known provider, an https URL, a model and a key are saved; consent is checked by the caller. */
+    /** Null unless the saved settings, key and consent are complete for the saved host (one read, no re-check). */
     suspend fun createClient(): AiClientSetup? {
         val keyResult = secrets.get(TraceId(logging.idGenerator.nextId()), SecretName.LLM_API_KEY)
         val key = (keyResult as? SecretStoreResult.Success)?.value
         val saved = settings.observeAiSettings().first()
-        val config = aiClientConfigOrNull(saved, key)
-        val host = aiHostOf(saved.baseUrl)
-        val provider = AiProvider.fromCode(saved.provider)
-        if (config == null || host == null || provider == null) return null
-        val client = OpenAiCompatLlmClient(
-            OpenAiCompatConfig(baseUrl = config.baseUrl, model = config.model, apiKey = config.apiKey),
-            httpClient,
-        )
-        return AiClientSetup(client, host, config.model, provider.displayName(host))
+        return consentedClientSetup(saved, key) { config ->
+            OpenAiCompatLlmClient(
+                OpenAiCompatConfig(baseUrl = config.baseUrl, model = config.model, apiKey = config.apiKey),
+                httpClient,
+            )
+        }
     }
 }

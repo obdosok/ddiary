@@ -8,6 +8,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
@@ -137,5 +138,65 @@ class ComposerMealAiUiTest {
         composeRule.onNodeWithText("Undo").assertIsDisplayed()
         composeRule.onNodeWithText("was ~1").assertIsDisplayed()
         assertEquals("three eggs", analysis.inputs.last().clarification)
+    }
+
+    @Test
+    fun theConsentDialogOpensFromTheParseRowAndAgreeStartsTheParse() {
+        access.state = AiAvailability.NeedsConsent("Acme AI", "api.acme.test")
+        show()
+        typeQuery()
+
+        tapParse()
+
+        composeRule.onNodeWithText("Send this meal to Acme AI?").assertIsDisplayed()
+        assertEquals(0, analysis.inputs.size)
+
+        composeRule.onNodeWithText("Agree").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(listOf("api.acme.test"), access.agreed)
+        assertEquals(1, analysis.inputs.size)
+        composeRule.onAllNodesWithText("Send this meal to Acme AI?").assertCountEquals(0)
+        composeRule.onNodeWithText("ADDED · AI DRAFT — CHECK").assertIsDisplayed()
+    }
+
+    @Test
+    fun notNowOnTheConsentDialogSendsNothing() {
+        access.state = AiAvailability.NeedsConsent("Acme AI", "api.acme.test")
+        show()
+        typeQuery()
+        tapParse()
+
+        composeRule.onNodeWithText("Not now").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(0, analysis.inputs.size)
+        assertEquals(emptyList(), access.agreed)
+        composeRule.onAllNodesWithText("Send this meal to Acme AI?").assertCountEquals(0)
+    }
+
+    @Test
+    fun whileARefinementRunsTheLineOffersCancelParsingAndTheAiRowsStayAsTheyWere() {
+        val viewModel = show()
+        typeQuery()
+        tapParse()
+        analysis.gate = CompletableDeferred()
+
+        val line = hasSetTextAction() and hasText("Not right?", substring = true)
+        composeRule.onNode(line).performScrollTo().performTextInput("three eggs")
+        composeRule.onNode(hasSetTextAction() and hasText("three eggs")).performImeAction()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("AI is parsing \"two boiled eggs\"").assertIsDisplayed()
+        composeRule.onNodeWithText("Cancel parsing").assertIsDisplayed()
+        val before = viewModel.state.value.meal.components
+        composeRule.onNodeWithContentDescription("Remove Boiled egg").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        assertEquals(before, viewModel.state.value.meal.components)
+
+        composeRule.onNodeWithText("Cancel parsing").performClick()
+        composeRule.waitForIdle()
+        assertEquals(false, viewModel.state.value.meal.ai.inFlight)
+        composeRule.onAllNodesWithText("Cancel parsing").assertCountEquals(0)
     }
 }

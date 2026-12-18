@@ -1,12 +1,16 @@
 package com.ddiary.app.full
 
+import com.ddiary.common.ApiKey
 import com.ddiary.common.IdGenerator
 import com.ddiary.common.LogRecord
 import com.ddiary.common.Logger
 import com.ddiary.data.RequestCacheEntry
+import com.ddiary.diary.AiSettings
+import com.ddiary.llm.openaicompat.OpenAiCompatConfig
+import com.ddiary.llm.openaicompat.OpenAiCompatLlmClient
+import com.ddiary.mealai.CacheFailureReporter
 import com.ddiary.data.RequestCacheRepository
 import com.ddiary.domain.meal.EmptyFoodDefaultsSource
-import com.ddiary.mealai.CacheFailureReporter
 import com.ddiary.mealai.MealAnalysisCacheEntry
 import com.ddiary.mealai.MealAnalysisInput
 import com.ddiary.mealai.MealAnalysisMode
@@ -15,6 +19,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.android.Android
 import kotlinx.coroutines.runBlocking
 
 private val silentReporter = CacheFailureReporter(
@@ -95,5 +101,60 @@ class MealAiAnalysisAdapterTest {
 
         assertTrue(response is MealAiResponse.NotReady)
         assertTrue(rows.stored.isEmpty())
+    }
+
+    private val consentedToA = AiSettings(
+        provider = "custom",
+        baseUrl = "https://a.example.com/v1",
+        model = "m1",
+        consentHost = "a.example.com",
+        consentAtMs = 1L,
+    )
+
+    @Test
+    fun aClientIsBuiltForTheConsentedHost() {
+        val setup = consentedClientSetup(consentedToA, ApiKey("k")) { config ->
+            OpenAiCompatLlmClient(
+                OpenAiCompatConfig(baseUrl = config.baseUrl, model = config.model, apiKey = config.apiKey),
+                HttpClient(Android),
+            )
+        }
+
+        assertEquals("a.example.com", setup?.host)
+        assertEquals("m1", setup?.model)
+    }
+
+    @Test
+    fun settingsSwitchedToAnotherHostAfterConsentBuildNoClientAndTheAnalysisIsNotReady() = runBlocking {
+        var built = 0
+        val rows = Rows()
+        val switchedToB = consentedToA.copy(baseUrl = "https://b.example.com/v1")
+        val adapter = MealAiAnalysisAdapter(
+            openClient = { consentedClientSetup(switchedToB, ApiKey("k")) { built++; error("no request") } },
+            foodDefaults = EmptyFoodDefaultsSource,
+            cache = RequestCacheMealAnalysisCache(rows),
+            reporter = silentReporter,
+            nowMs = { 0L },
+            languageTag = { "en" },
+        )
+
+        val response = adapter.analyze(MealAnalysisInput(text = "oats"))
+
+        assertTrue(response is MealAiResponse.NotReady)
+        assertEquals(0, built)
+        assertTrue(rows.stored.isEmpty())
+    }
+
+    @Test
+    fun noConsentAtAllBuildsNoClient() {
+        var built = 0
+
+        val none = consentedClientSetup(consentedToA.copy(consentHost = null, consentAtMs = null), ApiKey("k")) {
+            built++
+            error("no request")
+        }
+
+        assertNull(none)
+        assertEquals(0, built)
     }
 }
