@@ -149,7 +149,6 @@
     <string name="insulin_duplicate_dont_save">Не сохранять</string>
     <string name="insulin_duplicate_save">Сохранить</string>
     <string name="composer_tab_meal">Еда</string>
-    <string name="meal_description_label">Что съели</string>
     <string name="meal_description_hint">Например: 2 бутерброда с сыром</string>
     <string name="meal_components_label">Компоненты</string>
     <string name="meal_component_carbs">У %1$s г</string>
@@ -238,9 +237,8 @@
     <string name="meal_dish">блюдо</string>
     <string name="meal_row_grams">(%1$s г)</string>
     <string name="meal_details">Подробнее о приёме</string>
-    <string name="meal_details_empty">порции, длительность, консистенция · необязательно</string>
-    <string name="meal_details_portions">порции ×%1$s</string>
-    <string name="meal_details_duration">приём %1$s</string>
+    <string name="meal_details_portion">порция ×%1$s</string>
+    <string name="meal_details_duration">за %1$s</string>
     <string name="meal_details_duration_at_once">съедено сразу</string>
     <string name="meal_details_texture">консистенция у %1$s из %2$s</string>
     <string name="meal_portions_label">Порции всего блюда: умножает все компоненты сразу</string>

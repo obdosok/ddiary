@@ -1,25 +1,35 @@
 package com.ddiary.ui.screen.composer
 
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ddiary.ui.theme.DdiaryDimensions
 
-private val SEGMENT_HEIGHT = 36.dp
+private val TRACK_CORNER = 12.dp
+private val SEGMENT_CORNER = 10.dp
+private val TRACK_PADDING = 2.dp
+private const val DISABLED_ALPHA = 0.38f
 
 /**
- * A compact single-choice control: the selected segment is filled with `primaryContainer` (UI spec 0003 section 2a).
- * A tap on the selected segment is reported too, so a caller may clear the choice. [selectedIndex] null means none.
+ * A single-choice control as a tinted track: the selected segment is filled with `secondaryContainer`, with no
+ * outline and no check icon (UI spec 0003 section 2a). A tap on the selected segment is reported too, so a caller
+ * may clear the choice. [selectedIndex] null means none.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun segmentedControl(
     labels: List<String>,
@@ -28,22 +38,38 @@ internal fun segmentedControl(
     modifier: Modifier = Modifier,
     isEnabled: (Int) -> Boolean = { true },
 ) {
-    val colors = SegmentedButtonDefaults.colors(
-        activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
-        activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-    )
-    SingleChoiceSegmentedButtonRow(modifier = modifier) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(TRACK_CORNER))
+            .background(scheme.surfaceContainerHigh)
+            .padding(TRACK_PADDING),
+    ) {
         labels.forEachIndexed { index, label ->
-            SegmentedButton(
-                selected = index == selectedIndex,
-                onClick = { onSelected(index) },
-                enabled = isEnabled(index),
-                shape = SegmentedButtonDefaults.itemShape(index = index, count = labels.size),
-                colors = colors,
-                modifier = Modifier.heightIn(min = SEGMENT_HEIGHT),
-                contentPadding = PaddingValues(horizontal = DdiaryDimensions.space2),
-                label = { Text(text = label, style = MaterialTheme.typography.labelMedium, maxLines = 1) },
-            )
+            val selected = index == selectedIndex
+            val enabled = isEnabled(index)
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = DdiaryDimensions.minTouchTarget)
+                    .clip(RoundedCornerShape(SEGMENT_CORNER))
+                    .background(if (selected) scheme.secondaryContainer else scheme.surfaceContainerHigh)
+                    .selectable(selected = selected, enabled = enabled, role = Role.RadioButton) {
+                        onSelected(index)
+                    }
+                    .padding(horizontal = DdiaryDimensions.space2)
+                    .alpha(if (enabled) 1f else DISABLED_ALPHA),
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (selected) scheme.onSecondaryContainer else scheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

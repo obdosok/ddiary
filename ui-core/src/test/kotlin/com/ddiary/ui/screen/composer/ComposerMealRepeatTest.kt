@@ -63,7 +63,7 @@ class ComposerMealRepeatTest {
         assertEquals("Beet soup", state.meal.description)
         assertEquals(now, state.time.selected.utcEpochMs)
         val portion = state.meal.components.single()
-        assertEquals("portion", portion.nameText)
+        assertEquals("Beet soup", portion.nameText)
         assertEquals(NaturalUnit.PORTION, portion.unit)
         assertEquals(MacroSource.HISTORY, portion.macroSource)
         assertEquals(41.0, portion.carbsExact)

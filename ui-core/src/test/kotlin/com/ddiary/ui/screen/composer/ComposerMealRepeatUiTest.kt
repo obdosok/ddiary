@@ -1,6 +1,8 @@
 package com.ddiary.ui.screen.composer
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -106,7 +108,7 @@ class ComposerMealRepeatUiTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("New entry").assertIsDisplayed()
-        composeRule.onNodeWithText("Beet soup").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Beet soup").assertCountEquals(2)
         composeRule.onNodeWithText("Save").assertIsDisplayed()
         assertEquals("", viewModel.state.value.meal.components.single().proteinText)
     }

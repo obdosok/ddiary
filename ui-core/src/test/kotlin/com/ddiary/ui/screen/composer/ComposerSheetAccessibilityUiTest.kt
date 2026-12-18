@@ -47,7 +47,7 @@ class ComposerSheetAccessibilityUiTest {
         assertTouchTarget(composeRule.onNodeWithContentDescription("60 minutes earlier"))
         assertTouchTarget(composeRule.onNodeWithContentDescription("30 minutes earlier"))
         assertTouchTarget(composeRule.onNodeWithContentDescription("10 minutes earlier"))
-        composeRule.onNode(hasSetTextAction() and hasText("What did you eat"))
+        composeRule.onNode(hasSetTextAction() and hasText("For example: 2 cheese sandwiches"))
             .assertWidthIsAtLeast(48.dp)
             .assertHeightIsAtLeast(40.dp)
         composeRule.onNodeWithText("Save")
