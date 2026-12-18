@@ -65,7 +65,7 @@ Home has no input fields. Its read-only elements:
 
 - Home updates reactively when a record is saved, edited, or deleted anywhere.
 - After Save in any form the sheet closes and a snackbar "Saved" with "Undo" shows for about 5 seconds; Undo removes a new record or restores the previous values of an edited one (spec 3.6; T04.19).
-- Home fits one screen without scrolling; only at a system font scale where it no longer fits does Home scroll instead of clipping text (navigation map rule 3).
+- Home fits one screen without scrolling on screens of 360 × 800 dp and larger; on a shorter screen (for example 360 × 640 with the basal row) and at a system font scale where it no longer fits, Home scrolls instead of shrinking the chart below its minimum or clipping text (navigation map rule 3, D164).
 
 ## 4. Dialogs and Modals
 
