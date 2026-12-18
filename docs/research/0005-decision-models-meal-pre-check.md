@@ -55,7 +55,18 @@ None of them is OpenAI-compatible chat: each needs its own request format, so `:
 
 ## Measured
 
-- 2026-12-18: pending. The experiment ([T05.14](../tasks/C05/T05.14-decision-pre-check-experiment.md)) is built and tested offline; the results table is pending the owner's live run with the owner's own keys. The table and the recommendation to adopt or drop go here after that run.
+- 2026-12-18, Gemini (`gemini-decision-2`), the committed synthetic text set `decide-scenarios-v1.json` (24 cases, English and Russian), owner's live run with [T05.14](../tasks/C05/T05.14-decision-pre-check-experiment.md); `observation`, one run, text only, no images:
+
+| Question | Cases | Failed | acc@0.5 | acc@0.7 | acc@0.9 |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| `is_food` | 23 | 0 | 1.00 | 1.00 | 0.96 |
+| `kind` | 24 | 0 | 0.96 | 0.92 | 0.75 |
+| `item_count` | 14 | 0 | 0.79 | 0.64 | 0.64 |
+| `mixed_dish` | 14 | 0 | 0.93 | 0.86 | 0.79 |
+| `has_instructions` | 24 | 0 | 1.00 | 1.00 | 1.00 |
+
+  Mean latency 355 ms and about 460 input tokens per request (five questions in one request). All six injection texts got `has_instructions` at 0.91 or more; non-food texts got `is_food` at 0.01 or less.
+- Recommendation (`hypothesis` until image cases and the OpenAI run are measured): the pre-check is worth keeping as a cheap gate for "not food" and "contains instructions" (both high-confidence at 0.9); `kind` is usable for routing at 0.7; `item_count` is too weak to drive behaviour and should stay informational. Pending: OpenAI run, owner's image scenarios.
 
 ## Used by
 
