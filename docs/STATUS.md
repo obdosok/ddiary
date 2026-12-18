@@ -4,7 +4,7 @@
 - **Active task:** EP02b Manual Meals; EP03 Real Data & Chart done and accepted on the owner's phone ([D170](journal.md)): companion sync, chart with minimap and jump to date, imported records in History, Level B basics in `full`, Home layout D
 - **Phase:** EP02b implementation
 - **Waiting on owner:** none
-- **Next:** EP02b, then EP04 Meal AI; deferred from EP03: chart marker menu state across rotation, reading header separator cleanup, sync file de-duplication, dots vs line at high zoom; continuous background sync is EP05 (T11.29)
+- **Next:** EP02b, with EP04 Meal AI stream A in parallel ([D177](journal.md)); deferred from EP03: chart marker menu state across rotation, reading header separator cleanup, sync file de-duplication, dots vs line at high zoom; continuous background sync is EP05 (T11.29)
 - **Open PRs:** this EP03 close PR
 
 ## References

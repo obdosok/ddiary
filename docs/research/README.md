@@ -19,6 +19,7 @@ Structured technical and regulatory research supporting architectural decisions 
 - [0002-store-editions-mdr.md](0002-store-editions-mdr.md) *(legacy ID: R6)* — Store edition boundaries under EU MDR and App Store / Google Play policies.
 - [0003-agent-context-economy-and-mcp.md](0003-agent-context-economy-and-mcp.md) — Developer-agent context economy, an A/B/C experiment, and where MCP fits.
 - [0004-semantic-meal-search.md](0004-semantic-meal-search.md) — On-device multilingual semantic search over meals and foods, hybrid with lexical search.
+- [0005-decision-models-meal-pre-check.md](0005-decision-models-meal-pre-check.md) — Decision-only models (System 1) as a cheap pre-check and dual-LLM layer before the meal estimate.
 
 ## Evidence Levels for Domain Claims
 
