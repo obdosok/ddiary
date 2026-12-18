@@ -66,7 +66,7 @@ class MealFormDetailsUiTest {
         fatText = "1",
         gramsPerUnit = 30.0,
         gramsText = "30",
-    )
+    ).anchoredNow()
 
     @Test
     fun theBasisChipSwitchesTheFieldsBetweenPerUnitAndPer100g() {
