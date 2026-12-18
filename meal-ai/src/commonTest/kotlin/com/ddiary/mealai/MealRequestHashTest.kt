@@ -1,0 +1,62 @@
+package com.ddiary.mealai
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
+
+class MealRequestHashTest {
+    private class Parts {
+        var mode = MealAnalysisMode.MEAL
+        var text: String? = "two eggs"
+        var previous: String? = null
+        var photo: ByteArray? = null
+        var host = "api.example.com"
+        var model = "m1"
+    }
+
+    private fun hash(change: Parts.() -> Unit = {}): String {
+        val parts = Parts().apply(change)
+        return MealRequestHash.of(
+            MealRequestFingerprint(parts.mode, parts.text, parts.previous, parts.photo, parts.host, parts.model),
+        )
+    }
+
+    @Test
+    fun fnvMatchesPublishedVectors() {
+        assertEquals(0xcbf29ce484222325uL, MealRequestHash.fnv1a64(ByteArray(0)))
+        assertEquals(0xaf63dc4c8601ec8cuL, MealRequestHash.fnv1a64("a".encodeToByteArray()))
+        assertEquals(0x85944171f73967e8uL, MealRequestHash.fnv1a64("foobar".encodeToByteArray()))
+    }
+
+    @Test
+    fun identicalInputsGiveTheSameSixteenLowercaseHexChars() {
+        val value = hash { photo = byteArrayOf(1, 2, 3) }
+
+        assertEquals(value, hash { photo = byteArrayOf(1, 2, 3) })
+        assertTrue(Regex("[0-9a-f]{16}").matches(value), value)
+    }
+
+    @Test
+    fun everyInputChangesTheDigest() {
+        val base = hash()
+        val variants = listOf(
+            hash { mode = MealAnalysisMode.LABEL },
+            hash { text = "two egg" },
+            hash { previous = "{}" },
+            hash { photo = byteArrayOf(0) },
+            hash { host = "other.example.com" },
+            hash { model = "m2" },
+        )
+
+        variants.forEach { assertNotEquals(base, it) }
+        assertEquals(variants.size, variants.toSet().size)
+    }
+
+    @Test
+    fun fieldBoundariesAndAbsenceAreDistinct() {
+        assertNotEquals(hash { text = "ab"; previous = "c" }, hash { text = "a"; previous = "bc" })
+        assertNotEquals(hash { text = null }, hash { text = "" })
+        assertNotEquals(hash { photo = null }, hash { photo = ByteArray(0) })
+    }
+}
