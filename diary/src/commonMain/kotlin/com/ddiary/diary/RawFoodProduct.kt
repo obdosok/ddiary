@@ -27,16 +27,16 @@ data class RawFoodProduct(
         val present = listOfNotNull(carbs, protein, fat)
         val badValue = present.any { !it.isFinite() || it < 0.0 }
         val invalidValue = badValue || present.sum() > MAX_GRAMS_PER_100G + SUM_TOLERANCE
-        val cleanName = name?.let(::sanitizeProductText).orEmpty()
+        val cleanBrand = brand?.let(::sanitizeProductText).orEmpty()
+        val cleanName = name?.let(::sanitizeProductText).orEmpty().ifEmpty { cleanBrand }
         return when {
-            invalidValue || cleanName.isEmpty() ->
-                BarcodeLookupResult.Error(DomainError.Validation(DomainError.Field.MEAL_COMPONENTS))
-            carbs == null || protein == null || fat == null -> BarcodeLookupResult.Incomplete
+            invalidValue -> BarcodeLookupResult.Error(DomainError.Validation(DomainError.Field.MEAL_COMPONENTS))
+            cleanName.isEmpty() || carbs == null || protein == null || fat == null -> BarcodeLookupResult.Incomplete
             else -> BarcodeLookupResult.Found(
                 FoodProduct(
                     barcode = barcode,
                     name = cleanName,
-                    brand = brand?.let(::sanitizeProductText)?.ifEmpty { null },
+                    brand = cleanBrand.ifEmpty { null },
                     per100g = Macronutrients(carbs, protein, fat),
                     servingSizeGrams = servingSizeGrams?.takeIf { it.isFinite() && it > 0.0 },
                     provider = provider,

@@ -17,6 +17,10 @@ value class Barcode(val value: String) {
 
     companion object {
         /** Returns `null` for scanner text that is not a valid barcode. */
-        fun parseOrNull(text: String): Barcode? = runCatching { Barcode(text.trim()) }.getOrNull()
+        fun parseOrNull(text: String): Barcode? = try {
+            Barcode(text.trim())
+        } catch (_: IllegalArgumentException) {
+            null
+        }
     }
 }

@@ -5,7 +5,7 @@ import com.ddiary.domain.DomainError
 sealed interface BarcodeLookupResult {
     data class Found(val product: FoodProduct) : BarcodeLookupResult
 
-    /** The product lacks one of the three macros; it is never filled with `0 g`. */
+    /** The product lacks one of the three macros (never filled with `0 g`) or has neither a name nor a brand. */
     data object Incomplete : BarcodeLookupResult
 
     data object NotFound : BarcodeLookupResult

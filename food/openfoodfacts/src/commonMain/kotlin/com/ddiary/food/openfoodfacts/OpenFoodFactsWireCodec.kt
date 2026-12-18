@@ -23,11 +23,9 @@ internal object OpenFoodFactsWireCodec {
             malformed("Body is not JSON")
         }
         val obj = root as? JsonObject ?: malformed("Body is not an object")
+        if (obj["status"].asNumber() == 0.0) return null
         val product = obj["product"]
-        if (product == null || product is JsonNull) {
-            if (obj["status"].asNumber() == 0.0) return null
-            malformed("Product missing")
-        }
+        if (product == null || product is JsonNull) malformed("Product missing")
         val fields = product as? JsonObject ?: malformed("Product is not an object")
         val nutriments = when (val n = fields["nutriments"]) {
             null, is JsonNull -> JsonObject(emptyMap())
@@ -40,14 +38,27 @@ internal object OpenFoodFactsWireCodec {
             carbsGrams = nutriments.macro("carbohydrates_100g"),
             proteinGrams = nutriments.macro("proteins_100g"),
             fatGrams = nutriments.macro("fat_100g"),
-            servingSizeGrams = fields["serving_quantity"].asNumber(),
+            servingSizeGrams = fields.optionalNumber("serving_quantity"),
             provider = OFF_PROVIDER,
         )
     }
 
     private fun malformed(message: String): Nothing = throw MalformedProductException(message)
 
-    private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
+    /** Absent or null is missing; a present value that is not a JSON string is a malformed body. */
+    private fun JsonObject.text(key: String): String? {
+        val element = this[key]
+        if (element == null || element is JsonNull) return null
+        val primitive = element as? JsonPrimitive
+        return if (primitive != null && primitive.isString) primitive.content else malformed("$key is not a string")
+    }
+
+    /** Like [macro], but the provider also sends an empty string for an unknown serving, which is missing. */
+    private fun JsonObject.optionalNumber(key: String): Double? {
+        val element = this[key]
+        if ((element as? JsonPrimitive)?.takeIf { it.isString }?.content?.isBlank() == true) return null
+        return macro(key)
+    }
 
     /** Absent or null is a missing value; a present value that is not a number is a malformed body. */
     private fun JsonObject.macro(key: String): Double? {

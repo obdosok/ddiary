@@ -17,6 +17,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -101,8 +102,12 @@ class OpenFoodFactsLookupTest {
 
     @Test
     fun malformedJsonOrShapeIsAnError() = runTest {
-        for (body in listOf("not json", "[]", """{"status":1}""", """{"product":[]}""", product(nutriments = "[]"),
-            product(nutriments = """{"carbohydrates_100g": "lots", "proteins_100g": 1, "fat_100g": 1}"""))) {
+        val wrongTypes = listOf("""{"product_name":123}""", """{"brands":{}}""", """{"serving_quantity":[]}""")
+            .map { """{"status":1,"product":$it}""" }
+        val lots = """{"carbohydrates_100g": "lots", "proteins_100g": 1, "fat_100g": 1}"""
+        val shapes = listOf("not json", "[]", """{"status":1}""", """{"product":[]}""", product(nutriments = "[]"),
+            product(nutriments = lots))
+        for (body in wrongTypes + shapes) {
             val error = assertIs<BarcodeLookupResult.Error>(result(body), body)
             assertIs<DomainError.Unavailable>(error.error)
         }
@@ -113,6 +118,26 @@ class OpenFoodFactsLookupTest {
         val body = """{"status":0,"status_verbose":"product not found"}"""
         assertEquals(BarcodeLookupResult.NotFound, lookup(json(body, HttpStatusCode.NotFound)).lookup(code))
         assertEquals(BarcodeLookupResult.NotFound, result(body))
+    }
+
+    @Test
+    fun statusZeroIsNotFoundEvenWithAProductObject() = runTest {
+        assertEquals(BarcodeLookupResult.NotFound, result(product().replace("\"status\":1", "\"status\":0")))
+    }
+
+    @Test
+    fun emptyNameFallsBackToBrandAndNoNameNorBrandIsIncomplete() = runTest {
+        val macros = """{"carbohydrates_100g": 5, "proteins_100g": 1, "fat_100g": 1}"""
+        val branded = assertIs<BarcodeLookupResult.Found>(result(product(name = "\" \"", nutriments = macros)))
+        assertEquals("Acme", branded.product.name)
+        val anonymous = """{"status":1,"product":{"product_name":"","nutriments":$macros}}"""
+        assertEquals(BarcodeLookupResult.Incomplete, result(anonymous))
+    }
+
+    @Test
+    fun blankServingQuantityIsMissingNotMalformed() = runTest {
+        val found = assertIs<BarcodeLookupResult.Found>(result(product(extra = ",\"serving_quantity\":\"\"")))
+        assertNull(found.product.servingSizeGrams)
     }
 
     @Test
@@ -132,6 +157,15 @@ class OpenFoodFactsLookupTest {
             assertIs<DomainError.Network>(error.error)
             assertTrue(!error.error.cause!!.message!!.contains(code.value))
         }
+    }
+
+    @Test
+    fun hangingRequestHitsTheConfiguredTimeoutAsNetworkError() = runTest {
+        val config = OpenFoodFactsConfig(requestTimeoutMs = 50)
+        val hanging = OpenFoodFactsLookup(config, HttpClient(MockEngine { delay(60_000); respondJson(product()) }))
+        val error = assertIs<BarcodeLookupResult.Error>(hanging.lookup(code))
+        assertIs<DomainError.Network>(error.error)
+        assertTrue(!error.error.cause!!.message!!.contains(code.value))
     }
 
     @Test

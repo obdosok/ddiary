@@ -65,6 +65,7 @@ Split the current `:meal-ai` stack into two cleanly separated Level A KMP layers
   - Concrete transport adapter **`:llm:openai-compat`** *(planned rename of `:meal-ai:openai-compat` in [T05.10](../tasks/C05/T05.10-extract-llm-module-and-rename-openai-compat.md); allowed dependencies: `:llm` and `:core:common` only)* implements `LlmClient`. Until `T05.10` runs, `:meal-ai:openai-compat` keeps its current path.
 - **`:meal-ai` *(Component `C05`, depends on `:llm`, `:core:domain`, `:core:common`)*:**
   - Becomes the meal adapter: `MealVisionAnalyzer`, `MealPrompts`, `MealDraftSchema`, `MealToolSchemas`, `MealToolRegistry`/`RegisteredTool`/`ToolExecutionResult`, `MealAnalysisInput`/`MealAnalysisResult`/`MealAiError`/`MealAnalysisEvent`/`MealAnalysisMetadata`, `MealConfidence`, `MealAnalysisCache` port, and `BarcodeFoodLookup`.
+    - *Amendment (2026-12-18, owner-approved):* the barcode lookup port `BarcodeFoodLookup` lives in `:diary` and its adapter in `:food:openfoodfacts`, not in `:meal-ai` ([journal D176](../journal.md)).
   - Maps validated LLM output into `:core:domain` meal types (`MealDraft` / `MealComponent`), after which the user-confirmed draft enters `MealEntryService` via the same path as manual entry.
 
 ### 5. T1D Domain (`:core:domain`) vs. Technical Shared Kernel (`:core:common`)

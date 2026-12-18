@@ -71,8 +71,16 @@ class FakeBarcodeFoodLookupTest {
     }
 
     @Test
-    fun blankNameIsAnErrorAndBlankBrandAndBadServingAreDropped() = runTest {
-        assertIs<BarcodeLookupResult.Error>(result(raw(name = " \u202E ")))
+    fun emptyNameUsesBrandAndNoNameNorBrandIsIncomplete() = runTest {
+        val named = assertIs<BarcodeLookupResult.Found>(result(raw(name = " \u202E ")))
+        assertEquals("Brand", named.product.name)
+        assertEquals(BarcodeLookupResult.Incomplete, result(raw(name = null).copy(brand = " ")))
+        assertEquals(BarcodeLookupResult.Incomplete, result(raw(name = "").copy(brand = null)))
+        assertIs<BarcodeLookupResult.Error>(result(raw(name = "", carbs = -1.0)))
+    }
+
+    @Test
+    fun blankBrandAndBadServingAreDropped() = runTest {
         val found = assertIs<BarcodeLookupResult.Found>(result(base.copy(brand = " ", servingSizeGrams = -5.0)))
         assertNull(found.product.brand)
         assertNull(found.product.servingSizeGrams)

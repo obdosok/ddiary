@@ -329,7 +329,7 @@ Within the analytics module (`:insights`, Level B, available exclusively in the 
 
 ## 7. LLM Integration: Meal Analysis from Photos and Text Descriptions *(Level A)*
 
-The AI nutrition estimation stack splits generic LLM transport and safety mechanics (`:llm` — provider-agnostic `LlmClient`, structured-output JSON Schema enforcement, validation retries, call budget, and app-wide `DosingAdviceGuardrail`, backed by `:llm:openai-compat` using a BYO API key stored in Android Keystore, and designed so a lightweight backend proxy can later implement the same interface without changing UI or domain code) from the meal adapter (`:meal-ai` — `MealVisionAnalyzer`, meal prompts, meal schema, allowlist read-only nutrition tools, `MealAnalysisCache`, and `BarcodeFoodLookup`).
+The AI nutrition estimation stack splits generic LLM transport and safety mechanics (`:llm` — provider-agnostic `LlmClient`, structured-output JSON Schema enforcement, validation retries, call budget, and app-wide `DosingAdviceGuardrail`, backed by `:llm:openai-compat` using a BYO API key stored in Android Keystore, and designed so a lightweight backend proxy can later implement the same interface without changing UI or domain code) from the meal adapter (`:meal-ai` — `MealVisionAnalyzer`, meal prompts, meal schema, allowlist read-only nutrition tools, and `MealAnalysisCache`).
 
 ### 7.1. Input Modes *(Level A)*
 The user can submit any of the following to the LLM:
