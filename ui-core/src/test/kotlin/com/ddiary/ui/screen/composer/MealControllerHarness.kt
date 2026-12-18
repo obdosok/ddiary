@@ -81,7 +81,7 @@ internal fun createMealHarness(
         environment = MealFormEnvironment(
             entryService = MealEntryService(mealRepository, clock, idGenerator, logger),
             favourites = FavouritesUseCase(favouriteRepository, mealRepository, clock, idGenerator, logger),
-            suggestMeals = SuggestMealsUseCase(mealRepository, foodDefaults, Dispatchers.Unconfined),
+            suggestMeals = SuggestMealsUseCase(mealRepository, foodDefaults, Dispatchers.Unconfined) { "en" },
             recentMeals = ObserveRecentMealsUseCase(mealRepository),
             repeatMeal = RepeatMealUseCase(clock),
             idGenerator = idGenerator,

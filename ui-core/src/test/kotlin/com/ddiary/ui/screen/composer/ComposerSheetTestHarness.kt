@@ -62,7 +62,7 @@ internal fun createComposerViewModel(
             ),
             mealEntryService = MealEntryService(mealRepository, clock, idGenerator, logger),
             favourites = FavouritesUseCase(insulin.favourites, mealRepository, clock, idGenerator, logger),
-            suggestMeals = SuggestMealsUseCase(mealRepository, insulin.foodDefaults, Dispatchers.Unconfined),
+            suggestMeals = SuggestMealsUseCase(mealRepository, insulin.foodDefaults, Dispatchers.Unconfined) { "en" },
             repeatMeal = RepeatMealUseCase(clock),
             recentMeals = ObserveRecentMealsUseCase(mealRepository),
             observeInsulinCatalog = ObserveInsulinCatalogUseCase(insulin.catalog),
