@@ -48,7 +48,7 @@ import com.ddiary.ui.theme.DdiaryTypography
 import kotlinx.coroutines.launch
 
 /**
- * Composer bottom sheet: frame, tabs, time chip, the selected form, and the 56 dp footer action
+ * Composer bottom sheet: frame, a scrolling body (tabs, time chip, the selected form), and the 56 dp footer action
  * (docs/specs/ui/0013-home-and-app-shell.md). It is hosted by the app shell from T11.28.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -79,7 +79,7 @@ fun composerSheet(
     composerDialogs(state = state, viewModel = viewModel, onShowOnChart = onShowOnChart)
 }
 
-/** With [imeVisible] the tabs, the time chips and the meal totals give their space to the form (T04.30). */
+/** Only the title row and the footer are fixed; with [imeVisible] the meal totals hide (T04.30, D169). */
 @Composable
 internal fun sheetContent(
     state: ComposerUiState,
@@ -109,26 +109,16 @@ internal fun sheetContent(
             typography = typography,
             onCancel = { viewModel.onDismissRequested() },
         )
-        if (!imeVisible) {
+        val importedMeal = state.importedMeal
+        if (importedMeal == null) {
+            sheetScrollBody(state, viewModel, onShowOnChart, enabled = !isSaving && !state.isDeleting)
+            sheetFooter(state = state, viewModel = viewModel, typography = typography, showTotals = !imeVisible)
+        } else {
             typeTabs(
                 selected = state.selectedTab,
                 onSelected = viewModel::onTabSelected,
                 enabled = state.editingRecordId == null,
             )
-        }
-        val importedMeal = state.importedMeal
-        if (importedMeal == null) {
-            if (!imeVisible) {
-                timeChip(
-                    state = state.time,
-                    enabled = !isSaving && !state.isDeleting,
-                    controller = viewModel.timeChip,
-                )
-            }
-            editorChips(state, viewModel, onShowOnChart, enabled = !isSaving && !state.isDeleting)
-            sheetForm(state, viewModel)
-            sheetFooter(state = state, viewModel = viewModel, typography = typography, showTotals = !imeVisible)
-        } else {
             importedMealBody(
                 meal = importedMeal,
                 state = state,
@@ -140,13 +130,25 @@ internal fun sheetContent(
 }
 
 @Composable
-private fun ColumnScope.sheetForm(state: ComposerUiState, viewModel: ComposerViewModel) {
+private fun ColumnScope.sheetScrollBody(
+    state: ComposerUiState,
+    viewModel: ComposerViewModel,
+    onShowOnChart: ((EventTime) -> Unit)?,
+    enabled: Boolean,
+) {
     Column(
         modifier = Modifier
             .weight(1f, fill = false)
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space4),
     ) {
+        typeTabs(
+            selected = state.selectedTab,
+            onSelected = viewModel::onTabSelected,
+            enabled = state.editingRecordId == null,
+        )
+        timeChip(state = state.time, enabled = enabled, controller = viewModel.timeChip)
+        editorChips(state, viewModel, onShowOnChart, enabled = enabled)
         when (state.selectedTab) {
             ComposerTab.MEAL -> mealForm(
                 state = state.meal,

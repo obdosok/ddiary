@@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -14,6 +16,8 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.Modifier
@@ -58,7 +62,7 @@ class ComposerImeVisibilityUiTest {
     }
 
     @Test
-    fun tabsAndTimeChipHideWhileTheKeyboardIsOpenOnEveryTabAndReturnAfterwards() {
+    fun tabsAndTimeChipStayInTheFormWhileTheKeyboardIsOpenOnEveryTab() {
         val vm = show()
         for (tab in listOf(ComposerTab.MEAL, ComposerTab.INSULIN, ComposerTab.GLUCOSE)) {
             composeRule.runOnIdle { vm.onTabSelected(tab) }
@@ -66,13 +70,24 @@ class ComposerImeVisibilityUiTest {
             composeRule.runOnIdle { imeVisible = true }
             composeRule.waitForIdle()
             composeRule.onNodeWithText("Save").assertIsDisplayed()
-            composeRule.onAllNodesWithText("Now").assertCountEquals(0)
-            composeRule.onAllNodesWithText("Insulin").assertCountEquals(0)
-            composeRule.runOnIdle { imeVisible = false }
-            composeRule.waitForIdle()
             composeRule.onNodeWithText("Now").assertIsDisplayed()
             composeRule.onNodeWithText("Insulin").assertIsDisplayed()
+            composeRule.runOnIdle { imeVisible = false }
+            composeRule.waitForIdle()
         }
+    }
+
+    @Test
+    fun theTabsScrollAwayWithTheFormWhileTitleAndSaveStayFixed() {
+        show(windowHeightDp = 280)
+        composeRule.onNodeWithText("Insulin").assertIsDisplayed()
+        composeRule.onNode(hasScrollAction()).performTouchInput {
+            repeat(3) { swipeUp() }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Insulin").assertIsNotDisplayed()
+        composeRule.onNodeWithText("Cancel").assertIsDisplayed()
+        composeRule.onNodeWithText("Save").assertIsDisplayed()
     }
 
     @Test
