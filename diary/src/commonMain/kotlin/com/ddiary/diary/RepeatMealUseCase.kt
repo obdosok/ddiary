@@ -34,7 +34,7 @@ class RepeatMealUseCase(private val clock: Clock) {
         val meal = source.meal
         val carbs = meal.reportedCarbsGrams ?: return null
         return RepeatComponent(
-            name = PORTION_NAME,
+            name = meal.text.trim().ifBlank { PORTION_NAME },
             naturalUnit = NaturalUnit.PORTION,
             unitCount = 1.0,
             carbsGramsPerUnit = carbs,
@@ -48,6 +48,7 @@ class RepeatMealUseCase(private val clock: Clock) {
     }
 
     private companion object {
+        // The fallback name of an imported meal without text; a text names the component after it (T04.35).
         const val PORTION_NAME = "portion"
     }
 }
