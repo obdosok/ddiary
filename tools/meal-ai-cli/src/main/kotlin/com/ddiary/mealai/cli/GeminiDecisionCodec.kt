@@ -1,6 +1,7 @@
 package com.ddiary.mealai.cli
 
 import com.ddiary.llm.LlmImage
+import com.ddiary.mealai.cli.DecisionJson.expect
 import com.ddiary.mealai.cli.DecisionJson.number
 import com.ddiary.mealai.cli.DecisionJson.obj
 import com.ddiary.mealai.cli.DecisionJson.optionalLong
@@ -102,8 +103,11 @@ internal object GeminiDecisionCodec : DecisionCodec {
     private fun decodeScore(question: DecisionQuestion.Score, answer: JsonObject): DecisionAnswer {
         val labels = question.levels.map { it.first }
         val label = { index: String -> labels.getOrNull(index.toIntOrNull() ?: -1).orFail("bad score index") }
-        val index = answer.number("score").toInt()
-        return DecisionAnswer.Options(label(index.toString()), probabilities(answer.obj("probabilities"), label))
+        // `score` is an expected level index (e.g. 1.97), not a level: the top level is the probabilities' argmax.
+        if ("score" in answer) expect(answer.number("score").isFinite(), "score is not finite")
+        val distribution = probabilities(answer.obj("probabilities"), label)
+        val top = distribution.maxByOrNull { it.value }?.key.orFail("no score probabilities")
+        return DecisionAnswer.Options(top, distribution)
     }
 
     private fun probabilities(items: JsonObject, key: (String) -> String): Map<String, Double> =

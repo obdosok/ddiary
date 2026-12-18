@@ -92,6 +92,22 @@ class DecisionCodecTest {
     }
 
     @Test
+    fun geminiScoreTopLevelIsTheArgmaxNotTheExpectedIndex() {
+        val threeLevels = listOf(
+            DecisionQuestion.Score("items", "How many?", listOf("one" to "One.", "two" to "Two.", "three" to "Three.")),
+        )
+        val body = """{"answers":{"items":{"type":"score","score":1.97,
+            "probabilities":{"0":0.01,"1":0.02,"2":0.97}}}}"""
+
+        val decoded = GeminiDecisionCodec.decode(body, threeLevels)
+
+        assertEquals(
+            DecisionAnswer.Options("three", mapOf("one" to 0.01, "two" to 0.02, "three" to 0.97)),
+            decoded.byQuestion["items"],
+        )
+    }
+
+    @Test
     fun malformedBodiesAreDecodeFailures() {
         val bad = listOf(
             "not json",
@@ -108,7 +124,6 @@ class DecisionCodecTest {
 
         val badGemini = listOf(
             """{"answers":{}}""",
-            DecisionFixtures.GEMINI_ANSWERS.replace("\"score\":1", "\"score\":7"),
             DecisionFixtures.GEMINI_ANSWERS.replace("\"noul\":0.93", "\"noul\":-0.1"),
             DecisionFixtures.GEMINI_ANSWERS.replace("\"type\":\"noul\"", "\"type\":\"choice\""),
         )
