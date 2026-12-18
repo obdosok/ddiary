@@ -1,7 +1,6 @@
 package com.ddiary.platform.keystore
 
 import com.ddiary.common.Clock
-import com.ddiary.common.IdGenerator
 import com.ddiary.common.LogRecord
 import com.ddiary.common.Logger
 import java.security.GeneralSecurityException
@@ -10,12 +9,6 @@ internal class FakeClock : Clock {
     override fun nowUtcEpochMs(): Long = 1_000L
 
     override fun currentUtcOffsetSeconds(): Int = 0
-}
-
-internal class FakeIdGenerator : IdGenerator {
-    private var next = 1
-
-    override fun nextId(): String = "trace-${next++}"
 }
 
 internal class FakeLogger : Logger {
@@ -30,6 +23,7 @@ internal class FakeLogger : Logger {
 internal class FakeCipher : SecretCipher {
     var broken = false
     var failure: Throwable? = null
+    var decryptFailure: Throwable? = null
 
     override fun encrypt(plain: ByteArray, aad: ByteArray): CipherText {
         failure?.let { throw it }
@@ -37,6 +31,7 @@ internal class FakeCipher : SecretCipher {
     }
 
     override fun decrypt(cipherText: CipherText, aad: ByteArray): ByteArray {
+        decryptFailure?.let { throw it }
         if (broken) throw GeneralSecurityException("key gone")
         val body = cipherText.bytes
         if (!body.copyOfRange(body.size - aad.size, body.size).contentEquals(aad)) {

@@ -7,6 +7,9 @@ internal interface SecretCipher {
     /** Throws [java.security.GeneralSecurityException] when the key is unusable. */
     fun encrypt(plain: ByteArray, aad: ByteArray): CipherText
 
-    /** Throws [java.security.GeneralSecurityException] when the key cannot decrypt the data. */
+    /**
+     * Throws [java.security.GeneralSecurityException] or [java.security.ProviderException] when the key
+     * cannot decrypt the data.
+     */
     fun decrypt(cipherText: CipherText, aad: ByteArray): ByteArray
 }

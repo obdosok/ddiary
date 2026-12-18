@@ -1,7 +1,6 @@
 package com.ddiary.platform.keystore
 
 import com.ddiary.common.Clock
-import com.ddiary.common.IdGenerator
 import com.ddiary.common.LogEventCode
 import com.ddiary.common.LogRecord
 import com.ddiary.common.Logger
@@ -15,20 +14,19 @@ import com.ddiary.common.TraceId
 internal class SecretStoreLog(
     private val logger: Logger,
     private val clock: Clock,
-    private val idGenerator: IdGenerator,
 ) {
-    fun unreadable() = log(Severity.WARN, UNREADABLE, null)
+    fun unreadable(traceId: TraceId) = log(traceId, Severity.WARN, UNREADABLE, null)
 
-    fun failure(kind: SecretStoreError, error: Throwable): SecretStoreResult.Failure {
+    fun failure(traceId: TraceId, kind: SecretStoreError, error: Throwable): SecretStoreResult.Failure {
         val code = if (kind == SecretStoreError.STORAGE_FAILED) STORAGE_FAILED else UNEXPECTED
-        log(Severity.ERROR, code, RedactedError.from(error))
+        log(traceId, Severity.ERROR, code, RedactedError.from(error))
         return SecretStoreResult.Failure(kind)
     }
 
-    private fun log(severity: Severity, code: String, error: RedactedError?) {
+    private fun log(traceId: TraceId, severity: Severity, code: String, error: RedactedError?) {
         logger.log(
             LogRecord(
-                traceId = TraceId(idGenerator.nextId()),
+                traceId = traceId,
                 utcEpochMs = clock.nowUtcEpochMs(),
                 severity = severity,
                 eventCode = LogEventCode(code),

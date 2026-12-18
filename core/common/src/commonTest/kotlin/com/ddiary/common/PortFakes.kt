@@ -35,12 +35,12 @@ internal class FakeSecureSecretStore : SecureSecretStore {
 
     var failure: SecretStoreError? = null
 
-    override suspend fun put(name: SecretName, value: ApiKey): SecretStoreResult<Unit> =
+    override suspend fun put(traceId: TraceId, name: SecretName, value: ApiKey): SecretStoreResult<Unit> =
         failure?.let { SecretStoreResult.Failure(it) } ?: SecretStoreResult.Success(Unit).also { secrets[name] = value }
 
-    override suspend fun get(name: SecretName): SecretStoreResult<ApiKey?> =
+    override suspend fun get(traceId: TraceId, name: SecretName): SecretStoreResult<ApiKey?> =
         failure?.let { SecretStoreResult.Failure(it) } ?: SecretStoreResult.Success(secrets[name])
 
-    override suspend fun delete(name: SecretName): SecretStoreResult<Unit> =
+    override suspend fun delete(traceId: TraceId, name: SecretName): SecretStoreResult<Unit> =
         failure?.let { SecretStoreResult.Failure(it) } ?: SecretStoreResult.Success(Unit).also { secrets.remove(name) }
 }
