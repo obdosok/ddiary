@@ -99,11 +99,16 @@ private fun sheetContent(
             onSelected = viewModel::onTabSelected,
             enabled = state.editingRecordId == null,
         )
-        timeChip(
-            state = state.time,
-            enabled = !isSaving && !state.isDeleting,
-            controller = viewModel.timeChip,
-        )
+        val importedMeal = state.importedMeal
+        if (importedMeal == null) {
+            timeChip(
+                state = state.time,
+                enabled = !isSaving && !state.isDeleting,
+                controller = viewModel.timeChip,
+            )
+        } else {
+            importedMealView(meal = importedMeal, time = state.time)
+        }
         if (state.editingRecordId != null && onShowOnChart != null) {
             showOnChartChip(
                 enabled = !isSaving && !state.isDeleting,
@@ -111,8 +116,13 @@ private fun sheetContent(
                 typography = typography,
             )
         }
-        sheetForm(state, viewModel)
-        sheetFooter(state = state, viewModel = viewModel, typography = typography)
+        if (importedMeal == null) {
+            sheetForm(state, viewModel)
+            sheetFooter(state = state, viewModel = viewModel, typography = typography)
+        } else {
+            saveErrorBanner(visible = state.deleteErrorVisible, messageRes = R.string.delete_error)
+            importedMealFooter(state = state, onDelete = viewModel.recordActions::onDeleteRequested)
+        }
     }
 }
 

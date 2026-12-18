@@ -259,29 +259,6 @@ class HistoryViewModel(
     }
 }
 
-private fun mapMealRow(
-    record: HistoryRecord.Meal,
-    display: HistoryDisplay,
-): HistoryRowUi {
-    val meal = record.meal
-    val title = meal.meal.carbsGrams?.let { carbs ->
-        formatTemplate(display.rowMealCarbsTemplate, display.gramsFormatter.format(carbs))
-    } ?: display.rowCarbsNotSet
-    val subtitleParts = buildList {
-        add(meal.meal.text)
-        if (meal.meal.isImported) add(display.sourceCompanion)
-    }
-    return HistoryRowUi(
-        id = meal.id,
-        kind = TimelineRecordKind.MEAL,
-        title = title,
-        subtitle = subtitleParts.joinToString(display.subtitleSeparator),
-        eventTimeText = display.insulinFormatter.formatTime(meal.eventTime),
-        isOutOfRange = false,
-        editable = false,
-    )
-}
-
 private data class HistoryLoad(
     val base: HistoryFeed,
     val search: HistoryFeed?,

@@ -6,7 +6,6 @@ import com.ddiary.ui.screen.manualglucose.ManualGlucoseDisplay
 
 internal class RecordFormatters(val insulin: InsulinDoseFormatter, val meal: MealNumberFormatter)
 
-// An imported meal opens read-only elsewhere (T04.24 part B); it never reaches this editor, so no prompt.
 internal fun HistoryRecord.toDeletePrompt(
     time: ManualGlucoseDisplay,
     formatters: RecordFormatters,
@@ -22,13 +21,9 @@ internal fun HistoryRecord.toDeletePrompt(
         timeText = formatters.insulin.formatTime(record.eventTime),
         source = record.source,
     )
-    is HistoryRecord.Meal -> if (meal.meal.isImported) {
-        null
-    } else {
-        DeleteRecordPrompt.Meal(
-            carbsText = formatters.meal.formatWhole(meal.meal.carbsGrams ?: 0.0),
-            timeText = formatters.insulin.formatTime(meal.eventTime),
-            source = meal.source,
-        )
-    }
+    is HistoryRecord.Meal -> DeleteRecordPrompt.Meal(
+        carbsText = meal.meal.carbsGrams?.let(formatters.meal::formatWhole),
+        timeText = formatters.insulin.formatTime(meal.eventTime),
+        source = meal.source,
+    )
 }

@@ -172,6 +172,10 @@
     <string name="meal_totals_factor">×%1$s to the whole meal</string>
     <string name="meal_totals">Total: C %1$s g · P %2$s g · F %3$s g · %4$s kcal</string>
     <string name="meal_totals_formula">= C×4 + P×4 + F×9</string>
+    <string name="meal_imported_carbs_not_set">Carbs not set</string>
+    <string name="meal_imported_macros">C %1$s g · P %2$s g · F %3$s g</string>
+    <string name="meal_imported_source">From %1$s</string>
+    <string name="meal_imported_unreported">—</string>
     <string name="meal_error_no_components">Add at least one component.</string>
     <string name="meal_error_name">Enter a name.</string>
     <string name="meal_error_not_a_number">Enter a number.</string>
@@ -240,6 +244,8 @@
     <string name="history_row_fingerstick">Fingerstick</string>
     <string name="history_row_meal_carbs">%1$s g carbs</string>
     <string name="history_row_carbs_not_set">Carbs not set</string>
+    <string name="history_row_meal_factor">×%1$s</string>
+    <string name="history_row_meal_kcal">%1$s kcal</string>
     <string name="history_row_subtitle_separator">" · "</string>
     <string name="settings_title">Settings</string>
     <string name="settings_section_general">General</string>
@@ -289,6 +295,7 @@
     <string name="delete_title">Delete record?</string>
     <string name="delete_record_insulin">%1$s %2$s</string>
     <string name="delete_record_meal">Meal, %1$s g carbs</string>
+    <string name="delete_record_meal_no_carbs">Meal</string>
     <string name="delete_message">%1$s · %2$s. It disappears from History and the chart.</string>
     <string name="delete_message_source_nfc">It came from the NFC pen and won\'t come back on the next read.</string>
     <string name="delete_message_source_companion">It came from the companion app and won\'t come back on the next sync.</string>

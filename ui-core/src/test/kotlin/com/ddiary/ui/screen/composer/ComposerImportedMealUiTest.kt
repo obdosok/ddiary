@@ -1,0 +1,108 @@
+package com.ddiary.ui.screen.composer
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import com.ddiary.domain.EventTime
+import com.ddiary.ui.theme.DdiaryTheme
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], qualifiers = "en-rUS-w411dp-h891dp")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class ComposerImportedMealUiTest {
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    @Test
+    fun showsTextReportedValuesWithDashForUnreportedAndTheSourceWithoutFormControls() {
+        val opened = open()
+
+        composeRule.onNodeWithText("Beet soup").assertIsDisplayed()
+        composeRule.onNodeWithText("C 41 g · P 12.5 g · F — g").assertIsDisplayed()
+        composeRule.onNodeWithText("From Companion").assertIsDisplayed()
+        composeRule.onNodeWithText("Delete").assertIsDisplayed()
+        composeRule.onNodeWithText("Show on chart").assertIsDisplayed()
+        listOf("Save", "Repeat meal", "+ Component", "−10", "+10", "☆ Add the whole meal to favourites")
+            .forEach { composeRule.onNodeWithText(it).assertDoesNotExist() }
+        assertNull(opened.meal.updated.firstOrNull())
+    }
+
+    @Test
+    fun anImportedMealWithoutCarbsShowsCarbsNotSetNeverZeroGrams() {
+        open(importedMeal(carbs = null, protein = null))
+
+        composeRule.onNodeWithText("Carbs not set").assertIsDisplayed()
+        composeRule.onNodeWithText("0 g", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun tabsAreDisabledWhileTheViewIsOpen() {
+        open()
+
+        composeRule.onNodeWithText("Glucose").assertIsNotEnabled()
+    }
+
+    @Test
+    fun deleteDialogAddsTheCompanionSentenceAndConfirmDeletes() {
+        val opened = open()
+
+        composeRule.onNodeWithText("Delete").performClick()
+
+        composeRule.onNodeWithText("It came from the companion app and won't come back on the next sync.")
+            .assertIsDisplayed()
+        composeRule.onAllNodesWithText("Delete").onLast().performClick()
+        composeRule.waitUntil(5_000L) { opened.meal.softDeleted.isNotEmpty() }
+        assertEquals(listOf(IMPORTED_MEAL_ID), opened.meal.softDeleted)
+    }
+
+    @Test
+    fun showOnChartPassesTheStoredTime() {
+        val time = EventTime(epochMs(2026, 12, 14, 12, 30), utcOffsetSeconds = 0)
+        var shown: EventTime? = null
+        val viewModel = open(importedMeal(time = time), onShowOnChart = { shown = it }).viewModel
+
+        composeRule.onNodeWithText("Show on chart").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(time, shown)
+        assertEquals(false, viewModel.state.value.isOpen)
+    }
+
+    @Test
+    @Config(fontScale = 1.5f)
+    fun readsAtFontScale15() {
+        open()
+
+        composeRule.onNodeWithText("C 41 g · P 12.5 g · F — g").assertIsDisplayed()
+        composeRule.onNodeWithText("Delete").assertIsDisplayed()
+        composeRule.onNodeWithText("Show on chart").assertIsDisplayed()
+    }
+
+    private class Opened(val viewModel: ComposerViewModel, val meal: FakeMealRepository)
+
+    private fun open(
+        meal: com.ddiary.diary.MealReading = importedMeal(),
+        onShowOnChart: ((EventTime) -> Unit)? = null,
+    ): Opened {
+        val fakes = InsulinFakes()
+        val viewModel = createComposerViewModel(insulin = fakes)
+        viewModel.openMeal(meal, fakes.meal)
+        composeRule.setContent {
+            DdiaryTheme(darkTheme = false) { composerSheet(viewModel, onShowOnChart = onShowOnChart ?: {}) }
+        }
+        composeRule.waitForIdle()
+        return Opened(viewModel, fakes.meal)
+    }
+}

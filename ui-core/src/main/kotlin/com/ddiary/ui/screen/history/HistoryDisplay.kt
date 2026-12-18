@@ -32,6 +32,8 @@ data class HistoryDisplay(
     val searchTypeMeal: String,
     val rowMealCarbsTemplate: String,
     val rowCarbsNotSet: String,
+    val rowMealFactorTemplate: String,
+    val rowMealKcalTemplate: String,
     val gramsFormatter: GramsFormatter,
     val dayFormatter: HistoryDateFormatter,
 )

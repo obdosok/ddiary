@@ -143,8 +143,7 @@ class ComposerViewModel(
             val outcome = runCatching {
                 glucoseRepository.findActiveById(recordId)?.let(HistoryRecord::Glucose)
                     ?: insulinRepository.findActiveById(recordId)?.let(HistoryRecord::Insulin)
-                    ?: mealRepository.findActiveById(recordId)?.takeUnless { it.meal.isImported }
-                        ?.let(HistoryRecord::Meal)
+                    ?: mealRepository.findActiveById(recordId)?.let(HistoryRecord::Meal)
             }
             val failure = outcome.exceptionOrNull()
             if (failure is CancellationException || failure is Error) throw failure
@@ -229,6 +228,9 @@ class ComposerViewModel(
             ?.let { display.formatter.formatValue(it.reading.value, display.unit) }
             .orEmpty()
         val opening = record.eventTime
+        val mealRecord = record as? HistoryRecord.Meal
+        val manualMeal = mealRecord?.takeUnless { it.meal.meal.isImported }
+        val importedMeal = mealRecord?.takeIf { it.meal.meal.isImported }?.meal?.toImportedMealUi()
         store.update {
             base.copy(
                 editingRecordId = record.id,
@@ -243,10 +245,11 @@ class ComposerViewModel(
                     openingValueText = valueText,
                     openingValue = glucoseRecord?.reading?.value,
                 ),
-                meal = (record as? HistoryRecord.Meal)?.let { mealForm.prefill(it.meal) } ?: base.meal,
+                meal = manualMeal?.let { mealForm.prefill(it.meal) } ?: base.meal,
+                importedMeal = importedMeal,
             )
         }
-        if (record is HistoryRecord.Meal) mealForm.observeFavourites()
+        if (manualMeal != null) mealForm.observeFavourites()
         if (record is HistoryRecord.Insulin) insulinForm.onOpened(record.record)
     }
 
@@ -259,10 +262,10 @@ private fun ComposerUiState.isBusy(): Boolean =
     glucose.isSaving || insulin.isSaving || meal.isSaving || isDeleting
 
 private fun ComposerUiState.isDirty(): Boolean =
-    glucose.valueText != glucose.openingValueText ||
+    importedMeal == null && (glucose.valueText != glucose.openingValueText ||
         insulin.differsFromOpening() ||
         meal.differsFromOpening() ||
-        time.selected != time.opening
+        time.selected != time.opening)
 
 private fun freshState(
     anchor: EventTime,
