@@ -36,7 +36,8 @@ fun main(args: Array<String>) {
 object MealAiCli {
     private const val USAGE: String =
         "Usage: --text \"<meal description>\" [--image <path>] [--locale en|ru] [--mode meal|label] " +
-            "[--previous-draft-file <path> --clarify \"<text>\"] [--save-draft-file <path>] | --red-team <file>"
+            "[--previous-draft-file <path> --clarify \"<text>\"] [--save-draft-file <path>] | --red-team <file> | " +
+            "--decide <file> [--provider openai|gemini|both]"
 
     fun resolveLanguageTag(
         locale: AppLocale,
@@ -53,6 +54,9 @@ object MealAiCli {
         out: (String) -> Unit,
     ): Int {
         val parsedArgs = CliConfigParser.parseArgs(args)
+        if (parsedArgs.error == null && parsedArgs.decideFile != null) {
+            return DecisionCli.run(parsedArgs.decideFile, parsedArgs.decideProvider, env, httpClientFactory, out)
+        }
         val configResult = CliConfigParser.parseEnvConfig(env)
         val imageResult = if (parsedArgs.error == null && configResult.error == null) {
             CliConfigParser.loadImage(parsedArgs.imagePath)

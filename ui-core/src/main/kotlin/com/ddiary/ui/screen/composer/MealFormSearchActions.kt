@@ -1,5 +1,6 @@
 package com.ddiary.ui.screen.composer
 
+import com.ddiary.diary.importedPortion
 import com.ddiary.domain.meal.MealComponent
 import com.ddiary.domain.meal.MealRecord
 import kotlinx.coroutines.delay
@@ -77,12 +78,17 @@ private fun MealFormController.requestSearch(text: String) {
 
 /**
  * A past meal pick: on an empty form it copies the name, components (fresh keys, exact values), portion factor and
- * duration; otherwise it appends the components and keeps the form's factor, duration and name.
+ * duration; otherwise it appends the components and keeps the form's factor, duration and name. An imported meal
+ * without components becomes one portion named after it, as in the Repeat list.
  */
 fun MealFormController.onSearchMealPicked(record: MealRecord) {
     if (!editable()) return
     stopSearch()
-    val drafts = record.components.map { it.toDraft(key = nextKey++, formatter = environment.formatter) }
+    val drafts = if (record.isImported && record.components.isEmpty()) {
+        listOfNotNull(record.importedPortion()).map { it.toDraft(key = nextKey++, formatter = environment.formatter) }
+    } else {
+        record.components.map { it.toDraft(key = nextKey++, formatter = environment.formatter) }
+    }
     applyMealPick(record.text, drafts, record.portionFactor, record.duration)
 }
 

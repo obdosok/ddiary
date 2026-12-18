@@ -199,7 +199,7 @@ The meal form follows the design concept the owner approved on 2026-12-18 (group
 ## 9. AI Draft (EP04)
 
 - **Status:** Draft (2026-12-18), for the owner's approval with the EP04 plan; it extends sections 1–8 of this spec for EP04 ([T04.32](../../tasks/C04/T04.32-ai-draft-in-the-meal-form.md), [T04.33](../../tasks/C04/T04.33-meal-photo-and-label.md)) and replaces the planned UI spec 0007.
-- **Concept:** the owner's meal form design canvas, bottom row "Synthesis: one form in two states" (EP02b, owner-approved): V1 (empty form), V1′ (inline results while typing) and V2 (summary state, which is also the AI draft); artboard 2c (refinement turns, read-only) and artboard 7 (Label sheet); layout tokens as in section 2a.
+- **Concept:** the owner's meal form design canvas: V1 (empty form), V1′ (inline results while typing), V2′ (the builder: "Added" and "Usually together with …", EP02b T04.38 and T04.40), the row "EP04 on the builder V2′" (B1 in flight, B2 AI draft in "Added", B3 after a refinement, B4 parse a saved meal; owner-approved, [D181](../../journal.md)) and artboard 7 (Label sheet); layout tokens as in section 2a.
 - **Rules:** human-in-the-loop (spec 7.3): nothing is saved before Save; no dose advice (spec 7.4); `kcal` recomputed from the macros in `:core:domain`; only the current meal's text, photo, and the previous AI draft go to the provider the user consented to; the key stays in Keystore.
 
 | Element | Control | When shown | Behaviour | Mapping |
@@ -207,17 +207,16 @@ The meal form follows the design concept the owner approved on 2026-12-18 (group
 | Camera and barcode | Camera and barcode buttons next to the meal field in V1 (the empty form) | New form and editor of a manual meal; not on an imported meal | Camera: one tap opens the system camera (Gallery from its menu, one photo); with AI ready a photo with no text goes straight to Parse with AI, otherwise it is only attached. Barcode opens the Label sheet | T04.33, T04.34 |
 | Parse with AI | First row of the inline results in V1′ "Parse "<text>" with AI" (✦) | The field has text or a photo; no word-count rule | Sends the field text and the photo in meal mode; the result opens as V2 in place; one component for a single food, several for a meal; a photo-only request also returns the meal name | T04.32 |
 | AI gate | "Set up AI" dialog or the consent dialog (UI spec 0005, AI) | First tap while AI is not set up or the provider host has no consent | Open Settings / Cancel; Agree / Not now | T10.39 |
-| In flight | The tapped row shows "Estimating…" and a Cancel button | While a request runs | One request per form; another tap is ignored; Cancel or closing the sheet stops it; the form stays editable | `MealVisionAnalyzer` |
-| AI draft (V2) | The EP02b summary state V2 with the photo thumbnail and the ✦ mark: name, big carbs "~70 g", components on one line with "change ›" (opens the component sheet), "Add more", portion and duration chips; the confidence and assumptions ("assumed ~250 g") on tap | After a result, until Save or until every AI component is removed | Nothing is saved before Save | `MealAnalysisResult` |
+| In flight | The "Added" block shows the photo, "AI is parsing "<text>"", two placeholder rows and "Cancel parsing"; the carbs card shows "—"; Save is disabled (B1) | While a request runs | One request per form; another tap is ignored; Cancel or closing the sheet stops it; the rest of the form stays editable | `MealVisionAnalyzer` |
+| AI draft (V2′) | The AI components land in the "Added" block of V2′ (B2), headed "Added · AI draft — check", with the photo thumbnail and the meal name at the top of the block; each AI row has ✦, its carbs with "~" and ✕, and opens the component sheet; the carbs card shows "~70 g" with "AI estimate"; "Add more" and "Usually together with …" stay; the confidence and assumptions ("assumed ~250 g") on tap of the block head | After a result, until Save or until every AI component is removed | Nothing is saved before Save | `MealAnalysisResult` |
 | AI components | Components with an "AI" mark and carbs "~48 g", in the V2 line and in the component sheet | From an AI result | A new AI result replaces the earlier AI components and keeps the others; an edit keeps the mark and the "~" | `macroSource = llm` |
-| Refine line | "Not right?…" input line in V2 | While the draft has AI components | Each turn (at most 300 characters) sends the turn and the current draft only (refinement); fields update in place and the change is highlighted ("Crisps ~30 → ~45 g · carbs ~22 → ~28"); "Undo" goes back one draft version; "1 refinement ›" opens the turns read-only (artboard 2c); a re-send with the same photo and an edited name is a refinement turn | T04.32 |
+| Refine line | "Not right? For example: …" input, the last line of the "Added" block (B2) | While the draft has AI components and fewer than 3 refinements were sent | Each turn (at most 300 characters) sends the turn and the current draft only (refinement); the rows update in place, the changed rows are highlighted and the carbs card shows the previous value ("was ~70"); the last turn shows as "You: "<turn>"" with "Undo", which goes back one draft version (B3); after 3 refinements the line is gone and rows are edited by hand; a re-send with the same photo and an edited name is a refinement turn | T04.32 |
 | Label sheet | Bottom sheet "Label": "Scan barcode" (Open Food Facts) and "Photo of the nutrition table" (the LLM reads it); a not-found or incomplete product shows a note with the photo row | Barcode button | The scan row is absent without Play services; the first scan says once that the barcode goes to Open Food Facts | T04.34, T04.33 |
 | Label component | Component with a "label" mark and plain carbs | From a label photo | One `g` component per 100 g as printed; the count is the printed serving or package weight, else 100 | `macroSource = label` |
 | Barcode component | Component with a "barcode" mark and plain carbs | From a found product | One `g` component per 100 g, count 100; opens in the component sheet for the weight eaten | `macroSource = barcode` |
-| Summary and Save | Carbs "~70 g" with "estimate · P 31 · F 14"; Save "Checked, save" | While any AI component is in the meal | Same save path as a manual meal; the cached request is marked saved | `MealEntryService` |
-| Last AI draft | Chip "Last AI draft · 14:07" among the V1 smart chips | Empty new form, an unsaved AI draft of the last 24 hours | Reopens that draft as V2 without a call | `MealAnalysisCache` |
+| Summary and Save | Carbs "~70 g" with "AI estimate · ~610 kcal"; Save "Checked, save" | While any AI component is in the meal | Same save path as a manual meal; the cached request is marked saved; a saved AI meal shows in the Repeat list like any meal (no separate last-draft chip, D180, D181) | `MealEntryService` |
 | Photo | Thumbnail with "Remove photo" in V2 | After a photo is taken or picked | Kept with the meal on Save; Repeat never copies it | T03.18 |
-| Parse a saved meal | "Parse with AI" in V2 of a meal saved without a parse (title and optional photo, zero components, carbs null shown as "Carbs not set"; EP02b T04.38 "Save without parsing") | Such a meal, AI ready | Same gates; the result fills V2 in place; Save updates the meal, the photo stays | T04.33 |
+| Parse a saved meal | "Parse "<title>" with AI" (✦) under the title of a meal saved without a parse (B4: title and optional photo, zero components, carbs "?" with "Carbs not set"; EP02b T04.38 "Save without parsing") | Such a meal, AI ready | Same gates; the result turns the form into B2; the meal time stays; Save updates the meal, the photo stays | T04.33 |
 
 - **Errors** (banner under the meal field; every value stays): "No connection to %1$s. Try again or enter the meal yourself."; "%1$s refused the key. Check it in Settings."; "Couldn't estimate this meal. Enter it yourself or add details." (refusal, validation, or dosing-advice rejection); "Couldn't read this photo."
 - **Accessibility:** the camera and barcode buttons have 48 dp touch targets and are named "Photograph the meal" and "Read nutrition label"; a highlighted refine change is announced; the in-flight state is announced; the "~" is read as "about"; the badge is text, never colour only.
@@ -230,19 +229,20 @@ The meal form follows the design concept the owner approved on 2026-12-18 (group
 | `ai_parse` | Parse "%1$s" with AI | Разобрать «%1$s» с ИИ | First inline result row (V1′) |
 | `ai_parse_hint` | text and 1 photo · you get a draft, nothing is saved without you | текст и 1 фото · вернётся черновик, ничего не сохранится без вас | Subtitle; the text-only variant drops "and 1 photo" |
 | `ai_photo_camera` / `ai_photo_gallery` | Camera / Gallery | Камера / Галерея | Photo menu |
-| `ai_estimating` | Estimating… | Оцениваю… | In flight |
-| `ai_cancel` | Cancel | Отмена | In flight |
+| `ai_parsing` | AI is parsing "%1$s" | ИИ разбирает «%1$s» | In flight, head of the "Added" block |
+| `ai_parse_cancel` | Cancel parsing | Отменить разбор | In flight |
+| `ai_added_draft` | Added · AI draft — check | Добавлено · черновик ИИ — проверьте | Head of the "Added" block |
 | `ai_confidence_high` / `_medium` / `_low` | Confidence: high / medium / low | Уверенность: высокая / средняя / низкая | V2 detail |
-| `ai_refine_hint` | Not right?… | Не так?… | V2 refine line |
-| `ai_refine_undo` | Undo | Отменить | V2 refine line |
-| `ai_refine_count` | %1$d refinement › | %1$d уточнение › | V2; opens the turns (plurals) |
+| `ai_refine_hint` | Not right? For example: "smaller portion, juice without sugar" | Не так? Например: «порция меньше, сок без сахара» | Refine line |
+| `ai_refine_undo` | Undo | Отменить | Refine line |
+| `ai_refine_you` | You: "%1$s" | Вы: «%1$s» | Last refinement turn |
+| `ai_summary_was` | was ~%1$s | было ~%1$s | Carbs card after a refinement |
 | `ai_quick_camera` | Photograph the meal | Сфотографировать еду | Camera button content description |
 | `ai_badge` | AI | ИИ | Row badge |
 | `meal_source_label` | label | этикетка | Row badge |
 | `ai_estimate_carbs` | ~%1$s g | ~%1$s г | Row and summary |
-| `ai_summary_estimate` | estimate | оценка | Summary |
+| `ai_summary_estimate` | AI estimate | оценка ИИ | Carbs card |
 | `ai_save_checked` | Checked, save | Проверил, сохранить | Save button |
-| `ai_last_draft` | Last AI draft · %1$s | Последний черновик ИИ · %1$s | V1 smart chip; `%1$s` time |
 | `ai_remove_photo` | Remove photo | Убрать фото | Photo |
 | `ai_error_offline` | No connection to %1$s. Try again or enter the meal yourself. | Нет связи с %1$s. Повторите или введите вручную. | `%1$s` provider |
 | `ai_error_key` | %1$s refused the key. Check it in Settings. | %1$s не принял ключ. Проверьте его в настройках. | `%1$s` provider |
