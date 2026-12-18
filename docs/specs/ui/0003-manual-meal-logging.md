@@ -81,6 +81,7 @@
 | `meal_favourite_meal_chip` | ★ %1$s · meal · %2$s g | ★ %1$s · еда · %2$s г | `%1$s` name, `%2$s` carbs |
 | `meal_favourite_component_chip` | ★ %1$s · %2$s · %3$s g | ★ %1$s · %2$s · %3$s г | `%2$s` count and unit, `%3$s` carbs |
 | `meal_recent_label` | Recent | Недавние | Section |
+| `meal_recent_chip` | %1$s · %2$s g | %1$s · %2$s г | Recent chip: `%1$s` meal text or component names, `%2$s` carbs; the name alone when carbs are unknown |
 | `meal_description_label` | What did you eat | Что съели | Field |
 | `meal_description_hint` | For example: 2 cheese sandwiches | Например: 2 бутерброда с сыром | Hint |
 | `meal_suggestion_meal` | Meal from history · %1$s g carbs, everything as last time | Блюдо из истории · %1$s г У, всё как в прошлый раз | Suggestion subtitle |
