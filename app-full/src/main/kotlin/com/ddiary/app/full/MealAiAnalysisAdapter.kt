@@ -13,6 +13,8 @@ import com.ddiary.mealai.MealToolRegistry
 import com.ddiary.mealai.MealVisionAnalyzer
 import com.ddiary.ui.screen.composer.MealAiAnalysis
 import com.ddiary.ui.screen.composer.MealAiResponse
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * The meal form's analyze call: the provider client built from the saved settings and key, `MealVisionAnalyzer`
@@ -27,12 +29,13 @@ internal class MealAiAnalysisAdapter(
     private val nowMs: () -> Long,
     private val languageTag: () -> String,
 ) : MealAiAnalysis {
-    override suspend fun analyze(input: MealAnalysisInput): MealAiResponse {
-        val setup = openClient() ?: return MealAiResponse.NotReady
+    override suspend fun analyze(input: MealAnalysisInput): MealAiResponse = withContext(Dispatchers.Default) {
+        // Hashing and Base64-encoding up to three photos must not run on the main thread (T04.33).
+        val setup = openClient() ?: return@withContext MealAiResponse.NotReady
         val analyzer = MealVisionAnalyzer(setup.client, MealToolRegistry.forFoodDefaults(foodDefaults))
         val outcome = CachedMealAnalysis(analyzer, cache, setup.host, setup.model, reporter, nowMs)
             .analyze(input.copy(languageTag = languageTag()))
-        return MealAiResponse.Done(outcome.result, outcome.requestHash, setup.providerName)
+        MealAiResponse.Done(outcome.result, outcome.requestHash, setup.providerName)
     }
 
     override suspend fun markSaved(requestHash: String, mealId: String) = cache.markSaved(requestHash, mealId)
