@@ -3,12 +3,18 @@ package com.ddiary.ui.screen.composer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
@@ -42,10 +48,10 @@ import com.ddiary.ui.theme.DdiaryTypography
 import kotlinx.coroutines.launch
 
 /**
- * Composer bottom sheet: frame, tabs, time chip, the selected form, and the 56 dp footer action
+ * Composer bottom sheet: frame, a scrolling body (tabs, time chip, the selected form), and the 56 dp footer action
  * (docs/specs/ui/0013-home-and-app-shell.md). It is hosted by the app shell from T11.28.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun composerSheet(
     viewModel: ComposerViewModel,
@@ -60,17 +66,26 @@ fun composerSheet(
             if (viewModel.onDismissRequested()) scope.launch { sheetState.show() }
         },
         sheetState = sheetState,
+        // No IME here: the content applies it once with imePadding(), so the gap equals the keyboard height.
+        contentWindowInsets = { WindowInsets.systemBars.only(WindowInsetsSides.Vertical) },
     ) {
-        sheetContent(state = state, viewModel = viewModel, onShowOnChart = onShowOnChart)
+        sheetContent(
+            state = state,
+            viewModel = viewModel,
+            onShowOnChart = onShowOnChart,
+            imeVisible = WindowInsets.isImeVisible,
+        )
     }
     composerDialogs(state = state, viewModel = viewModel, onShowOnChart = onShowOnChart)
 }
 
+/** Only the title row and the footer are fixed; with [imeVisible] the meal totals hide (T04.30, D169). */
 @Composable
-private fun sheetContent(
+internal fun sheetContent(
     state: ComposerUiState,
     viewModel: ComposerViewModel,
     onShowOnChart: ((EventTime) -> Unit)?,
+    imeVisible: Boolean,
 ) {
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     val isSaving = when (state.selectedTab) {
@@ -94,22 +109,16 @@ private fun sheetContent(
             typography = typography,
             onCancel = { viewModel.onDismissRequested() },
         )
-        typeTabs(
-            selected = state.selectedTab,
-            onSelected = viewModel::onTabSelected,
-            enabled = state.editingRecordId == null,
-        )
         val importedMeal = state.importedMeal
         if (importedMeal == null) {
-            timeChip(
-                state = state.time,
-                enabled = !isSaving && !state.isDeleting,
-                controller = viewModel.timeChip,
-            )
-            editorChips(state, viewModel, onShowOnChart, enabled = !isSaving && !state.isDeleting)
-            sheetForm(state, viewModel)
-            sheetFooter(state = state, viewModel = viewModel, typography = typography)
+            sheetScrollBody(state, viewModel, onShowOnChart, enabled = !isSaving && !state.isDeleting)
+            sheetFooter(state = state, viewModel = viewModel, typography = typography, showTotals = !imeVisible)
         } else {
+            typeTabs(
+                selected = state.selectedTab,
+                onSelected = viewModel::onTabSelected,
+                enabled = state.editingRecordId == null,
+            )
             importedMealBody(
                 meal = importedMeal,
                 state = state,
@@ -121,13 +130,25 @@ private fun sheetContent(
 }
 
 @Composable
-private fun ColumnScope.sheetForm(state: ComposerUiState, viewModel: ComposerViewModel) {
+private fun ColumnScope.sheetScrollBody(
+    state: ComposerUiState,
+    viewModel: ComposerViewModel,
+    onShowOnChart: ((EventTime) -> Unit)?,
+    enabled: Boolean,
+) {
     Column(
         modifier = Modifier
             .weight(1f, fill = false)
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space4),
     ) {
+        typeTabs(
+            selected = state.selectedTab,
+            onSelected = viewModel::onTabSelected,
+            enabled = state.editingRecordId == null,
+        )
+        timeChip(state = state.time, enabled = enabled, controller = viewModel.timeChip)
+        editorChips(state, viewModel, onShowOnChart, enabled = enabled)
         when (state.selectedTab) {
             ComposerTab.MEAL -> mealForm(
                 state = state.meal,
@@ -172,14 +193,19 @@ private fun editorChips(
 }
 
 @Composable
-private fun sheetFooter(state: ComposerUiState, viewModel: ComposerViewModel, typography: DdiaryTypography) {
+private fun sheetFooter(
+    state: ComposerUiState,
+    viewModel: ComposerViewModel,
+    typography: DdiaryTypography,
+    showTotals: Boolean,
+) {
     val editing = state.editingRecordId != null
     if (editing) {
         saveErrorBanner(visible = state.deleteErrorVisible, messageRes = R.string.delete_error)
     }
     when (state.selectedTab) {
         ComposerTab.MEAL -> {
-            mealTotalsBar(state = state.meal)
+            if (showTotals) mealTotalsBar(state = state.meal)
             if (state.meal.noComponentsError) {
                 Text(
                     text = stringResource(R.string.meal_error_no_components),

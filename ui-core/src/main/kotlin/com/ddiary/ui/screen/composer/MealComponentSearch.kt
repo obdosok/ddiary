@@ -51,7 +51,8 @@ private fun componentSearchBody(search: ComponentSearchState, controller: MealFo
     val formatter = rememberMealFormatter()
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
-    Column {
+    val shown = search.query.trim() == search.resultsQuery
+    Column(modifier = revealWhileFocused(Triple(search.query, search.results, shown))) {
         mealCompactField(
             value = search.query,
             onValueChange = controller::onComponentSearchChanged,
@@ -59,7 +60,7 @@ private fun componentSearchBody(search: ComponentSearchState, controller: MealFo
             enabled = enabled,
             config = MealFieldConfig(label = stringResource(R.string.meal_component_search_hint)),
         )
-        if (search.query.trim() == search.resultsQuery) {
+        if (shown) {
             search.results.forEach { component ->
                 componentSuggestionRow(component, formatter, enabled) { controller.onComponentSearchPicked(component) }
             }

@@ -38,7 +38,7 @@ Home has no input fields. Its read-only elements:
 - **Ages:** "N min" below 1 hour, "N h M min" from 1 hour ("2 h" when minutes are 0), counted from `Clock` and refreshed at least once a minute while Home is visible. Times in rows use the record's stored UTC offset (`ui-core/AGENTS.md`).
 - **Tiles order:** Insulin, then (EP02b) Meal, then Last 24 h; `full` tiles follow in the same row (section 8).
 - **Home layout:** from the top: the reading header card; the stat tiles in one row of equal-width compact tiles (label, value, one secondary line) with the same card background; the basal reminder as a slim row while it is due; the chart card taking the remaining height, at least 160 dp ([D158](../../journal.md)). One card style, radius and spacing for all four blocks, as in the owner-approved Home mockup "D" ([D164](../../journal.md)).
-- **Composer frame:** the sheet holds the title ("New entry" or "Edit"), a Cancel chip, `TypeTabs`, `TimeChip`, the form of the selected tab, and a footer with Delete (editor only) and the 56 dp Save. The time chip and Save rules are in section 3 and UI specs 0001/0002.
+- **Composer frame:** the sheet holds the title ("New entry" or "Edit"), a Cancel chip, `TypeTabs`, `TimeChip`, the form of the selected tab, and a footer with Delete (editor only) and the 56 dp Save. Only the title row and the footer are fixed: the tabs, the time chip and the form scroll together, and the meal totals line hides while the keyboard is open ([D169](../../journal.md)). The time chip and Save rules are in section 3 and UI specs 0001/0002.
 
 **TimeChip (shared by every form)**
 

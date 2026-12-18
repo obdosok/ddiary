@@ -10,7 +10,9 @@ import com.ddiary.ui.R
 /** The description field with its suggestions; a list for another query than the typed one stays hidden. */
 @Composable
 internal fun mealDescriptionField(state: MealFormUiState, controller: MealFormController, enabled: Boolean) {
-    Column {
+    val suggestions = state.suggestions
+    val shown = !suggestions.isEmpty && suggestions.query == state.description.trim()
+    Column(modifier = revealWhileFocused(if (shown) suggestions else null)) {
         mealCompactField(
             value = state.description,
             onValueChange = controller::onDescriptionChanged,
@@ -22,8 +24,7 @@ internal fun mealDescriptionField(state: MealFormUiState, controller: MealFormCo
                 maxLines = 3,
             ),
         )
-        val suggestions = state.suggestions
-        if (!suggestions.isEmpty && suggestions.query == state.description.trim()) {
+        if (shown) {
             mealSuggestionRows(suggestions, enabled, controller)
         }
     }
