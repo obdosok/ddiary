@@ -5,7 +5,7 @@ class MealRequestFingerprint(
     val mode: MealAnalysisMode,
     val text: String?,
     val refinement: MealRefinementFingerprint?,
-    val photoBytes: ByteArray?,
+    val photos: List<ByteArray>,
     val providerHost: String,
     val model: String,
 )

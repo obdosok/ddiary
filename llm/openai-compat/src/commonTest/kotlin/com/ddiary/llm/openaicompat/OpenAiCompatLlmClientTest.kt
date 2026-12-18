@@ -115,7 +115,7 @@ class OpenAiCompatLlmClientTest {
             LlmMessage.System("Estimate macros."),
             LlmMessage.User(
                 text = "Apple",
-                photo = LlmImage(bytes = byteArrayOf(1, 2, 3), mimeType = "image/jpeg"),
+                photos = listOf(LlmImage(bytes = byteArrayOf(1, 2, 3), mimeType = "image/jpeg")),
             ),
         ),
         responseSchema = LlmResponseSchema(
