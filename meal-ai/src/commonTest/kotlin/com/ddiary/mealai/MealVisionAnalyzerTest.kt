@@ -506,15 +506,15 @@ class MealVisionAnalyzerTest {
     }
 
     @Test
-    fun inputTextAccepts2000CharsAndRejects2001Chars() {
-        assertEquals(2000, MealAnalysisInput.MAX_TEXT_LENGTH)
+    fun inputTextAccepts500CharsAndRejects501Chars() {
+        assertEquals(500, MealAnalysisInput.MAX_TEXT_LENGTH)
         val atBoundary = MealAnalysisInput(text = "a".repeat(MealAnalysisInput.MAX_TEXT_LENGTH))
-        assertEquals(2000, atBoundary.text?.length)
+        assertEquals(500, atBoundary.text?.length)
 
         val ex = kotlin.test.assertFailsWith<IllegalArgumentException> {
             MealAnalysisInput(text = "a".repeat(MealAnalysisInput.MAX_TEXT_LENGTH + 1))
         }
-        assertTrue(ex.message?.contains("2000") == true)
+        assertTrue(ex.message?.contains("500") == true)
     }
 
     @Test

@@ -13,7 +13,7 @@ internal object DraftFile {
     private val json = Json { prettyPrint = true }
 
     @Serializable
-    private data class Entry(
+    internal data class Entry(
         val name: String,
         val unit: String,
         val count: Double,
@@ -37,12 +37,14 @@ internal object DraftFile {
     }
 
     fun read(path: String): List<MealComponent> =
-        json.decodeFromString<List<Entry>>(Files.readString(Path.of(path))).map {
-            MealComponent(
-                name = it.name,
-                naturalUnit = NaturalUnit.fromCode(it.unit),
-                unitCount = it.count,
-                macrosPerUnit = Macronutrients(it.carbsPerUnitG, it.proteinPerUnitG, it.fatPerUnitG),
-            )
-        }
+        toComponents(json.decodeFromString<List<Entry>>(Files.readString(Path.of(path))))
+
+    fun toComponents(entries: List<Entry>): List<MealComponent> = entries.map {
+        MealComponent(
+            name = it.name,
+            naturalUnit = NaturalUnit.fromCode(it.unit),
+            unitCount = it.count,
+            macrosPerUnit = Macronutrients(it.carbsPerUnitG, it.proteinPerUnitG, it.fatPerUnitG),
+        )
+    }
 }

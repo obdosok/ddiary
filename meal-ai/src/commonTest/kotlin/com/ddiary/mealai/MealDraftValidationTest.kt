@@ -5,6 +5,7 @@ import com.ddiary.llm.LlmResponse
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -94,7 +95,8 @@ class MealDraftValidationTest {
         assertEquals(3, fake.requests.size)
         val feedback = (fake.requests[1].messages.last() as LlmMessage.User).text.orEmpty()
         assertTrue(feedback.contains("failed validation"), feedback)
-        assertTrue(feedback.contains("Cooked rice"), feedback)
+        assertTrue(feedback.contains("Component[0] macros per unit must be finite and non-negative"), feedback)
+        assertFalse(feedback.contains("Cooked rice"), feedback)
     }
 
     private fun singleComponentJson(unit: String, count: Double, carbsPerUnit: Double): String = """
