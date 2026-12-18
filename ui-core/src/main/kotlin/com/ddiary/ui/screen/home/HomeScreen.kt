@@ -25,8 +25,6 @@ import com.ddiary.ui.extension.ChartSlots
 import com.ddiary.ui.theme.DdiaryColors
 import com.ddiary.ui.theme.DdiaryDimensions
 
-private const val HOME_CHART_OUTER_INSET_DP = 8
-
 /**
  * Home layout (UI specs 0006, 0013): reading header, one row of stat tiles with the extra-tiles
  * slot, basal reminder, load-error banner, and the chart card taking the remaining viewport
@@ -69,7 +67,7 @@ fun homeScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = HOME_CHART_OUTER_INSET_DP.dp),
+                                .padding(horizontal = DdiaryDimensions.screenPadding),
                             propagateMinConstraints = true,
                         ) {
                             homeChartCard(

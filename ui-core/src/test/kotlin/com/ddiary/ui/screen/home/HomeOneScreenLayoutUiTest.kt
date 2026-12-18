@@ -58,9 +58,14 @@ class HomeOneScreenLayoutUiTest {
     @Test
     fun homeFitsOneScreenWithThreeTilesBasalCardAndChart() {
         showHome(baseState())
-        val scrollNode = composeRule.onNode(hasScrollAction()).fetchSemanticsNode()
-        val range = scrollNode.config[SemanticsProperties.VerticalScrollAxisRange]
-        assertEquals(0f, range.maxValue(), "Home must not scroll at the default font scale")
+        assertEquals(0f, homeScrollRange().maxValue(), "Home must not scroll at the default font scale")
+        assertMinimapInsideViewport()
+    }
+
+    private fun homeScrollRange() = composeRule.onNode(hasScrollAction()).fetchSemanticsNode()
+        .config[SemanticsProperties.VerticalScrollAxisRange]
+
+    private fun assertMinimapInsideViewport() {
         val rootBounds = composeRule.onRoot().fetchSemanticsNode().boundsInRoot
         val visibleBottom = rootBounds.bottom - with(composeRule.density) { CONTENT_BOTTOM_DP.dp.toPx() }
         val minimap = composeRule.onNodeWithContentDescription(MINIMAP_DESCRIPTION)
@@ -96,6 +101,11 @@ class HomeOneScreenLayoutUiTest {
             .fetchSemanticsNode().boundsInRoot
         val info = composeRule.onNodeWithContentDescription("Source and trend")
             .fetchSemanticsNode().boundsInRoot
+        val minimap = composeRule.onNodeWithContentDescription(MINIMAP_DESCRIPTION)
+            .fetchSemanticsNode().boundsInRoot
+        val cardInset = with(density) { 12.dp.toPx() }
+        assertEquals(edge, minimap.left - cardInset, 0.5f, "chart card left edge")
+        assertEquals(tiles.last().right, minimap.right + cardInset, 0.5f, "chart card right edge")
         assertEquals(edge, tiles.first().left, 0.5f)
         assertEquals(edge, basal.left, 0.5f)
         assertEquals(tiles.last().right, basal.right, 0.5f)
