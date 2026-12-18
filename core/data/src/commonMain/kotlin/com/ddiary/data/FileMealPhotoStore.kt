@@ -54,10 +54,24 @@ internal class FileMealPhotoStore(
             traceId,
             withContext(ioDispatcher) {
                 runCatching {
-                    files.list().mapNotNull { file ->
+                    files.list().filter { !it.isTemp }.mapNotNull { file ->
                         PhotoRef.parse(file.name)?.let { StoredPhoto(it, file.modifiedAtMs) }
                     }
                 }
+            },
+        )
+
+    /**
+     * Deletes temp files last written at or before [cutoffMs]; returns how many were deleted. Blocking:
+     * the caller runs it on the I/O dispatcher.
+     */
+    fun deleteStaleTempFiles(cutoffMs: Long, traceId: TraceId): PhotoStoreResult<Int> =
+        settle(
+            traceId,
+            runCatching {
+                files.list().filter { it.isTemp && it.modifiedAtMs <= cutoffMs }
+                    .onEach { files.delete(it.name) }
+                    .size
             },
         )
 

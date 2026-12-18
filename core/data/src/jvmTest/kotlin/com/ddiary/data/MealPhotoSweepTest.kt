@@ -104,6 +104,34 @@ class MealPhotoSweepTest {
     }
 
     @Test
+    fun anEmptyDirectoryMakesNoDatabaseQuery() = runTest {
+        driver.close()
+
+        assertEquals(0, sweep.run(traceId))
+        assertTrue(logger.records.isEmpty())
+    }
+
+    @Test
+    fun onlyFreshFilesMakeNoDatabaseQuery() = runTest {
+        photo(1, ageMs = 60_000)
+        driver.close()
+
+        assertEquals(0, sweep.run(traceId))
+        assertTrue(logger.records.isEmpty())
+    }
+
+    @Test
+    fun deletesStaleTempFilesAndKeepsFreshOnes() = runTest {
+        val kept = photo(1, ageMs = 60_000)
+        files.files["stale.jpg.tmp"] = ByteArray(1) to NOW_MS - OLD_MS
+        files.files["fresh.jpg.tmp"] = ByteArray(1) to NOW_MS - 60_000
+
+        assertEquals(1, sweep.run(traceId))
+        assertEquals(setOf(kept, "fresh.jpg.tmp"), files.files.keys)
+        assertTrue(logger.records.isEmpty())
+    }
+
+    @Test
     fun updateWritesAndClearsThePhotoRef() = runTest {
         val ref = photo(1)
         meals.insertManual(meal("m", null))

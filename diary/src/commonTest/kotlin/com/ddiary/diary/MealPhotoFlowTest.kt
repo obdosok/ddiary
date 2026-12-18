@@ -8,6 +8,7 @@ import com.ddiary.domain.meal.NaturalUnit
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
@@ -27,11 +28,17 @@ class MealPhotoFlowTest {
         macrosPerUnit = Macronutrients(carbsGrams = 30.0, proteinGrams = 5.0, fatGrams = 3.0),
     )
 
-    private fun input(photo: PhotoRef?) = MealEntryInput(
+    private fun input(photo: PhotoRef?, removePhoto: Boolean = false) = MealEntryInput(
         text = "Oats",
         eventTime = EventTime(utcEpochMs = clock.epochMs - 60_000, utcOffsetSeconds = 0),
         components = listOf(oats),
         photoRef = photo,
+        removePhoto = removePhoto,
+    )
+
+    private fun undo() = UndoSaveUseCase(
+        DeleteRecordUseCase(FakeGlucoseRepository(), FakeInsulinRepository(), repository, clock, logger),
+        FakeGlucoseRepository(), FakeInsulinRepository(), repository, clock, logger,
     )
 
     private suspend fun savePhoto(): PhotoRef =
@@ -72,7 +79,34 @@ class MealPhotoFlowTest {
 
         assertEquals(first.value, service.edit(saved.id, input(first), traceId).photoFileRef)
         assertEquals(second.value, service.edit(saved.id, input(second), traceId).photoFileRef)
-        assertNull(service.edit(saved.id, input(null), traceId).photoFileRef)
+        assertEquals(second.value, service.edit(saved.id, input(null), traceId).photoFileRef)
+        assertNull(service.edit(saved.id, input(null, removePhoto = true), traceId).photoFileRef)
+        assertNull(repository.findActiveById(saved.id)?.photoFileRef)
+    }
+
+    @Test
+    fun editWithoutAPhotoKeepsTheStoredOne() = runTest {
+        val ref = savePhoto()
+        val saved = service.log(input(ref), traceId)
+
+        val edited = service.edit(saved.id, input(null), traceId)
+
+        assertEquals(ref.value, edited.photoFileRef)
+        assertEquals(ref.value, repository.findActiveById(saved.id)?.photoFileRef)
+    }
+
+    @Test
+    fun removePhotoWithAPhotoRefIsRejected() = runTest {
+        val ref = savePhoto()
+
+        assertFailsWith<IllegalArgumentException> { input(ref, removePhoto = true) }
+    }
+
+    @Test
+    fun logIgnoresRemovePhoto() = runTest {
+        val saved = service.log(input(null, removePhoto = true), traceId)
+
+        assertNull(saved.photoFileRef)
     }
 
     @Test
@@ -92,16 +126,44 @@ class MealPhotoFlowTest {
     }
 
     @Test
-    fun undoOfAnEditWritesThePreviousPhotoBack() = runTest {
+    fun undoOfAnEditThatRemovedThePhotoWritesItBack() = runTest {
+        val ref = savePhoto()
+        val saved = service.log(input(ref), traceId)
+        service.edit(saved.id, input(null, removePhoto = true), traceId)
+
+        assertEquals(RecordActionResult.Done, undo().undoEdit(saved, traceId))
+
+        assertEquals(ref.value, repository.findActiveById(saved.id)?.photoFileRef)
+    }
+
+    @Test
+    fun undoOfAnEditThatReplacedThePhotoWritesTheOldOneBack() = runTest {
+        val ref = savePhoto()
+        val saved = service.log(input(ref), traceId)
+        service.edit(saved.id, input(savePhoto()), traceId)
+
+        assertEquals(RecordActionResult.Done, undo().undoEdit(saved, traceId))
+
+        assertEquals(ref.value, repository.findActiveById(saved.id)?.photoFileRef)
+    }
+
+    @Test
+    fun undoOfAnEditThatAddedAPhotoRestoresNone() = runTest {
+        val saved = service.log(input(null), traceId)
+        service.edit(saved.id, input(savePhoto()), traceId)
+
+        assertEquals(RecordActionResult.Done, undo().undoEdit(saved, traceId))
+
+        assertNull(repository.findActiveById(saved.id)?.photoFileRef)
+    }
+
+    @Test
+    fun undoOfAnEditWithoutAPhotoChangeKeepsThePhoto() = runTest {
         val ref = savePhoto()
         val saved = service.log(input(ref), traceId)
         service.edit(saved.id, input(null), traceId)
-        val undo = UndoSaveUseCase(
-            DeleteRecordUseCase(FakeGlucoseRepository(), FakeInsulinRepository(), repository, clock, logger),
-            FakeGlucoseRepository(), FakeInsulinRepository(), repository, clock, logger,
-        )
 
-        assertEquals(RecordActionResult.Done, undo.undoEdit(saved, traceId))
+        assertEquals(RecordActionResult.Done, undo().undoEdit(saved, traceId))
 
         assertEquals(ref.value, repository.findActiveById(saved.id)?.photoFileRef)
     }

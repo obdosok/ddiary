@@ -63,7 +63,10 @@ class MealEntryService(
             ),
             eventTime = input.eventTime,
             updatedAtMs = clock.nowUtcEpochMs(),
-            photoFileRef = input.photoRef?.value,
+            photoFileRef = when {
+                input.removePhoto -> null
+                else -> input.photoRef?.value ?: existing.photoFileRef
+            },
         )
         val changed = persistRecordWrite(traceId, clock, logger, MEAL_WRITE_FAILED) {
             repository.update(updated)

@@ -36,8 +36,8 @@ internal class DirectoryPhotoFiles(private val directory: File) : PhotoFiles {
 
     override fun list(): List<PhotoFileInfo> = io {
         directory.listFiles().orEmpty()
-            .filter { it.isFile && !it.name.endsWith(TEMP_SUFFIX) }
-            .map { PhotoFileInfo(it.name, it.lastModified()) }
+            .filter { it.isFile }
+            .map { PhotoFileInfo(it.name, it.lastModified(), it.name.endsWith(TEMP_SUFFIX)) }
     }
 
     private inline fun <T> io(block: () -> T): T =

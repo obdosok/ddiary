@@ -47,6 +47,6 @@ internal class MemoryPhotoFiles(private val clock: PhotoTestClock) : PhotoFiles 
 
     override fun list(): List<PhotoFileInfo> {
         failure?.let { throw it }
-        return files.map { (name, file) -> PhotoFileInfo(name, file.second) }
+        return files.map { (name, file) -> PhotoFileInfo(name, file.second, name.endsWith(".tmp")) }
     }
 }

@@ -10,6 +10,7 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -96,6 +97,9 @@ class FileMealPhotoStoreTest {
         assertEquals(traceId, logger.records.single().traceId)
         assertEquals("data.photo_storage_failed", logger.records.single().eventCode.value)
         assertEquals(Severity.ERROR, logger.records.single().severity)
+        val logged = logger.records.single().error.toString()
+        assertFalse(logged.contains("/data/secret"), logged)
+        assertFalse(logged.contains("path.jpg"), logged)
         assertEquals(PhotoStoreResult.Failure(PhotoStoreError.STORAGE_FAILED), store.read(ref, traceId))
         assertEquals(PhotoStoreResult.Failure(PhotoStoreError.STORAGE_FAILED), store.delete(ref, traceId))
         assertEquals(PhotoStoreResult.Failure(PhotoStoreError.STORAGE_FAILED), store.listRefs(traceId))
