@@ -130,7 +130,13 @@ class MealAnalysisModesTest {
 
     @Test
     fun labelModeRejectsTwoComponentsAndNonGramUnit() = runTest {
-        val two = draftJson("Bar", listOf(component("A", unit = "g", count = 100.0, carbs = 0.5), component("B")))
+        val two = draftJson(
+            "Bar",
+            listOf(
+                component("A", unit = "g", count = 100.0, carbs = 0.5),
+                component("B", unit = "g", count = 100.0, carbs = 0.5),
+            ),
+        )
         val piece = draftJson("Bar", listOf(component("A", unit = "piece")))
         for (raw in listOf(two, piece)) {
             val fake = FakeLlmClient { LlmResponse(rawOutput = raw) }

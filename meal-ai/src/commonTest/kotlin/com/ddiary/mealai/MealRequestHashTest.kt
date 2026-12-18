@@ -9,7 +9,7 @@ class MealRequestHashTest {
     private class Parts {
         var mode = MealAnalysisMode.MEAL
         var text: String? = "two eggs"
-        var previous: String? = null
+        var refinement: MealRefinementFingerprint? = null
         var photo: ByteArray? = null
         var host = "api.example.com"
         var model = "m1"
@@ -18,7 +18,7 @@ class MealRequestHashTest {
     private fun hash(change: Parts.() -> Unit = {}): String {
         val parts = Parts().apply(change)
         return MealRequestHash.of(
-            MealRequestFingerprint(parts.mode, parts.text, parts.previous, parts.photo, parts.host, parts.model),
+            MealRequestFingerprint(parts.mode, parts.text, parts.refinement, parts.photo, parts.host, parts.model),
         )
     }
 
@@ -43,7 +43,7 @@ class MealRequestHashTest {
         val variants = listOf(
             hash { mode = MealAnalysisMode.LABEL },
             hash { text = "two egg" },
-            hash { previous = "{}" },
+            hash { refinement = MealRefinementFingerprint("{}", "more sauce") },
             hash { photo = byteArrayOf(0) },
             hash { host = "other.example.com" },
             hash { model = "m2" },
@@ -54,8 +54,29 @@ class MealRequestHashTest {
     }
 
     @Test
+    fun refinementsDifferingOnlyInClarificationGetDifferentHashes() {
+        val draft = "[]"
+
+        assertNotEquals(
+            hash { refinement = MealRefinementFingerprint(draft, "more sauce") },
+            hash { refinement = MealRefinementFingerprint(draft, "less sauce") },
+        )
+        assertEquals(
+            hash { refinement = MealRefinementFingerprint(draft, "more sauce") },
+            hash { refinement = MealRefinementFingerprint(draft, "more sauce") },
+        )
+    }
+
+    @Test
     fun fieldBoundariesAndAbsenceAreDistinct() {
-        assertNotEquals(hash { text = "ab"; previous = "c" }, hash { text = "a"; previous = "bc" })
+        assertNotEquals(
+            hash { text = "ab"; refinement = MealRefinementFingerprint("c", "d") },
+            hash { text = "a"; refinement = MealRefinementFingerprint("bc", "d") },
+        )
+        assertNotEquals(
+            hash { refinement = MealRefinementFingerprint("ab", "c") },
+            hash { refinement = MealRefinementFingerprint("a", "bc") },
+        )
         assertNotEquals(hash { text = null }, hash { text = "" })
         assertNotEquals(hash { photo = null }, hash { photo = ByteArray(0) })
     }

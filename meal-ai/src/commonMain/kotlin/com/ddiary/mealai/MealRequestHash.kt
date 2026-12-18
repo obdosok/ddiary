@@ -25,7 +25,8 @@ object MealRequestHash {
         }
         field(fingerprint.mode.code.encodeToByteArray())
         field(fingerprint.text?.encodeToByteArray())
-        field(fingerprint.previousDraftJson?.encodeToByteArray())
+        field(fingerprint.refinement?.previousDraftJson?.encodeToByteArray())
+        field(fingerprint.refinement?.clarification?.encodeToByteArray())
         field(fingerprint.photoBytes)
         field(fingerprint.providerHost.encodeToByteArray())
         field(fingerprint.model.encodeToByteArray())
