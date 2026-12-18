@@ -50,7 +50,7 @@ Level A KMP module (`com.ddiary.mealai`) depending on `:llm` and `:core:domain` 
   - Zero food names, aliases, or gram conversions live in Kotlin main code. Both tools query the read-only `FoodDefaultsSource` port of `:core:domain` (zero diary/health data access):
     - `lookup_food_defaults(query: String)` — queries `FoodDefaultsSource.lookup(query)` for reference nutrition macros per canonical unit (each numeric value in backing data carries a source reference).
     - `convert_portion(food: String, amount: Double, unit: String)` — queries `FoodDefaultsSource.findPortionConversion(food, unit)` for exact sourced conversions only; unknown `(food, unit)` pairs return a structured tool error (`isError = true`, no generic guesses).
-  - Backing implementations: unit tests inject an in-memory fixture; `:tools:meal-ai-cli` loads a small JSON data file shipped with the CLI where every numeric value cites its source (e.g., USDA FoodData Central); production app wiring to a future food library in `:core:data` is out of scope for `T05.5` (wired in `T05.4`).
+  - Backing implementations: unit tests inject an in-memory fixture; `:tools:meal-ai-cli` loads a small JSON data file shipped with the CLI where every numeric value cites its source (e.g., USDA FoodData Central); production app wiring to a future food library in `:core:data` is out of scope for `T05.5` (wired to the T03.12 library in [T04.32](../tasks/C04/T04.32-ai-draft-in-the-meal-form.md)).
   - Each tool defines a serializable argument schema validated locally before execution.
   - Unknown tool names return a structured error tool result to the model (never crash).
   - `max_tool_rounds = 4` (exceeding returns `MealAiError.ToolLoopLimitExceeded`); tool outputs are truncated to a fixed character limit (`1024` chars).
@@ -71,11 +71,9 @@ Level A KMP module (`com.ddiary.mealai`) depending on `:llm` and `:core:domain` 
 - **Fallback chain:** `CompositeBarcodeFoodLookup(providers: List<BarcodeFoodLookup>)` queries providers in order (primary: Open Food Facts via Ktor; future fallbacks: FoodRepo, OpenNutrition, USDA FoodData Central), returning the first `Found` result and degrading gracefully on network/provider errors.
 - Test double in `commonTest`: deterministic `FakeBarcodeFoodLookup` for offline unit tests.
 
-### Meal Draft Composer Controller & `MealAnalysisCache` Port *(T05.4)*
-- Pure KMP state holder / use-case managing an editable meal draft (`List<MealComponent>`, portion scale factor, total `Macronutrients` / `kcal`).
-- Supports adding components manually, from `BarcodeFoodLookup` (by entered weight in grams), or from embedded `FoodDefault` records (natural units like 1 egg, 1 slice of bread, 100 g staples).
-- Defines the `MealAnalysisCache` port in `:meal-ai` (so `:meal-ai` never depends on `:core:data`); composition roots (`:app-store`, `:app-full`) wire it to `:core:data`'s generic `RequestCacheRepository`.
-- Never auto-saves drafts; recalculates `kcal` deterministically on every edit or portion-slider adjustment.
+### `MealAnalysisCache` Port *(EP04, [T03.17](../tasks/C03/T03.17-ai-request-cache-and-ai-settings-storage.md))*
+- `MealAnalysisCache` in `:meal-ai` (so `:meal-ai` never depends on `:core:data`): `find(hash)`, `put`, `latestUnsaved(since)`, `markSaved`; composition roots (`:app-store`, `:app-full`) adapt it to `:core:data`'s generic `RequestCacheRepository` (newest 20 requests).
+- The editable draft lives in the EP02b meal form (`MealFormController` in `:ui-core`, [UI spec 0003 section 9](ui/0003-manual-meal-logging.md#9-ai-draft-ep04)), not in a separate composer controller; T05.4 is replaced by T04.32 and T04.33. Drafts are never auto-saved, and `kcal` is recomputed in `:core:domain` on every edit.
 
 ## Constraints
 - Level A KMP module (`commonMain` / `jvm()` target); zero dependencies on Level B or Level F modules; `:meal-ai` imports zero Ktor or provider SDK types (enforced by `:arch-test` Konsist).
@@ -100,15 +98,14 @@ Level A KMP module (`com.ddiary.mealai`) depending on `:llm` and `:core:domain` 
 | `MAX_PORTION_AMOUNT` | `10_000.0` | `MealToolRegistry` max `amount` for `convert_portion` |
 
 ## Planned for EP04 (prototype v7, D115, D119; not implemented yet)
-- The strict schema adds an `is_dish` field so a mixed dish such as soup stays one component ([spec 7.2](../spec.md#72-response-format-composite-meals-and-deterministic-math-level-a)), and keeps a closed list of built-in unit codes while the domain unit becomes an open value.
-- A single-component text estimate mode for the component search fallback ([spec 3.2](../spec.md#32-meals-level-a)).
-- The analyzer is called only after the user's consent that names the provider ([spec 7.4](../spec.md#74-safety-privacy-and-resilience-level-a)).
+- [T05.12](../tasks/C05/T05.12-meal-analysis-for-the-meal-form.md): the strict schema adds a required `is_dish` field and the `portion` unit code, so a mixed dish such as soup stays one component ([spec 7.2](../spec.md#72-response-format-composite-meals-and-deterministic-math-level-a)) and the closed list of schema unit codes matches the domain's built-in units; every draft component has `macroSource = llm`; a refinement input carries the previous AI draft and the user's clarification (spec 7.3); a nutrition label mode returns one per-100 g `g` component with `macroSource = label` (spec 7.1, item 4).
+- The analyzer is called only after the user's consent that names the provider and its host ([spec 7.4](../spec.md#74-safety-privacy-and-resilience-level-a), [T10.39](../tasks/C10/T10.39-ai-settings-and-consent.md)).
+- Deferred: a single-component text estimate for the component search fallback ([spec 3.2](../spec.md#32-meals-level-a)); the Parse button covers a one-component text for now.
 
 ## Open Questions
 - Whether to bound per-unit macros for `natural_unit = ml` (liquid density varies, e.g., honey/syrups exceed `1.0 g/ml`, so no per-`ml` mass cap is enforced yet).
 
 ## Out of Scope
 - **Known follow-up:** [T03.12](../tasks/C03/T03.12-food-defaults-library.md) adds the `:core:data` local food-defaults store implementing `FoodDefaultsSource`.
-- `MealAnalysisCache` composition-root adapter to `:core:data` `RequestCacheRepository` and UI composer wiring (covered by `T05.4`).
-- Android HTTP engine wiring for `:llm:openai-compat` (separate dependency approval in `D48`).
+- Android HTTP engine: the apps already ship `ktor-client-android` (EP03); EP04 reuses it for `:llm:openai-compat` ([T10.39](../tasks/C10/T10.39-ai-settings-and-consent.md)).
 - Native Anthropic Messages API adapter (`:meal-ai:anthropic`) for prompt caching (tracked as `[idea]` in [journal D61](../journal.md)).
