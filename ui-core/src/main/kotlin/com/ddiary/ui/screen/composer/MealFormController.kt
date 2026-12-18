@@ -43,7 +43,7 @@ class MealFormController internal constructor(
             countExact = INITIAL_GRAMS_COUNT,
             unit = NaturalUnit.G,
             macroSource = MacroSource.MANUAL,
-        )
+        ).withStartingBasis(environment.formatter)
         store.updateMeal {
             it.copy(
                 components = it.components + draft,

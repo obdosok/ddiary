@@ -87,7 +87,7 @@ internal fun MealFormController.addPickedComponent(
     reset: (MealFormUiState) -> MealFormUiState,
 ) {
     val key = nextKey++
-    val draft = component.toDraft(key = key, formatter = environment.formatter)
+    val draft = component.toDraft(key = key, formatter = environment.formatter).withStartingBasis(environment.formatter)
     store.updateMeal {
         reset(it).copy(
             components = it.components + draft,

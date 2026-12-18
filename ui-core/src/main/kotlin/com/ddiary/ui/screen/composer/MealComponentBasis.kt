@@ -1,5 +1,7 @@
 package com.ddiary.ui.screen.composer
 
+import com.ddiary.domain.meal.NaturalUnit
+
 private const val GRAMS_PER_100 = 100.0
 
 /** The exact per-unit value behind a macro field, whichever basis the field is typed in. */
@@ -33,6 +35,10 @@ internal fun MealComponentDraft.withBasis(per100: Boolean, formatter: MealNumber
         )
     }
 }
+
+/** D167: a gram component starts on the per-100 g basis; counted units keep per 1 unit. Stored values stay per unit. */
+internal fun MealComponentDraft.withStartingBasis(formatter: MealNumberFormatter): MealComponentDraft =
+    if (unit == NaturalUnit.G) withBasis(true, formatter) else this
 
 internal fun shownMacro(perUnit: Double?, grams: Double?, per100: Boolean): Double? {
     val shown = if (per100 && grams != null) perUnit?.let { it / grams * GRAMS_PER_100 } else perUnit
