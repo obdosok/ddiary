@@ -50,12 +50,12 @@ class ComposerMealFavouritesUiTest {
         composeRule.showComposerSheet(favouriteViewModel(favourites).also { it.mealForm.onComponentAdded("Oats") })
 
         composeRule.onNodeWithText("★ In favourites").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("Collapse").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Done").assertIsDisplayed()
     }
 
     @Test
     @Config(fontScale = 1.5f)
-    fun favouriteChipsWrapAtOnePointFiveFontScale() {
+    fun favouriteChipsShareOneScrollingRowAtOnePointFiveFontScale() {
         val favourites = FakeFavouriteRepository().apply {
             seed(
                 componentFavourite(),
@@ -71,9 +71,9 @@ class ComposerMealFavouritesUiTest {
         }
         composeRule.showComposerSheet(favouriteViewModel(favourites))
 
-        composeRule.onNodeWithText("★ Greek yoghurt with honey and walnuts · 1.5 × slice · 19 g").assertIsDisplayed()
-        composeRule.onNodeWithText("★ Two cheese sandwiches with tomato · meal · 19 g").assertIsDisplayed()
-        composeRule.onNodeWithText("★ Oats · 1.5 × slice · 19 g").assertIsDisplayed()
+        composeRule.onNodeWithText("★ Greek yoghurt with honey and walnuts · 1.5 × slice · 19 g").assertExists()
+        composeRule.onNodeWithText("★ Two cheese sandwiches with tomato · meal · 19 g").assertExists()
+        composeRule.onNodeWithText("★ Oats · 1.5 × slice · 19 g").assertExists()
     }
 
     private fun favouriteViewModel(favourites: FakeFavouriteRepository): ComposerViewModel =

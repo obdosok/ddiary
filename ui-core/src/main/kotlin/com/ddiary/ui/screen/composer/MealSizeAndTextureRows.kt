@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -149,15 +150,20 @@ internal fun mealSizeRow(draft: MealComponentDraft, enabled: Boolean, controller
     )
 }
 
+/** TEXTURE: liquid / soft / solid as a segmented control; a second tap on the selected one clears it. */
 @Composable
 internal fun mealTextureRow(draft: MealComponentDraft, enabled: Boolean, controller: MealFormController) {
-    mealChoiceRow(
-        labelRes = R.string.meal_texture_label,
-        choices = TEXTURE_CHOICES,
-        selected = draft.texture,
-        enabled = enabled,
-        onSelected = { controller.onComponentTextureSelected(draft.key, it) },
-    )
+    formGroup(caption = stringResource(R.string.meal_texture_caption)) {
+        groupRow {
+            segmentedControl(
+                labels = TEXTURE_CHOICES.map { stringResource(it.labelRes) },
+                selectedIndex = TEXTURE_CHOICES.indexOfFirst { it.value == draft.texture }.takeIf { it >= 0 },
+                onSelected = { controller.onComponentTextureSelected(draft.key, TEXTURE_CHOICES[it].value) },
+                modifier = Modifier.fillMaxWidth(),
+                isEnabled = { enabled },
+            )
+        }
+    }
 }
 
 /** Read-only text badges: where the macros came from and whether the component is a dish. */

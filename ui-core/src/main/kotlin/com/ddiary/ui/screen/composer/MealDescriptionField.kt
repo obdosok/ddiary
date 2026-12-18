@@ -22,6 +22,7 @@ internal fun mealDescriptionField(state: MealFormUiState, controller: MealFormCo
                 label = stringResource(R.string.meal_description_label),
                 placeholder = stringResource(R.string.meal_description_hint),
                 maxLines = 3,
+                flat = true,
             ),
         )
         if (shown) {

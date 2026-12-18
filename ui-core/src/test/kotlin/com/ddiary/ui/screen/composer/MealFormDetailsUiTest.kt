@@ -14,6 +14,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -44,11 +45,14 @@ class MealFormDetailsUiTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private fun ComposeContentTestRule.showWith(draft: MealComponentDraft?): ComposerViewModel {
+    private fun ComposeContentTestRule.showWith(
+        draft: MealComponentDraft?,
+        sheetOpen: Boolean = false,
+    ): ComposerViewModel {
         val viewModel = showComposerSheet()
         if (draft != null) {
             viewModel.mealForm.store.updateMeal {
-                it.copy(components = listOf(draft), expandedKey = draft.key)
+                it.copy(components = listOf(draft), expandedKey = draft.key.takeIf { sheetOpen })
             }
         }
         waitForIdle()
@@ -65,35 +69,36 @@ class MealFormDetailsUiTest {
 
     @Test
     fun theBasisChipSwitchesTheFieldsBetweenPerUnitAndPer100g() {
-        val viewModel = composeRule.showWith(slice())
+        val viewModel = composeRule.showWith(slice(), sheetOpen = true)
 
-        composeRule.onNodeWithText("per 1 slice ⇄").performScrollTo().assertIsEnabled().performClick()
+        composeRule.onNodeWithText("per 1 slice").performScrollTo().assertIsSelected()
+        composeRule.onNodeWithText("per 100 g").assertIsEnabled().performClick()
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("per 100 g ⇄").assertIsDisplayed()
+        composeRule.onNodeWithText("per 100 g").assertIsSelected()
         composeRule.onNode(hasSetTextAction() and hasContentDescription("Carbs, g")).assert(hasText("33.3"))
         assertEquals(10.0, viewModel.state.value.meal.components.single().carbsValue())
     }
 
     @Test
     fun aUnitWithoutGramsDisablesTheBasisChipAndShowsTheHint() {
-        composeRule.showWith(mealDraft().copy(unit = NaturalUnit("handful")))
+        composeRule.showWith(mealDraft().copy(unit = NaturalUnit("handful")), sheetOpen = true)
 
-        composeRule.onNodeWithText("per 1 handful ⇄").performScrollTo().assertIsNotEnabled()
+        composeRule.onNodeWithText("per 100 g").performScrollTo().assertIsNotEnabled()
         composeRule.onNodeWithText("Enter grams in 1 unit to use per 100 g").performScrollTo().assertIsDisplayed()
     }
 
     @Test
     fun theGramUnitHasNoGramsFieldAndAnEnabledBasisChip() {
-        composeRule.showWith(mealDraft().copy(unit = NaturalUnit.G))
+        composeRule.showWith(mealDraft().copy(unit = NaturalUnit.G), sheetOpen = true)
 
-        composeRule.onNodeWithText("per 1 g ⇄").performScrollTo().assertIsEnabled()
+        composeRule.onNodeWithText("per 100 g").performScrollTo().assertIsEnabled()
         composeRule.onAllNodesWithText("Grams in 1 g").assertCountEquals(0)
     }
 
     @Test
     fun sizeChipsAppearOnlyWithLibraryGramsAndRescaleTheMacros() {
-        val viewModel = composeRule.showWith(slice().copy(smallGrams = 15.0, largeGrams = 60.0))
+        val viewModel = composeRule.showWith(slice().copy(smallGrams = 15.0, largeGrams = 60.0), sheetOpen = true)
 
         composeRule.onAllNodesWithText("medium").assertCountEquals(0)
         composeRule.onNodeWithText("large").performScrollTo().performClick()
@@ -106,7 +111,7 @@ class MealFormDetailsUiTest {
 
     @Test
     fun libraryGramsShowSizeChipsInsteadOfTheGramsField() {
-        composeRule.showWith(slice().copy(smallGrams = 15.0, largeGrams = 60.0))
+        composeRule.showWith(slice().copy(smallGrams = 15.0, largeGrams = 60.0), sheetOpen = true)
 
         composeRule.onNodeWithText("small").performScrollTo().assertIsDisplayed()
         composeRule.onAllNodes(hasSetTextAction() and hasContentDescription("Grams in 1 slice")).assertCountEquals(0)
@@ -114,7 +119,7 @@ class MealFormDetailsUiTest {
 
     @Test
     fun withoutLibraryGramsTheGramsFieldReplacesTheSizeChips() {
-        composeRule.showWith(slice())
+        composeRule.showWith(slice(), sheetOpen = true)
 
         composeRule.onNode(hasSetTextAction() and hasContentDescription("Grams in 1 slice"))
             .performScrollTo()
@@ -125,13 +130,14 @@ class MealFormDetailsUiTest {
 
     @Test
     fun noSizeChipsWithoutLibraryGramsAndTypingGramsShowsAnError() {
-        composeRule.showWith(slice())
+        composeRule.showWith(slice(), sheetOpen = true)
 
         composeRule.onAllNodesWithText("Size:").assertCountEquals(0)
         composeRule.onNode(hasSetTextAction() and hasContentDescription("Grams in 1 slice"))
             .performScrollTo()
             .performTextInput("x")
         composeRule.waitForIdle()
+        composeRule.onNodeWithText("Done").performClick()
         composeRule.onNodeWithText("Save").performClick()
         composeRule.waitForIdle()
 
@@ -140,7 +146,7 @@ class MealFormDetailsUiTest {
 
     @Test
     fun textureChipsAnnounceSelectionAndASecondTapClears() {
-        val viewModel = composeRule.showWith(slice())
+        val viewModel = composeRule.showWith(slice(), sheetOpen = true)
 
         composeRule.onNodeWithText("soft").performScrollTo().assertIsNotSelected().performClick()
         composeRule.waitForIdle()
@@ -155,10 +161,10 @@ class MealFormDetailsUiTest {
     @Test
     fun badgesAreTextInTheEditorAndTheCollapsedMetaLine() {
         val draft = slice().copy(texture = MealTexture.SOFT, macroSource = MacroSource.LIBRARY, isDish = true)
-        composeRule.showWith(draft)
+        composeRule.showWith(draft, sheetOpen = true)
 
         composeRule.onNodeWithText("library · dish").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("Collapse").performScrollTo().performClick()
+        composeRule.onNodeWithText("Done").performClick()
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("1 × slice (30 g) · soft · library · dish").assertIsDisplayed()
@@ -183,6 +189,22 @@ class MealFormDetailsUiTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText("~30 min").assertIsNotSelected()
         composeRule.onNodeWithText("portions ×1.5").assertIsDisplayed()
+    }
+
+    @Test
+    fun theDetailsRowExpandsAndCollapsesInPlace() {
+        composeRule.showWith(null)
+
+        composeRule.onAllNodesWithText("How long you ate").assertCountEquals(0)
+        composeRule.onNodeWithText("Meal details").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("How long you ate").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("More portions").assertIsDisplayed()
+
+        composeRule.onNodeWithText("Meal details").performClick()
+        composeRule.waitForIdle()
+        composeRule.onAllNodesWithText("How long you ate").assertCountEquals(0)
+        composeRule.onAllNodesWithContentDescription("More portions").assertCountEquals(0)
     }
 
     @Test
@@ -247,9 +269,7 @@ class MealFormDetailsUiTest {
         composeRule.showWith(slice().copy(smallGrams = 15.0, largeGrams = 60.0))
         viewModelDetailsOpen()
 
-        listOf("per 1 slice ⇄", "soft", "small", "~15 min").forEach {
-            composeRule.onNodeWithText(it).performScrollTo().assertIsDisplayed().assertTouchBoundsAtLeast()
-        }
+        composeRule.onNodeWithText("~15 min").performScrollTo().assertIsDisplayed().assertTouchBoundsAtLeast()
         composeRule.onNodeWithContentDescription("More portions").performScrollTo().assertHeightIsAtLeast(48.dp)
         composeRule.onNodeWithText("Save").assertIsDisplayed()
     }

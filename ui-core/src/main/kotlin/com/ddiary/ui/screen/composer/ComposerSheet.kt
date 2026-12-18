@@ -62,8 +62,8 @@ fun composerSheet(
     val scope = rememberCoroutineScope()
     ModalBottomSheet(
         onDismissRequest = {
-            // A dirty sheet keeps the surface in place behind the discard dialog.
-            if (viewModel.onDismissRequested()) scope.launch { sheetState.show() }
+            // Back or a swipe on the component page returns to the meal; a dirty sheet stays behind the discard dialog.
+            if (viewModel.closeComponentPage() || viewModel.onDismissRequested()) scope.launch { sheetState.show() }
         },
         sheetState = sheetState,
         // No IME here: the content applies it once with imePadding(), so the gap equals the keyboard height.
@@ -79,7 +79,19 @@ fun composerSheet(
     composerDialogs(state = state, viewModel = viewModel, onShowOnChart = onShowOnChart)
 }
 
-/** Only the title row and the footer are fixed; with [imeVisible] the meal totals hide (T04.30, D169). */
+private fun ComposerUiState.componentPage(): MealComponentDraft? =
+    if (selectedTab == ComposerTab.MEAL && importedMeal == null) meal.openComponent() else null
+
+private fun ComposerViewModel.closeComponentPage(): Boolean {
+    if (state.value.componentPage() == null) return false
+    mealForm.onComponentCollapsed()
+    return true
+}
+
+/**
+ * The component page replaces the whole body. Otherwise only the title row and the footer are fixed;
+ * with [imeVisible] the meal totals hide (T04.30, D169).
+ */
 @Composable
 internal fun sheetContent(
     state: ComposerUiState,
@@ -104,28 +116,50 @@ internal fun sheetContent(
             ),
         verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space4),
     ) {
-        sheetHeader(
-            editing = state.editingRecordId != null,
-            typography = typography,
-            onCancel = { viewModel.onDismissRequested() },
-        )
-        val importedMeal = state.importedMeal
-        if (importedMeal == null) {
-            sheetScrollBody(state, viewModel, onShowOnChart, enabled = !isSaving && !state.isDeleting)
-            sheetFooter(state = state, viewModel = viewModel, typography = typography, showTotals = !imeVisible)
+        val componentPage = state.componentPage()
+        if (componentPage != null) {
+            componentSheetPage(
+                state = state.meal,
+                draft = componentPage,
+                controller = viewModel.mealForm,
+                enabled = !isSaving && !state.isDeleting,
+            )
         } else {
-            typeTabs(
-                selected = state.selectedTab,
-                onSelected = viewModel::onTabSelected,
-                enabled = state.editingRecordId == null,
+            sheetHeader(
+                editing = state.editingRecordId != null,
+                typography = typography,
+                onCancel = { viewModel.onDismissRequested() },
             )
-            importedMealBody(
-                meal = importedMeal,
-                state = state,
-                viewModel = viewModel,
-                onShowOnChart = onShowOnChart,
-            )
+            sheetBody(state, viewModel, onShowOnChart, imeVisible, enabled = !isSaving && !state.isDeleting)
         }
+    }
+}
+
+@Composable
+private fun ColumnScope.sheetBody(
+    state: ComposerUiState,
+    viewModel: ComposerViewModel,
+    onShowOnChart: ((EventTime) -> Unit)?,
+    imeVisible: Boolean,
+    enabled: Boolean,
+) {
+    val typography = DdiaryTypography.from(MaterialTheme.typography)
+    val importedMeal = state.importedMeal
+    if (importedMeal == null) {
+        sheetScrollBody(state, viewModel, onShowOnChart, enabled)
+        sheetFooter(state = state, viewModel = viewModel, typography = typography, showTotals = !imeVisible)
+    } else {
+        typeTabs(
+            selected = state.selectedTab,
+            onSelected = viewModel::onTabSelected,
+            enabled = state.editingRecordId == null,
+        )
+        importedMealBody(
+            meal = importedMeal,
+            state = state,
+            viewModel = viewModel,
+            onShowOnChart = onShowOnChart,
+        )
     }
 }
 
@@ -193,115 +227,6 @@ private fun editorChips(
 }
 
 @Composable
-private fun sheetFooter(
-    state: ComposerUiState,
-    viewModel: ComposerViewModel,
-    typography: DdiaryTypography,
-    showTotals: Boolean,
-) {
-    val editing = state.editingRecordId != null
-    if (editing) {
-        saveErrorBanner(visible = state.deleteErrorVisible, messageRes = R.string.delete_error)
-    }
-    when (state.selectedTab) {
-        ComposerTab.MEAL -> {
-            if (showTotals) mealTotalsBar(state = state.meal)
-            if (state.meal.noComponentsError) {
-                Text(
-                    text = stringResource(R.string.meal_error_no_components),
-                    color = DdiaryColors.from(MaterialTheme.colorScheme).validationError,
-                    style = typography.meta,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                )
-            }
-            saveErrorBanner(visible = state.meal.saveErrorVisible, messageRes = R.string.meal_save_error)
-            footerActions(
-                editing = editing,
-                save = FooterSave(
-                    isSaving = state.meal.isSaving,
-                    enabled = !state.isDeleting,
-                    onSave = viewModel.mealForm::onSaveClicked,
-                    savingLabelRes = R.string.meal_saving,
-                ),
-                onDelete = viewModel.recordActions::onDeleteRequested,
-                typography = typography,
-            )
-        }
-
-        ComposerTab.INSULIN -> {
-            saveErrorBanner(visible = state.insulin.saveErrorVisible, messageRes = R.string.insulin_save_error)
-            footerActions(
-                editing = editing,
-                save = FooterSave(
-                    isSaving = state.insulin.isSaving,
-                    enabled = !state.isDeleting,
-                    onSave = viewModel.insulinForm::onSaveClicked,
-                    savingLabelRes = R.string.insulin_saving,
-                ),
-                onDelete = viewModel.recordActions::onDeleteRequested,
-                typography = typography,
-            )
-        }
-
-        ComposerTab.GLUCOSE -> {
-            saveErrorBanner(visible = state.glucose.saveErrorVisible)
-            footerActions(
-                editing = editing,
-                save = FooterSave(
-                    isSaving = state.glucose.isSaving,
-                    enabled = !state.isDeleting,
-                    onSave = viewModel.glucoseForm::onSaveClicked,
-                    savingLabelRes = R.string.manual_glucose_saving,
-                ),
-                onDelete = viewModel.recordActions::onDeleteRequested,
-                typography = typography,
-            )
-        }
-    }
-}
-
-private data class FooterSave(
-    val isSaving: Boolean,
-    val enabled: Boolean,
-    val onSave: () -> Unit,
-    val savingLabelRes: Int,
-)
-
-@Composable
-private fun footerActions(
-    editing: Boolean,
-    save: FooterSave,
-    onDelete: () -> Unit,
-    typography: DdiaryTypography,
-) {
-    if (!editing) {
-        saveButton(
-            save = save,
-            typography = typography,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        return
-    }
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space4),
-    ) {
-        TextButton(
-            onClick = onDelete,
-            enabled = save.enabled && !save.isSaving,
-            modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),
-        ) {
-            Text(text = stringResource(R.string.composer_delete), style = typography.label)
-        }
-        saveButton(
-            save = save,
-            typography = typography,
-            modifier = Modifier.weight(1f),
-        )
-    }
-}
-
-@Composable
 private fun sheetHeader(editing: Boolean, typography: DdiaryTypography, onCancel: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
@@ -315,26 +240,6 @@ private fun sheetHeader(editing: Boolean, typography: DdiaryTypography, onCancel
             onClick = onCancel,
             modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),
             label = { Text(text = stringResource(R.string.common_cancel), style = typography.label) },
-        )
-    }
-}
-
-@Composable
-private fun saveButton(
-    save: FooterSave,
-    typography: DdiaryTypography,
-    modifier: Modifier = Modifier,
-) {
-    Button(
-        onClick = save.onSave,
-        enabled = save.enabled && !save.isSaving,
-        modifier = modifier
-            .height(DdiaryDimensions.primaryActionHeight)
-            .semantics { if (save.isSaving) liveRegion = LiveRegionMode.Polite },
-    ) {
-        Text(
-            text = stringResource(if (save.isSaving) save.savingLabelRes else R.string.common_save),
-            style = typography.label,
         )
     }
 }

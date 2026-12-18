@@ -95,10 +95,10 @@ class ComposerImeVisibilityUiTest {
         show()
         composeRule.runOnIdle { imeVisible = true }
         composeRule.waitForIdle()
-        composeRule.onAllNodesWithText("Total:", substring = true).assertCountEquals(0)
+        composeRule.onAllNodesWithText("CARBS").assertCountEquals(0)
         composeRule.runOnIdle { imeVisible = false }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Total:", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("CARBS").assertIsDisplayed()
     }
 
     @Test

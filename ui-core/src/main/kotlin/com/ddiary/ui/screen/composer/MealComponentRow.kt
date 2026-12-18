@@ -1,53 +1,38 @@
 package com.ddiary.ui.screen.composer
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ddiary.ui.R
 import com.ddiary.ui.theme.DdiaryColors
-import com.ddiary.ui.theme.DdiaryDimensions
 import com.ddiary.ui.theme.DdiaryTypography
 
 private val ROW_HEIGHT = 52.dp
 private const val AMOUNT_SEPARATOR = " × "
 private const val META_SEPARATOR = " · "
+private const val CHEVRON = "\u203A"
 
-/** Collapsed one-line meal component row (UI spec 0003 section 2). */
+/** One row of the Components group: name, meta line, carbs and a chevron; a tap opens the component sheet. */
 @Composable
 internal fun mealComponentRow(
     draft: MealComponentDraft,
+    errors: MealComponentErrors?,
     carbsGrams: Double?,
     enabled: Boolean,
-    onExpand: () -> Unit,
+    onOpen: () -> Unit,
 ) {
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
-    val locale = LocalConfiguration.current.locales[0]
-    val formatter = remember(locale) { MealNumberFormatter(locale) }
+    val formatter = rememberMealFormatter()
     val meta = mealRowMeta(draft, formatter)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = ROW_HEIGHT)
-            .clickable(enabled = enabled, onClick = onExpand)
-            .padding(horizontal = DdiaryDimensions.space2),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
-    ) {
+    val errorText = errors?.firstError()?.let { mealErrorMessage(it, formatter) }
+    groupRow(modifier = Modifier.heightIn(min = ROW_HEIGHT), onClick = if (enabled) onOpen else null) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = draft.nameText,
@@ -62,16 +47,20 @@ internal fun mealComponentRow(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
+            errorText?.let { inlineError(it, typography, colors) }
         }
-        carbsGrams?.let { carbs ->
-            Text(
-                text = stringResource(R.string.meal_component_carbs, formatter.formatWhole(carbs)),
-                style = typography.label,
-                maxLines = 1,
-            )
-        }
+        Text(
+            text = carbsGrams?.let { stringResource(R.string.meal_component_carbs, formatter.formatWhole(it)) }
+                ?: stringResource(R.string.meal_imported_carbs_not_set),
+            style = typography.label,
+            maxLines = 1,
+        )
+        Text(text = CHEVRON, style = typography.label, color = colors.glucoseUnit)
     }
 }
+
+private fun MealComponentErrors.firstError(): MealValidationError? =
+    name ?: count ?: grams ?: carbs ?: protein ?: fat ?: overWeight
 
 @Composable
 private fun mealRowMeta(draft: MealComponentDraft, formatter: MealNumberFormatter): String {

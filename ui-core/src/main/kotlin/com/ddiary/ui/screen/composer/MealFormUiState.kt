@@ -73,3 +73,13 @@ fun MealFormUiState.componentCarbs(key: Long): Double? {
         ).totalMacros.carbsGrams
     }
 }
+
+/** This component's macros with the whole-meal factor, or null while a value is missing. */
+internal fun MealFormUiState.componentMacros(key: Long): Macronutrients? {
+    val component = components.firstOrNull { it.key == key }?.toMealComponentOrNull() ?: return null
+    return MealDraft(components = listOf(component), portionFactor = portionFactor).totalMacros
+}
+
+/** The component whose sheet is open, if it still exists. */
+internal fun MealFormUiState.openComponent(): MealComponentDraft? =
+    expandedKey?.let { key -> components.firstOrNull { it.key == key } }

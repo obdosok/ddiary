@@ -15,6 +15,7 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -51,10 +52,9 @@ class ComposerMealFormUiTest {
 
         composeRule.onNodeWithText("Meal").assertIsDisplayed().assertIsSelected()
         composeRule.onNodeWithText("What did you eat").assertIsDisplayed()
-        composeRule.onNodeWithText("Components · tap for details").assertIsDisplayed()
+        composeRule.onNodeWithText("COMPONENTS").assertIsDisplayed()
         composeRule.onNodeWithText("+ Component").assertIsDisplayed()
-        composeRule.onNodeWithText("Total: C 0 g · P 0 g · F 0 g · 0 kcal = C×4 + P×4 + F×9")
-            .assertIsDisplayed()
+        composeRule.onNodeWithText("Carbs not set").assertIsDisplayed()
     }
 
     @Test
@@ -66,7 +66,7 @@ class ComposerMealFormUiTest {
         val meal = viewModel.state.value.meal
         assertEquals("Oats", meal.components.single().nameText)
         assertNotNull(meal.expandedKey)
-        composeRule.onNodeWithText("Collapse").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Done").assertIsDisplayed()
         composeRule.onNodeWithText("Carbs, g").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Oats: more").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Oats: less").assertIsDisplayed()
@@ -89,15 +89,20 @@ class ComposerMealFormUiTest {
         composeRule.typeInto("Carbs, g", "45")
         composeRule.typeInto("Protein, g", "12")
         composeRule.typeInto("Fat, g", "9")
-        composeRule.onNodeWithText("Total: C 45 g · P 12 g · F 9 g · 309 kcal = C×4 + P×4 + F×9")
-            .assertIsDisplayed()
+        composeRule.onNodeWithText("This component: C 45 g · P 12 g · F 9 g · 309 kcal").assertIsDisplayed()
+        composeRule.onNodeWithText("Done").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("45 g").assertIsDisplayed()
+        composeRule.onNodeWithText("P 12 · F 9 · 309 kcal").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Total:", substring = true).assertCountEquals(0)
+        composeRule.onAllNodesWithText("= C×4", substring = true).assertCountEquals(0)
 
         viewModel.mealForm.store.updateMeal { it.copy(portionFactor = 1.5) }
         composeRule.waitForIdle()
 
-        val expected = "×1.5 to the whole meal · " +
-            "Total: C 68 g · P 18 g · F 14 g · 464 kcal = C×4 + P×4 + F×9"
-        composeRule.onNodeWithText(expected).assertIsDisplayed()
+        composeRule.onNodeWithText("×1.5 to the whole meal").assertIsDisplayed()
+        composeRule.onNodeWithText("68 g").assertIsDisplayed()
+        composeRule.onNodeWithText("P 18 · F 14 · 464 kcal").assertIsDisplayed()
     }
 
     @Test
@@ -111,7 +116,7 @@ class ComposerMealFormUiTest {
         composeRule.onNodeWithContentDescription("Nuts: unit g, change")
             .performScrollTo()
             .performClick()
-        composeRule.onNodeWithText("Unit").assertIsDisplayed()
+        composeRule.onAllNodes(hasText("Unit") and hasAnyAncestor(isDialog()))[0].assertIsDisplayed()
         composeRule.onNode(hasSetTextAction() and hasText("Your unit")).performTextInput("handful")
         composeRule.onNodeWithText("Use").performClick()
         composeRule.waitForIdle()
@@ -119,7 +124,7 @@ class ComposerMealFormUiTest {
         assertEquals("handful", viewModel.state.value.meal.components.single().unit.code)
 
         composeRule.onNodeWithContentDescription("Nuts: unit handful, change").assertExists()
-        composeRule.onNodeWithText("Collapse").performScrollTo().performClick()
+        composeRule.onNodeWithText("Done").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("100 × handful", substring = true).assertIsDisplayed().performClick()
         composeRule.waitForIdle()
@@ -130,6 +135,7 @@ class ComposerMealFormUiTest {
         composeRule.typeInto("Carbs, g", "5")
         composeRule.typeInto("Protein, g", "2")
         composeRule.typeInto("Fat, g", "1")
+        composeRule.onNodeWithText("Done").performClick()
         composeRule.onNodeWithText("Save").performClick()
         composeRule.waitUntil(5_000) { repository.inserted.isNotEmpty() }
 
@@ -169,6 +175,7 @@ class ComposerMealFormUiTest {
         composeRule.typeInto("Carbs, g", "50")
         composeRule.typeInto("Protein, g", "20")
         composeRule.typeInto("Fat, g", "10")
+        composeRule.onNodeWithText("Done").performClick()
 
         composeRule.onNodeWithText("Save").performClick()
         composeRule.waitUntil(5_000) { viewModel.state.value.meal.saveErrorVisible }
@@ -177,8 +184,7 @@ class ComposerMealFormUiTest {
         composeRule.onNodeWithText("Couldn't save. Your entry is still here.").assertIsDisplayed()
         composeRule.onNode(hasSetTextAction() and hasText("What did you eat"))
             .assertTextContains("Toast")
-        composeRule.onNodeWithText("Total: C 50 g · P 20 g · F 10 g · 370 kcal = C×4 + P×4 + F×9")
-            .assertIsDisplayed()
+        composeRule.onNodeWithText("P 20 · F 10 · 370 kcal").assertIsDisplayed()
         assertTrue(repository.inserted.isEmpty())
         assertTrue(viewModel.state.value.isOpen)
     }
@@ -227,6 +233,7 @@ class ComposerMealFormUiTest {
         composeRule.showComposerSheet(viewModel)
         composeRule.addComponentByName("Oats")
 
+        composeRule.onNodeWithText("Done").performClick()
         composeRule.onNodeWithText("Save").performClick()
         composeRule.waitForIdle()
 
@@ -242,13 +249,13 @@ class ComposerMealFormUiTest {
         composeRule.showComposerSheet()
         listOf("One", "Two", "Three", "Four").forEach { name ->
             composeRule.addComponentByName(name)
-            composeRule.onNodeWithText("Collapse").performScrollTo().performClick()
+            composeRule.onNodeWithText("Done").performClick()
             composeRule.waitForIdle()
         }
 
-        composeRule.onNodeWithText("Components · tap for details").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("COMPONENTS").performScrollTo().assertIsDisplayed()
 
-        val totals = "Total: C 0 g · P 0 g · F 0 g · 0 kcal = C×4 + P×4 + F×9"
+        val totals = "CARBS"
         composeRule.onNodeWithText(totals).assertIsDisplayed()
         composeRule.onNode(hasText(totals) and hasAnyAncestor(hasScrollAction())).assertDoesNotExist()
         composeRule.onNodeWithText("Save").assertIsDisplayed()
@@ -322,7 +329,7 @@ class ComposerMealFormUiTest {
         listOf("Carbs, g", "Protein, g", "Fat, g").forEach {
             composeRule.onNodeWithText(it).performScrollTo().assertIsDisplayed()
         }
-        composeRule.onNodeWithText("Save").assertIsDisplayed()
+        composeRule.onNodeWithText("Done").assertIsDisplayed()
     }
 
     private fun assertUnitDialogUseScrollable() {
@@ -365,7 +372,7 @@ class ComposerMealFormUiTest {
             .performScrollTo()
             .performTextInput(name)
         waitForIdle()
-        onNodeWithText("Add \"$name\" as a new component").performScrollTo().performClick()
+        onNodeWithText("New component \"$name\"").performScrollTo().performClick()
         waitForIdle()
     }
 
