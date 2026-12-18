@@ -65,9 +65,9 @@ class ComposerMealFormPolishUiTest {
 
     @Test
     fun theDetailsRowSummaryIsLiveAndTheDurationSegmentsAreRadioButtons() {
-        composeRule.showComposerSheet()
+        composeRule.showComposerSheet(createComposerViewModel().apply { onOpened() }.withOneComponent())
 
-        composeRule.onNodeWithText("portion ×1").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("portion ×1", substring = true).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Meal details").performScrollTo().performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithContentDescription("More portions").performScrollTo().performClick()
@@ -75,9 +75,9 @@ class ComposerMealFormPolishUiTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("at once").assertIsSelected()
-        composeRule.onNodeWithText("portion ×1.5 · ate at once").assertIsDisplayed()
+        composeRule.onNodeWithText("portion ×1.5 · ate at once", substring = true).assertIsDisplayed()
         composeRule.onNodeWithText("~15 min").performScrollTo().performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("portion ×1.5 · over ~15 min").assertIsDisplayed()
+        composeRule.onNodeWithText("portion ×1.5 · over ~15 min", substring = true).assertIsDisplayed()
     }
 }

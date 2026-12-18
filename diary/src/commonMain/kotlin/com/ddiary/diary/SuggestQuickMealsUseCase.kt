@@ -20,13 +20,39 @@ class SuggestQuickMealsUseCase(
 ) {
     private val repeatMeal = RepeatMealUseCase(clock)
 
-    fun observe(): Flow<List<QuickMeal>> =
+    /**
+     * The chips and the Recent rows of one read. Recent skips every meal the shown chips already show, by the same
+     * distinct key (past meals) or name key (favourites), so it still returns up to three rows.
+     */
+    fun observe(): Flow<MealFormSuggestions> =
         combine(favourites.observeFavourites(), meals.observeLatestMeals(READ_LIMIT)) { pinned, latest ->
-            val chips = pinned.map { favouriteChip(it) } + pastMeals(latest, pinned)
-            chips.take(MAX_CHIPS)
+            val shownFavourites = pinned.map { favouriteChip(it) }.take(MAX_CHIPS)
+            val shownPast = rankedPastMeals(latest, pinned).take(MAX_CHIPS - shownFavourites.size)
+            MealFormSuggestions(
+                chips = shownFavourites + shownPast.map { pastMealChip(it) },
+                recent = recentMeals(latest, shownFavourites, shownPast),
+            )
         }
 
-    private fun pastMeals(latest: List<MealReading>, pinned: List<Favourite>): List<QuickMeal> {
+    private fun recentMeals(
+        latest: List<MealReading>,
+        shownFavourites: List<QuickMeal>,
+        shownPast: List<MealReading>,
+    ): List<MealReading> {
+        val pastKeys = shownPast.map { it.distinctKey() }.toSet()
+        val favouriteKeys = shownFavourites.map { Favourite.nameKey(it.name) }.toSet()
+        return latest
+            .sortedWith(compareByDescending<MealReading> { it.eventTime.utcEpochMs }.thenByDescending { it.id })
+            .filter {
+                it.chipName().isNotEmpty() &&
+                    it.distinctKey() !in pastKeys &&
+                    Favourite.nameKey(it.chipName()) !in favouriteKeys
+            }
+            .distinctBy { it.distinctKey() }
+            .take(RECENT_LIMIT)
+    }
+
+    private fun rankedPastMeals(latest: List<MealReading>, pinned: List<Favourite>): List<MealReading> {
         val nowMs = clock.nowUtcEpochMs()
         val nowSecondOfDay = secondOfDay(EventTime(nowMs, clock.currentUtcOffsetSeconds()))
         val pinnedKeys = pinned.map { Favourite.nameKey(it.name) }.toSet()
@@ -47,7 +73,7 @@ class SuggestQuickMealsUseCase(
                     .thenByDescending { it.reading.eventTime.utcEpochMs }
                     .thenByDescending { it.reading.id },
             )
-            .map { pastMealChip(it.reading) }
+            .map { it.reading }
     }
 
     private fun favouriteChip(favourite: Favourite): QuickMeal = with(favourite) {
@@ -74,6 +100,7 @@ class SuggestQuickMealsUseCase(
     private companion object {
         const val READ_LIMIT = 300L
         const val MAX_CHIPS = 6
+        const val RECENT_LIMIT = 3
         const val MILLIS_PER_SECOND = 1_000L
         const val SECONDS_PER_DAY = 86_400L
         const val HALF_WINDOW_SECONDS = 7_200L

@@ -2,8 +2,8 @@ package com.ddiary.ui.screen.composer
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -13,9 +13,12 @@ import com.ddiary.diary.chipName
 import com.ddiary.domain.EventTime
 import com.ddiary.ui.R
 import com.ddiary.ui.theme.DdiaryDimensions
+import java.text.BreakIterator
 import java.util.Locale
 
 private const val FAVOURITE_MARK = "★ "
+private const val CHIP_NAME_MAX_GRAPHEMES = 22
+private const val ELLIPSIS = "…"
 private const val DAYS_PER_WEEK = 7L
 private const val SECONDS_PER_HOUR = 3_600
 private const val SECONDS_PER_MINUTE = 60
@@ -34,7 +37,6 @@ internal fun mealSmartChips(state: MealFormUiState, controller: MealFormControll
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun quickChips(quick: List<QuickMeal>, controller: MealFormController, enabled: Boolean) {
     val formatter = rememberMealFormatter()
@@ -43,18 +45,33 @@ private fun quickChips(quick: List<QuickMeal>, controller: MealFormController, e
             text = stringResource(R.string.meal_quick_label).uppercase(Locale.getDefault()),
             isHeading = true,
         )
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
-            verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
-        ) {
-            quick.forEach { meal ->
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2)) {
+            items(quick) { meal ->
                 val carbs = meal.carbsGrams?.let(formatter::formatWhole)
                 val name = if (meal.isFavourite) FAVOURITE_MARK + meal.name else meal.name
-                val label = if (carbs == null) name else stringResource(R.string.meal_quick_chip, name, carbs)
-                tintedChip(label, enabled) { controller.onQuickMealPicked(meal) }
+                val shortName = truncateGraphemes(name, CHIP_NAME_MAX_GRAPHEMES)
+                val label = if (carbs == null) shortName else stringResource(R.string.meal_quick_chip, shortName, carbs)
+                val description = if (carbs == null) name else stringResource(R.string.meal_quick_chip, name, carbs)
+                tintedChip(label, enabled, description = description) { controller.onQuickMealPicked(meal) }
             }
         }
     }
+}
+
+/** At most [maxGraphemes] user-perceived characters, then an ellipsis; a surrogate pair or accent is never split. */
+internal fun truncateGraphemes(text: String, maxGraphemes: Int): String {
+    val iterator = BreakIterator.getCharacterInstance(Locale.ROOT)
+    iterator.setText(text)
+    var count = 0
+    var kept = 0
+    var boundary = iterator.next()
+    while (boundary != BreakIterator.DONE) {
+        count += 1
+        if (count > maxGraphemes) return text.substring(0, kept) + ELLIPSIS
+        kept = boundary
+        boundary = iterator.next()
+    }
+    return text
 }
 
 @Composable

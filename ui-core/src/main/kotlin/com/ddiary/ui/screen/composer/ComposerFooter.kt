@@ -34,29 +34,7 @@ internal fun sheetFooter(
         saveErrorBanner(visible = state.deleteErrorVisible, messageRes = R.string.delete_error)
     }
     when (state.selectedTab) {
-        ComposerTab.MEAL -> {
-            if (showTotals) mealTotalsBar(state = state.meal)
-            if (state.meal.noComponentsError) {
-                Text(
-                    text = stringResource(R.string.meal_error_no_components),
-                    color = DdiaryColors.from(MaterialTheme.colorScheme).validationError,
-                    style = typography.meta,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                )
-            }
-            saveErrorBanner(visible = state.meal.saveErrorVisible, messageRes = R.string.meal_save_error)
-            footerActions(
-                editing = editing,
-                save = FooterSave(
-                    isSaving = state.meal.isSaving,
-                    enabled = !state.isDeleting,
-                    onSave = viewModel.mealForm::onSaveClicked,
-                    savingLabelRes = R.string.meal_saving,
-                ),
-                onDelete = viewModel.recordActions::onDeleteRequested,
-                typography = typography,
-            )
-        }
+        ComposerTab.MEAL -> mealFooter(state, viewModel, typography, showTotals, editing)
 
         ComposerTab.INSULIN -> {
             saveErrorBanner(visible = state.insulin.saveErrorVisible, messageRes = R.string.insulin_save_error)
@@ -87,6 +65,41 @@ internal fun sheetFooter(
                 typography = typography,
             )
         }
+    }
+}
+
+@Composable
+private fun mealFooter(
+    state: ComposerUiState,
+    viewModel: ComposerViewModel,
+    typography: DdiaryTypography,
+    showTotals: Boolean,
+    editing: Boolean,
+) {
+    // A new meal shows its totals and Save with the first component (UI spec 0003 section 2a).
+    val hasEntries = editing || state.meal.components.isNotEmpty()
+    if (showTotals && hasEntries) mealTotalsBar(state = state.meal)
+    if (state.meal.noComponentsError) {
+        Text(
+            text = stringResource(R.string.meal_error_no_components),
+            color = DdiaryColors.from(MaterialTheme.colorScheme).validationError,
+            style = typography.meta,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
+    }
+    saveErrorBanner(visible = state.meal.saveErrorVisible, messageRes = R.string.meal_save_error)
+    if (hasEntries) {
+        footerActions(
+            editing = editing,
+            save = FooterSave(
+                isSaving = state.meal.isSaving,
+                enabled = !state.isDeleting,
+                onSave = viewModel.mealForm::onSaveClicked,
+                savingLabelRes = R.string.meal_saving,
+            ),
+            onDelete = viewModel.recordActions::onDeleteRequested,
+            typography = typography,
+        )
     }
 }
 

@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -58,7 +59,7 @@ class ComposerMealFavouritesUiTest {
 
     @Test
     @Config(fontScale = 1.5f)
-    fun favouriteChipsWrapAtOnePointFiveFontScale() {
+    fun favouriteChipsStayOneRowAtOnePointFiveFontScale() {
         val favourites = FakeFavouriteRepository().apply {
             seed(
                 componentFavourite(),
@@ -74,8 +75,9 @@ class ComposerMealFavouritesUiTest {
         }
         composeRule.showComposerSheet(favouriteViewModel(favourites))
 
-        composeRule.onNodeWithText("★ Greek yoghurt with honey and walnuts · 19 g").assertExists()
-        composeRule.onNodeWithText("★ Two cheese sandwiches with tomato · 19 g").assertExists()
+        // Labels keep at most 22 characters of the name; the content description keeps the full name.
+        composeRule.onNodeWithText("★ Greek yoghurt with h… · 19 g").assertExists()
+        composeRule.onNodeWithContentDescription("★ Greek yoghurt with honey and walnuts · 19 g").assertExists()
         composeRule.onNodeWithText("★ Oats · 19 g").assertExists()
     }
 

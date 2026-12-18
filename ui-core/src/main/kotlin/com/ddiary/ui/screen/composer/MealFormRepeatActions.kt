@@ -1,44 +1,9 @@
 package com.ddiary.ui.screen.composer
 
-import com.ddiary.common.LogEventCode
-import com.ddiary.common.TraceId
 import com.ddiary.diary.RepeatComponent
 import com.ddiary.diary.RepeatMealDraft
 import com.ddiary.domain.meal.MacroSource
 import com.ddiary.domain.meal.NaturalUnit
-import com.ddiary.ui.screen.manualglucose.logManualGlucoseFailure
-import kotlin.coroutines.cancellation.CancellationException
-import kotlinx.coroutines.launch
-
-private val RECENT_READ_FAILED = LogEventCode("ui.meal_recent_failed")
-
-/**
- * Collects the recent meals while a new entry sheet is open; a read failure leaves the row absent and is
- * logged once (UI spec 0003). Started by `onOpened` and stopped when the sheet closes, like favourites.
- */
-internal fun MealFormController.observeRecent() {
-    recentJob?.cancel()
-    recentJob = environment.scope.launch {
-        val failure = runCatching {
-            environment.recentMeals.observe().collect { list -> store.updateMeal { it.copy(recent = list) } }
-        }.exceptionOrNull()
-        if (failure is CancellationException || failure is Error) throw failure
-        failure?.let {
-            logManualGlucoseFailure(
-                logger = environment.logger,
-                utcEpochMs = environment.time.nowUtcEpochMs(),
-                eventCode = RECENT_READ_FAILED,
-                traceId = TraceId(environment.idGenerator.nextId()),
-                failure = it,
-            )
-        }
-    }
-}
-
-internal fun MealFormController.stopRecent() {
-    recentJob?.cancel()
-    recentJob = null
-}
 
 /**
  * Replaces the form with a repeat draft of a new record: a new session so a late Save result of the
@@ -49,7 +14,6 @@ internal fun MealFormController.openRepeat(draft: RepeatMealDraft) {
     stopSearch()
     store.updateMeal { MealFormUiState().withRepeat(draft, this) }
     observeFavourites()
-    observeRecent()
     observeQuick()
 }
 

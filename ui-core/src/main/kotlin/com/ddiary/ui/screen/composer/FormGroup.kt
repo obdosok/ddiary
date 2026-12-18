@@ -18,6 +18,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.ddiary.ui.theme.DdiaryDimensions
 import java.util.Locale
@@ -93,10 +95,15 @@ internal fun groupDivider() {
 
 /** A favourite or recent chip: tinted like a group, no outline (UI spec 0003 section 2a). */
 @Composable
-internal fun tintedChip(label: String, enabled: Boolean, onClick: () -> Unit) {
+internal fun tintedChip(label: String, enabled: Boolean, description: String? = null, onClick: () -> Unit) {
     AssistChip(
         onClick = onClick,
         enabled = enabled,
+        modifier = if (description == null) {
+            Modifier
+        } else {
+            Modifier.semantics { contentDescription = description }
+        },
         shape = RoundedCornerShape(CHIP_CORNER),
         colors = AssistChipDefaults.assistChipColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         border = null,

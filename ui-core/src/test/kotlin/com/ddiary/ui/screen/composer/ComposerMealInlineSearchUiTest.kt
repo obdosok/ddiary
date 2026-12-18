@@ -98,7 +98,7 @@ class ComposerMealInlineSearchUiTest {
 
         assertEquals(emptyList(), vm.state.value.meal.components)
         assertEquals("", vm.state.value.meal.description)
-        composeRule.onNodeWithText("Meal details").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Meal details").assertCountEquals(0)
         composeRule.onNodeWithText(ENTRY).assertIsDisplayed()
     }
 
@@ -219,7 +219,7 @@ class ComposerMealInlineSearchUiTest {
         composeRule.waitForIdle()
 
         composeRule.onAllNodesWithText("New food", substring = true).assertCountEquals(0)
-        composeRule.onNodeWithText("Meal details").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Meal details").assertCountEquals(0)
     }
 
     @Test

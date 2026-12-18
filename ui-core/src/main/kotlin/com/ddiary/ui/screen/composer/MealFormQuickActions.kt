@@ -13,14 +13,16 @@ import kotlinx.coroutines.launch
 private val QUICK_READ_FAILED = LogEventCode("ui.meal_quick_failed")
 
 /**
- * Collects the "Usually at this time" chips while a new entry sheet is open; a read failure leaves them absent and
- * is logged once (UI spec 0003 section 2a).
+ * Collects the "Usually at this time" chips and the "Recent · repeat" rows from one read while a new entry sheet is
+ * open; a read failure leaves both absent and is logged once (UI spec 0003 section 2a).
  */
 internal fun MealFormController.observeQuick() {
     quickJob?.cancel()
     quickJob = environment.scope.launch {
         val failure = runCatching {
-            environment.quickMeals.observe().collect { list -> store.updateMeal { it.copy(quick = list) } }
+            environment.quickMeals.observe().collect { suggestions ->
+                store.updateMeal { it.copy(quick = suggestions.chips, recent = suggestions.recent) }
+            }
         }.exceptionOrNull()
         if (failure is CancellationException || failure is Error) throw failure
         failure?.let {
