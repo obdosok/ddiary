@@ -205,7 +205,8 @@ The meal form follows the design concept the owner approved on 2026-12-18 (group
 
 | Element | Control | When shown | Behaviour | Mapping |
 | :--- | :--- | :--- | :--- | :--- |
-| AI row | Three equal buttons Photo · Label · Parse under the meal search field (the EP02b unified search field "Find a meal or food", pending the owner's approval) | New form and editor of a manual meal; not on an imported meal | Photo opens Camera / Gallery; Label opens the Label sheet; Parse splits the typed query into components and is enabled when it is not blank | T04.32, T04.33, T04.34 |
+| Meal field AI controls | Photo and Label chips inside the EP02b search-and-describe field ("Find or describe a meal", artboard 2b, pending the owner's approval); an attached photo shows as a thumbnail with a remove button in the field | New form and editor of a manual meal; not on an imported meal | Photo opens Camera / Gallery (one photo); Label opens the Label sheet | T04.33, T04.34 |
+| Parse as a dish | Top action of the search list "Parse as a dish with AI" with the subtitle "text and 1 photo · you get a draft, nothing is saved without you" | A photo is attached, or the query has more than 3 words | Sends the field text and the photo in meal mode; the matches from the past and "Enter manually" stay below it | T04.32 |
 | AI gate | "Set up AI" dialog or the consent dialog (UI spec 0005, AI) | First tap while AI is not set up or the provider host has no consent | Open Settings / Cancel; Agree / Not now | T10.39 |
 | In flight | The tapped button shows "Estimating…" and the row a Cancel button | While a request runs | One request per form; another tap is ignored; Cancel or closing the sheet stops it; the form stays editable | `MealVisionAnalyzer` |
 | Draft card | Tinted card: thumbnail (when a photo was sent), "Draft from AI — check it", "Estimated from the photo and text. Nothing is saved until you tap Save.", then the confidence and the assumptions ("assumed ~250 g") on tap | After a result, until Save or until every AI component is removed | Clarify field "What's different?" with Re-estimate sends the clarification and the current AI components | `MealAnalysisResult` |
@@ -213,20 +214,21 @@ The meal form follows the design concept the owner approved on 2026-12-18 (group
 | Label sheet | Bottom sheet "Label": "Scan barcode" (Open Food Facts) and "Photo of the nutrition table" (the LLM reads it); a not-found or incomplete product shows a note with the photo row | Label button | The scan row is absent without Play services; the first scan says once that the barcode goes to Open Food Facts | T04.34, T04.33 |
 | Label component | Row with a "label" badge and plain carbs | From a label photo | One `g` component per 100 g as printed; the count is the printed serving or package weight, else 100 | `macroSource = label` |
 | Barcode component | Row with a "barcode" badge and plain carbs | From a found product | One `g` component per 100 g, count 100; opens in the component sheet for the weight eaten | `macroSource = barcode` |
-| Search estimate | Last row of the unified search "Estimate "<text>" with AI", after "New food" | Search with no exact match | Same gates and in-flight rules as Parse; adds one AI component and opens its sheet | single-component mode |
+| Search estimate | Last row of the unified search "Estimate "<text>" with AI", after "New food" | A short query (up to 3 words) and no photo | Same gates and in-flight rules as "Parse as a dish"; adds one AI component and opens its sheet | single-component mode |
 | Summary and Save | Summary "~70 g" and "estimate · P 31 · F 14"; Save "Checked, save" | While any AI component is in the meal | Same save path as a manual meal; the cached request is marked saved | `MealEntryService` |
 | Last AI draft | Chip "Last AI draft · 14:07" in the chip row | Empty new form, an unsaved AI draft of the last 24 hours | Reopens that draft without a call | `MealAnalysisCache` |
 | Photo | Thumbnail with "Remove photo" | After a photo is taken or picked | Kept with the meal on Save; Repeat never copies it | T03.18 |
 
-- **Errors** (banner in the AI row; every value stays): "No connection to %1$s. Try again or enter the meal yourself."; "%1$s refused the key. Check it in Settings."; "Couldn't estimate this meal. Enter it yourself or add details." (refusal, validation, or dosing-advice rejection); "Couldn't read this photo."
-- **Accessibility:** the AI buttons are 48 dp, named "Estimate from photo", "Read nutrition label", "Estimate from text"; the in-flight state is announced; the "~" is read as "about"; the badge is text, never colour only.
+- **Errors** (banner under the meal field; every value stays): "No connection to %1$s. Try again or enter the meal yourself."; "%1$s refused the key. Check it in Settings."; "Couldn't estimate this meal. Enter it yourself or add details." (refusal, validation, or dosing-advice rejection); "Couldn't read this photo."
+- **Accessibility:** the Photo and Label chips have 48 dp touch targets and are named "Add a photo of the meal" and "Read nutrition label"; the in-flight state is announced; the "~" is read as "about"; the badge is text, never colour only.
 - **Edition:** Level A, `store + full`, `:ui-core`; no element changes by glucose state.
 
 | String key | English (`en`) | Russian (`ru`) | Notes |
 | :--- | :--- | :--- | :--- |
-| `ai_photo` | Photo | Фото | AI row |
-| `ai_label` | Label | Этикетка | AI row |
-| `ai_parse` | Parse | Разобрать | AI row |
+| `ai_photo` | Photo | Фото | Field chip |
+| `ai_label` | Label | Этикетка | Field chip |
+| `ai_parse_dish` | Parse as a dish with AI | Разобрать как блюдо с ИИ | Search list top action |
+| `ai_parse_dish_hint` | text and 1 photo · you get a draft, nothing is saved without you | текст и 1 фото · вернётся черновик, ничего не сохранится без вас | Subtitle; the text-only variant drops "and 1 photo" |
 | `ai_photo_camera` / `ai_photo_gallery` | Camera / Gallery | Камера / Галерея | Photo menu |
 | `ai_estimating` | Estimating… | Оцениваю… | In flight |
 | `ai_cancel` | Cancel | Отмена | In flight |
@@ -258,4 +260,4 @@ The meal form follows the design concept the owner approved on 2026-12-18 (group
 | `ai_barcode_not_found` | Barcode %1$s not found in Open Food Facts. Take a photo of the nutrition table or enter it yourself. | Штрихкод %1$s не найден в Open Food Facts. Сфотографируйте таблицу пищевой ценности или введите вручную. | `%1$s` barcode |
 | `meal_source_barcode` | barcode | штрихкод | Row badge |
 | `ai_search_estimate` | Estimate "%1$s" with AI | Оценить «%1$s» с ИИ | Search row |
-| `ai_cd_photo` / `ai_cd_label` / `ai_cd_parse` | Estimate from photo / Read nutrition label / Estimate from text | Оценить по фото / Прочитать этикетку / Оценить по тексту | Content descriptions |
+| `ai_cd_photo` / `ai_cd_label` | Add a photo of the meal / Read nutrition label | Добавить фото еды / Прочитать этикетку | Content descriptions |
