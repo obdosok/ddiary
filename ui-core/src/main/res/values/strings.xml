@@ -162,16 +162,24 @@
     <string name="meal_carbs">Carbs, g</string>
     <string name="meal_protein">Protein, g</string>
     <string name="meal_fat">Fat, g</string>
-    <string name="meal_favourites_label">Favourites · tap and Save</string>
-    <string name="meal_favourite_component_chip">★ %1$s · %2$s · %3$s g</string>
-    <string name="meal_favourite_meal_chip">★ %1$s · meal · %2$s g</string>
-    <string name="meal_recent_label">Recent</string>
-    <string name="meal_recent_chip">%1$s · %2$s g</string>
+    <string name="meal_quick_label">Usually at this time</string>
+    <string name="meal_quick_chip">%1$s · %2$s g</string>
+    <string name="meal_recent_label">Recent · repeat</string>
+    <string name="meal_recent_carbs">%1$s g</string>
+    <string name="meal_recent_today">today, %1$s</string>
+    <string name="meal_recent_yesterday">yesterday, %1$s</string>
+    <plurals name="meal_recent_days_ago">
+        <item quantity="one">%1$d day ago</item>
+        <item quantity="other">%1$d days ago</item>
+    </plurals>
+    <plurals name="meal_recent_weeks_ago">
+        <item quantity="one">%1$d week ago</item>
+        <item quantity="other">%1$d weeks ago</item>
+    </plurals>
     <string name="meal_favourite_add">☆ Add to favourites</string>
     <string name="meal_favourite_remove">★ In favourites</string>
     <string name="meal_sheet_back">‹ Meal</string>
     <string name="meal_sheet_done">Done</string>
-    <string name="meal_what_you_ate_caption">What you ate</string>
     <string name="meal_name_caption">Name</string>
     <string name="meal_count_label">Count</string>
     <string name="meal_unit_label">Unit</string>

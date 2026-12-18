@@ -9,6 +9,7 @@ import com.ddiary.diary.MealRepository
 import com.ddiary.diary.ObserveRecentMealsUseCase
 import com.ddiary.diary.RepeatMealUseCase
 import com.ddiary.diary.SuggestMealsUseCase
+import com.ddiary.diary.SuggestQuickMealsUseCase
 import com.ddiary.platform.logging.LoggingComponents
 import kotlinx.coroutines.Dispatchers
 
@@ -53,4 +54,5 @@ internal class MealUseCases(
     val suggestMeals: SuggestMealsUseCase,
     val repeatMeal: RepeatMealUseCase,
     val recentMeals: ObserveRecentMealsUseCase,
+    val quickMeals: SuggestQuickMealsUseCase,
 )

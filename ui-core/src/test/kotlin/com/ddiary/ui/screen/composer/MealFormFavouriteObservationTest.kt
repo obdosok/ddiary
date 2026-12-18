@@ -13,7 +13,7 @@ class MealFormFavouriteObservationTest {
         val viewModel = createComposerViewModel(insulin = InsulinFakes(favourites = favourites))
         viewModel.onOpened()
         advanceUntilIdle()
-        assertEquals(1, favourites.activeObservers)
+        assertEquals(OBSERVERS_PER_SHEET, favourites.activeObservers)
 
         viewModel.onDismissRequested()
         advanceUntilIdle()
@@ -47,8 +47,8 @@ class MealFormFavouriteObservationTest {
         viewModel.onOpened()
         advanceUntilIdle()
 
-        assertEquals(1, favourites.activeObservers)
-        assertEquals(2, favourites.observeStarts)
+        assertEquals(OBSERVERS_PER_SHEET, favourites.activeObservers)
+        assertEquals(2 * OBSERVERS_PER_SHEET, favourites.observeStarts)
     }
 
     @Test
@@ -59,7 +59,7 @@ class MealFormFavouriteObservationTest {
         viewModel.onOpened()
         advanceUntilIdle()
 
-        assertEquals(1, favourites.activeObservers)
+        assertEquals(OBSERVERS_PER_SHEET, favourites.activeObservers)
     }
 
     @Test
@@ -86,5 +86,10 @@ class MealFormFavouriteObservationTest {
         advanceUntilIdle()
 
         assertEquals(0, favourites.activeObservers)
+    }
+
+    private companion object {
+        // The star list and the "Usually at this time" chips each observe the favourites.
+        const val OBSERVERS_PER_SHEET = 2
     }
 }

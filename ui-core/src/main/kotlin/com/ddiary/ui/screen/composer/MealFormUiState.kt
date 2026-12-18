@@ -3,6 +3,7 @@ package com.ddiary.ui.screen.composer
 import com.ddiary.diary.Favourite
 import com.ddiary.diary.FavouriteKind
 import com.ddiary.diary.MealReading
+import com.ddiary.diary.QuickMeal
 import com.ddiary.diary.mealTextOrAuto
 import com.ddiary.domain.meal.Macronutrients
 import com.ddiary.domain.meal.MealDraft
@@ -14,6 +15,7 @@ data class MealFormUiState(
     val description: String = "",
     val components: List<MealComponentDraft> = emptyList(),
     val favourites: List<Favourite> = emptyList(),
+    val quick: List<QuickMeal> = emptyList(),
     val recent: List<MealReading> = emptyList(),
     val expandedKey: Long? = null,
     val errors: Map<Long, MealComponentErrors> = emptyMap(),
@@ -30,10 +32,6 @@ data class MealFormUiState(
     val openingDuration: MealDuration? = null,
     val search: MealSearchState = MealSearchState(),
 )
-
-/** Favourite chips show only on an empty new form (UI spec 0003 section 2). */
-internal fun MealFormUiState.isEmptyNewForm(editing: Boolean): Boolean =
-    !editing && components.isEmpty() && description.isEmpty()
 
 /** The text saved for the meal and shown as the name placeholder: the typed name, else the component names. */
 internal fun MealFormUiState.mealText(): String =

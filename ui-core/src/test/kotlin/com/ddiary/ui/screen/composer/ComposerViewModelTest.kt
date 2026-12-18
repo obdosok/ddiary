@@ -15,6 +15,7 @@ import com.ddiary.diary.RepeatMealUseCase
 import com.ddiary.diary.ResolveDefaultInsulinUseCase
 import com.ddiary.diary.RestoreRecordUseCase
 import com.ddiary.diary.SuggestMealsUseCase
+import com.ddiary.diary.SuggestQuickMealsUseCase
 import com.ddiary.diary.UndoSaveUseCase
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
@@ -678,6 +679,7 @@ class ComposerViewModelTest {
                 ) { "en" },
                 repeatMeal = RepeatMealUseCase(clock),
                 recentMeals = ObserveRecentMealsUseCase(mealRepository),
+                quickMeals = SuggestQuickMealsUseCase(FakeFavouriteRepository(), mealRepository, clock),
                 observeInsulinCatalog = ObserveInsulinCatalogUseCase(insulinCatalog),
                 observeInjectionSites = ObserveInjectionSitesUseCase(FakeSiteRepository()),
                 resolveDefaultInsulin = ResolveDefaultInsulinUseCase(insulinCatalog, insulinRepository),

@@ -37,23 +37,6 @@ internal fun MealFormController.stopFavourites() {
     favouritesJob = null
 }
 
-/** A favourite chip on an empty new form: copies its text, components (new keys) and portion factor. */
-fun MealFormController.onFavouriteTapped(favourite: Favourite) {
-    val composer = store.current()
-    if (!editable() || !composer.meal.isEmptyNewForm(editing = composer.editingRecordId != null)) return
-    val drafts = favourite.components.map { component ->
-        component.toDraft(key = nextKey++, formatter = environment.formatter)
-    }
-    store.updateMeal {
-        it.copy(
-            description = favourite.name,
-            components = drafts,
-            portionFactor = favourite.portionFactor,
-            noComponentsError = false,
-        )
-    }
-}
-
 /** The star: pins an unpinned component (after it validates) or unpins a favourite one; one TraceId per tap. */
 fun MealFormController.onFavouriteToggled(key: Long) {
     val composer = store.current()

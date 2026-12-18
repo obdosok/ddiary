@@ -17,13 +17,23 @@ internal fun MealFormController.stopSearch() {
 internal fun MealFormController.onClosed() {
     stopFavourites()
     stopRecent()
+    stopQuick()
     stopSearch()
 }
 
-fun MealFormController.onSearchOpened() {
+/** The field gained or lost focus: results show while focused or with text; an empty unfocused field is idle. */
+fun MealFormController.onSearchFocusChanged(focused: Boolean) {
     if (!editable()) return
-    store.updateMeal { it.copy(search = MealSearchState(open = true)) }
-    requestSearch("")
+    val before = store.current().meal.search
+    if (focused == before.focused) return
+    if (focused) {
+        store.updateMeal { it.copy(search = it.search.copy(focused = true)) }
+        if (!before.active) requestSearch(before.query)
+    } else if (before.query.isEmpty()) {
+        onSearchClosed()
+    } else {
+        store.updateMeal { it.copy(search = it.search.copy(focused = false)) }
+    }
 }
 
 fun MealFormController.onSearchChanged(text: String) {
@@ -32,14 +42,14 @@ fun MealFormController.onSearchChanged(text: String) {
     requestSearch(text)
 }
 
-/** Cancel or back: the form stays as it was. */
+/** Clear or back: the form stays as it was and the field is idle again. */
 fun MealFormController.onSearchClosed() {
     stopSearch()
     store.updateMeal { it.copy(search = MealSearchState()) }
 }
 
 /**
- * One lookup for the search page (the `:diary` use case owns ranking). A newer query cancels the older one and a
+ * One lookup for the inline search (the `:diary` use case owns ranking). A newer query cancels the older one and a
  * result is applied only while the field still holds the query it answers.
  */
 private fun MealFormController.requestSearch(text: String) {
@@ -51,7 +61,7 @@ private fun MealFormController.requestSearch(text: String) {
         ensureActive()
         store.updateMeal { meal ->
             val search = meal.search
-            if (!search.open || search.query.trim() != query) {
+            if (!search.active || search.query.trim() != query) {
                 meal
             } else {
                 meal.copy(
@@ -74,22 +84,7 @@ fun MealFormController.onSearchMealPicked(record: MealRecord) {
     if (!editable()) return
     stopSearch()
     val drafts = record.components.map { it.toDraft(key = nextKey++, formatter = environment.formatter) }
-    store.updateMeal { meal ->
-        val base = if (meal.components.isEmpty()) {
-            meal.copy(description = record.text, portionFactor = record.portionFactor, duration = record.duration)
-        } else {
-            meal
-        }
-        base.copy(
-            components = meal.components + drafts,
-            expandedKey = null,
-            errors = emptyMap(),
-            unitDialogFor = null,
-            noComponentsError = false,
-            saveErrorVisible = false,
-            search = MealSearchState(),
-        )
-    }
+    applyMealPick(record.text, drafts, record.portionFactor, record.duration)
 }
 
 /** A component pick adds it with its macro source and texture and opens its sheet. */

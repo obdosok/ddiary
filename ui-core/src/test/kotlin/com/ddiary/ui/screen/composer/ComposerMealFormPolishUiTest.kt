@@ -37,7 +37,7 @@ class ComposerMealFormPolishUiTest {
     fun theSearchEntryAndFieldHaveNoInnerLabelOnlyAPlaceholder() {
         composeRule.showComposerSheet()
 
-        composeRule.onNodeWithText("WHAT YOU ATE").assertIsDisplayed()
+        composeRule.onAllNodesWithText("WHAT YOU ATE").assertCountEquals(0)
         composeRule.onAllNodesWithText("What did you eat").assertCountEquals(0)
         composeRule.onAllNodesWithText("Find or describe a dish").assertCountEquals(1)
 

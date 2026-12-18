@@ -51,7 +51,6 @@ class ComposerMealEditorTest {
         assertEquals(MealTexture.SOFT, draft.texture)
         assertTrue(draft.isDish)
         assertEquals(MacroSource.MANUAL, draft.macroSource)
-        assertFalse(meal.isEmptyNewForm(editing = true))
         assertFalse(viewModel.onDismissRequested())
         assertFalse(viewModel.state.value.isOpen)
     }
