@@ -71,15 +71,6 @@ class MealFormUnitGramsAnchorTest {
     }
 
     @Test
-    fun aSizeChipStillScalesFromTheAnchor() = runMealFormTest {
-        val h = harness(beer(grams = 100.0).copy(largeGrams = 250.0))
-
-        h.controller.onComponentSizeSelected(1, MealSize.LARGE)
-
-        assertEquals(Triple(45.0, 5.0, 0.0), h.macros())
-    }
-
-    @Test
     fun anAnchorDoesNotSurviveAUnitRoundTripThroughGrams() = runMealFormTest {
         val h = harness(beer(grams = 330.0))
         h.controller.onUnitSelected(1, "g")

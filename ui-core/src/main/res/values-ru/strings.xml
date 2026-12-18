@@ -156,7 +156,6 @@
     <string name="meal_save_unparsed_hint">углеводы неизвестны, разобрать позже</string>
     <string name="meal_component_carbs">У %1$s г</string>
     <string name="meal_component_name">Название компонента</string>
-    <string name="meal_component_remove">Убрать компонент</string>
     <string name="meal_component_remove_description">Убрать: %1$s</string>
     <string name="meal_component_less">%1$s: меньше</string>
     <string name="meal_component_more">%1$s: больше</string>
@@ -241,10 +240,6 @@
     <string name="meal_error_over_weight">Углеводы, белки и жиры не могут весить больше %1$s г.</string>
     <string name="meal_save_error">Не удалось сохранить. Введённое сохранено в форме.</string>
     <string name="meal_saving">Сохранение…</string>
-    <string name="meal_size_label">Размер:</string>
-    <string name="meal_size_small">маленький</string>
-    <string name="meal_size_medium">средний</string>
-    <string name="meal_size_large">большой</string>
     <string name="meal_grams_per_unit">1 %1$s =</string>
     <string name="meal_texture_liquid">жидкая</string>
     <string name="meal_texture_soft">мягкая</string>
