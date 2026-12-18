@@ -193,10 +193,14 @@ class MealFormSuggestTest {
         h.mealRepository.searchGates["porr"] = gate
         h.controller.onDescriptionChanged("porr")
         advanceTimeBy(1_000)
+        val lookup = requireNotNull(h.controller.suggestJob)
+
         h.controller.onClosed()
-        h.store.updateMeal { MealFormUiState() }
         gate.complete(Unit)
         advanceUntilIdle()
+
+        // The description still holds "porr", so only the cancellation keeps the late result out.
+        assertTrue(lookup.isCancelled)
         assertEquals(MealSuggestionsState(), h.meal.suggestions)
     }
 
