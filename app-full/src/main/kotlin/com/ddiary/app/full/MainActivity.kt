@@ -18,6 +18,7 @@ import com.ddiary.ui.screen.history.HistoryViewModel
 import com.ddiary.ui.screen.history.historyViewModelFactory
 import com.ddiary.ui.screen.home.HomeViewModel
 import com.ddiary.ui.screen.home.homeViewModelFactory
+import com.ddiary.ui.screen.settings.AiSettingsViewModel
 import com.ddiary.ui.screen.settings.BasalScheduleViewModel
 import com.ddiary.ui.screen.settings.DataSourcesViewModel
 import com.ddiary.ui.screen.settings.InjectionSitesViewModel
@@ -26,6 +27,7 @@ import com.ddiary.ui.screen.settings.InsulinEditViewModel
 import com.ddiary.ui.screen.settings.SettingsDependencies
 import com.ddiary.ui.screen.settings.SettingsViewModel
 import com.ddiary.ui.screen.settings.SiteEditViewModel
+import com.ddiary.ui.screen.settings.aiSettingsViewModelFactory
 import com.ddiary.ui.screen.settings.basalScheduleViewModelFactory
 import com.ddiary.ui.screen.settings.injectionSitesViewModelFactory
 import com.ddiary.ui.screen.settings.insulinCatalogViewModelFactory
@@ -48,6 +50,7 @@ class MainActivity : ComponentActivity() {
         val settingsDependencies = application.settingsDependencies()
         val targetRangeFactory = application.levelB.targetRangeViewModelFactory(resources, locale)
         val dataSourcesFactory = application.dataSourcesViewModelFactory()
+        val aiSettingsFactory = aiSettingsViewModelFactory(application.ai.settingsDependencies)
         setContent {
             DdiaryTheme {
                 val displayUnit by displayUnitFlow.collectAsStateWithLifecycle(initialValue = null)
@@ -82,7 +85,7 @@ class MainActivity : ComponentActivity() {
                         factory = dataSourcesFactory,
                     )
                     val settingsViewModels = rememberSettingsViewModels(
-                        settingsDependencies, targetRangeFactory, locale, dataSources,
+                        settingsDependencies, targetRangeFactory, locale, dataSources, aiSettingsFactory,
                     )
                     val chart = rememberChartDestination(application, resources, locale, unit)
                     appShell(home, history, composer, chart, settingsViewModels)
@@ -98,6 +101,7 @@ private fun rememberSettingsViewModels(
     targetRangeFactory: ViewModelProvider.Factory,
     locale: Locale,
     dataSources: DataSourcesViewModel,
+    aiSettingsFactory: ViewModelProvider.Factory,
 ): SettingsViewModels {
     val settings: SettingsViewModel = viewModel(
         factory = remember(dependencies) { settingsViewModelFactory(dependencies) },
@@ -126,7 +130,10 @@ private fun rememberSettingsViewModels(
         key = "target-range-${locale.toLanguageTag()}",
         factory = targetRangeFactory,
     )
-    return SettingsViewModels(settings, catalog, edit, sites, siteEdit, basalSchedule, dataSources, targetRange)
+    val aiSettings: AiSettingsViewModel = viewModel(key = "ai-settings", factory = aiSettingsFactory)
+    return SettingsViewModels(
+        settings, catalog, edit, sites, siteEdit, basalSchedule, dataSources, targetRange, aiSettings,
+    )
 }
 
 private fun DdiaryApplication.settingsDependencies(): SettingsDependencies = SettingsDependencies(

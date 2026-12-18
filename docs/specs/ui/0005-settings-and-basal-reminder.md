@@ -161,8 +161,10 @@
 
 ## 9. AI (EP04)
 
-- **Status:** Draft (2026-12-18), for the owner's approval with the EP04 plan ([T10.39](../../tasks/C10/T10.39-ai-settings-and-consent.md)); mock: the owner's meal form design canvas, artboards 5 (Settings → AI) and 6 (consent), waiting for approval (DoR 7).
+- **Status:** Implemented in [T10.39](../../tasks/C10/T10.39-ai-settings-and-consent.md) (2026-12-18); the owner approved the EP04 plan and the canvas (artboards 5 and 6, [D177](../../journal.md), [D181](../../journal.md)); phone acceptance closes EP04.
 - **Rules:** Level A, `store + full`, `:ui-core`; the key is stored only through `SecureSecretStore` (Android Keystore) and never shown again; consent names the provider and its host before the first request (spec 7.4, research 0002).
+- **Behaviour:** one Save stores the provider, its base URL (a preset's URL, or the trimmed custom `https://` URL; plain `http` is refused and Save stays off), the trimmed model, and the key if one was typed; the key is stored first, and a failure of either shows "Couldn't save the setting." with one event code and no value. After a save the key field is gone: only "Key saved" with Replace and Remove remains (an empty Replace keeps the old key). Removing the key does not remove consent, and withdrawing consent does not remove the key. The consent host is the lower-case host of the base URL; availability is `NotSetUp` (no provider, https URL, model or key), `NeedsConsent(provider, host)` (no consent for the current host), or `Ready`. A custom provider is named by its host in the consent dialog and the consent row.
+- **Where:** the Settings list shows an "AI" group (after Data sources, before `full`-only rows and Other) whose row reads "Not set up" or "%1$s · key saved".
 
 | Field | Control | Default | Rules | Mapping |
 | :--- | :--- | :--- | :--- | :--- |
@@ -193,6 +195,7 @@
 | `ai_settings_key_replace` / `_remove` | Replace / Remove | Заменить / Удалить | Actions |
 | `ai_settings_key_remove_body` | Remove the saved key? AI estimates stop until you add a key. | Удалить сохранённый ключ? Оценка ИИ не будет работать, пока вы не добавите ключ. | Dialog |
 | `ai_settings_consent` | Sending meals to %1$s | Отправка еды в %1$s | Row |
+| `ai_settings_consent_none` | Not given: asked before the first AI estimate | Не дано: спросим перед первой оценкой ИИ | Row, no consent for the saved host |
 | `ai_settings_consent_withdraw` | Withdraw consent | Отозвать согласие | Action |
 | `ai_consent_title` | Send this meal to %1$s? | Отправить эту еду в %1$s? | Dialog |
 | `ai_consent_body` | The meal's photo and text go to %1$s (%2$s) with your own key. Glucose, insulin, and personal data are never sent. Estimates can be wrong: check them before saving. | Фото и текст этой еды уйдут в %1$s (%2$s) с вашим ключом. Глюкоза, инсулин и личные данные не отправляются. Оценка может ошибаться — проверьте её перед сохранением. | Dialog |

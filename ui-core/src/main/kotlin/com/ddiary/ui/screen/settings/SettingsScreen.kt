@@ -121,6 +121,9 @@ private fun settingsList(
                     actions = actions.dataSources,
                 )
             }
+            settingsGroup(heading = stringResource(R.string.settings_ai)) {
+                aiSettingsRow(summary = state.ai, onClick = { actions.onRouteChange(SettingsRoute.AI) })
+            }
             fullSections?.invoke()
             settingsGroup(heading = stringResource(R.string.settings_section_other)) {
                 aboutRow(onClick = { actions.onRouteChange(SettingsRoute.ABOUT) })

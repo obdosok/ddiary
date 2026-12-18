@@ -53,6 +53,8 @@ dependencies {
     implementation(project(":core:domain"))
     implementation(project(":diary"))
     implementation(project(":ingest:local-events"))
+    implementation(project(":llm:openai-compat"))
+    implementation(project(":platform:keystore"))
     implementation(project(":platform:logging"))
     implementation(project(":ui-core"))
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit:2.4.21")

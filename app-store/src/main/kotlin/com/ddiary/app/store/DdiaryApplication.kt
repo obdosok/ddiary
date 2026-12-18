@@ -37,6 +37,7 @@ class DdiaryApplication : Application() {
     private var historySlice: HistoryDependencies? = null
     private var settingsComponents: SettingsSlice? = null
     private var basalComponents: BasalSlice? = null
+    private var aiComponents: AiWiring? = null
     private var syncComponents: SyncComponents? = null
     private var localDateTimeConverterComponent: LocalDateTimeConverter? = null
     private var chartComponents: ChartDependencies? = null
@@ -62,6 +63,9 @@ class DdiaryApplication : Application() {
 
     val basal: BasalSlice
         get() = requireNotNull(basalComponents) { "The basal slice is created in onCreate" }
+
+    internal val ai: AiWiring
+        get() = requireNotNull(aiComponents) { "The AI wiring is created in onCreate" }
 
     val sync: SyncComponents
         get() = requireNotNull(syncComponents) { "The sync slice is created in onCreate" }
@@ -137,6 +141,7 @@ class DdiaryApplication : Application() {
             insulinRepository = insulinRepository,
             logging = logging,
         )
+        aiComponents = AiWiring(this, settingsRepository, logging)
     }
 
     private fun createLocalDateTimeConverter(): LocalDateTimeConverter =
