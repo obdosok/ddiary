@@ -209,10 +209,9 @@ SELECT *
 FROM meal
 WHERE deleted_at_ms IS NULL
   AND (:query = '' OR instr(search_key, :query) > 0)
-  AND EXISTS (
-      SELECT 1
-      FROM meal_component
-      WHERE meal_component.meal_id = meal.id
+  AND (
+      reported_carbs_g IS NOT NULL
+      OR EXISTS (SELECT 1 FROM meal_component WHERE meal_component.meal_id = meal.id)
   )
 ORDER BY timestamp_utc_ms DESC, id DESC
 LIMIT :limit;

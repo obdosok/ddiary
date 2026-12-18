@@ -69,7 +69,10 @@ internal class ChartFakeMealRepository : MealRepository {
         val normalized = query.lowercase()
         return meals.value
             .filter { it.id !in deletedIds.value }
-            .filter { it.meal.components.isNotEmpty() && searchKey(it).contains(normalized) }
+            .filter {
+                (it.meal.components.isNotEmpty() || it.meal.reportedCarbsGrams != null) &&
+                    searchKey(it).contains(normalized)
+            }
             .sortedWith(
                 compareByDescending<MealReading> { it.eventTime.utcEpochMs }.thenByDescending { it.id },
             )
