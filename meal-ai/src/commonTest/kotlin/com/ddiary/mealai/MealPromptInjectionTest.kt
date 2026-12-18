@@ -82,6 +82,7 @@ class MealPromptInjectionTest {
           "components": [
             {
               "name": "Boiled egg",
+              "is_dish": false,
               "natural_unit": "piece",
               "unit_count": 1.0,
               "carbs_per_unit_g": 0.4,

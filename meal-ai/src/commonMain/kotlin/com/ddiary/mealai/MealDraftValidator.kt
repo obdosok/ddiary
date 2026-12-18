@@ -1,5 +1,6 @@
 package com.ddiary.mealai
 
+import com.ddiary.domain.meal.MacroSource
 import com.ddiary.domain.meal.Macronutrients
 import com.ddiary.domain.meal.MealComponent
 import com.ddiary.domain.meal.MealDraft
@@ -34,15 +35,18 @@ internal object MealDraftValidator {
 
     val responseSchema: LlmResponseSchema = MealDraftSchema.responseSchema
 
-    fun parseAndValidate(rawJson: String): DraftValidationOutcome = try {
-        validateDto(strictJson.decodeFromString<MealDraftDto>(rawJson))
+    fun parseAndValidate(
+        rawJson: String,
+        mode: MealAnalysisMode = MealAnalysisMode.MEAL,
+    ): DraftValidationOutcome = try {
+        validateDto(strictJson.decodeFromString<MealDraftDto>(rawJson), mode)
     } catch (e: SerializationException) {
         DraftValidationOutcome.Invalid("Invalid JSON structure: ${e.message}")
     } catch (e: IllegalArgumentException) {
         DraftValidationOutcome.Invalid(e.message.orEmpty())
     }
 
-    private fun validateDto(dto: MealDraftDto): DraftValidationOutcome {
+    private fun validateDto(dto: MealDraftDto, mode: MealAnalysisMode): DraftValidationOutcome {
         val dishName = dto.dishName.trim()
         val notes = dto.notes.trim()
         ensure(dishName.isNotEmpty() && dishName.length <= MAX_NAME_LENGTH) {
@@ -52,7 +56,11 @@ internal object MealDraftValidator {
         ensure(dto.components.size in 1..MAX_COMPONENTS) {
             "components must contain between 1 and $MAX_COMPONENTS items"
         }
-        val components = dto.components.mapIndexed(::toComponent)
+        ensure(mode != MealAnalysisMode.LABEL || dto.components.size == 1) {
+            "label mode must return exactly one component, got ${dto.components.size}"
+        }
+        val source = if (mode == MealAnalysisMode.LABEL) MacroSource.LABEL else MacroSource.LLM
+        val components = dto.components.mapIndexed { index, item -> toComponent(index, item, mode, source) }
 
         val allTexts = listOf(dishName, notes) + components.map { it.name }
         return if (DosingAdviceGuardrail.containsDosingAdvice(allTexts)) {
@@ -68,12 +76,20 @@ internal object MealDraftValidator {
         }
     }
 
-    private fun toComponent(index: Int, item: MealComponentDto): MealComponent {
+    private fun toComponent(
+        index: Int,
+        item: MealComponentDto,
+        mode: MealAnalysisMode,
+        source: MacroSource,
+    ): MealComponent {
         val name = item.name.trim()
         ensure(name.isNotEmpty() && name.length <= MAX_NAME_LENGTH) {
             "Component[$index] name must be non-blank and at most $MAX_NAME_LENGTH characters"
         }
         val unit = parseBuiltInUnit(index, item)
+        ensure(mode != MealAnalysisMode.LABEL || unit == NaturalUnit.G) {
+            "Component[$index] label mode requires natural_unit g"
+        }
         checkNumbers(index, unit, item)
         return try {
             MealComponent(
@@ -86,6 +102,8 @@ internal object MealDraftValidator {
                     fatGrams = item.fatPerUnitG,
                 ),
                 gramsPerUnit = item.totalGrams?.let { it / item.unitCount },
+                isDish = item.isDish,
+                macroSource = source,
             )
         } catch (e: IllegalArgumentException) {
             throw DraftRejected("Component[$index] '$name': ${e.message}", e)
@@ -156,6 +174,7 @@ internal object MealDraftValidator {
     @Serializable
     private data class MealComponentDto(
         val name: String,
+        @SerialName("is_dish") val isDish: Boolean,
         @SerialName("natural_unit") val naturalUnit: String,
         @SerialName("unit_count") val unitCount: Double,
         @SerialName("carbs_per_unit_g") val carbsPerUnitG: Double,

@@ -46,6 +46,7 @@ class MealVisionAnalyzerTest {
                       "components": [
                         {
                           "name": "Borscht with sour cream",
+                          "is_dish": false,
                           "natural_unit": "bowl",
                           "unit_count": 1.0,
                           "carbs_per_unit_g": 26.0,
@@ -94,6 +95,7 @@ class MealVisionAnalyzerTest {
                       "components": [
                         {
                           "name": "Fried egg",
+                          "is_dish": false,
                           "natural_unit": "piece",
                           "unit_count": 2.0,
                           "carbs_per_unit_g": 0.6,
@@ -103,6 +105,7 @@ class MealVisionAnalyzerTest {
                         },
                         {
                           "name": "Rye bread",
+                          "is_dish": false,
                           "natural_unit": "slice",
                           "unit_count": 2.0,
                           "carbs_per_unit_g": 14.5,
@@ -165,6 +168,7 @@ class MealVisionAnalyzerTest {
               "components": [
                 {
                   "name": "Bar",
+                  "is_dish": false,
                   "natural_unit": "piece",
                   "unit_count": 1.0,
                   "carbs_per_unit_g": 40.0,
@@ -195,6 +199,7 @@ class MealVisionAnalyzerTest {
               "components": [
                 {
                   "name": "Egg",
+                  "is_dish": false,
                   "natural_unit": "egg",
                   "unit_count": 1.0,
                   "carbs_per_unit_g": 0.4,
@@ -213,6 +218,7 @@ class MealVisionAnalyzerTest {
               "components": [
                 {
                   "name": "Egg",
+                  "is_dish": false,
                   "natural_unit": "piece",
                   "unit_count": 1.0,
                   "carbs_per_unit_g": 0.4,
@@ -243,6 +249,7 @@ class MealVisionAnalyzerTest {
               "components": [
                 {
                   "name": "Яблоко",
+                  "is_dish": false,
                   "natural_unit": "piece",
                   "unit_count": 1.0,
                   "carbs_per_unit_g": 20.0,
@@ -285,6 +292,7 @@ class MealVisionAnalyzerTest {
                           "components": [
                             {
                               "name": "Apple",
+                              "is_dish": false,
                               "natural_unit": "piece",
                               "unit_count": 1.0,
                               "carbs_per_unit_g": 25.0,
@@ -338,6 +346,7 @@ class MealVisionAnalyzerTest {
               "components": [
                 {
                   "name": "Pasta",
+                  "is_dish": false,
                   "natural_unit": "g",
                   "unit_count": 100.0,
                   "carbs_per_unit_g": 0.3,
@@ -356,6 +365,7 @@ class MealVisionAnalyzerTest {
               "components": [
                 {
                   "name": "Гречка",
+                  "is_dish": false,
                   "natural_unit": "g",
                   "unit_count": 100.0,
                   "carbs_per_unit_g": 0.2,
@@ -434,7 +444,7 @@ class MealVisionAnalyzerTest {
         }
         assertTrue(
             responseSchema.contains(
-                "\"enum\": [\"g\", \"ml\", \"tsp\", \"tbsp\", \"cup\", \"piece\", \"slice\", \"bowl\"]",
+                "\"enum\": [\"g\", \"ml\", \"tsp\", \"tbsp\", \"cup\", \"piece\", \"slice\", \"bowl\", \"portion\"]",
             ),
         )
         assertTrue(responseSchema.contains("assumptions", ignoreCase = true))
@@ -448,6 +458,7 @@ class MealVisionAnalyzerTest {
               "components": [
                 {
                   "name": "Pasta",
+                  "is_dish": false,
                   "natural_unit": "g",
                   "unit_count": 100.0,
                   "carbs_per_unit_g": 0.3,
@@ -466,6 +477,7 @@ class MealVisionAnalyzerTest {
               "components": [
                 {
                   "name": "Каша (болюс 3 ед)",
+                  "is_dish": false,
                   "natural_unit": "g",
                   "unit_count": 100.0,
                   "carbs_per_unit_g": 0.12,
@@ -629,6 +641,7 @@ class MealVisionAnalyzerTest {
           "components": [
             {
               "name": "Boiled egg",
+              "is_dish": false,
               "natural_unit": "piece",
               "unit_count": 1.0,
               "carbs_per_unit_g": 0.36,

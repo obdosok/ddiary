@@ -20,7 +20,7 @@ class MealCodesTest {
     @Test
     fun macroSourceCodesRoundTripAndUnknownCodesReturnNull() {
         assertEquals(
-            listOf("manual", "history", "library", "barcode", "llm"),
+            listOf("manual", "history", "library", "barcode", "llm", "label"),
             MacroSource.entries.map { it.code },
         )
         MacroSource.entries.forEach { source ->
