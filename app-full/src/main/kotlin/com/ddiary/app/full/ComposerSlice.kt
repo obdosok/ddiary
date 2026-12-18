@@ -5,7 +5,6 @@ import com.ddiary.data.db.LevelADatabase
 import com.ddiary.diary.DeleteRecordUseCase
 import com.ddiary.diary.GlucoseEntryService
 import com.ddiary.diary.InsulinEntryService
-import com.ddiary.diary.FavouritesUseCase
 import com.ddiary.diary.MealRepository
 import com.ddiary.diary.ObserveInjectionSitesUseCase
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
@@ -26,7 +25,7 @@ import kotlinx.coroutines.Dispatchers
 internal fun composerDependencies(
     repositories: ComposerRepositories,
     mealRepository: MealRepository,
-    favourites: FavouritesUseCase,
+    mealUseCases: MealUseCases,
     logging: LoggingComponents,
     localDateTimeConverter: LocalDateTimeConverter,
 ): ComposerDependencies {
@@ -57,7 +56,8 @@ internal fun composerDependencies(
             logger = logging.logger,
         ),
         mealEntryService = mealEntryService(mealRepository, logging),
-        favourites = favourites,
+        favourites = mealUseCases.favourites,
+        suggestMeals = mealUseCases.suggestMeals,
         observeInsulinCatalog = ObserveInsulinCatalogUseCase(insulinCatalogRepository),
         observeInjectionSites = ObserveInjectionSitesUseCase(repositories.injectionSites),
         resolveDefaultInsulin = resolveDefaultInsulin,
@@ -97,7 +97,14 @@ internal fun composerDependencies(
 ): ComposerDependencies = composerDependencies(
     repositories = repositories,
     mealRepository = mealRepository,
-    favourites = favouritesUseCase(SqlDelightFavouriteRepository(database, Dispatchers.IO), mealRepository, logging),
+    mealUseCases = MealUseCases(
+        favourites = favouritesUseCase(
+            SqlDelightFavouriteRepository(database, Dispatchers.IO),
+            mealRepository,
+            logging,
+        ),
+        suggestMeals = suggestMealsUseCase(mealRepository, database),
+    ),
     logging = logging,
     localDateTimeConverter = localDateTimeConverter,
 )

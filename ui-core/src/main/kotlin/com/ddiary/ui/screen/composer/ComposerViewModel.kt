@@ -39,7 +39,7 @@ class ComposerViewModel(
     private val effectChannel = Channel<ComposerUiEffect>(Channel.BUFFERED)
     private val store = ComposerStateStore(
         freshState(anchor = time.nowEventTime(), isOpen = false, display = display),
-        onClosed = { mealForm.stopFavourites() },
+        onClosed = { mealForm.onClosed() },
     )
     private val glucoseRepository = dependencies.glucoseRepository
     private val insulinRepository = dependencies.insulinRepository
@@ -98,6 +98,7 @@ class ComposerViewModel(
         environment = MealFormEnvironment(
             entryService = dependencies.mealEntryService,
             favourites = dependencies.favourites,
+            suggestMeals = dependencies.suggestMeals,
             idGenerator = dependencies.idGenerator,
             logger = dependencies.logger,
             time = dependencies.clock,

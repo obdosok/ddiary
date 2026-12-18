@@ -87,6 +87,7 @@
 | `meal_suggestion_history` | Component from history · %1$s | Компонент из истории · %1$s | `%1$s` macros line |
 | `meal_suggestion_library` | Food library · %1$s | База продуктов · %1$s | `%1$s` macros line |
 | `meal_macros_line_unit` | 1 %1$s (%2$s g): C %3$s · P %4$s · F %5$s | 1 %1$s (%2$s г): У %3$s · Б %4$s · Ж %5$s | Suggestion |
+| `meal_macros_line_unit_no_grams` | 1 %1$s: C %2$s · P %3$s · F %4$s | 1 %1$s: У %2$s · Б %3$s · Ж %4$s | Suggestion of a component whose unit has no gram weight |
 | `meal_macros_line_100g` | per 100 g: C %1$s · P %2$s · F %3$s | на 100 г: У %1$s · Б %2$s · Ж %3$s | Suggestion |
 | `meal_components_label` | Components · tap for details | Компоненты · тап раскрывает детали | Section |
 | `meal_component_carbs` | C %1$s g | У %1$s г | Row trailing |

@@ -1,10 +1,14 @@
 package com.ddiary.app.store
 
+import com.ddiary.data.SqlDelightFoodDefaultsSource
+import com.ddiary.data.db.LevelADatabase
 import com.ddiary.diary.FavouriteRepository
 import com.ddiary.diary.FavouritesUseCase
 import com.ddiary.diary.MealEntryService
 import com.ddiary.diary.MealRepository
+import com.ddiary.diary.SuggestMealsUseCase
 import com.ddiary.platform.logging.LoggingComponents
+import kotlinx.coroutines.Dispatchers
 
 /** Builds the meal entry service of the composer slice (docs/specs/0004-diary.md). */
 internal fun mealEntryService(
@@ -28,4 +32,20 @@ internal fun favouritesUseCase(
     clock = logging.clock,
     idGenerator = logging.idGenerator,
     logger = logging.logger,
+)
+
+/** Builds the meal suggestions use case over the process database and the bundled food library. */
+internal fun suggestMealsUseCase(
+    mealRepository: MealRepository,
+    database: LevelADatabase,
+): SuggestMealsUseCase = SuggestMealsUseCase(
+    meals = mealRepository,
+    foodDefaults = SqlDelightFoodDefaultsSource(database),
+    ioDispatcher = Dispatchers.IO,
+)
+
+/** The meal use cases the composer slice needs besides the repository (docs/specs/0006-ui-core.md). */
+internal class MealUseCases(
+    val favourites: FavouritesUseCase,
+    val suggestMeals: SuggestMealsUseCase,
 )
