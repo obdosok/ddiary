@@ -33,10 +33,10 @@ A fixed Material 3 colour scheme on neutral graphite surfaces. Violet is reserve
 | `outline` / `outlineVariant` | `#C9CCCF` / `#E3E5E6` | `#3A4047` / `#2C3136` | Borders, dividers, chart grid |
 | `primary` / `onPrimary` | `#5646C8` / `#FFFFFF` | `#B9AEFF` / `#241A6B` | Primary buttons, selected tab, focus |
 | `primaryContainer` / `onPrimaryContainer` | `#E6E1FF` / `#1E1460` | `#3B2FA0` / `#E6E1FF` | Navigation indicator, selected chips |
-| `warning` | `#F2A600` | `#C98E0A` | The "stale · 22 min" line and the overdue basal clock; always with text, never the glucose value or `error` |
+| `warning` | `#8F5E00` | `#C98E0A` | The "stale · 22 min" line and the overdue basal clock; always with text, never the glucose value or `error` |
 | `error` family | Material 3 baseline | Material 3 baseline | Input validation and failure banners only |
 
-Measured contrast (WCAG): text roles are at least 5.5:1 on every surface they sit on; `primary` on `surface` is 6.8:1 (light) and 8.3:1 (dark). `error` never marks a glucose value, a range, or the out-of-range marker ([`:ui-core` spec](../0006-ui-core.md#material-3-theme-tokens)).
+Measured contrast (WCAG): `warning` is 4.97:1 on light `surfaceContainer` (5.57:1 on `surface`) and 5.28:1 on dark `surfaceContainer` (5.81:1 on `surface`); text roles are at least 5.5:1 on every surface they sit on; `primary` on `surface` is 6.8:1 (light) and 8.3:1 (dark). `error` never marks a glucose value, a range, or the out-of-range marker ([`:ui-core` spec](../0006-ui-core.md#material-3-theme-tokens)).
 
 ### 2.2 Data colours (Level A, `:ui-core`)
 
@@ -91,7 +91,7 @@ Units are set in `meta` next to the value, never inside it. Text scales with the
 ## 4. Spacing, Size, and Shape
 
 - **Grid:** 4 dp. Steps: `space1` 4, `space2` 8, `space3` 12, `space4` 16, `space6` 24, `space8` 32.
-- **Screen padding** 16 dp; **section gap** 24 dp; **tile gap** 8 dp.
+- **Screen padding** 16 dp; **section gap** 24 dp; **tile gap** 8 dp. Home blocks (header, tiles, basal row, chart card) use `space2` gaps and `space3` × `space2` card padding instead of the section gap.
 - **Touch target** at least 48 × 48 dp; primary actions 56 dp high.
 - **Shapes:** chips and fields `small` (8 dp); tiles and cards `medium` (12 dp); bottom sheet top corners `extraLarge` (28 dp); dialogs `extraLarge`.
 

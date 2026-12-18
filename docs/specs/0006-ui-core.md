@@ -116,6 +116,7 @@ Light and dark `ColorScheme`s set `background`, `surface`, `surfaceContainer`, `
 | `validationErrorContainer` / `validationErrorOnContainer` | `errorContainer` / `onErrorContainer` | Error banner background and text |
 | `screenBackground` | `background` | Screen surface |
 | `divider` | `outlineVariant` | List separators |
+| `warning` | fixed `#8F5E00` (light) / `#C98E0A` (dark), chosen by the scheme's background luminance; not a Material role | The stale age line and the overdue basal clock, always with text ([design system 2.1](ui/design-system.md#21-ui-scheme-level-a-ui-core)) |
 
 The out-of-range marker is **never** styled with `error` or any alarm/red treatment ([docs/spec.md 2.2](../spec.md#22-storage-plausibility-and-refresh-frequency-level-a)).
 

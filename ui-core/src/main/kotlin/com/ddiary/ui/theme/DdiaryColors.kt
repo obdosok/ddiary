@@ -19,7 +19,7 @@ private const val LIGHT_ON_PRIMARY_ARGB = 0xFFFFFFFF
 private const val LIGHT_PRIMARY_CONTAINER_ARGB = 0xFFE6E1FF
 private const val LIGHT_ON_PRIMARY_CONTAINER_ARGB = 0xFF1E1460
 
-private const val LIGHT_WARNING_ARGB = 0xFFF2A600
+private const val LIGHT_WARNING_ARGB = 0xFF8F5E00
 private const val DARK_WARNING_ARGB = 0xFFC98E0A
 private const val DARK_LUMINANCE_LIMIT = 0.5f
 
