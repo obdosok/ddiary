@@ -29,3 +29,18 @@ internal class FakeLogger : Logger {
         records += record
     }
 }
+
+internal class FakeSecureSecretStore : SecureSecretStore {
+    private val secrets = mutableMapOf<SecretName, ApiKey>()
+
+    var failure: SecretStoreError? = null
+
+    override suspend fun put(name: SecretName, value: ApiKey): SecretStoreResult<Unit> =
+        failure?.let { SecretStoreResult.Failure(it) } ?: SecretStoreResult.Success(Unit).also { secrets[name] = value }
+
+    override suspend fun get(name: SecretName): SecretStoreResult<ApiKey?> =
+        failure?.let { SecretStoreResult.Failure(it) } ?: SecretStoreResult.Success(secrets[name])
+
+    override suspend fun delete(name: SecretName): SecretStoreResult<Unit> =
+        failure?.let { SecretStoreResult.Failure(it) } ?: SecretStoreResult.Success(Unit).also { secrets.remove(name) }
+}
