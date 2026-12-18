@@ -376,6 +376,19 @@ class SqlDelightMealManualRepositoryTest {
         macroSource = MacroSource.MANUAL,
     )
 
+    @Test
+    fun photoRefIsUniquePerMealAndNotPerDatabase() = runTest {
+        repository.insertManual(manualReading(id = "meal-1"))
+        repository.insertManual(manualReading(id = "meal-2"))
+        database.mealQueries.insertPhoto(meal_id = "meal-1", ordinal = 0L, photo_ref = "a.jpg")
+
+        assertFails {
+            database.mealQueries.insertPhoto(meal_id = "meal-1", ordinal = 1L, photo_ref = "a.jpg")
+        }
+        database.mealQueries.insertPhoto(meal_id = "meal-2", ordinal = 0L, photo_ref = "a.jpg")
+        assertEquals(listOf("a.jpg"), repository.findActiveById("meal-2")?.photoRefs)
+    }
+
     private fun manualReading(id: String): MealReading = MealReading(
         id = id,
         meal = MealRecord(

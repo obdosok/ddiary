@@ -106,7 +106,6 @@ class SqlDelightMealRepository(
         changed
     }
 
-
     override fun observeMealsBetween(
         fromUtcEpochMs: Long,
         toUtcEpochMs: Long,

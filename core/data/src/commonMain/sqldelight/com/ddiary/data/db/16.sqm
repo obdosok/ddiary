@@ -2,7 +2,8 @@ CREATE TABLE meal_photo (
     meal_id TEXT NOT NULL REFERENCES meal(id),
     ordinal INTEGER NOT NULL CHECK (ordinal BETWEEN 0 AND 2),
     photo_ref TEXT NOT NULL,
-    PRIMARY KEY (meal_id, ordinal)
+    PRIMARY KEY (meal_id, ordinal),
+    UNIQUE (meal_id, photo_ref)
 );
 
 INSERT INTO meal_photo(meal_id, ordinal, photo_ref)
