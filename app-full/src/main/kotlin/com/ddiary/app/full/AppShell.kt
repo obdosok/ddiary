@@ -112,7 +112,16 @@ internal fun appShell(
             }
         }
     }
-    composerHost(composerState.isOpen, composerViewModel, chart.viewModel, shellViewModel)
+    val openAi = openAiSettings(settingsRoute, shellViewModel)
+    composerHost(composerState.isOpen, composerViewModel, chart.viewModel, shellViewModel, openAi)
+}
+
+private fun openAiSettings(
+    settingsRoute: MutableState<SettingsRoute>,
+    shellViewModel: ShellViewModel,
+): () -> Unit = {
+    settingsRoute.value = SettingsRoute.AI
+    shellViewModel.onDestinationSelected(ShellDestination.SETTINGS)
 }
 
 private fun openSources(

@@ -419,4 +419,25 @@
     <string name="ai_consent_body">The meal\'s photo and text go to %1$s (%2$s) with your own key. Glucose, insulin, and personal data are never sent. Estimates can be wrong: check them before saving.</string>
     <string name="ai_consent_agree">Agree</string>
     <string name="ai_consent_not_now">Not now</string>
+    <string name="ai_parse">Parse \"%1$s\" with AI</string>
+    <string name="ai_parsing">AI is parsing \"%1$s\"</string>
+    <string name="ai_parse_cancel">Cancel parsing</string>
+    <string name="ai_added_draft">Added · AI draft — check</string>
+    <string name="ai_confidence_high">Confidence: high</string>
+    <string name="ai_confidence_medium">Confidence: medium</string>
+    <string name="ai_confidence_low">Confidence: low</string>
+    <string name="ai_refine_hint">Not right? For example: \"smaller portion, juice without sugar\"</string>
+    <string name="ai_refine_undo">Undo</string>
+    <string name="ai_refine_you">You: \"%1$s\"</string>
+    <string name="ai_summary_was">was ~%1$s</string>
+    <string name="ai_badge">AI</string>
+    <string name="ai_estimate_carbs">~%1$s g</string>
+    <string name="ai_summary_estimate">AI estimate</string>
+    <string name="ai_save_checked">Checked, save</string>
+    <string name="ai_error_offline">No connection to %1$s. Try again or enter the meal yourself.</string>
+    <string name="ai_error_key">%1$s refused the key. Check it in Settings.</string>
+    <string name="ai_error_failed">Couldn\'t estimate this meal. Enter it yourself or add details.</string>
+    <string name="ai_setup_title">Set up AI</string>
+    <string name="ai_setup_body">Choose a provider and add your own key in Settings to estimate meals.</string>
+    <string name="ai_setup_open">Open Settings</string>
 </resources>

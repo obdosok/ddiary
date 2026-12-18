@@ -52,10 +52,7 @@ import kotlinx.coroutines.launch
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun composerSheet(
-    viewModel: ComposerViewModel,
-    onShowOnChart: ((EventTime) -> Unit)? = null,
-) {
+internal fun composerSheetFrame(viewModel: ComposerViewModel, onShowOnChart: ((EventTime) -> Unit)?) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()

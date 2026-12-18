@@ -155,7 +155,11 @@ internal fun chartFullscreenRoute(
                 .align(Alignment.BottomCenter)
                 .padding(DdiaryDimensions.screenPadding),
         )
-        composerHost(composerOpen, composerViewModel, chart.viewModel, shellViewModel)
+        composerHost(composerOpen, composerViewModel, chart.viewModel, shellViewModel) {
+            // Settings open on their list: the AI route lives in the shell, which the fullscreen chart replaces.
+            chart.viewModel.onChartNavigation(ChartNavigationAction.FullscreenChanged(false))
+            shellViewModel.onDestinationSelected(ShellDestination.SETTINGS)
+        }
     }
     return true
 }
@@ -173,7 +177,12 @@ internal fun composerHost(
     composerViewModel: ComposerViewModel,
     chart: ChartViewModel,
     shell: ShellViewModel,
+    onOpenAiSettings: (() -> Unit)? = null,
 ) {
     if (!open) return
-    composerSheet(composerViewModel) { time -> showOnChart(chart, shell, time) }
+    composerSheet(
+        viewModel = composerViewModel,
+        onShowOnChart = { time -> showOnChart(chart, shell, time) },
+        onOpenAiSettings = onOpenAiSettings,
+    )
 }

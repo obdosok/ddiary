@@ -23,6 +23,7 @@ import com.ddiary.ui.theme.DdiaryTypography
 
 internal const val MEAL_TOTAL_TAG = "meal_total"
 private const val PART_FACTOR = 1.0
+private const val EMPTY_CARBS = "\u2014"
 private val CARBS_SIZE = 26.sp
 private val CARBS_LINE_HEIGHT = 32.sp
 private val CARD_CORNER = 14.dp
@@ -41,6 +42,7 @@ internal fun mealTotalsBar(state: MealFormUiState) {
     val formatter = rememberMealFormatter()
     val totals = state.totalMacros
     val hasValues = state.components.any { it.toMealComponentOrNull() != null }
+    val estimate = state.hasAiComponent
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainer,
         shape = RoundedCornerShape(CARD_CORNER),
@@ -52,22 +54,31 @@ internal fun mealTotalsBar(state: MealFormUiState) {
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
-                text = if (hasValues) {
-                    stringResource(R.string.meal_summary_carbs_total, formatter.formatWhole(totals.carbsGrams))
-                } else {
-                    stringResource(R.string.meal_imported_carbs_not_set)
+                text = when {
+                    state.ai.inFlight -> EMPTY_CARBS
+                    !hasValues -> stringResource(R.string.meal_imported_carbs_not_set)
+                    estimate -> stringResource(R.string.ai_estimate_carbs, formatter.formatWhole(totals.carbsGrams))
+                    else -> stringResource(R.string.meal_summary_carbs_total, formatter.formatWhole(totals.carbsGrams))
                 },
                 style = typography.valueLarge.copy(fontSize = CARBS_SIZE, lineHeight = CARBS_LINE_HEIGHT),
                 fontWeight = FontWeight.Bold,
             )
-            if (hasValues) {
+            if (hasValues && !state.ai.inFlight) {
+                val kcal = stringResource(R.string.meal_summary_kcal, formatter.formatWhole(totals.kcal))
                 Text(
-                    text = stringResource(R.string.meal_summary_kcal, formatter.formatWhole(totals.kcal)),
+                    text = if (estimate) "${stringResource(R.string.ai_summary_estimate)} · ~$kcal" else kcal,
                     style = typography.meta,
                     color = colors.glucoseUnit,
                 )
             }
         }
+    }
+    state.ai.carbsBefore?.takeIf { estimate }?.let {
+        Text(
+            text = stringResource(R.string.ai_summary_was, formatter.formatWhole(it)),
+            style = typography.meta,
+            color = colors.glucoseUnit,
+        )
     }
     if (state.portionFactor != PART_FACTOR) {
         Text(

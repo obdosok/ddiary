@@ -217,7 +217,10 @@ internal class InsulinFakes(
     val meal: FakeMealRepository = FakeMealRepository(),
     val favourites: FakeFavouriteRepository = FakeFavouriteRepository(),
     val foodDefaults: FoodDefaultsSource = EmptyFoodDefaultsSource,
-)
+) {
+    /** The meal form's AI collaborators, set by the AI tests only. */
+    var mealAi: MealAiSupport? = null
+}
 
 internal fun existingInsulinRecord(
     clock: FakeClock,

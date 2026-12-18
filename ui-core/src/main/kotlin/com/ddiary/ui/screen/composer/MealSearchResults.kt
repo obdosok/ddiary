@@ -25,6 +25,7 @@ internal fun mealSearchResults(
     val formatter = rememberMealFormatter()
     val match = ResultMatch(formatter, highlight = text, showSource = true)
     formGroup(caption = null) {
+        aiParseRow(text, enabled, controller)
         if (meals.isNotEmpty()) {
             resultCaption(R.string.meal_search_meals_caption)
             meals.forEachIndexed { index, record ->
