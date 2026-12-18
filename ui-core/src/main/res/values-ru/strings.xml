@@ -174,7 +174,12 @@
     <string name="meal_fat">Жиры, г</string>
     <string name="meal_repeat_label">Повторить</string>
     <string name="meal_repeat_favourite">избранное</string>
-    <string name="meal_repeat_usual">обычно в это время</string>
+    <plurals name="meal_repeat_usual">
+        <item quantity="one">обычно в это время · %1$d раз за месяц</item>
+        <item quantity="few">обычно в это время · %1$d раза за месяц</item>
+        <item quantity="many">обычно в это время · %1$d раз за месяц</item>
+        <item quantity="other">обычно в это время · %1$d раза за месяц</item>
+    </plurals>
     <string name="meal_recent_carbs">%1$s г</string>
     <string name="meal_recent_today">сегодня, %1$s</string>
     <string name="meal_recent_yesterday">вчера, %1$s</string>

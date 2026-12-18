@@ -30,11 +30,11 @@ class ComposerMealSmartChipsUiTest {
 
     @Test
     fun theIdleFormShowsOneRepeatListWithAReasonUnderEachName() {
-        newForm(pastMeal("Porridge"), pastMeal("Toast", hour = 2))
+        newForm(pastMeal("Porridge"), pastMeal("Porridge", day = 13), pastMeal("Toast", hour = 2))
 
         composeRule.onNodeWithText("REPEAT").assertIsDisplayed()
         composeRule.onNodeWithText("Porridge").assertIsDisplayed()
-        composeRule.onNodeWithText("usually at this time").assertIsDisplayed()
+        composeRule.onNodeWithText("usually at this time · 2 times this month").assertIsDisplayed()
         composeRule.onNodeWithText("Toast").assertIsDisplayed()
         composeRule.onNodeWithText("today, 02:00").assertIsDisplayed()
         composeRule.onAllNodesWithText("30 g").assertCountEquals(2)
@@ -56,16 +56,16 @@ class ComposerMealSmartChipsUiTest {
 
     @Test
     fun typingReplacesTheListWithResultsAndClearingRestoresIt() {
-        val viewModel = newForm(pastMeal("Porridge"))
+        val viewModel = newForm(pastMeal("Porridge"), pastMeal("Porridge", day = 13))
 
         viewModel.mealForm.onSearchFocusChanged(true)
         viewModel.mealForm.onSearchChanged("zzz")
         composeRule.waitForIdle()
-        composeRule.onAllNodesWithText("usually at this time").assertCountEquals(0)
+        composeRule.onAllNodesWithText("usually at this time", substring = true).assertCountEquals(0)
 
         viewModel.mealForm.onSearchClosed()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("usually at this time").assertIsDisplayed()
+        composeRule.onNodeWithText("usually at this time · 2 times this month").assertIsDisplayed()
     }
 
     @Test
@@ -108,12 +108,12 @@ class ComposerMealSmartChipsUiTest {
     }
 
     /** A meal at [hour] o'clock on the fake clock's day: 11:00 is inside the chip window, 02:00 is not. */
-    private fun pastMeal(text: String, hour: Int = 11): MealReading = storedMeal(
+    private fun pastMeal(text: String, hour: Int = 11, day: Int = 14): MealReading = storedMeal(
         text = text,
-        time = EventTime(epochMs(2026, 12, 14, hour, 0), utcOffsetSeconds = 0),
+        time = EventTime(epochMs(2026, 12, day, hour, 0), utcOffsetSeconds = 0),
         components = listOf(oats()),
         portionFactor = 1.0,
-    )
+    ).copy(id = "meal-$text-$day-$hour")
 
     private fun oats() = MealComponent(
         name = "Oats",

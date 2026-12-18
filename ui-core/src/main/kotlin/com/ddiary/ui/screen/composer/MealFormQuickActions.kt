@@ -12,7 +12,8 @@ import kotlinx.coroutines.launch
 private val QUICK_READ_FAILED = LogEventCode("ui.meal_quick_failed")
 
 /**
- * Collects the "Repeat" list while a new entry sheet is open; a read failure leaves it absent and is logged once (UI spec 0003 section 2a).
+ * Collects the "Repeat" list while a new entry sheet is open; a read failure leaves it absent and is logged once
+ * (UI spec 0003 section 2a).
  */
 internal fun MealFormController.observeQuick() {
     quickJob?.cancel()

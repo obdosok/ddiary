@@ -70,17 +70,16 @@ class ComposerMealInlineSearchUiTest {
     }
 
     @Test
-    fun typingShowsTheResultsAndHidesTheChipsAndTheRestOfTheForm() {
+    fun typingShowsTheResultsAndHidesTheRepeatListAndTheRestOfTheForm() {
         meals.seed(pastMeal(atMs = epochMs(2026, 12, 14, 11, 0)))
         composeRule.showComposerSheet(viewModel())
-        composeRule.onNodeWithText("USUALLY AT THIS TIME").assertIsDisplayed()
+        composeRule.onNodeWithText("REPEAT").assertIsDisplayed()
 
         openSearch()
         typeQuery("porr")
         awaitText("PAST MEALS")
 
-        composeRule.onAllNodesWithText("USUALLY AT THIS TIME").assertCountEquals(0)
-        composeRule.onAllNodesWithText("Recent · repeat", ignoreCase = true).assertCountEquals(0)
+        composeRule.onAllNodesWithText("REPEAT").assertCountEquals(0)
         composeRule.onAllNodesWithText("Meal details").assertCountEquals(0)
     }
 

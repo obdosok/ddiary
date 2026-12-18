@@ -10,8 +10,8 @@ import kotlinx.coroutines.flow.combine
 
 /**
  * The idle meal form's one "Repeat" list: favourites (at most two unless fewer other rows exist), then past meals
- * eaten within two hours of the current local time of day over the last 30 days by how often, then the newest
- * remaining past meals; one row per distinct meal key (docs/specs/0004-diary.md).
+ * eaten at least twice within two hours of the current local time of day over the last 30 days (at most three, most
+ * frequent first), then the newest remaining past meals; one row per distinct meal key (docs/specs/0004-diary.md).
  * Uses only names, components and times; never glucose or insulin (Level A).
  */
 class SuggestQuickMealsUseCase(
@@ -29,16 +29,16 @@ class SuggestQuickMealsUseCase(
                 .sortedWith(compareByDescending<MealReading> { it.eventTime.utcEpochMs }.thenByDescending { it.id })
                 .distinctBy { it.distinctKey() }
             val usual = usualMeals(latest, past)
-            val usualKeys = usual.map { it.distinctKey() }.toSet()
-            val others = usual.map { pastMealRow(it, QuickMealReason.USUAL_TIME) } +
-                past.filter { it.distinctKey() !in usualKeys }.map { pastMealRow(it, QuickMealReason.RECENT) }
+            val usualKeys = usual.map { it.first.distinctKey() }.toSet()
+            val others = usual.map { (reading, count) -> pastMealRow(reading, QuickMealReason.USUAL_TIME, count) } +
+                past.filter { it.distinctKey() !in usualKeys }.map { pastMealRow(it, QuickMealReason.RECENT, 0) }
             val favouriteCount = maxOf(MAX_FAVOURITES, MAX_ROWS - others.size)
             val shownFavourites = pinned.take(favouriteCount).map { favouriteRow(it) }
             (shownFavourites + others).take(MAX_ROWS)
         }
 
-    /** The newest reading of each distinct meal with a reading inside the window, most frequent first. */
-    private fun usualMeals(latest: List<MealReading>, past: List<MealReading>): List<MealReading> {
+    /** The newest reading of each meal eaten in the window at least twice, with its count, most frequent first. */
+    private fun usualMeals(latest: List<MealReading>, past: List<MealReading>): List<Pair<MealReading, Int>> {
         val nowMs = clock.nowUtcEpochMs()
         val nowSecondOfDay = secondOfDay(EventTime(nowMs, clock.currentUtcOffsetSeconds()))
         val counts = latest
@@ -46,8 +46,10 @@ class SuggestQuickMealsUseCase(
             .filter { circularGap(secondOfDay(it.eventTime), nowSecondOfDay) <= HALF_WINDOW_SECONDS }
             .groupingBy { it.distinctKey() }
             .eachCount()
-        return past.filter { it.distinctKey() in counts }
-            .sortedByDescending { counts.getValue(it.distinctKey()) }
+        return past.filter { counts.getOrDefault(it.distinctKey(), 0) >= MIN_USUAL_COUNT }
+            .map { it to counts.getValue(it.distinctKey()) }
+            .sortedByDescending { it.second }
+            .take(MAX_USUAL)
     }
 
     private fun favouriteRow(favourite: Favourite): QuickMeal = with(favourite) {
@@ -68,18 +70,21 @@ class SuggestQuickMealsUseCase(
         )
     }
 
-    private fun pastMealRow(reading: MealReading, reason: QuickMealReason) = QuickMeal(
+    private fun pastMealRow(reading: MealReading, reason: QuickMealReason, usualCount: Int) = QuickMeal(
         name = reading.chipName(),
         carbsGrams = reading.meal.carbsGrams,
         reason = reason,
         eventTime = reading.eventTime,
         draft = repeatMeal.repeat(reading),
+        usualCount = usualCount,
     )
 
     private companion object {
         const val READ_LIMIT = 300L
         const val MAX_ROWS = 5
         const val MAX_FAVOURITES = 2
+        const val MAX_USUAL = 3
+        const val MIN_USUAL_COUNT = 2
         const val MILLIS_PER_SECOND = 1_000L
         const val SECONDS_PER_DAY = 86_400L
         const val HALF_WINDOW_SECONDS = 7_200L

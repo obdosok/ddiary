@@ -20,18 +20,50 @@ class SuggestQuickMealsUseCaseTest {
     private val useCase = SuggestQuickMealsUseCase(favourites, meals, clock)
 
     @Test
-    fun mealsInsideTwoHoursRankByHowOftenTheyWereEatenThenByRecency() = runTest {
+    fun mealsEatenAtLeastTwiceInsideTwoHoursRankByCountThenRecencyWithTheCountInTheRow() = runTest {
         meals.emitMeals(
             listOf(
                 meal("a1", "Oats", now - DAY + HOUR),
+                meal("a2", "Oats", now - 4 * DAY + HOUR),
                 meal("b1", "Soup", now - 2 * DAY - HOUR),
                 meal("b2", "Soup", now - 3 * DAY + 2 * HOUR),
-                meal("c1", "Rice", now - DAY - 2 * HOUR),
+                meal("b3", "Soup", now - 5 * DAY),
+                meal("c1", "Rice", now - DAY + 2 * HOUR),
+                meal("c2", "Rice", now - 5 * DAY),
                 meal("far", "Pizza", now - DAY + 3 * HOUR),
             ),
         )
 
-        assertEquals(listOf("Soup", "Oats", "Rice", "Pizza"), useCase.observe().first().map { it.name })
+        val rows = useCase.observe().first()
+
+        assertEquals(listOf("Soup", "Rice", "Oats", "Pizza"), rows.map { it.name })
+        assertEquals(listOf(3, 2, 2, 0), rows.map { it.usualCount })
+    }
+
+    @Test
+    fun aMealEatenOnceInTheWindowIsNotUsualButTheNewest() = runTest {
+        meals.emitMeals(listOf(meal("a1", "Oats", now - DAY + HOUR)))
+
+        val rows = useCase.observe().first()
+
+        assertEquals(listOf(QuickMealReason.RECENT), rows.map { it.reason })
+        assertEquals(0, rows.single().usualCount)
+    }
+
+    @Test
+    fun atMostThreeUsualRowsAndTheNewestFillTheRest() = runTest {
+        meals.emitMeals(
+            (1..4).flatMap { n ->
+                listOf(meal("u$n-1", "Usual $n", now - DAY + n * 1_000L), meal("u$n-2", "Usual $n", now - 2 * DAY))
+            } + (1..3).map { manual("s$it", "Single $it", now - (3 + it) * DAY + SIX_HOURS) },
+        )
+
+        val rows = useCase.observe().first()
+
+        assertEquals(5, rows.size)
+        assertEquals(3, rows.count { it.reason == QuickMealReason.USUAL_TIME })
+        assertEquals(listOf("Usual 4", "Usual 3", "Usual 2"), rows.take(3).map { it.name })
+        assertEquals(listOf("Usual 1", "Single 1"), rows.drop(3).map { it.name })
     }
 
     @Test
@@ -41,9 +73,11 @@ class SuggestQuickMealsUseCaseTest {
         meals.emitMeals(
             listOf(
                 meal("early", "Snack", late.epochMs - DAY + 2 * HOUR),
+                meal("early2", "Snack", late.epochMs - 2 * DAY + 2 * HOUR),
                 meal("noon", "Lunch", late.epochMs - DAY - 11 * HOUR),
                 // 17:00 UTC with offset +7h is 00:00 local the next day: inside the window of 23:30.
                 meal("offset", "Tea", late.epochMs - 6 * HOUR - 30 * 60_000L, offsetSeconds = 7 * 3_600),
+                meal("offset2", "Tea", late.epochMs - DAY - 6 * HOUR - 30 * 60_000L, offsetSeconds = 7 * 3_600),
             ),
         )
 
@@ -52,7 +86,14 @@ class SuggestQuickMealsUseCaseTest {
 
     @Test
     fun mealsOlderThanThirtyDaysDoNotCount() = runTest {
-        meals.emitMeals(listOf(meal("old", "Oats", now - 31 * DAY), meal("new", "Eggs", now - 29 * DAY)))
+        meals.emitMeals(
+            listOf(
+                meal("old", "Oats", now - 31 * DAY),
+                meal("old2", "Oats", now - 32 * DAY),
+                meal("new", "Eggs", now - 29 * DAY),
+                meal("new2", "Eggs", now - 28 * DAY),
+            ),
+        )
 
         val rows = useCase.observe().first()
 
@@ -92,6 +133,7 @@ class SuggestQuickMealsUseCaseTest {
         meals.emitMeals(
             listOf(
                 manual("usual", "Oats", now - DAY + HOUR),
+                manual("usual2", "Oats", now - 2 * DAY + HOUR),
                 manual("new", "Soup", now - 2 * DAY + SIX_HOURS),
                 manual("old", "Rice", now - 3 * DAY + SIX_HOURS),
             ),
@@ -100,10 +142,14 @@ class SuggestQuickMealsUseCaseTest {
         val rows = useCase.observe().first()
 
         assertEquals(listOf("Bread", "Oats", "Soup", "Rice"), rows.map { it.name })
-        assertEquals(
-            listOf(QuickMealReason.FAVOURITE, QuickMealReason.USUAL_TIME, QuickMealReason.RECENT, QuickMealReason.RECENT),
-            rows.map { it.reason },
+        val reasons = listOf(
+            QuickMealReason.FAVOURITE,
+            QuickMealReason.USUAL_TIME,
+            QuickMealReason.RECENT,
+            QuickMealReason.RECENT,
         )
+        assertEquals(reasons, rows.map { it.reason })
+        assertEquals(2, rows[1].usualCount)
         assertNull(rows.first().eventTime)
         assertEquals(now - 2 * DAY + SIX_HOURS, rows[2].eventTime?.utcEpochMs)
     }

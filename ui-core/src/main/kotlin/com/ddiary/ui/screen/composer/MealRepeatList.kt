@@ -34,7 +34,8 @@ internal fun mealRepeatList(state: MealFormUiState, controller: MealFormControll
                     title = if (meal.reason == QuickMealReason.FAVOURITE) FAVOURITE_MARK + meal.name else meal.name,
                     subtitle = when (meal.reason) {
                         QuickMealReason.FAVOURITE -> stringResource(R.string.meal_repeat_favourite)
-                        QuickMealReason.USUAL_TIME -> stringResource(R.string.meal_repeat_usual)
+                        QuickMealReason.USUAL_TIME -> LocalContext.current.resources
+                            .getQuantityString(R.plurals.meal_repeat_usual, meal.usualCount, meal.usualCount)
                         QuickMealReason.RECENT -> eventTime?.let { relativeTime(it, now) }
                     },
                     trailing = meal.carbsGrams?.let {

@@ -24,15 +24,17 @@ class MealFormQuickChipsTest {
         repository.seed(meal("dup", "meal 1", now - 9 * HOUR))
         advanceUntilIdle()
 
-        assertEquals(listOf("Meal 1", "Meal 2", "Meal 3", "Meal 4", "Meal 5"), viewModel.state.value.meal.quick.map { it.name })
+        val names = viewModel.state.value.meal.quick.map { it.name }
+        assertEquals(listOf("Meal 1", "Meal 2", "Meal 3", "Meal 4", "Meal 5"), names)
     }
 
     @Test
-    fun theListRanksMealsEatenAroundThisTimeOfDayBeforeTheNewest() = runMealFormTest {
+    fun theListRanksMealsEatenTwiceAroundThisTimeOfDayBeforeTheNewest() = runMealFormTest {
         val repository = FakeMealRepository()
         val viewModel = opened(repository)
 
         repository.seed(meal("near", "Lunch", now - 24 * HOUR + HOUR))
+        repository.seed(meal("near2", "Lunch", now - 48 * HOUR + HOUR))
         repository.seed(meal("far", "Dinner", now - 24 * HOUR + 6 * HOUR))
         advanceUntilIdle()
 
