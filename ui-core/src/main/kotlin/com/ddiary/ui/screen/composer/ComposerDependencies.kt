@@ -13,6 +13,8 @@ import com.ddiary.diary.MealEntryService
 import com.ddiary.diary.MealRepository
 import com.ddiary.diary.ObserveInjectionSitesUseCase
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
+import com.ddiary.diary.ObserveRecentMealsUseCase
+import com.ddiary.diary.RepeatMealUseCase
 import com.ddiary.diary.ResolveDefaultInsulinUseCase
 import com.ddiary.diary.RestoreRecordUseCase
 import com.ddiary.diary.SuggestMealsUseCase
@@ -29,6 +31,8 @@ data class ComposerDependencies(
     val mealEntryService: MealEntryService,
     val favourites: FavouritesUseCase,
     val suggestMeals: SuggestMealsUseCase,
+    val repeatMeal: RepeatMealUseCase,
+    val recentMeals: ObserveRecentMealsUseCase,
     val observeInsulinCatalog: ObserveInsulinCatalogUseCase,
     val observeInjectionSites: ObserveInjectionSitesUseCase,
     val resolveDefaultInsulin: ResolveDefaultInsulinUseCase,

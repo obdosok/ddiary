@@ -39,6 +39,13 @@ internal fun ColumnScope.importedMealBody(
         verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space4),
     ) {
         importedMealView(meal = meal, time = state.time)
+        if (state.editingRecordId != null) {
+            repeatMealChip(
+                enabled = !state.meal.isSaving && !state.isDeleting,
+                onClick = viewModel.repeatMeal::onRequested,
+                typography = typography,
+            )
+        }
         if (state.editingRecordId != null && onShowOnChart != null) {
             showOnChartChip(
                 enabled = !state.meal.isSaving && !state.isDeleting,

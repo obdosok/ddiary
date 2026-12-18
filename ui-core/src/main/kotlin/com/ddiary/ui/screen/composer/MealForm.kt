@@ -22,6 +22,7 @@ internal fun mealForm(state: MealFormUiState, controller: MealFormController, ed
     Column(verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space4)) {
         if (state.isEmptyNewForm(editing)) {
             mealQuickChips(state.favourites, enabled, controller)
+            mealRecentChips(state.recent, enabled, controller)
         }
         if (editing && state.mealFavouriteName() != null) {
             mealFavouriteChip(state.hasMealFavourite(), enabled && !deleting, controller::onMealFavouriteToggled)

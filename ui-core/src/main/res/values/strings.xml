@@ -166,6 +166,8 @@
     <string name="meal_favourites_label">Favourites · tap and Save</string>
     <string name="meal_favourite_component_chip">★ %1$s · %2$s · %3$s g</string>
     <string name="meal_favourite_meal_chip">★ %1$s · meal · %2$s g</string>
+    <string name="meal_recent_label">Recent</string>
+    <string name="meal_recent_chip">%1$s · %2$s g</string>
     <string name="meal_favourite_add">☆ Add to favourites</string>
     <string name="meal_favourite_remove">★ In favourites</string>
     <string name="meal_add_component">+ Component</string>
@@ -351,6 +353,7 @@
     <string name="chart_marker_menu_fingerstick">Fingerstick %1$s · %2$s</string>
     <string name="sources_title">Data sources</string>
     <string name="editor_show_on_chart">Show on chart</string>
+    <string name="editor_repeat_meal">Repeat meal</string>
     <string name="sources_companion">Local companion</string>
     <string name="sources_status_connected">Connected · synced %1$s, %2$s ago</string>
     <string name="sources_status_not_responding">Not responding · last sync %1$s ago</string>

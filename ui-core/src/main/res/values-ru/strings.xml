@@ -176,6 +176,8 @@
     <string name="meal_favourites_label">Избранное · тап и «Сохранить»</string>
     <string name="meal_favourite_component_chip">★ %1$s · %2$s · %3$s г</string>
     <string name="meal_favourite_meal_chip">★ %1$s · еда · %2$s г</string>
+    <string name="meal_recent_label">Недавние</string>
+    <string name="meal_recent_chip">%1$s · %2$s г</string>
     <string name="meal_favourite_add">☆ В избранное</string>
     <string name="meal_favourite_remove">★ В избранном</string>
     <string name="meal_add_component">+ Компонент</string>
@@ -363,6 +365,7 @@
     <string name="chart_marker_menu_fingerstick">Глюкометр %1$s · %2$s</string>
     <string name="sources_title">Источники данных</string>
     <string name="editor_show_on_chart">Показать на графике</string>
+    <string name="editor_repeat_meal">Повторить еду</string>
     <string name="sources_companion">Локальный компаньон</string>
     <string name="sources_status_connected">Подключён · синхронизация %1$s, %2$s назад</string>
     <string name="sources_status_not_responding">Не отвечает · последняя синхронизация %1$s назад</string>

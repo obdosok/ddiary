@@ -39,7 +39,10 @@ class ComposerViewModel(
     private val effectChannel = Channel<ComposerUiEffect>(Channel.BUFFERED)
     private val store = ComposerStateStore(
         freshState(anchor = time.nowEventTime(), isOpen = false, display = display),
-        onClosed = { mealForm.onClosed() },
+        onClosed = {
+            mealForm.onClosed()
+            repeatMeal.invalidate()
+        },
     )
     private val glucoseRepository = dependencies.glucoseRepository
     private val insulinRepository = dependencies.insulinRepository
@@ -58,6 +61,18 @@ class ComposerViewModel(
         formatters = RecordFormatters(insulinFormatter, mealFormatter),
         scope = viewModelScope,
         effectChannel = effectChannel,
+    )
+    internal val repeatMeal: RepeatMealController = RepeatMealController(
+        store = store,
+        dependencies = dependencies,
+        scope = viewModelScope,
+        onDraft = { draft ->
+            glucoseForm.clearPendingSave()
+            recordActions.onEditorOpened(null)
+            store.update { freshState(anchor = draft.eventTime, isOpen = true, display = display) }
+            insulinForm.onOpened()
+            mealForm.openRepeat(draft)
+        },
     )
     val timeChip = TimeChipController(
         store = store,
@@ -99,6 +114,8 @@ class ComposerViewModel(
             entryService = dependencies.mealEntryService,
             favourites = dependencies.favourites,
             suggestMeals = dependencies.suggestMeals,
+            recentMeals = dependencies.recentMeals,
+            repeatMeal = dependencies.repeatMeal,
             idGenerator = dependencies.idGenerator,
             logger = dependencies.logger,
             time = dependencies.clock,
@@ -111,6 +128,7 @@ class ComposerViewModel(
 
     fun onOpened() {
         loadJob?.cancel()
+        repeatMeal.invalidate()
         glucoseForm.clearPendingSave()
         recordActions.onEditorOpened(null)
         store.update { freshState(anchor = time.nowEventTime(), isOpen = true, display = display) }
@@ -121,6 +139,7 @@ class ComposerViewModel(
     /** Opens the Insulin form for the basal reminder card with the user's scheduled values prefilled. */
     fun onOpenedForBasal(insulinId: String, dose: InsulinUnits) {
         loadJob?.cancel()
+        repeatMeal.invalidate()
         glucoseForm.clearPendingSave()
         recordActions.onEditorOpened(null)
         store.update {
@@ -139,6 +158,7 @@ class ComposerViewModel(
 
     fun onEditOpened(recordId: String) {
         loadJob?.cancel()
+        repeatMeal.invalidate()
         mealForm.onOpened(showFavourites = false)
         loadJob = viewModelScope.launch {
             val outcome = runCatching {
@@ -173,7 +193,7 @@ class ComposerViewModel(
         if (snapshot.isBusy()) return true
         val dirty = snapshot.isDirty()
         if (dirty) {
-            store.update { it.copy(discardDialogVisible = true, pendingShowOnChart = null) }
+            store.update { it.copy(discardDialogVisible = true, pendingShowOnChart = null, pendingRepeat = false) }
         } else {
             close()
         }
@@ -192,7 +212,9 @@ class ComposerViewModel(
         return when {
             !allowed -> null
             snapshot.isDirty() -> {
-                store.update { it.copy(discardDialogVisible = true, pendingShowOnChart = target) }
+                store.update {
+                    it.copy(discardDialogVisible = true, pendingShowOnChart = target, pendingRepeat = false)
+                }
                 null
             }
             else -> {
@@ -204,14 +226,22 @@ class ComposerViewModel(
 
     fun onDiscardConfirmed(): EventTime? {
         val snapshot = store.current()
-        if (snapshot.isDeleting) return null
-        val target = snapshot.pendingShowOnChart
-        close()
-        return target
+        return when {
+            snapshot.isDeleting -> null
+            snapshot.pendingRepeat -> {
+                store.update { it.copy(discardDialogVisible = false, pendingRepeat = false) }
+                repeatMeal.load(snapshot.editingRecordId)
+                null
+            }
+            else -> {
+                close()
+                snapshot.pendingShowOnChart
+            }
+        }
     }
 
     fun onDiscardDismissed() {
-        store.update { it.copy(discardDialogVisible = false, pendingShowOnChart = null) }
+        store.update { it.copy(discardDialogVisible = false, pendingShowOnChart = null, pendingRepeat = false) }
     }
 
     private fun close() {
@@ -259,10 +289,10 @@ class ComposerViewModel(
     }
 }
 
-private fun ComposerUiState.isBusy(): Boolean =
+internal fun ComposerUiState.isBusy(): Boolean =
     glucose.isSaving || insulin.isSaving || meal.isSaving || isDeleting
 
-private fun ComposerUiState.isDirty(): Boolean =
+internal fun ComposerUiState.isDirty(): Boolean =
     importedMeal == null && (glucose.valueText != glucose.openingValueText ||
         insulin.differsFromOpening() ||
         meal.differsFromOpening() ||

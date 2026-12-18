@@ -24,6 +24,7 @@ internal fun MealFormController.stopSuggestions() {
 
 internal fun MealFormController.onClosed() {
     stopFavourites()
+    stopRecent()
     stopSuggestions()
 }
 

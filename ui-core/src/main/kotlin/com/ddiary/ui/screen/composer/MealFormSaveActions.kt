@@ -8,7 +8,9 @@ import com.ddiary.common.TraceId
 import com.ddiary.diary.FavouritesUseCase
 import com.ddiary.diary.MealEntryInput
 import com.ddiary.diary.MealEntryService
+import com.ddiary.diary.ObserveRecentMealsUseCase
 import com.ddiary.diary.RecordType
+import com.ddiary.diary.RepeatMealUseCase
 import com.ddiary.diary.SuggestMealsUseCase
 import com.ddiary.domain.DomainError
 import com.ddiary.ui.screen.manualglucose.logManualGlucoseFailure
@@ -117,6 +119,8 @@ internal data class MealFormEnvironment(
     val entryService: MealEntryService,
     val favourites: FavouritesUseCase,
     val suggestMeals: SuggestMealsUseCase,
+    val recentMeals: ObserveRecentMealsUseCase,
+    val repeatMeal: RepeatMealUseCase,
     val idGenerator: IdGenerator,
     val logger: Logger,
     val time: Clock,
