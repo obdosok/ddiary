@@ -1,0 +1,59 @@
+CREATE TABLE llm_request (
+    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+    created_at_ms INTEGER NOT NULL,
+    request_hash TEXT NOT NULL,
+    mode TEXT NOT NULL CHECK (mode IN ('meal', 'label')),
+    input_text TEXT NOT NULL,
+    photo_file_ref TEXT,
+    response_json TEXT NOT NULL,
+    provider_host TEXT NOT NULL,
+    model TEXT NOT NULL,
+    saved_meal_id TEXT
+);
+
+CREATE UNIQUE INDEX llm_request_request_hash
+ON llm_request(request_hash);
+
+CREATE INDEX llm_request_created_at_ms
+ON llm_request(created_at_ms);
+
+insertOrReplace:
+INSERT OR REPLACE INTO llm_request(
+    created_at_ms,
+    request_hash,
+    mode,
+    input_text,
+    photo_file_ref,
+    response_json,
+    provider_host,
+    model,
+    saved_meal_id
+)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+selectByHash:
+SELECT *
+FROM llm_request
+WHERE request_hash = :request_hash;
+
+selectLatestUnsavedSince:
+SELECT *
+FROM llm_request
+WHERE saved_meal_id IS NULL
+  AND created_at_ms >= :since_ms
+ORDER BY created_at_ms DESC, id DESC
+LIMIT 1;
+
+markSaved:
+UPDATE llm_request
+SET saved_meal_id = :meal_id
+WHERE request_hash = :request_hash;
+
+trimToNewest:
+DELETE FROM llm_request
+WHERE id NOT IN (
+    SELECT id
+    FROM llm_request
+    ORDER BY created_at_ms DESC, id DESC
+    LIMIT :keep
+);
