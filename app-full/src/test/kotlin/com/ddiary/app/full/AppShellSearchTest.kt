@@ -42,7 +42,9 @@ import com.ddiary.diary.ObserveHistoryUseCase
 import com.ddiary.diary.ObserveHomeUseCase
 import com.ddiary.diary.ObserveInjectionSitesUseCase
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
+import com.ddiary.diary.ObserveRecentMealsUseCase
 import com.ddiary.diary.RenameCustomSiteUseCase
+import com.ddiary.diary.RepeatMealUseCase
 import com.ddiary.diary.ResolveDefaultInsulinUseCase
 import com.ddiary.diary.SaveBasalScheduleUseCase
 import com.ddiary.diary.SetDefaultInjectionSiteUseCase
@@ -431,6 +433,8 @@ class AppShellSearchTest {
                     MealUseCases(
                         favouritesUseCase(deps.favourites, deps.meal, logging),
                         SuggestMealsUseCase(deps.meal, EmptyFoodDefaultsSource, Dispatchers.Unconfined),
+                        RepeatMealUseCase(logging.clock),
+                        ObserveRecentMealsUseCase(deps.meal),
                     ),
                     logging,
                     deps.converter,
