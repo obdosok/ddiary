@@ -123,6 +123,7 @@ SET timestamp_utc_ms = :timestamp_utc_ms,
     text = :text,
     portion_factor = :portion_factor,
     duration_minutes = :duration_minutes,
+    photo_file_ref = :photo_file_ref,
     updated_at_ms = :updated_at_ms,
     search_key = :search_key
 WHERE id = :id
@@ -275,3 +276,13 @@ SET name_key = :name_key
 WHERE meal_id = :meal_id
   AND component_order = :component_order
   AND name_key IS NULL;
+
+selectReferencedPhotoRefs:
+SELECT photo_file_ref AS ref
+FROM meal
+WHERE photo_file_ref IS NOT NULL
+  AND (deleted_at_ms IS NULL OR deleted_at_ms > :deleted_after_ms)
+UNION
+SELECT photo_file_ref
+FROM llm_request
+WHERE photo_file_ref IS NOT NULL;

@@ -28,16 +28,15 @@ class ComposerMealRepeatUiTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun recentChipsShowNameAndCarbsAndATapFillsTheForm() {
+    fun repeatRowsShowNameAndCarbsAndATapFillsTheForm() {
         val viewModel = newForm(recentMeal("Porridge"))
 
-        composeRule.onNodeWithText("RECENT · REPEAT").assertIsDisplayed()
+        composeRule.onNodeWithText("REPEAT").assertIsDisplayed()
         composeRule.onNodeWithText("Porridge").assertIsDisplayed()
         composeRule.onNodeWithText("30 g").assertIsDisplayed()
         composeRule.onNodeWithText("Porridge").performClick()
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("RECENT · REPEAT").assertDoesNotExist()
         composeRule.onNodeWithText("\"Porridge\"", substring = true).assertIsDisplayed()
         composeRule.onNodeWithText("Oats", substring = true).assertIsDisplayed()
         assertEquals(1, viewModel.state.value.meal.components.size)
@@ -47,7 +46,7 @@ class ComposerMealRepeatUiTest {
     fun theRowIsAbsentWithoutMeals() {
         newForm()
 
-        composeRule.onNodeWithText("RECENT · REPEAT").assertDoesNotExist()
+        composeRule.onNodeWithText("REPEAT").assertDoesNotExist()
     }
 
     @Test
@@ -58,7 +57,7 @@ class ComposerMealRepeatUiTest {
         viewModel.openMeal(recentMeal("Porridge"), fakes.meal)
         composeRule.showComposerSheet(viewModel)
 
-        composeRule.onNodeWithText("RECENT · REPEAT").assertDoesNotExist()
+        composeRule.onNodeWithText("REPEAT").assertDoesNotExist()
         composeRule.onNodeWithText("Repeat meal").assertIsDisplayed()
     }
 
@@ -67,13 +66,13 @@ class ComposerMealRepeatUiTest {
     fun theRowStaysReachableAtOnePointFiveFontScale() {
         newForm(recentMeal("Two cheese sandwiches with tomato and mayonnaise"))
 
-        composeRule.onNodeWithText("RECENT · REPEAT").assertIsDisplayed()
+        composeRule.onNodeWithText("REPEAT").assertIsDisplayed()
         composeRule.onNodeWithText("Two cheese sandwiches with tomato and mayonnaise").assertIsDisplayed()
     }
 
     @Test
     @Config(fontScale = 1.5f)
-    fun theEditorChipsStayDisplayedAtOnePointFiveFontScale() {
+    fun theEditorActionsStayDisplayedAtOnePointFiveFontScale() {
         val fakes = InsulinFakes()
         val viewModel = createComposerViewModel(insulin = fakes)
         viewModel.openMeal(recentMeal("Porridge"), fakes.meal)
@@ -108,7 +107,7 @@ class ComposerMealRepeatUiTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("New entry").assertIsDisplayed()
-        composeRule.onAllNodesWithText("Beet soup").assertCountEquals(1)
+        composeRule.onAllNodesWithText("Beet soup").assertCountEquals(2)
         composeRule.onNodeWithText("\"Beet soup\"", substring = true).assertIsDisplayed()
         composeRule.onNodeWithText("Save").assertIsDisplayed()
         assertEquals("", viewModel.state.value.meal.components.single().proteinText)

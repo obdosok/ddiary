@@ -4,7 +4,6 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -26,26 +25,28 @@ class ComposerMealFavouritesUiTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun favouriteChipsComeFirstWithTheirCarbsAndThePortionFactor() {
+    fun favouriteRowsComeFirstWithTheirCarbsAndThePortionFactor() {
         val favourites = FakeFavouriteRepository().apply { seed(componentFavourite(), mealFavourite(1.5)) }
         composeRule.showComposerSheet(favouriteViewModel(favourites))
 
-        composeRule.onNodeWithText("USUALLY AT THIS TIME").assertIsDisplayed()
-        composeRule.onNodeWithText("★ Oats · 19 g").assertIsDisplayed()
-        composeRule.onNodeWithText("★ Porridge · 28 g").assertIsDisplayed()
+        composeRule.onNodeWithText("REPEAT").assertIsDisplayed()
+        composeRule.onNodeWithText("★ Oats").assertIsDisplayed()
+        composeRule.onNodeWithText("19 g").assertIsDisplayed()
+        composeRule.onNodeWithText("★ Porridge").assertIsDisplayed()
+        composeRule.onNodeWithText("28 g").assertIsDisplayed()
     }
 
     @Test
-    fun aTapFillsTheFormAndTheChipsStayForASecondItem() {
+    fun aTapFillsTheFormAndTheRowsStayForASecondItem() {
         val favourites = FakeFavouriteRepository().apply { seed(componentFavourite()) }
         val viewModel = favouriteViewModel(favourites)
         composeRule.showComposerSheet(viewModel)
 
-        composeRule.onNodeWithText("★ Oats · 19 g").performClick()
+        composeRule.onNodeWithText("★ Oats").performClick()
         composeRule.waitForIdle()
 
         assertEquals(listOf("Oats"), viewModel.state.value.meal.components.map { it.nameText })
-        composeRule.onNodeWithText("★ Oats · 19 g").assertIsDisplayed()
+        composeRule.onNodeWithText("★ Oats").assertIsDisplayed()
     }
 
     @Test
@@ -59,7 +60,7 @@ class ComposerMealFavouritesUiTest {
 
     @Test
     @Config(fontScale = 1.5f)
-    fun favouriteChipsStayOneRowAtOnePointFiveFontScale() {
+    fun favouriteRowsKeepTheFullNameAtOnePointFiveFontScale() {
         val favourites = FakeFavouriteRepository().apply {
             seed(
                 componentFavourite(),
@@ -75,10 +76,8 @@ class ComposerMealFavouritesUiTest {
         }
         composeRule.showComposerSheet(favouriteViewModel(favourites))
 
-        // Labels keep at most 22 characters of the name; the content description keeps the full name.
-        composeRule.onNodeWithText("★ Greek yoghurt with h… · 19 g").assertExists()
-        composeRule.onNodeWithContentDescription("★ Greek yoghurt with honey and walnuts · 19 g").assertExists()
-        composeRule.onNodeWithText("★ Oats · 19 g").assertExists()
+        composeRule.onNodeWithText("★ Greek yoghurt with honey and walnuts").assertExists()
+        composeRule.onNodeWithText("★ Oats").assertExists()
     }
 
     private fun favouriteViewModel(favourites: FakeFavouriteRepository): ComposerViewModel =

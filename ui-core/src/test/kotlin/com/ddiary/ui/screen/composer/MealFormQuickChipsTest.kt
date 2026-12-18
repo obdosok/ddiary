@@ -15,39 +15,56 @@ class MealFormQuickChipsTest {
     private val now = epochMs(2026, 12, 14, 12, 30)
 
     @Test
-    fun theRecentBlockHoldsTheThreeNewestMealsThatAreNotShownAsChipsAndStaysAbsentWithoutMeals() = runMealFormTest {
+    fun theListHoldsAtMostFiveRowsAndStaysAbsentWithoutMeals() = runMealFormTest {
         val repository = FakeMealRepository()
         val viewModel = opened(repository)
-        assertTrue(viewModel.state.value.meal.recent.isEmpty())
+        assertTrue(viewModel.state.value.meal.quick.isEmpty())
 
-        (1..5).forEach { repository.seed(meal("m$it", "Meal $it", now - it * HOUR)) }
+        (1..7).forEach { repository.seed(meal("m$it", "Meal $it", now - it * HOUR)) }
         repository.seed(meal("dup", "meal 1", now - 9 * HOUR))
         advanceUntilIdle()
 
-        assertEquals(listOf("Meal 1", "Meal 2"), viewModel.state.value.meal.quick.map { it.name })
-        assertEquals(listOf("m3", "m4", "m5"), viewModel.state.value.meal.recent.map { it.id })
+        val names = viewModel.state.value.meal.quick.map { it.name }
+        assertEquals(listOf("Meal 1", "Meal 2", "Meal 3", "Meal 4", "Meal 5"), names)
     }
 
     @Test
-    fun theChipsRankPastMealsEatenAroundThisTimeOfDay() = runMealFormTest {
+    fun theListRanksMealsEatenTwiceAroundThisTimeOfDayBeforeTheNewest() = runMealFormTest {
         val repository = FakeMealRepository()
         val viewModel = opened(repository)
 
         repository.seed(meal("near", "Lunch", now - 24 * HOUR + HOUR))
+        repository.seed(meal("near2", "Lunch", now - 48 * HOUR + HOUR))
         repository.seed(meal("far", "Dinner", now - 24 * HOUR + 6 * HOUR))
         advanceUntilIdle()
 
-        assertEquals(listOf("Lunch"), viewModel.state.value.meal.quick.map { it.name })
+        assertEquals(listOf("Lunch", "Dinner"), viewModel.state.value.meal.quick.map { it.name })
     }
 
     @Test
-    fun aRecentTapRepeatsThatMealIntoTheEmptyFormKeepingTheChosenTime() = runMealFormTest {
+    fun aRowTapOnAFormWithComponentsAppendsAndKeepsTheFormValues() = runMealFormTest {
+        val repository = FakeMealRepository().apply { seed(storedMeal(time = EventTime(now - 5 * HOUR, 0))) }
+        val viewModel = opened(repository)
+        viewModel.mealForm.onComponentAdded("Rice")
+        viewModel.mealForm.onComponentCollapsed()
+
+        viewModel.mealForm.onQuickMealPicked(viewModel.state.value.meal.quick.single())
+
+        val meal = viewModel.state.value.meal
+        assertEquals(2, meal.components.size)
+        assertEquals("Rice", meal.components.first().nameText)
+        assertEquals("", meal.description)
+        assertEquals(1.0, meal.portionFactor)
+    }
+
+    @Test
+    fun aRowTapRepeatsThatMealIntoTheEmptyFormKeepingTheChosenTime() = runMealFormTest {
         val repository = FakeMealRepository().apply { seed(storedMeal(time = EventTime(now - 5 * HOUR, 0))) }
         val viewModel = opened(repository)
         viewModel.timeChip.onEarlierClicked(10)
         val chosen = viewModel.state.value.time.selected
 
-        viewModel.mealForm.onRecentPicked(viewModel.state.value.meal.recent.single())
+        viewModel.mealForm.onQuickMealPicked(viewModel.state.value.meal.quick.single())
 
         val meal = viewModel.state.value.meal
         assertEquals("Porridge", meal.description)
@@ -57,22 +74,6 @@ class MealFormQuickChipsTest {
         assertEquals(chosen, viewModel.state.value.time.selected)
         assertNull(viewModel.state.value.editingRecordId)
         assertTrue(meal.differsFromOpening())
-    }
-
-    @Test
-    fun aRecentTapOnAFormWithComponentsAppendsAndKeepsTheFormValues() = runMealFormTest {
-        val repository = FakeMealRepository().apply { seed(storedMeal(time = EventTime(now - 5 * HOUR, 0))) }
-        val viewModel = opened(repository)
-        viewModel.mealForm.onComponentAdded("Rice")
-        viewModel.mealForm.onComponentCollapsed()
-
-        viewModel.mealForm.onRecentPicked(viewModel.state.value.meal.recent.single())
-
-        val meal = viewModel.state.value.meal
-        assertEquals(2, meal.components.size)
-        assertEquals("Rice", meal.components.first().nameText)
-        assertEquals("", meal.description)
-        assertEquals(1.0, meal.portionFactor)
     }
 
     @Test
@@ -96,7 +97,7 @@ class MealFormQuickChipsTest {
     }
 
     @Test
-    fun theEditorNeverObservesRecentOrQuickMeals() = runMealFormTest {
+    fun theEditorNeverObservesQuickMeals() = runMealFormTest {
         val repository = FakeMealRepository()
         val viewModel = createComposerViewModel(insulin = InsulinFakes(meal = repository))
         viewModel.openMeal(storedMeal(), repository)
@@ -104,7 +105,6 @@ class MealFormQuickChipsTest {
         repository.seed(meal("other", "Other", now))
         advanceUntilIdle()
 
-        assertTrue(viewModel.state.value.meal.recent.isEmpty())
         assertTrue(viewModel.state.value.meal.quick.isEmpty())
     }
 
@@ -121,7 +121,6 @@ class MealFormQuickChipsTest {
         advanceUntilIdle()
 
         assertEquals(listOf("A"), viewModel.state.value.meal.quick.map { it.name })
-        assertTrue(viewModel.state.value.meal.recent.isEmpty())
     }
 
     @Test
@@ -130,7 +129,6 @@ class MealFormQuickChipsTest {
         val logger = FakeLogger()
         val viewModel = opened(repository, logger)
 
-        assertTrue(viewModel.state.value.meal.recent.isEmpty())
         assertTrue(viewModel.state.value.meal.quick.isEmpty())
         assertEquals(listOf("ui.meal_quick_failed"), logger.records.map { it.eventCode.value })
     }

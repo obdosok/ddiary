@@ -162,9 +162,12 @@
     <string name="meal_carbs">Carbs, g</string>
     <string name="meal_protein">Protein, g</string>
     <string name="meal_fat">Fat, g</string>
-    <string name="meal_quick_label">Usually at this time</string>
-    <string name="meal_quick_chip">%1$s · %2$s g</string>
-    <string name="meal_recent_label">Recent · repeat</string>
+    <string name="meal_repeat_label">Repeat</string>
+    <string name="meal_repeat_favourite">favourite</string>
+    <plurals name="meal_repeat_usual">
+        <item quantity="one">usually at this time · %1$d time this month</item>
+        <item quantity="other">usually at this time · %1$d times this month</item>
+    </plurals>
     <string name="meal_recent_carbs">%1$s g</string>
     <string name="meal_recent_today">today, %1$s</string>
     <string name="meal_recent_yesterday">yesterday, %1$s</string>
