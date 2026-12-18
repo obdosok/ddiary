@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -44,7 +45,8 @@ internal fun segmentedControl(
             .fillMaxWidth()
             .clip(RoundedCornerShape(TRACK_CORNER))
             .background(scheme.surfaceContainerHigh)
-            .padding(TRACK_PADDING),
+            .padding(TRACK_PADDING)
+            .selectableGroup(),
     ) {
         labels.forEachIndexed { index, label ->
             val selected = index == selectedIndex
