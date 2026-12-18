@@ -22,6 +22,7 @@ import com.ddiary.ui.screen.history.historyScreen
 import com.ddiary.ui.screen.home.HomeActions
 import com.ddiary.ui.screen.home.HomeViewModel
 import com.ddiary.ui.screen.home.homeScreen
+import com.ddiary.ui.screen.settings.AiRowSummary
 import com.ddiary.ui.screen.settings.BasalScheduleUiState
 import com.ddiary.ui.screen.settings.BasalScheduleViewModel
 import com.ddiary.ui.screen.settings.DataSourcesActions
@@ -34,6 +35,7 @@ import com.ddiary.ui.screen.settings.SettingsAppInfo
 import com.ddiary.ui.screen.settings.SettingsRoute
 import com.ddiary.ui.screen.settings.SiteEditUiState
 import com.ddiary.ui.screen.settings.SiteEditViewModel
+import com.ddiary.ui.screen.settings.aiSettingsScreen
 import com.ddiary.ui.screen.settings.basalScheduleScreen
 import com.ddiary.ui.screen.settings.dataSourcesHost
 import com.ddiary.ui.screen.settings.insulinEditForm
@@ -145,6 +147,11 @@ private fun settingsRouteContent(
             contentPadding = contentPadding,
             onNavigateBack = { route.value = SettingsRoute.LIST },
         )
+        SettingsRoute.AI -> aiSettingsScreen(
+            viewModel = settings.aiSettings,
+            contentPadding = contentPadding,
+            onNavigateBack = { route.value = SettingsRoute.LIST },
+        )
         is SettingsRoute.Screen -> settingsDestination(
             settings = settings,
             route = current,
@@ -165,9 +172,15 @@ private fun settingsDestination(
     val catalogState by settings.insulinCatalog.state.collectAsStateWithLifecycle()
     val sitesState by settings.sites.state.collectAsStateWithLifecycle()
     val dataSourcesState by settings.dataSources.state.collectAsStateWithLifecycle()
+    val aiState by settings.aiSettings.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     settingsScreen(
-        state = state.copy(catalog = catalogState, sites = sitesState, dataSources = dataSourcesState),
+        state = state.copy(
+            catalog = catalogState,
+            sites = sitesState,
+            dataSources = dataSourcesState,
+            ai = AiRowSummary(aiState.setUpProvider),
+        ),
         actions = SettingsActions(
             onDisplayUnitSelected = settings.settings::onDisplayUnitSelected,
             onLanguageClick = { openAppLanguageSettings(context) },
@@ -212,19 +225,20 @@ private fun rememberSettingsRoute(
     }
     BackHandler(enabled = destination != ShellDestination.HOME && !composerOpen) {
         val route = settingsRoute.value
-        when {
-            destination == ShellDestination.SETTINGS && route is SettingsRoute.InsulinEdit ->
-                handleInsulinEditBack(settings.insulinEdit, editState)
-            destination == ShellDestination.SETTINGS && route is SettingsRoute.SiteEdit ->
-                handleSiteEditBack(settings.siteEdit, siteEditState)
-            destination == ShellDestination.SETTINGS && route is SettingsRoute.BASAL_SCHEDULE ->
+        if (destination != ShellDestination.SETTINGS) {
+            onBack()
+            return@BackHandler
+        }
+        when (route) {
+            is SettingsRoute.InsulinEdit -> handleInsulinEditBack(settings.insulinEdit, editState)
+            is SettingsRoute.SiteEdit -> handleSiteEditBack(settings.siteEdit, siteEditState)
+            SettingsRoute.BASAL_SCHEDULE ->
                 if (!handleBasalScheduleBack(settings.basalSchedule, basalState)) {
                     settingsRoute.value = SettingsRoute.LIST
                 }
-            destination == ShellDestination.SETTINGS &&
-                route is SettingsRoute.Screen && route != SettingsRoute.LIST ->
-                settingsRoute.value = SettingsRoute.LIST
-            else -> onBack()
+            SettingsRoute.AI -> settingsRoute.value = SettingsRoute.LIST
+            is SettingsRoute.Screen ->
+                if (route == SettingsRoute.LIST) onBack() else settingsRoute.value = SettingsRoute.LIST
         }
     }
     return settingsRoute

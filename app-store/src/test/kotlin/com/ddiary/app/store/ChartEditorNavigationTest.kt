@@ -256,7 +256,10 @@ class ChartEditorNavigationTest {
                     history,
                     composer,
                     chart,
-                    SettingsViewModels(settings, catalog, edit, sites, siteEdit, basalSchedule, dataSources),
+                    SettingsViewModels(
+                        settings, catalog, edit, sites, siteEdit, basalSchedule, dataSources,
+                        notSetUpAiSettingsViewModel(deps.settings, deps.idGenerator, deps.clock, deps.logger),
+                    ),
                 )
             }
         }

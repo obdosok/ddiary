@@ -267,6 +267,7 @@ class ChartEditorNavigationTest {
                     chart,
                     SettingsViewModels(
                         settings, catalog, edit, sites, siteEdit, basalSchedule, dataSources, targetRange,
+                        notSetUpAiSettingsViewModel(deps.settings, deps.idGenerator, deps.clock, deps.logger),
                     ),
                 )
             }

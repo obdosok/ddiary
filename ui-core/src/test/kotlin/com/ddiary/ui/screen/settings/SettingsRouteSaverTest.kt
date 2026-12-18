@@ -19,4 +19,13 @@ class SettingsRouteSaverTest {
             with(saver) { scope.save(SettingsRoute.SiteEdit(null)) }?.let(saver::restore),
         )
     }
+
+    @Test
+    fun aiRouteRoundTrips() {
+        val scope = SaverScope { true }
+        assertEquals(
+            SettingsRoute.AI,
+            with(saver) { scope.save(SettingsRoute.AI) }?.let(saver::restore),
+        )
+    }
 }

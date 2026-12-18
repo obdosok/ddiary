@@ -271,10 +271,10 @@ class SettingsScreenUiTest {
     }
 
     @Test
-    fun otherHeadingDirectlyFollowsTheInsulinsGroupWithoutFullSections() {
+    fun otherHeadingDirectlyFollowsTheAiGroupWithoutFullSections() {
         showSettings()
         val lastSectionRow = composeRule
-            .onNodeWithText("Nightscout, xDrip+, Health Connect")
+            .onNodeWithText("Not set up")
             .fetchSemanticsNode()
             .boundsInRoot
         val other = composeRule.onNodeWithText("Other").fetchSemanticsNode().boundsInRoot
@@ -283,7 +283,7 @@ class SettingsScreenUiTest {
             expectedGap,
             other.top - lastSectionRow.bottom,
             1f,
-            "Other $other should directly follow the Data sources row $lastSectionRow",
+            "Other $other should directly follow the AI row $lastSectionRow",
         )
     }
 
