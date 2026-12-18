@@ -425,4 +425,25 @@
     <string name="new_source_message">Приложение-компаньон переустановлено или его данные сброшены. Загрузить записи из новой установки? Уже загруженные записи останутся в дневнике.</string>
     <string name="new_source_not_now">Не сейчас</string>
     <string name="new_source_import">Загрузить</string>
+    <string name="settings_ai">ИИ</string>
+    <string name="settings_ai_not_set_up">Не настроено</string>
+    <string name="settings_ai_summary">%1$s · ключ сохранён</string>
+    <string name="ai_settings_provider">Провайдер</string>
+    <string name="ai_settings_custom">Свой</string>
+    <string name="ai_settings_base_url">Адрес API</string>
+    <string name="ai_settings_https_only">Укажите адрес https://.</string>
+    <string name="ai_settings_model">Модель</string>
+    <string name="ai_settings_model_hint">Название модели у провайдера</string>
+    <string name="ai_settings_key">Ваш ключ API</string>
+    <string name="ai_settings_key_saved">Ключ сохранён</string>
+    <string name="ai_settings_key_replace">Заменить</string>
+    <string name="ai_settings_key_remove">Удалить</string>
+    <string name="ai_settings_key_remove_body">Удалить сохранённый ключ? Оценка ИИ не будет работать, пока вы не добавите ключ.</string>
+    <string name="ai_settings_consent">Отправка еды в %1$s</string>
+    <string name="ai_settings_consent_none">Не дано: спросим перед первой оценкой ИИ</string>
+    <string name="ai_settings_consent_withdraw">Отозвать согласие</string>
+    <string name="ai_consent_title">Отправить эту еду в %1$s?</string>
+    <string name="ai_consent_body">Фото и текст этой еды уйдут в %1$s (%2$s) с вашим ключом. Глюкоза, инсулин и личные данные не отправляются. Оценка может ошибаться — проверьте её перед сохранением.</string>
+    <string name="ai_consent_agree">Согласен</string>
+    <string name="ai_consent_not_now">Не сейчас</string>
 </resources>

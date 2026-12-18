@@ -12,4 +12,5 @@ data class SettingsUiState(
     val catalog: InsulinCatalogUiState = InsulinCatalogUiState(),
     val sites: InjectionSitesUiState = InjectionSitesUiState(),
     val dataSources: DataSourcesUiState = DataSourcesUiState(),
+    val ai: AiRowSummary = AiRowSummary(),
 )

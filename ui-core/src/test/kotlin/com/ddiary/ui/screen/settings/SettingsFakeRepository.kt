@@ -14,6 +14,8 @@ internal class SettingsFakeRepository(initial: DisplayUnit = DisplayUnit.MG_DL) 
     val savedSites = mutableListOf<InjectionSite?>()
     var failure: Throwable? = null
     var observeUnitFailure: Throwable? = null
+    var aiFailure: Throwable? = null
+    var aiObserveFailure: Throwable? = null
     private val unit = MutableStateFlow(initial)
     private val defaultSite = MutableStateFlow<InjectionSite?>(null)
 
@@ -36,17 +38,21 @@ internal class SettingsFakeRepository(initial: DisplayUnit = DisplayUnit.MG_DL) 
 
     private val aiSettings = MutableStateFlow(AiSettings())
 
-    override fun observeAiSettings(): Flow<AiSettings> = aiSettings
+    override fun observeAiSettings(): Flow<AiSettings> =
+        aiObserveFailure?.let { failure -> flow { throw failure } } ?: aiSettings
 
     override suspend fun setAiProvider(provider: String?, baseUrl: String?, model: String?) {
+        aiFailure?.let { throw it }
         aiSettings.value = aiSettings.value.copy(provider = provider, baseUrl = baseUrl, model = model)
     }
 
     override suspend fun setAiConsent(host: String, atMs: Long) {
+        aiFailure?.let { throw it }
         aiSettings.value = aiSettings.value.copy(consentHost = host, consentAtMs = atMs)
     }
 
     override suspend fun clearAiConsent() {
+        aiFailure?.let { throw it }
         aiSettings.value = aiSettings.value.copy(consentHost = null, consentAtMs = null)
     }
 }

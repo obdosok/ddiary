@@ -16,6 +16,7 @@ import com.ddiary.ui.screen.history.HistoryViewModel
 import com.ddiary.ui.screen.history.historyViewModelFactory
 import com.ddiary.ui.screen.home.HomeViewModel
 import com.ddiary.ui.screen.home.homeViewModelFactory
+import com.ddiary.ui.screen.settings.AiSettingsViewModel
 import com.ddiary.ui.screen.settings.BasalScheduleViewModel
 import com.ddiary.ui.screen.settings.DataSourcesViewModel
 import com.ddiary.ui.screen.settings.InjectionSitesViewModel
@@ -24,6 +25,7 @@ import com.ddiary.ui.screen.settings.InsulinEditViewModel
 import com.ddiary.ui.screen.settings.SettingsDependencies
 import com.ddiary.ui.screen.settings.SettingsViewModel
 import com.ddiary.ui.screen.settings.SiteEditViewModel
+import com.ddiary.ui.screen.settings.aiSettingsViewModelFactory
 import com.ddiary.ui.screen.settings.basalScheduleViewModelFactory
 import com.ddiary.ui.screen.settings.injectionSitesViewModelFactory
 import com.ddiary.ui.screen.settings.insulinCatalogViewModelFactory
@@ -117,8 +119,12 @@ private fun rememberSettingsViewModels(
         key = "data-sources",
         factory = remember(application) { application.dataSourcesViewModelFactory() },
     )
+    val aiSettings: AiSettingsViewModel = viewModel(
+        key = "ai-settings",
+        factory = remember(application) { aiSettingsViewModelFactory(application.ai.settingsDependencies) },
+    )
     return SettingsViewModels(
-        settings, catalog, edit, sites, siteEdit, basalSchedule, dataSources,
+        settings, catalog, edit, sites, siteEdit, basalSchedule, dataSources, aiSettings,
     )
 }
 

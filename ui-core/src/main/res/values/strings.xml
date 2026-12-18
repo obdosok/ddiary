@@ -403,4 +403,25 @@
     <string name="new_source_message">The companion app was reinstalled or its data was reset. Import records from the new installation? Records already in the diary stay.</string>
     <string name="new_source_not_now">Not now</string>
     <string name="new_source_import">Import</string>
+    <string name="settings_ai">AI</string>
+    <string name="settings_ai_not_set_up">Not set up</string>
+    <string name="settings_ai_summary">%1$s · key saved</string>
+    <string name="ai_settings_provider">Provider</string>
+    <string name="ai_settings_custom">Custom</string>
+    <string name="ai_settings_base_url">Base URL</string>
+    <string name="ai_settings_https_only">Use an https:// address.</string>
+    <string name="ai_settings_model">Model</string>
+    <string name="ai_settings_model_hint">Model name from your provider</string>
+    <string name="ai_settings_key">Your API key</string>
+    <string name="ai_settings_key_saved">Key saved</string>
+    <string name="ai_settings_key_replace">Replace</string>
+    <string name="ai_settings_key_remove">Remove</string>
+    <string name="ai_settings_key_remove_body">Remove the saved key? AI estimates stop until you add a key.</string>
+    <string name="ai_settings_consent">Sending meals to %1$s</string>
+    <string name="ai_settings_consent_none">Not given: asked before the first AI estimate</string>
+    <string name="ai_settings_consent_withdraw">Withdraw consent</string>
+    <string name="ai_consent_title">Send this meal to %1$s?</string>
+    <string name="ai_consent_body">The meal\'s photo and text go to %1$s (%2$s) with your own key. Glucose, insulin, and personal data are never sent. Estimates can be wrong: check them before saving.</string>
+    <string name="ai_consent_agree">Agree</string>
+    <string name="ai_consent_not_now">Not now</string>
 </resources>
