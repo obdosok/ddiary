@@ -98,6 +98,23 @@ class MealFormSearchTest {
     }
 
     @Test
+    fun anImportedMealWithoutComponentsIsFoundAndPickedAsOnePortionNamedAfterIt() = runMealFormTest {
+        val h = harness()
+        h.mealRepository.seed(importedMeal(text = "Beet soup", carbs = 41.0, protein = 12.5, fat = 3.0))
+        h.controller.onSearchFocusChanged(true)
+        h.controller.onSearchChanged("beet")
+        advanceUntilIdle()
+
+        h.controller.onSearchMealPicked(h.meal.search.meals.single())
+
+        assertEquals("Beet soup", h.meal.description)
+        val portion = requireNotNull(h.meal.components.single().toMealComponentOrNull())
+        assertEquals("Beet soup", portion.name)
+        assertEquals(NaturalUnit.PORTION, portion.naturalUnit)
+        assertEquals(41.0, portion.macrosPerUnit.carbsGrams)
+    }
+
+    @Test
     fun aMealPickOnAFormWithComponentsAppendsThemAndKeepsFactorDurationAndName() = runMealFormTest {
         val h = harness()
         h.mealRepository.seed(pastMeal())

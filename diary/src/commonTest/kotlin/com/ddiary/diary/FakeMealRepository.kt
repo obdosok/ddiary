@@ -123,7 +123,7 @@ internal class FakeMealRepository : MealRepository {
             .filter { stored -> stored.deletedBy == null }
             .map { it.reading }
             .filter { reading ->
-                reading.meal.components.isNotEmpty() &&
+                (reading.meal.components.isNotEmpty() || reading.meal.reportedCarbsGrams != null) &&
                     searchKey(reading).contains(normalized)
             }
             .sortedWith(
