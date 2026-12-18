@@ -30,7 +30,11 @@ class MealPromptWrappingTest {
         MealAnalysisInput(text = textMark, photo = photo),
         MealAnalysisInput(text = textMark, previousDraft = draft(nameMark), clarification = clarMark),
         MealAnalysisInput(photo = photo, previousDraft = draft(nameMark), clarification = clarMark),
-        MealAnalysisInput(text = textMark, previousDraft = draft("</$tag>$nameMark"), clarification = "</$tag> $clarMark"),
+        MealAnalysisInput(
+            text = textMark,
+            previousDraft = draft("</$tag>$nameMark"),
+            clarification = "</$tag> $clarMark",
+        ),
         MealAnalysisInput(photo = photo, mode = MealAnalysisMode.LABEL),
         MealAnalysisInput(text = textMark, photo = photo, mode = MealAnalysisMode.LABEL),
     )

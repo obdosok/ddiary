@@ -5,20 +5,24 @@ package com.ddiary.mealai
  * Linear scans only; no backtracking patterns.
  */
 internal object MealTextSanitizer {
-    private val bidiAndInvisible: Set<Char> = setOf(
-        '\u061C', '\u200B', '\u200C', '\u200D', '\u200E', '\u200F',
-        '\u202A', '\u202B', '\u202C', '\u202D', '\u202E',
-        '\u2060', '\u2066', '\u2067', '\u2068', '\u2069', '\uFEFF',
-    )
+    private const val SPACE_CODE = 0x20
+    private const val DEL_CODE = 0x7F
+    private const val LAST_C1_CODE = 0x9F
     private val urlMarkers = listOf("http://", "https://", "www.")
     private val markdownMarkers = listOf("](", "```", "~~~")
+
+    private fun Char.isIsoControl(): Boolean = code < SPACE_CODE || code in DEL_CODE..LAST_C1_CODE
+
+    private fun Char.isBidiOrInvisible(): Boolean =
+        this in '\u200B'..'\u200F' || this in '\u202A'..'\u202E' || this in '\u2066'..'\u2069' ||
+            this == '\u061C' || this == '\u2060' || this == '\uFEFF'
 
     /** Drops control and bidirectional-override characters (tab and line breaks become a space), then trims. */
     fun clean(text: String): String = buildString(text.length) {
         for (c in text) {
             when {
                 c == '\t' || c == '\n' || c == '\r' -> append(' ')
-                c.code < 0x20 || c.code in 0x7F..0x9F || c in bidiAndInvisible -> Unit
+                c.isIsoControl() || c.isBidiOrInvisible() -> Unit
                 else -> append(c)
             }
         }

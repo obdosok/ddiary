@@ -66,7 +66,11 @@ class MealOutputHandlingTest {
 
     @Test
     fun harmlessLookalikesAreAccepted() = runTest {
-        val raw = draftJson(dish = "Soup (hot) 5 < 6 @ home", component = "Mac & cheese", notes = "Approx. 1.5 cups; e.g. bowl")
+        val raw = draftJson(
+            dish = "Soup (hot) 5 < 6 @ home",
+            component = "Mac & cheese",
+            notes = "Approx. 1.5 cups; e.g. bowl",
+        )
 
         assertIs<MealAnalysisResult.Success>(analyze(raw).result)
     }
@@ -89,7 +93,11 @@ class MealOutputHandlingTest {
         return Run(result, fake.requests.size, events)
     }
 
-    private fun draftJson(dish: String = "Pasta", component: String = "Pasta", notes: String = "Standard portion."): String =
+    private fun draftJson(
+        dish: String = "Pasta",
+        component: String = "Pasta",
+        notes: String = "Standard portion.",
+    ): String =
         """{"dish_name": "$dish", "components": [{"name": "$component", "is_dish": false, "natural_unit": "piece",
         "unit_count": 1.0, "carbs_per_unit_g": 0.4, "protein_per_unit_g": 0.1, "fat_per_unit_g": 0.1,
         "total_grams": null}], "confidence": "high", "notes": "$notes"}"""

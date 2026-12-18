@@ -28,7 +28,9 @@ data class MealAnalysisInput(
         require(previousDraft == null || previousDraft.isNotEmpty()) {
             "MealAnalysisInput previousDraft must not be empty"
         }
-        require(clarification == null || (clarification.isNotBlank() && clarification.length <= MAX_CLARIFICATION_LENGTH)) {
+        require(
+            clarification == null || (clarification.isNotBlank() && clarification.length <= MAX_CLARIFICATION_LENGTH),
+        ) {
             "MealAnalysisInput clarification must be non-blank and at most $MAX_CLARIFICATION_LENGTH characters"
         }
         require(mode != MealAnalysisMode.LABEL || (photo != null && previousDraft == null)) {
