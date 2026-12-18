@@ -219,6 +219,7 @@ class MealFormDirtyAndSessionTest {
         val viewModel = createComposerViewModel(insulin = InsulinFakes(meal = mealRepository))
         viewModel.openMeal(storedMeal(), mealRepository)
         advanceUntilIdle()
+        viewModel.mealForm.onDescriptionChanged("Changed")
         viewModel.mealForm.onSaveClicked()
         runCurrent()
         assertTrue(viewModel.state.value.meal.isSaving)

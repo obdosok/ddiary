@@ -54,6 +54,7 @@ class ComposerMealEditorSaveFailureTest {
         val viewModel = openedEditor(repository, logger, idGenerator)
         repository.updateFailure = IllegalStateException("SECRET-MEAL-TEXT 41 g")
         logger.failNextLogWith = IllegalStateException("SECRET-MEAL-TEXT 41 g")
+        viewModel.mealForm.onDescriptionChanged("Changed")
 
         viewModel.mealForm.onSaveClicked()
         advanceUntilIdle()
@@ -88,6 +89,7 @@ class ComposerMealEditorSaveFailureTest {
         val viewModel = openedEditor(repository, FakeLogger())
         val gate = CompletableDeferred<Unit>()
         repository.updateGate = gate
+        viewModel.mealForm.onDescriptionChanged("Edited")
 
         viewModel.mealForm.onSaveClicked()
         runCurrent()
@@ -95,7 +97,7 @@ class ComposerMealEditorSaveFailureTest {
         viewModel.mealForm.onDescriptionChanged("Ignored")
         viewModel.recordActions.onDeleteRequested()
         assertTrue(viewModel.state.value.meal.isSaving)
-        assertEquals("Porridge", viewModel.state.value.meal.description)
+        assertEquals("Edited", viewModel.state.value.meal.description)
         assertNull(viewModel.state.value.deletePrompt)
         gate.complete(Unit)
         advanceUntilIdle()
@@ -129,6 +131,7 @@ class ComposerMealEditorSaveFailureTest {
                 CoroutineExceptionHandler { _, throwable -> caught += throwable },
         )
         val cancelled = editorHarness(scope, CancellationException("cancelled"))
+        cancelled.controller.onDescriptionChanged("Changed")
         cancelled.controller.onSaveClicked()
         advanceUntilIdle()
         assertTrue(cancelled.logger.records.isEmpty())
@@ -138,6 +141,7 @@ class ComposerMealEditorSaveFailureTest {
 
         val fatal = AssertionError("fatal")
         val fatalHarness = editorHarness(scope, fatal)
+        fatalHarness.controller.onDescriptionChanged("Changed")
         fatalHarness.controller.onSaveClicked()
         advanceUntilIdle()
         assertSame(fatal, caught.single())

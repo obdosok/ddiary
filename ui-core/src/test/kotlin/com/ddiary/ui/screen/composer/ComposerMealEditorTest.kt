@@ -56,25 +56,59 @@ class ComposerMealEditorTest {
     }
 
     @Test
-    fun savingAnUntouchedEditorWritesTheStoredDoublesBackUnchanged() = runMealFormTest {
+    fun savingAnUntouchedEditorClosesWithoutWritingOrSavedEffect() = runMealFormTest {
+        val repository = FakeMealRepository()
+        val viewModel = createComposerViewModel(insulin = InsulinFakes(meal = repository))
+        val effects = mutableListOf<ComposerUiEffect>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.toList(effects) }
+        viewModel.openMeal(storedMeal(), repository)
+        advanceUntilIdle()
+
+        viewModel.mealForm.onSaveClicked()
+        advanceUntilIdle()
+
+        assertTrue(repository.updated.isEmpty())
+        assertTrue(repository.inserted.isEmpty())
+        assertFalse(viewModel.state.value.isOpen)
+        assertTrue(effects.isEmpty())
+    }
+
+    @Test
+    fun aTimeOnlyEditWritesTheExactDoublesBackWithTheNewTime() = runMealFormTest {
         val repository = FakeMealRepository()
         val viewModel = createComposerViewModel(insulin = InsulinFakes(meal = repository))
         val stored = storedMeal()
-        val effects = mutableListOf<ComposerUiEffect>()
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.toList(effects) }
         viewModel.openMeal(stored, repository)
         advanceUntilIdle()
+        viewModel.timeChip.onEarlierClicked(30)
+        val selected = viewModel.state.value.time.selected
 
         viewModel.mealForm.onSaveClicked()
         advanceUntilIdle()
 
         val written = repository.updated.single()
         assertEquals(stored.meal, written.meal)
+        assertEquals(selected, written.eventTime)
+        assertEquals(1.0 / 3.0, written.meal.components.single().unitCount)
+        assertEquals(1.0 / 3.0, written.meal.components.single().macrosPerUnit.carbsGrams)
+    }
+
+    @Test
+    fun aDescriptionOnlyEditWritesTheExactDoublesBackWithTheStoredTime() = runMealFormTest {
+        val repository = FakeMealRepository()
+        val viewModel = createComposerViewModel(insulin = InsulinFakes(meal = repository))
+        val stored = storedMeal()
+        viewModel.openMeal(stored, repository)
+        advanceUntilIdle()
+        viewModel.mealForm.onDescriptionChanged("Porridge with berries")
+
+        viewModel.mealForm.onSaveClicked()
+        advanceUntilIdle()
+
+        val written = repository.updated.single()
+        assertEquals("Porridge with berries", written.meal.text)
+        assertEquals(stored.meal.components, written.meal.components)
         assertEquals(stored.eventTime, written.eventTime)
-        assertEquals(stored.id, written.id)
-        assertTrue(repository.inserted.isEmpty())
-        assertFalse(viewModel.state.value.isOpen)
-        assertEquals(listOf<ComposerUiEffect>(ComposerUiEffect.Saved), effects)
     }
 
     @Test

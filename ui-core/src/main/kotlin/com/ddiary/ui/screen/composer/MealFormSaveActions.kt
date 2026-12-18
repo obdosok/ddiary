@@ -31,6 +31,10 @@ internal fun MealFormController.submit(composer: ComposerUiState) {
                 saveErrorVisible = false,
             )
         }
+    } else if (composer.editingRecordId != null && !meal.differsFromOpening() &&
+        composer.time.selected == composer.time.opening
+    ) {
+        store.update { it.closed() }
     } else {
         val input = MealEntryInput(
             text = meal.description,

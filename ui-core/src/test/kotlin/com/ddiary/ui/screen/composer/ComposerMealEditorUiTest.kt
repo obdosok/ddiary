@@ -14,7 +14,7 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
-import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,7 +30,7 @@ class ComposerMealEditorUiTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun theEditorShowsTheStoredMealAndSaveWritesItBackThroughEdit() {
+    fun theEditorShowsTheStoredMealAndAnUntouchedSaveClosesItWithoutWriting() {
         val fakes = InsulinFakes()
         val viewModel = createComposerViewModel(insulin = fakes)
         viewModel.openMeal(storedMeal(), fakes.meal)
@@ -40,10 +40,10 @@ class ComposerMealEditorUiTest {
         composeRule.onNodeWithText("Oats", substring = true).assertIsDisplayed()
         composeRule.onNodeWithText("Delete").assertIsDisplayed()
         composeRule.onNodeWithText("Save").performClick()
-        composeRule.waitUntil(TIMEOUT_MS) { fakes.meal.updated.isNotEmpty() }
+        composeRule.waitUntil(TIMEOUT_MS) { !viewModel.state.value.isOpen }
 
-        assertEquals(storedMeal().meal, fakes.meal.updated.single().meal)
-        assertEquals(false, viewModel.state.value.isOpen)
+        assertTrue(fakes.meal.updated.isEmpty())
+        assertTrue(fakes.meal.inserted.isEmpty())
     }
 
     @Test
