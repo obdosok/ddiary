@@ -1,19 +1,46 @@
 package com.ddiary.mealai
 
+import com.ddiary.common.IdGenerator
+import com.ddiary.common.LogRecord
+import com.ddiary.common.Logger
 import com.ddiary.domain.meal.MacroSource
 import com.ddiary.llm.LlmResponse
 import kotlinx.coroutines.test.runTest
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class CachedMealAnalysisTest {
     private val cache = FakeMealAnalysisCache()
+    private val records = mutableListOf<LogRecord>()
+    private val logger = object : Logger {
+        override fun log(record: LogRecord) {
+            records += record
+        }
+    }
+    private val ids = object : IdGenerator {
+        override fun nextId() = "trace-1"
+    }
 
-    private fun wrapper(client: FakeLlmClient, host: String = "api.example.com") =
-        CachedMealAnalysis(MealVisionAnalyzer(client), cache, host, "m1") { 1_000L }
+    private val reporter = CacheFailureReporter(logger, ids) { 1_000L }
+
+    private fun wrapper(client: FakeLlmClient, host: String = "api.example.com", store: MealAnalysisCache = cache) =
+        CachedMealAnalysis(MealVisionAnalyzer(client), store, host, "m1", reporter) { 1_000L }
+
+    private fun failingCache(
+        failure: Throwable,
+        onFind: Boolean = false,
+        onPut: Boolean = false,
+    ) = object : MealAnalysisCache by cache {
+        override suspend fun find(hash: String): MealAnalysisCacheEntry? =
+            if (onFind) throw failure else cache.find(hash)
+
+        override suspend fun put(entry: MealAnalysisCacheEntry) = if (onPut) throw failure else cache.put(entry)
+    }
 
     private fun eggClient() = FakeLlmClient { LlmResponse(rawOutput = EGG_JSON, model = "m1") }
 
@@ -104,6 +131,40 @@ class CachedMealAnalysisTest {
         assertTrue(client.requests.size > calls)
         assertEquals(hash, outcome.requestHash)
         assertIs<MealAnalysisResult.Success>(outcome.result)
+    }
+
+    @Test
+    fun aFailingCacheReadCountsAsAMissAndIsReportedOnce() = runTest {
+        val client = eggClient()
+        val store = failingCache(IllegalStateException("meal text: boiled egg"), onFind = true)
+
+        val outcome = wrapper(client, store = store).analyze(MealAnalysisInput(text = "boiled egg"))
+
+        assertIs<MealAnalysisResult.Success>(outcome.result)
+        assertTrue(client.requests.isNotEmpty())
+        assertEquals(listOf("mealai.cache_read_failed"), records.map { it.eventCode.value })
+    }
+
+    @Test
+    fun aFailingCacheWriteStillReturnsTheFreshDraftAndReportsOnceWithoutMealText() = runTest {
+        val store = failingCache(IllegalStateException("boiled egg"), onPut = true)
+
+        val outcome = wrapper(eggClient(), store = store).analyze(MealAnalysisInput(text = "boiled egg"))
+
+        assertIs<MealAnalysisResult.Success>(outcome.result)
+        val record = records.single()
+        assertEquals("mealai.cache_write_failed", record.eventCode.value)
+        assertTrue(!record.toString().contains("boiled egg", ignoreCase = true), record.toString())
+    }
+
+    @Test
+    fun cancellationInTheCacheIsRethrownAndNotReported() = runTest {
+        val store = failingCache(CancellationException("stop"), onFind = true)
+
+        assertFailsWith<CancellationException> {
+            wrapper(eggClient(), store = store).analyze(MealAnalysisInput(text = "boiled egg"))
+        }
+        assertTrue(records.isEmpty())
     }
 
     private companion object {

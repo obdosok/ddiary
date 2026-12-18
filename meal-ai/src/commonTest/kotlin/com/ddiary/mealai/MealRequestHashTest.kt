@@ -11,6 +11,7 @@ class MealRequestHashTest {
         var text: String? = "two eggs"
         var refinement: MealRefinementFingerprint? = null
         var photos: List<ByteArray> = emptyList()
+        var languageTag = "en"
         var host = "api.example.com"
         var model = "m1"
     }
@@ -18,7 +19,15 @@ class MealRequestHashTest {
     private fun hash(change: Parts.() -> Unit = {}): String {
         val parts = Parts().apply(change)
         return MealRequestHash.of(
-            MealRequestFingerprint(parts.mode, parts.text, parts.refinement, parts.photos, parts.host, parts.model),
+            MealRequestFingerprint(
+                parts.mode,
+                parts.text,
+                parts.refinement,
+                parts.photos,
+                parts.languageTag,
+                parts.host,
+                parts.model,
+            ),
         )
     }
 
@@ -45,12 +54,19 @@ class MealRequestHashTest {
             hash { text = "two egg" },
             hash { refinement = MealRefinementFingerprint("{}", "more sauce") },
             hash { photos = listOf(byteArrayOf(0)) },
+            hash { languageTag = "ru" },
             hash { host = "other.example.com" },
             hash { model = "m2" },
         )
 
         variants.forEach { assertNotEquals(base, it) }
         assertEquals(variants.size, variants.toSet().size)
+    }
+
+    @Test
+    fun sameInputInAnotherLanguageGivesAnotherHash() {
+        assertNotEquals(hash { languageTag = "en" }, hash { languageTag = "ru" })
+        assertEquals(hash { languageTag = "ru" }, hash { languageTag = "ru" })
     }
 
     @Test
