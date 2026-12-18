@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.size
@@ -16,7 +15,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,7 +45,7 @@ private const val CARET = "\u25BE"
 private const val UNIT_PREFIX = "× "
 private const val BADGE_SEPARATOR = " · "
 private const val CROSS = "\u00D7"
-private val COUNT_FIELD_WIDTH = 88.dp
+private val COUNT_FIELD_WIDTH = 72.dp
 private val HEADER_META_MAX_WIDTH = 96.dp
 
 /** What the card shows about a component beside its draft: carbs and favourite state. */
@@ -116,7 +114,7 @@ private fun componentHeader(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
         ) {
-            OutlinedTextField(
+            mealCompactField(
                 value = draft.nameText,
                 onValueChange = { controller.onComponentNameChanged(draft.key, it) },
                 modifier = Modifier
@@ -126,10 +124,11 @@ private fun componentHeader(
                         if (errorText.isNotEmpty()) error(errorText)
                     },
                 enabled = enabled,
-                label = { Text(text = stringResource(R.string.meal_component_name)) },
-                isError = error != null,
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                config = MealFieldConfig(
+                    label = stringResource(R.string.meal_component_name),
+                    isError = error != null,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                ),
             )
             Column(
                 modifier = Modifier.widthIn(max = HEADER_META_MAX_WIDTH),
@@ -151,7 +150,7 @@ private fun componentHeader(
                     .size(DdiaryDimensions.minTouchTarget)
                     .semantics { contentDescription = removeDescription },
             ) {
-                Text(text = CROSS, style = typography.title)
+                Text(text = CROSS, style = typography.label)
             }
         }
         if (errorText.isNotEmpty()) {
@@ -187,17 +186,18 @@ private fun countAndUnit(
                 typography = typography,
                 onClick = { controller.onComponentCountDecremented(draft.key) },
             )
-            OutlinedTextField(
+            mealCompactField(
                 value = draft.countText,
                 onValueChange = { controller.onComponentCountChanged(draft.key, it) },
                 modifier = Modifier
                     .width(COUNT_FIELD_WIDTH)
                     .semantics { if (errorText.isNotEmpty()) error(errorText) },
                 enabled = enabled,
-                isError = error != null,
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
-                keyboardActions = KeyboardActions(onNext = { focusManager.clearFocus() }),
+                config = MealFieldConfig(
+                    isError = error != null,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
+                    keyboardActions = KeyboardActions(onNext = { focusManager.clearFocus() }),
+                ),
             )
             stepperButton(
                 symbol = PLUS_SIGN,
@@ -209,7 +209,6 @@ private fun countAndUnit(
             unitChip(
                 draft = draft,
                 enabled = enabled,
-                typography = typography,
                 onClick = { controller.onUnitDialogOpened(draft.key) },
             )
         }
@@ -223,7 +222,6 @@ private fun countAndUnit(
 private fun unitChip(
     draft: MealComponentDraft,
     enabled: Boolean,
-    typography: DdiaryTypography,
     onClick: () -> Unit,
 ) {
     val unitLabel = naturalUnitLabel(draft.unit)
@@ -231,12 +229,10 @@ private fun unitChip(
     AssistChip(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier
-            .heightIn(min = DdiaryDimensions.minTouchTarget)
-            .semantics { contentDescription = description },
-        label = { Text(text = UNIT_PREFIX + unitLabel, style = typography.label) },
+        modifier = Modifier.semantics { contentDescription = description },
+        label = { mealChipText(UNIT_PREFIX + unitLabel) },
         trailingIcon = {
-            Text(text = CARET, style = typography.label, modifier = Modifier.clearAndSetSemantics {})
+            mealChipText(CARET, modifier = Modifier.clearAndSetSemantics {})
         },
     )
 }
@@ -256,7 +252,7 @@ internal fun stepperButton(
             .size(DdiaryDimensions.minTouchTarget)
             .semantics { contentDescription = description },
     ) {
-        Text(text = symbol, style = typography.title)
+        Text(text = symbol, style = typography.label)
     }
 }
 
@@ -267,7 +263,6 @@ private fun editorActions(
     inFavourites: Boolean,
     controller: MealFormController,
 ) {
-    val typography = DdiaryTypography.from(MaterialTheme.typography)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
@@ -275,16 +270,14 @@ private fun editorActions(
         AssistChip(
             onClick = controller::onComponentCollapsed,
             enabled = enabled,
-            modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),
-            label = { Text(text = stringResource(R.string.meal_collapse), style = typography.label) },
+            label = { mealChipText(stringResource(R.string.meal_collapse)) },
         )
         AssistChip(
             onClick = { controller.onFavouriteToggled(draft.key) },
             enabled = enabled,
-            modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),
             label = {
                 val labelRes = if (inFavourites) R.string.meal_favourite_remove else R.string.meal_favourite_add
-                Text(text = stringResource(labelRes), style = typography.label)
+                mealChipText(stringResource(labelRes))
             },
         )
     }

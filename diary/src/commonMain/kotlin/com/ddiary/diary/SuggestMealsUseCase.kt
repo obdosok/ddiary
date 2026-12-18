@@ -18,6 +18,7 @@ class SuggestMealsUseCase(
     private val meals: MealRepository,
     private val foodDefaults: FoodDefaultsSource,
     private val ioDispatcher: CoroutineDispatcher,
+    private val appLanguage: () -> String,
 ) {
     suspend fun suggest(query: String): MealSuggestions {
         val normalized = query.trim().lowercase()
@@ -75,7 +76,7 @@ class SuggestMealsUseCase(
     }
 
     private fun FoodDefaultItem.toLibraryComponent(): MealComponent = MealComponent(
-        name = name,
+        name = displayName(),
         naturalUnit = naturalUnit,
         unitCount = if (naturalUnit == NaturalUnit.G) GRAMS_BASE_COUNT else 1.0,
         macrosPerUnit = Macronutrients(
@@ -88,6 +89,9 @@ class SuggestMealsUseCase(
         macroSource = MacroSource.LIBRARY,
     )
 
+    private fun FoodDefaultItem.displayName(): String =
+        nameRu?.takeIf { appLanguage() == RUSSIAN && it.isNotBlank() } ?: name
+
     private fun nameKey(name: String): String = name.trim().lowercase()
 
     private companion object {
@@ -95,6 +99,7 @@ class SuggestMealsUseCase(
         const val SUGGESTION_LIMIT = 3
         const val MEAL_DEDUP_FACTOR = 5
         const val COMPONENT_SEARCH_LIMIT = 5
+        const val RUSSIAN = "ru"
         const val GRAMS_BASE_COUNT = 100.0
     }
 }

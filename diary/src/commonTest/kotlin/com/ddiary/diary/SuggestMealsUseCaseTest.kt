@@ -24,7 +24,7 @@ class SuggestMealsUseCaseTest {
     private val meals = FakeMealRepository()
     private val food = FakeFoodDefaultsSource()
     private val ioDispatcher = UnconfinedTestDispatcher()
-    private val useCase = SuggestMealsUseCase(meals, food, ioDispatcher)
+    private val useCase = SuggestMealsUseCase(meals, food, ioDispatcher) { "en" }
 
     @Test
     fun suggestsMealsAndComponentsForTrimmedMixedCaseCyrillicAndLatinQueries() = runTest {
@@ -144,7 +144,7 @@ class SuggestMealsUseCaseTest {
             override suspend fun searchComponents(query: String, limit: Int): List<MealComponent> =
                 listOf(component("Oats", unitCount = 2.0), component("oats", unitCount = 9.0), component("Oat bran"))
         }
-        val dedupingUseCase = SuggestMealsUseCase(duplicateComponents, food, ioDispatcher)
+        val dedupingUseCase = SuggestMealsUseCase(duplicateComponents, food, ioDispatcher) { "en" }
 
         val result = dedupingUseCase.suggest("OA")
 
@@ -308,12 +308,31 @@ class SuggestMealsUseCaseTest {
     fun libraryLookupRunsOnTheInjectedDispatcher() = runTest {
         val dispatcher = RecordingDispatcher(StandardTestDispatcher(testScheduler))
         val libraryFood = FakeFoodDefaultsSource().apply { items = listOf(foodItem("Oats")) }
-        val dispatchedUseCase = SuggestMealsUseCase(FakeMealRepository(), libraryFood, dispatcher)
+        val dispatchedUseCase = SuggestMealsUseCase(FakeMealRepository(), libraryFood, dispatcher) { "en" }
 
         val result = dispatchedUseCase.suggest("oa")
 
         assertEquals(listOf("Oats"), result.components.map { it.name })
         assertTrue(dispatcher.dispatchCount > 0, "library lookup must run on the injected dispatcher")
+    }
+
+    @Test
+    fun libraryPickIsNamedInTheAppLanguage() = runTest {
+        food.items = listOf(
+            foodItem("Bread, rye (regular slice)", nameRu = "Хлеб ржаной"),
+            foodItem("Bread, plain", nameRu = " "),
+        )
+        val russian = SuggestMealsUseCase(meals, food, ioDispatcher) { "ru" }
+        val english = SuggestMealsUseCase(meals, food, ioDispatcher) { "en" }
+
+        assertEquals(
+            listOf("Хлеб ржаной", "Bread, plain"),
+            russian.searchComponents("bread").map { it.name },
+        )
+        assertEquals(
+            listOf("Bread, rye (regular slice)", "Bread, plain"),
+            english.searchComponents("bread").map { it.name },
+        )
     }
 
     private fun component(

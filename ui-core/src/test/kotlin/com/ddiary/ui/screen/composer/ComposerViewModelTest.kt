@@ -671,7 +671,11 @@ class ComposerViewModelTest {
                 ),
                 mealEntryService = MealEntryService(mealRepository, clock, idGenerator, logger),
                 favourites = FavouritesUseCase(FakeFavouriteRepository(), mealRepository, clock, idGenerator, logger),
-                suggestMeals = SuggestMealsUseCase(mealRepository, EmptyFoodDefaultsSource, Dispatchers.Unconfined),
+                suggestMeals = SuggestMealsUseCase(
+                    mealRepository,
+                    EmptyFoodDefaultsSource,
+                    Dispatchers.Unconfined,
+                ) { "en" },
                 repeatMeal = RepeatMealUseCase(clock),
                 recentMeals = ObserveRecentMealsUseCase(mealRepository),
                 observeInsulinCatalog = ObserveInsulinCatalogUseCase(insulinCatalog),

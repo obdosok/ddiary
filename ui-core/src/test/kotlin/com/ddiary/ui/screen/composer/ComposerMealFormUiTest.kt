@@ -336,6 +336,29 @@ class ComposerMealFormUiTest {
         composeRule.onNodeWithText("Use").performScrollTo().assertIsDisplayed()
     }
 
+    @Test
+    fun aTypedMacroValueIsShownInFullInItsField() {
+        composeRule.showComposerSheet()
+        composeRule.addComponentByName("Oats")
+
+        composeRule.typeInto("Carbs, g", "15.5")
+
+        composeRule.onNode(hasSetTextAction() and hasContentDescription("Carbs, g"))
+            .performScrollTo()
+            .assertIsDisplayed()
+            .assert(hasText("15.5"))
+    }
+
+    @Test
+    fun theAddComponentChipIsReplacedByTheSearchFieldWhileItIsOpen() {
+        composeRule.showComposerSheet()
+
+        composeRule.onNodeWithText("+ Component").performScrollTo().performClick()
+
+        composeRule.onNode(hasSetTextAction() and hasText("Food: bread, banana, rice…")).assertIsDisplayed()
+        composeRule.onAllNodesWithText("+ Component").assertCountEquals(0)
+    }
+
     private fun androidx.compose.ui.test.junit4.ComposeContentTestRule.addComponentByName(name: String) {
         onNodeWithText("+ Component").performScrollTo().performClick()
         onNode(hasSetTextAction() and hasText("Food: bread, banana, rice…"))

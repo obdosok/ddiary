@@ -44,6 +44,7 @@ internal fun suggestMealsUseCase(
     meals = mealRepository,
     foodDefaults = SqlDelightFoodDefaultsSource(database),
     ioDispatcher = Dispatchers.IO,
+    appLanguage = { java.util.Locale.getDefault().language },
 )
 
 /** The meal use cases the composer slice needs besides the repository (docs/specs/0006-ui-core.md). */

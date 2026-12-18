@@ -109,14 +109,16 @@ class MealFormDetailsUiTest {
         composeRule.showWith(slice().copy(smallGrams = 15.0, largeGrams = 60.0))
 
         composeRule.onNodeWithText("small").performScrollTo().assertIsDisplayed()
-        composeRule.onAllNodes(hasSetTextAction() and hasText("Grams in 1 slice")).assertCountEquals(0)
+        composeRule.onAllNodes(hasSetTextAction() and hasContentDescription("Grams in 1 slice")).assertCountEquals(0)
     }
 
     @Test
     fun withoutLibraryGramsTheGramsFieldReplacesTheSizeChips() {
         composeRule.showWith(slice())
 
-        composeRule.onNode(hasSetTextAction() and hasText("Grams in 1 slice")).performScrollTo().assertIsDisplayed()
+        composeRule.onNode(hasSetTextAction() and hasContentDescription("Grams in 1 slice"))
+            .performScrollTo()
+            .assertIsDisplayed()
         composeRule.onAllNodesWithText("small").assertCountEquals(0)
         composeRule.onAllNodesWithText("large").assertCountEquals(0)
     }
@@ -126,7 +128,7 @@ class MealFormDetailsUiTest {
         composeRule.showWith(slice())
 
         composeRule.onAllNodesWithText("Size:").assertCountEquals(0)
-        composeRule.onNode(hasSetTextAction() and hasText("Grams in 1 slice"))
+        composeRule.onNode(hasSetTextAction() and hasContentDescription("Grams in 1 slice"))
             .performScrollTo()
             .performTextInput("x")
         composeRule.waitForIdle()
@@ -246,7 +248,7 @@ class MealFormDetailsUiTest {
         viewModelDetailsOpen()
 
         listOf("per 1 slice ⇄", "soft", "small", "~15 min").forEach {
-            composeRule.onNodeWithText(it).performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+            composeRule.onNodeWithText(it).performScrollTo().assertIsDisplayed().assertTouchBoundsAtLeast()
         }
         composeRule.onNodeWithContentDescription("More portions").performScrollTo().assertHeightIsAtLeast(48.dp)
         composeRule.onNodeWithText("Save").assertIsDisplayed()

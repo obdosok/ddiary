@@ -337,7 +337,7 @@ class ChartEditorNavigationTest {
                     deps.meal,
                     MealUseCases(
                         favouritesUseCase(deps.favourites, deps.meal, logging),
-                        SuggestMealsUseCase(deps.meal, EmptyFoodDefaultsSource, Dispatchers.Unconfined),
+                        SuggestMealsUseCase(deps.meal, EmptyFoodDefaultsSource, Dispatchers.Unconfined) { "en" },
                         RepeatMealUseCase(logging.clock),
                         ObserveRecentMealsUseCase(deps.meal),
                     ),

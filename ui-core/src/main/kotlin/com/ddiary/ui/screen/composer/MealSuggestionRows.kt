@@ -68,17 +68,16 @@ internal fun rememberMealFormatter(): MealNumberFormatter {
 
 @Composable
 internal fun suggestionRow(title: String, subtitle: String?, enabled: Boolean, onClick: () -> Unit) {
-    val typography = DdiaryTypography.from(MaterialTheme.typography)
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = DdiaryDimensions.minTouchTarget)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = DdiaryDimensions.space2, vertical = DdiaryDimensions.space1),
+            .padding(horizontal = DdiaryDimensions.space2, vertical = DdiaryDimensions.space2),
     ) {
-        Text(text = title, style = typography.body)
-        subtitle?.let { Text(text = it, style = typography.meta, color = colors.glucoseUnit) }
+        Text(text = title, style = MaterialTheme.typography.bodyMedium)
+        subtitle?.let { Text(text = it, style = MaterialTheme.typography.labelSmall, color = colors.glucoseUnit) }
     }
 }
 

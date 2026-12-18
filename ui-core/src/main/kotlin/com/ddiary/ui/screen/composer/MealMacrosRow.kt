@@ -1,36 +1,36 @@
 package com.ddiary.ui.screen.composer
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AssistChip
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Surface
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
 import com.ddiary.ui.R
 import com.ddiary.ui.theme.DdiaryColors
 import com.ddiary.ui.theme.DdiaryDimensions
 import com.ddiary.ui.theme.DdiaryTypography
 
 private const val STACKED_MACROS_FONT_SCALE = 1.5f
+private val BASIS_BORDER_WIDTH = 1.dp
+private val BASIS_CHIP_HEIGHT = 32.dp
 private const val SWAP_ARROWS = " \u21C4"
 
 /** Basis chip and the three labelled macro fields, shown and typed in the chosen basis (UI spec 0003 section 2). */
@@ -83,12 +83,23 @@ private fun basisChip(
     } else {
         stringResource(R.string.meal_basis_unit, naturalUnitLabel(draft.unit))
     }
-    AssistChip(
+    Surface(
         onClick = { controller.onComponentBasisChanged(draft.key, !draft.per100g) },
         enabled = enabled,
-        modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),
-        label = { Text(text = basisLabel + SWAP_ARROWS, style = typography.label) },
-    )
+        modifier = Modifier.heightIn(min = BASIS_CHIP_HEIGHT),
+        shape = MaterialTheme.shapes.small,
+        color = Color.Transparent,
+        border = BorderStroke(BASIS_BORDER_WIDTH, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                text = basisLabel + SWAP_ARROWS,
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 2,
+                modifier = Modifier.padding(horizontal = DdiaryDimensions.space2, vertical = DdiaryDimensions.space1),
+            )
+        }
+    }
 }
 
 private fun macroFields(
@@ -127,30 +138,21 @@ private fun macroField(modifier: Modifier, field: MacroFieldData, enabled: Boole
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     val locale = LocalConfiguration.current.locales[0]
     val formatter = remember(locale) { MealNumberFormatter(locale) }
-    val focusManager = LocalFocusManager.current
     val label = stringResource(field.kind.labelRes)
     val errorText = field.error?.let { mealErrorMessage(it, formatter) }.orEmpty()
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space1)) {
-        Text(
-            text = label,
-            style = typography.meta,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        OutlinedTextField(
+        mealSectionLabel(label)
+        mealCompactNumberField(
             value = field.value,
             onValueChange = field.onChange,
+            enabled = enabled,
+            isError = field.error != null,
             modifier = Modifier
                 .fillMaxWidth()
                 .semantics {
                     contentDescription = label
                     if (errorText.isNotEmpty()) error(errorText)
                 },
-            enabled = enabled,
-            isError = field.error != null,
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
         )
     }
 }
