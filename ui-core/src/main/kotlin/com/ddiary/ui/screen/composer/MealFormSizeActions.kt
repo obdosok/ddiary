@@ -10,11 +10,6 @@ fun MealFormController.onComponentGramsChanged(key: Long, text: String) =
         it.withGramsText(text, environment.formatter)
     }
 
-fun MealFormController.onComponentSizeSelected(key: Long, size: MealSize) =
-    reshapeComponent(key, { it.copy(grams = null, overWeight = null) }) {
-        it.withSize(size, environment.formatter)
-    }
-
 fun MealFormController.onComponentTextureSelected(key: Long, texture: MealTexture) =
     changeComponent(key, { it }) { it.copy(texture = if (it.texture == texture) null else texture) }
 

@@ -98,42 +98,18 @@ class MealFormDetailsUiTest {
     }
 
     @Test
-    fun sizeChipsAppearOnlyWithLibraryGramsAndRescaleTheMacros() {
-        val viewModel = composeRule.showWith(slice().copy(smallGrams = 15.0, largeGrams = 60.0), sheetOpen = true)
-
-        composeRule.onAllNodesWithText("medium").assertCountEquals(0)
-        composeRule.onNodeWithText("large").performScrollTo().performClick()
-        composeRule.waitForIdle()
-
-        composeRule.onNodeWithText("large").assertIsSelected()
-        composeRule.onNodeWithText("small").assertIsNotSelected()
-        assertEquals(20.0, viewModel.state.value.meal.components.single().carbsValue())
-    }
-
-    @Test
-    fun libraryGramsShowSizeChipsInsteadOfTheGramsField() {
-        composeRule.showWith(slice().copy(smallGrams = 15.0, largeGrams = 60.0), sheetOpen = true)
-
-        composeRule.onNodeWithText("small").performScrollTo().assertIsDisplayed()
-        composeRule.onAllNodes(hasSetTextAction() and hasContentDescription("1 slice =")).assertCountEquals(0)
-    }
-
-    @Test
-    fun withoutLibraryGramsTheGramsFieldReplacesTheSizeChips() {
+    fun theGramsFieldShowsForACountedUnit() {
         composeRule.showWith(slice(), sheetOpen = true)
 
         composeRule.onNode(hasSetTextAction() and hasContentDescription("1 slice ="))
             .performScrollTo()
             .assertIsDisplayed()
-        composeRule.onAllNodesWithText("small").assertCountEquals(0)
-        composeRule.onAllNodesWithText("large").assertCountEquals(0)
     }
 
     @Test
-    fun noSizeChipsWithoutLibraryGramsAndTypingGramsShowsAnError() {
+    fun typingGramsThatAreNotANumberShowsAnError() {
         composeRule.showWith(slice(), sheetOpen = true)
 
-        composeRule.onAllNodesWithText("Size:").assertCountEquals(0)
         composeRule.onNode(hasSetTextAction() and hasContentDescription("1 slice ="))
             .performScrollTo()
             .performTextInput("x")
@@ -267,7 +243,7 @@ class MealFormDetailsUiTest {
     @Test
     @Config(fontScale = 1.5f)
     fun detailsAndChipsKeepTouchTargetsAtOnePointFiveFontScale() {
-        composeRule.showWith(slice().copy(smallGrams = 15.0, largeGrams = 60.0))
+        composeRule.showWith(slice())
         viewModelDetailsOpen()
 
         composeRule.onNodeWithText("~15 min").performScrollTo().assertIsDisplayed().assertTouchBoundsAtLeast()
