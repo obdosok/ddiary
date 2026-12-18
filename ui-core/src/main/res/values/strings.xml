@@ -184,16 +184,21 @@
     <string name="meal_add_component">+ Component</string>
     <string name="meal_add_component_hint">Search history and the food library</string>
     <string name="meal_component_search_hint">Food: bread, banana, rice…</string>
-    <string name="meal_component_new">Add \"%1$s\" as a new component</string>
+    <string name="meal_component_new">New component \"%1$s\"</string>
     <string name="meal_suggestion_meal">Meal from history · %1$s g carbs, everything as last time</string>
     <string name="meal_suggestion_history">Component from history · %1$s</string>
     <string name="meal_suggestion_library">Food library · %1$s</string>
     <string name="meal_macros_line_unit">1 %1$s (%2$s g): C %3$s · P %4$s · F %5$s</string>
     <string name="meal_macros_line_unit_no_grams">1 %1$s: C %2$s · P %3$s · F %4$s</string>
     <string name="meal_macros_line_100g">per 100 g: C %1$s · P %2$s · F %3$s</string>
+    <string name="meal_component_caption">Component</string>
+    <string name="meal_search_clear">Clear</string>
+    <string name="meal_search_history_caption">From your history</string>
+    <string name="meal_search_library_caption">From the food library</string>
+    <string name="meal_summary_carbs_caption">Carbs</string>
+    <string name="meal_summary_carbs_value">%1$s g</string>
+    <string name="meal_summary_macros">P %1$s · F %2$s · %3$s kcal</string>
     <string name="meal_totals_factor">×%1$s to the whole meal</string>
-    <string name="meal_totals">Total: C %1$s g · P %2$s g · F %3$s g · %4$s kcal</string>
-    <string name="meal_totals_formula">= C×4 + P×4 + F×9</string>
     <string name="meal_imported_carbs_not_set">Carbs not set</string>
     <string name="meal_imported_macros">C %1$s g · P %2$s g · F %3$s g</string>
     <string name="meal_imported_source">From %1$s</string>

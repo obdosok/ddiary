@@ -130,8 +130,8 @@ class ComposerMealSuggestionsUiTest {
 
         composeRule.onNodeWithText("+ Component").performScrollTo().performClick()
         composeRule.onNode(hasSetTextAction() and hasText("Food: bread, banana, rice…")).assertIsDisplayed()
-        awaitText("Component from history")
-        composeRule.onNodeWithText("Component from history", substring = true).performClick()
+        awaitText("Oats")
+        composeRule.onNodeWithText("Oats").performClick()
         composeRule.waitForIdle()
 
         assertEquals(listOf("Oats"), vm.state.value.meal.components.map { it.nameText })
@@ -139,8 +139,8 @@ class ComposerMealSuggestionsUiTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText("+ Component").performScrollTo().performClick()
         composeRule.onNode(hasSetTextAction() and hasText("Food: bread, banana, rice…")).performTextInput("Kefir")
-        awaitText("Add \"Kefir\" as a new component")
-        composeRule.onNodeWithText("Add \"Kefir\" as a new component").performScrollTo().performClick()
+        awaitText("New component \"Kefir\"")
+        composeRule.onNodeWithText("New component \"Kefir\"").performScrollTo().performClick()
         composeRule.waitForIdle()
 
         assertEquals(listOf("Oats", "Kefir"), vm.state.value.meal.components.map { it.nameText })
@@ -154,9 +154,9 @@ class ComposerMealSuggestionsUiTest {
         composeRule.onNodeWithText("+ Component").performScrollTo().performClick()
         composeRule.onNode(hasSetTextAction() and hasText("Food: bread, banana, rice…"))
             .performTextInput("A very long component name for wrapping")
-        awaitText("Add \"A very long component name for wrapping\" as a new component")
+        awaitText("New component \"A very long component name for wrapping\"")
 
-        composeRule.onNodeWithText("Add \"A very long component name for wrapping\" as a new component")
+        composeRule.onNodeWithText("New component \"A very long component name for wrapping\"")
             .assertIsDisplayed()
     }
 

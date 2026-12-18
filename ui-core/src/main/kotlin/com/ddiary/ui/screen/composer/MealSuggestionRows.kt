@@ -2,9 +2,6 @@ package com.ddiary.ui.screen.composer
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -13,16 +10,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import com.ddiary.domain.meal.MacroSource
 import com.ddiary.domain.meal.MealComponent
 import com.ddiary.domain.meal.MealRecord
 import com.ddiary.domain.meal.NaturalUnit
 import com.ddiary.ui.R
 import com.ddiary.ui.theme.DdiaryColors
-import com.ddiary.ui.theme.DdiaryDimensions
 import com.ddiary.ui.theme.DdiaryTypography
 
-/** Past-meal rows then component rows below the description field (UI spec 0003 "What did you eat"). */
+/** Past-meal rows then component rows below the description field, in the group style (UI spec 0003 section 2a). */
 @Composable
 internal fun mealSuggestionRows(suggestions: MealSuggestionsState, enabled: Boolean, controller: MealFormController) {
     val formatter = rememberMealFormatter()
@@ -30,34 +31,60 @@ internal fun mealSuggestionRows(suggestions: MealSuggestionsState, enabled: Bool
         suggestions.meals.forEach { record ->
             // Carbs are shown only when the record has them; a meal without them is not offered as "0 g".
             val carbs = record.carbsGrams ?: return@forEach
+            groupDivider()
             suggestionRow(
-                title = record.suggestionTitle(),
-                subtitle = stringResource(R.string.meal_suggestion_meal, formatter.formatWhole(carbs)),
+                content = SuggestionRowContent(
+                    title = record.suggestionTitle(),
+                    subtitle = stringResource(R.string.meal_suggestion_meal, formatter.formatWhole(carbs)),
+                    highlight = suggestions.query,
+                    trailing = stringResource(R.string.meal_component_carbs, formatter.formatWhole(carbs)),
+                ),
                 enabled = enabled,
                 onClick = { controller.onMealSuggestionPicked(record) },
             )
         }
         suggestions.components.forEach { component ->
-            componentSuggestionRow(component, formatter, enabled) { controller.onComponentSuggestionPicked(component) }
+            groupDivider()
+            componentSuggestionRow(
+                component = component,
+                match = ResultMatch(formatter, highlight = suggestions.query, showSource = true),
+                enabled = enabled,
+            ) { controller.onComponentSuggestionPicked(component) }
         }
     }
 }
 
-/** One component result, shared by the description suggestions and the "+ Component" search. */
+/** How a component result is drawn: number formatting, the bold match, and whether the meta line names the source. */
+internal data class ResultMatch(val formatter: MealNumberFormatter, val highlight: String, val showSource: Boolean)
+
+/**
+ * One component result, shared by the description suggestions and the "+ Component" search. The search lists
+ * its results under source captions, so it leaves the source out of the meta line (`showSource` false).
+ */
 @Composable
 internal fun componentSuggestionRow(
     component: MealComponent,
-    formatter: MealNumberFormatter,
+    match: ResultMatch,
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
-    val macros = macrosLine(suggestionMacros(component, formatter))
-    val subtitle = if (component.macroSource == MacroSource.LIBRARY) {
-        stringResource(R.string.meal_suggestion_library, macros)
-    } else {
-        stringResource(R.string.meal_suggestion_history, macros)
+    val macros = suggestionMacros(component, match.formatter)
+    val line = macrosLine(macros)
+    val subtitle = when {
+        !match.showSource -> line
+        component.macroSource == MacroSource.LIBRARY -> stringResource(R.string.meal_suggestion_library, line)
+        else -> stringResource(R.string.meal_suggestion_history, line)
     }
-    suggestionRow(title = component.name, subtitle = subtitle, enabled = enabled, onClick = onClick)
+    suggestionRow(
+        content = SuggestionRowContent(
+            title = component.name,
+            subtitle = subtitle,
+            highlight = match.highlight,
+            trailing = stringResource(R.string.meal_component_carbs, macros.carbs),
+        ),
+        enabled = enabled,
+        onClick = onClick,
+    )
 }
 
 @Composable
@@ -66,31 +93,45 @@ internal fun rememberMealFormatter(): MealNumberFormatter {
     return remember(locale) { MealNumberFormatter(locale) }
 }
 
+/** One result row of a group: title with the matched part in bold, meta line, carbs on the right. */
 @Composable
-internal fun suggestionRow(title: String, subtitle: String?, enabled: Boolean, onClick: () -> Unit) {
+internal fun suggestionRow(content: SuggestionRowContent, enabled: Boolean, onClick: () -> Unit) {
+    val typography = DdiaryTypography.from(MaterialTheme.typography)
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = DdiaryDimensions.minTouchTarget)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = DdiaryDimensions.space2, vertical = DdiaryDimensions.space2),
-    ) {
-        Text(text = title, style = MaterialTheme.typography.bodyMedium)
-        subtitle?.let { Text(text = it, style = MaterialTheme.typography.labelSmall, color = colors.glucoseUnit) }
+    groupRow(modifier = Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = boldMatch(content.title, content.highlight), style = typography.body)
+            content.subtitle?.let { Text(text = it, style = typography.meta, color = colors.glucoseUnit) }
+        }
+        content.trailing?.let { Text(text = it, style = typography.label, maxLines = 1) }
+    }
+}
+
+/** [text] with the first case-insensitive occurrence of [query] in bold; display only. */
+internal fun boldMatch(text: String, query: String): AnnotatedString = buildAnnotatedString {
+    val needle = query.trim()
+    val at = if (needle.isEmpty()) -1 else text.indexOf(needle, ignoreCase = true)
+    if (at < 0) {
+        append(text)
+    } else {
+        append(text.substring(0, at))
+        withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(text.substring(at, at + needle.length)) }
+        append(text.substring(at + needle.length))
     }
 }
 
 /** The numbers on a component row's macros line, already in the row's basis and formatted for display only. */
 internal sealed interface SuggestionMacros {
+    val carbs: String
+
     /** A `g` component: per 100 g. */
-    data class Per100g(val carbs: String, val protein: String, val fat: String) : SuggestionMacros
+    data class Per100g(override val carbs: String, val protein: String, val fat: String) : SuggestionMacros
 
     /** Any other unit: per one unit, with the unit's grams when known. */
     data class PerUnit(
         val unit: NaturalUnit,
         val grams: String?,
-        val carbs: String,
+        override val carbs: String,
         val protein: String,
         val fat: String,
     ) : SuggestionMacros

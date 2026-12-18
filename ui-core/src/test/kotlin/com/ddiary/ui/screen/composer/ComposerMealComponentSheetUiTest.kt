@@ -78,8 +78,7 @@ class ComposerMealComponentSheetUiTest {
         done()
 
         composeRule.onNodeWithText("C 45 g").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("Total: C 45 g · P 12 g · F 9 g · 309 kcal = C×4 + P×4 + F×9")
-            .assertIsDisplayed()
+        composeRule.onNodeWithText("P 12 · F 9 · 309 kcal").assertIsDisplayed()
         assertEquals("45", viewModel.state.value.meal.components.single().carbsText)
     }
 
@@ -142,6 +141,7 @@ class ComposerMealComponentSheetUiTest {
 
         composeRule.onAllNodesWithText("Enter a number.").assertCountEquals(1)
         composeRule.onNodeWithText("Enter a number.").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("Carbs not set").assertIsDisplayed()
+        // The component row and the footer summary both say it.
+        composeRule.onAllNodesWithText("Carbs not set").assertCountEquals(2)
     }
 }
