@@ -201,6 +201,7 @@
     <string name="meal_texture_caption">Texture</string>
     <string name="meal_remove_from_meal">Remove from meal</string>
     <string name="meal_suggestion_meal">Meal from history · %1$s g carbs, everything as last time</string>
+    <string name="meal_suggestion_meal_no_carbs">Meal from history · carbs unknown</string>
     <string name="meal_suggestion_history">Component from history · %1$s</string>
     <string name="meal_suggestion_library">Food library · %1$s</string>
     <string name="meal_macros_line_unit">1 %1$s (%2$s g): C %3$s · P %4$s · F %5$s</string>

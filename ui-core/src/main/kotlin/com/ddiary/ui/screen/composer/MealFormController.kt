@@ -107,8 +107,12 @@ class MealFormController internal constructor(
         val meal = composer.meal
         if (!meal.isSaving && !composer.isDeleting) {
             if (meal.components.isEmpty()) {
-                store.updateMeal {
-                    it.copy(noComponentsError = true, errors = emptyMap(), saveErrorVisible = false)
+                if (meal.search.query.isBlank()) {
+                    store.updateMeal {
+                        it.copy(noComponentsError = true, errors = emptyMap(), saveErrorVisible = false)
+                    }
+                } else {
+                    saveTitleOnly(composer)
                 }
             } else {
                 this.submit(composer)

@@ -1,6 +1,7 @@
 package com.ddiary.diary
 
 import com.ddiary.domain.meal.MealComponent
+import com.ddiary.domain.SourceId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -123,7 +124,8 @@ internal class FakeMealRepository : MealRepository {
             .filter { stored -> stored.deletedBy == null }
             .map { it.reading }
             .filter { reading ->
-                (reading.meal.components.isNotEmpty() || reading.meal.reportedCarbsGrams != null) &&
+                (reading.meal.components.isNotEmpty() || reading.meal.reportedCarbsGrams != null ||
+                    reading.meal.source == SourceId.MANUAL && reading.meal.text.isNotBlank()) &&
                     searchKey(reading).contains(normalized)
             }
             .sortedWith(

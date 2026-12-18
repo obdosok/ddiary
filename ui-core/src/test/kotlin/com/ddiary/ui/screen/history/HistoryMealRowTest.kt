@@ -57,6 +57,15 @@ class HistoryMealRowTest {
     }
 
     @Test
+    fun manualTitleOnlyMealShowsCarbsNotSetAndNeverZero() {
+        val row = mapMealRow(reading(MealRecord(text = "beet soup", components = emptyList())), historyDisplay())
+
+        assertEquals("Carbs not set", row.title)
+        assertEquals("beet soup", row.subtitle)
+        assertTrue(row.editable)
+    }
+
+    @Test
     fun importedMealWithAllReportedMacrosShowsKcalThenTheSource() {
         val row = mapMealRow(imported(carbs = 41.0, protein = 10.0, fat = 5.0), historyDisplay())
 

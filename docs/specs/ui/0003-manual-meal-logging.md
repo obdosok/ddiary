@@ -103,6 +103,7 @@ The meal form follows the design concept the owner approved on 2026-12-18 (group
 | `meal_food_new` | New food "%1$s" | Новый продукт «%1$s» | Search row |
 | `meal_details_name` | "%1$s" | «%1$s» | Details summary: the name in quotes |
 | `meal_suggestion_meal` | Meal from history · %1$s g carbs, everything as last time | Блюдо из истории · %1$s г У, всё как в прошлый раз | Meal result subtitle |
+| `meal_suggestion_meal_no_carbs` | Meal from history · carbs unknown | Блюдо из истории · углеводы неизвестны | Meal result subtitle when carbs are unknown (title-only meal) |
 | `meal_suggestion_history` | Component from history · %1$s | Компонент из истории · %1$s | `%1$s` macros line |
 | `meal_suggestion_library` | Food library · %1$s | База продуктов · %1$s | `%1$s` macros line |
 | `meal_macros_line_unit` | 1 %1$s (%2$s g): C %3$s · P %4$s · F %5$s | 1 %1$s (%2$s г): У %3$s · Б %4$s · Ж %5$s | Suggestion |

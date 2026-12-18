@@ -149,6 +149,24 @@ class MealTextSearchRepositoryTest {
     }
 
     @Test
+    fun searchMealsReturnsAManualTitleOnlyMealButNotAnImportedOneWithoutCarbs() = runTest {
+        repository.insertManual(manualReading(id = "title-only", text = "Борщ без состава", components = emptyList()))
+        repository.importBatch(
+            listOf(
+                MealImportWrite.Active(
+                    importedReading(id = "imported", text = "Борщ импорт", components = emptyList())
+                        .let { it.copy(meal = it.meal.copy(reportedCarbsGrams = null)) },
+                ),
+            ),
+        )
+
+        val found = repository.searchMeals("БОРЩ", 10)
+
+        assertEquals(listOf("title-only"), found.map { it.id })
+        assertTrue(found.single().meal.components.isEmpty())
+    }
+
+    @Test
     fun searchMealsOrdersNewestFirstAndLimitsResults() = runTest {
         (1..4).forEach { index ->
             repository.insertManual(

@@ -151,6 +151,24 @@ class FavouritesUseCaseTest {
     }
 
     @Test
+    fun pinningAZeroComponentMealIsRefusedWithoutSavingOrLogging() = runTest {
+        val titleOnly = MealReading(
+            id = "title-only",
+            meal = MealRecord(text = "Mystery stew", components = emptyList(), source = SourceId.MANUAL),
+            eventTime = EventTime(utcEpochMs = clock.epochMs - 60_000, utcOffsetSeconds = 0),
+            externalId = null,
+            updatedAtMs = clock.epochMs,
+        )
+        meals.insertManual(titleOnly)
+
+        val error = assertFailsWith<DomainError.Validation> { useCase.pinMeal(titleOnly.id, traceId) }
+
+        assertEquals(DomainError.Field.MEAL_COMPONENTS, error.field)
+        assertTrue(favourites.observeFavourites().first().isEmpty())
+        assertTrue(logger.records.isEmpty())
+    }
+
+    @Test
     fun pinningAMissingOrDeletedMealThrowsNotFoundWithoutSaving() = runTest {
         assertFailsWith<DomainError.NotFound> {
             useCase.pinMeal("missing", traceId)

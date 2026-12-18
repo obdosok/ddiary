@@ -219,6 +219,7 @@
     <string name="meal_texture_caption">Консистенция</string>
     <string name="meal_remove_from_meal">Убрать из приёма</string>
     <string name="meal_suggestion_meal">Блюдо из истории · %1$s г У, всё как в прошлый раз</string>
+    <string name="meal_suggestion_meal_no_carbs">Блюдо из истории · углеводы неизвестны</string>
     <string name="meal_suggestion_history">Компонент из истории · %1$s</string>
     <string name="meal_suggestion_library">База продуктов · %1$s</string>
     <string name="meal_macros_line_unit">1 %1$s (%2$s г): У %3$s · Б %4$s · Ж %5$s</string>
