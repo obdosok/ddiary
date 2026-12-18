@@ -25,8 +25,6 @@ import com.ddiary.ui.extension.ChartSlots
 import com.ddiary.ui.theme.DdiaryColors
 import com.ddiary.ui.theme.DdiaryDimensions
 
-private const val HOME_CHART_OUTER_INSET_DP = 8
-
 /**
  * Home layout (UI specs 0006, 0013): reading header, one row of stat tiles with the extra-tiles
  * slot, basal reminder, load-error banner, and the chart card taking the remaining viewport
@@ -51,7 +49,7 @@ fun homeScreen(
                 .padding(contentPadding),
         ) {
             val verticalPaddingPx = with(LocalDensity.current) {
-                DdiaryDimensions.screenPadding.roundToPx()
+                HomeCardGap.roundToPx()
             }
             val viewportHeightPx = (constraints.maxHeight - 2 * verticalPaddingPx).coerceAtLeast(0)
             val scrollState = rememberScrollState()
@@ -63,13 +61,13 @@ fun homeScreen(
                 Layout(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = DdiaryDimensions.screenPadding),
+                        .padding(vertical = HomeCardGap),
                     content = {
                         homeFixedSections(state, actions, slots)
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = HOME_CHART_OUTER_INSET_DP.dp),
+                                .padding(horizontal = DdiaryDimensions.screenPadding),
                             propagateMinConstraints = true,
                         ) {
                             homeChartCard(
@@ -97,7 +95,7 @@ private fun homeFixedSections(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = DdiaryDimensions.screenPadding),
-        verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.sectionGap),
+        verticalArrangement = Arrangement.spacedBy(HomeCardGap),
     ) {
         glucoseHeader(
             reading = state.latestReading,
@@ -106,6 +104,7 @@ private fun homeFixedSections(
             onOpenSources = actions.onOpenSources,
             slots = HeaderSlots(
                 trailing = slots.headerTrailing,
+                delta = slots.headerDelta,
                 meta = slots.headerMeta,
             ),
         )
@@ -132,7 +131,7 @@ private fun MeasureScope.measureHomeLayout(
     viewportHeightPx: Int,
 ): MeasureResult {
     val width = constraints.maxWidth
-    val gap = DdiaryDimensions.sectionGap.roundToPx()
+    val gap = HomeCardGap.roundToPx()
     val fixed = measurables[0].measure(Constraints(minWidth = width, maxWidth = width))
     val gapBeforeChart = if (fixed.height > 0) gap else 0
     val remainingHeight = (viewportHeightPx - fixed.height - gapBeforeChart).coerceAtLeast(0)

@@ -21,8 +21,8 @@ private const val NON_BREAKING_SPACE = "\u00A0"
 private const val TREND_ARROW_CAP_RATIO = 0.7f
 
 /**
- * App-computed arrow and delta for the header trailing slot (UI spec 0014 sections 2 and 7);
- * hidden while the trend is `null`, descriptive only.
+ * App-computed arrow for the header trailing slot (UI spec 0014 sections 2 and 7); the spoken
+ * label still carries the delta. Hidden while the trend is `null`, descriptive only.
  */
 @Composable
 fun appTrend(
@@ -47,13 +47,24 @@ fun appTrend(
             style = typography.title.copy(fontSize = arrowSize, lineHeight = arrowSize),
             color = colors.glucoseValue,
         )
-        Text(
-            text = deltaText,
-            style = typography.meta,
-            color = colors.glucoseUnit,
-            modifier = Modifier.padding(start = DdiaryDimensions.space1),
-        )
     }
+}
+
+/**
+ * App-computed unitless delta ("+4 in 5 min") for the line under the header value; hidden while
+ * the trend is `null`.
+ */
+@Composable
+fun appTrendDelta(trend: GlucoseTrend?, deltaText: String, modifier: Modifier = Modifier) {
+    if (trend == null) return
+    val colors = DdiaryColors.from(MaterialTheme.colorScheme)
+    val typography = DdiaryTypography.from(MaterialTheme.typography)
+    Text(
+        text = stringResource(com.ddiary.ui.R.string.header_delta, deltaText),
+        style = typography.meta,
+        color = colors.glucoseUnit,
+        modifier = modifier,
+    )
 }
 
 /**

@@ -3,10 +3,12 @@ package com.ddiary.ui.theme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
 
 class DdiaryColorSchemeTest {
     private val light = ddiaryColorScheme(darkTheme = false)
@@ -67,5 +69,26 @@ class DdiaryColorSchemeTest {
 
     private fun assertRole(expectedArgb: Long, actual: Color) {
         assertEquals(expectedArgb.toInt(), actual.toArgb())
+    }
+
+    @Test
+    fun warningReachesFourPointFiveToOneOnItsSurfaces() {
+        listOf(light, dark).forEach { scheme ->
+            val warning = DdiaryColors.from(scheme).warning
+            listOf(scheme.surfaceContainer, scheme.surface).forEach { surface ->
+                val ratio = contrastRatio(warning, surface)
+                assertTrue(ratio >= MIN_TEXT_CONTRAST, "warning on $surface is $ratio:1")
+            }
+        }
+    }
+
+    private fun contrastRatio(a: Color, b: Color): Float {
+        val la = a.luminance()
+        val lb = b.luminance()
+        return (maxOf(la, lb) + 0.05f) / (minOf(la, lb) + 0.05f)
+    }
+
+    private companion object {
+        const val MIN_TEXT_CONTRAST = 4.5f
     }
 }

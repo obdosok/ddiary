@@ -58,9 +58,14 @@ class HomeOneScreenLayoutUiTest {
     @Test
     fun homeFitsOneScreenWithThreeTilesBasalCardAndChart() {
         showHome(baseState())
-        val scrollNode = composeRule.onNode(hasScrollAction()).fetchSemanticsNode()
-        val range = scrollNode.config[SemanticsProperties.VerticalScrollAxisRange]
-        assertEquals(0f, range.maxValue(), "Home must not scroll at the default font scale")
+        assertEquals(0f, homeScrollRange().maxValue(), "Home must not scroll at the default font scale")
+        assertMinimapInsideViewport()
+    }
+
+    private fun homeScrollRange() = composeRule.onNode(hasScrollAction()).fetchSemanticsNode()
+        .config[SemanticsProperties.VerticalScrollAxisRange]
+
+    private fun assertMinimapInsideViewport() {
         val rootBounds = composeRule.onRoot().fetchSemanticsNode().boundsInRoot
         val visibleBottom = rootBounds.bottom - with(composeRule.density) { CONTENT_BOTTOM_DP.dp.toPx() }
         val minimap = composeRule.onNodeWithContentDescription(MINIMAP_DESCRIPTION)
@@ -69,6 +74,43 @@ class HomeOneScreenLayoutUiTest {
             minimap.bottom <= visibleBottom + 0.5f,
             "minimap bottom ${minimap.bottom} must be inside $visibleBottom",
         )
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w360dp-h640dp")
+    fun homeKeepsAllFourBlocksAndTheChartMinimumOn360By640() {
+        showHome(baseState())
+        val minimumCanvas = with(composeRule.density) { MIN_CANVAS_DP.dp.toPx() }
+        assertTrue(chartCanvasHeightPx() >= minimumCanvas - 0.5f, "the chart must keep 160 dp")
+        composeRule.onNodeWithContentDescription("Glucose 124 mg/dL, Companion, 5 minutes ago").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Insulin, 4 units, 22 minutes ago").assertIsDisplayed()
+        composeRule.onNodeWithText("Basal at 15:00").assertIsDisplayed()
+    }
+
+    @Test
+    fun tilesAndBasalRowShareTheSameCardEdgesAndGap() {
+        showHome(baseState())
+        val density = composeRule.density
+        val edge = with(density) { 16.dp.toPx() }
+        val gap = with(density) { 8.dp.toPx() }
+        val tiles = listOf("Insulin, 4 units, 22 minutes ago", "TIR 24 h").map {
+            composeRule.onNodeWithContentDescription(it).fetchSemanticsNode().boundsInRoot
+        }
+        val basal = composeRule
+            .onNodeWithContentDescription("Basal at 15:00, Tresiba, 14 units as scheduled, in 25 minutes")
+            .fetchSemanticsNode().boundsInRoot
+        val info = composeRule.onNodeWithContentDescription("Source and trend")
+            .fetchSemanticsNode().boundsInRoot
+        val minimap = composeRule.onNodeWithContentDescription(MINIMAP_DESCRIPTION)
+            .fetchSemanticsNode().boundsInRoot
+        val cardInset = with(density) { 12.dp.toPx() }
+        assertEquals(edge, minimap.left - cardInset, 0.5f, "chart card left edge")
+        assertEquals(tiles.last().right, minimap.right + cardInset, 0.5f, "chart card right edge")
+        assertEquals(edge, tiles.first().left, 0.5f)
+        assertEquals(edge, basal.left, 0.5f)
+        assertEquals(tiles.last().right, basal.right, 0.5f)
+        assertEquals(tiles.last().right, info.right, 0.5f)
+        assertEquals(gap, basal.top - tiles.first().bottom, 0.5f)
     }
 
     @Test
@@ -184,7 +226,13 @@ class HomeOneScreenLayoutUiTest {
 
     private fun baseState(): HomeUiState = HomeUiState(
         isLoading = false,
-        latestReading = HomeHeaderReading("124", "mg/dL", HomeAge.Minutes(5), false),
+        latestReading = HomeHeaderReading(
+            "124",
+            "mg/dL",
+            HomeAge.Minutes(5),
+            false,
+            source = HomeHeaderSource.COMPANION,
+        ),
         tiles = HomeTilesUi(
             insulinDoseText = "4",
             insulinAge = HomeAge.Minutes(22),
@@ -201,7 +249,7 @@ class HomeOneScreenLayoutUiTest {
             age = HomeAge.Minutes(25),
             isOverdue = false,
             titleText = "Basal at 15:00",
-            lineText = "Tresiba · 14 U as scheduled · in 25 min",
+            lineText = "Tresiba · 14 U · in 25 min",
         ),
         loadError = false,
     )

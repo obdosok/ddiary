@@ -63,10 +63,11 @@ fun rememberLevelBChartSlots(
         ),
         headerTrailing = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                rangeBadge(state.status, Modifier.padding(start = DdiaryDimensions.space2))
                 appTrend(state.trend, deltaText.orEmpty(), deltaMagnitudeText.orEmpty())
+                rangeBadge(state.status, Modifier.padding(start = DdiaryDimensions.space2))
             }
         },
+        headerDelta = { appTrendDelta(state.trend, deltaText.orEmpty()) },
         headerMeta = { appTrendMeta(state.trend) },
         extraTiles = {
             timeInRangeTile(

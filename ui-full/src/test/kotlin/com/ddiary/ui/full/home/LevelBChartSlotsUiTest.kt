@@ -70,6 +70,7 @@ class LevelBChartSlotsUiTest {
                 captured = slots
                 Column {
                     slots.headerTrailing?.invoke()
+                    slots.headerDelta?.invoke()
                     slots.headerMeta?.invoke()
                     slots.extraTiles?.invoke()
                 }
@@ -81,11 +82,12 @@ class LevelBChartSlotsUiTest {
         assertNotNull(slots.lineStyle)
         assertTrue(slots.background is RangeBandLayer)
         assertNotNull(slots.headerTrailing)
+        assertNotNull(slots.headerDelta)
         assertNotNull(slots.headerMeta)
         assertNotNull(slots.extraTiles)
         composeRule.onNodeWithText("\u25BC Low").assertIsDisplayed()
         composeRule.onNodeWithText("\u2197").assertIsDisplayed()
-        composeRule.onNodeWithText("+4").assertIsDisplayed()
+        composeRule.onNodeWithText("+4 in 5 min").assertIsDisplayed()
         composeRule.onNodeWithText("+4\u00A0mg/dL").assertDoesNotExist()
         composeRule.onNodeWithContentDescription("rising, plus 4 in 5 minutes, app-computed").assertIsDisplayed()
         composeRule.onNodeWithText("app-computed trend").assertIsDisplayed()

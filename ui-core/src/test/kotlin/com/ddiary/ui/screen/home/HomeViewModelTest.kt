@@ -329,7 +329,7 @@ class HomeViewModelTest {
         val reminder = assertNotNull(viewModel.state.value.basalReminder)
         val time = InsulinDoseFormatter(Locale.ENGLISH).formatTime(EventTime(epochMs(2026, 12, 14, 15, 0), 0))
         assertEquals("Basal at $time", reminder.titleText)
-        assertEquals("Tresiba · 13.75 U as scheduled · in 25 min", reminder.lineText)
+        assertEquals("Tresiba · 13.75 U · in 25 min", reminder.lineText)
         assertEquals("tresiba", reminder.insulinId)
         assertEquals(13.75, reminder.standardDose.units)
         assertEquals("Tresiba", reminder.insulinName)
@@ -353,7 +353,7 @@ class HomeViewModelTest {
         advanceUntilIdle()
 
         val reminder = assertNotNull(viewModel.state.value.basalReminder)
-        assertEquals("Tresiba · 14 U as scheduled · 10 min ago", reminder.lineText)
+        assertEquals("Tresiba · 14 U · 10 min ago", reminder.lineText)
         assertEquals(HomeAge.Minutes(10), reminder.age)
         assertTrue(reminder.isOverdue)
     }
@@ -375,7 +375,7 @@ class HomeViewModelTest {
         advanceUntilIdle()
 
         assertEquals(
-            "Tresiba · 14 U as scheduled · in 25 min",
+            "Tresiba · 14 U · in 25 min",
             assertNotNull(viewModel.state.value.basalReminder).lineText,
         )
     }
@@ -393,7 +393,7 @@ class HomeViewModelTest {
         )
         advanceUntilIdle()
         assertEquals(
-            "Tresiba · 14 U as scheduled · in 25 min",
+            "Tresiba · 14 U · in 25 min",
             assertNotNull(viewModel.state.value.basalReminder).lineText,
         )
 
@@ -402,7 +402,7 @@ class HomeViewModelTest {
         advanceUntilIdle()
 
         assertEquals(
-            "Tresiba · 14 U as scheduled · in 24 min",
+            "Tresiba · 14 U · in 24 min",
             assertNotNull(viewModel.state.value.basalReminder).lineText,
         )
     }

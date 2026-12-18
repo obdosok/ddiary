@@ -35,22 +35,20 @@ class AppTrendUiTest {
     }
 
     @Test
-    fun risingShowsTheArrowTheUnitlessDeltaAndItsSpokenDescription() {
+    fun risingShowsTheArrowAndItsSpokenDescriptionWithTheDeltaOnItsOwnLine() {
         showTrend(GlucoseTrend(delta5MgDl = 4.0, arrow = TrendArrow.RISING), "+4", "4")
 
         composeRule.onNodeWithText("\u2197").assertIsDisplayed()
-        composeRule.onNodeWithText("+4").assertIsDisplayed()
-        composeRule.onNodeWithText("+4\u00A0mg/dL").assertDoesNotExist()
+        composeRule.onNodeWithText("+4").assertDoesNotExist()
         composeRule.onNodeWithContentDescription("rising, plus 4 in 5 minutes, app-computed").assertIsDisplayed()
     }
 
     @Test
-    fun fallingShowsTheArrowTheUnitlessDeltaAndItsSpokenDescription() {
+    fun fallingShowsTheArrowAndItsSpokenDescriptionWithTheDeltaOnItsOwnLine() {
         showTrend(GlucoseTrend(delta5MgDl = -12.0, arrow = TrendArrow.FALLING), "\u221212", "12")
 
         composeRule.onNodeWithText("\u2198").assertIsDisplayed()
-        composeRule.onNodeWithText("\u221212").assertIsDisplayed()
-        composeRule.onNodeWithText("\u221212\u00A0mg/dL").assertDoesNotExist()
+        composeRule.onNodeWithText("\u221212").assertDoesNotExist()
         composeRule.onNodeWithContentDescription("falling, minus 12 in 5 minutes, app-computed").assertIsDisplayed()
     }
 
@@ -59,16 +57,27 @@ class AppTrendUiTest {
         showTrend(GlucoseTrend(delta5MgDl = 4.0, arrow = TrendArrow.RISING), "+4", "4")
 
         val arrow = composeRule.onNodeWithText("\u2197").fetchSemanticsNode().boundsInRoot
-        val delta = composeRule.onNodeWithText("+4").fetchSemanticsNode().boundsInRoot
         val minCapitalHeight = with(composeRule.density) { 30.dp.toPx() }
         assertTrue(
             arrow.height >= minCapitalHeight,
             "arrow height ${arrow.height} must be about the value capitals ($minCapitalHeight)",
         )
-        assertTrue(
-            arrow.height > delta.height * 1.5f,
-            "arrow height ${arrow.height} must be much larger than the delta height ${delta.height}",
-        )
+    }
+
+    @Test
+    fun deltaLineShowsTheUnitlessSignedDeltaAndIsHiddenWithoutATrend() {
+        composeRule.setContent {
+            DdiaryTheme(darkTheme = false) {
+                Column {
+                    appTrendDelta(GlucoseTrend(delta5MgDl = -12.0, arrow = TrendArrow.FALLING), "\u221212")
+                    appTrendDelta(null, "+9")
+                }
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("\u221212 in 5 min").assertIsDisplayed()
+        composeRule.onNodeWithText("+9 in 5 min").assertDoesNotExist()
     }
 
     @Test

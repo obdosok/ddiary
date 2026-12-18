@@ -32,6 +32,8 @@
     <string name="header_trend_from_source">trend from source</string>
     <string name="header_stale">stale</string>
     <string name="header_stale_age">stale · %1$s</string>
+    <string name="header_delta">%1$s in 5 min</string>
+    <string name="header_late_age">%1$s ago</string>
     <string name="header_info">Source and trend</string>
     <string name="header_stale_card">Last value %1$s ago</string>
     <string name="header_stale_waiting">waiting for a new value</string>
@@ -79,8 +81,8 @@
     <string name="home_records_empty">No records yet. Tap ＋ to add the first one.</string>
     <string name="home_full_history">Full history</string>
     <string name="basal_card_title">Basal at %1$s</string>
-    <string name="basal_card_due_in">%1$s · %2$s as scheduled · in %3$s</string>
-    <string name="basal_card_overdue">%1$s · %2$s as scheduled · %3$s ago</string>
+    <string name="basal_card_due_in">%1$s · %2$s · in %3$s</string>
+    <string name="basal_card_overdue">%1$s · %2$s · %3$s ago</string>
     <string name="basal_card_add">Add</string>
     <string name="basal_card_add_content_description">Add basal dose</string>
     <string name="basal_card_content_description_due_in">%1$s, %2$s, %3$s as scheduled, in %4$s</string>

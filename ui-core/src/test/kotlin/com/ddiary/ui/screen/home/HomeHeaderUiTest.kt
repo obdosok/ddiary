@@ -14,7 +14,9 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -26,7 +28,9 @@ import com.ddiary.domain.SourceId
 import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.glucose.GlucoseValue
+import com.ddiary.ui.theme.DdiaryColors
 import com.ddiary.ui.theme.DdiaryTheme
+import com.ddiary.ui.theme.ddiaryColorScheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -45,7 +49,7 @@ class HomeHeaderUiTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun freshCompanionReadingShowsValueAndCornerAgeWithMergedDescription() {
+    fun freshCompanionReadingUnderFiveMinutesShowsNoAgeOnTheCard() {
         showHeader(
             HomeHeaderReading(
                 valueText = "124",
@@ -55,7 +59,8 @@ class HomeHeaderUiTest {
                 source = HomeHeaderSource.COMPANION,
             ),
         )
-        composeRule.onNode(hasText("124") and hasText("3 min")).assertIsDisplayed()
+        composeRule.onNode(hasText("124")).assertIsDisplayed()
+        composeRule.onNode(hasText("3 min", substring = true)).assertDoesNotExist()
         composeRule.onNodeWithText("mg/dL").assertDoesNotExist()
         composeRule.onNodeWithText("Companion · 3 min ago").assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Glucose 124 mg/dL, Companion, 3 minutes ago")
@@ -85,7 +90,7 @@ class HomeHeaderUiTest {
             sourceTrend = HeaderSourceTrend(arrowText = "\u2197", deltaText = deltaWithUnit),
         )
         showHeader(reading, meta = { Text("extra meta line") })
-        composeRule.onNode(hasText("6.9") and hasText("\u2197") and hasText("+0.4"))
+        composeRule.onNode(hasText("6.9") and hasText("\u2197") and hasText("+0.4 in 5 min"))
             .assertIsDisplayed()
         composeRule.onNodeWithText("mmol/L").assertDoesNotExist()
         composeRule.onNodeWithText("Companion · 3 min ago").assertDoesNotExist()
@@ -206,7 +211,8 @@ class HomeHeaderUiTest {
             onRefresh = {},
             onOpenSources = {},
         )
-        composeRule.onNode(hasText("—") and hasText("3 h")).assertIsDisplayed()
+        composeRule.onNode(hasText("—")).assertIsDisplayed()
+        composeRule.onNode(hasText("3 h ago")).assertDoesNotExist()
         composeRule.onNodeWithText("mg/dL").assertDoesNotExist()
         composeRule.onNodeWithContentDescription(
             "Glucose — mg/dL, Companion, 3 hours ago",
@@ -253,7 +259,7 @@ class HomeHeaderUiTest {
     }
 
     @Test
-    fun otherSourceShowsTheAgeOnlyInTheCornerAndPopup() {
+    fun otherSourceShowsTheLateAgeOnTheLineAndInThePopup() {
         showHeader(
             HomeHeaderReading(
                 valueText = "124",
@@ -263,12 +269,12 @@ class HomeHeaderUiTest {
                 source = HomeHeaderSource.OTHER,
             ),
         )
-        composeRule.onNode(hasText("124") and hasText("5 min")).assertIsDisplayed()
+        composeRule.onNode(hasText("124") and hasText("5 min ago")).assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Glucose 124 mg/dL, 5 minutes ago").assertIsDisplayed()
         composeRule.onNode(hasText("Companion", substring = true)).assertDoesNotExist()
         composeRule.onNode(hasText("fingerstick", substring = true)).assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Source and trend").performClick()
-        composeRule.onNodeWithText("5 min ago").assertIsDisplayed()
+        composeRule.onAllNodesWithText("5 min ago").assertCountEquals(2)
         composeRule.onNode(hasText("Companion", substring = true)).assertDoesNotExist()
         composeRule.onNode(hasText("fingerstick", substring = true)).assertDoesNotExist()
     }
@@ -282,7 +288,7 @@ class HomeHeaderUiTest {
             homeDisplay(),
         )
         showHeader(reading)
-        composeRule.onNode(hasText("124") and hasText("2 h")).assertIsDisplayed()
+        composeRule.onNode(hasText("124") and hasText("2 h ago")).assertIsDisplayed()
         composeRule.onNodeWithText("Last value 2 h ago").assertDoesNotExist()
         composeRule.onNodeWithText("No CGM data for 2 h").assertDoesNotExist()
         composeRule.onNode(hasText("stale")).assertDoesNotExist()
@@ -293,7 +299,7 @@ class HomeHeaderUiTest {
     @Test
     fun freshReadingAt14MinutesFormatsMmolL() {
         showHeader(mappedAtMinutes(14, DisplayUnit.MMOL_L))
-        composeRule.onNode(hasText("6.9") and hasText("14 min")).assertIsDisplayed()
+        composeRule.onNode(hasText("6.9") and hasText("14 min ago")).assertIsDisplayed()
         composeRule.onNodeWithText("mmol/L").assertDoesNotExist()
         composeRule.onNodeWithText("stale").assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Source and trend").performClick()
@@ -317,7 +323,7 @@ class HomeHeaderUiTest {
     @Test
     fun noDataAt61MinutesFormatsMmolL() {
         showHeader(mappedAtMinutes(61, DisplayUnit.MMOL_L))
-        composeRule.onNode(hasText("—") and hasText("1 h 1 min")).assertIsDisplayed()
+        composeRule.onNode(hasText("—")).assertIsDisplayed()
         composeRule.onNodeWithText("mmol/L").assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Source and trend").performClick()
         composeRule.onNodeWithText("mmol/L").assertIsDisplayed()
@@ -345,7 +351,7 @@ class HomeHeaderUiTest {
 
     @Test
     @Config(qualifiers = "en-rUS-w360dp-h800dp")
-    fun headerIsOneLineAt360DpWithCornerAgeAnd48DpInfoButton() {
+    fun headerCardCentresValueAndArrowWithTheLineUnderAndInfoInTheTopRightCorner() {
         showHeader(
             HomeHeaderReading(
                 valueText = "124",
@@ -359,34 +365,64 @@ class HomeHeaderUiTest {
         val density = composeRule.density
         val value = composeRule.onNodeWithText("124", useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot
-        val trend = composeRule.onNodeWithText("\u2197", useUnmergedTree = true)
+        val arrow = composeRule.onNodeWithText("\u2197", useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot
-        val age = composeRule.onNodeWithText("5 min", useUnmergedTree = true)
+        val line = composeRule.onNodeWithText("5 min ago", useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot
         val info = composeRule.onNodeWithContentDescription("Source and trend")
             .fetchSemanticsNode().boundsInRoot
-        val screenWidth = with(density) { 360.dp.toPx() }
+        val cardWidth = with(density) { 360.dp.toPx() }
         val target = with(density) { 48.dp.toPx() }
-        val topTolerance = with(density) { 8.dp.toPx() }
-        assertTrue(value.right <= trend.left + 0.5f, "trend must follow the value in the row")
-        assertTrue(trend.right <= age.left + 0.5f, "corner age must follow the trailing trend")
-        assertTrue(age.right <= info.left + 0.5f, "info button must follow the corner age")
-        assertTrue(info.right <= screenWidth + 0.5f, "header must stay inside 360 dp")
-        listOf(value, trend, age, info).forEach { rect ->
-            assertTrue(
-                rect.top >= value.top - 0.5f && rect.bottom <= value.bottom + 0.5f,
-                "header node $rect must share the single value row $value",
-            )
-        }
-        assertTrue(age.top <= value.top + topTolerance, "age must sit in the top-right corner")
+        val tolerance = with(density) { 8.dp.toPx() }
+        assertTrue(value.right <= arrow.left + 0.5f, "the arrow must follow the value")
+        assertEquals(cardWidth / 2, (value.left + arrow.right) / 2, tolerance, "value and arrow are centred")
+        assertTrue(line.top >= value.bottom - tolerance, "the line must sit under the value")
+        assertEquals(cardWidth / 2, (line.left + line.right) / 2, tolerance, "the line is centred")
+        assertEquals(cardWidth, info.right, tolerance, "info button must sit at the card's right edge")
+        assertTrue(info.top <= tolerance, "info button must sit at the card's top edge")
         assertTrue(info.width >= target - 0.5f, "info target width ${info.width} must be at least 48 dp")
         assertTrue(info.height >= target - 0.5f, "info target height ${info.height} must be at least 48 dp")
         composeRule.onNodeWithText("mg/dL").assertDoesNotExist()
     }
 
     @Test
+    fun staleLineIsWarningStyleNotErrorColourAndTheValueIsMuted() {
+        showHeader(
+            HomeHeaderReading(
+                valueText = "124",
+                unitText = "mg/dL",
+                age = HomeAge.Minutes(22),
+                isOutOfRange = false,
+                source = HomeHeaderSource.COMPANION,
+                freshness = HomeHeaderFreshness.STALE,
+            ),
+        )
+        val line = textLayout(composeRule.onNodeWithText("stale · 22 min", useUnmergedTree = true))
+        val value = textLayout(composeRule.onNodeWithText("124", useUnmergedTree = true))
+        val lineColor = line.layoutInput.style.color
+        assertEquals(DdiaryColors.from(ddiaryColorScheme(darkTheme = false)).warning, lineColor)
+        assertFalse(lineColor == ddiaryColorScheme(darkTheme = false).error, "stale must never use the error colour")
+        assertEquals(ddiaryColorScheme(darkTheme = false).onSurfaceVariant, value.layoutInput.style.color)
+    }
+
+    @Test
+    fun lateAgeStartsAtExactlyFiveMinutes() {
+        val shown = mutableStateOf(mappedAtMinutes(4, DisplayUnit.MG_DL))
+        composeRule.setContent {
+            DdiaryTheme(darkTheme = false) {
+                glucoseHeader(reading = shown.value, showNoReading = false)
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNode(hasText("4 min ago")).assertDoesNotExist()
+        composeRule.runOnIdle { shown.value = mappedAtMinutes(5, DisplayUnit.MG_DL) }
+        composeRule.waitForIdle()
+        composeRule.onNode(hasText("5 min ago")).assertIsDisplayed()
+    }
+
+    @Test
     @Config(qualifiers = "en-rUS-w360dp-h800dp")
-    fun headerWrapsTheCornerAgeAtFontScale2On360DpWithoutClipping() {
+    fun headerLineWrapsAtFontScale2On360DpWithoutClipping() {
         val reading = HomeHeaderReading(
             valueText = "124",
             unitText = "mg/dL",
@@ -421,10 +457,14 @@ class HomeHeaderUiTest {
         val age = composeRule.onNodeWithText("stale · 22 min", useUnmergedTree = true)
         age.assertIsDisplayed()
         val ageLayout = textLayout(age)
-        assertFalse(ageLayout.hasVisualOverflow, "the corner age must not be clipped")
+        val ageBounds = age.fetchSemanticsNode().boundsInRoot
         assertTrue(
-            ageLayout.lineCount >= 2,
-            "the corner age must be allowed to wrap to a second line at font scale 2.0",
+            ageBounds.left >= -0.5f && ageBounds.right <= with(composeRule.density) { 360.dp.toPx() } + 0.5f,
+            "the stale line $ageBounds must stay inside the 360 dp card",
+        )
+        assertTrue(
+            ageLayout.getLineRight(ageLayout.lineCount - 1) <= ageLayout.size.width + 0.5f,
+            "the stale line must not be clipped",
         )
         val info = composeRule.onNodeWithContentDescription("Source and trend")
             .assertIsDisplayed()
