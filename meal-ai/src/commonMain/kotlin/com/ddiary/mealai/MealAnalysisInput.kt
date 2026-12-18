@@ -43,9 +43,6 @@ data class MealAnalysisInput(
 
     val isRefinement: Boolean get() = previousDraft != null
 
-    /** The raw bytes of [photos], for callers that cannot see `:llm` (the UI, ADR 0004). */
-    val photoBytes: List<ByteArray> get() = photos.map { it.bytes }
-
     companion object {
         /**
          * An input carrying JPEG photos given as bytes, so a caller that cannot see `:llm` (the UI, ADR 0004) can
