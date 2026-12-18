@@ -27,14 +27,13 @@ internal fun sheetFooter(
     state: ComposerUiState,
     viewModel: ComposerViewModel,
     typography: DdiaryTypography,
-    showTotals: Boolean,
 ) {
     val editing = state.editingRecordId != null
     if (editing) {
         saveErrorBanner(visible = state.deleteErrorVisible, messageRes = R.string.delete_error)
     }
     when (state.selectedTab) {
-        ComposerTab.MEAL -> mealFooter(state, viewModel, typography, showTotals, editing)
+        ComposerTab.MEAL -> mealFooter(state, viewModel, typography, editing)
 
         ComposerTab.INSULIN -> {
             saveErrorBanner(visible = state.insulin.saveErrorVisible, messageRes = R.string.insulin_save_error)
@@ -73,12 +72,10 @@ private fun mealFooter(
     state: ComposerUiState,
     viewModel: ComposerViewModel,
     typography: DdiaryTypography,
-    showTotals: Boolean,
     editing: Boolean,
 ) {
-    // A new meal shows its totals and Save with the first component (UI spec 0003 section 2a).
+    // A new meal shows Save with the first component (UI spec 0003 section 2a).
     val hasEntries = editing || state.meal.components.isNotEmpty()
-    if (showTotals && hasEntries) mealTotalsBar(state = state.meal)
     if (state.meal.noComponentsError) {
         Text(
             text = stringResource(R.string.meal_error_no_components),

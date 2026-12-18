@@ -63,7 +63,12 @@ private const val CROSS_INSET = 0.2f
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun mealSearchField(search: MealSearchState, controller: MealFormController, enabled: Boolean) {
+internal fun mealSearchField(
+    search: MealSearchState,
+    hasComponents: Boolean,
+    controller: MealFormController,
+    enabled: Boolean,
+) {
     val focusManager = LocalFocusManager.current
     val imeVisible = WindowInsets.isImeVisible
     var imeWasVisible by remember { mutableStateOf(false) }
@@ -103,11 +108,7 @@ internal fun mealSearchField(search: MealSearchState, controller: MealFormContro
                     contentAlignment = Alignment.CenterStart,
                 ) {
                     if (search.query.isEmpty()) {
-                        Text(
-                            text = stringResource(R.string.meal_search_entry),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = scheme.onSurfaceVariant,
-                        )
+                        searchPlaceholder(hasComponents)
                     }
                     innerTextField()
                 }
@@ -121,6 +122,15 @@ internal fun mealSearchField(search: MealSearchState, controller: MealFormContro
             )
         }
     }
+}
+
+@Composable
+private fun searchPlaceholder(hasComponents: Boolean) {
+    Text(
+        text = stringResource(if (hasComponents) R.string.meal_search_add_more else R.string.meal_search_entry),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 /** Decorative magnifier (circle and handle) in the secondary content colour; carries no semantics. */

@@ -39,13 +39,15 @@ class ComposerMealInlineSearchUiTest {
             logger = logger,
         ).apply { onOpened() }
 
+    private fun entryField() = hasSetTextAction() and (hasText(ENTRY) or hasText(ENTRY_MORE))
+
     private fun openSearch() {
-        composeRule.onNodeWithText(ENTRY).performScrollTo().performClick()
+        composeRule.onNode(entryField()).performScrollTo().performClick()
         composeRule.waitForIdle()
     }
 
     private fun typeQuery(text: String) {
-        composeRule.onNode(hasSetTextAction() and hasText(ENTRY)).performTextInput(text)
+        composeRule.onNode(entryField()).performTextInput(text)
         composeRule.waitForIdle()
     }
 
@@ -274,6 +276,7 @@ class ComposerMealInlineSearchUiTest {
 
     private companion object {
         const val ENTRY = "Find or describe a dish"
+        const val ENTRY_MORE = "Add more"
         const val TIMEOUT_MS = 5_000L
     }
 }

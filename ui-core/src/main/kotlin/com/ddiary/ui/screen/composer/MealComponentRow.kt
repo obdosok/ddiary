@@ -1,38 +1,49 @@
 package com.ddiary.ui.screen.composer
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ddiary.ui.R
 import com.ddiary.ui.theme.DdiaryColors
+import com.ddiary.ui.theme.DdiaryDimensions
 import com.ddiary.ui.theme.DdiaryTypography
 
 private val ROW_HEIGHT = 52.dp
 private const val AMOUNT_SEPARATOR = " × "
 private const val META_SEPARATOR = " · "
-private const val CHEVRON = "\u203A"
+private const val REMOVE_MARK = "\u2715"
 
-/** One row of the Components group: name, meta line, carbs and a chevron; a tap opens the component sheet. */
+/** The two taps of an Added row. */
+internal data class MealRowActions(val onOpen: () -> Unit, val onRemove: () -> Unit)
+
+/** One row of the Added block: name, meta line, carbs and a remove button; a tap opens the component sheet. */
 @Composable
 internal fun mealComponentRow(
     draft: MealComponentDraft,
     errors: MealComponentErrors?,
     carbsGrams: Double?,
     enabled: Boolean,
-    onOpen: () -> Unit,
+    actions: MealRowActions,
 ) {
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     val formatter = rememberMealFormatter()
     val meta = mealRowMeta(draft, formatter)
     val errorText = errors?.firstError()?.let { mealErrorMessage(it, formatter) }
-    groupRow(modifier = Modifier.heightIn(min = ROW_HEIGHT), onClick = if (enabled) onOpen else null) {
+    groupRow(modifier = Modifier.heightIn(min = ROW_HEIGHT), onClick = if (enabled) actions.onOpen else null) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = draft.nameText,
@@ -55,7 +66,16 @@ internal fun mealComponentRow(
             style = typography.label,
             maxLines = 1,
         )
-        Text(text = CHEVRON, style = typography.label, color = colors.glucoseUnit)
+        val removeLabel = stringResource(R.string.meal_added_remove, draft.nameText)
+        Box(
+            modifier = Modifier
+                .size(DdiaryDimensions.minTouchTarget)
+                .semantics { contentDescription = removeLabel }
+                .clickable(enabled = enabled, role = Role.Button, onClick = actions.onRemove),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(text = REMOVE_MARK, style = typography.label, color = colors.glucoseUnit)
+        }
     }
 }
 

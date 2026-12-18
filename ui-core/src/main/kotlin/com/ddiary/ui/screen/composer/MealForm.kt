@@ -15,9 +15,9 @@ import com.ddiary.ui.R
 import com.ddiary.ui.theme.DdiaryDimensions
 
 /**
- * Meal form layout: search field, then either the inline results (field focused or with text) or the Repeat list,
- * Components and details (UI spec 0003 section 2a). Details appear with the first component; an existing meal
- * always shows them.
+ * Meal form layout: the Added block with components, the search field, then either the inline results (field
+ * focused or with text) or the Repeat list and details (UI spec 0003 section 2a). Details appear with the first
+ * component; an existing meal always shows them.
  */
 @Composable
 internal fun mealForm(state: MealFormUiState, controller: MealFormController, editing: Boolean, deleting: Boolean) {
@@ -26,13 +26,14 @@ internal fun mealForm(state: MealFormUiState, controller: MealFormController, ed
         if (editing && state.mealFavouriteName() != null) {
             mealFavouriteChip(state.hasMealFavourite(), enabled && !deleting, controller::onMealFavouriteToggled)
         }
-        mealSearchField(state.search, controller, enabled)
+        val hasComponents = state.components.isNotEmpty()
+        if (hasComponents && !state.search.active) addedSection(state, controller, enabled)
+        mealSearchField(state.search, hasComponents, controller, enabled)
         if (state.search.active) {
-            searchResults(state.search, controller, enabled)
+            searchResults(state.search, hasComponents, controller, enabled)
         } else {
             if (!editing) mealRepeatList(state, controller, enabled)
-            if (state.components.isNotEmpty()) componentsSection(state, controller, enabled)
-            if (editing || state.components.isNotEmpty()) mealDetailsSection(state, controller, enabled)
+            if (editing || hasComponents) mealDetailsSection(state, controller, enabled)
         }
     }
 }
@@ -40,11 +41,16 @@ internal fun mealForm(state: MealFormUiState, controller: MealFormController, ed
 /** The results scroll into view as they arrive, so a small window shows them above the keyboard. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun searchResults(search: MealSearchState, controller: MealFormController, enabled: Boolean) {
+private fun searchResults(
+    search: MealSearchState,
+    hasComponents: Boolean,
+    controller: MealFormController,
+    enabled: Boolean,
+) {
     val requester = remember { BringIntoViewRequester() }
     LaunchedEffect(search.resultsQuery, search.meals, search.components) { requester.bringIntoView() }
     Column(modifier = Modifier.bringIntoViewRequester(requester)) {
-        mealSearchResults(search, controller, enabled)
+        mealSearchResults(search, hasComponents, controller, enabled)
     }
 }
 
@@ -64,8 +70,8 @@ private fun mealFavouriteChip(inFavourites: Boolean, enabled: Boolean, onClick: 
 }
 
 @Composable
-private fun componentsSection(state: MealFormUiState, controller: MealFormController, enabled: Boolean) {
-    formGroup(caption = stringResource(R.string.meal_components_label)) {
+private fun addedSection(state: MealFormUiState, controller: MealFormController, enabled: Boolean) {
+    formGroup(caption = stringResource(R.string.meal_added_label)) {
         state.components.forEach { draft ->
             val key = draft.key
             mealComponentRow(
@@ -73,7 +79,10 @@ private fun componentsSection(state: MealFormUiState, controller: MealFormContro
                 errors = state.errors[key],
                 carbsGrams = state.componentCarbs(key),
                 enabled = enabled,
-                onOpen = { controller.onComponentExpanded(key) },
+                actions = MealRowActions(
+                    onOpen = { controller.onComponentExpanded(key) },
+                    onRemove = { controller.onComponentRemoved(key) },
+                ),
             )
             groupDivider()
         }

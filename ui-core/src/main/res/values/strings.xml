@@ -139,7 +139,11 @@
     <string name="insulin_duplicate_dont_save">Don\'t save</string>
     <string name="insulin_duplicate_save">Save</string>
     <string name="composer_tab_meal">Meal</string>
-    <string name="meal_components_label">Components</string>
+    <string name="meal_added_label">Added</string>
+    <string name="meal_added_remove">Remove %1$s</string>
+    <string name="meal_search_add_more">Add more</string>
+    <string name="meal_save_unparsed">Save without parsing</string>
+    <string name="meal_save_unparsed_hint">carbs unknown, parse later</string>
     <string name="meal_component_carbs">C %1$s g</string>
     <string name="meal_component_name">Component name</string>
     <string name="meal_component_remove">Remove component</string>
@@ -197,9 +201,8 @@
     <string name="meal_macros_line_unit_no_grams">1 %1$s: C %2$s · P %3$s · F %4$s</string>
     <string name="meal_macros_line_100g">per 100 g: C %1$s · P %2$s · F %3$s</string>
     <string name="meal_search_clear">Clear</string>
-    <string name="meal_summary_carbs_caption">Carbs</string>
-    <string name="meal_summary_carbs_value">%1$s g</string>
-    <string name="meal_summary_macros">P %1$s · F %2$s · %3$s kcal</string>
+    <string name="meal_summary_carbs_total">%1$s g carbs</string>
+    <string name="meal_summary_kcal">%1$s kcal</string>
     <string name="meal_totals_factor">×%1$s to the whole meal</string>
     <string name="meal_imported_carbs_not_set">Carbs not set</string>
     <string name="meal_imported_macros">C %1$s g · P %2$s g · F %3$s g</string>
