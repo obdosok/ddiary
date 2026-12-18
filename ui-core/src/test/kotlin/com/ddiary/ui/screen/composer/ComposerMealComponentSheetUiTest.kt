@@ -98,7 +98,7 @@ class ComposerMealComponentSheetUiTest {
     fun doneKeepsTheEditsOfTheName() {
         val viewModel = showWithOats()
 
-        composeRule.onNode(hasSetTextAction() and hasText("Component name")).performTextReplacement("Rolled oats")
+        composeRule.onNode(hasSetTextAction() and hasText("Oats")).performTextReplacement("Rolled oats")
         done()
 
         assertEquals("Rolled oats", viewModel.state.value.meal.components.single().nameText)

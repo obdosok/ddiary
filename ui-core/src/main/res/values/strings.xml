@@ -139,7 +139,6 @@
     <string name="insulin_duplicate_dont_save">Don\'t save</string>
     <string name="insulin_duplicate_save">Save</string>
     <string name="composer_tab_meal">Meal</string>
-    <string name="meal_description_label">What did you eat</string>
     <string name="meal_description_hint">For example: 2 cheese sandwiches</string>
     <string name="meal_components_label">Components</string>
     <string name="meal_component_carbs">C %1$s g</string>
@@ -228,9 +227,8 @@
     <string name="meal_dish">dish</string>
     <string name="meal_row_grams">(%1$s g)</string>
     <string name="meal_details">Meal details</string>
-    <string name="meal_details_empty">portions, duration, texture · optional</string>
-    <string name="meal_details_portions">portions ×%1$s</string>
-    <string name="meal_details_duration">ate over %1$s</string>
+    <string name="meal_details_portion">portion ×%1$s</string>
+    <string name="meal_details_duration">over %1$s</string>
     <string name="meal_details_duration_at_once">ate at once</string>
     <string name="meal_details_texture">texture on %1$s of %2$s</string>
     <string name="meal_portions_label">Portions of the whole meal: multiplies every component</string>

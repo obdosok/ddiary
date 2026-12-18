@@ -106,7 +106,7 @@ class ComposerImeVisibilityUiTest {
         show(windowHeightDp = 360)
         composeRule.runOnIdle { imeVisible = true }
         composeRule.waitForIdle()
-        composeRule.onNode(hasSetTextAction() and hasText("What did you eat"))
+        composeRule.onNode(hasSetTextAction() and hasText("For example: 2 cheese sandwiches"))
             .performScrollTo()
             .performTextInput("ri")
         composeRule.waitUntil(5_000L) {

@@ -42,7 +42,7 @@ class ComposerMealSuggestionsUiTest {
         ).apply { onOpened() }
 
     private fun typeDescription(text: String) {
-        composeRule.onNode(hasSetTextAction() and hasText("What did you eat"))
+        composeRule.onNode(hasSetTextAction() and hasText("For example: 2 cheese sandwiches"))
             .performScrollTo()
             .performTextInput(text)
         composeRule.waitForIdle()

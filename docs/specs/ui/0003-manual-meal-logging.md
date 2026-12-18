@@ -47,13 +47,14 @@
 
 The meal form follows the design concept the owner approved on 2026-12-18 (grouped sections, iOS-style), replacing the inline component editor. Visual tokens come from the app theme; the numbers below are targets.
 
+- **One label per field.** The caption above the group (or the row label) is the only label; inside a field there is at most a placeholder, shown while it is empty, never a floating label (T04.35).
 - **Groups, not outlined fields.** Related rows sit in a rounded group (about 14 dp corners) on a light tint over the sheet background (`surfaceContainer`-level), with a small uppercase caption above it (12 sp, `onSurfaceVariant`): WHAT YOU ATE, COMPONENTS. Rows inside a group are separated by 1 dp hairlines inset from the start; fields have no outline, only the group tint; a focused field gets a 2 dp primary ring.
-- **Type tabs and time.** The type tabs are one segmented control (36 dp, the selected segment filled with `primaryContainer`); the time is one chip "Now, 14:07" with an icon, and −10 / −30 / −60 are quiet text buttons on the same row.
+- **Type tabs and time.** The type tabs are one segmented control: a rounded `surfaceContainerHigh` track, the selected segment filled with `secondaryContainer`, no outline and no check icon, labels on one line (ellipsis only as a last resort), 48 dp touch target, the same `SegmentedControl` as texture, basis and duration (T04.35); the time is one chip "Now, 14:07" with an icon, and −10 / −30 / −60 are quiet text buttons on the same row.
 - **What you ate.** The description field (44 dp) with the favourite and recent chips (30 dp, tinted, no outline) in one scrolling row under it. EP04 adds Photo / Label / Parse buttons in a row under the field; the layout keeps room for that row.
 - **Components group.** Each component is one row: name (15 sp), a meta line "2 slices · 64 g · library" (12 sp), the carbs on the right ("31 g", or "Carbs not set"), and a chevron. The last row is "＋ Add component" in the primary colour. A tap on a row opens the component sheet.
-- **Component sheet.** A second sheet (or full-height page over the composer) with "‹ Meal" back and "Done": a NAME group (field + source line), a group with Count (stepper − value + on the right), Unit (row with the current unit and a chevron, opening the unit list), and Grams in 1 unit (inline value, counted units only), a NUTRITION caption with the basis segmented control "per 1 slice | per 100 g" on its right, the three values Carbs / Protein / Fat as large numbers in a three-column group with small captions, a line with this component's totals, a TEXTURE segmented control (liquid / soft / solid, a second tap clears), and a group with "☆ Add to favourites" and "Remove from meal" (error colour). "Done" and back keep the edits (validation errors stay visible on the component row); the discard rule of the composer applies to the whole meal, not the sheet.
+- **Component sheet.** A second sheet (or full-height page over the composer) with "‹ Meal" back and "Done": a NAME group (field + source line), a group with Count (stepper − value + on the right), Unit (row with the current unit and a chevron, opening the unit list), and Grams in 1 unit (an inline row value like Unit: label at the start, compact unoutlined number at the end, counted units only), a NUTRITION caption with the basis segmented control "per 1 slice | per 100 g" on its right, the three values Carbs / Protein / Fat as large numbers in a three-column group with small captions, a line with this component's totals, a TEXTURE segmented control (liquid / soft / solid, a second tap clears), and a group with "☆ Add to favourites" and "Remove from meal" (error colour). "Done" and back keep the edits (validation errors stay visible on the component row); the discard rule of the composer applies to the whole meal, not the sheet.
 - **Search.** "＋ Add component" opens the search field (COMPONENT caption, search icon, clear button) in place of the group's last row; results show as a group under it with sections FROM YOUR HISTORY and FROM THE FOOD LIBRARY, the matched part in bold, carbs on the right, and a last row "New component "<text>"". A pick adds the component and opens its sheet.
-- **Meal details.** One row "Meal details" with the summary line ("portion ×1 · eaten at once") and a chevron; a tap expands the portion stepper and slider and the duration segmented control in the same group.
+- **Meal details.** One row "Meal details" with a live summary line: "portion ×1.5" ("portion ×1" when the factor is 1), then "ate at once" or "over ~15 min", then the texture count, joined with " · " and a chevron; a tap expands the portion stepper and slider and the duration segmented control in the same group.
 - **Summary and Save.** The fixed footer shows CARBS with the value large (26 sp, bold), then "P 18 · F 14 · 322 kcal" small on the right, and Save (52 dp) under it; the formula line goes. While the keyboard is open the summary hides and Save stays (D169).
 
 ## 3. States (Empty, Loading, Error, Success)
@@ -95,7 +96,6 @@ The meal form follows the design concept the owner approved on 2026-12-18 (group
 | `meal_favourite_component_chip` | ★ %1$s · %2$s · %3$s g | ★ %1$s · %2$s · %3$s г | `%2$s` count and unit, `%3$s` carbs |
 | `meal_recent_label` | Recent | Недавние | Section |
 | `meal_recent_chip` | %1$s · %2$s g | %1$s · %2$s г | Recent chip: `%1$s` meal text or component names, `%2$s` carbs; the name alone when carbs are unknown |
-| `meal_description_label` | What did you eat | Что съели | Field |
 | `meal_description_hint` | For example: 2 cheese sandwiches | Например: 2 бутерброда с сыром | Hint |
 | `meal_suggestion_meal` | Meal from history · %1$s g carbs, everything as last time | Блюдо из истории · %1$s г У, всё как в прошлый раз | Suggestion subtitle |
 | `meal_suggestion_history` | Component from history · %1$s | Компонент из истории · %1$s | `%1$s` macros line |
@@ -148,15 +148,14 @@ The meal form follows the design concept the owner approved on 2026-12-18 (group
 | `meal_search_history_caption` | From your history | Из вашей истории | Search result section (shown in capitals) |
 | `meal_search_library_caption` | From the food library | Из базы продуктов | Search result section (shown in capitals) |
 | `meal_details` | Meal details | Подробнее о приёме | Row |
-| `meal_details_empty` | portions, duration, texture · optional | порции, длительность, консистенция · необязательно | Row summary |
 | `meal_portions_label` | Portions of the whole meal: multiplies every component | Порции всего блюда: умножает все компоненты сразу | Section |
 | `meal_portions_description` | Portions of the whole meal: ×2 two same meals, ×0.75 three quarters eaten | Порции всего блюда: ×2 — два одинаковых блюда, ×0,75 — съедено три четверти | Slider description |
 | `meal_duration_label` | How long you ate | Сколько длился приём | Section |
 | `meal_duration_at_once` / `_15` / `_30` / `_45` | at once / ~15 min / ~30 min / 45+ min | сразу / ~15 мин / ~30 мин / 45+ мин | Chips |
 | `meal_texture_note` | Texture is set on each component (expand it); the library fills it in. Not set means unknown. | Консистенция — у каждого компонента (раскройте его); из базы подставляется сама. Не указано — значит неизвестно. | Details caption |
 | `meal_row_grams` | (%1$s g) | (%1$s г) | Collapsed row meta; `%1$s` grams in 1 unit |
-| `meal_details_portions` | portions ×%1$s | порции ×%1$s | Details summary |
-| `meal_details_duration` | ate over %1$s | приём %1$s | Details summary; `%1$s` a duration chip text |
+| `meal_details_portion` | portion ×%1$s | порция ×%1$s | Details summary |
+| `meal_details_duration` | over %1$s | за %1$s | Details summary; `%1$s` a duration chip text |
 | `meal_details_duration_at_once` | ate at once | съедено сразу | Details summary |
 | `meal_details_texture` | texture on %1$s of %2$s | консистенция у %1$s из %2$s | Details summary; texture count of component count |
 | `meal_portions_value` | ×%1$s | ×%1$s | Stepper value |

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -12,11 +13,8 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
@@ -24,7 +22,6 @@ import androidx.compose.ui.semantics.semantics
 import com.ddiary.domain.meal.MacroSource
 import com.ddiary.domain.meal.MealTexture
 import com.ddiary.ui.R
-import com.ddiary.ui.theme.DdiaryColors
 import com.ddiary.ui.theme.DdiaryDimensions
 import com.ddiary.ui.theme.DdiaryTypography
 
@@ -99,42 +96,30 @@ internal fun <T> mealCompactChoiceRow(
     }
 }
 
+/** The inline "Grams in 1 unit" value of the component sheet: the label at the start, the number at the end. */
 @Composable
-internal fun mealGramsField(
+internal fun RowScope.mealGramsField(
     draft: MealComponentDraft,
-    error: MealValidationError?,
+    errorText: String,
     enabled: Boolean,
     controller: MealFormController,
 ) {
     val typography = DdiaryTypography.from(MaterialTheme.typography)
-    val locale = LocalConfiguration.current.locales[0]
-    val formatter = remember(locale) { MealNumberFormatter(locale) }
-    val errorText = error?.let { mealErrorMessage(it, formatter) }.orEmpty()
     val label = stringResource(R.string.meal_grams_per_unit, naturalUnitLabel(draft.unit))
-    Column(verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space1)) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            mealSectionLabel(label)
-            mealCompactNumberField(
-                value = draft.gramsText,
-                onValueChange = { controller.onComponentGramsChanged(draft.key, it) },
-                enabled = enabled,
-                isError = error != null,
-                modifier = Modifier
-                    .width(GRAMS_FIELD_WIDTH)
-                    .semantics {
-                        contentDescription = label
-                        if (errorText.isNotEmpty()) error(errorText)
-                    },
-            )
-            mealSectionLabel(stringResource(R.string.meal_unit_g))
-        }
-        if (errorText.isNotEmpty()) {
-            inlineError(errorText, typography, DdiaryColors.from(MaterialTheme.colorScheme))
-        }
-    }
+    Text(text = label, style = typography.body, modifier = Modifier.weight(1f))
+    mealCompactNumberField(
+        value = draft.gramsText,
+        onValueChange = { controller.onComponentGramsChanged(draft.key, it) },
+        enabled = enabled,
+        isError = errorText.isNotEmpty(),
+        modifier = Modifier
+            .width(GRAMS_FIELD_WIDTH)
+            .semantics {
+                contentDescription = label
+                if (errorText.isNotEmpty()) error(errorText)
+            },
+    )
+    Text(text = stringResource(R.string.meal_unit_g), style = typography.body)
 }
 
 @Composable
