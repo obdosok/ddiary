@@ -240,7 +240,7 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
 - **Status:** open
 - **Goal:** Manual and composite meal logging in the composer as in prototype v7: components with an open unit list, per-unit or per-100 g macros, unit size where the food source gives grams, texture, dish mark, and macro source; whole-meal portion factor and duration under "Meal details"; suggestions from past meals, past components, and the food library; favourite components and meals; Repeat meal (keeps the factor, never the photo); deterministic `kcal` ([D119](journal.md)).
 - **Components touched:** `C01`, `C03`, `C04`, `C05`, `C10`, `C11`
-- **Acceptance scenario:** Install `:app-full` on the phone; log a multi-component meal using a suggestion and a library item, add a component in a user unit ("handful"), switch one component to per-100 g, set a portion factor and duration, and check `kcal`; pin glucose tablets and log them with ＋, the favourite, and Save; edit a meal from History, delete it and Undo; repeat a manual and an imported meal from History; delete an imported meal and confirm it stays deleted after Refresh; find a meal by Russian text in History search; check the last-meal tile; restart and confirm everything persists.
+- **Acceptance scenario:** Install `:app-full` on the phone; log a multi-component meal using a suggestion and a library item, add a component in a user unit ("handful"), switch one component to per-100 g, set a portion factor and duration, and check `kcal`; pin glucose tablets and log them with ＋, the favourite, and Save; edit a meal from History, delete it and Undo; repeat a manual and an imported meal from History; delete an imported meal and confirm it stays deleted after Refresh; find a meal by Russian text in History search; check the last-meal tile; restart and confirm everything persists. Meal form phone steps (T04.35–T04.42, [D184](journal.md), D185, [D186](journal.md)): (1) the empty form shows the search field and the Repeat list only, with no total card, Meal details or Save; (2) typing shows only the inline results with "New food" and "Save without parsing", and a title-only save shows "Carbs not set" in History; (3) opening that meal shows its title in the field, and Save after a time change works; (4) a title-only row in Repeat fills the field with its title, and the meal cannot be pinned as a favourite; (5) add a component: the pinned total card, the Added rows with ✕, "Add more", "Usually together with …" (or Repeat), Meal details and Save appear; (6) in the component sheet, a Companion meal with reported carbs is found by search and added as one portion; (7) a beer component with blank grams: typing 5, 50, 500 leaves the macros unchanged, and with known grams a change rescales them once; (8) no small / medium / large chips anywhere.
 - **Planning notes:** breakdown approved by the owner on 2026-12-17 ([D152](journal.md), [D153](journal.md)). The audit against main after EP03 found the closed `NaturalUnit` enum (spec 3.2 wants an open list), the portion factor outside the meal totals, no meal edit or delete path, and a library of six sourced foods; T01.19 and the module specs fix them first. UI follows prototype v9 (size chips only where the library gives grams; a whole-meal favourite in the editor) through UI spec 0003. Imported meals open read-only with Delete, Repeat, and Show on chart; editing them is later. Photo, barcode, and the LLM component estimate stay in EP04; a larger food library, favourites management in Settings, and the launcher shortcut are later. Streams ([D134](journal.md), [D145](journal.md)): A (data, R2, Opus; run by the epic lead) owns migrations `11.sqm`–`13.sqm`, `:core:domain` meal types, `:core:data`, and every `:diary` port and fake; B (meal UI, R1, Sonnet stream lead) owns the composer meal files, History and Home meal rows, and the `meal_*` string blocks, and starts after T04.10 part 1. The last-meal tile goes after EP03's Home changes. PRs about 500 lines (D107, D133).
 - **Tasks (delivery order):**
   1. [T01.6](tasks/C01/T01.6-composite-meal-and-portion-scaling.md) — Add `NaturalUnit`, `MealComponent`, physical invariants, and portion-scaling math (done)
@@ -266,6 +266,8 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
   21. [T04.39](tasks/C04/T04.39-meal-suggestion-list.md) — One smart "Repeat" suggestion list instead of chips and Recent (A)
   22. [T04.38](tasks/C04/T04.38-meal-summary.md) — Meal form summary state and "Save without parsing" (A)
   23. [T04.40](tasks/C04/T04.40-meal-together.md) — "Usually together with …" suggestions in the summary state (A)
+  24. [T04.41](tasks/C04/T04.41-title-only-meals.md) — Title-only meals in Repeat, favourites and the editor (A, R2, [D186](journal.md))
+  25. [T04.42](tasks/C04/T04.42-remove-size-chips.md) — Remove the size chips (A, R1, [D186](journal.md))
 
 ---
 
@@ -374,6 +376,15 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
   - Edit an imported meal (EP02b opens it read-only with Delete, Repeat, and Show on chart); decide how an edit coexists with later source revisions ([D135](journal.md)).
   - Launcher shortcut to favourites ([spec 3.6](spec.md#36-composer--level-a), [D119](journal.md)).
   - Structured components from the local companion API, if [D154](journal.md) is decided.
+  - Anchor semantics after typing grams from blank: anchor once typing settles? (owner decides first; audit B3).
+  - Per-100 g basis usable with blank grams (a new owner decision first; audit P14).
+  - Together hygiene: cancel the job on close and reopen, debounce name changes, exclude or label carb-less titles (audit B8, B9).
+  - Search rule consolidation: drop the UI carbs filter, add a `searchMeals` query-plan test, decide whether manual title-only meals are searchable (audit B10).
+  - Test renames and dead code: `ComposerMealSmartChipsUiTest`, `MealFormQuickChipsTest`, `stopTogether`.
+  - Component-amount model refactor: one pure model for basis, grams, anchor, and exact values with property-style tests.
+  - Shared record-failure logger: rename `logManualGlucoseFailure` for meals.
+  - Offset tests: relative time and usual-time across a change of the user's UTC offset.
+  - Process: re-tier a task that touches a `:core:domain` invariant to R2 with a consumer trace; batch phone-found decisions into one spec PR before the code PRs.
   - On-device multilingual semantic search over meals and foods, hybrid with the lexical search, after an offline recall experiment ([D162](journal.md), [research 0004](research/0004-semantic-meal-search.md)).
 
 ### Later: Glucometer Calibration
