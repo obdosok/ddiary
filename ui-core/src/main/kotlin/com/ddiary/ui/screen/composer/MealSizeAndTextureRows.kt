@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -53,20 +52,18 @@ internal fun <T> mealChoiceRow(
     enabled: Boolean,
     onSelected: (T) -> Unit,
 ) {
-    val typography = DdiaryTypography.from(MaterialTheme.typography)
     Column(verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space1)) {
-        Text(text = stringResource(labelRes), style = typography.label)
+        mealSectionLabel(stringResource(labelRes))
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
-            verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
+            verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space1),
         ) {
             choices.forEach { choice ->
                 FilterChip(
                     selected = selected == choice.value,
                     onClick = { onSelected(choice.value) },
                     enabled = enabled,
-                    modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),
-                    label = { Text(text = stringResource(choice.labelRes), style = typography.label) },
+                    label = { mealChipText(stringResource(choice.labelRes)) },
                 )
             }
         }
@@ -83,17 +80,18 @@ internal fun <T> mealCompactChoiceRow(
     enabled: Boolean,
     onSelected: (T) -> Unit,
 ) {
-    val typography = DdiaryTypography.from(MaterialTheme.typography)
     Column(verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space1)) {
-        Text(text = stringResource(labelRes), style = typography.label)
+        mealSectionLabel(stringResource(labelRes))
         Row(horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space1)) {
             choices.forEach { choice ->
                 FilterChip(
                     selected = selected == choice.value,
                     onClick = { onSelected(choice.value) },
                     enabled = enabled,
-                    modifier = Modifier.weight(1f).heightIn(min = DdiaryDimensions.minTouchTarget),
-                    label = { Text(text = stringResource(choice.labelRes), style = typography.meta, maxLines = 1) },
+                    modifier = Modifier.weight(1f),
+                    label = {
+                        mealChipText(stringResource(choice.labelRes))
+                    },
                 )
             }
         }
@@ -117,8 +115,8 @@ internal fun mealGramsField(
             horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(text = label, style = typography.label)
-            compactNumberField(
+            mealSectionLabel(label)
+            mealCompactNumberField(
                 value = draft.gramsText,
                 onValueChange = { controller.onComponentGramsChanged(draft.key, it) },
                 enabled = enabled,
@@ -130,7 +128,7 @@ internal fun mealGramsField(
                         if (errorText.isNotEmpty()) error(errorText)
                     },
             )
-            Text(text = stringResource(R.string.meal_unit_g), style = typography.label)
+            mealSectionLabel(stringResource(R.string.meal_unit_g))
         }
         if (errorText.isNotEmpty()) {
             inlineError(errorText, typography, DdiaryColors.from(MaterialTheme.colorScheme))

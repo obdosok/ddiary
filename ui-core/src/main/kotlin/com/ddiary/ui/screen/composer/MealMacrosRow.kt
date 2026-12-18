@@ -30,6 +30,7 @@ import com.ddiary.ui.theme.DdiaryTypography
 
 private const val STACKED_MACROS_FONT_SCALE = 1.5f
 private val BASIS_BORDER_WIDTH = 1.dp
+private val BASIS_CHIP_HEIGHT = 32.dp
 private const val SWAP_ARROWS = " \u21C4"
 
 /** Basis chip and the three labelled macro fields, shown and typed in the chosen basis (UI spec 0003 section 2). */
@@ -55,7 +56,7 @@ internal fun mealMacrosRow(
         } else {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
-                verticalAlignment = Alignment.Top,
+                verticalAlignment = Alignment.Bottom,
             ) {
                 chip()
                 fields.forEach { macroField(Modifier.weight(1f), it, enabled) }
@@ -85,7 +86,7 @@ private fun basisChip(
     Surface(
         onClick = { controller.onComponentBasisChanged(draft.key, !draft.per100g) },
         enabled = enabled,
-        modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),
+        modifier = Modifier.heightIn(min = BASIS_CHIP_HEIGHT),
         shape = MaterialTheme.shapes.small,
         color = Color.Transparent,
         border = BorderStroke(BASIS_BORDER_WIDTH, MaterialTheme.colorScheme.outlineVariant),
@@ -93,7 +94,7 @@ private fun basisChip(
         Box(contentAlignment = Alignment.Center) {
             Text(
                 text = basisLabel + SWAP_ARROWS,
-                style = typography.meta,
+                style = MaterialTheme.typography.labelMedium,
                 maxLines = 2,
                 modifier = Modifier.padding(horizontal = DdiaryDimensions.space2, vertical = DdiaryDimensions.space1),
             )
@@ -140,8 +141,8 @@ private fun macroField(modifier: Modifier, field: MacroFieldData, enabled: Boole
     val label = stringResource(field.kind.labelRes)
     val errorText = field.error?.let { mealErrorMessage(it, formatter) }.orEmpty()
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space1)) {
-        Text(text = label, style = typography.meta)
-        compactNumberField(
+        mealSectionLabel(label)
+        mealCompactNumberField(
             value = field.value,
             onValueChange = field.onChange,
             enabled = enabled,

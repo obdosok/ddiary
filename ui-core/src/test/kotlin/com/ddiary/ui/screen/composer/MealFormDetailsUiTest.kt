@@ -248,7 +248,7 @@ class MealFormDetailsUiTest {
         viewModelDetailsOpen()
 
         listOf("per 1 slice ⇄", "soft", "small", "~15 min").forEach {
-            composeRule.onNodeWithText(it).performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+            composeRule.onNodeWithText(it).performScrollTo().assertIsDisplayed().assertTouchBoundsAtLeast()
         }
         composeRule.onNodeWithContentDescription("More portions").performScrollTo().assertHeightIsAtLeast(48.dp)
         composeRule.onNodeWithText("Save").assertIsDisplayed()

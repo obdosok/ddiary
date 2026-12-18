@@ -27,15 +27,10 @@ import com.ddiary.ui.theme.DdiaryTypography
 @Composable
 internal fun mealRecentChips(recent: List<MealReading>, enabled: Boolean, controller: MealFormController) {
     if (recent.isEmpty()) return
-    val typography = DdiaryTypography.from(MaterialTheme.typography)
     val locale = LocalConfiguration.current.locales[0]
     val formatter = remember(locale) { MealNumberFormatter(locale) }
     Column(verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2)) {
-        Text(
-            text = stringResource(R.string.meal_recent_label),
-            style = typography.label,
-            modifier = Modifier.semantics { heading() },
-        )
+        mealSectionLabel(stringResource(R.string.meal_recent_label), isHeading = true)
         Row(
             modifier = Modifier.horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
@@ -50,9 +45,8 @@ internal fun mealRecentChips(recent: List<MealReading>, enabled: Boolean, contro
                 AssistChip(
                     onClick = { controller.onRecentTapped(reading) },
                     enabled = enabled,
-                    modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),
                     label = {
-                        Text(text = label, style = typography.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        mealChipText(label)
                     },
                 )
             }

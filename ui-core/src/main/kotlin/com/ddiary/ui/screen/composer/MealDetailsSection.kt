@@ -90,7 +90,7 @@ internal fun mealDetailsSection(state: MealFormUiState, controller: MealFormCont
                         enabled = enabled,
                         onSelected = controller::onDurationSelected,
                     )
-                    Text(text = stringResource(R.string.meal_texture_note), style = typography.meta)
+                    mealSectionLabel(stringResource(R.string.meal_texture_note))
                 }
             }
         }
@@ -139,7 +139,7 @@ private fun portionsControl(
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     val description = stringResource(R.string.meal_portions_description)
     Column(verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space1)) {
-        Text(text = stringResource(R.string.meal_portions_label), style = typography.meta)
+        mealSectionLabel(stringResource(R.string.meal_portions_label))
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space1),

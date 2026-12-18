@@ -19,7 +19,7 @@ import com.ddiary.ui.theme.DdiaryTypography
 @Composable
 internal fun mealForm(state: MealFormUiState, controller: MealFormController, editing: Boolean, deleting: Boolean) {
     val enabled = !state.isSaving
-    Column(verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space4)) {
+    Column(verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space3)) {
         if (state.isEmptyNewForm(editing)) {
             mealQuickChips(state.favourites, enabled, controller)
             mealRecentChips(state.recent, enabled, controller)
@@ -36,17 +36,14 @@ internal fun mealForm(state: MealFormUiState, controller: MealFormController, ed
 
 @Composable
 private fun mealFavouriteChip(inFavourites: Boolean, enabled: Boolean, onClick: () -> Unit) {
-    val typography = DdiaryTypography.from(MaterialTheme.typography)
     AssistChip(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),
         label = {
-            Text(
-                text = stringResource(
+            mealChipText(
+                stringResource(
                     if (inFavourites) R.string.meal_favourite_meal_remove else R.string.meal_favourite_meal_add,
                 ),
-                style = typography.label,
             )
         },
     )
@@ -54,13 +51,8 @@ private fun mealFavouriteChip(inFavourites: Boolean, enabled: Boolean, onClick: 
 
 @Composable
 private fun componentsSection(state: MealFormUiState, controller: MealFormController, enabled: Boolean) {
-    val typography = DdiaryTypography.from(MaterialTheme.typography)
     Column(verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2)) {
-        Text(
-            text = stringResource(R.string.meal_components_label),
-            style = typography.meta,
-            modifier = Modifier.semantics { heading() },
-        )
+        mealSectionLabel(stringResource(R.string.meal_components_label), isHeading = true)
         state.components.forEach { draft ->
             val key = draft.key
             if (state.expandedKey == key) {

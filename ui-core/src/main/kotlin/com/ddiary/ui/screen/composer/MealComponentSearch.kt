@@ -3,10 +3,8 @@ package com.ddiary.ui.screen.composer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -31,8 +29,9 @@ internal fun addComponentSection(state: MealFormUiState, controller: MealFormCon
             AssistChip(
                 onClick = controller::onComponentSearchOpened,
                 enabled = enabled,
-                modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),
-                label = { Text(text = stringResource(R.string.meal_add_component), style = typography.label) },
+                label = {
+                    mealChipText(stringResource(R.string.meal_add_component))
+                },
             )
         }
         if (search.open) {
@@ -53,13 +52,12 @@ private fun componentSearchBody(search: ComponentSearchState, controller: MealFo
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     Column {
-        OutlinedTextField(
+        mealCompactField(
             value = search.query,
             onValueChange = controller::onComponentSearchChanged,
             modifier = Modifier.fillMaxWidth().focusRequester(focus),
             enabled = enabled,
-            label = { Text(text = stringResource(R.string.meal_component_search_hint)) },
-            singleLine = true,
+            config = MealFieldConfig(label = stringResource(R.string.meal_component_search_hint)),
         )
         if (search.query.trim() == search.resultsQuery) {
             search.results.forEach { component ->

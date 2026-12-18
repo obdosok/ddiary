@@ -29,26 +29,20 @@ private const val AMOUNT_SEPARATOR = " × "
 @Composable
 internal fun mealQuickChips(favourites: List<Favourite>, enabled: Boolean, controller: MealFormController) {
     if (favourites.isEmpty()) return
-    val typography = DdiaryTypography.from(MaterialTheme.typography)
     val locale = LocalConfiguration.current.locales[0]
     val formatter = remember(locale) { MealNumberFormatter(locale) }
     Column(verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2)) {
-        Text(
-            text = stringResource(R.string.meal_favourites_label),
-            style = typography.label,
-            modifier = Modifier.semantics { heading() },
-        )
+        mealSectionLabel(stringResource(R.string.meal_favourites_label), isHeading = true)
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
-            verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
+            verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space1),
         ) {
             favourites.forEach { favourite ->
                 AssistChip(
                     onClick = { controller.onFavouriteTapped(favourite) },
                     enabled = enabled,
-                    modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),
                     label = {
-                        Text(text = favouriteChipLabel(favourite, formatter), style = typography.label)
+                        mealChipText(favouriteChipLabel(favourite, formatter))
                     },
                 )
             }
