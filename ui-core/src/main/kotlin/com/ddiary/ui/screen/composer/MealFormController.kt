@@ -15,12 +15,16 @@ class MealFormController internal constructor(
     internal var quickJob: Job? = null
     internal var searchJob: Job? = null
     internal var togetherJob: Job? = null
+    internal var aiJob: Job? = null
+    internal var aiToken = 0L
+    internal var aiPendingTurn: MealAiTurn? = null
     internal val favouritesInFlight = mutableSetOf<Long>()
 
     /** A basal reminder or an existing record hides the favourite chips, so it does not observe the list. */
     fun onOpened(showFavourites: Boolean = true) {
         session += 1
         stopSearch()
+        stopAi()
         store.updateMeal { MealFormUiState() }
         if (showFavourites) {
             observeFavourites()
@@ -62,6 +66,7 @@ class MealFormController internal constructor(
     fun onComponentCollapsed() = edit { it.copy(expandedKey = null) }
 
     fun onComponentRemoved(key: Long) = edit { meal ->
+        if (meal.aiRowLocked(key)) return@edit meal
         meal.copy(
             components = meal.components.filterNot { it.key == key },
             expandedKey = meal.expandedKey?.takeUnless { it == key },
@@ -83,6 +88,7 @@ class MealFormController internal constructor(
         val targetUnit = NaturalUnit.fromCode(trimmed)
         this.edit { meal ->
             val draft = meal.components.firstOrNull { it.key == key } ?: return@edit meal
+            if (meal.aiRowLocked(key)) return@edit meal
             val switched = switchUnit(draft, targetUnit, environment.formatter)
             val currentErrors = meal.errors[key]
             val clearedErrors = currentErrors?.let { errors ->
@@ -105,7 +111,7 @@ class MealFormController internal constructor(
     fun onSaveClicked() {
         val composer = store.current()
         val meal = composer.meal
-        if (!meal.isSaving && !composer.isDeleting) {
+        if (!meal.isSaving && !meal.ai.inFlight && !composer.isDeleting) {
             if (meal.components.isEmpty()) {
                 if (meal.search.query.isBlank()) {
                     store.updateMeal {
@@ -181,6 +187,10 @@ private fun convertDraft(
     ).anchoredNow()
 }
 
+/** While an AI request runs its rows are read-only, so the result cannot overwrite an edit (UI spec 0003 section 9). */
+internal fun MealFormUiState.aiRowLocked(key: Long): Boolean =
+    ai.inFlight && components.any { it.key == key && it.macroSource == MacroSource.LLM }
+
 internal fun ComposerStateStore.updateMeal(transform: (MealFormUiState) -> MealFormUiState) {
     update { it.copy(meal = transform(it.meal)) }
 }
@@ -191,7 +201,7 @@ internal fun MealFormUiState.editComponent(
     preserveExact: Boolean = true,
     transform: (MealComponentDraft) -> MealComponentDraft,
 ): MealFormUiState {
-    val current = components.firstOrNull { it.key == key } ?: return this
+    val current = components.firstOrNull { it.key == key }?.takeUnless { aiRowLocked(key) } ?: return this
     val next = transform(current)
     val updated = if (!preserveExact) next else next.copy(
         countExact = if (next.countText == current.countText) current.countExact else next.countExact,

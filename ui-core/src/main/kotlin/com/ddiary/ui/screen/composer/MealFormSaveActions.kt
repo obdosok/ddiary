@@ -114,6 +114,7 @@ private fun MealFormController.writeMeal(traceId: TraceId, input: MealEntryInput
                 handleWriteFailure(failure, traceId)
             } else {
                 val saved = outcome.getOrThrow()
+                markAiRequestSaved(store.current().meal, saved.id)
                 environment.onSaved(RecordType.MEAL, saved.id, editingId != null)
                 store.update { it.closed() }
                 environment.effectChannel.send(ComposerUiEffect.Saved)
@@ -163,4 +164,5 @@ internal data class MealFormEnvironment(
     val scope: CoroutineScope,
     val effectChannel: Channel<ComposerUiEffect>,
     val onSaved: (RecordType, String, Boolean) -> Unit,
+    val ai: MealAiSupport? = null,
 )

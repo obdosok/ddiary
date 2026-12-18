@@ -46,4 +46,5 @@ data class ComposerDependencies(
     val logger: Logger,
     val clock: Clock,
     val localDateTimeConverter: LocalDateTimeConverter,
+    val mealAi: MealAiSupport? = null,
 )

@@ -134,6 +134,7 @@ class ArchitectureBoundaryTest {
         scope.files.assertKonsistTrue(
             additionalMessage = ":ui-core main code may only import kotlin.*, java.*, android.*, androidx.*, " +
                 "kotlinx.coroutines.*, com.ddiary.common.*, com.ddiary.domain.*, com.ddiary.diary.*, " +
+                "com.ddiary.mealai.*, " +
                 "and com.ddiary.ui.*",
         ) { file ->
             hasOnlyAllowedImports(file.text, ALLOWED_UI_CORE_IMPORT_PREFIXES)
@@ -221,6 +222,7 @@ class ArchitectureBoundaryTest {
             "com.ddiary.common.",
             "com.ddiary.domain.",
             "com.ddiary.diary.",
+            "com.ddiary.mealai.",
             "com.ddiary.ui.",
         )
 

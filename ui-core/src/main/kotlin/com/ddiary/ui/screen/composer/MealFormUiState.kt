@@ -31,6 +31,7 @@ data class MealFormUiState(
     val openingPortionFactor: Double = 1.0,
     val openingDuration: MealDuration? = null,
     val search: MealSearchState = MealSearchState(),
+    val ai: MealAiState = MealAiState(),
 )
 
 /** The text saved for the meal and shown as the name placeholder: the typed name, else the component names. */

@@ -19,6 +19,7 @@ internal fun MealFormController.onClosed() {
     stopFavourites()
     stopQuick()
     stopSearch()
+    stopAi()
 }
 
 /** The field gained or lost focus: results show while focused or with text; an empty unfocused field is idle. */
