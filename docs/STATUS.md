@@ -1,11 +1,11 @@
 # Current Status
 
 - **Branch:** `main`
-- **Active task:** EP03 Real Data & Chart — specs approved (D143); EP02a done and accepted on the owner's phone ([D146](journal.md)): History, search, record edit, delete and Undo (#60, #61, #67, #76, #81, #84), Settings, insulin catalog, injection sites and basal reminder (#62–#89)
-- **Phase:** EP03 implementation
-- **Waiting on owner:** process PR #82 (D144, D145)
-- **Next:** EP03 streams A (ingestion) and B (chart), then Level B after chart slots (T10.2); deferred from EP02a: 12/24 h system time format in Settings, Settings reusing composer dose error copy, T02.38 developer-agent evaluation
-- **Open PRs:** process #82
+- **Active task:** EP02b Manual Meals; EP03 Real Data & Chart done and accepted on the owner's phone ([D170](journal.md)): companion sync, chart with minimap and jump to date, imported records in History, Level B basics in `full`, Home layout D
+- **Phase:** EP02b implementation
+- **Waiting on owner:** none
+- **Next:** EP02b, then EP04 Meal AI; deferred from EP03: chart marker menu state across rotation, reading header separator cleanup, sync file de-duplication, dots vs line at high zoom; continuous background sync is EP05 (T11.29)
+- **Open PRs:** this EP03 close PR
 
 ## References
 - [docs/epics.md](epics.md) — vertical feature epics and delivery order (`EP01`–`EP05`+)
