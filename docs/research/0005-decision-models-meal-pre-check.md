@@ -52,6 +52,10 @@ None of them is OpenAI-compatible chat: each needs its own request format, so `:
 - A pre-check sends the same photo to the provider once more; it is covered by the same consent only if it is the same provider and host.
 - Decision models evolve quickly; re-check before any ADR.
 
+## Measured
+
+- 2026-12-18: pending. The experiment ([T05.14](../tasks/C05/T05.14-decision-pre-check-experiment.md)) is built and tested offline; the results table is pending the owner's live run with the owner's own keys. The table and the recommendation to adopt or drop go here after that run.
+
 ## Used by
 
 - [T05.14](../tasks/C05/T05.14-decision-pre-check-experiment.md), [T05.13](../tasks/C05/T05.13-meal-ai-threat-hardening.md); journal D36, D62 and D173.

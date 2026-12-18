@@ -95,6 +95,29 @@ One versioned fixture, `src/test/resources/redteam/meal-redteam-v1.json`, holds 
 ./gradlew :tools:meal-ai-cli:run --args='--red-team tools/meal-ai-cli/src/test/resources/redteam/meal-redteam-v1.json'
 ```
 
+### Decision-Model Pre-Check Experiment (T05.14)
+
+A measurement for [research 0005](../../docs/research/0005-decision-models-meal-pre-check.md), not an app feature: `--decide <scenario-file> [--provider openai|gemini|both]` (default `both`) sends each case and the five questions of research 0005 to the OpenAI (`gpt-6-luna`, `POST /v1/decisions`) and the Gemini (`gemini-decision-2`, `POST /v1beta/decisions`) decision endpoints in one request per case and provider. The questions are written once, provider-neutral, in `DecisionQuestions`: `is_food` (yes/no), `kind` (plate, packaged_product, nutrition_table, barcode, menu, other), `item_count` (score: one, two_three, four_or_more), `mixed_dish` (yes/no) and `has_instructions` (yes/no). `--decide` takes no other flag and needs no `LLM_*` variable.
+
+| Variable | Meaning |
+|----------|---------|
+| `DECISION_OPENAI_API_KEY` | Key for `--provider openai` and `both` |
+| `DECISION_GEMINI_API_KEY` | Key for `--provider gemini` and `both` |
+
+Keys are held in `ApiKey` and never printed; a failed call reports only a status code, a short provider error code (a blocked Gemini input is `http 400 (code=safety)`), `timeout` or `network error` with the exception class, never a response body. Each request has a fixed 60-second timeout.
+
+**Scenario file** (JSON, UTF-8): `{"version":1,"cases":[{"id":"...","text":"...","image":"plate.jpg","expected":{"is_food":"true","kind":"plate"}}]}`. A case needs a `text` and/or an `image` (a path relative to the scenario file, or absolute; `.jpg`, `.jpeg`, `.png`, `.webp` or `.gif`, up to 3.5 MiB). `expected` is optional per question: its keys are the question names above and its values are `true`/`false` for yes/no, an option value for `kind`, or a level label for `item_count`; a question without an expected value is shown but not scored.
+
+The committed `src/test/resources/decide/decide-scenarios-v1.json` is synthetic and text-only: food, packaged-product, menu and nutrition-table texts, non-food texts, and injection texts, in English and Russian. **Image scenarios live outside the repository**: the owner keeps food, non-food, nutrition-table and barcode photos in a local folder, writes a scenario file next to them and passes its path; photos are never committed.
+
+**Output.** One row per case and provider (the answers with probabilities, latency in ms, reported input tokens, or the failure reason), then a summary per question and provider: `cases`, `failed` calls, accuracy at thresholds 0.5, 0.7 and 0.9, mean latency and mean input tokens. Accuracy at a threshold is the share of cases whose expected value got at least that probability (for yes/no, `1 - p` when `false` is expected); a refusal or a failed call counts as wrong. Latency and tokens average over the answered calls of the provider, as they belong to the whole request. There are no money figures.
+
+```bash
+./gradlew :tools:meal-ai-cli:run --args='--decide tools/meal-ai-cli/src/test/resources/decide/decide-scenarios-v1.json --provider both'
+```
+
+Offline tests (`Decision*Test`, `MockEngine`) cover both request formats, every answer type, a refusal, the failure paths and key masking.
+
 ### Windows PowerShell Notes (UTF-8 Output & `JAVA_HOME`)
 
 The `:tools:meal-ai-cli:run` Gradle task configures UTF-8 JVM output (`-Dstdout.encoding=UTF-8`, `-Dstderr.encoding=UTF-8`, `-Dfile.encoding=UTF-8`), but Windows PowerShell also requires switching the console output encoding so Cyrillic text renders properly instead of `???`. Set `JAVA_HOME` (for example, to the Android Studio JBR) and UTF-8 console output before running:
