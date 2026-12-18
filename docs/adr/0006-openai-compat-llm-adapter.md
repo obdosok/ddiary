@@ -32,7 +32,7 @@ To implement real multimodal meal analysis (`T05.5`) across cloud providers (Ope
 
 3. **Provider-neutral `LlmClient` port extensions in `:meal-ai`:**
    - Extend `LlmClient` with provider-neutral conversation messages (system, user with optional `LlmImage`, assistant with optional tool calls, tool results), tool definitions and tool calls, typed `LlmFinishReason` (`STOP`, `LENGTH`, `TOOL_CALLS`, `REFUSAL`), `LlmUsage` (`inputTokens`, `outputTokens`), mandatory `maxTokens` (default `4096`), optional `maxAttempts` request cap paired with `attempts` reporting on `LlmResponse` and `LlmTransportException`, and a streaming method returning `Flow<LlmStreamEvent>` (`ToolStart`, `Delta`, `Done`).
-   - Enforce `LlmImage.MAX_BYTES = 3_670_016` (3.5 MiB) at construction so base64-encoded payloads stay under the smallest per-image limit across in-scope providers (5 MB base64 ceiling on Anthropic Bedrock / 10 MB direct Anthropic API; 20 MB on OpenAI), and `MealAnalysisInput.MAX_TEXT_LENGTH = 2000`.
+   - Enforce `LlmImage.MAX_BYTES = 3_670_016` (3.5 MiB) at construction so base64-encoded payloads stay under the smallest per-image limit across in-scope providers (5 MB base64 ceiling on Anthropic Bedrock / 10 MB direct Anthropic API; 20 MB on OpenAI), and `MealAnalysisInput.MAX_TEXT_LENGTH = 500` (lowered from 2000 in T05.13, see [spec 0002](../specs/0002-meal-ai.md)).
 
 4. **Cross-provider OpenAI-compatible defaults in `:meal-ai:openai-compat`:**
    - Send strict-mode JSON Schema (`response_format` with `type: "json_schema"`, `strict: true`, every property in `required`, `additionalProperties: false`, optional fields typed as nullable); never use `json_object` or `text`.
