@@ -379,7 +379,7 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
   - Anchor semantics after typing grams from blank: anchor once typing settles? (owner decides first; audit B3).
   - Per-100 g basis usable with blank grams (a new owner decision first; audit P14).
   - Together hygiene: cancel the job on close and reopen, debounce name changes, exclude or label carb-less titles (audit B8, B9).
-  - Search rule consolidation: drop the UI carbs filter, add a `searchMeals` query-plan test, decide whether manual title-only meals are searchable (audit B10).
+  - Search rule consolidation: drop the UI carbs filter, add a `searchMeals` query-plan test (audit B10; title-only meals are searchable, T04.41).
   - Test renames and dead code: `ComposerMealSmartChipsUiTest`, `MealFormQuickChipsTest`, `stopTogether`.
   - Component-amount model refactor: one pure model for basis, grams, anchor, and exact values with property-style tests.
   - Shared record-failure logger: rename `logManualGlucoseFailure` for meals.
