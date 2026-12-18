@@ -92,6 +92,7 @@ class SqlDelightMealRepository(
                 text = meal.text,
                 portion_factor = meal.portionFactor,
                 duration_minutes = meal.duration?.minutes?.toLong(),
+                photo_file_ref = reading.photoFileRef,
                 updated_at_ms = reading.updatedAtMs,
                 search_key = mealSearchKey(meal.text, meal.components.map { it.name }),
             ).value > 0L

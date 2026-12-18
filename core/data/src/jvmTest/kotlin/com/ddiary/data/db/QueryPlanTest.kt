@@ -200,6 +200,8 @@ class QueryPlanTest {
             "InsulinDose.sq:selectLatestInsulinIdOfCategory" to LIMIT_WALK_REASON,
             "InsulinDose.sq:countActiveDosesForInsulin" to
                 "Catalog lock checks active dose count per insulin; insulin_id has no index.",
+            "Meal.sq:selectReferencedPhotoRefs" to
+                "Runs once per app start in the photo sweep and must see every meal and cached request row.",
             "Meal.sq:selectAllForAudit" to
                 "Whole-table audit observation keeps soft-deleted meals.",
             "Meal.sq:selectLatestMeals" to LIMIT_WALK_REASON,

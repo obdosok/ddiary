@@ -129,6 +129,7 @@ class DdiaryApplication : Application() {
         )
         syncComponents = syncSlice(database, composerRepositories, mealRepository, logging, localOffsetResolver)
         startMealSearchKeyBackfill(database, requireNotNull(syncComponents).backgroundScope)
+        startMealPhotoStore(this, database, logging, requireNotNull(syncComponents).backgroundScope)
         settingsComponents = settingsSlice(
             repository = settingsRepository,
             siteRepository = injectionSiteRepository,
