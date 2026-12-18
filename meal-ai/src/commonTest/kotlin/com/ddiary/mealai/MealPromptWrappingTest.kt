@@ -74,7 +74,14 @@ class MealPromptWrappingTest {
         val secrets = listOf(textMark, clarMark, nameMark, "sk-secret-key", "api.example.com", "Bearer")
         for (tagName in listOf("en", "ru")) {
             for (base in inputs()) {
-                val input = base.copy(languageTag = tagName)
+                val input = MealAnalysisInput(
+                    text = base.text,
+                    photos = base.photos,
+                    languageTag = tagName,
+                    mode = base.mode,
+                    previousDraft = base.previousDraft,
+                    clarification = base.clarification,
+                )
                 val fake = FakeLlmClient { LlmResponse(rawOutput = "{}") }
                 MealVisionAnalyzer(fake, maxValidationRetries = 0).analyze(input)
 

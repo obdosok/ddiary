@@ -26,29 +26,36 @@ class MealAnalysisPhotosTest {
             val result = MealVisionAnalyzer(fake).analyze(MealAnalysisInput(text = "plate", photos = photos))
 
             assertIs<MealAnalysisResult.Success>(result)
-            val user = fake.requests.single().messages.filterIsInstance<LlmMessage.User>().single()
+            val request = fake.requests.single()
+            val user = request.messages.filterIsInstance<LlmMessage.User>().single()
             assertEquals(photos, user.photos)
             assertTrue(user.text!!.isNotBlank())
+            val system = (request.messages.first() as LlmMessage.System).content
+            assertTrue(system.contains("When several photos are given, they show one meal"), system)
         }
     }
 
     @Test
-    fun fourPhotosAreRejectedBeforeAnyClientCall() {
-        val fake = FakeLlmClient { throw IllegalStateException("must not be called") }
-
+    fun fourPhotosAreRejectedAtConstruction() {
         assertFailsWith<IllegalArgumentException> {
             MealAnalysisInput(photos = List(4) { image(it.toByte()) })
         }
-        assertTrue(fake.requests.isEmpty())
     }
 
     @Test
-    fun labelModeWithTwoPhotosIsRejectedBeforeAnyClientCall() {
-        val fake = FakeLlmClient { throw IllegalStateException("must not be called") }
-
+    fun labelModeWithTwoPhotosIsRejectedAtConstruction() {
         assertFailsWith<IllegalArgumentException> {
             MealAnalysisInput(photos = listOf(image(1), image(2)), mode = MealAnalysisMode.LABEL)
         }
-        assertTrue(fake.requests.isEmpty())
+    }
+
+    @Test
+    fun inputKeepsItsOwnCopyOfThePhotoList() {
+        val callerPhotos = mutableListOf(image(1), image(2), image(3))
+        val input = MealAnalysisInput(photos = callerPhotos)
+
+        callerPhotos.add(image(4))
+
+        assertEquals(3, input.photos.size)
     }
 }
