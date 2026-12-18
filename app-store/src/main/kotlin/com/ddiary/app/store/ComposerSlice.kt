@@ -12,6 +12,7 @@ import com.ddiary.diary.ObserveRecentMealsUseCase
 import com.ddiary.diary.RepeatMealUseCase
 import com.ddiary.diary.ResolveDefaultInsulinUseCase
 import com.ddiary.diary.RestoreRecordUseCase
+import com.ddiary.diary.SuggestQuickMealsUseCase
 import com.ddiary.diary.UndoSaveUseCase
 import com.ddiary.platform.logging.LoggingComponents
 import com.ddiary.ui.screen.composer.ComposerDependencies
@@ -58,9 +59,9 @@ internal fun composerDependencies(
             logger = logging.logger,
         ),
         mealEntryService = mealEntryService(mealRepository, logging),
-        favourites = mealUseCases.favourites,
-        suggestMeals = mealUseCases.suggestMeals,
+        favourites = mealUseCases.favourites, suggestMeals = mealUseCases.suggestMeals,
         repeatMeal = mealUseCases.repeatMeal, recentMeals = mealUseCases.recentMeals,
+        quickMeals = mealUseCases.quickMeals,
         observeInsulinCatalog = ObserveInsulinCatalogUseCase(insulinCatalogRepository),
         observeInjectionSites = ObserveInjectionSitesUseCase(repositories.injectionSites),
         resolveDefaultInsulin = resolveDefaultInsulin,
@@ -100,16 +101,22 @@ internal fun composerDependencies(
 ): ComposerDependencies = composerDependencies(
     repositories = repositories,
     mealRepository = mealRepository,
-    mealUseCases = MealUseCases(
-        favourites = favouritesUseCase(
-            SqlDelightFavouriteRepository(database, Dispatchers.IO),
-            mealRepository,
-            logging,
-        ),
-        suggestMeals = suggestMealsUseCase(mealRepository, database),
-        repeatMeal = RepeatMealUseCase(logging.clock),
-        recentMeals = ObserveRecentMealsUseCase(mealRepository),
-    ),
+    mealUseCases = mealUseCases(database, mealRepository, logging),
     logging = logging,
     localDateTimeConverter = localDateTimeConverter,
 )
+
+private fun mealUseCases(
+    database: LevelADatabase,
+    mealRepository: MealRepository,
+    logging: LoggingComponents,
+): MealUseCases {
+    val favouriteRepository = SqlDelightFavouriteRepository(database, Dispatchers.IO)
+    return MealUseCases(
+        favourites = favouritesUseCase(favouriteRepository, mealRepository, logging),
+        suggestMeals = suggestMealsUseCase(mealRepository, database),
+        repeatMeal = RepeatMealUseCase(logging.clock),
+        recentMeals = ObserveRecentMealsUseCase(mealRepository),
+        quickMeals = SuggestQuickMealsUseCase(favouriteRepository, mealRepository, logging.clock),
+    )
+}

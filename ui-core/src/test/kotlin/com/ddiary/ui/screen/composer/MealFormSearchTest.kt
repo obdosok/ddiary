@@ -24,14 +24,14 @@ class MealFormSearchTest {
         mealRepository.seed(pastMeal().let { it.copy(meal = it.meal.copy(components = listOf(historyOats()))) })
 
     @Test
-    fun openingTheSearchShowsTheNewestMealsAndComponentsForAnEmptyQuery() = runMealFormTest {
+    fun focusingTheSearchShowsTheNewestMealsAndComponentsForAnEmptyQuery() = runMealFormTest {
         val h = harness()
         h.seedOats()
 
-        h.controller.onSearchOpened()
+        h.controller.onSearchFocusChanged(true)
         advanceUntilIdle()
 
-        assertTrue(h.meal.search.open)
+        assertTrue(h.meal.search.active)
         assertEquals(listOf(""), h.mealRepository.searchedComponents)
         assertEquals(listOf("Porridge with oats"), h.meal.search.meals.map { it.text })
         assertEquals(listOf("Oats"), h.meal.search.components.map { it.name })
@@ -42,7 +42,7 @@ class MealFormSearchTest {
         val h = harness()
         h.mealRepository.seed(pastMeal())
         h.mealRepository.seed(pastMeal(id = "past-2", text = "Овсянка с мёдом", atMs = epochMs(2026, 12, 12, 8, 0)))
-        h.controller.onSearchOpened()
+        h.controller.onSearchFocusChanged(true)
 
         h.controller.onSearchChanged("PORR")
         advanceUntilIdle()
@@ -62,7 +62,7 @@ class MealFormSearchTest {
                 it.copy(meal = it.meal.copy(components = listOf(historyOats().copy(name = "Oat bread"))))
             },
         )
-        h.controller.onSearchOpened()
+        h.controller.onSearchFocusChanged(true)
 
         h.controller.onSearchChanged("bread")
         advanceUntilIdle()
@@ -77,7 +77,7 @@ class MealFormSearchTest {
         val h = harness()
         val past = pastMeal()
         h.mealRepository.seed(past)
-        h.controller.onSearchOpened()
+        h.controller.onSearchFocusChanged(true)
         h.controller.onSearchChanged("porr")
         advanceUntilIdle()
 
@@ -104,7 +104,7 @@ class MealFormSearchTest {
         h.controller.onComponentAdded("Old")
         val oldKey = requireNotNull(h.meal.expandedKey)
         h.controller.onDescriptionChanged("My lunch")
-        h.controller.onSearchOpened()
+        h.controller.onSearchFocusChanged(true)
         advanceUntilIdle()
 
         h.controller.onSearchMealPicked(h.meal.search.meals.single())
@@ -123,7 +123,7 @@ class MealFormSearchTest {
     fun aHistoryComponentPickKeepsItsSourceTextureUnitAndGramsAndOpensItsSheet() = runMealFormTest {
         val h = harness()
         h.seedOats()
-        h.controller.onSearchOpened()
+        h.controller.onSearchFocusChanged(true)
         h.controller.onSearchChanged("oat")
         advanceUntilIdle()
 
@@ -143,7 +143,7 @@ class MealFormSearchTest {
     @Test
     fun aLibraryComponentPickIsMarkedLibraryWithItsTexture() = runMealFormTest {
         val h = harness()
-        h.controller.onSearchOpened()
+        h.controller.onSearchFocusChanged(true)
         h.controller.onSearchChanged("bre")
         advanceUntilIdle()
         assertEquals(MacroSource.LIBRARY, h.meal.search.components.single().macroSource)
@@ -161,7 +161,7 @@ class MealFormSearchTest {
     @Test
     fun theNewFoodRowAddsAnEmptyComponentWithTheTypedNameAndOpensItsSheet() = runMealFormTest {
         val h = harness()
-        h.controller.onSearchOpened()
+        h.controller.onSearchFocusChanged(true)
         h.controller.onSearchChanged("  Kefir ")
         advanceUntilIdle()
 
@@ -177,7 +177,7 @@ class MealFormSearchTest {
     @Test
     fun aBlankNewFoodTextAddsNothing() = runMealFormTest {
         val h = harness()
-        h.controller.onSearchOpened()
+        h.controller.onSearchFocusChanged(true)
         h.controller.onSearchChanged("   ")
 
         h.controller.onSearchNewPicked()
@@ -191,7 +191,7 @@ class MealFormSearchTest {
         h.controller.onComponentAdded("Old")
         h.controller.onComponentCollapsed()
         val before = h.meal.copy(search = MealSearchState())
-        h.controller.onSearchOpened()
+        h.controller.onSearchFocusChanged(true)
         h.controller.onSearchChanged("por")
 
         h.controller.onSearchClosed()
@@ -205,7 +205,7 @@ class MealFormSearchTest {
         h.mealRepository.seed(pastMeal())
         val gate = CompletableDeferred<Unit>()
         h.mealRepository.searchGates["por"] = gate
-        h.controller.onSearchOpened()
+        h.controller.onSearchFocusChanged(true)
         h.controller.onSearchChanged("por")
         advanceTimeBy(1_000)
 
@@ -224,7 +224,7 @@ class MealFormSearchTest {
         h.seedOats()
         val gate = CompletableDeferred<Unit>()
         h.mealRepository.searchGates[""] = gate
-        h.controller.onSearchOpened()
+        h.controller.onSearchFocusChanged(true)
         advanceTimeBy(1_000)
 
         h.store.updateMeal { it.copy(search = MealSearchState()) }
@@ -237,7 +237,7 @@ class MealFormSearchTest {
     @Test
     fun aFailedLookupIsLoggedOnceWithoutTheQueryAndLeavesNoResults() = runMealFormTest {
         val h = harness()
-        h.controller.onSearchOpened()
+        h.controller.onSearchFocusChanged(true)
         advanceUntilIdle()
         h.mealRepository.searchFailure = IOException("disk failure")
 
@@ -257,7 +257,7 @@ class MealFormSearchTest {
         val h = harness()
         h.mealRepository.searchFailure = CancellationException("cancelled")
 
-        h.controller.onSearchOpened()
+        h.controller.onSearchFocusChanged(true)
         advanceUntilIdle()
 
         assertTrue(h.logger.records.isEmpty())
@@ -270,7 +270,7 @@ class MealFormSearchTest {
         h.mealRepository.seed(pastMeal())
         val gate = CompletableDeferred<Unit>()
         h.mealRepository.searchGates["porr"] = gate
-        h.controller.onSearchOpened()
+        h.controller.onSearchFocusChanged(true)
         h.controller.onSearchChanged("porr")
         advanceTimeBy(1_000)
         val lookup = requireNotNull(h.controller.searchJob)
@@ -313,5 +313,29 @@ class MealFormSearchTest {
         advanceUntilIdle()
 
         assertEquals("Lunch", h.mealRepository.inserted.single().meal.text)
+    }
+
+    @Test
+    fun losingFocusWithAnEmptyFieldReturnsToTheIdleForm() = runMealFormTest {
+        val h = harness()
+        h.controller.onSearchFocusChanged(true)
+        advanceUntilIdle()
+
+        h.controller.onSearchFocusChanged(false)
+
+        assertEquals(MealSearchState(), h.meal.search)
+    }
+
+    @Test
+    fun losingFocusWithTextKeepsTheResultsShown() = runMealFormTest {
+        val h = harness()
+        h.controller.onSearchFocusChanged(true)
+        h.controller.onSearchChanged("por")
+        advanceUntilIdle()
+
+        h.controller.onSearchFocusChanged(false)
+
+        assertTrue(h.meal.search.active)
+        assertEquals("por", h.meal.search.query)
     }
 }

@@ -55,6 +55,7 @@ import com.ddiary.diary.SetDefaultInjectionSiteUseCase
 import com.ddiary.diary.AiSettings
 import com.ddiary.diary.SettingsRepository
 import com.ddiary.diary.SuggestMealsUseCase
+import com.ddiary.diary.SuggestQuickMealsUseCase
 import com.ddiary.diary.SyncResult
 import com.ddiary.diary.SyncStatus
 import com.ddiary.diary.UpdateDisplayUnitUseCase
@@ -421,6 +422,7 @@ class AppShellSearchTest {
                         SuggestMealsUseCase(deps.meal, EmptyFoodDefaultsSource, Dispatchers.Unconfined) { "en" },
                         RepeatMealUseCase(logging.clock),
                         ObserveRecentMealsUseCase(deps.meal),
+                        SuggestQuickMealsUseCase(deps.favourites, deps.meal, logging.clock),
                     ),
                     logging,
                     deps.converter,
