@@ -6,6 +6,8 @@ import com.ddiary.diary.FavouriteRepository
 import com.ddiary.diary.FavouritesUseCase
 import com.ddiary.diary.MealEntryService
 import com.ddiary.diary.MealRepository
+import com.ddiary.diary.ObserveRecentMealsUseCase
+import com.ddiary.diary.RepeatMealUseCase
 import com.ddiary.diary.SuggestMealsUseCase
 import com.ddiary.platform.logging.LoggingComponents
 import kotlinx.coroutines.Dispatchers
@@ -48,4 +50,6 @@ internal fun suggestMealsUseCase(
 internal class MealUseCases(
     val favourites: FavouritesUseCase,
     val suggestMeals: SuggestMealsUseCase,
+    val repeatMeal: RepeatMealUseCase,
+    val recentMeals: ObserveRecentMealsUseCase,
 )

@@ -9,6 +9,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
 
 internal class FakeMealRepository : MealRepository {
     val inserted = mutableListOf<MealReading>()
@@ -22,6 +23,8 @@ internal class FakeMealRepository : MealRepository {
     var softDeleteGate: CompletableDeferred<Unit>? = null
     var restoreFailure: Throwable? = null
     var searchFailure: Throwable? = null
+    var findFailure: Throwable? = null
+    var latestFailure: Throwable? = null
     val searchGates = mutableMapOf<String, CompletableDeferred<Unit>>()
     val searchedMeals = mutableListOf<String>()
     val searchedComponents = mutableListOf<String>()
@@ -38,8 +41,10 @@ internal class FakeMealRepository : MealRepository {
         meals.value = meals.value + reading
     }
 
-    override suspend fun findActiveById(id: String): MealReading? =
-        meals.value.lastOrNull { it.id == id && it.id !in deletedIds.value }
+    override suspend fun findActiveById(id: String): MealReading? {
+        findFailure?.let { throw it }
+        return meals.value.lastOrNull { it.id == id && it.id !in deletedIds.value }
+    }
 
     fun seed(reading: MealReading) {
         meals.value = meals.value + reading
@@ -80,7 +85,7 @@ internal class FakeMealRepository : MealRepository {
         activeMeals { list -> list.any { it.eventTime.utcEpochMs < utcEpochMs } }
 
     override fun observeLatestMeals(limit: Long): Flow<List<MealReading>> =
-        activeMeals { list ->
+        latestFailure?.let { failure -> flow { throw failure } } ?: activeMeals { list ->
             list.sortedWith(
                 compareByDescending<MealReading> { it.eventTime.utcEpochMs }.thenByDescending { it.id },
             ).take(limit.toInt())

@@ -36,7 +36,8 @@ class ComposerImportedMealUiTest {
         composeRule.onNodeWithText("From Companion").assertIsDisplayed()
         composeRule.onNodeWithText("Delete").assertIsDisplayed()
         composeRule.onNodeWithText("Show on chart").assertIsDisplayed()
-        listOf("Save", "Repeat meal", "+ Component", "−10", "+10", "☆ Add the whole meal to favourites")
+        composeRule.onNodeWithText("Repeat meal").assertIsDisplayed()
+        listOf("Save", "+ Component", "−10", "+10", "☆ Add the whole meal to favourites")
             .forEach { composeRule.onNodeWithText(it).assertDoesNotExist() }
         assertNull(opened.meal.updated.firstOrNull())
     }

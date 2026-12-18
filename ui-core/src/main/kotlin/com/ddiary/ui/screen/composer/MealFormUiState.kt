@@ -2,6 +2,7 @@ package com.ddiary.ui.screen.composer
 
 import com.ddiary.diary.Favourite
 import com.ddiary.diary.FavouriteKind
+import com.ddiary.diary.MealReading
 import com.ddiary.domain.meal.Macronutrients
 import com.ddiary.domain.meal.MealDraft
 import com.ddiary.domain.meal.MealDuration
@@ -11,6 +12,7 @@ data class MealFormUiState(
     val description: String = "",
     val components: List<MealComponentDraft> = emptyList(),
     val favourites: List<Favourite> = emptyList(),
+    val recent: List<MealReading> = emptyList(),
     val expandedKey: Long? = null,
     val errors: Map<Long, MealComponentErrors> = emptyMap(),
     val noComponentsError: Boolean = false,

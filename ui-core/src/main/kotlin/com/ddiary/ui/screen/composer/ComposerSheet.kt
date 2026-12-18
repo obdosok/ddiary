@@ -106,13 +106,7 @@ private fun sheetContent(
                 enabled = !isSaving && !state.isDeleting,
                 controller = viewModel.timeChip,
             )
-            if (state.editingRecordId != null && onShowOnChart != null) {
-                showOnChartChip(
-                    enabled = !isSaving && !state.isDeleting,
-                    onClick = { viewModel.onShowOnChart()?.let(onShowOnChart) },
-                    typography = typography,
-                )
-            }
+            editorChips(state, viewModel, onShowOnChart, enabled = !isSaving && !state.isDeleting)
             sheetForm(state, viewModel)
             sheetFooter(state = state, viewModel = viewModel, typography = typography)
         } else {
@@ -157,18 +151,24 @@ private fun ColumnScope.sheetForm(state: ComposerUiState, viewModel: ComposerVie
 }
 
 @Composable
-internal fun showOnChartChip(enabled: Boolean, onClick: () -> Unit, typography: DdiaryTypography) {
-    AssistChip(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),
-        label = {
-            Text(
-                text = stringResource(R.string.editor_show_on_chart),
-                style = typography.label,
-            )
-        },
-    )
+private fun editorChips(
+    state: ComposerUiState,
+    viewModel: ComposerViewModel,
+    onShowOnChart: ((EventTime) -> Unit)?,
+    enabled: Boolean,
+) {
+    if (state.editingRecordId == null) return
+    val typography = DdiaryTypography.from(MaterialTheme.typography)
+    if (state.selectedTab == ComposerTab.MEAL) {
+        repeatMealChip(enabled = enabled, onClick = viewModel.repeatMeal::onRequested, typography = typography)
+    }
+    if (onShowOnChart != null) {
+        showOnChartChip(
+            enabled = enabled,
+            onClick = { viewModel.onShowOnChart()?.let(onShowOnChart) },
+            typography = typography,
+        )
+    }
 }
 
 @Composable

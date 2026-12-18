@@ -8,6 +8,8 @@ import com.ddiary.diary.InsulinEntryService
 import com.ddiary.diary.MealRepository
 import com.ddiary.diary.ObserveInjectionSitesUseCase
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
+import com.ddiary.diary.ObserveRecentMealsUseCase
+import com.ddiary.diary.RepeatMealUseCase
 import com.ddiary.diary.ResolveDefaultInsulinUseCase
 import com.ddiary.diary.RestoreRecordUseCase
 import com.ddiary.diary.UndoSaveUseCase
@@ -58,6 +60,7 @@ internal fun composerDependencies(
         mealEntryService = mealEntryService(mealRepository, logging),
         favourites = mealUseCases.favourites,
         suggestMeals = mealUseCases.suggestMeals,
+        repeatMeal = mealUseCases.repeatMeal, recentMeals = mealUseCases.recentMeals,
         observeInsulinCatalog = ObserveInsulinCatalogUseCase(insulinCatalogRepository),
         observeInjectionSites = ObserveInjectionSitesUseCase(repositories.injectionSites),
         resolveDefaultInsulin = resolveDefaultInsulin,
@@ -104,6 +107,8 @@ internal fun composerDependencies(
             logging,
         ),
         suggestMeals = suggestMealsUseCase(mealRepository, database),
+        repeatMeal = RepeatMealUseCase(logging.clock),
+        recentMeals = ObserveRecentMealsUseCase(mealRepository),
     ),
     logging = logging,
     localDateTimeConverter = localDateTimeConverter,
