@@ -226,6 +226,27 @@ class HistoryScreenUiTest {
     }
 
     @Test
+    fun importedMealRowIsTappableAndHasTheEditAction() {
+        var clickedId: String? = null
+        showHistory(
+            stateWithRows(
+                HistoryRowUi(
+                    id = "meal",
+                    kind = TimelineRecordKind.MEAL,
+                    title = "41 g carbs",
+                    subtitle = "beet soup · Companion",
+                    eventTimeText = "12:30",
+                ),
+            ),
+            onRecordClick = { clickedId = it },
+        )
+
+        composeRule.onNode(hasText("41 g carbs") and hasText("beet soup · Companion")).performClick()
+
+        assertEquals("meal", clickedId)
+    }
+
+    @Test
     fun mealRowWithoutCarbsReadsCarbsNotSet() {
         showHistory(
             stateWithRows(

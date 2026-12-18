@@ -102,6 +102,8 @@ internal fun historyDisplay(
     searchTypeMeal = "meal",
     rowMealCarbsTemplate = "%1\$s g carbs",
     rowCarbsNotSet = "Carbs not set",
+    rowMealFactorTemplate = "×%1\$s",
+    rowMealKcalTemplate = "%1\$s kcal",
     gramsFormatter = GramsFormatter(locale),
     dayFormatter = HistoryDateFormatter(locale),
 )

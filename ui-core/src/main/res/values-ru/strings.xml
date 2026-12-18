@@ -191,6 +191,10 @@
     <string name="meal_totals_factor">×%1$s ко всему блюду</string>
     <string name="meal_totals">Итого: У %1$s г · Б %2$s г · Ж %3$s г · %4$s ккал</string>
     <string name="meal_totals_formula">= У×4 + Б×4 + Ж×9</string>
+    <string name="meal_imported_carbs_not_set">Углеводы не указаны</string>
+    <string name="meal_imported_macros">У %1$s г · Б %2$s г · Ж %3$s г</string>
+    <string name="meal_imported_source">Из %1$s</string>
+    <string name="meal_imported_unreported">—</string>
     <string name="meal_error_no_components">Добавьте хотя бы один компонент.</string>
     <string name="meal_error_name">Введите название.</string>
     <string name="meal_error_not_a_number">Введите число.</string>
@@ -259,6 +263,8 @@
     <string name="history_row_fingerstick">Глюкометр</string>
     <string name="history_row_meal_carbs">%1$s г углеводов</string>
     <string name="history_row_carbs_not_set">Углеводы не указаны</string>
+    <string name="history_row_meal_factor">×%1$s</string>
+    <string name="history_row_meal_kcal">%1$s ккал</string>
     <string name="history_row_subtitle_separator">" · "</string>
     <string name="settings_title">Настройки</string>
     <string name="settings_section_general">Основное</string>
@@ -308,6 +314,7 @@
     <string name="delete_title">Удалить запись?</string>
     <string name="delete_record_insulin">%1$s %2$s</string>
     <string name="delete_record_meal">Еда, %1$s г углеводов</string>
+    <string name="delete_record_meal_no_carbs">Еда</string>
     <string name="delete_message">%1$s · %2$s. Запись исчезнет из истории и графика.</string>
     <string name="delete_message_source_nfc">Она пришла с NFC-ручки и не вернётся при следующем считывании.</string>
     <string name="delete_message_source_companion">Она пришла из приложения-компаньона и не вернётся при следующей синхронизации.</string>

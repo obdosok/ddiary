@@ -99,20 +99,30 @@ private fun sheetContent(
             onSelected = viewModel::onTabSelected,
             enabled = state.editingRecordId == null,
         )
-        timeChip(
-            state = state.time,
-            enabled = !isSaving && !state.isDeleting,
-            controller = viewModel.timeChip,
-        )
-        if (state.editingRecordId != null && onShowOnChart != null) {
-            showOnChartChip(
+        val importedMeal = state.importedMeal
+        if (importedMeal == null) {
+            timeChip(
+                state = state.time,
                 enabled = !isSaving && !state.isDeleting,
-                onClick = { viewModel.onShowOnChart()?.let(onShowOnChart) },
-                typography = typography,
+                controller = viewModel.timeChip,
+            )
+            if (state.editingRecordId != null && onShowOnChart != null) {
+                showOnChartChip(
+                    enabled = !isSaving && !state.isDeleting,
+                    onClick = { viewModel.onShowOnChart()?.let(onShowOnChart) },
+                    typography = typography,
+                )
+            }
+            sheetForm(state, viewModel)
+            sheetFooter(state = state, viewModel = viewModel, typography = typography)
+        } else {
+            importedMealBody(
+                meal = importedMeal,
+                state = state,
+                viewModel = viewModel,
+                onShowOnChart = onShowOnChart,
             )
         }
-        sheetForm(state, viewModel)
-        sheetFooter(state = state, viewModel = viewModel, typography = typography)
     }
 }
 
@@ -147,7 +157,7 @@ private fun ColumnScope.sheetForm(state: ComposerUiState, viewModel: ComposerVie
 }
 
 @Composable
-private fun showOnChartChip(enabled: Boolean, onClick: () -> Unit, typography: DdiaryTypography) {
+internal fun showOnChartChip(enabled: Boolean, onClick: () -> Unit, typography: DdiaryTypography) {
     AssistChip(
         onClick = onClick,
         enabled = enabled,

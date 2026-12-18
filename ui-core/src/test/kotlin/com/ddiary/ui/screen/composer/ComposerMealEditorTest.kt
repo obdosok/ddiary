@@ -10,6 +10,7 @@ import com.ddiary.ui.screen.manualglucose.FakeLogger
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.toList
@@ -168,15 +169,17 @@ class ComposerMealEditorTest {
     }
 
     @Test
-    fun anImportedMealIsNotOpenedInTheEditor() = runMealFormTest {
+    fun anImportedMealOpensTheReadOnlyViewNotTheEditorForm() = runMealFormTest {
         val repository = FakeMealRepository()
         val viewModel = createComposerViewModel(insulin = InsulinFakes(meal = repository))
 
         viewModel.openMeal(storedMeal(components = emptyList(), source = SourceId.LOCAL_COMPANION), repository)
         advanceUntilIdle()
 
-        assertFalse(viewModel.state.value.isOpen)
-        assertNull(viewModel.state.value.editingRecordId)
+        val state = viewModel.state.value
+        assertTrue(state.isOpen)
+        assertEquals(STORED_MEAL_ID, state.editingRecordId)
+        assertNotNull(state.importedMeal)
     }
 
     @Test

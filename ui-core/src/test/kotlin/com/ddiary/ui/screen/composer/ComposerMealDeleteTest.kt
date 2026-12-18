@@ -190,7 +190,7 @@ class ComposerMealDeleteTest {
     }
 
     @Test
-    fun deleteIsIgnoredAndNeverThrowsForAnImportedMeal() = runMealFormTest {
+    fun deleteOfAnImportedMealWithoutCarbsNamesTheMealAndTheCompanionSourceNeverZero() = runMealFormTest {
         val repository = FakeMealRepository()
         val viewModel = createComposerViewModel(insulin = InsulinFakes(meal = repository))
         viewModel.onOpened()
@@ -202,7 +202,9 @@ class ComposerMealDeleteTest {
 
         viewModel.recordActions.onDeleteRequested()
 
-        assertNull(viewModel.state.value.deletePrompt)
+        val prompt = assertIs<DeleteRecordPrompt.Meal>(viewModel.state.value.deletePrompt)
+        assertNull(prompt.carbsText)
+        assertEquals(SourceId.LOCAL_COMPANION, prompt.source)
     }
 
     private fun TestScope.openedEditor(

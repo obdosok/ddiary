@@ -16,6 +16,7 @@ data class ComposerUiState(
     val deleteErrorVisible: Boolean = false,
     val isDeleting: Boolean = false,
     val pendingShowOnChart: EventTime? = null,
+    val importedMeal: ImportedMealUi? = null,
 )
 
 internal fun ComposerUiState.closed(): ComposerUiState = copy(
@@ -26,4 +27,5 @@ internal fun ComposerUiState.closed(): ComposerUiState = copy(
     deleteErrorVisible = false,
     isDeleting = false,
     pendingShowOnChart = null,
+    importedMeal = null,
 )
