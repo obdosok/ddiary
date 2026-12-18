@@ -200,17 +200,20 @@ The meal form follows the design concept the owner approved on 2026-12-18 (group
 ## 9. AI Draft (EP04)
 
 - **Status:** Draft (2026-12-18), for the owner's approval with the EP04 plan; it extends sections 1–8 of this spec for EP04 ([T04.32](../../tasks/C04/T04.32-ai-draft-in-the-meal-form.md), [T04.33](../../tasks/C04/T04.33-meal-photo-and-label.md)) and replaces the planned UI spec 0007.
-- **Concept:** the owner's approved meal form design canvas, artboard 4 ("Draft from AI"); layout tokens as in section 2a.
+- **Concept:** the owner's meal form design canvas: artboard 4 ("Draft from AI", approved concept) and artboards 7 (Label sheet) and 8 (AI estimate in search), waiting for approval; layout tokens as in section 2a.
 - **Rules:** human-in-the-loop (spec 7.3): nothing is saved before Save; no dose advice (spec 7.4); `kcal` recomputed from the macros in `:core:domain`; only the current meal's text, photo, and the previous AI draft go to the provider the user consented to; the key stays in Keystore.
 
 | Element | Control | When shown | Behaviour | Mapping |
 | :--- | :--- | :--- | :--- | :--- |
-| AI row | Three equal buttons Photo · Label · Parse under the "What you ate" field | New form and editor of a manual meal; not on an imported meal | Photo opens Camera / Gallery; Label opens the camera for a nutrition table; Parse is enabled when the text is not blank | T04.32, T04.33 |
+| AI row | Three equal buttons Photo · Label · Parse under the "What you ate" field | New form and editor of a manual meal; not on an imported meal | Photo opens Camera / Gallery; Label opens the Label sheet; Parse is enabled when the text is not blank | T04.32, T04.33, T04.34 |
 | AI gate | "Set up AI" dialog or the consent dialog (UI spec 0005, AI) | First tap while AI is not set up or the provider host has no consent | Open Settings / Cancel; Agree / Not now | T10.39 |
 | In flight | The tapped button shows "Estimating…" and the row a Cancel button | While a request runs | One request per form; another tap is ignored; Cancel or closing the sheet stops it; the form stays editable | `MealVisionAnalyzer` |
 | Draft card | Tinted card: thumbnail (when a photo was sent), "Draft from AI — check it", "Estimated from the photo and text. Nothing is saved until you tap Save.", then the confidence and the assumptions ("assumed ~250 g") on tap | After a result, until Save or until every AI component is removed | Clarify field "What's different?" with Re-estimate sends the clarification and the current AI components | `MealAnalysisResult` |
 | AI components | Component rows as in section 2a, with an "AI" badge and carbs "~48 g" | From an AI result | A new AI result replaces the earlier AI components and keeps the others; an edit keeps the badge and the "~" (the values still came from an estimate) | `macroSource = llm` |
-| Label component | Row with a "label" badge and plain carbs | From a label result | One `g` component per 100 g as printed; the count is the printed serving or package weight, else 100 | `macroSource = label` |
+| Label sheet | Bottom sheet "Label": "Scan barcode" (Open Food Facts) and "Photo of the nutrition table" (the LLM reads it); a not-found or incomplete product shows a note with the photo row | Label button | The scan row is absent without Play services; the first scan says once that the barcode goes to Open Food Facts | T04.34, T04.33 |
+| Label component | Row with a "label" badge and plain carbs | From a label photo | One `g` component per 100 g as printed; the count is the printed serving or package weight, else 100 | `macroSource = label` |
+| Barcode component | Row with a "barcode" badge and plain carbs | From a found product | One `g` component per 100 g, count 100; opens in the component sheet for the weight eaten | `macroSource = barcode` |
+| Search estimate | Last row of the search group "Estimate "<text>" with AI" | Component search with no exact match | Same gates and in-flight rules as Parse; adds one AI component and opens its sheet | single-component mode |
 | Summary and Save | Summary "~70 g" and "estimate · P 31 · F 14"; Save "Checked, save" | While any AI component is in the meal | Same save path as a manual meal; the cached request is marked saved | `MealEntryService` |
 | Last AI draft | Chip "Last AI draft · 14:07" in the chip row | Empty new form, an unsaved AI draft of the last 24 hours | Reopens that draft without a call | `MealAnalysisCache` |
 | Photo | Thumbnail with "Remove photo" | After a photo is taken or picked | Kept with the meal on Save; Repeat never copies it | T03.18 |
@@ -246,4 +249,13 @@ The meal form follows the design concept the owner approved on 2026-12-18 (group
 | `ai_setup_title` | Set up AI | Настройте ИИ | Gate dialog |
 | `ai_setup_body` | Choose a provider and add your own key in Settings to estimate meals. | Выберите провайдера и добавьте свой ключ в настройках, чтобы оценивать еду. | Gate dialog |
 | `ai_setup_open` | Open Settings | Открыть настройки | Gate dialog |
+| `ai_label_sheet_title` | Label | Этикетка | Label sheet |
+| `ai_label_scan` | Scan barcode | Сканировать штрихкод | Label sheet row |
+| `ai_label_scan_hint` | Name and macros per 100 g from Open Food Facts | Название и БЖУ на 100 г из Open Food Facts | Row subtitle |
+| `ai_label_photo` | Photo of the nutrition table | Сфотографировать таблицу | Label sheet row |
+| `ai_label_photo_hint` | AI reads the values per 100 g — check them | ИИ прочитает значения на 100 г — проверьте их | Row subtitle |
+| `ai_barcode_note` | The barcode is sent to Open Food Facts to find the product. | Штрихкод отправляется в Open Food Facts, чтобы найти продукт. | Shown once |
+| `ai_barcode_not_found` | Barcode %1$s not found in Open Food Facts. Take a photo of the nutrition table or enter it yourself. | Штрихкод %1$s не найден в Open Food Facts. Сфотографируйте таблицу пищевой ценности или введите вручную. | `%1$s` barcode |
+| `meal_source_barcode` | barcode | штрихкод | Row badge |
+| `ai_search_estimate` | Estimate "%1$s" with AI | Оценить «%1$s» с ИИ | Search row |
 | `ai_cd_photo` / `ai_cd_label` / `ai_cd_parse` | Estimate from photo / Read nutrition label / Estimate from text | Оценить по фото / Прочитать этикетку / Оценить по тексту | Content descriptions |

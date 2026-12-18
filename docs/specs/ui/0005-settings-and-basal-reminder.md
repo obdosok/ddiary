@@ -161,7 +161,7 @@
 
 ## 9. AI (EP04)
 
-- **Status:** Draft (2026-12-18), for the owner's approval with the EP04 plan ([T10.39](../../tasks/C10/T10.39-ai-settings-and-consent.md)); the screen and the consent dialog still need a mock in the design canvas before T10.39 is ready (DoR 7).
+- **Status:** Draft (2026-12-18), for the owner's approval with the EP04 plan ([T10.39](../../tasks/C10/T10.39-ai-settings-and-consent.md)); mock: the owner's meal form design canvas, artboards 5 (Settings → AI) and 6 (consent), waiting for approval (DoR 7).
 - **Rules:** Level A, `store + full`, `:ui-core`; the key is stored only through `SecureSecretStore` (Android Keystore) and never shown again; consent names the provider and its host before the first request (spec 7.4, research 0002).
 
 | Field | Control | Default | Rules | Mapping |
