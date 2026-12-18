@@ -259,6 +259,7 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
   14. [T04.26](tasks/C04/T04.26-home-last-meal-tile.md) — Last-meal tile on Home (B, after EP03's Home changes)
   15. [T04.28](tasks/C04/T04.28-meal-form-layout-to-prototype.md) — Meal form layout to the prototype (A, before acceptance)
   16. [T04.30](tasks/C04/T04.30-composer-keyboard-space.md) — Composer keeps room for the form when the keyboard is open (A)
+  17. [T04.31](tasks/C04/T04.31-meal-form-redesign.md) — Meal form redesign (A, two PRs)
 
 ---
 

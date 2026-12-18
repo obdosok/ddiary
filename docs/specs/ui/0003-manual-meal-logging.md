@@ -43,6 +43,19 @@
   - One Save tap is one action with one `TraceId`; Save calls `MealEntryService.log` (new) or `edit` (editor) with `SourceId.MANUAL`.
   - While saving, the form and Save are disabled and Save shows "Saving…".
 
+## 2a. Layout (D170)
+
+The meal form follows the design concept the owner approved on 2026-12-18 (grouped sections, iOS-style), replacing the inline component editor. Visual tokens come from the app theme; the numbers below are targets.
+
+- **Groups, not outlined fields.** Related rows sit in a rounded group (about 14 dp corners) on a light tint over the sheet background (`surfaceContainer`-level), with a small uppercase caption above it (12 sp, `onSurfaceVariant`): WHAT YOU ATE, COMPONENTS. Rows inside a group are separated by 1 dp hairlines inset from the start; fields have no outline, only the group tint; a focused field gets a 2 dp primary ring.
+- **Type tabs and time.** The type tabs are one segmented control (36 dp, the selected segment filled with `primaryContainer`); the time is one chip "Now, 14:07" with an icon, and −10 / −30 / −60 are quiet text buttons on the same row.
+- **What you ate.** The description field (44 dp) with the favourite and recent chips (30 dp, tinted, no outline) in one scrolling row under it. EP04 adds Photo / Label / Parse buttons in a row under the field; the layout keeps room for that row.
+- **Components group.** Each component is one row: name (15 sp), a meta line "2 slices · 64 g · library" (12 sp), the carbs on the right ("31 g", or "Carbs not set"), and a chevron. The last row is "＋ Add component" in the primary colour. A tap on a row opens the component sheet.
+- **Component sheet.** A second sheet (or full-height page over the composer) with "‹ Meal" back and "Done": a NAME group (field + source line), a group with Count (stepper − value + on the right), Unit (row with the current unit and a chevron, opening the unit list), and Grams in 1 unit (inline value, counted units only), a NUTRITION caption with the basis segmented control "per 1 slice | per 100 g" on its right, the three values Carbs / Protein / Fat as large numbers in a three-column group with small captions, a line with this component's totals, a TEXTURE segmented control (liquid / soft / solid, a second tap clears), and a group with "☆ Add to favourites" and "Remove from meal" (error colour). "Done" and back keep the edits (validation errors stay visible on the component row); the discard rule of the composer applies to the whole meal, not the sheet.
+- **Search.** "＋ Add component" opens the search field (COMPONENT caption, search icon, clear button) in place of the group's last row; results show as a group under it with sections FROM YOUR HISTORY and FROM THE FOOD LIBRARY, the matched part in bold, carbs on the right, and a last row "New component "<text>"". A pick adds the component and opens its sheet.
+- **Meal details.** One row "Meal details" with the summary line ("portion ×1 · eaten at once") and a chevron; a tap expands the portion stepper and slider and the duration segmented control in the same group.
+- **Summary and Save.** The fixed footer shows CARBS with the value large (26 sp, bold), then "P 18 · F 14 · 322 kcal" small on the right, and Save (52 dp) under it; the formula line goes. While the keyboard is open the summary hides and Save stays (D169).
+
 ## 3. States (Empty, Loading, Error, Success)
 
 - **Empty:** a new form shows Favourites (when any), Recent (when any meal exists), the description, "+ Component", collapsed Meal details, and a totals bar of zeros. Without favourites or meals those rows are absent.
