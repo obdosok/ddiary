@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
@@ -165,9 +166,9 @@ class ComposerMealFormUiTest {
         composeRule.showComposerSheet(viewModel)
         composeRule.typeInto("What did you eat", "Toast")
         composeRule.addComponentByName("Oats")
-        composeRule.typeInto("Carbs, g", "0.5")
-        composeRule.typeInto("Protein, g", "0.2")
-        composeRule.typeInto("Fat, g", "0.1")
+        composeRule.typeInto("Carbs, g", "50")
+        composeRule.typeInto("Protein, g", "20")
+        composeRule.typeInto("Fat, g", "10")
 
         composeRule.onNodeWithText("Save").performClick()
         composeRule.waitUntil(5_000) { viewModel.state.value.meal.saveErrorVisible }
@@ -254,11 +255,10 @@ class ComposerMealFormUiTest {
     }
 
     @Test
-    fun removeButtonDescribesItsComponent() {
+    fun crossButtonDescribesAndRemovesItsComponent() {
         val viewModel = composeRule.showComposerSheet()
         composeRule.addComponentByName("Oats")
 
-        composeRule.onNodeWithText("Remove component").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Remove Oats").performScrollTo().assertIsDisplayed().performClick()
         composeRule.waitForIdle()
         assertTrue(viewModel.state.value.meal.components.isEmpty())
@@ -347,7 +347,7 @@ class ComposerMealFormUiTest {
     }
 
     private fun androidx.compose.ui.test.junit4.ComposeContentTestRule.typeInto(label: String, value: String) {
-        onNode(hasSetTextAction() and hasText(label))
+        onNode(hasSetTextAction() and (hasText(label) or hasContentDescription(label)))
             .performScrollTo()
             .performTextInput(value)
         waitForIdle()

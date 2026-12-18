@@ -69,7 +69,10 @@ private fun componentsSection(state: MealFormUiState, controller: MealFormContro
                     errors = state.errors[key],
                     enabled = enabled,
                     controller = controller,
-                    inFavourites = state.hasComponentFavourite(draft.nameText),
+                    summary = MealEditorSummary(
+                        carbsGrams = state.componentCarbs(key),
+                        inFavourites = state.hasComponentFavourite(draft.nameText),
+                    ),
                 )
             } else {
                 mealComponentRow(

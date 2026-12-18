@@ -2,19 +2,23 @@ package com.ddiary.ui.screen.composer
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -31,6 +35,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import com.ddiary.ui.R
 import com.ddiary.ui.theme.DdiaryColors
 import com.ddiary.ui.theme.DdiaryDimensions
@@ -40,53 +45,62 @@ private const val MINUS_SIGN = "\u2212"
 private const val PLUS_SIGN = "+"
 private const val CARET = "\u25BE"
 private const val UNIT_PREFIX = "× "
+private const val BADGE_SEPARATOR = " · "
+private const val CROSS = "\u00D7"
+private val COUNT_FIELD_WIDTH = 88.dp
+private val HEADER_META_MAX_WIDTH = 96.dp
 
-/** Expanded meal component editor: name, count stepper, unit chip, macros, remove and collapse. */
+/** What the card shows about a component beside its draft: carbs and favourite state. */
+internal data class MealEditorSummary(val carbsGrams: Double?, val inFavourites: Boolean)
+
+/** Expanded meal component card: header, count and unit, macros, actions. */
 @Composable
 internal fun mealComponentEditor(
     draft: MealComponentDraft,
     errors: MealComponentErrors?,
     enabled: Boolean,
     controller: MealFormController,
-    inFavourites: Boolean,
+    summary: MealEditorSummary,
 ) {
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     val locale = LocalConfiguration.current.locales[0]
     val formatter = remember(locale) { MealNumberFormatter(locale) }
-    Column(
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        shape = MaterialTheme.shapes.medium,
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
     ) {
-        componentNameField(draft, errors?.name, enabled, controller)
-        countStepper(draft, errors?.count, enabled, controller)
-        unitChip(
-            draft = draft,
-            enabled = enabled,
-            typography = typography,
-            onClick = { controller.onUnitDialogOpened(draft.key) },
-        )
-        if (draft.showsGrams()) {
-            if (draft.hasSizes()) {
-                mealSizeRow(draft, enabled, controller)
-            } else {
-                mealGramsField(draft, errors?.grams, enabled, controller)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(DdiaryDimensions.space3),
+            verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
+        ) {
+            componentHeader(draft, errors?.name, summary.carbsGrams, enabled, controller)
+            countAndUnit(draft, errors?.count, enabled, controller)
+            if (draft.showsGrams()) {
+                if (draft.hasSizes()) {
+                    mealSizeRow(draft, enabled, controller)
+                } else {
+                    mealGramsField(draft, errors?.grams, enabled, controller)
+                }
             }
+            mealTextureRow(draft, enabled, controller)
+            mealMacrosRow(draft, errors, enabled, controller)
+            errors?.overWeight?.let { overWeight ->
+                inlineError(mealErrorMessage(overWeight, formatter), typography, colors)
+            }
+            editorActions(draft, enabled, summary.inFavourites, controller)
         }
-        mealTextureRow(draft, enabled, controller)
-        mealMacrosRow(draft, errors, enabled, controller)
-        errors?.overWeight?.let { overWeight ->
-            inlineError(mealErrorMessage(overWeight, formatter), typography, colors)
-        }
-        mealBadges(draft)
-        editorActions(draft = draft, enabled = enabled, inFavourites = inFavourites, controller = controller)
     }
 }
 
 @Composable
-private fun componentNameField(
+private fun componentHeader(
     draft: MealComponentDraft,
     error: MealValidationError?,
+    carbsGrams: Double?,
     enabled: Boolean,
     controller: MealFormController,
 ) {
@@ -95,30 +109,60 @@ private fun componentNameField(
     val locale = LocalConfiguration.current.locales[0]
     val formatter = remember(locale) { MealNumberFormatter(locale) }
     val errorText = error?.let { mealErrorMessage(it, formatter) }.orEmpty()
+    val removeDescription = stringResource(R.string.meal_component_remove_description, draft.nameText)
+    val badges = mealBadgeParts(draft).joinToString(BADGE_SEPARATOR)
     Column(verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space1)) {
-        OutlinedTextField(
-            value = draft.nameText,
-            onValueChange = { controller.onComponentNameChanged(draft.key, it) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .semantics {
-                    heading()
-                    if (errorText.isNotEmpty()) error(errorText)
-                },
-            enabled = enabled,
-            label = { Text(text = stringResource(R.string.meal_component_name)) },
-            isError = error != null,
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
+        ) {
+            OutlinedTextField(
+                value = draft.nameText,
+                onValueChange = { controller.onComponentNameChanged(draft.key, it) },
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics {
+                        heading()
+                        if (errorText.isNotEmpty()) error(errorText)
+                    },
+                enabled = enabled,
+                label = { Text(text = stringResource(R.string.meal_component_name)) },
+                isError = error != null,
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+            )
+            Column(
+                modifier = Modifier.widthIn(max = HEADER_META_MAX_WIDTH),
+                horizontalAlignment = Alignment.End,
+            ) {
+                carbsGrams?.let { carbs ->
+                    Text(
+                        text = stringResource(R.string.meal_component_carbs, formatter.formatWhole(carbs)),
+                        style = typography.label,
+                        maxLines = 1,
+                    )
+                }
+                if (badges.isNotEmpty()) Text(text = badges, style = typography.meta)
+            }
+            IconButton(
+                onClick = { controller.onComponentRemoved(draft.key) },
+                enabled = enabled,
+                modifier = Modifier
+                    .size(DdiaryDimensions.minTouchTarget)
+                    .semantics { contentDescription = removeDescription },
+            ) {
+                Text(text = CROSS, style = typography.title)
+            }
+        }
         if (errorText.isNotEmpty()) {
             inlineError(errorText, typography, colors)
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun countStepper(
+private fun countAndUnit(
     draft: MealComponentDraft,
     error: MealValidationError?,
     enabled: Boolean,
@@ -131,9 +175,10 @@ private fun countStepper(
     val focusManager = LocalFocusManager.current
     val errorText = error?.let { mealErrorMessage(it, formatter) }.orEmpty()
     Column(verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space1)) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
+        FlowRow(
+            verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space1),
             horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
+            itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             stepperButton(
                 symbol = MINUS_SIGN,
@@ -146,7 +191,7 @@ private fun countStepper(
                 value = draft.countText,
                 onValueChange = { controller.onComponentCountChanged(draft.key, it) },
                 modifier = Modifier
-                    .weight(1f)
+                    .width(COUNT_FIELD_WIDTH)
                     .semantics { if (errorText.isNotEmpty()) error(errorText) },
                 enabled = enabled,
                 isError = error != null,
@@ -160,6 +205,12 @@ private fun countStepper(
                 enabled = enabled,
                 typography = typography,
                 onClick = { controller.onComponentCountIncremented(draft.key) },
+            )
+            unitChip(
+                draft = draft,
+                enabled = enabled,
+                typography = typography,
+                onClick = { controller.onUnitDialogOpened(draft.key) },
             )
         }
         if (errorText.isNotEmpty()) {
@@ -217,7 +268,6 @@ private fun editorActions(
     controller: MealFormController,
 ) {
     val typography = DdiaryTypography.from(MaterialTheme.typography)
-    val removeDescription = stringResource(R.string.meal_component_remove_description, draft.nameText)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
@@ -237,16 +287,6 @@ private fun editorActions(
                 Text(text = stringResource(labelRes), style = typography.label)
             },
         )
-        Spacer(modifier = Modifier.weight(1f))
-        TextButton(
-            onClick = { controller.onComponentRemoved(draft.key) },
-            enabled = enabled,
-            modifier = Modifier
-                .heightIn(min = DdiaryDimensions.minTouchTarget)
-                .semantics { contentDescription = removeDescription },
-        ) {
-            Text(text = stringResource(R.string.meal_component_remove), style = typography.label)
-        }
     }
 }
 
