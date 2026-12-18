@@ -148,6 +148,7 @@
 | `meal_saving` | Saving… | Сохранение… | Save button |
 | `meal_imported_carbs_not_set` | Carbs not set | Углеводы не указаны | Imported view |
 | `meal_imported_macros` | C %1$s g · P %2$s g · F %3$s g | У %1$s г · Б %2$s г · Ж %3$s г | Imported view; an unreported value shows "—" |
+| `meal_imported_unreported` | — | — | Imported view: stands for a macro the source did not report |
 | `meal_imported_source` | From %1$s | Из %1$s | Imported view; `%1$s` source name |
 
 ## 7. Accessibility
