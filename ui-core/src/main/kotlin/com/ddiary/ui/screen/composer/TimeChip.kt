@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -115,6 +116,7 @@ private fun chipCaret(typography: DdiaryTypography) {
     )
 }
 
+/** A quiet offset button: text only, in the primary colour (UI spec 0003 section 2a). */
 @Composable
 private fun offsetChip(
     label: String,
@@ -123,14 +125,15 @@ private fun offsetChip(
     typography: DdiaryTypography,
     onClick: () -> Unit,
 ) {
-    AssistChip(
+    TextButton(
         onClick = onClick,
         enabled = enabled,
         modifier = Modifier
             .heightIn(min = DdiaryDimensions.minTouchTarget)
             .semantics { contentDescription = description },
-        label = { Text(text = label, style = typography.label) },
-    )
+    ) {
+        Text(text = label, style = typography.label)
+    }
 }
 
 @Composable

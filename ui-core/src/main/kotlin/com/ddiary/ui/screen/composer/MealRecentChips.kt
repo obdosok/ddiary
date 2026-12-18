@@ -4,24 +4,16 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import com.ddiary.diary.MealReading
 import com.ddiary.diary.chipName
 import com.ddiary.ui.R
 import com.ddiary.ui.theme.DdiaryDimensions
-import com.ddiary.ui.theme.DdiaryTypography
 
 /** Recent meals of an empty new form: one scrolling row; a tap repeats that meal into the form (UI spec 0003). */
 @Composable
@@ -42,13 +34,7 @@ internal fun mealRecentChips(recent: List<MealReading>, enabled: Boolean, contro
                 } else {
                     stringResource(R.string.meal_recent_chip, reading.chipName(), carbs)
                 }
-                AssistChip(
-                    onClick = { controller.onRecentTapped(reading) },
-                    enabled = enabled,
-                    label = {
-                        mealChipText(label)
-                    },
-                )
+                tintedChip(label, enabled) { controller.onRecentTapped(reading) }
             }
         }
     }

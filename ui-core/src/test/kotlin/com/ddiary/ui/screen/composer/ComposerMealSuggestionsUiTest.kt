@@ -135,6 +135,8 @@ class ComposerMealSuggestionsUiTest {
         composeRule.waitForIdle()
 
         assertEquals(listOf("Oats"), vm.state.value.meal.components.map { it.nameText })
+        composeRule.onNodeWithText("Done").performClick()
+        composeRule.waitForIdle()
         composeRule.onNodeWithText("+ Component").performScrollTo().performClick()
         composeRule.onNode(hasSetTextAction() and hasText("Food: bread, banana, rice…")).performTextInput("Kefir")
         awaitText("Add \"Kefir\" as a new component")
