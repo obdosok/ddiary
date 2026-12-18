@@ -91,7 +91,7 @@ class MealTextSearchRepositoryTest {
     }
 
     @Test
-    fun searchMealsMatchesUnicodeKeysAndHidesDeletedOrComponentlessMeals() = runTest {
+    fun searchMealsMatchesUnicodeKeysAndHidesDeletedOrCarblessComponentlessMeals() = runTest {
         repository.insertManual(
             manualReading(
                 id = "borscht",
@@ -127,11 +127,20 @@ class MealTextSearchRepositoryTest {
                         timestamp = 4_000,
                     ),
                 ),
+                MealImportWrite.Active(
+                    importedReading(
+                        id = "imported-no-carbs",
+                        text = "Борщ без углеводов",
+                        components = emptyList(),
+                        timestamp = 5_000,
+                    ).let { it.copy(meal = it.meal.copy(reportedCarbsGrams = null)) },
+                ),
             ),
         )
 
-        assertEquals(listOf("borscht"), repository.searchMeals("борщ", 10).map { it.id })
-        assertEquals(listOf("borscht"), repository.searchMeals("БОРЩ", 10).map { it.id })
+        // An imported meal without components is found by its title when it has reported carbs (Companion history).
+        assertEquals(listOf("imported-no-components", "borscht"), repository.searchMeals("борщ", 10).map { it.id })
+        assertEquals(listOf("imported-no-components", "borscht"), repository.searchMeals("БОРЩ", 10).map { it.id })
         assertEquals(listOf("beet"), repository.searchMeals("свёкла", 10).map { it.id })
         assertEquals(listOf("beet"), repository.searchMeals("SOUP", 10).map { it.id })
         assertEquals(listOf("borscht"), repository.searchMeals("макароны", 10).map { it.id })

@@ -12,7 +12,8 @@ import kotlinx.coroutines.withContext
 /**
  * Past meal and component search for the meal search page from past meals, past components, and the food
  * library (docs/specs/0004-diary.md; D157). Queries are trimmed and lower-cased in Kotlin before
- * the bounded SQL-side reads; imported meals without components are never suggested.
+ * the bounded SQL-side reads; an imported meal without components is
+ * suggested only with reported carbs (it is picked as one portion, D184).
  */
 class SuggestMealsUseCase(
     private val meals: MealRepository,
