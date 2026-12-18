@@ -14,7 +14,7 @@ import androidx.compose.ui.focus.onFocusChanged
 
 /**
  * Wrapper modifier for a field plus its suggestion list: while focus is inside, the whole wrapper is brought
- * into view each time [revealKey] changes, so the list is not hidden behind the keyboard (T04.29).
+ * into view each time [revealKey] changes, so the list is not hidden behind the keyboard (T04.30).
  * A null key reveals nothing.
  */
 @OptIn(ExperimentalFoundationApi::class)

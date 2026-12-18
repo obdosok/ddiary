@@ -79,7 +79,7 @@ fun composerSheet(
     composerDialogs(state = state, viewModel = viewModel, onShowOnChart = onShowOnChart)
 }
 
-/** With [imeVisible] the tabs, the time chips and the meal totals give their space to the form (T04.29). */
+/** With [imeVisible] the tabs, the time chips and the meal totals give their space to the form (T04.30). */
 @Composable
 internal fun sheetContent(
     state: ComposerUiState,
