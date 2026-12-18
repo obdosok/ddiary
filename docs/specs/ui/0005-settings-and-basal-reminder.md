@@ -27,7 +27,7 @@
 | Insulins | Injection sites | Row with a summary ("Abdomen, thigh, arm"); opens the sites screen | Built-ins | See below | `injection_site` (T04.12) |
 | Food (EP02b) | Favourites | Row with the count | — | Specified with the meal form | — |
 | Data sources (EP03) | Local companion · later Nightscout, xDrip+, Health Connect | Status rows | — | Specified in EP03, including source health ("not responding for 3 h") | — |
-| AI (EP04) | Provider and own key | Row | — | Specified in EP04 | — |
+| AI (EP04) | Provider and own key | Row "AI" with a summary ("Anthropic · key saved" or "Not set up") opening the AI screen | Not set up | [Section 9](#9-ai-ep04) | T10.39 |
 | `full` only (EP05) | Target range, alerts (B) · profile and model (F) | Rows | — | Rendered only in `full`, from `:ui-full` | — |
 | Other | About | Row "About ddiary" opening the version and the disclaimer "Not a medical device." | — | Level A; from EP02a | — |
 
@@ -158,3 +158,42 @@
 | Food favourites, data sources, AI | A | `store + full` | `:ui-core` | EP02b, EP03, EP04 |
 | Target range, alerts | B | `full` only | `:ui-full` | EP05 |
 | Profile, model parameters, personal insulin timings | F | `full` only | `:ui-full` | EP05 and later |
+
+## 9. AI (EP04)
+
+- **Status:** Draft (2026-12-18), for the owner's approval with the EP04 plan ([T10.39](../../tasks/C10/T10.39-ai-settings-and-consent.md)); mock: the owner's meal form design canvas, artboards 5 (Settings → AI) and 6 (consent), waiting for approval (DoR 7).
+- **Rules:** Level A, `store + full`, `:ui-core`; the key is stored only through `SecureSecretStore` (Android Keystore) and never shown again; consent names the provider and its host before the first request (spec 7.4, research 0002).
+
+| Field | Control | Default | Rules | Mapping |
+| :--- | :--- | :--- | :--- | :--- |
+| Provider | Segmented list OpenAI · Anthropic · Google Gemini · Custom | None | A preset fills its OpenAI-compatible base URL | `llm_provider` |
+| Base URL | Text field, Custom only | Empty | Required for Custom; must start with `https://`; trimmed | `llm_base_url` |
+| Model | Text field, hint "Model name from your provider" | Empty | Required; trimmed; the app suggests no model | `llm_model` |
+| Key | Password field; after save "Key saved" with Replace and Remove | Empty | Required to use AI; never displayed, logged, or exported | `SecureSecretStore` |
+| Consent | Row "Sending meals to %1$s" with "Withdraw consent" | Not given | Given in the consent dialog; a host change asks again | `llm_consent_host`, `llm_consent_at_ms` |
+
+| Dialog | When | Content | Actions |
+| :--- | :--- | :--- | :--- |
+| Consent | First AI request, or a request after the host changed | "Send this meal to %1$s?" and "The meal's photo and text go to %1$s (%2$s) with your own key. Glucose, insulin, and personal data are never sent. Estimates can be wrong: check them before saving." | Agree / Not now |
+| Remove key | Remove | "Remove the saved key? AI estimates stop until you add a key." | Remove / Cancel |
+
+| String key | English (`en`) | Russian (`ru`) | Notes |
+| :--- | :--- | :--- | :--- |
+| `settings_ai` | AI | ИИ | Row |
+| `settings_ai_not_set_up` | Not set up | Не настроено | Row summary |
+| `settings_ai_summary` | %1$s · key saved | %1$s · ключ сохранён | Row summary |
+| `ai_settings_provider` | Provider | Провайдер | Field |
+| `ai_settings_custom` | Custom | Свой | Provider |
+| `ai_settings_base_url` | Base URL | Адрес API | Field |
+| `ai_settings_https_only` | Use an https:// address. | Укажите адрес https://. | Error |
+| `ai_settings_model` | Model | Модель | Field |
+| `ai_settings_model_hint` | Model name from your provider | Название модели у провайдера | Hint |
+| `ai_settings_key` | Your API key | Ваш ключ API | Field |
+| `ai_settings_key_saved` | Key saved | Ключ сохранён | State |
+| `ai_settings_key_replace` / `_remove` | Replace / Remove | Заменить / Удалить | Actions |
+| `ai_settings_key_remove_body` | Remove the saved key? AI estimates stop until you add a key. | Удалить сохранённый ключ? Оценка ИИ не будет работать, пока вы не добавите ключ. | Dialog |
+| `ai_settings_consent` | Sending meals to %1$s | Отправка еды в %1$s | Row |
+| `ai_settings_consent_withdraw` | Withdraw consent | Отозвать согласие | Action |
+| `ai_consent_title` | Send this meal to %1$s? | Отправить эту еду в %1$s? | Dialog |
+| `ai_consent_body` | The meal's photo and text go to %1$s (%2$s) with your own key. Glucose, insulin, and personal data are never sent. Estimates can be wrong: check them before saving. | Фото и текст этой еды уйдут в %1$s (%2$s) с вашим ключом. Глюкоза, инсулин и личные данные не отправляются. Оценка может ошибаться — проверьте её перед сохранением. | Dialog |
+| `ai_consent_agree` / `_not_now` | Agree / Not now | Согласен / Не сейчас | Dialog |

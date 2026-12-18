@@ -125,7 +125,7 @@ All events are persisted in the local database and displayed both in the history
 Multiple ways of entering nutritional information (macros and calories) are supported:
 
 1. **LLM estimation (from photo and/or text description):** see dedicated Section 7.
-2. **Label (barcode) scanning:**
+2. **Label: barcode scanning, or a photo of the nutrition table** (the photo is read by the LLM, Section 7.1, when the barcode is unknown or there is none):
    - **Primary provider:** **Open Food Facts** (open, free database with the largest international barcode coverage).
    - **Architecture with fallback/additional providers:** integration sits behind a common barcode lookup interface (`BarcodeFoodLookup`), allowing alternative sources when a product is missing from Open Food Facts:
      - **FoodRepo** — open REST API under an open license, strong European (particularly Swiss) market coverage;
@@ -336,6 +336,7 @@ The user can submit any of the following to the LLM:
 1. **Photo only** (from camera or gallery).
 2. **Text description only** (e.g., *"bowl of borscht 350 g, slice of rye bread 40 g, and a spoon of sour cream"*).
 3. **Combination: photo + text description/clarification** (e.g., plate photo + *"this is quinoa with chicken, 250 g, sugar-free sauce"* — text takes priority when resolving ambiguities such as hidden ingredients, cooking method, and portion weight).
+4. **Nutrition label photo:** a photo of a package's nutrition table; the LLM reads the per-100 g values as printed into one component the user checks and completes with the weight eaten. It is offered next to barcode scanning (Section 3.2), for packages the barcode database does not know.
 
 ### 7.2. Response Format, Composite Meals, and Deterministic Math *(Level A)*
 - LLM requests use strict **Structured Output (JSON Schema)** and break meals down into **components** wherever appropriate:
