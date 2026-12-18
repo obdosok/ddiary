@@ -179,6 +179,15 @@
     <string name="meal_favourite_add">☆ В избранное</string>
     <string name="meal_favourite_remove">★ В избранном</string>
     <string name="meal_add_component">+ Компонент</string>
+    <string name="meal_add_component_hint">Поиск по истории и базе продуктов</string>
+    <string name="meal_component_search_hint">Продукт: хлеб, банан, рис…</string>
+    <string name="meal_component_new">Добавить «%1$s» как новый компонент</string>
+    <string name="meal_suggestion_meal">Блюдо из истории · %1$s г У, всё как в прошлый раз</string>
+    <string name="meal_suggestion_history">Компонент из истории · %1$s</string>
+    <string name="meal_suggestion_library">База продуктов · %1$s</string>
+    <string name="meal_macros_line_unit">1 %1$s (%2$s г): У %3$s · Б %4$s · Ж %5$s</string>
+    <string name="meal_macros_line_unit_no_grams">1 %1$s: У %2$s · Б %3$s · Ж %4$s</string>
+    <string name="meal_macros_line_100g">на 100 г: У %1$s · Б %2$s · Ж %3$s</string>
     <string name="meal_totals_factor">×%1$s ко всему блюду</string>
     <string name="meal_totals">Итого: У %1$s г · Б %2$s г · Ж %3$s г · %4$s ккал</string>
     <string name="meal_totals_formula">= У×4 + Б×4 + Ж×9</string>

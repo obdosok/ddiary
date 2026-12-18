@@ -3,6 +3,7 @@ package com.ddiary.ui.screen.composer
 import com.ddiary.diary.FavouritesUseCase
 import com.ddiary.diary.MealEntryService
 import com.ddiary.diary.RecordType
+import com.ddiary.diary.SuggestMealsUseCase
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.domain.meal.NaturalUnit
@@ -51,6 +52,7 @@ internal fun createMealHarness(
 ): MealControllerHarness {
     val clock = FakeClock(epochMs(2026, 12, 14, 12, 30))
     val logger = FakeLogger()
+    val foodDefaults = FakeFoodDefaults(listOf(libraryBread(), libraryRice()))
     val now = EventTime(clock.epochMs, utcOffsetSeconds = 0)
     val state = ComposerUiState(
         isOpen = true,
@@ -77,6 +79,7 @@ internal fun createMealHarness(
         environment = MealFormEnvironment(
             entryService = MealEntryService(mealRepository, clock, idGenerator, logger),
             favourites = FavouritesUseCase(favouriteRepository, mealRepository, clock, idGenerator, logger),
+            suggestMeals = SuggestMealsUseCase(mealRepository, foodDefaults, Dispatchers.Unconfined),
             idGenerator = idGenerator,
             logger = logger,
             time = clock,

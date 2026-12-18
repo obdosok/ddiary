@@ -12,6 +12,7 @@ import com.ddiary.diary.ObserveInjectionSitesUseCase
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
 import com.ddiary.diary.ResolveDefaultInsulinUseCase
 import com.ddiary.diary.RestoreRecordUseCase
+import com.ddiary.diary.SuggestMealsUseCase
 import com.ddiary.diary.UndoSaveUseCase
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
@@ -23,6 +24,7 @@ import com.ddiary.domain.insulin.InjectionSide
 import com.ddiary.domain.insulin.InjectionSite
 import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.domain.insulin.InsulinUnits
+import com.ddiary.domain.meal.EmptyFoodDefaultsSource
 import com.ddiary.ui.format.GlucoseFormatter
 import com.ddiary.ui.format.InsulinDoseFormatter
 import com.ddiary.ui.format.UnitLabels
@@ -667,6 +669,7 @@ class ComposerViewModelTest {
                 ),
                 mealEntryService = MealEntryService(mealRepository, clock, idGenerator, logger),
                 favourites = FavouritesUseCase(FakeFavouriteRepository(), mealRepository, clock, idGenerator, logger),
+                suggestMeals = SuggestMealsUseCase(mealRepository, EmptyFoodDefaultsSource, Dispatchers.Unconfined),
                 observeInsulinCatalog = ObserveInsulinCatalogUseCase(insulinCatalog),
                 observeInjectionSites = ObserveInjectionSitesUseCase(FakeSiteRepository()),
                 resolveDefaultInsulin = ResolveDefaultInsulinUseCase(insulinCatalog, insulinRepository),

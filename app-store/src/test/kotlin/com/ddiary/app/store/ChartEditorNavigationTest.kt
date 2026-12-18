@@ -49,6 +49,7 @@ import com.ddiary.diary.ResolveDefaultInsulinUseCase
 import com.ddiary.diary.SaveBasalScheduleUseCase
 import com.ddiary.diary.SetDefaultInjectionSiteUseCase
 import com.ddiary.diary.SettingsRepository
+import com.ddiary.diary.SuggestMealsUseCase
 import com.ddiary.diary.SyncResult
 import com.ddiary.diary.SyncStatus
 import com.ddiary.diary.UpdateDisplayUnitUseCase
@@ -61,6 +62,7 @@ import com.ddiary.domain.insulin.InjectionSite
 import com.ddiary.domain.insulin.InsulinCatalogEntry
 import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.domain.insulin.InsulinUnits
+import com.ddiary.domain.meal.EmptyFoodDefaultsSource
 import com.ddiary.platform.logging.LoggingComponents
 import com.ddiary.ui.extension.ChartSlots
 import com.ddiary.ui.screen.chart.ChartDependencies
@@ -101,6 +103,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -330,7 +333,10 @@ class ChartEditorNavigationTest {
                 composerDependencies(
                     ComposerRepositories(deps.glucose, deps.insulin, deps.catalog, deps.sites),
                     deps.meal,
-                    favouritesUseCase(deps.favourites, deps.meal, logging),
+                    MealUseCases(
+                        favouritesUseCase(deps.favourites, deps.meal, logging),
+                        SuggestMealsUseCase(deps.meal, EmptyFoodDefaultsSource, Dispatchers.Unconfined),
+                    ),
                     logging,
                     deps.converter,
                 ),

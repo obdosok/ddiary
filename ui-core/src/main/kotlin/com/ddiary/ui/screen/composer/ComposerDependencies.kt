@@ -15,6 +15,7 @@ import com.ddiary.diary.ObserveInjectionSitesUseCase
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
 import com.ddiary.diary.ResolveDefaultInsulinUseCase
 import com.ddiary.diary.RestoreRecordUseCase
+import com.ddiary.diary.SuggestMealsUseCase
 import com.ddiary.diary.UndoSaveUseCase
 import com.ddiary.ui.time.LocalDateTimeConverter
 
@@ -27,6 +28,7 @@ data class ComposerDependencies(
     val insulinEntryService: InsulinEntryService,
     val mealEntryService: MealEntryService,
     val favourites: FavouritesUseCase,
+    val suggestMeals: SuggestMealsUseCase,
     val observeInsulinCatalog: ObserveInsulinCatalogUseCase,
     val observeInjectionSites: ObserveInjectionSitesUseCase,
     val resolveDefaultInsulin: ResolveDefaultInsulinUseCase,

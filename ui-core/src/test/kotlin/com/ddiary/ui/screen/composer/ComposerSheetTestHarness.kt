@@ -14,6 +14,7 @@ import com.ddiary.diary.ObserveInjectionSitesUseCase
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
 import com.ddiary.diary.ResolveDefaultInsulinUseCase
 import com.ddiary.diary.RestoreRecordUseCase
+import com.ddiary.diary.SuggestMealsUseCase
 import com.ddiary.diary.UndoSaveUseCase
 import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.ui.format.GlucoseFormatter
@@ -30,6 +31,7 @@ import com.ddiary.ui.time.DeviceZoneLocalDateTimeConverter
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
 import org.robolectric.shadows.ShadowDialog
 
 internal fun epochMs(year: Int, month: Int, day: Int, hour: Int, minute: Int): Long =
@@ -58,6 +60,7 @@ internal fun createComposerViewModel(
             ),
             mealEntryService = MealEntryService(mealRepository, clock, idGenerator, logger),
             favourites = FavouritesUseCase(insulin.favourites, mealRepository, clock, idGenerator, logger),
+            suggestMeals = SuggestMealsUseCase(mealRepository, insulin.foodDefaults, Dispatchers.Unconfined),
             observeInsulinCatalog = ObserveInsulinCatalogUseCase(insulin.catalog),
             observeInjectionSites = ObserveInjectionSitesUseCase(insulin.sites),
             resolveDefaultInsulin = ResolveDefaultInsulinUseCase(insulin.catalog, insulin.repository),

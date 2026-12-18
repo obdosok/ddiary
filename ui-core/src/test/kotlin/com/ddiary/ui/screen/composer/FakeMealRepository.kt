@@ -21,6 +21,10 @@ internal class FakeMealRepository : MealRepository {
     var softDeleteFailure: Throwable? = null
     var softDeleteGate: CompletableDeferred<Unit>? = null
     var restoreFailure: Throwable? = null
+    var searchFailure: Throwable? = null
+    val searchGates = mutableMapOf<String, CompletableDeferred<Unit>>()
+    val searchedMeals = mutableListOf<String>()
+    val searchedComponents = mutableListOf<String>()
     private val meals = MutableStateFlow<List<MealReading>>(emptyList())
     private val deletedIds = MutableStateFlow<Set<String>>(emptySet())
 
@@ -83,6 +87,9 @@ internal class FakeMealRepository : MealRepository {
         }
 
     override suspend fun searchMeals(query: String, limit: Int): List<MealReading> {
+        searchedMeals += query
+        searchGates[query]?.await()
+        searchFailure?.let { throw it }
         val normalized = query.lowercase()
         return meals.value
             .filter { it.id !in deletedIds.value }
@@ -94,6 +101,9 @@ internal class FakeMealRepository : MealRepository {
     }
 
     override suspend fun searchComponents(query: String, limit: Int): List<MealComponent> {
+        searchedComponents += query
+        searchGates[query]?.await()
+        searchFailure?.let { throw it }
         val normalized = query.lowercase()
         return meals.value
             .filter { it.id !in deletedIds.value }
