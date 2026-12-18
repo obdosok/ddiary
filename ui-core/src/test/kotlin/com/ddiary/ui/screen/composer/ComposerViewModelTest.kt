@@ -672,6 +672,7 @@ class ComposerViewModelTest {
                 resolveDefaultInsulin = ResolveDefaultInsulinUseCase(insulinCatalog, insulinRepository),
                 glucoseRepository = repository,
                 insulinRepository = insulinRepository,
+                mealRepository = mealRepository,
                 deleteRecord = deleteRecord,
                 restoreRecord = RestoreRecordUseCase(repository, insulinRepository, mealRepository, clock, logger),
                 undoSave = UndoSaveUseCase(deleteRecord, repository, insulinRepository, mealRepository, clock, logger),

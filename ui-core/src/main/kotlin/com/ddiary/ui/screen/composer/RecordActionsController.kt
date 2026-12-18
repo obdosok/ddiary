@@ -27,7 +27,7 @@ internal class RecordActionsController(
     private val store: ComposerStateStore,
     private val dependencies: ComposerDependencies,
     private val time: ManualGlucoseDisplay,
-    private val insulinFormatter: InsulinDoseFormatter,
+    private val formatters: RecordFormatters,
     private val scope: CoroutineScope,
     private val effectChannel: Channel<ComposerUiEffect>,
 ) {
@@ -55,23 +55,9 @@ internal class RecordActionsController(
 
     fun onDeleteRequested() {
         val snapshot = store.current()
-        val record = editingRecord ?: return
-        if (snapshot.isDeleting || snapshot.anyFormSaving()) return
-        val prompt = when (record) {
-            is HistoryRecord.Glucose -> DeleteRecordPrompt.Glucose(
-                valueText = time.formatter.format(record.reading.value, time.unit),
-                timeText = insulinFormatter.formatTime(record.reading.eventTime),
-                source = record.reading.source,
-            )
-            is HistoryRecord.Insulin -> DeleteRecordPrompt.Insulin(
-                category = record.record.category,
-                doseText = insulinFormatter.formatDose(record.record.dose),
-                timeText = insulinFormatter.formatTime(record.record.eventTime),
-                source = record.record.source,
-            )
-            is HistoryRecord.Meal -> null
-        }
-        if (prompt != null) {
+        val record = editingRecord
+        if (record == null || snapshot.isDeleting || snapshot.anyFormSaving()) return
+        record.toDeletePrompt(time, formatters)?.let { prompt ->
             store.update { it.copy(deletePrompt = prompt, deleteErrorVisible = false) }
         }
     }
@@ -157,7 +143,7 @@ internal class RecordActionsController(
                         is HistoryRecord.Insulin ->
                             dependencies.undoSave.undoEdit(previous.record, traceId)
                         is HistoryRecord.Meal ->
-                            error("Meal rows are read-only until EP02b")
+                            dependencies.undoSave.undoEdit(previous.meal, traceId)
                     }
                 }
             }
@@ -194,7 +180,7 @@ internal class RecordActionsController(
 private fun HistoryRecord.type(): RecordType = when (this) {
     is HistoryRecord.Glucose -> RecordType.GLUCOSE
     is HistoryRecord.Insulin -> RecordType.INSULIN
-    is HistoryRecord.Meal -> error("Meal rows are read-only until EP02b")
+    is HistoryRecord.Meal -> RecordType.MEAL
 }
 
 private fun ComposerUiState.anyFormSaving(): Boolean =

@@ -16,6 +16,11 @@ internal class FakeMealRepository : MealRepository {
     val softDeleted = mutableListOf<String>()
     var insertFailure: Throwable? = null
     var insertGate: CompletableDeferred<Unit>? = null
+    var updateFailure: Throwable? = null
+    var updateGate: CompletableDeferred<Unit>? = null
+    var softDeleteFailure: Throwable? = null
+    var softDeleteGate: CompletableDeferred<Unit>? = null
+    var restoreFailure: Throwable? = null
     private val meals = MutableStateFlow<List<MealReading>>(emptyList())
     private val deletedIds = MutableStateFlow<Set<String>>(emptySet())
 
@@ -32,7 +37,13 @@ internal class FakeMealRepository : MealRepository {
     override suspend fun findActiveById(id: String): MealReading? =
         meals.value.lastOrNull { it.id == id && it.id !in deletedIds.value }
 
+    fun seed(reading: MealReading) {
+        meals.value = meals.value + reading
+    }
+
     override suspend fun update(reading: MealReading): Boolean {
+        updateGate?.await()
+        updateFailure?.let { throw it }
         if (reading.id in deletedIds.value || meals.value.none { it.id == reading.id }) return false
         updated += reading
         meals.value = meals.value.map { if (it.id == reading.id) reading else it }
@@ -40,6 +51,8 @@ internal class FakeMealRepository : MealRepository {
     }
 
     override suspend fun softDelete(id: String, deletedAtMs: Long): Boolean {
+        softDeleteGate?.await()
+        softDeleteFailure?.let { throw it }
         if (id in deletedIds.value || meals.value.none { it.id == id }) return false
         deletedIds.value = deletedIds.value + id
         softDeleted += id
@@ -47,6 +60,7 @@ internal class FakeMealRepository : MealRepository {
     }
 
     override suspend fun restore(id: String): Boolean {
+        restoreFailure?.let { throw it }
         if (id !in deletedIds.value) return false
         deletedIds.value = deletedIds.value - id
         return true
