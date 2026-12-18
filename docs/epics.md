@@ -288,6 +288,8 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
   6. [T05.13](tasks/C05/T05.13-meal-ai-threat-hardening.md) — Meal AI threat hardening and red-team set (A, R3, M)
   7. [T03.18](tasks/C03/T03.18-meal-photo-files.md) — Keep meal photos as private files (A, R2, M; parallel with T05.13)
   8. [T05.3](tasks/C05/T05.3-open-food-facts-ktor-adapter.md) — `BarcodeFoodLookup` port and the Open Food Facts adapter module (A, R2, M)
+  - [T03.19](tasks/C03/T03.19-several-photos-per-meal.md) — Up to 3 photos per meal (A, R2, M; owner, D187; before T04.33)
+  - [T05.15](tasks/C05/T05.15-several-photos-in-one-ai-request.md) — Up to 3 photos in one AI request (A, R3, S; after T03.19, before T04.33)
   9. [T05.14](tasks/C05/T05.14-decision-pre-check-experiment.md) — Decision-model pre-check experiment in the dev CLI (A, R1, M; measurement only, any time after T05.12)
   10. [T10.39](tasks/C10/T10.39-ai-settings-and-consent.md) — AI settings: provider, own key, and consent (B, R3, M)
   11. [T04.32](tasks/C04/T04.32-ai-draft-in-the-meal-form.md) — AI draft in the meal form: parse and refine (B, R3, L)

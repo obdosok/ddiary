@@ -149,7 +149,7 @@ Multiple ways of entering nutritional information (macros and calories) are supp
 4. **Imported meals (local companion events API):** meals imported from the local companion app ([local-events-api-v1.md](specs/local-events-api-v1.md)) preserve verbatim `text`, optional `carbs_g` together with `carbs_source` (`manual | preset | llm | anchor` or absent — never fabricating `0 g` when absent), and optional `analysis` as opaque text (not a structured contract).
 
 - **Chart display:** distinct meal icon anchored to the event timestamp.
-- **Meal photo:** a photo taken or picked for a meal stays on the phone with the meal as a thumbnail shown in the meal form and in History; it is never sent anywhere except with the user's own LLM analysis request for that meal (Section 7). Repeat never copies the photo; a photo is added when the meal is edited ([D119](journal.md)).
+- **Meal photos:** up to 3 photos taken or picked for a meal ([D187](journal.md)), in capture order, stay on the phone with the meal as thumbnails in the meal form; the first is the cover shown in History; it is never sent anywhere except with the user's own LLM analysis request for that meal (Section 7). Repeat never copies the photo; a photo is added when the meal is edited ([D119](journal.md)).
 
 ### 3.3. Manual Glucose Entry (Glucometer) *(Level A; calibration flag is Level F, `full` only)*
 - **Record fields *(Level A)*:**
