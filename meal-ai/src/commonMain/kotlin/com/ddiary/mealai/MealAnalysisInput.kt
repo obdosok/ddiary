@@ -44,6 +44,24 @@ data class MealAnalysisInput(
     val isRefinement: Boolean get() = previousDraft != null
 
     companion object {
+        /**
+         * An input carrying JPEG photos given as bytes, so a caller that cannot see `:llm` (the UI, ADR 0004) can
+         * attach the meal photos (T04.33); the usual bounds apply.
+         */
+        fun withJpegPhotos(
+            text: String?,
+            jpegPhotos: List<ByteArray>,
+            previousDraft: List<MealComponent>? = null,
+            clarification: String? = null,
+        ): MealAnalysisInput = MealAnalysisInput(
+            text = text?.takeIf { it.isNotBlank() },
+            photos = jpegPhotos.map { LlmImage(it, JPEG_MIME_TYPE) },
+            previousDraft = previousDraft,
+            clarification = clarification,
+        )
+
+        private const val JPEG_MIME_TYPE = "image/jpeg"
+
         /** Owner-set bound for photos in one request (T05.15, D187); more is refused before any call. */
         const val MAX_PHOTOS: Int = 3
 
