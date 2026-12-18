@@ -200,12 +200,12 @@ The meal form follows the design concept the owner approved on 2026-12-18 (group
 ## 9. AI Draft (EP04)
 
 - **Status:** Draft (2026-12-18), for the owner's approval with the EP04 plan; it extends sections 1–8 of this spec for EP04 ([T04.32](../../tasks/C04/T04.32-ai-draft-in-the-meal-form.md), [T04.33](../../tasks/C04/T04.33-meal-photo-and-label.md)) and replaces the planned UI spec 0007.
-- **Concept:** the owner's meal form design canvas: artboard 4 ("Draft from AI", approved concept) and artboards 7 (Label sheet) and 8 (AI estimate in search), waiting for approval; layout tokens as in section 2a.
+- **Concept:** the owner's meal form design canvas: artboard 4 ("Draft from AI", approved concept) and artboards 7 (Label sheet) and 8 (AI estimate in the unified search), waiting for approval; layout tokens as in section 2a.
 - **Rules:** human-in-the-loop (spec 7.3): nothing is saved before Save; no dose advice (spec 7.4); `kcal` recomputed from the macros in `:core:domain`; only the current meal's text, photo, and the previous AI draft go to the provider the user consented to; the key stays in Keystore.
 
 | Element | Control | When shown | Behaviour | Mapping |
 | :--- | :--- | :--- | :--- | :--- |
-| AI row | Three equal buttons Photo · Label · Parse under the "What you ate" field | New form and editor of a manual meal; not on an imported meal | Photo opens Camera / Gallery; Label opens the Label sheet; Parse is enabled when the text is not blank | T04.32, T04.33, T04.34 |
+| AI row | Three equal buttons Photo · Label · Parse under the meal search field (the EP02b unified search field "Find a meal or food", pending the owner's approval) | New form and editor of a manual meal; not on an imported meal | Photo opens Camera / Gallery; Label opens the Label sheet; Parse splits the typed query into components and is enabled when it is not blank | T04.32, T04.33, T04.34 |
 | AI gate | "Set up AI" dialog or the consent dialog (UI spec 0005, AI) | First tap while AI is not set up or the provider host has no consent | Open Settings / Cancel; Agree / Not now | T10.39 |
 | In flight | The tapped button shows "Estimating…" and the row a Cancel button | While a request runs | One request per form; another tap is ignored; Cancel or closing the sheet stops it; the form stays editable | `MealVisionAnalyzer` |
 | Draft card | Tinted card: thumbnail (when a photo was sent), "Draft from AI — check it", "Estimated from the photo and text. Nothing is saved until you tap Save.", then the confidence and the assumptions ("assumed ~250 g") on tap | After a result, until Save or until every AI component is removed | Clarify field "What's different?" with Re-estimate sends the clarification and the current AI components | `MealAnalysisResult` |
@@ -213,7 +213,7 @@ The meal form follows the design concept the owner approved on 2026-12-18 (group
 | Label sheet | Bottom sheet "Label": "Scan barcode" (Open Food Facts) and "Photo of the nutrition table" (the LLM reads it); a not-found or incomplete product shows a note with the photo row | Label button | The scan row is absent without Play services; the first scan says once that the barcode goes to Open Food Facts | T04.34, T04.33 |
 | Label component | Row with a "label" badge and plain carbs | From a label photo | One `g` component per 100 g as printed; the count is the printed serving or package weight, else 100 | `macroSource = label` |
 | Barcode component | Row with a "barcode" badge and plain carbs | From a found product | One `g` component per 100 g, count 100; opens in the component sheet for the weight eaten | `macroSource = barcode` |
-| Search estimate | Last row of the search group "Estimate "<text>" with AI" | Component search with no exact match | Same gates and in-flight rules as Parse; adds one AI component and opens its sheet | single-component mode |
+| Search estimate | Last row of the unified search "Estimate "<text>" with AI", after "New food" | Search with no exact match | Same gates and in-flight rules as Parse; adds one AI component and opens its sheet | single-component mode |
 | Summary and Save | Summary "~70 g" and "estimate · P 31 · F 14"; Save "Checked, save" | While any AI component is in the meal | Same save path as a manual meal; the cached request is marked saved | `MealEntryService` |
 | Last AI draft | Chip "Last AI draft · 14:07" in the chip row | Empty new form, an unsaved AI draft of the last 24 hours | Reopens that draft without a call | `MealAnalysisCache` |
 | Photo | Thumbnail with "Remove photo" | After a photo is taken or picked | Kept with the meal on Save; Repeat never copies it | T03.18 |
