@@ -11,6 +11,9 @@ class MealFormController internal constructor(
 ) {
     internal var nextKey = 1L
     internal var session = 0L
+
+    /** Bumped on close: a late photo result is dropped, an in-flight Save is not (UI spec 0003 section 9). */
+    internal var closeEpoch = 0L
     internal var favouritesJob: Job? = null
     internal var quickJob: Job? = null
     internal var searchJob: Job? = null

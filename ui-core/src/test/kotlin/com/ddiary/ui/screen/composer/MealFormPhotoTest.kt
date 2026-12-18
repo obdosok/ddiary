@@ -389,7 +389,42 @@ class MealFormPhotoTest {
 
         assertNull(r.h.meal.ai.error)
         assertTrue(r.h.meal.photos.isEmpty())
+        assertFalse(r.h.meal.photoBusy)
         assertTrue(r.h.logger.records.isEmpty())
+    }
+
+    @Test
+    fun aSheetClosedWhileAPhotoIsStoringDropsItAndNeverCallsTheModel() = runMealFormTest {
+        val r = rig()
+        r.capture.gate = CompletableDeferred()
+        r.pick()
+        advanceUntilIdle()
+
+        r.h.controller.onClosed()
+        r.capture.gate?.complete(Unit)
+        advanceUntilIdle()
+
+        assertTrue(r.h.meal.photos.isEmpty())
+        assertTrue(r.analysis.inputs.isEmpty())
+        assertTrue(r.files.files.isEmpty())
+        assertEquals(1, r.files.deleted.size)
+    }
+
+    @Test
+    fun aSheetClosedAndReopenedWhileAPhotoIsStoringDropsTheLateFile() = runMealFormTest {
+        val r = rig()
+        r.capture.gate = CompletableDeferred()
+        r.pick()
+        advanceUntilIdle()
+
+        r.h.controller.onClosed()
+        r.h.controller.onOpened(showFavourites = false)
+        r.capture.gate?.complete(Unit)
+        advanceUntilIdle()
+
+        assertTrue(r.h.meal.photos.isEmpty())
+        assertTrue(r.analysis.inputs.isEmpty())
+        assertEquals(1, r.files.deleted.size)
     }
 
     @Test

@@ -7,6 +7,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -17,7 +18,8 @@ import androidx.core.content.FileProvider
 import com.ddiary.ui.photo.MealPhotoSupport
 import com.ddiary.ui.photo.PhotoSource
 import java.io.File
-import java.io.IOException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** Opens the system camera or the system photo picker; no camera permission is needed (UI spec 0003 section 9). */
 internal class MealPhotoLauncher(val camera: () -> Unit, val gallery: () -> Unit)
@@ -38,19 +40,27 @@ internal fun rememberMealPhotoLauncher(controller: MealFormController): MealPhot
             if (taken) controller.onPhotoPicked(source) else controller.onPhotoDiscarded(source)
         }
     }
+    LaunchedEffect(context) {
+        withContext(Dispatchers.IO) {
+            val folder = File(context.cacheDir, MealPhotoSupport.CACHE_FOLDER)
+            sweepStaleCameraFiles(folder, controller.environment.time.nowUtcEpochMs())
+        }
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) controller.onPhotoPicked(PhotoSource(uri.toString(), temporary = false))
     }
     return remember(takePicture, picker, context) {
         MealPhotoLauncher(
             camera = {
-                val uri = newCameraUri(context)
-                if (uri == null) {
-                    controller.onPhotoUnavailable()
-                } else {
-                    pending = uri.toString()
-                    launchOrReport(controller) { takePicture.launch(uri) }
-                }
+                val folder = File(context.cacheDir, MealPhotoSupport.CACHE_FOLDER)
+                val authority = context.packageName + MealPhotoSupport.FILE_AUTHORITY_SUFFIX
+                val started = startCameraCapture(
+                    folder = folder,
+                    uriFor = { FileProvider.getUriForFile(context, authority, it).toString() },
+                    launch = { takePicture.launch(Uri.parse(it)) },
+                    setPending = { pending = it },
+                )
+                if (!started) controller.onPhotoUnavailable()
             },
             gallery = {
                 val request = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
@@ -66,12 +76,4 @@ private fun launchOrReport(controller: MealFormController, launch: () -> Unit) {
     } catch (_: ActivityNotFoundException) {
         controller.onPhotoUnavailable()
     }
-}
-
-private fun newCameraUri(context: Context): Uri? = try {
-    val folder = File(context.cacheDir, MealPhotoSupport.CACHE_FOLDER).apply { mkdirs() }
-    val file = File.createTempFile("capture", ".jpg", folder)
-    FileProvider.getUriForFile(context, context.packageName + MealPhotoSupport.FILE_AUTHORITY_SUFFIX, file)
-} catch (_: IOException) {
-    null
 }
