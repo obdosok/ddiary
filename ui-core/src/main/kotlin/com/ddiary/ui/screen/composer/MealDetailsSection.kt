@@ -83,7 +83,7 @@ internal fun mealDetailsSection(state: MealFormUiState, controller: MealFormCont
                     verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
                 ) {
                     portionsControl(state.portionFactor, controller, enabled, formatter)
-                    mealChoiceRow(
+                    mealCompactChoiceRow(
                         labelRes = R.string.meal_duration_label,
                         choices = DURATION_CHOICES,
                         selected = state.duration,

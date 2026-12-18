@@ -58,7 +58,7 @@ private fun componentsSection(state: MealFormUiState, controller: MealFormContro
     Column(verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2)) {
         Text(
             text = stringResource(R.string.meal_components_label),
-            style = typography.label,
+            style = typography.meta,
             modifier = Modifier.semantics { heading() },
         )
         state.components.forEach { draft ->

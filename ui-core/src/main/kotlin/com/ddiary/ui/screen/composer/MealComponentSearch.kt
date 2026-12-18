@@ -27,14 +27,14 @@ internal fun addComponentSection(state: MealFormUiState, controller: MealFormCon
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     val search = state.componentSearch
     Column(verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2)) {
-        AssistChip(
-            onClick = {
-                if (search.open) controller.onComponentSearchClosed() else controller.onComponentSearchOpened()
-            },
-            enabled = enabled,
-            modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),
-            label = { Text(text = stringResource(R.string.meal_add_component), style = typography.label) },
-        )
+        if (!search.open) {
+            AssistChip(
+                onClick = controller::onComponentSearchOpened,
+                enabled = enabled,
+                modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),
+                label = { Text(text = stringResource(R.string.meal_add_component), style = typography.label) },
+            )
+        }
         if (search.open) {
             componentSearchBody(search, controller, enabled)
         } else {
