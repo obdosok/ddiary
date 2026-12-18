@@ -263,6 +263,7 @@ class MealFormComponentsAndUnitsTest {
         viewModel.mealForm.onComponentAdded("Oats")
         val key = requireNotNull(viewModel.state.value.meal.expandedKey)
         viewModel.mealForm.onComponentCountChanged(key, "50")
+        viewModel.mealForm.onComponentBasisChanged(key, false)
         viewModel.mealForm.onComponentCarbsChanged(key, "0.2")
         viewModel.mealForm.onComponentProteinChanged(key, "0.1")
         viewModel.mealForm.onComponentFatChanged(key, "0")

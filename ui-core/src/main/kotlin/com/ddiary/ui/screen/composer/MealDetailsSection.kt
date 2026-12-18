@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -69,15 +71,28 @@ internal fun mealDetailsSection(state: MealFormUiState, controller: MealFormCont
             )
         }
         if (state.detailsExpanded) {
-            portionsControl(state.portionFactor, controller, enabled, formatter)
-            mealChoiceRow(
-                labelRes = R.string.meal_duration_label,
-                choices = DURATION_CHOICES,
-                selected = state.duration,
-                enabled = enabled,
-                onSelected = controller::onDurationSelected,
-            )
-            Text(text = stringResource(R.string.meal_texture_note), style = typography.meta)
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                shape = MaterialTheme.shapes.medium,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(DdiaryDimensions.space3),
+                    verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
+                ) {
+                    portionsControl(state.portionFactor, controller, enabled, formatter)
+                    mealChoiceRow(
+                        labelRes = R.string.meal_duration_label,
+                        choices = DURATION_CHOICES,
+                        selected = state.duration,
+                        enabled = enabled,
+                        onSelected = controller::onDurationSelected,
+                    )
+                    Text(text = stringResource(R.string.meal_texture_note), style = typography.meta)
+                }
+            }
         }
     }
 }
@@ -124,10 +139,10 @@ private fun portionsControl(
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     val description = stringResource(R.string.meal_portions_description)
     Column(verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space1)) {
-        Text(text = stringResource(R.string.meal_portions_label), style = typography.label)
+        Text(text = stringResource(R.string.meal_portions_label), style = typography.meta)
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
+            horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space1),
         ) {
             stepperButton(
                 symbol = PORTION_MINUS,
@@ -138,7 +153,7 @@ private fun portionsControl(
             )
             Text(
                 text = stringResource(R.string.meal_portions_value, formatter.formatCount(factor)),
-                style = typography.title,
+                style = typography.label,
             )
             stepperButton(
                 symbol = PORTION_PLUS,
@@ -147,16 +162,23 @@ private fun portionsControl(
                 typography = typography,
                 onClick = controller::onPortionFactorIncremented,
             )
+            // The weight gives the track the remaining width; the explicit colours keep it visible on the card.
+            Slider(
+                value = factor.toFloat().coerceIn(SLIDER_MIN, SLIDER_MAX),
+                onValueChange = { controller.onPortionFactorChanged(it.toDouble()) },
+                valueRange = SLIDER_MIN..SLIDER_MAX,
+                steps = SLIDER_STEPS,
+                enabled = enabled,
+                colors = SliderDefaults.colors(
+                    activeTrackColor = MaterialTheme.colorScheme.primary,
+                    inactiveTrackColor = MaterialTheme.colorScheme.outlineVariant,
+                    activeTickColor = MaterialTheme.colorScheme.onPrimary,
+                    inactiveTickColor = MaterialTheme.colorScheme.outline,
+                ),
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { contentDescription = description },
+            )
         }
-        Slider(
-            value = factor.toFloat().coerceIn(SLIDER_MIN, SLIDER_MAX),
-            onValueChange = { controller.onPortionFactorChanged(it.toDouble()) },
-            valueRange = SLIDER_MIN..SLIDER_MAX,
-            steps = SLIDER_STEPS,
-            enabled = enabled,
-            modifier = Modifier
-                .fillMaxWidth()
-                .semantics { contentDescription = description },
-        )
     }
 }

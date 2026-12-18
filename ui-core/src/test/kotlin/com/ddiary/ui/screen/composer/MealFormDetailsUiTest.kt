@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
@@ -70,7 +71,7 @@ class MealFormDetailsUiTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("per 100 g ⇄").assertIsDisplayed()
-        composeRule.onNode(hasSetTextAction() and hasText("Carbs, g")).assert(hasText("33.3"))
+        composeRule.onNode(hasSetTextAction() and hasContentDescription("Carbs, g")).assert(hasText("33.3"))
         assertEquals(10.0, viewModel.state.value.meal.components.single().carbsValue())
     }
 
@@ -202,6 +203,19 @@ class MealFormDetailsUiTest {
         viewModel.mealForm.onPortionFactorChanged(1.5)
         composeRule.waitForIdle()
         composeRule.onNodeWithText("×1.5 to the whole meal", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun theOpenDetailsShowTheSliderBesideTheStepper() {
+        val viewModel = composeRule.showWith(slice())
+        viewModel.mealForm.store.updateMeal { it.copy(detailsExpanded = true) }
+        composeRule.waitForIdle()
+
+        val slider = composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))
+            .performScrollTo().assertIsDisplayed()
+        val width = slider.fetchSemanticsNode().size.width
+        assertTrue(width > 0, "slider track has width $width")
+        composeRule.onNodeWithContentDescription("More portions").assertIsDisplayed()
     }
 
     @Test
