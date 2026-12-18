@@ -1,11 +1,10 @@
-# Module Spec: `:meal-ai` — LLM Transport Port, `MealVisionAnalyzer`, & Barcode Food Lookup
+# Module Spec: `:meal-ai` — LLM Transport Port & `MealVisionAnalyzer`
 
 Level A KMP module (`com.ddiary.mealai`) depending on `:llm` and `:core:domain` (and `:core:common` when needed). Generic LLM transport port (`LlmClient`) and app-wide `DosingAdviceGuardrail` live in `:llm` (`com.ddiary.llm`; [T05.10](../tasks/C05/T05.10-extract-llm-module-and-rename-openai-compat.md), [ADR 0007](../adr/0007-layered-adapters-and-per-entity-entry-services.md)). Concrete OpenAI-compatible HTTP transport lives in the sibling Level A KMP module `:llm:openai-compat` ([ADR 0006](../adr/0006-openai-compat-llm-adapter.md)). See [docs/spec.md Sections 3.2 & 7](../spec.md#32-meals-level-a), [docs/architecture.md Sections 2.2 & 3.4](../architecture.md#34-two-layer-llm-boundary-meal-ai), and [ADR 0001](../adr/0001-architecture-and-ai-boundary.md).
 
 ## Why
 - Decouple AI meal estimation from external multimodal LLM providers (OpenAI, Claude, Gemini, Ollama) behind a provider-neutral transport port (`LlmClient`) testable offline via `FakeLlmClient` and Ktor `MockEngine`.
 - Enforce strict Structured Output, domain/dosing guardrails, read-only allowlisted tools, and deterministic calorie math (`:core:domain`) with zero glucose/PII transmission.
-- Provide a provider-agnostic barcode nutrition lookup contract (`BarcodeFoodLookup`) with Open Food Facts as primary provider and clean fallback support.
 
 ## Public Types & Ports (`com.ddiary.mealai`)
 
@@ -64,13 +63,8 @@ Level A KMP module (`com.ddiary.mealai`) depending on `:llm` and `:core:domain` 
   - SSE streaming (`stream: true`, `stream_options: { include_usage: true }`) emitting `Delta`, `ToolStart`, and `Done` events without logging prompts, responses, health data, or secrets.
 - **`:tools:meal-ai-cli`:** Dev-only JVM module (not part of `:app-store` or `:app-full`, uses `ktor-client-cio`). Reads `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, `LLM_TIMEOUT_SECONDS`, `LLM_MAX_TOKENS` from environment variables, masks the API key via `ApiKey`, streams events to stdout, and prints the resulting draft, model, latency, and token usage.
 
-### Barcode Food Lookup (`BarcodeFoodLookup`) *(T05.2, T05.3)*
-- `Barcode(val value: String)` — non-blank, normalized barcode string (digits/standard EAN/UPC characters; rejects blank/control/whitespace).
-- `FoodProduct(val barcode: Barcode, val name: String, val brand: String?, val per100g: Macronutrients, val servingSizeGrams: Double?, val provider: String)` — normalized per-100 g macros using `:core:domain` `Macronutrients` (deterministic `kcal`).
-- `interface BarcodeFoodLookup { suspend fun lookup(barcode: Barcode): BarcodeLookupResult }` where `BarcodeLookupResult` is a sealed result (`Found(product)`, `Incomplete` (the product lacks one of the three macros; never filled with `0 g`), `NotFound`, `Error(error: DomainError)`).
-- **Adapter module (EP04, [T05.3](../tasks/C05/T05.3-open-food-facts-ktor-adapter.md)):** `:meal-ai:openfoodfacts` (KMP, Ktor client core, injected engine) implements it; `:meal-ai` itself stays free of Ktor.
-- **Fallback chain:** `CompositeBarcodeFoodLookup(providers: List<BarcodeFoodLookup>)` queries providers in order (primary: Open Food Facts via Ktor; future fallbacks: FoodRepo, OpenNutrition, USDA FoodData Central), returning the first `Found` result and degrading gracefully on network/provider errors.
-- Test double in `commonTest`: deterministic `FakeBarcodeFoodLookup` for offline unit tests.
+### Barcode Food Lookup *(moved)*
+- The barcode product lookup is not AI: since [D176](../journal.md) its port lives in `:diary` ([spec 0004](0004-diary.md#10-barcode-food-lookup-port-barcodefoodlookup-ep04-t053)) and its Open Food Facts adapter in `:food:openfoodfacts`.
 
 ### `MealAnalysisCache` Port *(EP04, [T03.17](../tasks/C03/T03.17-ai-request-cache-and-ai-settings-storage.md))*
 - `MealAnalysisCache` in `:meal-ai` (so `:meal-ai` never depends on `:core:data`): `find(hash)`, `put`, `latestUnsaved(since)`, `markSaved`; composition roots (`:app-store`, `:app-full`) adapt it to `:core:data`'s generic `RequestCacheRepository` (newest 20 requests).
