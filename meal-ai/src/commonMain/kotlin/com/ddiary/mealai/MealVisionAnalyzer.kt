@@ -44,10 +44,7 @@ class MealVisionAnalyzer(
     }
 
     fun analyzeStream(input: MealAnalysisInput): Flow<MealAnalysisEvent> = flow {
-        val messages = mutableListOf<LlmMessage>(
-            LlmMessage.System(MealPrompts.buildSystemPrompt(input.languageTag)),
-            LlmMessage.User(text = input.text?.let(UntrustedText::wrap), photo = input.photo),
-        )
+        val messages = initialMessages(input)
         val telemetry = TelemetryAccumulator()
         var toolRounds = 0
         var validationFailures = 0
@@ -59,7 +56,7 @@ class MealVisionAnalyzer(
                 emit(MealAnalysisEvent.Completed(MealAnalysisResult.Failure(MealAiError.CallBudgetExceeded)))
                 return@flow
             }
-            val request = buildTurnRequest(messages, remainingBudget)
+            val request = buildTurnRequest(messages, remainingBudget, input.mode)
 
             val response = when (val step = executeLlmTurn(request, telemetry, remainingBudget)) {
                 is TurnOutcome.Succeeded -> {
@@ -91,7 +88,8 @@ class MealVisionAnalyzer(
                     handleToolCalls(messages, response)
                 }
                 LlmFinishReason.STOP -> {
-                    when (val stop = handleStopResponse(messages, response, telemetry, validationFailures)) {
+                    val stop = handleStopResponse(messages, response, telemetry, validationFailures, input.mode)
+                    when (stop) {
                         is StopOutcome.Done -> {
                             emit(MealAnalysisEvent.Completed(stop.result))
                             return@flow
@@ -106,11 +104,20 @@ class MealVisionAnalyzer(
         }
     }
 
-    private fun buildTurnRequest(messages: List<LlmMessage>, remainingBudget: Int): LlmRequest =
+    private fun initialMessages(input: MealAnalysisInput): MutableList<LlmMessage> = mutableListOf(
+        LlmMessage.System(MealPrompts.buildSystemPrompt(input.languageTag, input.mode, input.isRefinement)),
+        LlmMessage.User(text = MealPrompts.buildUserText(input), photo = input.photo),
+    )
+
+    private fun buildTurnRequest(
+        messages: List<LlmMessage>,
+        remainingBudget: Int,
+        mode: MealAnalysisMode,
+    ): LlmRequest =
         LlmRequest(
             messages = messages.toList(),
             responseSchema = MealDraftValidator.responseSchema,
-            tools = toolRegistry.definitions,
+            tools = if (mode == MealAnalysisMode.LABEL) emptyList() else toolRegistry.definitions,
             maxTokens = maxTokens,
             maxAttempts = remainingBudget,
         )
@@ -174,7 +181,8 @@ class MealVisionAnalyzer(
         response: LlmResponse,
         telemetry: TelemetryAccumulator,
         validationFailures: Int,
-    ): StopOutcome = when (val outcome = MealDraftValidator.parseAndValidate(response.rawOutput)) {
+        mode: MealAnalysisMode,
+    ): StopOutcome = when (val outcome = MealDraftValidator.parseAndValidate(response.rawOutput, mode)) {
         is DraftValidationOutcome.Valid ->
             StopOutcome.Done(
                 MealAnalysisResult.Success(outcome.draft, outcome.confidence, telemetry.snapshot()),

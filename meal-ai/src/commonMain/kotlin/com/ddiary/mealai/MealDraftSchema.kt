@@ -20,9 +20,10 @@ internal object MealDraftSchema {
                     "type": "object",
                     "properties": {
                       "name": { "type": "string" },
+                      "is_dish": { "type": "boolean" },
                       "natural_unit": {
                         "type": "string",
-                        "enum": ["g", "ml", "tsp", "tbsp", "cup", "piece", "slice", "bowl"]
+                        "enum": ["g", "ml", "tsp", "tbsp", "cup", "piece", "slice", "bowl", "portion"]
                       },
                       "unit_count": { "type": "number" },
                       "carbs_per_unit_g": { "type": "number" },
@@ -32,6 +33,7 @@ internal object MealDraftSchema {
                     },
                     "required": [
                       "name",
+                      "is_dish",
                       "natural_unit",
                       "unit_count",
                       "carbs_per_unit_g",

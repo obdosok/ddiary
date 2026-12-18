@@ -118,6 +118,7 @@ class MealDraftAcceptanceTest {
     ): String = """
         {
           "name": "$name",
+          "is_dish": false,
           "natural_unit": "$unit",
           "unit_count": $count,
           "carbs_per_unit_g": $carbs,
