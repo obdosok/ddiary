@@ -28,6 +28,7 @@ data class MealComponentDraft(
     val smallGrams: Double? = null,
     val mediumGrams: Double? = null,
     val largeGrams: Double? = null,
+    val macroAnchor: MacroAnchor? = null,
 )
 
 internal fun MealComponentDraft.countValue(): Double? = countExact ?: parseMealNumber(countText)

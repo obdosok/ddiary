@@ -14,7 +14,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -61,13 +60,16 @@ internal fun segmentedControl(
                     .selectable(selected = selected, enabled = enabled, role = Role.RadioButton) {
                         onSelected(index)
                     }
-                    .padding(horizontal = DdiaryDimensions.space2)
-                    .alpha(if (enabled) 1f else DISABLED_ALPHA),
+                    .padding(horizontal = DdiaryDimensions.space2),
             ) {
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelMedium,
-                    color = if (selected) scheme.onSecondaryContainer else scheme.onSurfaceVariant,
+                    color = when {
+                        !enabled -> scheme.onSurface.copy(alpha = DISABLED_ALPHA)
+                        selected -> scheme.onSecondaryContainer
+                        else -> scheme.onSurfaceVariant
+                    },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

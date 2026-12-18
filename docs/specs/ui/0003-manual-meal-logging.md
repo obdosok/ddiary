@@ -24,7 +24,7 @@
 | Component name | Text field (component sheet) | From the pick | Required, not blank | `MealComponent.name` |
 | Count | Stepper − value + (component sheet); the value is also typed | From the pick, else 1 (100 for `g`) | Finite, greater than 0; steps 0.5 for a counted unit, 10 for `g` and `ml`; comma or point accepted; not rounded on input | `unitCount` |
 | Unit | Row "Unit · slice ›" opening the unit list | From the pick, else `g` | Built-ins (g, ml, piece, slice, portion, cup, bowl, tsp, tbsp in the app language) or a typed unit such as "handful" (trimmed, not blank) | `NaturalUnit` (open) |
-| Unit size | Counted units only: a field "Grams in 1 slice" (no size chips, D186) | From the pick, else empty | Optional; finite, greater than 0; a change rescales the per-unit macros relative to the anchor, the grams and macros as last typed (spec 3.2, D119, D185 (PR #189)); a weight typed into blank grams never rescales the macros (D186) | `gramsPerUnit` |
+| Unit size | Counted units only: a field "Grams in 1 slice" (no size chips, D186) | From the pick, else empty | Optional; finite, greater than 0; a change rescales the per-unit macros relative to the anchor, the grams and macros as last typed (spec 3.2, D119, D185 (PR #189)); a weight typed into blank grams never rescales the macros (D186); the anchor exists only for counted units: none for unit g, and every unit change re-anchors from the converted per-unit values and the new unit's grams (D185) | `gramsPerUnit` |
 | Texture | Segmented control liquid / soft / solid; a second tap clears | From the library when known, else none | Optional; none means unknown, never a default | `MealTexture?` |
 | Macros | Caption "Nutrition per" and a basis segmented control "slice | 100 g" (D185, PR #189), then three large decimal fields Carbs, Protein, Fat with captions | From the pick; a new component starts empty | Each required, finite, 0 or more (the user may type 0; the app never fills it); per-unit sum not above the grams per unit, per-gram sum not above 1 g for `g`; the per-100 g basis needs grams per unit (always for `g`; otherwise the chip is disabled with "Enter grams in 1 unit to use per 100 g"); a `g` component starts on the per-100 g basis, other units on per 1 unit ([D167](../../journal.md)); blank grams keep the 100 g basis disabled by design | `macrosPerUnit`; per-100 g = per unit ÷ grams per unit × 100 |
 | Source and dish | Badge "manual / history / library" and "dish" (read-only) | `manual` for a new component | A typed macro change keeps the source; it is where the values first came from | `macroSource`, `isDish` |
@@ -128,9 +128,8 @@ The meal form follows the design concept the owner approved on 2026-12-18 (group
 | `meal_unit_g` / `_ml` / `_piece` / `_slice` / `_portion` / `_cup` / `_bowl` / `_tsp` / `_tbsp` | g / ml / piece / slice / portion / cup / bowl / tsp / tbsp | г / мл / шт / ломтик / порция / стакан / тарелка / ч. л. / ст. л. | Built-in units |
 | `meal_grams_per_unit` | Grams in 1 %1$s | Граммов в 1 %1$s | Field |
 | `meal_texture_liquid` / `_soft` / `_solid` | liquid / soft / solid | жидкая / мягкая / твёрдая | Chips |
-| `meal_basis_unit` | per 1 %1$s | на 1 %1$s | Basis chip |
-| `meal_basis_100g` | per 100 g | на 100 г | Basis chip |
-| `meal_basis_needs_grams` | Enter grams in 1 unit to use per 100 g | Укажите граммы в 1 единице, чтобы вводить на 100 г | Hint |
+| `meal_basis_100g` | 100 g | 100 г | Basis segment |
+| `meal_basis_needs_grams` | Enter the grams above to use per 100 g | Укажите граммы выше, чтобы вводить на 100 г | Hint |
 | `meal_carbs` / `meal_protein` / `meal_fat` | Carbs, g / Protein, g / Fat, g | Углеводы, г / Белки, г / Жиры, г | Column labels |
 | `meal_source_manual` / `_history` / `_library` | manual / history / library | вручную / история / база | Badge |
 | `meal_dish` | dish | блюдо | Badge |
@@ -144,7 +143,7 @@ The meal form follows the design concept the owner approved on 2026-12-18 (group
 | `meal_name_caption` | Name | Название | Group caption |
 | `meal_count_label` | Count | Количество | Row label |
 | `meal_unit_label` | Unit | Единица | Row label |
-| `meal_nutrition_caption` | Nutrition | Пищевая ценность | Group caption |
+| `meal_nutrition_caption` | Nutrition per | Пищевая ценность на | Group caption |
 | `meal_component_totals` | This component: C %1$s g · P %2$s g · F %3$s g · %4$s kcal | Этот компонент: У %1$s г · Б %2$s г · Ж %3$s г · %4$s ккал | Component totals line |
 | `meal_texture_caption` | Texture | Консистенция | Group caption |
 | `meal_remove_from_meal` | Remove from meal | Убрать из приёма | Row, error colour |

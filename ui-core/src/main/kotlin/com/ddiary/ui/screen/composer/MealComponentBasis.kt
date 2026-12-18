@@ -32,7 +32,7 @@ internal fun MealComponentDraft.withBasis(per100: Boolean, formatter: MealNumber
             proteinExact = protein.second,
             fatText = fat.first,
             fatExact = fat.second,
-        )
+        ).anchoredNow()
     }
 }
 

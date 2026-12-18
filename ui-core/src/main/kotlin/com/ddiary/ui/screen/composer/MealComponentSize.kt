@@ -22,12 +22,13 @@ internal fun MealComponentDraft.gramsError(): MealValidationError? {
     }
 }
 
-/** A grams change; the per-unit macros follow it proportionally when the old grams are known (D119). */
+/** A grams change; the per-unit macros follow it relative to the grams they were entered for (D119, D185). */
 internal fun MealComponentDraft.withGramsText(text: String, formatter: MealNumberFormatter): MealComponentDraft {
     val typed = parseMealNumber(text)
     return when {
         text.isBlank() || typed == null || typed <= 0.0 ->
-            withBasis(false, formatter).copy(gramsText = text, gramsPerUnit = null)
+            withBasis(false, formatter).copy(macroAnchor = macroAnchor)
+                .withAnchorMacros(null, formatter).copy(gramsText = text, gramsPerUnit = null)
         else -> withGrams(typed, text, formatter)
     }
 }
@@ -37,25 +38,39 @@ internal fun MealComponentDraft.withSize(size: MealSize, formatter: MealNumberFo
     return grams?.let { withGrams(it, formatter.formatCount(it), formatter) } ?: this
 }
 
+/** The grams and per-unit macros the macros refer to; none for unit g or unknown grams (D185). */
+internal fun MealComponentDraft.anchoredNow(): MealComponentDraft {
+    val grams = gramsPerUnit?.takeIf { showsGrams() && it.isFinite() && it > 0.0 }
+    return copy(
+        macroAnchor = grams?.let { MacroAnchor(it, carbsValue(), proteinValue(), fatValue()) },
+    )
+}
+
 private fun MealComponentDraft.withGrams(
     grams: Double,
     text: String,
     formatter: MealNumberFormatter,
 ): MealComponentDraft {
-    val old = gramsPerUnit?.takeIf { it.isFinite() && it > 0.0 }
-    val ratio = old?.let { grams / it }
-    val scaled = ratio?.takeIf { it.isFinite() && grams != old }?.let { rescaled(it, grams, formatter) }
+    val anchor = macroAnchor
+    val ratio = anchor?.let { grams / it.grams }
+    val scaled = if (anchor != null && ratio != null && ratio.isFinite()) {
+        withAnchorMacros(ratio, formatter, grams)
+    } else {
+        null
+    }
     return (scaled ?: this).copy(gramsPerUnit = grams, gramsText = text)
 }
 
-private fun MealComponentDraft.rescaled(
-    ratio: Double,
-    newGrams: Double,
+private fun MealComponentDraft.withAnchorMacros(
+    ratio: Double?,
     formatter: MealNumberFormatter,
-): MealComponentDraft? {
-    val carbs = carbsValue()?.let { it * ratio }
-    val protein = proteinValue()?.let { it * ratio }
-    val fat = fatValue()?.let { it * ratio }
+    newGrams: Double? = null,
+): MealComponentDraft {
+    val anchor = macroAnchor ?: return this
+    val factor = ratio ?: 1.0
+    val carbs = anchor.carbs?.let { it * factor }
+    val protein = anchor.protein?.let { it * factor }
+    val fat = anchor.fat?.let { it * factor }
     return if (listOfNotNull(carbs, protein, fat).all { it.isFinite() }) {
         val shown = copy(gramsPerUnit = newGrams)
         copy(
@@ -67,7 +82,7 @@ private fun MealComponentDraft.rescaled(
             fatExact = fat,
         )
     } else {
-        null
+        this
     }
 }
 

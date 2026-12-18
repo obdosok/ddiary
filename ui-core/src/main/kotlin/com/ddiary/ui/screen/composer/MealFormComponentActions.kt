@@ -15,17 +15,17 @@ fun MealFormController.onComponentCountChanged(key: Long, text: String) =
 
 fun MealFormController.onComponentCarbsChanged(key: Long, text: String) =
     changeComponent(key, { it.copy(carbs = null, overWeight = null) }) {
-        it.copy(carbsText = text, carbsExact = null)
+        it.copy(carbsText = text, carbsExact = null).anchoredNow()
     }
 
 fun MealFormController.onComponentProteinChanged(key: Long, text: String) =
     changeComponent(key, { it.copy(protein = null, overWeight = null) }) {
-        it.copy(proteinText = text, proteinExact = null)
+        it.copy(proteinText = text, proteinExact = null).anchoredNow()
     }
 
 fun MealFormController.onComponentFatChanged(key: Long, text: String) =
     changeComponent(key, { it.copy(fat = null, overWeight = null) }) {
-        it.copy(fatText = text, fatExact = null)
+        it.copy(fatText = text, fatExact = null).anchoredNow()
     }
 
 fun MealFormController.onComponentCountIncremented(key: Long) = stepCount(key, direction = 1)

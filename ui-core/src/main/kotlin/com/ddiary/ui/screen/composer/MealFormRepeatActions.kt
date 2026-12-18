@@ -50,5 +50,5 @@ internal fun RepeatComponent.toDraft(key: Long, formatter: MealNumberFormatter):
         texture = texture,
         isDish = isDish,
         macroSource = macroSource ?: MacroSource.MANUAL,
-    )
+    ).anchoredNow()
 }

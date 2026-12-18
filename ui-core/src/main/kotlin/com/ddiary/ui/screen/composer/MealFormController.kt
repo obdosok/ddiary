@@ -137,12 +137,12 @@ internal fun switchUnit(
     val fromGrams = draft.unit == NaturalUnit.G
     val toGrams = target == NaturalUnit.G
     if (fromGrams == toGrams || grams == null) {
-        draft.copy(unit = target, gramsPerUnit = null, gramsText = "")
+        draft.copy(unit = target, gramsPerUnit = null, gramsText = "", macroAnchor = null)
     } else {
         val countFactor = if (fromGrams) 1.0 / grams else grams
         val macroFactor = if (fromGrams) grams else 1.0 / grams
         if (!countFactor.isFinite() || !macroFactor.isFinite()) {
-            draft.copy(unit = target, gramsPerUnit = null, gramsText = "")
+            draft.copy(unit = target, gramsPerUnit = null, gramsText = "", macroAnchor = null)
         } else {
             convertDraft(draft, target, countFactor, macroFactor, formatter)
         }
@@ -162,7 +162,7 @@ private fun convertDraft(
     val fat = draft.fatValue()?.takeIf { it.isFinite() }?.let { it * macroFactor }
     val converted = listOfNotNull(count, carbs, protein, fat)
     if (converted.any { !it.isFinite() }) {
-        return draft.copy(unit = target, gramsPerUnit = null, gramsText = "")
+        return draft.copy(unit = target, gramsPerUnit = null, gramsText = "", macroAnchor = null)
     }
     return draft.copy(
         unit = target,
@@ -174,7 +174,7 @@ private fun convertDraft(
         proteinExact = protein,
         fatText = fat?.let { formatter.formatMacro(it) } ?: draft.fatText,
         fatExact = fat,
-    )
+    ).anchoredNow()
 }
 
 internal fun ComposerStateStore.updateMeal(transform: (MealFormUiState) -> MealFormUiState) {

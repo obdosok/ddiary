@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -26,6 +27,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.ddiary.ui.R
 import com.ddiary.ui.theme.DdiaryColors
@@ -36,7 +39,7 @@ private const val MINUS_SIGN = "\u2212"
 private const val PLUS_SIGN = "+"
 private const val CHEVRON = "\u203A"
 private const val SOURCE_SEPARATOR = " · "
-private val COUNT_FIELD_WIDTH = 72.dp
+private val COUNT_FIELD_WIDTH = 56.dp
 
 /**
  * The component sheet: a page over the composer with "‹ Meal" and "Done", both returning to the meal with the edits
@@ -59,6 +62,7 @@ internal fun ColumnScope.componentSheetPage(
             text = draft.nameText,
             style = typography.title,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).semantics { heading() },
         )
         TextButton(onClick = controller::onComponentCollapsed) {
@@ -72,7 +76,7 @@ internal fun ColumnScope.componentSheetPage(
         nameGroup(draft, errors?.name, enabled, controller)
         amountGroup(draft, errors, enabled, controller)
         mealNutritionSection(draft, errors, enabled, controller)
-        componentTotalsLine(state, draft.key)
+        componentTotalsLine(state, draft)
         mealTextureRow(draft, enabled, controller)
         actionsGroup(draft, state.hasComponentFavourite(draft.nameText), enabled, controller)
     }
@@ -90,29 +94,29 @@ private fun nameGroup(
     val source = mealBadgeParts(draft).joinToString(SOURCE_SEPARATOR)
     formGroup(caption = stringResource(R.string.meal_name_caption)) {
         groupRow {
-            mealCompactField(
-                value = draft.nameText,
-                onValueChange = { controller.onComponentNameChanged(draft.key, it) },
-                modifier = Modifier
-                    .weight(1f)
-                    .semantics { if (errorText.isNotEmpty()) error(errorText) },
-                enabled = enabled,
-                config = MealFieldConfig(
-                    placeholder = stringResource(R.string.meal_component_name),
-                    isError = error != null,
-                    flat = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                ),
-            )
-        }
-        if (source.isNotEmpty()) {
-            groupDivider()
-            groupRow {
-                Text(
-                    text = source,
-                    style = DdiaryTypography.from(MaterialTheme.typography).meta,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Column(modifier = Modifier.weight(1f)) {
+                mealCompactField(
+                    value = draft.nameText,
+                    onValueChange = { controller.onComponentNameChanged(draft.key, it) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics { if (errorText.isNotEmpty()) error(errorText) },
+                    enabled = enabled,
+                    config = MealFieldConfig(
+                        placeholder = stringResource(R.string.meal_component_name),
+                        isError = error != null,
+                        flat = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                    ),
                 )
+                if (source.isNotEmpty()) {
+                    Text(
+                        text = source,
+                        style = DdiaryTypography.from(MaterialTheme.typography).meta,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = DdiaryDimensions.space2, bottom = DdiaryDimensions.space1),
+                    )
+                }
             }
         }
     }
@@ -169,34 +173,37 @@ private fun countRow(
             style = typography.body,
             modifier = Modifier.weight(1f),
         )
-        stepperButton(
-            symbol = MINUS_SIGN,
-            description = stringResource(R.string.meal_component_less, draft.nameText),
-            enabled = enabled,
-            typography = typography,
-            onClick = { controller.onComponentCountDecremented(draft.key) },
-        )
-        mealCompactField(
-            value = draft.countText,
-            onValueChange = { controller.onComponentCountChanged(draft.key, it) },
-            modifier = Modifier
-                .width(COUNT_FIELD_WIDTH)
-                .semantics { if (countError.isNotEmpty()) error(countError) },
-            enabled = enabled,
-            config = MealFieldConfig(
-                isError = countError.isNotEmpty(),
-                flat = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
-                keyboardActions = KeyboardActions(onNext = { focusManager.clearFocus() }),
-            ),
-        )
-        stepperButton(
-            symbol = PLUS_SIGN,
-            description = stringResource(R.string.meal_component_more, draft.nameText),
-            enabled = enabled,
-            typography = typography,
-            onClick = { controller.onComponentCountIncremented(draft.key) },
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            stepperButton(
+                symbol = MINUS_SIGN,
+                description = stringResource(R.string.meal_component_less, draft.nameText),
+                enabled = enabled,
+                typography = typography,
+                onClick = { controller.onComponentCountDecremented(draft.key) },
+            )
+            mealCompactField(
+                value = draft.countText,
+                onValueChange = { controller.onComponentCountChanged(draft.key, it) },
+                modifier = Modifier
+                    .width(COUNT_FIELD_WIDTH)
+                    .semantics { if (countError.isNotEmpty()) error(countError) },
+                enabled = enabled,
+                config = MealFieldConfig(
+                    isError = countError.isNotEmpty(),
+                    flat = true,
+                    textAlign = TextAlign.Center,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
+                    keyboardActions = KeyboardActions(onNext = { focusManager.clearFocus() }),
+                ),
+            )
+            stepperButton(
+                symbol = PLUS_SIGN,
+                description = stringResource(R.string.meal_component_more, draft.nameText),
+                enabled = enabled,
+                typography = typography,
+                onClick = { controller.onComponentCountIncremented(draft.key) },
+            )
+        }
     }
 }
 
@@ -221,8 +228,10 @@ private fun unitRow(draft: MealComponentDraft, enabled: Boolean, controller: Mea
 }
 
 @Composable
-private fun componentTotalsLine(state: MealFormUiState, key: Long) {
-    val macros = state.componentMacros(key) ?: return
+private fun componentTotalsLine(state: MealFormUiState, draft: MealComponentDraft) {
+    val repeatsTheCards = !draft.per100g && draft.countValue() == 1.0 && state.portionFactor == 1.0
+    if (repeatsTheCards) return
+    val macros = state.componentMacros(draft.key) ?: return
     val formatter = rememberMealFormatter()
     Text(
         text = stringResource(
@@ -234,7 +243,7 @@ private fun componentTotalsLine(state: MealFormUiState, key: Long) {
         ),
         style = DdiaryTypography.from(MaterialTheme.typography).meta,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = DdiaryDimensions.space3),
     )
 }
 

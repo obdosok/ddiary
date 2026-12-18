@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.ddiary.ui.theme.DdiaryDimensions
 
 private val FIELD_MIN_HEIGHT = 40.dp
+private const val EMPTY_NUMBER = "\u2014"
 
 /** A section caption of the meal form: small text in the secondary colour. */
 @Composable
@@ -74,7 +75,7 @@ internal fun mealCompactField(
             enabled = enabled,
             singleLine = singleLine,
             maxLines = config.maxLines,
-            textStyle = typography.bodyMedium.copy(color = scheme.onSurface),
+            textStyle = typography.bodyMedium.copy(color = scheme.onSurface, textAlign = config.textAlign),
             cursorBrush = SolidColor(scheme.primary),
             keyboardOptions = config.keyboardOptions,
             keyboardActions = config.keyboardActions,
@@ -117,6 +118,7 @@ internal fun mealCompactNumberField(
         modifier = modifier,
         enabled = enabled,
         config = MealFieldConfig(
+            placeholder = EMPTY_NUMBER,
             isError = isError,
             flat = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),

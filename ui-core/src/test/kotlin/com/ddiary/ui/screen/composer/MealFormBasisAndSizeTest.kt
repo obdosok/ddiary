@@ -116,7 +116,7 @@ class MealFormBasisAndSizeTest {
             gramsText = "40",
             smallGrams = 30.0,
             largeGrams = 60.0,
-        )
+        ).anchoredNow()
         val h = harness(bread)
 
         h.controller.onComponentSizeSelected(1, MealSize.LARGE)

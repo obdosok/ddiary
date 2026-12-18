@@ -96,7 +96,7 @@ internal fun <T> mealCompactChoiceRow(
     }
 }
 
-/** The inline "Grams in 1 unit" value of the component sheet: the label at the start, the number at the end. */
+/** The inline "1 unit = … g" value of the component sheet: the label at the start, the number at the end. */
 @Composable
 internal fun RowScope.mealGramsField(
     draft: MealComponentDraft,
@@ -138,16 +138,15 @@ internal fun mealSizeRow(draft: MealComponentDraft, enabled: Boolean, controller
 /** TEXTURE: liquid / soft / solid as a segmented control; a second tap on the selected one clears it. */
 @Composable
 internal fun mealTextureRow(draft: MealComponentDraft, enabled: Boolean, controller: MealFormController) {
-    formGroup(caption = stringResource(R.string.meal_texture_caption)) {
-        groupRow {
-            segmentedControl(
-                labels = TEXTURE_CHOICES.map { stringResource(it.labelRes) },
-                selectedIndex = TEXTURE_CHOICES.indexOfFirst { it.value == draft.texture }.takeIf { it >= 0 },
-                onSelected = { controller.onComponentTextureSelected(draft.key, TEXTURE_CHOICES[it].value) },
-                modifier = Modifier.fillMaxWidth(),
-                isEnabled = { enabled },
-            )
-        }
+    Column(verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space1)) {
+        formCaption(stringResource(R.string.meal_texture_caption))
+        segmentedControl(
+            labels = TEXTURE_CHOICES.map { stringResource(it.labelRes) },
+            selectedIndex = TEXTURE_CHOICES.indexOfFirst { it.value == draft.texture }.takeIf { it >= 0 },
+            onSelected = { controller.onComponentTextureSelected(draft.key, TEXTURE_CHOICES[it].value) },
+            modifier = Modifier.fillMaxWidth(),
+            isEnabled = { enabled },
+        )
     }
 }
 

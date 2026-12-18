@@ -214,7 +214,7 @@
     <string name="meal_name_caption">Название</string>
     <string name="meal_count_label">Количество</string>
     <string name="meal_unit_label">Единица</string>
-    <string name="meal_nutrition_caption">Пищевая ценность</string>
+    <string name="meal_nutrition_caption">Пищевая ценность на</string>
     <string name="meal_component_totals">Этот компонент: У %1$s г · Б %2$s г · Ж %3$s г · %4$s ккал</string>
     <string name="meal_texture_caption">Консистенция</string>
     <string name="meal_remove_from_meal">Убрать из приёма</string>
@@ -244,13 +244,12 @@
     <string name="meal_size_small">маленький</string>
     <string name="meal_size_medium">средний</string>
     <string name="meal_size_large">большой</string>
-    <string name="meal_grams_per_unit">Граммов в 1 %1$s</string>
+    <string name="meal_grams_per_unit">1 %1$s =</string>
     <string name="meal_texture_liquid">жидкая</string>
     <string name="meal_texture_soft">мягкая</string>
     <string name="meal_texture_solid">твёрдая</string>
-    <string name="meal_basis_unit">на 1 %1$s</string>
-    <string name="meal_basis_100g">на 100 г</string>
-    <string name="meal_basis_needs_grams">Укажите граммы в 1 единице, чтобы вводить на 100 г</string>
+    <string name="meal_basis_100g">100 г</string>
+    <string name="meal_basis_needs_grams">Укажите граммы выше, чтобы вводить на 100 г</string>
     <string name="meal_source_manual">вручную</string>
     <string name="meal_source_history">история</string>
     <string name="meal_source_library">база</string>
