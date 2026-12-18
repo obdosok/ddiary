@@ -195,6 +195,49 @@ class AiSettingsViewModelTest {
     }
 
     @Test
+    fun aSecondRemoveWhileTheKeyIsBeingDeletedIsIgnored() = runAiTest {
+        val harness = AiHarness()
+        harness.secrets.put(TraceId("t"), SecretName.LLM_API_KEY, ApiKey("k"))
+        val gate = CompletableDeferred<Unit>()
+        harness.secrets.deleteGate = gate
+        val viewModel = harness.viewModel()
+        advanceUntilIdle()
+
+        viewModel.onRemoveKeyConfirmed()
+        viewModel.onRemoveKeyConfirmed()
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.isSaving)
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(1, harness.secrets.deleteCalls)
+        assertNull(harness.secrets.storedKey)
+        assertFalse(viewModel.state.value.isSaving)
+    }
+
+    @Test
+    fun aSecondWithdrawWhileConsentIsBeingClearedIsIgnored() = runAiTest {
+        val harness = AiHarness()
+        harness.settings.setAiProvider("anthropic", "https://api.anthropic.com/v1", "m")
+        harness.settings.setAiConsent("api.anthropic.com", 5L)
+        val gate = CompletableDeferred<Unit>()
+        harness.settings.clearConsentGate = gate
+        val viewModel = harness.viewModel()
+        advanceUntilIdle()
+
+        viewModel.onWithdrawConsentClicked()
+        viewModel.onWithdrawConsentClicked()
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.isSaving)
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(1, harness.settings.clearConsentCalls)
+        assertNull(viewModel.state.value.consentHost)
+        assertFalse(viewModel.state.value.isSaving)
+    }
+
+    @Test
     fun aKeyStoreFailureShowsTheErrorLogsOnceAndLeavesSettingsUntouched() = runAiTest {
         val harness = AiHarness()
         harness.secrets.failure = SecretStoreError.STORAGE_FAILED

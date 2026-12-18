@@ -4,6 +4,7 @@ import com.ddiary.diary.AiSettings
 import com.ddiary.diary.SettingsRepository
 import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.domain.insulin.InjectionSite
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,6 +17,8 @@ internal class SettingsFakeRepository(initial: DisplayUnit = DisplayUnit.MG_DL) 
     var observeUnitFailure: Throwable? = null
     var aiFailure: Throwable? = null
     var aiObserveFailure: Throwable? = null
+    var clearConsentGate: CompletableDeferred<Unit>? = null
+    var clearConsentCalls = 0
     private val unit = MutableStateFlow(initial)
     private val defaultSite = MutableStateFlow<InjectionSite?>(null)
 
@@ -52,6 +55,8 @@ internal class SettingsFakeRepository(initial: DisplayUnit = DisplayUnit.MG_DL) 
     }
 
     override suspend fun clearAiConsent() {
+        clearConsentCalls += 1
+        clearConsentGate?.await()
         aiFailure?.let { throw it }
         aiSettings.value = aiSettings.value.copy(consentHost = null, consentAtMs = null)
     }

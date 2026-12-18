@@ -19,6 +19,8 @@ internal class FakeSecretStore : SecureSecretStore {
     var thrown: Throwable? = null
     var putGate: CompletableDeferred<Unit>? = null
     var putCalls = 0
+    var deleteGate: CompletableDeferred<Unit>? = null
+    var deleteCalls = 0
 
     val storedKey: String? get() = secrets[SecretName.LLM_API_KEY]?.value
 
@@ -35,6 +37,8 @@ internal class FakeSecretStore : SecureSecretStore {
         failure?.let { SecretStoreResult.Failure(it) } ?: SecretStoreResult.Success(secrets[name])
 
     override suspend fun delete(traceId: TraceId, name: SecretName): SecretStoreResult<Unit> {
+        deleteCalls += 1
+        deleteGate?.await()
         thrown?.let { throw it }
         failure?.let { return SecretStoreResult.Failure(it) }
         secrets.remove(name)
