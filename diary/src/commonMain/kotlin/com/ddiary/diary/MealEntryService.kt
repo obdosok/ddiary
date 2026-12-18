@@ -8,7 +8,6 @@ import com.ddiary.common.TraceId
 import com.ddiary.domain.DomainError
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
-import com.ddiary.domain.meal.MealComponent
 import com.ddiary.domain.meal.MealRecord
 import com.ddiary.domain.meal.MealSourceEvent
 
@@ -23,7 +22,7 @@ class MealEntryService(
     private val logger: Logger,
 ) {
     suspend fun log(input: MealEntryInput, traceId: TraceId): MealReading {
-        validateComponents(input.components)
+        validateComponents(input)
         validatePortionFactor(input.portionFactor)
         validateEventTime(input.eventTime)
         val reading = MealReading(
@@ -51,7 +50,7 @@ class MealEntryService(
             repository.findActiveById(id)
         } ?: throw DomainError.NotFound()
         ensureEditable(existing)
-        validateComponents(input.components)
+        validateComponents(input)
         validatePortionFactor(input.portionFactor)
         validateEventTime(input.eventTime)
         val updated = existing.copy(
@@ -120,8 +119,9 @@ class MealEntryService(
         }
     }
 
-    private fun validateComponents(components: List<MealComponent>) {
-        if (components.isEmpty()) {
+    private fun validateComponents(input: MealEntryInput) {
+        // A title-only meal ("Save without parsing") has no components but needs its text (D182).
+        if (input.components.isEmpty() && input.text.isBlank()) {
             throw DomainError.Validation(DomainError.Field.MEAL_COMPONENTS)
         }
     }

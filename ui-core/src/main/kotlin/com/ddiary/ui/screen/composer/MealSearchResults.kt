@@ -11,7 +11,12 @@ import java.util.Locale
 
 /** The results group: past meals to repeat, foods to add, then "New food". A list for another query stays hidden. */
 @Composable
-internal fun mealSearchResults(search: MealSearchState, controller: MealFormController, enabled: Boolean) {
+internal fun mealSearchResults(
+    search: MealSearchState,
+    hasComponents: Boolean,
+    controller: MealFormController,
+    enabled: Boolean,
+) {
     val text = search.query.trim()
     val shown = text == search.resultsQuery
     // A meal without carbs is not offered as "0 g".
@@ -38,12 +43,29 @@ internal fun mealSearchResults(search: MealSearchState, controller: MealFormCont
         }
         if (text.isNotEmpty()) {
             if (meals.isNotEmpty() || foods.isNotEmpty()) groupDivider()
-            suggestionRow(
-                content = SuggestionRowContent(title = stringResource(R.string.meal_food_new, text), subtitle = null),
-                enabled = enabled,
-                onClick = controller::onSearchNewPicked,
-            )
+            newFoodRows(text, hasComponents, enabled, controller)
         }
+    }
+}
+
+/** "New food" and, while the form has no components, "Save without parsing" (D182). */
+@Composable
+private fun newFoodRows(text: String, hasComponents: Boolean, enabled: Boolean, controller: MealFormController) {
+    suggestionRow(
+        content = SuggestionRowContent(title = stringResource(R.string.meal_food_new, text), subtitle = null),
+        enabled = enabled,
+        onClick = controller::onSearchNewPicked,
+    )
+    if (!hasComponents) {
+        groupDivider()
+        suggestionRow(
+            content = SuggestionRowContent(
+                title = stringResource(R.string.meal_save_unparsed),
+                subtitle = stringResource(R.string.meal_save_unparsed_hint),
+            ),
+            enabled = enabled,
+            onClick = controller::onSaveWithoutParsing,
+        )
     }
 }
 

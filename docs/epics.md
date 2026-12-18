@@ -264,6 +264,8 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
   19. [T04.36](tasks/C04/T04.36-meal-smart-field.md) — One smart meal field: search and describe in one screen (A)
   20. [T04.37](tasks/C04/T04.37-meal-inline-search-and-smart-chips.md) — Meal form: inline search and smart chips (A)
   21. [T04.39](tasks/C04/T04.39-meal-suggestion-list.md) — One smart "Repeat" suggestion list instead of chips and Recent (A)
+  22. [T04.38](tasks/C04/T04.38-meal-summary.md) — Meal form summary state and "Save without parsing" (A)
+  23. [T04.40](tasks/C04/T04.40-meal-together.md) — "Usually together with …" suggestions in the summary state (A)
 
 ---
 

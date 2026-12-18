@@ -149,7 +149,11 @@
     <string name="insulin_duplicate_dont_save">Не сохранять</string>
     <string name="insulin_duplicate_save">Сохранить</string>
     <string name="composer_tab_meal">Еда</string>
-    <string name="meal_components_label">Компоненты</string>
+    <string name="meal_added_label">Добавлено</string>
+    <string name="meal_added_remove">Удалить %1$s</string>
+    <string name="meal_search_add_more">Добавить ещё</string>
+    <string name="meal_save_unparsed">Сохранить без разбора</string>
+    <string name="meal_save_unparsed_hint">углеводы неизвестны, разобрать позже</string>
     <string name="meal_component_carbs">У %1$s г</string>
     <string name="meal_component_name">Название компонента</string>
     <string name="meal_component_remove">Убрать компонент</string>
@@ -174,6 +178,14 @@
     <string name="meal_fat">Жиры, г</string>
     <string name="meal_repeat_label">Повторить</string>
     <string name="meal_repeat_favourite">избранное</string>
+    <string name="meal_together_label">Обычно вместе с %1$s</string>
+    <string name="meal_together_join">" и "</string>
+    <plurals name="meal_together_count">
+        <item quantity="one">вместе %1$d раз</item>
+        <item quantity="few">вместе %1$d раза</item>
+        <item quantity="many">вместе %1$d раз</item>
+        <item quantity="other">вместе %1$d раза</item>
+    </plurals>
     <plurals name="meal_repeat_usual">
         <item quantity="one">обычно в это время · %1$d раз за месяц</item>
         <item quantity="few">обычно в это время · %1$d раза за месяц</item>
@@ -213,9 +225,8 @@
     <string name="meal_macros_line_unit_no_grams">1 %1$s: У %2$s · Б %3$s · Ж %4$s</string>
     <string name="meal_macros_line_100g">на 100 г: У %1$s · Б %2$s · Ж %3$s</string>
     <string name="meal_search_clear">Очистить</string>
-    <string name="meal_summary_carbs_caption">Углеводы</string>
-    <string name="meal_summary_carbs_value">%1$s г</string>
-    <string name="meal_summary_macros">Б %1$s · Ж %2$s · %3$s ккал</string>
+    <string name="meal_summary_carbs_total">%1$s г углеводов</string>
+    <string name="meal_summary_kcal">%1$s ккал</string>
     <string name="meal_totals_factor">×%1$s ко всему блюду</string>
     <string name="meal_imported_carbs_not_set">Углеводы не указаны</string>
     <string name="meal_imported_macros">У %1$s г · Б %2$s г · Ж %3$s г</string>

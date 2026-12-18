@@ -11,6 +11,7 @@ import com.ddiary.diary.MealEntryService
 import com.ddiary.diary.RecordType
 import com.ddiary.diary.SuggestMealsUseCase
 import com.ddiary.diary.SuggestQuickMealsUseCase
+import com.ddiary.diary.SuggestTogetherUseCase
 import com.ddiary.domain.DomainError
 import com.ddiary.ui.screen.manualglucose.logManualGlucoseFailure
 import kotlin.coroutines.cancellation.CancellationException
@@ -47,6 +48,26 @@ internal fun MealFormController.submit(composer: ComposerUiState) {
         )
         writeMeal(TraceId(environment.idGenerator.nextId()), input, composer.editingRecordId)
     }
+}
+
+/**
+ * "Save without parsing" (D182): the field text becomes the title of a manual meal with no components and unknown
+ * carbs. Only offered while the form has no components.
+ */
+fun MealFormController.onSaveWithoutParsing() {
+    val composer = store.current()
+    val meal = composer.meal
+    val title = meal.search.query.trim()
+    if (meal.isSaving || composer.isDeleting) return
+    if (meal.components.isNotEmpty() || title.isEmpty()) return
+    val input = MealEntryInput(
+        text = title,
+        eventTime = composer.time.selected,
+        components = emptyList(),
+        portionFactor = meal.portionFactor,
+        duration = meal.duration,
+    )
+    writeMeal(TraceId(environment.idGenerator.nextId()), input, composer.editingRecordId)
 }
 
 private fun MealFormController.writeMeal(traceId: TraceId, input: MealEntryInput, editingId: String?) {
@@ -119,6 +140,7 @@ internal data class MealFormEnvironment(
     val favourites: FavouritesUseCase,
     val suggestMeals: SuggestMealsUseCase,
     val quickMeals: SuggestQuickMealsUseCase,
+    val together: SuggestTogetherUseCase,
     val idGenerator: IdGenerator,
     val logger: Logger,
     val time: Clock,

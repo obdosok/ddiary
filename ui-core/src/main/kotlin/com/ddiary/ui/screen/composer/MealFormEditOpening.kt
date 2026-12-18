@@ -17,5 +17,7 @@ internal fun MealFormController.prefill(reading: MealReading): MealFormUiState {
         openingComponents = drafts,
         openingPortionFactor = reading.meal.portionFactor,
         openingDuration = reading.meal.duration,
+        // A title-only meal (D182) opens with its title in the field, ready for components.
+        search = if (drafts.isEmpty()) MealSearchState(query = reading.meal.text) else MealSearchState(),
     )
 }
