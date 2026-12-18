@@ -87,10 +87,22 @@ class MealEntryServiceManualTest {
     }
 
     @Test
-    fun rejectsMealWithoutComponents() = runTest {
+    fun logsTitleOnlyMealWithoutComponents() = runTest {
+        val saved = service.log(
+            MealEntryInput(text = "Oats", eventTime = eventTime, components = emptyList()),
+            traceId,
+        )
+
+        assertTrue(saved.meal.components.isEmpty())
+        assertEquals(null, saved.meal.carbsGrams)
+        assertEquals(listOf(saved), repository.activeMeals)
+    }
+
+    @Test
+    fun rejectsMealWithoutComponentsAndWithBlankText() = runTest {
         val error = assertFailsWith<DomainError.Validation> {
             service.log(
-                MealEntryInput(text = "Oats", eventTime = eventTime, components = emptyList()),
+                MealEntryInput(text = " ", eventTime = eventTime, components = emptyList()),
                 traceId,
             )
         }
@@ -240,7 +252,7 @@ class MealEntryServiceManualTest {
         repository.insertManual(existing)
 
         val noComponents = assertFailsWith<DomainError.Validation> {
-            service.edit(existing.id, input(text = "Toast").copy(components = emptyList()), traceId)
+            service.edit(existing.id, input(text = " ").copy(components = emptyList()), traceId)
         }
         assertEquals(DomainError.Field.MEAL_COMPONENTS, noComponents.field)
 

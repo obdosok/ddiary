@@ -11,19 +11,19 @@ import kotlin.test.assertTrue
 class MealRecordTest {
 
     @Test
-    fun rejectsManualMealWithZeroComponents() {
+    fun allowsManualMealWithZeroComponentsWhenTextIsNotBlankAndCarbsStayUnknown() {
+        val record = MealRecord(text = "beet soup", components = emptyList())
+
+        assertFalse(record.isImported)
+        assertNull(record.carbsGrams)
+        assertNull(record.kcal)
+    }
+
+    @Test
+    fun rejectsManualMealWithZeroComponentsAndBlankText() {
+        assertFailsWith<IllegalArgumentException> { MealRecord(text = "", components = emptyList()) }
         assertFailsWith<IllegalArgumentException> {
-            MealRecord(
-                text = "beet soup",
-                components = emptyList(),
-            )
-        }
-        assertFailsWith<IllegalArgumentException> {
-            MealRecord(
-                text = "beet soup",
-                components = emptyList(),
-                source = SourceId.MANUAL,
-            )
+            MealRecord(text = "  ", components = emptyList(), source = SourceId.MANUAL)
         }
     }
 
