@@ -107,7 +107,7 @@ class SqlDelightMealManualRepositoryTest {
             ),
             externalId = "ext-orig",
             sourceRevision = 3,
-            photoFileRef = "photo-orig",
+            photoRefs = listOf("photo-orig", "photo-b"),
         )
         repository.insertManual(original)
         val replacement = toast
@@ -123,7 +123,7 @@ class SqlDelightMealManualRepositoryTest {
             externalId = "ext-new",
             updatedAtMs = NOW_MS + 10_000,
             sourceRevision = 9,
-            photoFileRef = "photo-new",
+            photoRefs = listOf("photo-new"),
         )
 
         assertTrue(repository.update(edited))
@@ -139,7 +139,7 @@ class SqlDelightMealManualRepositoryTest {
         assertEquals(SourceId.MANUAL, stored.source)
         assertEquals("ext-orig", stored.externalId)
         assertEquals(3, stored.sourceRevision)
-        assertEquals("photo-new", stored.photoFileRef)
+        assertEquals(listOf("photo-new"), stored.photoRefs)
         assertEquals(41.0, stored.meal.reportedCarbsGrams)
         assertEquals(2.0, stored.meal.reportedProteinGrams)
         assertEquals(1.0, stored.meal.reportedFatGrams)
@@ -375,6 +375,19 @@ class SqlDelightMealManualRepositoryTest {
         texture = MealTexture.SOLID,
         macroSource = MacroSource.MANUAL,
     )
+
+    @Test
+    fun photoRefIsUniquePerMealAndNotPerDatabase() = runTest {
+        repository.insertManual(manualReading(id = "meal-1"))
+        repository.insertManual(manualReading(id = "meal-2"))
+        database.mealQueries.insertPhoto(meal_id = "meal-1", ordinal = 0L, photo_ref = "a.jpg")
+
+        assertFails {
+            database.mealQueries.insertPhoto(meal_id = "meal-1", ordinal = 1L, photo_ref = "a.jpg")
+        }
+        database.mealQueries.insertPhoto(meal_id = "meal-2", ordinal = 0L, photo_ref = "a.jpg")
+        assertEquals(listOf("a.jpg"), repository.findActiveById("meal-2")?.photoRefs)
+    }
 
     private fun manualReading(id: String): MealReading = MealReading(
         id = id,

@@ -339,6 +339,22 @@ class MealTextSearchRepositoryTest {
     }
 
     @Test
+    fun batchReadsReturnEachMealsPhotoListInOrderOrNone() = runTest {
+        val photos = listOf("cover.jpg", "label.jpg", "leftovers.jpg")
+        repository.insertManual(
+            manualReading(id = "with-photos", text = "Борщ с фото", components = listOf(oats), timestamp = 1_000)
+                .copy(photoRefs = photos),
+        )
+        repository.insertManual(
+            manualReading(id = "no-photos", text = "Борщ без фото", components = listOf(oats), timestamp = 2_000),
+        )
+        val expected = mapOf("with-photos" to photos, "no-photos" to emptyList())
+
+        assertEquals(expected, repository.observeMealsBetween(0, 3_000).first().associate { it.id to it.photoRefs })
+        assertEquals(expected, repository.searchMeals("борщ", 10).associate { it.id to it.photoRefs })
+    }
+
+    @Test
     fun searchReadsRunOnTheInjectedDispatcher() = runTest {
         val dispatcher = RecordingDispatcher(StandardTestDispatcher(testScheduler))
         val dispatched = SqlDelightMealRepository(database, dispatcher)
