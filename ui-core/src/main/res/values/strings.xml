@@ -440,4 +440,22 @@
     <string name="ai_setup_title">Set up AI</string>
     <string name="ai_setup_body">Choose a provider and add your own key in Settings to estimate meals.</string>
     <string name="ai_setup_open">Open Settings</string>
+    <string name="ai_photo_camera">Camera</string>
+    <string name="ai_photo_gallery">Gallery</string>
+    <string name="ai_quick_camera">Photograph the meal</string>
+    <string name="ai_remove_photo">Remove photo</string>
+    <string name="ai_add_photo">Add photo %1$d/%2$d</string>
+    <string name="ai_photo_thumb">Meal photo %1$d</string>
+    <string name="ai_error_photo">Couldn\'t read this photo.</string>
+    <string name="ai_parsing_photo">AI is parsing the photo</string>
+    <string name="ai_parse_photo">Parse the photo with AI</string>
+    <string name="ai_parse_hint">text · you get a draft, nothing is saved without you</string>
+    <plurals name="ai_parse_hint_photos">
+        <item quantity="one">text and %1$d photo · you get a draft, nothing is saved without you</item>
+        <item quantity="other">text and %1$d photos · you get a draft, nothing is saved without you</item>
+    </plurals>
+    <plurals name="ai_parse_photo_hint">
+        <item quantity="one">%1$d photo · you get a draft, nothing is saved without you</item>
+        <item quantity="other">%1$d photos · you get a draft, nothing is saved without you</item>
+    </plurals>
 </resources>

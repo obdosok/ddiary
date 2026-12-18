@@ -8,6 +8,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -65,6 +66,7 @@ internal fun aiErrorBanner(ai: MealAiState) {
         MealAiFormError.OFFLINE -> stringResource(R.string.ai_error_offline, ai.providerName)
         MealAiFormError.KEY -> stringResource(R.string.ai_error_key, ai.providerName)
         MealAiFormError.FAILED -> stringResource(R.string.ai_error_failed)
+        MealAiFormError.PHOTO -> stringResource(R.string.ai_error_photo)
     }
     Text(
         text = message,
@@ -76,12 +78,32 @@ internal fun aiErrorBanner(ai: MealAiState) {
 
 /** The first inline result: parse the field text with AI (UI spec 0003 section 9); absent without text or wiring. */
 @Composable
-internal fun aiParseRow(text: String, enabled: Boolean, controller: MealFormController) {
+internal fun aiParseRow(text: String, photoCount: Int, enabled: Boolean, controller: MealFormController) {
     if (text.isEmpty() || !controller.aiWired) return
+    val hint = if (photoCount == 0) {
+        stringResource(R.string.ai_parse_hint)
+    } else {
+        pluralStringResource(R.plurals.ai_parse_hint_photos, photoCount, photoCount)
+    }
     suggestionRow(
-        content = SuggestionRowContent(title = stringResource(R.string.ai_parse, text), subtitle = null),
+        content = SuggestionRowContent(title = stringResource(R.string.ai_parse, text), subtitle = hint),
         enabled = enabled,
         onClick = controller::onParseWithAi,
     )
     groupDivider()
+}
+
+/** Photos attached with nothing typed, or AI not ready when they were taken: the way to parse them later. */
+@Composable
+internal fun aiParsePhotoRow(state: MealFormUiState, enabled: Boolean, controller: MealFormController) {
+    if (!controller.aiWired || state.components.isNotEmpty() || state.search.query.isNotBlank()) return
+    val count = state.photos.size
+    suggestionRow(
+        content = SuggestionRowContent(
+            title = stringResource(R.string.ai_parse_photo),
+            subtitle = pluralStringResource(R.plurals.ai_parse_photo_hint, count, count),
+        ),
+        enabled = enabled && state.canChangePhotos(),
+        onClick = controller::onParseWithAi,
+    )
 }

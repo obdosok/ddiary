@@ -73,6 +73,10 @@ Only the approved D54 family and the project modules are used by T10.1; the T10.
 
 No new `:ui-core` dependency: the bottom bar and scaffold building blocks use only Compose and Material 3. `BackHandler` lives in each app's `AppShell`, and both apps already declare `androidx.activity:activity-compose` `1.12.4` (D54).
 
+### Additions in T04.33 (meal photos)
+
+`androidx.activity:activity-compose` `1.12.4` joins `:ui-core` (the apps already declare it, D54, D132): `rememberLauncherForActivityResult` runs the system camera (`TakePicture` into a private cache file through the app's `FileProvider`) and the system photo picker (`PickVisualMedia`); no camera permission and no camera library. `FileProvider` itself comes from `androidx.core`, which Compose already brings. The capture step uses only the framework (`BitmapFactory`, `ExifInterface`).
+
 ### Additions in T10.28 (Compose UI tests)
 
 | Coordinate | Version | Why T10.28 needs it | Approval |

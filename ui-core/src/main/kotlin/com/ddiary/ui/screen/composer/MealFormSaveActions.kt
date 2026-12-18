@@ -8,11 +8,13 @@ import com.ddiary.common.TraceId
 import com.ddiary.diary.FavouritesUseCase
 import com.ddiary.diary.MealEntryInput
 import com.ddiary.diary.MealEntryService
+import com.ddiary.diary.PhotoRef
 import com.ddiary.diary.RecordType
 import com.ddiary.diary.SuggestMealsUseCase
 import com.ddiary.diary.SuggestQuickMealsUseCase
 import com.ddiary.diary.SuggestTogetherUseCase
 import com.ddiary.domain.DomainError
+import com.ddiary.ui.photo.MealPhotoSupport
 import com.ddiary.ui.screen.manualglucose.logManualGlucoseFailure
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -45,10 +47,15 @@ internal fun MealFormController.submit(composer: ComposerUiState) {
             components = meal.components.map { requireNotNull(it.toMealComponentOrNull()) },
             portionFactor = meal.portionFactor,
             duration = meal.duration,
+            photos = meal.photosToSave(composer.editingRecordId != null),
         )
         writeMeal(TraceId(environment.idGenerator.nextId()), input, composer.editingRecordId)
     }
 }
+
+/** A new meal stores its photos; an edit sends the list only when it changed, so an untouched list stays stored. */
+private fun MealFormUiState.photosToSave(editing: Boolean): List<PhotoRef>? =
+    if (editing && photos == openingPhotos) null else photos
 
 /**
  * "Save without parsing" (D182): the field text becomes the title of a manual meal with no components and unknown
@@ -58,7 +65,7 @@ fun MealFormController.onSaveWithoutParsing() {
     val composer = store.current()
     val meal = composer.meal
     val title = meal.search.query.trim()
-    if (meal.isSaving || composer.isDeleting) return
+    if (meal.isSaving || meal.photoBusy || composer.isDeleting) return
     if (meal.components.isNotEmpty() || title.isEmpty()) return
     writeTitleOnly(composer, title)
 }
@@ -69,7 +76,8 @@ internal fun MealFormController.saveTitleOnly(composer: ComposerUiState) {
     val title = meal.search.query.trim()
     val unchanged = composer.editingRecordId != null && meal.openingComponents.isEmpty() &&
         title == meal.openingDescription.trim() && meal.portionFactor == meal.openingPortionFactor &&
-        meal.duration == meal.openingDuration && composer.time.selected == composer.time.opening
+        meal.duration == meal.openingDuration && meal.photos == meal.openingPhotos &&
+        composer.time.selected == composer.time.opening
     if (unchanged) store.update { it.closed() } else writeTitleOnly(composer, title)
 }
 
@@ -81,6 +89,7 @@ private fun MealFormController.writeTitleOnly(composer: ComposerUiState, title: 
         components = emptyList(),
         portionFactor = meal.portionFactor,
         duration = meal.duration,
+        photos = meal.photosToSave(composer.editingRecordId != null),
     )
     writeMeal(TraceId(environment.idGenerator.nextId()), input, composer.editingRecordId)
 }
@@ -165,4 +174,5 @@ internal data class MealFormEnvironment(
     val effectChannel: Channel<ComposerUiEffect>,
     val onSaved: (RecordType, String, Boolean) -> Unit,
     val ai: MealAiSupport? = null,
+    val photos: MealPhotoSupport? = null,
 )

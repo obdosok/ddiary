@@ -125,6 +125,7 @@ class ComposerViewModel(
             effectChannel = effectChannel,
             onSaved = recordActions::onSaved,
             ai = dependencies.mealAi,
+            photos = dependencies.mealPhotos,
         ),
     )
 

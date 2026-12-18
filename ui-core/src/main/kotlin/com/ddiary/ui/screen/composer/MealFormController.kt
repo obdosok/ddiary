@@ -111,7 +111,7 @@ class MealFormController internal constructor(
     fun onSaveClicked() {
         val composer = store.current()
         val meal = composer.meal
-        if (!meal.isSaving && !meal.ai.inFlight && !composer.isDeleting) {
+        if (!meal.saveBlocked() && !composer.isDeleting) {
             if (meal.components.isEmpty()) {
                 if (meal.search.query.isBlank()) {
                     store.updateMeal {

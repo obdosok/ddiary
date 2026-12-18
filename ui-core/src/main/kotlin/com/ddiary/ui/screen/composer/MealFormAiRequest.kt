@@ -3,6 +3,7 @@ package com.ddiary.ui.screen.composer
 import com.ddiary.common.LogEventCode
 import com.ddiary.common.TraceId
 import com.ddiary.diary.AiAvailability
+import com.ddiary.diary.PhotoStoreResult
 import com.ddiary.domain.meal.MacroSource
 import com.ddiary.mealai.MealAiError
 import com.ddiary.mealai.MealAnalysisInput
@@ -26,6 +27,9 @@ private sealed interface MealAiStep {
     data class Gated(val gate: MealAiGate) : MealAiStep
 
     data class Answered(val response: MealAiResponse) : MealAiStep
+
+    /** A meal photo could not be read back from the store, so nothing was sent. */
+    data object PhotoUnreadable : MealAiStep
 }
 
 /** After a meal with AI rows is saved, its cached request is linked to the meal; a failure is logged once. */
@@ -52,7 +56,7 @@ internal fun MealFormController.startAi(turn: MealAiTurn, agreedHost: String?) {
         it.copy(ai = it.ai.copy(inFlight = true, refining = turn.isRefinement, gate = null, error = null))
     }
     aiJob = environment.scope.launch {
-        val outcome = runCatching { askAi(support, turn, agreedHost) }
+        val outcome = runCatching { askAi(support, environment, turn, agreedHost) }
         val failure = outcome.exceptionOrNull()
         if (failure is CancellationException || failure is Error) throw failure
         failure?.let { logAiFailure(MEAL_AI_FAILED, it) }
@@ -65,7 +69,12 @@ internal fun MealFormController.startAi(turn: MealAiTurn, agreedHost: String?) {
     }
 }
 
-private suspend fun askAi(support: MealAiSupport, turn: MealAiTurn, agreedHost: String?): MealAiStep {
+private suspend fun askAi(
+    support: MealAiSupport,
+    environment: MealFormEnvironment,
+    turn: MealAiTurn,
+    agreedHost: String?,
+): MealAiStep {
     if (agreedHost != null) support.access.agreeToConsent(agreedHost)
     val gate = when (val availability = support.access.availability.first()) {
         AiAvailability.NotSetUp -> MealAiGate.SetUp
@@ -75,13 +84,28 @@ private suspend fun askAi(support: MealAiSupport, turn: MealAiTurn, agreedHost: 
     return if (gate != null) {
         MealAiStep.Gated(gate)
     } else {
-        val input = MealAnalysisInput(
-            text = turn.text,
-            previousDraft = turn.previousDrafts?.map { requireNotNull(it.toMealComponentOrNull()) },
-            clarification = turn.clarification,
-        )
-        MealAiStep.Answered(support.analysis.analyze(input))
+        val jpegs = readPhotos(environment, turn)
+        if (jpegs == null) {
+            MealAiStep.PhotoUnreadable
+        } else {
+            val input = MealAnalysisInput.withJpegPhotos(
+                text = turn.text,
+                jpegPhotos = jpegs,
+                previousDraft = turn.previousDrafts?.map { requireNotNull(it.toMealComponentOrNull()) },
+                clarification = turn.clarification,
+            )
+            MealAiStep.Answered(support.analysis.analyze(input))
+        }
     }
+}
+
+/** The stored JPEGs of the turn's photos in order, or `null` when one cannot be read (the store logs why). */
+private suspend fun readPhotos(environment: MealFormEnvironment, turn: MealAiTurn): List<ByteArray>? {
+    val store = environment.photos?.store
+    val jpegs = turn.photos.map { ref ->
+        store?.let { (it.read(ref, TraceId(environment.idGenerator.nextId())) as? PhotoStoreResult.Success)?.value }
+    }
+    return if (jpegs.all { it != null }) jpegs.filterNotNull() else null
 }
 
 private fun MealAiStep?.componentCount(): Int =
@@ -101,6 +125,7 @@ private fun MealFormUiState.withAiStep(
     val failure = done?.result as? MealAnalysisResult.Failure
     return when {
         step is MealAiStep.Gated -> copy(ai = idle.copy(gate = step.gate))
+        step is MealAiStep.PhotoUnreadable -> copy(ai = idle.copy(error = MealAiFormError.PHOTO))
         response is MealAiResponse.NotReady -> copy(ai = idle.copy(gate = MealAiGate.SetUp))
         done != null && success != null -> withDraft(success, done, turn, newKeys, formatter)
         done != null && failure != null ->
@@ -137,7 +162,7 @@ private fun MealFormUiState.withDraft(
         listOf(version)
     }
     return copy(
-        description = description.ifBlank { turn.text },
+        description = description.ifBlank { turn.text.ifBlank { result.draft.name.orEmpty() } },
         components = components.replacingAi(drafts),
         expandedKey = null,
         errors = emptyMap(),

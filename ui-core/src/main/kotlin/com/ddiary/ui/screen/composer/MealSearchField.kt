@@ -174,7 +174,7 @@ private fun clearQueryButton(clear: String, enabled: Boolean, onClick: () -> Uni
 }
 
 @Composable
-private fun crossGlyph(extent: Dp, color: Color) {
+internal fun crossGlyph(extent: Dp, color: Color) {
     Canvas(modifier = Modifier.size(extent)) {
         val stroke = GLYPH_STROKE.toPx()
         val inset = size.minDimension * CROSS_INSET

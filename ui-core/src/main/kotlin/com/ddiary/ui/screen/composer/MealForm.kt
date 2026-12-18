@@ -2,13 +2,16 @@ package com.ddiary.ui.screen.composer
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material3.AssistChip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.ddiary.ui.R
@@ -30,23 +33,42 @@ internal fun mealForm(state: MealFormUiState, controller: MealFormController, ed
         val addedNames = state.components.map { it.nameText.trim() }.filter { it.isNotEmpty() }
         if (!editing) LaunchedEffect(addedNames) { controller.refreshTogether(addedNames) }
         val parsing = state.ai.inFlight && !state.ai.refining
-        if (parsing) {
-            aiParsingBlock(state.search.query.trim(), controller)
-        } else if (hasComponents && !state.search.active) {
-            addedSection(state, controller, enabled)
-        }
-        mealSearchField(state.search, hasComponents, controller, enabled)
+        val launcher = if (controller.photosWired) rememberMealPhotoLauncher(controller) else null
+        mealFormHead(state, controller, launcher, parsing)
         aiErrorBanner(state.ai)
         if (parsing) {
             Unit
         } else if (state.search.active) {
-            searchResults(state.search, hasComponents, controller, enabled)
+            searchResults(state.search, hasComponents, controller, enabled, state.photos.size)
         } else {
             if (!editing) mealRepeatList(state, controller, enabled)
             if (editing || hasComponents) mealDetailsSection(state, controller, enabled)
         }
     }
     mealAiDialogs(state.ai.gate, controller)
+}
+
+/** The block above the field (parsing, Added or just the photos) and the field with its camera button. */
+@Composable
+private fun mealFormHead(
+    state: MealFormUiState,
+    controller: MealFormController,
+    launcher: MealPhotoLauncher?,
+    parsing: Boolean,
+) {
+    val enabled = !state.isSaving
+    val hasComponents = state.components.isNotEmpty()
+    if (parsing) {
+        aiParsingBlock(state, controller)
+    } else if (hasComponents && !state.search.active) {
+        addedSection(state, controller, enabled, launcher)
+    } else if (state.photos.isNotEmpty()) {
+        photoGroup(state, controller, launcher, enabled)
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(modifier = Modifier.weight(1f)) { mealSearchField(state.search, hasComponents, controller, enabled) }
+        if (launcher != null) mealPhotoButton(launcher, enabled && state.canAddPhoto())
+    }
 }
 
 /** The results scroll into view as they arrive, so a small window shows them above the keyboard. */
@@ -57,11 +79,26 @@ private fun searchResults(
     hasComponents: Boolean,
     controller: MealFormController,
     enabled: Boolean,
+    photoCount: Int,
 ) {
     val requester = remember { BringIntoViewRequester() }
     LaunchedEffect(search.resultsQuery, search.meals, search.components) { requester.bringIntoView() }
     Column(modifier = Modifier.bringIntoViewRequester(requester)) {
-        mealSearchResults(search, hasComponents, controller, enabled)
+        mealSearchResults(search, hasComponents, controller, enabled, photoCount)
+    }
+}
+
+/** Photos with no components yet: the group holds the thumbnails and, with AI wired, the photo parse row. */
+@Composable
+private fun photoGroup(
+    state: MealFormUiState,
+    controller: MealFormController,
+    launcher: MealPhotoLauncher?,
+    enabled: Boolean,
+) {
+    formGroup(caption = null) {
+        mealPhotoRows(state, controller, launcher)
+        aiParsePhotoRow(state, enabled, controller)
     }
 }
 
@@ -81,10 +118,16 @@ private fun mealFavouriteChip(inFavourites: Boolean, enabled: Boolean, onClick: 
 }
 
 @Composable
-private fun addedSection(state: MealFormUiState, controller: MealFormController, enabled: Boolean) {
+private fun addedSection(
+    state: MealFormUiState,
+    controller: MealFormController,
+    enabled: Boolean,
+    launcher: MealPhotoLauncher?,
+) {
     val draftVersion = state.ai.current?.takeIf { state.hasAiComponent }
     val caption = if (draftVersion != null) R.string.ai_added_draft else R.string.meal_added_label
     formGroup(caption = stringResource(caption)) {
+        if (state.photos.isNotEmpty()) mealPhotoRows(state, controller, launcher)
         if (draftVersion != null) aiDraftHead(state.description, draftVersion)
         state.components.forEach { draft ->
             val key = draft.key
