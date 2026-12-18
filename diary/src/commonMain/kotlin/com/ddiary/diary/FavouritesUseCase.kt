@@ -62,8 +62,7 @@ class FavouritesUseCase(
     }
 
     private fun mealFavouriteName(reading: MealReading): String =
-        reading.meal.text.takeIf { it.isNotBlank() }
-            ?: reading.meal.components.joinToString(", ") { it.name }
+        mealTextOrAuto(reading.meal.text, reading.meal.components.map { it.name })
 
     private companion object {
         val FAVOURITE_WRITE_FAILED = LogEventCode("diary.favourite_write_failed")

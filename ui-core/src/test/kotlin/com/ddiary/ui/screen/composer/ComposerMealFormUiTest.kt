@@ -51,9 +51,7 @@ class ComposerMealFormUiTest {
         composeRule.showComposerSheet()
 
         composeRule.onNodeWithText("Meal").assertIsDisplayed().assertIsSelected()
-        composeRule.onNodeWithText("For example: 2 cheese sandwiches").assertIsDisplayed()
-        composeRule.onNodeWithText("COMPONENTS").assertIsDisplayed()
-        composeRule.onNodeWithText("+ Component").assertIsDisplayed()
+        composeRule.onNodeWithText("Find or describe a dish").assertIsDisplayed()
         composeRule.onNodeWithText("Carbs not set").assertIsDisplayed()
     }
 
@@ -170,7 +168,7 @@ class ComposerMealFormUiTest {
         val viewModel = createComposerViewModel(insulin = InsulinFakes(meal = repository))
         viewModel.onOpened()
         composeRule.showComposerSheet(viewModel)
-        composeRule.typeInto("For example: 2 cheese sandwiches", "Toast")
+        viewModel.mealForm.onDescriptionChanged("Toast")
         composeRule.addComponentByName("Oats")
         composeRule.typeInto("Carbs, g", "50")
         composeRule.typeInto("Protein, g", "20")
@@ -182,7 +180,7 @@ class ComposerMealFormUiTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("Couldn't save. Your entry is still here.").assertIsDisplayed()
-        composeRule.onNode(hasSetTextAction() and hasText("Toast")).assertIsDisplayed()
+        composeRule.onNodeWithText("\"Toast\"", substring = true).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("P 20 · F 10 · 370 kcal").assertIsDisplayed()
         assertTrue(repository.inserted.isEmpty())
         assertTrue(viewModel.state.value.isOpen)
@@ -191,7 +189,7 @@ class ComposerMealFormUiTest {
     @Test
     fun discardDialogAppearsWhenTheMealFormIsDirty() {
         val viewModel = composeRule.showComposerSheet()
-        composeRule.typeInto("For example: 2 cheese sandwiches", "Toast")
+        viewModel.mealForm.onDescriptionChanged("Toast")
 
         composeRule.onNodeWithText("Cancel").performClick()
 
@@ -355,23 +353,11 @@ class ComposerMealFormUiTest {
             .assert(hasText("15.5"))
     }
 
-    @Test
-    fun theAddComponentChipIsReplacedByTheSearchFieldWhileItIsOpen() {
-        composeRule.showComposerSheet()
-
-        composeRule.onNodeWithText("+ Component").performScrollTo().performClick()
-
-        composeRule.onNode(hasSetTextAction() and hasText("Food: bread, banana, rice…")).assertIsDisplayed()
-        composeRule.onAllNodesWithText("+ Component").assertCountEquals(0)
-    }
-
     private fun androidx.compose.ui.test.junit4.ComposeContentTestRule.addComponentByName(name: String) {
-        onNodeWithText("+ Component").performScrollTo().performClick()
-        onNode(hasSetTextAction() and hasText("Food: bread, banana, rice…"))
-            .performScrollTo()
-            .performTextInput(name)
+        onNodeWithText("Find or describe a dish").performScrollTo().performClick()
+        onNode(hasSetTextAction() and hasText("Find or describe a dish")).performTextInput(name)
         waitForIdle()
-        onNodeWithText("New component \"$name\"").performScrollTo().performClick()
+        onNodeWithText("New food \"$name\"").performScrollTo().performClick()
         waitForIdle()
     }
 

@@ -83,14 +83,18 @@ private fun ComposerUiState.componentPage(): MealComponentDraft? =
     if (selectedTab == ComposerTab.MEAL && importedMeal == null) meal.openComponent() else null
 
 private fun ComposerViewModel.closeComponentPage(): Boolean {
-    if (state.value.componentPage() == null) return false
-    mealForm.onComponentCollapsed()
+    val current = state.value
+    when {
+        current.componentPage() != null -> mealForm.onComponentCollapsed()
+        current.searchPageOpen() -> mealForm.onSearchClosed()
+        else -> return false
+    }
     return true
 }
 
 /**
- * The component page replaces the whole body. Otherwise only the title row and the footer are fixed;
- * with [imeVisible] the meal totals hide (T04.30, D169).
+ * The component page and the search page replace the whole body. Otherwise only the title row and the footer
+ * are fixed; with [imeVisible] the meal totals hide (T04.30, D169).
  */
 @Composable
 internal fun sheetContent(
@@ -124,6 +128,8 @@ internal fun sheetContent(
                 controller = viewModel.mealForm,
                 enabled = !isSaving && !state.isDeleting,
             )
+        } else if (state.searchPageOpen()) {
+            mealSearchPage(state.meal, viewModel.mealForm, enabled = !isSaving && !state.isDeleting)
         } else {
             sheetHeader(
                 editing = state.editingRecordId != null,

@@ -47,7 +47,7 @@ class SuggestMealsUseCaseTest {
             ),
         )
 
-        val cyrillic = useCase.suggest("  БОРЩ  ")
+        val cyrillic = useCase.search("  БОРЩ  ")
 
         assertEquals(listOf(borscht), cyrillic.meals)
         assertEquals(listOf(component("Свёкла")), cyrillic.meals.single().components)
@@ -55,17 +55,17 @@ class SuggestMealsUseCaseTest {
         assertEquals(MealDuration.ABOUT_30, cyrillic.meals.single().duration)
         assertEquals("борщ" to 15, meals.searchMealCalls.first())
 
-        val latin = useCase.suggest(" OaTs ")
+        val latin = useCase.search(" OaTs ")
 
         assertEquals("oats" to 15, meals.searchMealCalls.last())
-        assertEquals("oats" to 3, meals.searchComponentCalls.last())
+        assertEquals("oats" to 5, meals.searchComponentCalls.last())
         assertEquals(listOf(oats), latin.meals)
         assertEquals(2.0, latin.meals.single().portionFactor)
         assertEquals(MealDuration.OVER_45, latin.meals.single().duration)
         assertEquals(listOf("Oats"), latin.components.map { it.name })
         assertEquals(MacroSource.HISTORY, latin.components.single().macroSource)
 
-        val componentCyrillic = useCase.suggest("СВЁКЛА")
+        val componentCyrillic = useCase.search("СВЁКЛА")
 
         assertEquals(listOf("Свёкла"), componentCyrillic.components.map { it.name })
         assertEquals(MacroSource.HISTORY, componentCyrillic.components.single().macroSource)
@@ -73,26 +73,23 @@ class SuggestMealsUseCaseTest {
     }
 
     @Test
-    fun suggestionNeedsTwoTrimmedCharactersAndLowercasesInKotlin() = runTest {
+    fun anyQueryLengthSearchesAndLowercasesInKotlin() = runTest {
         meals.emitMeals(listOf(mealReading("borscht", "Борщ", listOf(component("Свёкла")), 1_000)))
 
-        assertTrue(useCase.suggest("").meals.isEmpty())
-        assertTrue(useCase.suggest("   ").meals.isEmpty())
-        assertTrue(useCase.suggest(" б ").meals.isEmpty())
-        assertTrue(useCase.suggest("o").meals.isEmpty())
-        assertTrue(meals.searchMealCalls.isEmpty())
-        assertTrue(meals.searchComponentCalls.isEmpty())
-        assertTrue(food.queries.isEmpty())
-
-        val twoChars = useCase.suggest("  БО ")
+        val twoChars = useCase.search("  БО ")
 
         assertEquals(listOf("Борщ"), twoChars.meals.map { it.text })
         assertEquals("бо" to 15, meals.searchMealCalls.single())
         assertEquals(listOf("бо"), food.queries)
+
+        val oneChar = useCase.search(" Б ")
+
+        assertEquals(listOf("Борщ"), oneChar.meals.map { it.text })
+        assertEquals("б" to 15, meals.searchMealCalls.last())
     }
 
     @Test
-    fun capsSuggestionsAtThreeMealsAndThreeComponentsAndComponentSearchAtFive() = runTest {
+    fun capsPastMealsAtThreeAndFoodsAtFive() = runTest {
         val entries = (1..5).map { index ->
             mealReading(
                 id = "meal-$index",
@@ -104,20 +101,14 @@ class SuggestMealsUseCaseTest {
         meals.emitMeals(entries)
         food.items = listOf(foodItem("Oats Library"))
 
-        val suggested = useCase.suggest("OATS")
+        val found = useCase.search(" OATS ")
 
-        assertEquals(listOf("Oats 5", "Oats 4", "Oats 3"), suggested.meals.map { it.text })
-        assertEquals(listOf("Oats 5", "Oats 4", "Oats 3"), suggested.components.map { it.name })
+        assertEquals(listOf("Oats 5", "Oats 4", "Oats 3"), found.meals.map { it.text })
+        assertEquals(listOf("Oats 5", "Oats 4", "Oats 3", "Oats 2", "Oats 1"), found.components.map { it.name })
         assertEquals("oats" to 15, meals.searchMealCalls.single())
-        assertEquals(listOf("oats" to 3), meals.searchComponentCalls)
+        assertEquals(listOf("oats" to 5), meals.searchComponentCalls)
         assertTrue(food.queries.isEmpty())
-
-        val searched = useCase.searchComponents(" OATS ")
-
-        assertEquals(listOf("Oats 5", "Oats 4", "Oats 3", "Oats 2", "Oats 1"), searched.map { it.name })
-        assertEquals("oats" to 5, meals.searchComponentCalls.last())
-        assertTrue(food.queries.isEmpty())
-        assertTrue(searched.all { it.macroSource == MacroSource.HISTORY })
+        assertTrue(found.components.all { it.macroSource == MacroSource.HISTORY })
     }
 
     @Test
@@ -146,7 +137,7 @@ class SuggestMealsUseCaseTest {
         }
         val dedupingUseCase = SuggestMealsUseCase(duplicateComponents, food, ioDispatcher) { "en" }
 
-        val result = dedupingUseCase.suggest("OA")
+        val result = dedupingUseCase.search("OA")
 
         assertEquals(listOf("Oats"), result.meals.map { it.text })
         assertEquals(3.0, result.meals.single().components.single().unitCount)
@@ -184,7 +175,7 @@ class SuggestMealsUseCaseTest {
         )
         food.items = listOf(banana, rice)
 
-        val piece = useCase.suggest("BA").components.single()
+        val piece = useCase.search("BA").components.single()
 
         assertEquals("Banana, raw (medium)", piece.name)
         assertEquals(NaturalUnit.PIECE, piece.naturalUnit)
@@ -194,7 +185,7 @@ class SuggestMealsUseCaseTest {
         assertEquals(MealTexture.SOFT, piece.texture)
         assertEquals(MacroSource.LIBRARY, piece.macroSource)
 
-        val grams = useCase.suggest("RI").components.single()
+        val grams = useCase.search("RI").components.single()
 
         assertEquals("Rice, white, long-grain, regular, cooked", grams.name)
         assertEquals(NaturalUnit.G, grams.naturalUnit)
@@ -203,7 +194,7 @@ class SuggestMealsUseCaseTest {
         assertEquals(Macronutrients(0.2817, 0.0269, 0.0028), grams.macrosPerUnit)
         assertEquals(MacroSource.LIBRARY, grams.macroSource)
 
-        val searched = useCase.searchComponents(" BA ").single()
+        val searched = useCase.search(" BA ").components.single()
 
         assertEquals("Banana, raw (medium)", searched.name)
         assertEquals(MacroSource.LIBRARY, searched.macroSource)
@@ -221,7 +212,7 @@ class SuggestMealsUseCaseTest {
         }
         meals.emitMeals(entries)
 
-        val emptyQuery = useCase.searchComponents("   ")
+        val emptyQuery = useCase.search("   ").components
 
         assertEquals(
             listOf("Item 6", "Item 5", "Item 4", "Item 3", "Item 2"),
@@ -230,7 +221,7 @@ class SuggestMealsUseCaseTest {
         assertEquals("" to 5, meals.searchComponentCalls.single())
         assertTrue(food.queries.isEmpty())
 
-        val queried = useCase.searchComponents(" ITEM ")
+        val queried = useCase.search(" ITEM ").components
 
         assertEquals(emptyQuery.map { it.name }, queried.map { it.name })
         assertEquals(listOf("item" to 5), meals.searchComponentCalls.takeLast(1))
@@ -251,7 +242,7 @@ class SuggestMealsUseCaseTest {
             ),
         )
 
-        val newestUse = useCase.searchComponents("item 1").single()
+        val newestUse = useCase.search("item 1").components.single()
 
         assertEquals(9.0, newestUse.unitCount)
         assertEquals(MealTexture.LIQUID, newestUse.texture)
@@ -280,11 +271,11 @@ class SuggestMealsUseCaseTest {
             ),
         )
 
-        val suggested = useCase.suggest("oats")
+        val suggested = useCase.search("oats")
 
         assertEquals(listOf("Oats manual"), suggested.meals.map { it.text })
         assertEquals(listOf("Oats"), suggested.components.map { it.name })
-        assertEquals(listOf("Oats"), useCase.searchComponents("oats").map { it.name })
+        assertEquals(listOf("Oats"), useCase.search("oats").components.map { it.name })
     }
 
     @Test
@@ -298,7 +289,7 @@ class SuggestMealsUseCaseTest {
             ),
         )
 
-        val result = useCase.suggest("oats")
+        val result = useCase.search("oats")
 
         assertEquals(listOf("Oats", "Oats hot", "Oats cold"), result.meals.map { it.text })
         assertEquals("oats" to 15, meals.searchMealCalls.single())
@@ -310,7 +301,7 @@ class SuggestMealsUseCaseTest {
         val libraryFood = FakeFoodDefaultsSource().apply { items = listOf(foodItem("Oats")) }
         val dispatchedUseCase = SuggestMealsUseCase(FakeMealRepository(), libraryFood, dispatcher) { "en" }
 
-        val result = dispatchedUseCase.suggest("oa")
+        val result = dispatchedUseCase.search("oa")
 
         assertEquals(listOf("Oats"), result.components.map { it.name })
         assertTrue(dispatcher.dispatchCount > 0, "library lookup must run on the injected dispatcher")
@@ -327,11 +318,11 @@ class SuggestMealsUseCaseTest {
 
         assertEquals(
             listOf("Хлеб ржаной", "Bread, plain"),
-            russian.searchComponents("bread").map { it.name },
+            russian.search("bread").components.map { it.name },
         )
         assertEquals(
             listOf("Bread, rye (regular slice)", "Bread, plain"),
-            english.searchComponents("bread").map { it.name },
+            english.search("bread").components.map { it.name },
         )
     }
 

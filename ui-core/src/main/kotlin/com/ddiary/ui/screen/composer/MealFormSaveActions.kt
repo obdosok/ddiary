@@ -40,7 +40,7 @@ internal fun MealFormController.submit(composer: ComposerUiState) {
         store.update { it.closed() }
     } else {
         val input = MealEntryInput(
-            text = meal.description,
+            text = meal.mealText(),
             eventTime = composer.time.selected,
             components = meal.components.map { requireNotNull(it.toMealComponentOrNull()) },
             portionFactor = meal.portionFactor,

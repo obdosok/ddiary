@@ -34,24 +34,18 @@ class ComposerMealFormPolishUiTest {
     private val radioButton = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
 
     @Test
-    fun theDescriptionFieldHasNoInnerLabelOnlyAPlaceholderUnderTheCaption() {
+    fun theSearchEntryAndFieldHaveNoInnerLabelOnlyAPlaceholder() {
         composeRule.showComposerSheet()
 
         composeRule.onNodeWithText("WHAT YOU ATE").assertIsDisplayed()
         composeRule.onAllNodesWithText("What did you eat").assertCountEquals(0)
-        composeRule.onNode(hasSetTextAction()).assertIsDisplayed()
-        composeRule.onNodeWithText("For example: 2 cheese sandwiches").assertIsDisplayed()
-    }
+        composeRule.onAllNodesWithText("Find or describe a dish").assertCountEquals(1)
 
-    @Test
-    fun theSearchFieldHasOnlyAPlaceholder() {
-        composeRule.showComposerSheet()
-
-        composeRule.onNodeWithText("+ Component").performScrollTo().performClick()
+        composeRule.onNodeWithText("Find or describe a dish").performScrollTo().performClick()
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("COMPONENT").assertIsDisplayed()
-        composeRule.onAllNodesWithText("Food: bread, banana, rice…").assertCountEquals(1)
+        composeRule.onNode(hasSetTextAction()).assertIsDisplayed()
+        composeRule.onAllNodesWithText("Find or describe a dish").assertCountEquals(1)
     }
 
     @Test
