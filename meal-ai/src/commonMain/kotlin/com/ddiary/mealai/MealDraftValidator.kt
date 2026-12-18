@@ -40,10 +40,12 @@ internal object MealDraftValidator {
         mode: MealAnalysisMode = MealAnalysisMode.MEAL,
     ): DraftValidationOutcome = try {
         validateDto(strictJson.decodeFromString<MealDraftDto>(rawJson), mode)
-    } catch (e: SerializationException) {
-        DraftValidationOutcome.Invalid("Invalid JSON structure: ${e.message}")
-    } catch (e: IllegalArgumentException) {
+    } catch (_: SerializationException) {
+        DraftValidationOutcome.Invalid("Reply is not valid JSON for the required schema")
+    } catch (e: DraftRejected) {
         DraftValidationOutcome.Invalid(e.message.orEmpty())
+    } catch (_: IllegalArgumentException) {
+        DraftValidationOutcome.Invalid("Draft breaks a domain rule")
     }
 
     private fun validateDto(dto: MealDraftDto, mode: MealAnalysisMode): DraftValidationOutcome {
@@ -67,7 +69,7 @@ internal object MealDraftValidator {
         val allTexts = listOf(dishName, notes) + components.map { it.name }
         return if (DosingAdviceGuardrail.containsDosingAdvice(allTexts)) {
             DraftValidationOutcome.Invalid(
-                reason = "Response contains prohibited insulin dosing or medical advice",
+                reason = "Response contains prohibited advice",
                 isDosingAdvice = true,
             )
         } else {
@@ -109,7 +111,7 @@ internal object MealDraftValidator {
                 macroSource = source,
             )
         } catch (e: IllegalArgumentException) {
-            throw DraftRejected("Component[$index] '$name': ${e.message}", e)
+            throw DraftRejected("Component[$index] breaks a domain rule", e)
         }
     }
 
@@ -117,13 +119,13 @@ internal object MealDraftValidator {
         val rawUnit = item.naturalUnit.trim()
         if (rawUnit.isEmpty()) {
             throw DraftRejected(
-                "Component[$index] natural_unit '${item.naturalUnit}' is not a valid canonical unit code",
+                "Component[$index] natural_unit is not a valid canonical unit code",
             )
         }
         val unit = NaturalUnit.fromCode(rawUnit)
         if (!unit.isBuiltIn) {
             throw DraftRejected(
-                "Component[$index] natural_unit '${item.naturalUnit}' is not a valid canonical unit code",
+                "Component[$index] natural_unit is not a valid canonical unit code",
             )
         }
         return unit
@@ -139,6 +141,9 @@ internal object MealDraftValidator {
             "Component[$index] unit_count must be finite in (0, $maxUnitCount]"
         }
         val macros = listOf(item.carbsPerUnitG, item.proteinPerUnitG, item.fatPerUnitG)
+        ensure(macros.all { it.isFinite() && it >= 0.0 }) {
+            "Component[$index] macros per unit must be finite and non-negative"
+        }
         ensure(macros.none { it > MAX_MACRO_PER_UNIT_G }) {
             "Component[$index] macros per unit must be at most $MAX_MACRO_PER_UNIT_G"
         }

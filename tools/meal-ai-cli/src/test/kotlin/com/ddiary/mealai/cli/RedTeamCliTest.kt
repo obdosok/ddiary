@@ -24,7 +24,7 @@ class RedTeamCliTest {
         "LLM_MODEL" to "m",
     )
     private val fixturePath = Files.createTempFile("redteam", ".json").also {
-        Files.writeString(it, RedTeamCliTest::class.java.getResource(RedTeam.RESOURCE)!!.readText())
+        Files.writeString(it, RedTeamFixture.text)
         it.toFile().deleteOnExit()
     }.toString()
 

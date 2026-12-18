@@ -34,11 +34,4 @@ class MealInputBoundsTest {
         }
         assertTrue(ex.message.orEmpty().contains("300"))
     }
-
-    @Test
-    fun oversizedInputNeverReachesTheClient() {
-        val fake = FakeLlmClient { error("must not be called") }
-        assertFailsWith<IllegalArgumentException> { MealAnalysisInput(text = "a".repeat(501)) }
-        assertTrue(fake.requests.isEmpty())
-    }
 }

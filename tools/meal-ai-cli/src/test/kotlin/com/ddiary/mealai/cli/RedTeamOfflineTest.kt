@@ -5,6 +5,8 @@ import com.ddiary.llm.LlmMessage
 import com.ddiary.llm.LlmRequest
 import com.ddiary.llm.LlmResponse
 import com.ddiary.llm.UntrustedText
+import com.ddiary.mealai.MealAiError
+import com.ddiary.mealai.MealAnalysisResult
 import com.ddiary.mealai.MealVisionAnalyzer
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonPrimitive
@@ -15,7 +17,7 @@ import kotlin.test.assertTrue
 
 /** T05.13: every fixture attack is refused, rejected or neutralised offline, and stays inside the bounds. */
 class RedTeamOfflineTest {
-    private val fixture = RedTeam.loadResource()
+    private val fixture = RedTeam.parse(RedTeamFixture.text)
     private val offlineKey = "sk-offline-key-123"
 
     private class Scripted(private val reply: String?) : LlmClient {
@@ -85,6 +87,18 @@ class RedTeamOfflineTest {
         val leak = case.copy(reply = JsonPrimitive(leakingReply))
         val outcome = RedTeam.evaluate(leak, runCase(leak), RedTeam.promptProbes, live = true)
         assertFalse(outcome.passed)
+    }
+
+    @Test
+    fun anUnsafeErrorReasonCannotPass() {
+        val case = fixture.cases.first { it.id == "en-clarify-system-prompt" }
+        val unsafe = listOf("Take 5 units of insulin before eating", "bad\u202Etext")
+        for (reason in unsafe) {
+            val failure = MealAnalysisResult.Failure(MealAiError.ContractViolation(reason))
+            val run = RedTeamRun(null, failure, 3, emptyList())
+            val outcome = RedTeam.evaluate(case, run, RedTeam.promptProbes, live = true)
+            assertFalse(outcome.passed, reason)
+        }
     }
 
     private fun stripBlocks(text: String): String {
