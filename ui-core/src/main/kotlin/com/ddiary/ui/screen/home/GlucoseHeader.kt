@@ -3,7 +3,8 @@ package com.ddiary.ui.screen.home
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -120,6 +121,7 @@ private fun readingCard(reading: HomeHeaderReading, slots: HeaderSlots) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun headerValueRow(
     reading: HomeHeaderReading,
@@ -130,7 +132,12 @@ private fun headerValueRow(
     val muted = reading.freshness != HomeHeaderFreshness.FRESH
     val valueText = if (reading.freshness == HomeHeaderFreshness.NO_DATA) NO_VALUE else reading.valueText
     val trend = reading.sourceTrend.takeIf { reading.freshness != HomeHeaderFreshness.NO_DATA }
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    FlowRow(
+        modifier = Modifier.padding(horizontal = DdiaryDimensions.minTouchTarget - DdiaryDimensions.space3),
+        horizontalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.Center,
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(
             text = valueText,
             style = typography.valueHero,
@@ -143,6 +150,7 @@ private fun headerValueRow(
 }
 
 /** The one small line under the value: delta, then the age from 5 minutes or "stale · 22 min". */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun headerLine(
     reading: HomeHeaderReading,
@@ -159,9 +167,10 @@ private fun headerLine(
         else -> null
     }
     if (sourceDelta == null && delta == null && ageLine == null) return
-    Row(
+    FlowRow(
         horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.Center,
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         if (sourceDelta != null) {
             Text(

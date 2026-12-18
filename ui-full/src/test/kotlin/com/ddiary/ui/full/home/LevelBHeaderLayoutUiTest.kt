@@ -33,6 +33,7 @@ import com.ddiary.ui.theme.DdiaryTheme
 import java.time.LocalDate
 import java.util.Locale
 import kotlin.test.Test
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -68,6 +69,44 @@ class LevelBHeaderLayoutUiTest {
         composeRule.onNodeWithText("2 min ago", useUnmergedTree = true).assertDoesNotExist()
     }
 
+    @Test
+    fun freshReadingAtFontScaleTwoKeepsTheInfoButtonClearOfTheValueArrowAndBadge() {
+        showHome(FRESH_READING, fontScale = 2f)
+        assertCornerStaysClear("5 min ago")
+    }
+
+    @Test
+    fun staleReadingAtFontScaleTwoKeepsTheInfoButtonClearOfTheValueArrowAndBadge() {
+        showHome(STALE_READING, fontScale = 2f)
+        assertCornerStaysClear("stale · 22 min")
+    }
+
+    private fun assertCornerStaysClear(ageText: String) {
+        val density = composeRule.density
+        val value = bounds("124")
+        val arrow = bounds("\u2197")
+        val badge = bounds("\u25BC Low")
+        val delta = bounds("+4 in 5 min")
+        val age = bounds(ageText)
+        val info = composeRule.onNodeWithContentDescription("Source and trend")
+            .fetchSemanticsNode().boundsInRoot
+        val content = composeRule.onNodeWithContentDescription("Glucose 124", substring = true)
+            .fetchSemanticsNode().boundsInRoot
+        val cardLeft = with(density) { 16.dp.toPx() }
+        val cardRight = with(density) { (360 - 16).dp.toPx() }
+        val cardBottom = content.bottom + with(density) { 8.dp.toPx() }
+        listOf("value" to value, "arrow" to arrow, "badge" to badge).forEach { (name, rect) ->
+            assertFalse(info.overlaps(rect), "info button $info must not overlap the $name $rect")
+        }
+        listOf("value" to value, "arrow" to arrow, "badge" to badge, "delta" to delta, "age" to age, "info" to info)
+            .forEach { (name, rect) ->
+                assertTrue(
+                    rect.left >= cardLeft - 0.5f && rect.right <= cardRight + 0.5f && rect.bottom <= cardBottom + 0.5f,
+                    "$name $rect must stay inside the card ($cardLeft..$cardRight, bottom $cardBottom)",
+                )
+            }
+    }
+
     private fun assertHeaderLayout(ageText: String) {
         val value = bounds("124")
         val arrow = bounds("\u2197")
@@ -92,7 +131,7 @@ class LevelBHeaderLayoutUiTest {
     private fun bounds(text: String): Rect = composeRule.onNodeWithText(text, useUnmergedTree = true)
         .fetchSemanticsNode().boundsInRoot
 
-    private fun showHome(reading: HomeHeaderReading) {
+    private fun showHome(reading: HomeHeaderReading, fontScale: Float = 1f) {
         val state = LevelBHomeState(
             range = TargetRange.DEFAULT,
             status = RangeStatus.BELOW,
@@ -101,7 +140,7 @@ class LevelBHeaderLayoutUiTest {
         )
         composeRule.setContent {
             val hostDensity = LocalDensity.current
-            CompositionLocalProvider(LocalDensity provides Density(hostDensity.density, fontScale = 1f)) {
+            CompositionLocalProvider(LocalDensity provides Density(hostDensity.density, fontScale = fontScale)) {
                 DdiaryTheme(darkTheme = false) {
                     val slots = rememberLevelBChartSlots(
                         state = state,
