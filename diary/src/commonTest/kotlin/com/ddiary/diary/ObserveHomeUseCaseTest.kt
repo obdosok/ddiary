@@ -6,7 +6,10 @@ import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.glucose.GlucoseValue
 import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.domain.insulin.InsulinUnits
+import com.ddiary.domain.meal.Macronutrients
+import com.ddiary.domain.meal.MealComponent
 import com.ddiary.domain.meal.MealRecord
+import com.ddiary.domain.meal.NaturalUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -174,8 +177,8 @@ class ObserveHomeUseCaseTest {
         meal.emitMeals(
             listOf(
                 mealReading("older", NOW - 4 * HOUR_MS),
+                mealReading("manual-middle", NOW - 2 * HOUR_MS, SourceId.MANUAL),
                 mealReading("newest", NOW - HOUR_MS),
-                mealReading("middle", NOW - 2 * HOUR_MS),
             ),
         )
 
@@ -331,16 +334,20 @@ class ObserveHomeUseCaseTest {
         updatedAtMs = utcEpochMs,
     )
 
-    private fun mealReading(id: String, utcEpochMs: Long): MealReading = MealReading(
+    private fun mealReading(
+        id: String,
+        utcEpochMs: Long,
+        source: SourceId = SourceId.LOCAL_COMPANION,
+    ): MealReading = MealReading(
         id = id,
         meal = MealRecord(
             text = "beet soup",
-            components = emptyList(),
+            components = if (source == SourceId.MANUAL) listOf(beetSoup) else emptyList(),
             reportedCarbsGrams = 41.0,
-            source = SourceId.LOCAL_COMPANION,
+            source = source,
         ),
         eventTime = EventTime(utcEpochMs, 0),
-        externalId = "ext-$id",
+        externalId = if (source == SourceId.MANUAL) null else "ext-$id",
         updatedAtMs = utcEpochMs,
         sourceRevision = 1L,
     )
@@ -376,6 +383,13 @@ class ObserveHomeUseCaseTest {
         utcEpochMs: Long,
         doseUnits: Double = 4.0,
     ): InsulinRecord = dose(id, utcEpochMs, doseUnits).copy(category = InsulinCategory.BASAL)
+
+    private val beetSoup = MealComponent(
+        name = "Beet soup",
+        naturalUnit = NaturalUnit.PIECE,
+        unitCount = 1.0,
+        macrosPerUnit = Macronutrients(carbsGrams = 41.0, proteinGrams = 2.0, fatGrams = 1.0),
+    )
 
     private companion object {
         const val MINUTE_MS = 60_000L
