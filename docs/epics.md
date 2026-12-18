@@ -181,7 +181,7 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
 
 ## EP03 — Real Data & Chart
 
-- **Status:** open
+- **Status:** done (accepted on the owner's phone 2026-12-18, [D170](journal.md))
 - **Goal:** Connect the first real source of glucose, insulin, and meals via `:ingest:local-events` (the read-only loopback local companion events API on the same phone; [local-events-api-v1.md](specs/local-events-api-v1.md), [ADR 0005](adr/0005-local-companion-loopback-ingestion.md)) through one sync use case, render the Compose `Canvas` glucose chart (6-hour default view over 3 loaded days, minimap, zoom, jump to date) with event markers (`LO`/`HI` shown, `IMPLAUSIBLE` hidden) and the reading header's stale and no-data states, show imported records in History, and add the Level B basics to the `full` daily build.
 - **Components touched:** `C01`, `C03`, `C04`, `C06`, `C07`, `C10`, `C11`
 - **Acceptance scenario:** Install `:app-full` on the owner's phone alongside the local companion app; it syncs on opening and by Refresh, and real glucose, insulin, and meal history appears on the chart and (insulin and meals) in History; zoom, the minimap, and jump to date work; the header shows the source, age, and the stale state; a deleted imported dose does not come back after Refresh ([D135](journal.md)); switching units and language updates the chart; `full` shows the range colours, app-computed trend, and TIR tile. `:app-store` builds and shows the same Level A data without them.
