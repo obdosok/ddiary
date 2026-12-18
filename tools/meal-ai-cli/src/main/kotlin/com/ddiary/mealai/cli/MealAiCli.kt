@@ -35,7 +35,8 @@ fun main(args: Array<String>) {
 /** Developer CLI runner for live meal-analysis testing (see docs/adr/0006-openai-compat-llm-adapter.md). */
 object MealAiCli {
     private const val USAGE: String =
-        "Usage: --text \"<meal description>\" [--image <path>] [--locale en|ru]"
+        "Usage: --text \"<meal description>\" [--image <path>] [--locale en|ru] [--mode meal|label] " +
+            "[--previous-draft-file <path> --clarify \"<text>\"] [--save-draft-file <path>]"
 
     fun resolveLanguageTag(
         locale: AppLocale,
@@ -103,7 +104,15 @@ object MealAiCli {
             executeAnalysis(
                 httpClient = httpClient,
                 envConfig = envConfig,
-                input = MealAnalysisInput(text = parsedArgs.text, photo = photo, languageTag = languageTag),
+                input = MealAnalysisInput(
+                    text = parsedArgs.text,
+                    photo = photo,
+                    languageTag = languageTag,
+                    mode = parsedArgs.mode,
+                    previousDraft = parsedArgs.previousDraftFile?.let(DraftFile::read),
+                    clarification = parsedArgs.clarification,
+                ),
+                saveDraftFile = parsedArgs.saveDraftFile,
                 out = out,
             )
         } finally {
@@ -115,6 +124,7 @@ object MealAiCli {
         httpClient: HttpClient,
         envConfig: CliEnvConfig,
         input: MealAnalysisInput,
+        saveDraftFile: String?,
         out: (String) -> Unit,
     ): Int {
         val client = OpenAiCompatLlmClient(config = envConfig.compatConfig, httpClient = httpClient)
@@ -138,6 +148,10 @@ object MealAiCli {
                     out("[validation_retry] ${event.attempt}: ${event.reason}")
                 is MealAnalysisEvent.Completed -> {
                     exitCode = renderResult(event.result, out)
+                    val result = event.result
+                    if (saveDraftFile != null && result is MealAnalysisResult.Success) {
+                        DraftFile.write(saveDraftFile, result.draft.components)
+                    }
                 }
             }
         }

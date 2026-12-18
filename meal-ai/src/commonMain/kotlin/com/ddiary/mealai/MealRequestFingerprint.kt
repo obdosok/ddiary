@@ -4,7 +4,7 @@ package com.ddiary.mealai
 class MealRequestFingerprint(
     val mode: MealAnalysisMode,
     val text: String?,
-    val previousDraftJson: String?,
+    val refinement: MealRefinementFingerprint?,
     val photoBytes: ByteArray?,
     val providerHost: String,
     val model: String,
