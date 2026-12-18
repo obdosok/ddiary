@@ -16,6 +16,7 @@ internal data class ParsedCliArgs(
     val previousDraftFile: String? = null,
     val clarification: String? = null,
     val saveDraftFile: String? = null,
+    val redTeamFile: String? = null,
     val error: String? = null,
 )
 
@@ -40,6 +41,7 @@ internal object CliConfigParser {
 
     private val valueFlags = setOf(
         "--text", "--image", "--locale", "--mode", "--previous-draft-file", "--clarify", "--save-draft-file",
+        "--red-team",
     )
 
     fun parseArgs(args: Array<String>): ParsedCliArgs {
@@ -73,6 +75,7 @@ internal object CliConfigParser {
             previousDraftFile = previousDraftFile,
             clarification = clarification,
             saveDraftFile = values["--save-draft-file"],
+            redTeamFile = values["--red-team"],
             error = finalError,
         )
     }
@@ -81,6 +84,8 @@ internal object CliConfigParser {
         val imagePath = values["--image"]
         val previousDraftFile = values["--previous-draft-file"]
         return when {
+            "--red-team" in values && values.size > 1 -> "--red-team runs alone; give no other flag"
+            "--red-team" in values -> null
             "--mode" in values && values["--mode"] != mode.code -> "--mode must be meal or label"
             values["--text"].isNullOrBlank() && imagePath == null -> "Provide --text and/or --image"
             (previousDraftFile == null) != (values["--clarify"] == null) ->

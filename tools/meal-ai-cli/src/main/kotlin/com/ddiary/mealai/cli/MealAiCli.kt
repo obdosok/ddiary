@@ -36,7 +36,7 @@ fun main(args: Array<String>) {
 object MealAiCli {
     private const val USAGE: String =
         "Usage: --text \"<meal description>\" [--image <path>] [--locale en|ru] [--mode meal|label] " +
-            "[--previous-draft-file <path> --clarify \"<text>\"] [--save-draft-file <path>]"
+            "[--previous-draft-file <path> --clarify \"<text>\"] [--save-draft-file <path>] | --red-team <file>"
 
     fun resolveLanguageTag(
         locale: AppLocale,
@@ -74,6 +74,12 @@ object MealAiCli {
                 out("Error: ${imageResult.reason}")
                 1
             }
+            parsedArgs.redTeamFile != null -> RedTeamCli.run(
+                file = parsedArgs.redTeamFile,
+                envConfig = requireNotNull(configResult.config),
+                httpClientFactory = httpClientFactory,
+                out = out,
+            )
             else -> runConfigured(
                 parsedArgs = parsedArgs,
                 envConfig = requireNotNull(configResult.config),
