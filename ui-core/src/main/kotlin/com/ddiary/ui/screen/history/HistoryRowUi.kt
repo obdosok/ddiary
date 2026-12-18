@@ -1,5 +1,6 @@
 package com.ddiary.ui.screen.history
 
+import com.ddiary.diary.PhotoRef
 import com.ddiary.ui.component.TimelineRecordKind
 
 data class HistoryRowUi(
@@ -10,4 +11,6 @@ data class HistoryRowUi(
     val eventTimeText: String,
     val isOutOfRange: Boolean = false,
     val editable: Boolean = true,
+    /** The meal's cover photo, the first in capture order (UI spec 0004). */
+    val photoRef: PhotoRef? = null,
 )

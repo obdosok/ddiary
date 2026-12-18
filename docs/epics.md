@@ -293,7 +293,7 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
   9. [T05.14](tasks/C05/T05.14-decision-pre-check-experiment.md) — Decision-model pre-check experiment in the dev CLI (A, R1, M; measurement only, any time after T05.12)
   10. [T10.39](tasks/C10/T10.39-ai-settings-and-consent.md) — AI settings: provider, own key, and consent (B, R3, M)
   11. [T04.32](tasks/C04/T04.32-ai-draft-in-the-meal-form.md) — AI draft in the meal form: parse and refine (B, R3, L)
-  12. [T04.33](tasks/C04/T04.33-meal-photo-and-label.md) — Meal photo and nutrition table photo in the meal form (B, R3, M)
+  12. [T04.33](tasks/C04/T04.33-meal-photo-and-label.md) — Meal photos in the meal form (B, R3, M)
   13. [T04.34](tasks/C04/T04.34-barcode-scan-in-the-meal-form.md) — Barcode scan in the meal form (B, R2, M; after the scanner dependency is approved)
 
 ---

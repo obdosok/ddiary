@@ -11,9 +11,7 @@ import com.ddiary.data.SqlDelightInsulinRepository
 import com.ddiary.data.SqlDelightMealRepository
 import com.ddiary.data.SqlDelightSettingsRepository
 import com.ddiary.data.db.LevelADatabase
-import com.ddiary.diary.ObserveHistoryUseCase
 import com.ddiary.diary.ObserveHomeUseCase
-import com.ddiary.diary.ObserveInjectionSitesUseCase
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
 import com.ddiary.platform.logging.Logging
 import com.ddiary.platform.logging.LoggingComponents
@@ -115,27 +113,27 @@ class DdiaryApplication : Application() {
             clock = logging.clock,
             localDateTimeConverter = localDateTimeConverter,
         )
-        historySlice = HistoryDependencies(
-            observeHistory = ObserveHistoryUseCase(glucoseRepository, insulinRepository, mealRepository, logging.clock),
-            observeInsulinCatalog = ObserveInsulinCatalogUseCase(insulinCatalogRepository),
-            observeInjectionSites = ObserveInjectionSitesUseCase(injectionSiteRepository),
-            idGenerator = logging.idGenerator,
-            logger = logging.logger,
-            clock = logging.clock,
-        )
         val composerRepositories = ComposerRepositories(
             glucoseRepository, insulinRepository, insulinCatalogRepository, injectionSiteRepository,
         )
         val ai = AiWiring(this, settingsRepository, logging, database).also { aiComponents = it }
+        syncComponents = syncSlice(database, composerRepositories, mealRepository, logging, localOffsetResolver)
+        startMealSearchKeyBackfill(database, requireNotNull(syncComponents).backgroundScope)
+        val photos = mealPhotoSupport(
+            this, startMealPhotoStore(this, database, logging, requireNotNull(syncComponents).backgroundScope), logging,
+        )
+        historySlice = historyDependencies(
+            repositories = composerRepositories,
+            mealRepository = mealRepository,
+            logging = logging,
+            photoThumbnails = photos.thumbnails,
+        )
         composerSlice = composerDependencies(
             database, composerRepositories, mealRepository, logging, localDateTimeConverter,
-        ).copy(mealAi = ai.mealSupport)
+        ).copy(mealAi = ai.mealSupport, mealPhotos = photos)
         chartComponents = chartSlice(
             composerRepositories, mealRepository, settingsRepository, logging, localDateTimeConverter,
         )
-        syncComponents = syncSlice(database, composerRepositories, mealRepository, logging, localOffsetResolver)
-        startMealSearchKeyBackfill(database, requireNotNull(syncComponents).backgroundScope)
-        startMealPhotoStore(this, database, logging, requireNotNull(syncComponents).backgroundScope)
         settingsComponents = settingsSlice(
             repository = settingsRepository,
             siteRepository = injectionSiteRepository,

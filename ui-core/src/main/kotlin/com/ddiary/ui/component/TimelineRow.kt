@@ -35,6 +35,7 @@ internal fun timelineRow(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     onClickLabel: String? = null,
+    thumbnail: (@Composable () -> Unit)? = null,
 ) {
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     val typography = DdiaryTypography.from(MaterialTheme.typography)
@@ -82,6 +83,7 @@ internal fun timelineRow(
                 outOfRangeMarker()
             }
         }
+        thumbnail?.invoke()
         Text(
             text = row.eventTimeText,
             style = typography.meta,
