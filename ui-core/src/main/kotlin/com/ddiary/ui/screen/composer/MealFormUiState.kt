@@ -43,10 +43,17 @@ internal fun MealFormUiState.hasComponentFavourite(name: String): Boolean {
     return favourites.any { it.kind == FavouriteKind.COMPONENT && Favourite.nameKey(it.name) == key }
 }
 
-/** A favourite needs a non-blank name: the saved text, else the saved component names (`pinMeal`). */
+/**
+ * A favourite needs components and a non-blank name: the saved text, else the saved component names (`pinMeal`);
+ * a title-only meal has none until it has carbs (D186).
+ */
 internal fun MealFormUiState.mealFavouriteName(): String? =
-    openingDescription.takeIf { it.isNotBlank() }
-        ?: openingComponents.joinToString(", ") { it.nameText }.takeIf { it.isNotBlank() }
+    if (openingComponents.isEmpty()) {
+        null
+    } else {
+        openingDescription.takeIf { it.isNotBlank() }
+            ?: openingComponents.joinToString(", ") { it.nameText }.takeIf { it.isNotBlank() }
+    }
 
 internal fun MealFormUiState.hasMealFavourite(): Boolean {
     val key = Favourite.nameKey(mealFavouriteName() ?: return false)
@@ -86,3 +93,12 @@ internal fun MealFormUiState.componentMacros(key: Long): Macronutrients? {
 /** The component whose sheet is open, if it still exists. */
 internal fun MealFormUiState.openComponent(): MealComponentDraft? =
     expandedKey?.let { key -> components.firstOrNull { it.key == key } }
+
+// The editor of a title-only meal shows its title in the field, so the field text is the title, not a food
+// search (D186).
+internal fun MealFormUiState.retypedTitleOrDescription(): String =
+    if (components.isEmpty() && openingComponents.isEmpty() && openingDescription.isNotBlank()) {
+        search.query.trim().ifEmpty { description }
+    } else {
+        description
+    }

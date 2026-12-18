@@ -19,8 +19,7 @@ internal fun mealSearchResults(
 ) {
     val text = search.query.trim()
     val shown = text == search.resultsQuery
-    // A meal without carbs is not offered as "0 g".
-    val meals = if (shown) search.meals.filter { it.carbsGrams != null } else emptyList()
+    val meals = if (shown) search.meals else emptyList()
     val foods = if (shown) search.components else emptyList()
     if (text.isEmpty() && meals.isEmpty() && foods.isEmpty()) return
     val formatter = rememberMealFormatter()
@@ -30,7 +29,7 @@ internal fun mealSearchResults(
             resultCaption(R.string.meal_search_meals_caption)
             meals.forEachIndexed { index, record ->
                 if (index > 0) groupDivider()
-                mealResultRow(record, requireNotNull(record.carbsGrams), text, enabled, controller)
+                mealResultRow(record, text, enabled, controller)
             }
         }
         if (foods.isNotEmpty()) {
@@ -81,18 +80,23 @@ private fun resultCaption(captionRes: Int) {
 @Composable
 private fun mealResultRow(
     record: MealRecord,
-    carbs: Double,
     query: String,
     enabled: Boolean,
     controller: MealFormController,
 ) {
     val formatter = rememberMealFormatter()
+    // A meal without carbs is shown as unknown, never as "0 g" (D186).
+    val carbs = record.carbsGrams
     suggestionRow(
         content = SuggestionRowContent(
             title = record.suggestionTitle(),
-            subtitle = stringResource(R.string.meal_suggestion_meal, formatter.formatWhole(carbs)),
+            subtitle = if (carbs == null) {
+                stringResource(R.string.meal_suggestion_meal_no_carbs)
+            } else {
+                stringResource(R.string.meal_suggestion_meal, formatter.formatWhole(carbs))
+            },
             highlight = query,
-            trailing = stringResource(R.string.meal_component_carbs, formatter.formatWhole(carbs)),
+            trailing = carbs?.let { stringResource(R.string.meal_component_carbs, formatter.formatWhole(it)) },
         ),
         enabled = enabled,
         onClick = { controller.onSearchMealPicked(record) },

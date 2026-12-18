@@ -15,10 +15,18 @@ internal fun MealFormController.openRepeat(draft: RepeatMealDraft) {
     store.updateMeal { MealFormUiState().withRepeat(draft, this) }
     observeFavourites()
     observeQuick()
+    val title = draft.text.trim()
+    if (draft.components.isEmpty() && title.isNotEmpty()) requestSearch(title)
 }
 
+// A draft without components puts its title into the field, never into a hidden name (D186).
 private fun MealFormUiState.withRepeat(draft: RepeatMealDraft, controller: MealFormController) = copy(
-    description = draft.text,
+    description = if (draft.components.isEmpty()) "" else draft.text,
+    search = if (draft.components.isEmpty() && draft.text.isNotBlank()) {
+        MealSearchState(focused = true, query = draft.text.trim())
+    } else {
+        search
+    },
     components = draft.components.map {
         it.toDraft(key = controller.nextKey++, formatter = controller.environment.formatter)
     },

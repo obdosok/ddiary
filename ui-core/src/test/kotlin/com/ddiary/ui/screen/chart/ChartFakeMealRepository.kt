@@ -5,6 +5,7 @@ import com.ddiary.diary.MealImportWriteResult
 import com.ddiary.diary.MealReading
 import com.ddiary.diary.MealRepository
 import com.ddiary.domain.meal.MealComponent
+import com.ddiary.domain.SourceId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -70,7 +71,8 @@ internal class ChartFakeMealRepository : MealRepository {
         return meals.value
             .filter { it.id !in deletedIds.value }
             .filter {
-                (it.meal.components.isNotEmpty() || it.meal.reportedCarbsGrams != null) &&
+                (it.meal.components.isNotEmpty() || it.meal.reportedCarbsGrams != null ||
+                    (it.meal.source == SourceId.MANUAL && it.meal.text.isNotBlank())) &&
                     searchKey(it).contains(normalized)
             }
             .sortedWith(

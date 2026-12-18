@@ -1,5 +1,6 @@
 package com.ddiary.ui.chart
 
+import com.ddiary.ui.screen.composer.storedMeal
 import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.domain.insulin.InsulinUnits
 import com.ddiary.ui.format.GlucoseFormatter
@@ -199,6 +200,16 @@ class ChartMarkersTest {
         kind = ChartEventKind.BASAL,
         dose = InsulinUnits(dose),
     )
+
+    @Test
+    fun aManualTitleOnlyMealIsAMarkerWithoutCarbs() {
+        val reading = storedMeal(text = "beet soup", components = emptyList())
+
+        val event = ChartEvent.from(reading)
+
+        assertNull(event.carbsGrams)
+        assertEquals("beet soup", event.mealText)
+    }
 
     private fun meal(
         utcMs: Long,
