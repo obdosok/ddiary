@@ -55,7 +55,7 @@ fun MealFormController.onRecentTapped(reading: MealReading) {
  */
 internal fun MealFormController.openRepeat(draft: RepeatMealDraft) {
     session += 1
-    stopSuggestions()
+    stopSearch()
     store.updateMeal { MealFormUiState().withRepeat(draft, this) }
     observeFavourites()
     observeRecent()

@@ -37,7 +37,7 @@ class ComposerMealRepeatUiTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("Recent").assertDoesNotExist()
-        composeRule.onNodeWithText("Porridge").assertIsDisplayed()
+        composeRule.onNodeWithText("\"Porridge\"", substring = true).assertIsDisplayed()
         composeRule.onNodeWithText("Oats", substring = true).assertIsDisplayed()
         assertEquals(1, viewModel.state.value.meal.components.size)
     }
@@ -108,7 +108,8 @@ class ComposerMealRepeatUiTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("New entry").assertIsDisplayed()
-        composeRule.onAllNodesWithText("Beet soup").assertCountEquals(2)
+        composeRule.onAllNodesWithText("Beet soup").assertCountEquals(1)
+        composeRule.onNodeWithText("\"Beet soup\"", substring = true).assertIsDisplayed()
         composeRule.onNodeWithText("Save").assertIsDisplayed()
         assertEquals("", viewModel.state.value.meal.components.single().proteinText)
     }

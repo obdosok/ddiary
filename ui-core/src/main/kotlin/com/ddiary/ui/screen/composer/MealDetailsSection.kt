@@ -69,11 +69,26 @@ internal fun mealDetailsSection(state: MealFormUiState, controller: MealFormCont
                 modifier = Modifier.fillMaxWidth().padding(DdiaryDimensions.space3),
                 verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
             ) {
+                nameField(state, controller, enabled)
                 portionsControl(state.portionFactor, controller, enabled, formatter)
                 durationControl(state.duration, controller, enabled)
                 mealSectionLabel(stringResource(R.string.meal_texture_note))
             }
         }
+    }
+}
+
+@Composable
+private fun nameField(state: MealFormUiState, controller: MealFormController, enabled: Boolean) {
+    Column(verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space1)) {
+        mealSectionLabel(stringResource(R.string.meal_name_caption))
+        mealCompactField(
+            value = state.description,
+            onValueChange = controller::onDescriptionChanged,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = enabled,
+            config = MealFieldConfig(placeholder = state.mealText().ifEmpty { null }, maxLines = 3),
+        )
     }
 }
 
@@ -95,6 +110,7 @@ private fun durationControl(selected: MealDuration?, controller: MealFormControl
 private fun mealDetailsSummary(state: MealFormUiState, formatter: MealNumberFormatter): String {
     val textured = state.components.count { it.texture != null }
     val parts = listOfNotNull(
+        state.mealText().trim().takeIf { it.isNotEmpty() }?.let { stringResource(R.string.meal_details_name, it) },
         stringResource(R.string.meal_details_portion, formatter.formatCount(state.portionFactor)),
         state.duration?.let { duration ->
             if (duration == MealDuration.AT_ONCE) {

@@ -3,12 +3,11 @@ package com.ddiary.ui.screen.composer
 import com.ddiary.domain.meal.MealComponent
 import com.ddiary.domain.meal.MealRecord
 
-/** Description suggestions with the trimmed query they belong to, so a stale list is never shown (UI spec 0003). */
-data class MealSuggestionsState(
+/** The meal search page: open flag, typed text, and the results of the latest finished query (UI spec 0003 2a). */
+data class MealSearchState(
+    val open: Boolean = false,
     val query: String = "",
     val meals: List<MealRecord> = emptyList(),
     val components: List<MealComponent> = emptyList(),
-) {
-    val isEmpty: Boolean
-        get() = meals.isEmpty() && components.isEmpty()
-}
+    val resultsQuery: String = "",
+)

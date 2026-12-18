@@ -23,43 +23,11 @@ import com.ddiary.ui.R
 import com.ddiary.ui.theme.DdiaryColors
 import com.ddiary.ui.theme.DdiaryTypography
 
-/** Past-meal rows then component rows below the description field, in the group style (UI spec 0003 section 2a). */
-@Composable
-internal fun mealSuggestionRows(suggestions: MealSuggestionsState, enabled: Boolean, controller: MealFormController) {
-    val formatter = rememberMealFormatter()
-    Column {
-        suggestions.meals.forEach { record ->
-            // Carbs are shown only when the record has them; a meal without them is not offered as "0 g".
-            val carbs = record.carbsGrams ?: return@forEach
-            groupDivider()
-            suggestionRow(
-                content = SuggestionRowContent(
-                    title = record.suggestionTitle(),
-                    subtitle = stringResource(R.string.meal_suggestion_meal, formatter.formatWhole(carbs)),
-                    highlight = suggestions.query,
-                    trailing = stringResource(R.string.meal_component_carbs, formatter.formatWhole(carbs)),
-                ),
-                enabled = enabled,
-                onClick = { controller.onMealSuggestionPicked(record) },
-            )
-        }
-        suggestions.components.forEach { component ->
-            groupDivider()
-            componentSuggestionRow(
-                component = component,
-                match = ResultMatch(formatter, highlight = suggestions.query, showSource = true),
-                enabled = enabled,
-            ) { controller.onComponentSuggestionPicked(component) }
-        }
-    }
-}
-
 /** How a component result is drawn: number formatting, the bold match, and whether the meta line names the source. */
 internal data class ResultMatch(val formatter: MealNumberFormatter, val highlight: String, val showSource: Boolean)
 
 /**
- * One component result, shared by the description suggestions and the "+ Component" search. The search lists
- * its results under source captions, so it leaves the source out of the meta line (`showSource` false).
+ * One component result, on the meal search page; `showSource` adds history or library to the meta line.
  */
 @Composable
 internal fun componentSuggestionRow(
@@ -176,5 +144,5 @@ private fun macrosLine(macros: SuggestionMacros): String = when (macros) {
     }
 }
 
-private fun MealRecord.suggestionTitle(): String =
+internal fun MealRecord.suggestionTitle(): String =
     text.ifBlank { components.joinToString(", ") { it.name } }

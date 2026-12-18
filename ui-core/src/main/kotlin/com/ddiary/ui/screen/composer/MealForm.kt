@@ -8,7 +8,7 @@ import androidx.compose.ui.res.stringResource
 import com.ddiary.ui.R
 import com.ddiary.ui.theme.DdiaryDimensions
 
-/** Meal form layout: What you ate, favourites and recent, the Components group, details (UI spec 0003 section 2a). */
+/** Meal form layout: search entry, favourites, recent, Components, details (UI spec 0003 section 2a). */
 @Composable
 internal fun mealForm(state: MealFormUiState, controller: MealFormController, editing: Boolean, deleting: Boolean) {
     val enabled = !state.isSaving
@@ -17,14 +17,13 @@ internal fun mealForm(state: MealFormUiState, controller: MealFormController, ed
             mealFavouriteChip(state.hasMealFavourite(), enabled && !deleting, controller::onMealFavouriteToggled)
         }
         formGroup(caption = stringResource(R.string.meal_what_you_ate_caption)) {
-            mealDescriptionField(state, controller, enabled)
+            mealSearchEntry(controller, enabled)
         }
         if (state.isEmptyNewForm(editing)) {
             mealQuickChips(state.favourites, enabled, controller)
             mealRecentChips(state.recent, enabled, controller)
         }
-        componentsSection(state, controller, enabled)
-        componentSearchResults(state.componentSearch, controller, enabled)
+        if (state.components.isNotEmpty()) componentsSection(state, controller, enabled)
         mealDetailsSection(state, controller, enabled)
     }
 }
@@ -58,6 +57,5 @@ private fun componentsSection(state: MealFormUiState, controller: MealFormContro
             )
             groupDivider()
         }
-        addComponentSection(state, controller, enabled)
     }
 }

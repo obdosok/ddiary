@@ -2,10 +2,8 @@ package com.ddiary.ui.screen.composer
 
 import com.ddiary.domain.meal.NaturalUnit
 
-fun MealFormController.onDescriptionChanged(text: String) {
+fun MealFormController.onDescriptionChanged(text: String) =
     edit { it.copy(description = text, saveErrorVisible = false) }
-    if (editable()) requestSuggestions(text)
-}
 
 fun MealFormController.onComponentNameChanged(key: Long, text: String) =
     changeComponent(key, { it.copy(name = null) }) { it.copy(nameText = text) }

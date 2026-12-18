@@ -3,12 +3,14 @@ package com.ddiary.ui.screen.composer
 import com.ddiary.diary.Favourite
 import com.ddiary.diary.FavouriteKind
 import com.ddiary.diary.MealReading
+import com.ddiary.diary.mealTextOrAuto
 import com.ddiary.domain.meal.Macronutrients
 import com.ddiary.domain.meal.MealDraft
 import com.ddiary.domain.meal.MealDuration
 
 /** Immutable state of the composer's Meal form (UI spec 0003, module spec 0006). */
 data class MealFormUiState(
+    /** The optional meal name; blank means the name is built from the component names on save. */
     val description: String = "",
     val components: List<MealComponentDraft> = emptyList(),
     val favourites: List<Favourite> = emptyList(),
@@ -26,13 +28,16 @@ data class MealFormUiState(
     val openingComponents: List<MealComponentDraft> = emptyList(),
     val openingPortionFactor: Double = 1.0,
     val openingDuration: MealDuration? = null,
-    val suggestions: MealSuggestionsState = MealSuggestionsState(),
-    val componentSearch: ComponentSearchState = ComponentSearchState(),
+    val search: MealSearchState = MealSearchState(),
 )
 
 /** Favourite chips show only on an empty new form (UI spec 0003 section 2). */
 internal fun MealFormUiState.isEmptyNewForm(editing: Boolean): Boolean =
     !editing && components.isEmpty() && description.isEmpty()
+
+/** The text saved for the meal and shown as the name placeholder: the typed name, else the component names. */
+internal fun MealFormUiState.mealText(): String =
+    mealTextOrAuto(description, components.map { it.nameText.trim() })
 
 /** The star reads "In favourites" when a component favourite has the same normalized name. */
 internal fun MealFormUiState.hasComponentFavourite(name: String): Boolean {

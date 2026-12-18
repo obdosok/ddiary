@@ -14,6 +14,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -106,9 +107,9 @@ class ComposerImeVisibilityUiTest {
         show(windowHeightDp = 360)
         composeRule.runOnIdle { imeVisible = true }
         composeRule.waitForIdle()
-        composeRule.onNode(hasSetTextAction() and hasText("For example: 2 cheese sandwiches"))
-            .performScrollTo()
-            .performTextInput("ri")
+        composeRule.onNodeWithText("Find or describe a dish").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNode(hasSetTextAction() and hasText("Find or describe a dish")).performTextInput("ri")
         composeRule.waitUntil(5_000L) {
             composeRule.onAllNodesWithText("Rice", substring = true).fetchSemanticsNodes().isNotEmpty()
         }

@@ -20,7 +20,7 @@ class MealFormStartingBasisTest {
             macrosPerUnit = Macronutrients(carbsGrams = 0.6, proteinGrams = 0.1, fatGrams = 0.05),
         )
         mealRepository.seed(pastMeal().let { it.copy(meal = it.meal.copy(components = listOf(component))) })
-        controller.onComponentSearchOpened()
+        controller.onSearchOpened()
     }
 
     @Test
@@ -40,7 +40,7 @@ class MealFormStartingBasisTest {
         h.pick(NaturalUnit.G, gramsPerUnit = null)
         advanceUntilIdle()
 
-        h.controller.onComponentSearchPicked(h.meal.componentSearch.results.single())
+        h.controller.onSearchComponentPicked(h.meal.search.components.single())
 
         val draft = h.meal.components.single()
         assertTrue(draft.per100g)
@@ -55,7 +55,7 @@ class MealFormStartingBasisTest {
         h.pick(NaturalUnit.SLICE, gramsPerUnit = 30.0)
         advanceUntilIdle()
 
-        h.controller.onComponentSearchPicked(h.meal.componentSearch.results.single())
+        h.controller.onSearchComponentPicked(h.meal.search.components.single())
 
         val draft = h.meal.components.single()
         assertFalse(draft.per100g)

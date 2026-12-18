@@ -36,7 +36,7 @@ class ComposerMealEditorUiTest {
         viewModel.openMeal(storedMeal(), fakes.meal)
         composeRule.showComposerSheet(viewModel)
 
-        composeRule.onNodeWithText("Porridge").assertIsDisplayed()
+        composeRule.onNodeWithText("\"Porridge\"", substring = true).assertIsDisplayed()
         composeRule.onNodeWithText("Oats", substring = true).assertIsDisplayed()
         composeRule.onNodeWithText("Delete").assertIsDisplayed()
         composeRule.onNodeWithText("Save").performClick()

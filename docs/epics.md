@@ -261,6 +261,7 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
   16. [T04.30](tasks/C04/T04.30-composer-keyboard-space.md) — Composer keeps room for the form when the keyboard is open (A)
   17. [T04.31](tasks/C04/T04.31-meal-form-redesign.md) — Meal form redesign (A, two PRs)
   18. [T04.35](tasks/C04/T04.35-meal-form-polish.md) — Meal form polish after phone review (A)
+  19. [T04.36](tasks/C04/T04.36-meal-smart-field.md) — One smart meal field: search and describe in one screen (A)
 
 ---
 
