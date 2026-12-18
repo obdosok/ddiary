@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -240,11 +239,12 @@ private fun sheetHeader(editing: Boolean, typography: DdiaryTypography, onCancel
                 .weight(1f)
                 .semantics { heading() },
         )
-        AssistChip(
+        TextButton(
             onClick = onCancel,
             modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),
-            label = { Text(text = stringResource(R.string.common_cancel), style = typography.label) },
-        )
+        ) {
+            Text(text = stringResource(R.string.common_cancel), style = typography.label)
+        }
     }
 }
 

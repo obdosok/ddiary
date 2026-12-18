@@ -44,7 +44,7 @@ class ComposerImeVisibilityUiTest {
     private fun show(windowHeightDp: Int? = null): ComposerViewModel {
         val vm = createComposerViewModel(
             insulin = InsulinFakes(meal = meals, foodDefaults = library),
-        ).apply { onOpened() }
+        ).apply { onOpened() }.withOneComponent()
         composeRule.setContent {
             DdiaryTheme(darkTheme = false) {
                 val size = if (windowHeightDp == null) Modifier else Modifier.height(windowHeightDp.dp)

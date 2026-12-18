@@ -52,7 +52,31 @@ class ComposerMealFormUiTest {
 
         composeRule.onNodeWithText("Meal").assertIsDisplayed().assertIsSelected()
         composeRule.onNodeWithText("Find or describe a dish").assertIsDisplayed()
-        composeRule.onNodeWithText("Carbs not set").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Save").assertCountEquals(0)
+    }
+
+    @Test
+    fun anEmptyFormShowsNoTotalsOrDetailsUntilTheFirstComponent() {
+        val viewModel = createComposerViewModel(insulin = InsulinFakes(meal = FakeMealRepository()))
+        viewModel.onOpened()
+        composeRule.showComposerSheet(viewModel)
+
+        composeRule.onAllNodesWithText("CARBS").assertCountEquals(0)
+        composeRule.onAllNodesWithText("Meal details").assertCountEquals(0)
+        composeRule.addComponentByName("Oats")
+        composeRule.runOnIdle { viewModel.mealForm.onComponentCollapsed() }
+        composeRule.onNodeWithText("CARBS").assertIsDisplayed()
+        composeRule.onNodeWithText("Meal details").assertIsDisplayed()
+    }
+
+    @Test
+    fun cancelClosesAnEmptyFormAsAPlainButton() {
+        val viewModel = composeRule.showComposerSheet()
+
+        composeRule.onNodeWithText("Cancel").performClick()
+        composeRule.waitForIdle()
+
+        assertFalse(viewModel.state.value.isOpen)
     }
 
     @Test
@@ -147,16 +171,16 @@ class ComposerMealFormUiTest {
     }
 
     @Test
-    fun saveWithNoComponentsShowsTheErrorAndSendsNothing() {
+    fun anEmptyFormHasNoSaveUntilTheFirstComponentIsAdded() {
         val repository = FakeMealRepository()
         val viewModel = createComposerViewModel(insulin = InsulinFakes(meal = repository))
         viewModel.onOpened()
         composeRule.showComposerSheet(viewModel)
 
-        composeRule.onNodeWithText("Save").performClick()
-        composeRule.waitForIdle()
-
-        composeRule.onNodeWithText("Add at least one component.").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Save").assertCountEquals(0)
+        composeRule.addComponentByName("Oats")
+        composeRule.runOnIdle { viewModel.mealForm.onComponentCollapsed() }
+        composeRule.onNodeWithText("Save").assertIsDisplayed()
         assertTrue(repository.inserted.isEmpty())
         assertTrue(viewModel.state.value.isOpen)
     }

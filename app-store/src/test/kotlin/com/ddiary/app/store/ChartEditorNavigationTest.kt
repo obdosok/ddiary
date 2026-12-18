@@ -44,7 +44,6 @@ import com.ddiary.diary.ObserveHistoryUseCase
 import com.ddiary.diary.ObserveHomeUseCase
 import com.ddiary.diary.ObserveInjectionSitesUseCase
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
-import com.ddiary.diary.ObserveRecentMealsUseCase
 import com.ddiary.diary.RenameCustomSiteUseCase
 import com.ddiary.diary.RepeatMealUseCase
 import com.ddiary.diary.ResolveDefaultInsulinUseCase
@@ -341,7 +340,6 @@ class ChartEditorNavigationTest {
                         favouritesUseCase(deps.favourites, deps.meal, logging),
                         SuggestMealsUseCase(deps.meal, EmptyFoodDefaultsSource, Dispatchers.Unconfined) { "en" },
                         RepeatMealUseCase(logging.clock),
-                        ObserveRecentMealsUseCase(deps.meal),
                         SuggestQuickMealsUseCase(deps.favourites, deps.meal, logging.clock),
                     ),
                     logging,

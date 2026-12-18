@@ -12,7 +12,6 @@ class MealFormController internal constructor(
     internal var nextKey = 1L
     internal var session = 0L
     internal var favouritesJob: Job? = null
-    internal var recentJob: Job? = null
     internal var quickJob: Job? = null
     internal var searchJob: Job? = null
     internal val favouritesInFlight = mutableSetOf<Long>()
@@ -24,11 +23,9 @@ class MealFormController internal constructor(
         store.updateMeal { MealFormUiState() }
         if (showFavourites) {
             observeFavourites()
-            observeRecent()
             observeQuick()
         } else {
             stopFavourites()
-            stopRecent()
             stopQuick()
         }
     }

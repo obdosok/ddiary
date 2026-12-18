@@ -31,7 +31,7 @@ class ComposerSheetAccessibilityUiTest {
 
     @Test
     fun sheetControlsHaveLabelsContentDescriptionsAndTouchTargets() {
-        composeRule.showComposerSheet()
+        composeRule.showComposerSheet(createComposerViewModel().apply { onOpened() }.withOneComponent())
 
         composeRule.onNodeWithText("New entry").assertIsDisplayed()
         composeRule.onNodeWithText("Save").assertIsDisplayed()

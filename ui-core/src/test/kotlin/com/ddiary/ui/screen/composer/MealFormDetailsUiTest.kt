@@ -172,8 +172,8 @@ class MealFormDetailsUiTest {
 
     @Test
     fun mealDetailsExpandsAndTheStepperDurationAndSummaryFollow() {
-        val viewModel = composeRule.showWith(null)
-        composeRule.onNodeWithText("portion ×1").performScrollTo().assertIsDisplayed()
+        val viewModel = composeRule.showWith(mealDraft())
+        composeRule.onNodeWithText("portion ×1", substring = true).performScrollTo().assertIsDisplayed()
 
         composeRule.onNodeWithText("Meal details").performScrollTo().performClick()
         composeRule.waitForIdle()
@@ -183,17 +183,17 @@ class MealFormDetailsUiTest {
 
         composeRule.onNodeWithText("×1.5").assertIsDisplayed()
         composeRule.onNodeWithText("~30 min").assertIsSelected()
-        composeRule.onNodeWithText("portion ×1.5 · over ~30 min").assertIsDisplayed()
+        composeRule.onNodeWithText("portion ×1.5 · over ~30 min", substring = true).assertIsDisplayed()
         assertEquals(MealDuration.ABOUT_30, viewModel.state.value.meal.duration)
         composeRule.onNodeWithText("~30 min").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("~30 min").assertIsNotSelected()
-        composeRule.onNodeWithText("portion ×1.5").assertIsDisplayed()
+        composeRule.onNodeWithText("portion ×1.5", substring = true).assertIsDisplayed()
     }
 
     @Test
     fun theDetailsRowExpandsAndCollapsesInPlace() {
-        composeRule.showWith(null)
+        composeRule.showWith(mealDraft())
 
         composeRule.onAllNodesWithText("How long you ate").assertCountEquals(0)
         composeRule.onNodeWithText("Meal details").performScrollTo().performClick()
