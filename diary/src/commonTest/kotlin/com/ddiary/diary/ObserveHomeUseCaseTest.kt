@@ -170,6 +170,62 @@ class ObserveHomeUseCaseTest {
     }
 
     @Test
+    fun lastMealIsTheNewestActiveMealAcrossManualAndImported() = runTest {
+        meal.emitMeals(
+            listOf(
+                mealReading("older", NOW - 4 * HOUR_MS),
+                mealReading("newest", NOW - HOUR_MS),
+                mealReading("middle", NOW - 2 * HOUR_MS),
+            ),
+        )
+
+        val home = useCase().first()
+
+        assertEquals("newest", home.lastMeal?.id)
+    }
+
+    @Test
+    fun deletedNewestMealFallsBackToThePreviousOne() = runTest {
+        meal.emitMeals(
+            listOf(
+                mealReading("previous", NOW - 2 * HOUR_MS),
+                mealReading("deleted", NOW - HOUR_MS),
+            ),
+        )
+        meal.markDeletedByUser("deleted")
+
+        val home = useCase().first()
+
+        assertEquals("previous", home.lastMeal?.id)
+    }
+
+    @Test
+    fun importedMealWithoutCarbsKeepsNullCarbsInsteadOfZero() = runTest {
+        meal.emitMeals(
+            listOf(
+                MealReading(
+                    id = "imported-no-carbs",
+                    meal = MealRecord(text = "", components = emptyList(), source = SourceId.LOCAL_COMPANION),
+                    eventTime = EventTime(NOW - MINUTE_MS, 0),
+                    externalId = "ext-imported-no-carbs",
+                    updatedAtMs = NOW,
+                    sourceRevision = 1L,
+                ),
+            ),
+        )
+
+        val home = useCase().first()
+
+        assertEquals("imported-no-carbs", home.lastMeal?.id)
+        assertNull(home.lastMeal?.meal?.carbsGrams)
+    }
+
+    @Test
+    fun noActiveMealLeavesLastMealNull() = runTest {
+        assertNull(useCase().first().lastMeal)
+    }
+
+    @Test
     fun refreshSlidesThe24HourWindowFromTheCurrentClock() = runTest {
         insulin.emitDoses(
             listOf(
