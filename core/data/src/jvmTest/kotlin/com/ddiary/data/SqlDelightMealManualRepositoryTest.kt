@@ -139,7 +139,7 @@ class SqlDelightMealManualRepositoryTest {
         assertEquals(SourceId.MANUAL, stored.source)
         assertEquals("ext-orig", stored.externalId)
         assertEquals(3, stored.sourceRevision)
-        assertEquals("photo-orig", stored.photoFileRef)
+        assertEquals("photo-new", stored.photoFileRef)
         assertEquals(41.0, stored.meal.reportedCarbsGrams)
         assertEquals(2.0, stored.meal.reportedProteinGrams)
         assertEquals(1.0, stored.meal.reportedFatGrams)

@@ -27,6 +27,7 @@ kotlin {
         namespace = "com.ddiary.data"
         compileSdk = 36
         minSdk = 26
+        withHostTest { }
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_17)
         }
@@ -43,6 +44,10 @@ kotlin {
         }
         androidMain.dependencies {
             implementation("app.cash.sqldelight:android-driver:2.4.1")
+        }
+        getByName("androidHostTest").dependencies {
+            implementation(kotlin("test"))
+            implementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
         }
         jvmTest.dependencies {
             implementation(kotlin("test"))
