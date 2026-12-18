@@ -15,7 +15,7 @@ import com.ddiary.ui.R
 import com.ddiary.ui.theme.DdiaryDimensions
 
 /**
- * Meal form layout: search field, then either the inline results (field focused or with text) or the smart chips,
+ * Meal form layout: search field, then either the inline results (field focused or with text) or the Repeat list,
  * Components and details (UI spec 0003 section 2a). Details appear with the first component; an existing meal
  * always shows them.
  */
@@ -30,7 +30,7 @@ internal fun mealForm(state: MealFormUiState, controller: MealFormController, ed
         if (state.search.active) {
             searchResults(state.search, controller, enabled)
         } else {
-            if (!editing) mealSmartChips(state, controller, enabled)
+            if (!editing) mealRepeatList(state, controller, enabled)
             if (state.components.isNotEmpty()) componentsSection(state, controller, enabled)
             if (editing || state.components.isNotEmpty()) mealDetailsSection(state, controller, enabled)
         }

@@ -14,6 +14,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import com.ddiary.domain.meal.MacroSource
 import com.ddiary.domain.meal.MealComponent
@@ -68,7 +69,12 @@ internal fun suggestionRow(content: SuggestionRowContent, enabled: Boolean, onCl
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     groupRow(modifier = Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = boldMatch(content.title, content.highlight), style = typography.body)
+            Text(
+            text = boldMatch(content.title, content.highlight),
+            style = typography.body,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
             content.subtitle?.let { Text(text = it, style = typography.meta, color = colors.glucoseUnit) }
         }
         content.trailing?.let { Text(text = it, style = typography.label, maxLines = 1) }

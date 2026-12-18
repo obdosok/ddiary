@@ -20,18 +20,50 @@ class SuggestQuickMealsUseCaseTest {
     private val useCase = SuggestQuickMealsUseCase(favourites, meals, clock)
 
     @Test
-    fun mealsInsideTwoHoursRankByHowOftenTheyWereEatenThenByRecency() = runTest {
+    fun mealsEatenAtLeastTwiceInsideTwoHoursRankByCountThenRecencyWithTheCountInTheRow() = runTest {
         meals.emitMeals(
             listOf(
                 meal("a1", "Oats", now - DAY + HOUR),
+                meal("a2", "Oats", now - 4 * DAY + HOUR),
                 meal("b1", "Soup", now - 2 * DAY - HOUR),
                 meal("b2", "Soup", now - 3 * DAY + 2 * HOUR),
-                meal("c1", "Rice", now - DAY - 2 * HOUR),
+                meal("b3", "Soup", now - 5 * DAY),
+                meal("c1", "Rice", now - DAY + 2 * HOUR),
+                meal("c2", "Rice", now - 5 * DAY),
                 meal("far", "Pizza", now - DAY + 3 * HOUR),
             ),
         )
 
-        assertEquals(listOf("Soup", "Oats", "Rice"), useCase.observe().first().chips.map { it.name })
+        val rows = useCase.observe().first()
+
+        assertEquals(listOf("Soup", "Rice", "Oats", "Pizza"), rows.map { it.name })
+        assertEquals(listOf(3, 2, 2, 0), rows.map { it.usualCount })
+    }
+
+    @Test
+    fun aMealEatenOnceInTheWindowIsNotUsualButTheNewest() = runTest {
+        meals.emitMeals(listOf(meal("a1", "Oats", now - DAY + HOUR)))
+
+        val rows = useCase.observe().first()
+
+        assertEquals(listOf(QuickMealReason.RECENT), rows.map { it.reason })
+        assertEquals(0, rows.single().usualCount)
+    }
+
+    @Test
+    fun atMostThreeUsualRowsAndTheNewestFillTheRest() = runTest {
+        meals.emitMeals(
+            (1..4).flatMap { n ->
+                listOf(meal("u$n-1", "Usual $n", now - DAY + n * 1_000L), meal("u$n-2", "Usual $n", now - 2 * DAY))
+            } + (1..3).map { manual("s$it", "Single $it", now - (3 + it) * DAY + SIX_HOURS) },
+        )
+
+        val rows = useCase.observe().first()
+
+        assertEquals(5, rows.size)
+        assertEquals(3, rows.count { it.reason == QuickMealReason.USUAL_TIME })
+        assertEquals(listOf("Usual 4", "Usual 3", "Usual 2"), rows.take(3).map { it.name })
+        assertEquals(listOf("Usual 1", "Single 1"), rows.drop(3).map { it.name })
     }
 
     @Test
@@ -41,20 +73,32 @@ class SuggestQuickMealsUseCaseTest {
         meals.emitMeals(
             listOf(
                 meal("early", "Snack", late.epochMs - DAY + 2 * HOUR),
+                meal("early2", "Snack", late.epochMs - 2 * DAY + 2 * HOUR),
                 meal("noon", "Lunch", late.epochMs - DAY - 11 * HOUR),
                 // 17:00 UTC with offset +7h is 00:00 local the next day: inside the window of 23:30.
                 meal("offset", "Tea", late.epochMs - 6 * HOUR - 30 * 60_000L, offsetSeconds = 7 * 3_600),
+                meal("offset2", "Tea", late.epochMs - DAY - 6 * HOUR - 30 * 60_000L, offsetSeconds = 7 * 3_600),
             ),
         )
 
-        assertEquals(listOf("Tea", "Snack"), nearMidnight.observe().first().chips.map { it.name })
+        assertEquals(listOf("Tea", "Snack", "Lunch"), nearMidnight.observe().first().map { it.name })
     }
 
     @Test
     fun mealsOlderThanThirtyDaysDoNotCount() = runTest {
-        meals.emitMeals(listOf(meal("old", "Oats", now - 31 * DAY), meal("new", "Eggs", now - 29 * DAY)))
+        meals.emitMeals(
+            listOf(
+                meal("old", "Oats", now - 31 * DAY),
+                meal("old2", "Oats", now - 32 * DAY),
+                meal("new", "Eggs", now - 29 * DAY),
+                meal("new2", "Eggs", now - 28 * DAY),
+            ),
+        )
 
-        assertEquals(listOf("Eggs"), useCase.observe().first().chips.map { it.name })
+        val rows = useCase.observe().first()
+
+        assertEquals(listOf("Eggs", "Oats"), rows.map { it.name })
+        assertEquals(listOf(QuickMealReason.USUAL_TIME, QuickMealReason.RECENT), rows.map { it.reason })
     }
 
     @Test
@@ -63,23 +107,11 @@ class SuggestQuickMealsUseCaseTest {
         favourites.save("f2", favourite("Bread", pinnedAt = 2))
         meals.emitMeals(listOf(meal("a", "oats", now - DAY), meal("b", "Soup", now - DAY)))
 
-        val chips = useCase.observe().first().chips
+        val chips = useCase.observe().first()
 
         assertEquals(listOf("Bread", "Oats", "Soup"), chips.map { it.name })
-        assertEquals(listOf(true, true, false), chips.map { it.isFavourite })
+        assertEquals(listOf(true, true, false), chips.map { it.reason == QuickMealReason.FAVOURITE })
         assertEquals(1.0, chips.first().carbsGrams)
-    }
-
-    @Test
-    fun atMostSixChipsAreReturnedWithFavouritesBeforeMeals() = runTest {
-        favourites.save("f1", favourite("Fav", pinnedAt = 1))
-        meals.emitMeals((1..8).map { meal("m$it", "Meal $it", now - DAY - it * 1_000L) })
-
-        val result = useCase.observe().first().chips.map { it.name }
-
-        assertEquals(6, result.size)
-        assertEquals("Fav", result.first())
-        assertEquals(listOf("Meal 1", "Meal 2", "Meal 3", "Meal 4", "Meal 5"), result.drop(1))
     }
 
     @Test
@@ -88,7 +120,7 @@ class SuggestQuickMealsUseCaseTest {
             listOf(imported("i", "Pasta", now - DAY, carbs = 40.0), imported("n", "Mystery", now - DAY, null)),
         )
 
-        val byName = useCase.observe().first().chips.associateBy { it.name }
+        val byName = useCase.observe().first().associateBy { it.name }
 
         assertEquals(40.0, byName.getValue("Pasta").carbsGrams)
         assertNull(byName.getValue("Mystery").carbsGrams)
@@ -96,20 +128,70 @@ class SuggestQuickMealsUseCaseTest {
     }
 
     @Test
-    fun recentRowsAreTheNewestDistinctMealsAndRepeatsCollapseKeepingTheNewest() = runTest {
+    fun theListIsFavouritesThenUsualAtThisTimeThenTheNewestWithAReasonEach() = runTest {
+        favourites.save("f1", favourite("Bread", pinnedAt = 1))
         meals.emitMeals(
             listOf(
-                manual("a1", "Oats", now - 3 * DAY + SIX_HOURS),
-                manual("b", "Soup", now - 2 * DAY + SIX_HOURS),
-                manual("a2", "  OATS ", now - DAY + SIX_HOURS),
+                manual("usual", "Oats", now - DAY + HOUR),
+                manual("usual2", "Oats", now - 2 * DAY + HOUR),
+                manual("new", "Soup", now - 2 * DAY + SIX_HOURS),
+                manual("old", "Rice", now - 3 * DAY + SIX_HOURS),
             ),
         )
 
-        assertEquals(listOf("a2", "b"), useCase.observe().first().recent.map { it.id })
+        val rows = useCase.observe().first()
+
+        assertEquals(listOf("Bread", "Oats", "Soup", "Rice"), rows.map { it.name })
+        val reasons = listOf(
+            QuickMealReason.FAVOURITE,
+            QuickMealReason.USUAL_TIME,
+            QuickMealReason.RECENT,
+            QuickMealReason.RECENT,
+        )
+        assertEquals(reasons, rows.map { it.reason })
+        assertEquals(2, rows[1].usualCount)
+        assertNull(rows.first().eventTime)
+        assertEquals(now - 2 * DAY + SIX_HOURS, rows[2].eventTime?.utcEpochMs)
     }
 
     @Test
-    fun sameTextWithDifferentComponentNamesStaysDistinctInRecent() = runTest {
+    fun atMostTwoFavouritesShowWhenOtherRowsFillTheList() = runTest {
+        (1..3).forEach { favourites.save("f$it", favourite("Fav $it", pinnedAt = it.toLong())) }
+        meals.emitMeals((1..4).map { manual("m$it", "Meal $it", now - it * DAY + SIX_HOURS) })
+
+        val rows = useCase.observe().first()
+
+        assertEquals(5, rows.size)
+        assertEquals(2, rows.count { it.reason == QuickMealReason.FAVOURITE })
+    }
+
+    @Test
+    fun moreFavouritesShowWhenFewerOtherRowsExist() = runTest {
+        (1..4).forEach { favourites.save("f$it", favourite("Fav $it", pinnedAt = it.toLong())) }
+        meals.emitMeals(listOf(manual("m1", "Meal 1", now - DAY + SIX_HOURS)))
+
+        val rows = useCase.observe().first()
+
+        assertEquals(5, rows.size)
+        assertEquals(4, rows.count { it.reason == QuickMealReason.FAVOURITE })
+    }
+
+    @Test
+    fun aMealAppearsOnceAcrossGroupsAndAFavouriteIsNotRepeatedAsAPastMeal() = runTest {
+        favourites.save("f1", favourite("Oats", pinnedAt = 1))
+        meals.emitMeals(
+            listOf(
+                manual("a1", "Oats", now - DAY + HOUR),
+                manual("b1", "Soup", now - DAY + HOUR),
+                manual("b2", " soup ", now - 2 * DAY + SIX_HOURS),
+            ),
+        )
+
+        assertEquals(listOf("Oats", "Soup"), useCase.observe().first().map { it.name })
+    }
+
+    @Test
+    fun aSingleComponentMealIsEligibleAndSameTextWithOtherComponentsStaysDistinct() = runTest {
         meals.emitMeals(
             listOf(
                 manual("a", "Lunch", now - 2 * DAY + SIX_HOURS, "Rice"),
@@ -117,72 +199,30 @@ class SuggestQuickMealsUseCaseTest {
             ),
         )
 
-        assertEquals(listOf("b", "a"), useCase.observe().first().recent.map { it.id })
+        assertEquals(listOf("Lunch", "Lunch"), useCase.observe().first().map { it.name })
     }
 
     @Test
-    fun atMostThreeRecentRowsAndRepeatsDoNotCrowdOutOlderDistinctMeals() = runTest {
+    fun atMostFiveRowsAndRepeatsDoNotCrowdOutOlderDistinctMeals() = runTest {
         meals.emitMeals(
             (1..30).map { manual("r$it", "Oats", now - DAY + SIX_HOURS + it * 1_000L) } +
-                listOf(
-                    manual("old1", "Soup", now - 4 * DAY + SIX_HOURS),
-                    manual("old2", "Rice", now - 5 * DAY + SIX_HOURS),
-                    manual("old3", "Eggs", now - 6 * DAY + SIX_HOURS),
-                ),
+                (1..6).map { manual("o$it", "Meal $it", now - (3 + it) * DAY + SIX_HOURS) },
         )
 
-        assertEquals(listOf("r30", "old1", "old2"), useCase.observe().first().recent.map { it.id })
+        assertEquals(
+            listOf("Oats", "Meal 1", "Meal 2", "Meal 3", "Meal 4"),
+            useCase.observe().first().map { it.name },
+        )
     }
 
     @Test
-    fun recentSkipsMealsAlreadyShownAsChipsAndStillShowsThreeRows() = runTest {
-        meals.emitMeals(
-            listOf(
-                manual("oats", "Oats", now - DAY + HOUR),
-                manual("soup", "Soup", now - 2 * DAY + SIX_HOURS),
-                manual("rice", "Rice", now - 3 * DAY + SIX_HOURS),
-                manual("eggs", "Eggs", now - 4 * DAY + SIX_HOURS),
-                manual("tea", "Tea", now - 5 * DAY + SIX_HOURS),
-            ),
-        )
+    fun theNewestGroupIsNotLimitedToThirtyDays() = runTest {
+        meals.emitMeals(listOf(manual("old", "Oats", now - 90 * DAY), imported("nameless", "", now - DAY, carbs = 5.0)))
 
-        val suggestions = useCase.observe().first()
+        val rows = useCase.observe().first()
 
-        assertEquals(listOf("Oats"), suggestions.chips.map { it.name })
-        assertEquals(listOf("soup", "rice", "eggs"), suggestions.recent.map { it.id })
-    }
-
-    @Test
-    fun recentSkipsAFavouriteByItsNameKeyAndOnlyTheChipsThatAreShown() = runTest {
-        favourites.save("f1", favourite("Bread", pinnedAt = 1))
-        meals.emitMeals(
-            listOf(
-                manual("bread", "bread ", now - DAY, "Flour"),
-                manual("soup", "Soup", now - 2 * DAY + SIX_HOURS),
-                manual("tea", "Tea", now - 3 * DAY + SIX_HOURS),
-                manual("rice", "Rice", now - 4 * DAY + SIX_HOURS),
-            ),
-        )
-
-        val suggestions = useCase.observe().first()
-
-        assertEquals(listOf("Bread"), suggestions.chips.map { it.name })
-        assertEquals(listOf("soup", "tea", "rice"), suggestions.recent.map { it.id })
-    }
-
-    @Test
-    fun recentIsNotLimitedToTheChipWindowAndSkipsNothingWhenNoChipIsShown() = runTest {
-        meals.emitMeals(
-            listOf(
-                manual("old", "Oats", now - 90 * DAY),
-                imported("nameless", "", now - DAY, carbs = 5.0),
-            ),
-        )
-
-        val suggestions = useCase.observe().first()
-
-        assertEquals(emptyList(), suggestions.chips)
-        assertEquals(listOf("old"), suggestions.recent.map { it.id })
+        assertEquals(listOf("Oats"), rows.map { it.name })
+        assertEquals(listOf(QuickMealReason.RECENT), rows.map { it.reason })
     }
 
     @Test
