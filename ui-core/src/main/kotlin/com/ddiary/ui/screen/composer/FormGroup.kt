@@ -29,7 +29,7 @@ private val CHIP_CORNER = 15.dp
 
 /**
  * A rounded group on a light tint over the sheet with a small uppercase caption above it
- * (UI spec 0003 section 2a, D170); [trailing] sits at the end of the caption line.
+ * (UI spec 0003 section 2a, D171); [trailing] sits at the end of the caption line.
  */
 @Composable
 internal fun formGroup(

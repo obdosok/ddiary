@@ -43,7 +43,7 @@
   - One Save tap is one action with one `TraceId`; Save calls `MealEntryService.log` (new) or `edit` (editor) with `SourceId.MANUAL`.
   - While saving, the form and Save are disabled and Save shows "Saving…".
 
-## 2a. Layout (D170)
+## 2a. Layout (D171)
 
 The meal form follows the design concept the owner approved on 2026-12-18 (grouped sections, iOS-style), replacing the inline component editor. Visual tokens come from the app theme; the numbers below are targets.
 
