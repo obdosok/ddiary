@@ -69,7 +69,7 @@ internal object DecisionReport {
                 question = question.name,
                 provider = provider,
                 cases = labelled.size,
-                failedCalls = rows.size - answered.size,
+                failedCalls = labelled.count { it.call !is DecisionCall.Answered },
                 accuracy = THRESHOLDS.map { t ->
                     labelled.count { isRight(it, question.name, t) }.toDouble() / labelled.size
                 },

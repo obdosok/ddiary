@@ -10,6 +10,7 @@ Can a decision-only model ("System 1": it returns probabilities for fixed answer
 
 ## Sources
 
+- Official references: [OpenAI Decisions API reference](https://developers.openai.com/api/reference/resources/decisions/methods/create) and [Gemini Decisions API](https://aistudio.google.com/docs/decisions-api), both read 2026-12-18.
 - Lecture 4 notes (owner's course, 2026-12-03): dual-LLM pattern, structured output without tools, and decision-only LLMs for small decisions (local notes, not in the repository).
 - [OpenAI Decisions API overview (third-party)](https://lilting.ch/en/articles/openai-decisions-api) and [DEV Community write-up](https://dev.to/paullovelace/openais-decisions-api-stop-paying-for-words-you-dont-read-2njm)
 - [Gemini Decision 2 model page](https://aistudio.google.com/docs/models/gemini-decision-2), [launch coverage](https://www.unite.ai/google-releases-gemini-decision-2-for-probability-based-ai-decisions/), [Gemini Decisions API comparison](https://www.eesel.ai/blog/gemini-decisions-api)

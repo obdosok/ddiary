@@ -19,7 +19,10 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import java.util.Base64
 
-/** `POST /v1/decisions` wire format of the OpenAI decision endpoint, as listed in T05.14. */
+/**
+ * `POST /v1/decisions` wire format of the OpenAI decision endpoint, from the official reference
+ * (https://developers.openai.com/api/reference/resources/decisions/methods/create, read 2026-12-18).
+ */
 internal object OpenAiDecisionCodec : DecisionCodec {
     const val URL: String = "https://api.openai.com/v1/decisions"
     const val MODEL: String = "gpt-6-luna"
@@ -98,23 +101,30 @@ internal object OpenAiDecisionCodec : DecisionCodec {
             question is DecisionQuestion.YesNo && type == "predicate" ->
                 DecisionAnswer.YesNo(answer.probability("probability"))
             question is DecisionQuestion.Choice && type == "choice" ->
-                DecisionAnswer.Options(answer.str("choice"), optionProbabilities(answer.arr("probabilities"), "value"))
+                DecisionAnswer.Options(
+                    definedOption(question, answer.str("choice")),
+                    optionProbabilities(question, answer.arr("probabilities"), "value"),
+                )
             question is DecisionQuestion.Score && type == "score" -> {
-                val probabilities = optionProbabilities(answer.arr("probabilities"), "label")
+                val probabilities = optionProbabilities(question, answer.arr("probabilities"), "label")
                 val top = probabilities.maxByOrNull { it.value }?.key.orFail("no score probabilities")
                 DecisionAnswer.Options(top, probabilities)
             }
-            else -> unexpectedType(type, question)
+            else -> unexpectedType(question)
         }
     }
 
-    private fun unexpectedType(type: String, question: DecisionQuestion): DecisionAnswer {
-        throw DecisionDecodeException("unexpected answer type '$type' for ${question.name}")
+    private fun unexpectedType(question: DecisionQuestion): DecisionAnswer {
+        throw DecisionDecodeException("unexpected answer type for ${question.name}")
     }
 
-    private fun optionProbabilities(items: JsonArray, keyField: String): Map<String, Double> =
+    private fun optionProbabilities(
+        question: DecisionQuestion,
+        items: JsonArray,
+        keyField: String,
+    ): Map<String, Double> =
         items.associate { item ->
             val entry = asObject(item, "probability entry")
-            entry.str(keyField) to entry.probability("probability")
+            definedOption(question, entry.str(keyField)) to entry.probability("probability")
         }
 }

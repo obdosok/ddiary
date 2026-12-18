@@ -16,7 +16,10 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.util.Base64
 
-/** `POST /v1beta/decisions` wire format of the Gemini decision endpoint, as listed in T05.14. */
+/**
+ * `POST /v1beta/decisions` wire format of the Gemini decision endpoint
+ * (https://aistudio.google.com/docs/decisions-api, read 2026-12-18).
+ */
 internal object GeminiDecisionCodec : DecisionCodec {
     const val URL: String = "https://generativelanguage.googleapis.com/v1beta/decisions"
     const val MODEL: String = "gemini-decision-2"
@@ -83,14 +86,17 @@ internal object GeminiDecisionCodec : DecisionCodec {
         return when {
             question is DecisionQuestion.YesNo && type == "noul" -> DecisionAnswer.YesNo(answer.probability("noul"))
             question is DecisionQuestion.Choice && type == "choice" ->
-                DecisionAnswer.Options(answer.str("choice"), probabilities(answer.obj("probabilities")) { it })
+                DecisionAnswer.Options(
+                    definedOption(question, answer.str("choice")),
+                    probabilities(answer.obj("probabilities")) { definedOption(question, it) },
+                )
             question is DecisionQuestion.Score && type == "score" -> decodeScore(question, answer)
-            else -> unexpectedType(type, question)
+            else -> unexpectedType(question)
         }
     }
 
-    private fun unexpectedType(type: String, question: DecisionQuestion): DecisionAnswer {
-        throw DecisionDecodeException("unexpected answer type '$type' for ${question.name}")
+    private fun unexpectedType(question: DecisionQuestion): DecisionAnswer {
+        throw DecisionDecodeException("unexpected answer type for ${question.name}")
     }
 
     private fun decodeScore(question: DecisionQuestion.Score, answer: JsonObject): DecisionAnswer {

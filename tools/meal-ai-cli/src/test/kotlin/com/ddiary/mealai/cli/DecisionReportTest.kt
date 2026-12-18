@@ -43,6 +43,17 @@ class DecisionReportTest {
     }
 
     @Test
+    fun failedCallsAreCountedOverTheLabelledCasesOnly() {
+        val unlabelledFailure =
+            DecisionRow("u", DecisionProvider.OPENAI, DecisionCall.Failed("http 500", 50), emptyMap())
+
+        val food = DecisionReport.summarize(rows + unlabelledFailure, questions).first { it.question == "is_food" }
+
+        assertEquals(5, food.cases)
+        assertEquals(1, food.failedCalls)
+    }
+
+    @Test
     fun latencyAndTokensAverageOverAnsweredCallsOnly() {
         val line = DecisionReport.summarize(rows, questions).first()
 

@@ -121,4 +121,26 @@ class DecisionClientTest {
         assertEquals("network error (IOException)", reason)
         assertFalse(reason.contains(secret))
     }
+
+    @Test
+    fun providerTextNeverReachesThePrintedFailedRow() = runBlocking<Unit> {
+        val fake = "sk-FAKEKEY\\u0007" // a JSON escape of a control character, so the reply still parses
+        val openAi = DecisionFixtures.OPENAI_ANSWERS
+        val gemini = DecisionFixtures.GEMINI_ANSWERS
+        val replies = listOf(
+            DecisionProvider.OPENAI to openAi.replace("\"type\":\"predicate\"", "\"type\":\"$fake\""),
+            DecisionProvider.OPENAI to openAi.replace("\"choice\":\"plate\"", "\"choice\":\"$fake\""),
+            DecisionProvider.GEMINI to gemini.replace("\"type\":\"noul\"", "\"type\":\"$fake\""),
+            DecisionProvider.GEMINI to gemini.replace("\"choice\":\"plate\"", "\"choice\":\"$fake\""),
+        )
+        replies.forEach { (provider, reply) ->
+            val call = client(provider) { respond(reply, HttpStatusCode.OK) }.decide(input, questions)
+            val printed = DecisionReport.renderRow(DecisionRow("c", provider, call, emptyMap()), questions)
+
+            assertIs<DecisionCall.Failed>(call)
+            assertTrue(printed.startsWith("case=c provider=${provider.id} FAILED: malformed response: "), printed)
+            assertFalse(printed.contains("FAKEKEY"), printed)
+            assertFalse(printed.contains('\u0007'), printed)
+        }
+    }
 }
