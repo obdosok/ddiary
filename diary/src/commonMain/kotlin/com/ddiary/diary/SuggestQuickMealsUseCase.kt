@@ -60,10 +60,11 @@ class SuggestQuickMealsUseCase(
             portionFactor = portionFactor,
             duration = null,
         )
-        val carbs = MealDraft(name = null, components = components, portionFactor = portionFactor)
+        val carbs = components.takeIf { it.isNotEmpty() }
+            ?.let { MealDraft(name = null, components = it, portionFactor = portionFactor).totalMacros.carbsGrams }
         QuickMeal(
             name = name,
-            carbsGrams = carbs.totalMacros.carbsGrams,
+            carbsGrams = carbs,
             reason = QuickMealReason.FAVOURITE,
             eventTime = null,
             draft = draft,

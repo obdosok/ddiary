@@ -5,6 +5,7 @@ import com.ddiary.diary.MealImportWriteResult
 import com.ddiary.diary.MealReading
 import com.ddiary.diary.MealRepository
 import com.ddiary.domain.meal.MealComponent
+import com.ddiary.domain.SourceId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -61,7 +62,10 @@ internal class FakeMealRepository : MealRepository {
         val normalized = query.lowercase()
         return meals.value
             .filter { it.id !in deletedIds.value }
-            .filter { it.meal.components.isNotEmpty() && searchKey(it).contains(normalized) }
+            .filter {
+                (it.meal.components.isNotEmpty() || it.meal.source == SourceId.MANUAL && it.meal.text.isNotBlank()) &&
+                    searchKey(it).contains(normalized)
+            }
             .sortedWith(
                 compareByDescending<MealReading> { it.eventTime.utcEpochMs }.thenByDescending { it.id },
             )

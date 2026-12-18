@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.Flow
  * Pins components and saved meals as favourites, unpins them, and observes the list newest pin
  * first (docs/specs/0004-diary.md). A meal favourite copies its name (the meal text, or the
  * component names joined with `, ` when the text is blank), components unscaled, and portion factor;
+ * a meal with zero components (title-only) is refused with `DomainError.Validation` (D186);
  * storage failures are logged once redacted with the caller's `TraceId` (ADR 0008).
  */
 class FavouritesUseCase(
@@ -42,6 +43,7 @@ class FavouritesUseCase(
         val reading = persistRecordWrite(traceId, clock, logger, FAVOURITE_WRITE_FAILED) {
             meals.findActiveById(id)
         } ?: throw DomainError.NotFound()
+        if (reading.meal.components.isEmpty()) throw DomainError.Validation(DomainError.Field.MEAL_COMPONENTS)
         val favourite = Favourite(
             kind = FavouriteKind.MEAL,
             name = mealFavouriteName(reading),
