@@ -28,7 +28,7 @@ class MealAiCliTest {
             "LLM_MAX_TOKENS" to "2048",
         )
         val draftJson = """{\"dish_name\":\"Яблоко\",\"components\":[{\"name\":\"Яблоко\",""" +
-            """\"natural_unit\":\"piece\",\"unit_count\":1.0,\"carbs_per_unit_g\":20.0,""" +
+            """\"is_dish\":false,\"natural_unit\":\"piece\",\"unit_count\":1.0,\"carbs_per_unit_g\":20.0,""" +
             """\"protein_per_unit_g\":0.5,\"fat_per_unit_g\":0.3,\"total_grams\":180.0}],""" +
             """\"confidence\":\"high\",\"notes\":\"Среднее яблоко.\"}"""
         val sseResponse = listOf(
@@ -108,7 +108,7 @@ class MealAiCliTest {
     fun printsValidationRetryEventWhenDraftIsRejectedAndRetried() = runTest {
         var turn = 0
         val validDraftJson = """{\"dish_name\":\"Apple\",\"components\":[{\"name\":\"Apple\",""" +
-            """\"natural_unit\":\"piece\",\"unit_count\":1.0,\"carbs_per_unit_g\":25.0,""" +
+            """\"is_dish\":false,\"natural_unit\":\"piece\",\"unit_count\":1.0,\"carbs_per_unit_g\":25.0,""" +
             """\"protein_per_unit_g\":0.5,\"fat_per_unit_g\":0.3,\"total_grams\":182.0}],""" +
             """\"confidence\":\"high\",\"notes\":\"Medium apple.\"}"""
         val mockEngine = MockEngine {

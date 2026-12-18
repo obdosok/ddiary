@@ -4,6 +4,7 @@ import com.ddiary.common.ApiKey
 import com.ddiary.llm.LlmImage
 import com.ddiary.llm.LlmRequest
 import com.ddiary.llm.openaicompat.OpenAiCompatConfig
+import com.ddiary.mealai.MealAnalysisMode
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -11,6 +12,10 @@ internal data class ParsedCliArgs(
     val text: String? = null,
     val imagePath: String? = null,
     val localeTag: String? = null,
+    val mode: MealAnalysisMode = MealAnalysisMode.MEAL,
+    val previousDraftFile: String? = null,
+    val clarification: String? = null,
+    val saveDraftFile: String? = null,
     val error: String? = null,
 )
 
@@ -33,40 +38,57 @@ internal object CliConfigParser {
     private const val MILLIS_PER_SECOND = 1000L
     private const val DEFAULT_TIMEOUT_SECONDS = 60L
 
+    private val valueFlags = setOf(
+        "--text", "--image", "--locale", "--mode", "--previous-draft-file", "--clarify", "--save-draft-file",
+    )
+
     fun parseArgs(args: Array<String>): ParsedCliArgs {
-        var text: String? = null
-        var imagePath: String? = null
-        var localeTag: String? = null
+        val values = mutableMapOf<String, String>()
         var error: String? = null
         var i = 0
         while (i < args.size && error == null) {
-            when (val flag = args[i]) {
-                "--text" -> {
-                    text = args.getOrNull(++i)
-                    if (text == null) error = "Missing value for --text"
-                }
-                "--image" -> {
-                    imagePath = args.getOrNull(++i)
-                    if (imagePath == null) error = "Missing value for --image"
-                }
-                "--locale" -> {
-                    val value = args.getOrNull(++i)?.trim()
-                    if (value.isNullOrBlank()) {
-                        error = "Missing or blank value for --locale"
-                    } else {
-                        localeTag = value
-                    }
-                }
-                else -> error = "Unknown argument '$flag'"
+            val flag = args[i]
+            val value = args.getOrNull(i + 1)
+            error = when {
+                flag !in valueFlags -> "Unknown argument '$flag'"
+                value == null -> "Missing value for $flag"
+                flag == "--locale" && value.isBlank() -> "Missing or blank value for --locale"
+                else -> null
             }
-            i++
+            if (error == null && value != null) values[flag] = if (flag == "--text") value else value.trim()
+            i += 2
         }
-        val finalError = error ?: if (text.isNullOrBlank() && imagePath == null) {
-            "Provide --text and/or --image"
-        } else {
-            null
+        val mode = MealAnalysisMode.entries.firstOrNull { it.code == values["--mode"] }
+            ?: MealAnalysisMode.MEAL
+        val finalError = error ?: validate(values, mode)
+        val previousDraftFile = values["--previous-draft-file"]
+        val clarification = values["--clarify"]
+        val text = values["--text"]
+        val imagePath = values["--image"]
+        return ParsedCliArgs(
+            text = text,
+            imagePath = imagePath,
+            localeTag = values["--locale"],
+            mode = mode,
+            previousDraftFile = previousDraftFile,
+            clarification = clarification,
+            saveDraftFile = values["--save-draft-file"],
+            error = finalError,
+        )
+    }
+
+    private fun validate(values: Map<String, String>, mode: MealAnalysisMode): String? {
+        val imagePath = values["--image"]
+        val previousDraftFile = values["--previous-draft-file"]
+        return when {
+            "--mode" in values && values["--mode"] != mode.code -> "--mode must be meal or label"
+            values["--text"].isNullOrBlank() && imagePath == null -> "Provide --text and/or --image"
+            (previousDraftFile == null) != (values["--clarify"] == null) ->
+                "--previous-draft-file and --clarify must be given together"
+            mode == MealAnalysisMode.LABEL && (imagePath == null || previousDraftFile != null) ->
+                "--mode label needs --image and no refinement"
+            else -> null
         }
-        return ParsedCliArgs(text = text, imagePath = imagePath, localeTag = localeTag, error = finalError)
     }
 
     fun parseEnvConfig(env: Map<String, String>): EnvConfigResult {

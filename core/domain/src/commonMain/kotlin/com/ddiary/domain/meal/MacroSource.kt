@@ -7,6 +7,7 @@ enum class MacroSource(val code: String) {
     LIBRARY("library"),
     BARCODE("barcode"),
     LLM("llm"),
+    LABEL("label"),
     ;
 
     companion object {

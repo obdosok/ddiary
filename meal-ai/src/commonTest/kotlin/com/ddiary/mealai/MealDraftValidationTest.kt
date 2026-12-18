@@ -40,6 +40,7 @@ class MealDraftValidationTest {
               "components": [
                 {
                   "name": "Oil",
+                  "is_dish": false,
                   "natural_unit": "g",
                   "unit_count": 10.0,
                   "carbs_per_unit_g": 0.2,
@@ -102,6 +103,7 @@ class MealDraftValidationTest {
           "components": [
             {
               "name": "Cooked rice",
+              "is_dish": false,
               "natural_unit": "$unit",
               "unit_count": $count,
               "carbs_per_unit_g": $carbsPerUnit,
