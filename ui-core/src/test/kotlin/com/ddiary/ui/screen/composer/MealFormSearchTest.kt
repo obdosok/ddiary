@@ -171,8 +171,6 @@ class MealFormSearchTest {
         assertEquals(MacroSource.LIBRARY, draft.macroSource)
         assertEquals(MealTexture.SOFT, draft.texture)
         assertEquals(16.0, draft.carbsExact)
-        assertNull(draft.smallGrams)
-        assertNull(draft.largeGrams)
     }
 
     @Test

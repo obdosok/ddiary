@@ -382,6 +382,7 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
   - Per-100 g basis usable with blank grams (a new owner decision first; audit P14).
   - Together hygiene: cancel the job on close and reopen, debounce name changes, exclude or label carb-less titles (audit B8, B9).
   - Search rule consolidation: drop the UI carbs filter, add a `searchMeals` query-plan test (audit B10; title-only meals are searchable, T04.41).
+  - Discard dialog does not notice a retyped title in the editor of a title-only meal (T04.41 review).
   - Test renames and dead code: `ComposerMealSmartChipsUiTest`, `MealFormQuickChipsTest`, `stopTogether`.
   - Component-amount model refactor: one pure model for basis, grams, anchor, and exact values with property-style tests.
   - Shared record-failure logger: rename `logManualGlucoseFailure` for meals.

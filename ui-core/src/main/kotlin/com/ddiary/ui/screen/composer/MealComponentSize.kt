@@ -2,14 +2,6 @@ package com.ddiary.ui.screen.composer
 
 import com.ddiary.domain.meal.NaturalUnit
 
-internal fun MealComponentDraft.sizeGrams(size: MealSize): Double? = when (size) {
-    MealSize.SMALL -> smallGrams
-    MealSize.MEDIUM -> mediumGrams
-    MealSize.LARGE -> largeGrams
-}
-
-internal fun MealComponentDraft.hasSizes(): Boolean = MealSize.entries.any { sizeGrams(it) != null }
-
 internal fun MealComponentDraft.showsGrams(): Boolean = unit != NaturalUnit.G
 
 internal fun MealComponentDraft.gramsError(): MealValidationError? {
@@ -31,11 +23,6 @@ internal fun MealComponentDraft.withGramsText(text: String, formatter: MealNumbe
                 .withAnchorMacros(null, formatter).copy(gramsText = text, gramsPerUnit = null)
         else -> withGrams(typed, text, formatter)
     }
-}
-
-internal fun MealComponentDraft.withSize(size: MealSize, formatter: MealNumberFormatter): MealComponentDraft {
-    val grams = sizeGrams(size)?.takeIf { it.isFinite() && it > 0.0 }
-    return grams?.let { withGrams(it, formatter.formatCount(it), formatter) } ?: this
 }
 
 /** The grams and per-unit macros the macros refer to; none for unit g or unknown grams (D185). */

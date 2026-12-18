@@ -146,7 +146,6 @@
     <string name="meal_save_unparsed_hint">carbs unknown, parse later</string>
     <string name="meal_component_carbs">C %1$s g</string>
     <string name="meal_component_name">Component name</string>
-    <string name="meal_component_remove">Remove component</string>
     <string name="meal_component_remove_description">Remove %1$s</string>
     <string name="meal_component_less">%1$s: less</string>
     <string name="meal_component_more">%1$s: more</string>
@@ -223,10 +222,6 @@
     <string name="meal_error_over_weight">Carbs, protein and fat can\'t weigh more than %1$s g.</string>
     <string name="meal_save_error">Couldn\'t save. Your entry is still here.</string>
     <string name="meal_saving">Saving…</string>
-    <string name="meal_size_label">Size:</string>
-    <string name="meal_size_small">small</string>
-    <string name="meal_size_medium">medium</string>
-    <string name="meal_size_large">large</string>
     <string name="meal_grams_per_unit">1 %1$s =</string>
     <string name="meal_texture_liquid">liquid</string>
     <string name="meal_texture_soft">soft</string>
