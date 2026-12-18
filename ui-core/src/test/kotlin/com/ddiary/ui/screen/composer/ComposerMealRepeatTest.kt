@@ -46,7 +46,7 @@ class ComposerMealRepeatTest {
         assertEquals(storedMeal().meal.components, logged.meal.components)
         assertEquals(storedMeal().meal, repository.findActiveById(STORED_MEAL_ID)?.meal)
         assertTrue(repository.updated.isEmpty())
-        assertNull(logged.photoFileRef)
+        assertEquals(emptyList(), logged.photoRefs)
     }
 
     @Test
@@ -98,13 +98,14 @@ class ComposerMealRepeatTest {
     }
 
     @Test
-    fun repeatOfAnImportedMealWithoutCarbsGivesTheTextOnlyAndNoComponents() = runMealFormTest {
+    fun repeatOfAnImportedMealWithoutCarbsPutsTheTextIntoTheFieldAndNoComponents() = runMealFormTest {
         val (viewModel, _) = openedEditor(importedMeal(carbs = null, protein = 5.0, fat = null))
 
         viewModel.repeatMeal.onRequested()
         advanceUntilIdle()
 
-        assertEquals("Beet soup", viewModel.state.value.meal.description)
+        assertEquals("Beet soup", viewModel.state.value.meal.search.query)
+        assertEquals("", viewModel.state.value.meal.description)
         assertTrue(viewModel.state.value.meal.components.isEmpty())
     }
 

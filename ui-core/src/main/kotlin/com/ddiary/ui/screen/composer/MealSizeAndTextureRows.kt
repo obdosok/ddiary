@@ -25,12 +25,6 @@ import com.ddiary.ui.R
 import com.ddiary.ui.theme.DdiaryDimensions
 import com.ddiary.ui.theme.DdiaryTypography
 
-private val SIZE_CHOICES = listOf(
-    MealChoice(MealSize.SMALL, R.string.meal_size_small),
-    MealChoice(MealSize.MEDIUM, R.string.meal_size_medium),
-    MealChoice(MealSize.LARGE, R.string.meal_size_large),
-)
-
 private val TEXTURE_CHOICES = listOf(
     MealChoice(MealTexture.LIQUID, R.string.meal_texture_liquid),
     MealChoice(MealTexture.SOFT, R.string.meal_texture_soft),
@@ -120,19 +114,6 @@ internal fun RowScope.mealGramsField(
             },
     )
     Text(text = stringResource(R.string.meal_unit_g), style = typography.body)
-}
-
-@Composable
-internal fun mealSizeRow(draft: MealComponentDraft, enabled: Boolean, controller: MealFormController) {
-    mealChoiceRow(
-        labelRes = R.string.meal_size_label,
-        choices = SIZE_CHOICES.filter { draft.sizeGrams(it.value) != null },
-        selected = MealSize.entries.firstOrNull { size ->
-            draft.sizeGrams(size)?.let { it == draft.gramsPerUnit } == true
-        },
-        enabled = enabled,
-        onSelected = { controller.onComponentSizeSelected(draft.key, it) },
-    )
 }
 
 /** TEXTURE: liquid / soft / solid as a segmented control; a second tap on the selected one clears it. */

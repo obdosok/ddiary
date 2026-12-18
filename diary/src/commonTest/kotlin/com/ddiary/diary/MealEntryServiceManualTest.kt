@@ -57,7 +57,7 @@ class MealEntryServiceManualTest {
         assertEquals(SourceId.MANUAL, saved.source)
         assertNull(saved.externalId)
         assertNull(saved.sourceRevision)
-        assertNull(saved.photoFileRef)
+        assertEquals(emptyList(), saved.photoRefs)
         assertEquals(clock.epochMs, saved.updatedAtMs)
         assertEquals(eventTime, saved.eventTime)
         assertEquals("  Oats & berries  ", saved.meal.text)
@@ -170,7 +170,7 @@ class MealEntryServiceManualTest {
             components = listOf(newComponent),
             portionFactor = 2.0,
             duration = MealDuration.OVER_45,
-            photoRef = PhotoRef.parse(PHOTO_FILE_REF),
+            photos = listOfNotNull(PhotoRef.parse(PHOTO_FILE_REF)),
         )
 
         val updated = service.edit(existing.id, input, traceId)
@@ -179,7 +179,7 @@ class MealEntryServiceManualTest {
         assertEquals(SourceId.MANUAL, updated.source)
         assertEquals(existing.externalId, updated.externalId)
         assertEquals(existing.sourceRevision, updated.sourceRevision)
-        assertEquals(existing.photoFileRef, updated.photoFileRef)
+        assertEquals(listOf(PHOTO_FILE_REF), updated.photoRefs)
         assertEquals(clock.epochMs, updated.updatedAtMs)
         assertEquals(input.eventTime, updated.eventTime)
         assertEquals("Toast", updated.meal.text)
@@ -390,7 +390,7 @@ class MealEntryServiceManualTest {
         externalId = "ext-local",
         updatedAtMs = 1_699_999_001_000L,
         sourceRevision = 4,
-        photoFileRef = PHOTO_FILE_REF,
+        photoRefs = listOf(PHOTO_FILE_REF),
     )
 
     private fun importedMeal(): MealReading = MealReading(

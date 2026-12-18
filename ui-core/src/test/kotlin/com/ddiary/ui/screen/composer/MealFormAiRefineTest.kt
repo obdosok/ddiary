@@ -169,4 +169,49 @@ class MealFormAiRefineTest {
         assertEquals(rows, r.h.meal.components)
         assertFalse(r.h.meal.ai.inFlight)
     }
+
+    @Test
+    fun anAiRowCannotBeEditedWhileARefinementRunsAndANonAiRowEditSurvivesTheResult() = runMealFormTest {
+        val r = parsed()
+        r.h.controller.onComponentAdded("Juice")
+        val juice = r.h.meal.components.single { it.macroSource == MacroSource.MANUAL }.key
+        val egg = r.h.meal.components.first { it.macroSource == MacroSource.LLM }
+        r.analysis.gate = CompletableDeferred()
+        r.analysis.responder = { respond(listOf(eggs(3.0), eggs(1.0, name = "Toast"))) }
+
+        r.refine("three eggs")
+        runCurrent()
+        r.h.controller.onComponentCountChanged(egg.key, "9")
+        r.h.controller.onComponentRemoved(egg.key)
+        r.h.controller.onUnitSelected(egg.key, "g")
+        r.h.controller.onComponentCountChanged(juice, "7")
+        assertEquals(egg, r.h.meal.components.first { it.key == egg.key })
+
+        r.analysis.gate?.complete(Unit)
+        advanceUntilIdle()
+
+        val meal = r.h.meal
+        assertEquals("7", meal.components.single { it.key == juice }.countText)
+        assertEquals(3.0, meal.components.first { it.key == egg.key }.countExact)
+    }
+
+    @Test
+    fun undoIsIgnoredWhileSaving() = runMealFormTest {
+        val r = parsed()
+        r.analysis.responder = { respond(listOf(eggs(3.0), eggs(1.0, name = "Toast"))) }
+        r.refine("three eggs")
+        advanceUntilIdle()
+        r.h.mealRepository.insertGate = CompletableDeferred()
+        r.h.controller.onSaveClicked()
+        runCurrent()
+        assertTrue(r.h.meal.isSaving)
+        val rows = r.h.meal.components
+
+        r.h.controller.onRefineUndone()
+
+        assertEquals(rows, r.h.meal.components)
+        assertEquals(2, r.h.meal.ai.versions.size)
+        r.h.mealRepository.insertGate?.complete(Unit)
+        advanceUntilIdle()
+    }
 }

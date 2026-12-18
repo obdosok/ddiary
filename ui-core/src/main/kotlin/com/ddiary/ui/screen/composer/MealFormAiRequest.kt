@@ -59,7 +59,8 @@ internal fun MealFormController.startAi(turn: MealAiTurn, agreedHost: String?) {
         if (token == aiToken && startSession == session) {
             val step = outcome.getOrNull()
             aiPendingTurn = turn.takeIf { step is MealAiStep.Gated }
-            store.updateMeal { meal -> meal.withAiStep(step, turn, this@startAi) }
+            val newKeys = List(step.componentCount()) { nextKey++ }
+            store.updateMeal { meal -> meal.withAiStep(step, turn, newKeys, environment.formatter) }
         }
     }
 }
@@ -83,10 +84,15 @@ private suspend fun askAi(support: MealAiSupport, turn: MealAiTurn, agreedHost: 
     }
 }
 
+private fun MealAiStep?.componentCount(): Int =
+    (((this as? MealAiStep.Answered)?.response as? MealAiResponse.Done)?.result as? MealAnalysisResult.Success)
+        ?.draft?.components?.size ?: 0
+
 private fun MealFormUiState.withAiStep(
     step: MealAiStep?,
     turn: MealAiTurn,
-    controller: MealFormController,
+    newKeys: List<Long>,
+    formatter: MealNumberFormatter,
 ): MealFormUiState {
     val idle = ai.copy(inFlight = false, refining = false)
     val response = (step as? MealAiStep.Answered)?.response
@@ -96,7 +102,7 @@ private fun MealFormUiState.withAiStep(
     return when {
         step is MealAiStep.Gated -> copy(ai = idle.copy(gate = step.gate))
         response is MealAiResponse.NotReady -> copy(ai = idle.copy(gate = MealAiGate.SetUp))
-        done != null && success != null -> withDraft(success, done, turn, controller)
+        done != null && success != null -> withDraft(success, done, turn, newKeys, formatter)
         done != null && failure != null ->
             copy(ai = idle.copy(error = failure.error.toFormError(), providerName = done.providerName))
         else -> copy(ai = idle.copy(error = MealAiFormError.FAILED))
@@ -107,20 +113,21 @@ private fun MealFormUiState.withDraft(
     result: MealAnalysisResult.Success,
     done: MealAiResponse.Done,
     turn: MealAiTurn,
-    controller: MealFormController,
+    newKeys: List<Long>,
+    formatter: MealNumberFormatter,
 ): MealFormUiState {
     val sent = turn.previousDrafts.orEmpty()
     val changed = mutableSetOf<Long>()
-    val unused = sent.toMutableList()
-    val drafts = result.draft.components.map { component ->
+    val unused = components.filter { it.macroSource == MacroSource.LLM }.toMutableList()
+    val drafts = result.draft.components.mapIndexed { index, component ->
         val match = unused.firstOrNull { it.nameText.trim().equals(component.name, ignoreCase = true) }
         if (match != null) unused.remove(match)
         when {
-            match == null -> component.toDraft(controller.nextKey++, controller.environment.formatter).also {
+            match == null -> component.toDraft(newKeys[index], formatter).also {
                 if (turn.isRefinement) changed += it.key
             }
             match.toMealComponentOrNull() == component -> match
-            else -> component.toDraft(match.key, controller.environment.formatter).also { changed += it.key }
+            else -> component.toDraft(match.key, formatter).also { changed += it.key }
         }
     }
     val version = MealAiVersion(drafts, result.confidence, result.draft.notes, turn.clarification, done.requestHash)

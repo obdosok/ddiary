@@ -51,13 +51,13 @@ class MealAnalysisModesTest {
 
     @Test
     fun photoOnlyReturnsNameAndComponentsAndBlankNameIsRetriedThenRejected() = runTest {
-        val ok = analyze(MealAnalysisInput(photo = photo), draftJson("Омлет", listOf(component("Омлет"))))
+        val ok = analyze(MealAnalysisInput(photos = listOf(photo)), draftJson("Омлет", listOf(component("Омлет"))))
         val success = assertIs<MealAnalysisResult.Success>(ok)
         assertTrue(!success.draft.name.isNullOrBlank())
         assertTrue(success.draft.components.isNotEmpty())
 
         val fake = FakeLlmClient { LlmResponse(rawOutput = draftJson("  ", listOf(component("Omelette")))) }
-        val blank = MealVisionAnalyzer(fake).analyze(MealAnalysisInput(photo = photo))
+        val blank = MealVisionAnalyzer(fake).analyze(MealAnalysisInput(photos = listOf(photo)))
         assertIs<MealAiError.ContractViolation>(assertIs<MealAnalysisResult.Failure>(blank).error)
         assertEquals(3, fake.requests.size)
         assertNull((fake.requests[0].messages.last() as LlmMessage.User).text)
@@ -118,7 +118,9 @@ class MealAnalysisModesTest {
             listOf(component("Oat bar", unit = "g", count = 40.0, carbs = 0.6)),
         )
         val fake = FakeLlmClient { LlmResponse(rawOutput = json) }
-        val result = MealVisionAnalyzer(fake).analyze(MealAnalysisInput(photo = photo, mode = MealAnalysisMode.LABEL))
+        val result = MealVisionAnalyzer(fake).analyze(
+            MealAnalysisInput(photos = listOf(photo), mode = MealAnalysisMode.LABEL),
+        )
 
         val component = assertIs<MealAnalysisResult.Success>(result).draft.components.single()
         assertEquals(MacroSource.LABEL, component.macroSource)
@@ -141,7 +143,7 @@ class MealAnalysisModesTest {
         for (raw in listOf(two, piece)) {
             val fake = FakeLlmClient { LlmResponse(rawOutput = raw) }
             val result = MealVisionAnalyzer(fake).analyze(
-                MealAnalysisInput(photo = photo, mode = MealAnalysisMode.LABEL),
+                MealAnalysisInput(photos = listOf(photo), mode = MealAnalysisMode.LABEL),
             )
             assertIs<MealAiError.ContractViolation>(assertIs<MealAnalysisResult.Failure>(result).error)
             assertEquals(3, fake.requests.size)
@@ -164,7 +166,7 @@ class MealAnalysisModesTest {
         }
         assertFailsWith<IllegalArgumentException> {
             MealAnalysisInput(
-                photo = photo,
+                photos = listOf(photo),
                 mode = MealAnalysisMode.LABEL,
                 previousDraft = previous,
                 clarification = "m",

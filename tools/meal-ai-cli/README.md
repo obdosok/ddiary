@@ -28,7 +28,8 @@ export LLM_MAX_TOKENS="4096"
 # Text-only meal with Russian output
 ./gradlew :tools:meal-ai-cli:run --args='--text "Bowl of borscht 350 g with sour cream and 1 slice of rye bread 40 g" --locale ru'
 
-# Photo + text meal with Russian output (image <= 3.5 MiB)
+# Photo + text meal with Russian output (image <= 3.5 MiB; --image is repeatable, up to 3 photos of one meal;
+# --mode label takes exactly one)
 ./gradlew :tools:meal-ai-cli:run --args='--text "Breakfast: 2 fried eggs and 2 slices of rye bread" --image /path/to/meal.jpg --locale ru'
 ```
 

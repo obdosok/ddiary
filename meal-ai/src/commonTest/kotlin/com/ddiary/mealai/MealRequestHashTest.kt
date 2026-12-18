@@ -10,7 +10,8 @@ class MealRequestHashTest {
         var mode = MealAnalysisMode.MEAL
         var text: String? = "two eggs"
         var refinement: MealRefinementFingerprint? = null
-        var photo: ByteArray? = null
+        var photos: List<ByteArray> = emptyList()
+        var languageTag = "en"
         var host = "api.example.com"
         var model = "m1"
     }
@@ -18,7 +19,15 @@ class MealRequestHashTest {
     private fun hash(change: Parts.() -> Unit = {}): String {
         val parts = Parts().apply(change)
         return MealRequestHash.of(
-            MealRequestFingerprint(parts.mode, parts.text, parts.refinement, parts.photo, parts.host, parts.model),
+            MealRequestFingerprint(
+                parts.mode,
+                parts.text,
+                parts.refinement,
+                parts.photos,
+                parts.languageTag,
+                parts.host,
+                parts.model,
+            ),
         )
     }
 
@@ -31,9 +40,9 @@ class MealRequestHashTest {
 
     @Test
     fun identicalInputsGiveTheSameSixteenLowercaseHexChars() {
-        val value = hash { photo = byteArrayOf(1, 2, 3) }
+        val value = hash { photos = listOf(byteArrayOf(1, 2, 3)) }
 
-        assertEquals(value, hash { photo = byteArrayOf(1, 2, 3) })
+        assertEquals(value, hash { photos = listOf(byteArrayOf(1, 2, 3)) })
         assertTrue(Regex("[0-9a-f]{16}").matches(value), value)
     }
 
@@ -44,13 +53,20 @@ class MealRequestHashTest {
             hash { mode = MealAnalysisMode.LABEL },
             hash { text = "two egg" },
             hash { refinement = MealRefinementFingerprint("{}", "more sauce") },
-            hash { photo = byteArrayOf(0) },
+            hash { photos = listOf(byteArrayOf(0)) },
+            hash { languageTag = "ru" },
             hash { host = "other.example.com" },
             hash { model = "m2" },
         )
 
         variants.forEach { assertNotEquals(base, it) }
         assertEquals(variants.size, variants.toSet().size)
+    }
+
+    @Test
+    fun sameInputInAnotherLanguageGivesAnotherHash() {
+        assertNotEquals(hash { languageTag = "en" }, hash { languageTag = "ru" })
+        assertEquals(hash { languageTag = "ru" }, hash { languageTag = "ru" })
     }
 
     @Test
@@ -78,6 +94,17 @@ class MealRequestHashTest {
             hash { refinement = MealRefinementFingerprint("a", "bc") },
         )
         assertNotEquals(hash { text = null }, hash { text = "" })
-        assertNotEquals(hash { photo = null }, hash { photo = ByteArray(0) })
+        assertNotEquals(hash { photos = emptyList() }, hash { photos = listOf(ByteArray(0)) })
+    }
+
+    @Test
+    fun photoSetAndOrderChangeTheDigest() {
+        val a = byteArrayOf(1)
+        val b = byteArrayOf(2)
+
+        assertNotEquals(hash { photos = listOf(a) }, hash { photos = listOf(a, b) })
+        assertNotEquals(hash { photos = listOf(a, b) }, hash { photos = listOf(b, a) })
+        assertNotEquals(hash { photos = listOf(byteArrayOf(1, 2)) }, hash { photos = listOf(a, b) })
+        assertEquals(hash { photos = listOf(a, b) }, hash { photos = listOf(byteArrayOf(1), byteArrayOf(2)) })
     }
 }

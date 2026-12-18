@@ -15,6 +15,7 @@ import com.ddiary.diary.SettingsRepository
 import com.ddiary.diary.aiClientConfigOrNull
 import com.ddiary.diary.aiHostOf
 import com.ddiary.llm.openaicompat.OpenAiCompatConfig
+import com.ddiary.mealai.CacheFailureReporter
 import com.ddiary.llm.openaicompat.OpenAiCompatLlmClient
 import com.ddiary.platform.keystore.Keystore
 import com.ddiary.platform.logging.LoggingComponents
@@ -56,6 +57,7 @@ internal class AiWiring(
             openClient = ::createClient,
             foodDefaults = SqlDelightFoodDefaultsSource(database),
             cache = RequestCacheMealAnalysisCache(SqlDelightRequestCacheRepository(database, Dispatchers.IO)),
+            reporter = CacheFailureReporter(logging.logger, logging.idGenerator, logging.clock::nowUtcEpochMs),
             nowMs = logging.clock::nowUtcEpochMs,
             languageTag = { Locale.getDefault().language },
         ),

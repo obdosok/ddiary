@@ -76,7 +76,7 @@ class LlmClientContractTest {
         val request = LlmRequest(
             messages = listOf(
                 LlmMessage.System("You are a nutrition estimator."),
-                LlmMessage.User(text = "Lunch plate", photo = photo),
+                LlmMessage.User(text = "Lunch plate", photos = listOf(photo)),
             ),
             responseSchema = schema,
         )
@@ -101,7 +101,7 @@ class LlmClientContractTest {
             )
         }
         assertFailsWith<IllegalArgumentException> {
-            LlmMessage.User(text = "   ", photo = null)
+            LlmMessage.User(text = "   ")
         }
     }
 
@@ -120,7 +120,7 @@ class LlmClientContractTest {
             messages = listOf(
                 LlmMessage.User(
                     text = "Bowl of oatmeal",
-                    photo = LlmImage(bytes = byteArrayOf(1, 2, 3, 4), mimeType = "image/jpeg"),
+                    photos = listOf(LlmImage(bytes = byteArrayOf(1, 2, 3, 4), mimeType = "image/jpeg")),
                 ),
             ),
             responseSchema = LlmResponseSchema(name = "meal_draft", jsonSchema = """{"type":"object"}"""),

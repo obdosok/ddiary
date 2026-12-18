@@ -1,8 +1,12 @@
 package com.ddiary.app.store
 
+import com.ddiary.common.IdGenerator
+import com.ddiary.common.LogRecord
+import com.ddiary.common.Logger
 import com.ddiary.data.RequestCacheEntry
 import com.ddiary.data.RequestCacheRepository
 import com.ddiary.domain.meal.EmptyFoodDefaultsSource
+import com.ddiary.mealai.CacheFailureReporter
 import com.ddiary.mealai.MealAnalysisCacheEntry
 import com.ddiary.mealai.MealAnalysisInput
 import com.ddiary.mealai.MealAnalysisMode
@@ -12,6 +16,16 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
+
+private val silentReporter = CacheFailureReporter(
+    object : Logger {
+        override fun log(record: LogRecord) = Unit
+    },
+    object : IdGenerator {
+        override fun nextId(): String = "id"
+    },
+    { 0L },
+)
 
 class MealAiAnalysisAdapterTest {
     private class Rows : RequestCacheRepository {
@@ -72,6 +86,7 @@ class MealAiAnalysisAdapterTest {
             openClient = { null },
             foodDefaults = EmptyFoodDefaultsSource,
             cache = RequestCacheMealAnalysisCache(rows),
+            reporter = silentReporter,
             nowMs = { 0L },
             languageTag = { "en" },
         )

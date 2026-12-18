@@ -3,6 +3,7 @@ package com.ddiary.data
 import com.ddiary.data.db.Meal
 import com.ddiary.data.db.MealQueries
 import com.ddiary.data.db.Meal_component
+import com.ddiary.data.db.Meal_photo
 import com.ddiary.data.db.SearchComponents
 import com.ddiary.diary.MealReading
 import com.ddiary.domain.EventTime
@@ -16,15 +17,23 @@ import com.ddiary.domain.meal.MealRecord
 internal class MealRowMapper(private val queries: MealQueries) {
     fun toMealReadings(rows: List<Meal>): List<MealReading> {
         if (rows.isEmpty()) return emptyList()
-        val componentsByMealId = queries.selectComponentsByMealIdsChunked(rows.map { it.id })
+        val mealIds = rows.map { it.id }
+        val componentsByMealId = queries.selectComponentsByMealIdsChunked(mealIds)
             .groupBy({ it.meal_id }, ::toComponent)
-        return rows.map { row -> toMealReading(row, componentsByMealId[row.id].orEmpty()) }
+        val photosByMealId = queries.selectPhotosByMealIdsChunked(mealIds)
+            .groupBy({ it.meal_id }, { it.photo_ref })
+        return rows.map { row ->
+            toMealReading(row, componentsByMealId[row.id].orEmpty(), photosByMealId[row.id].orEmpty())
+        }
     }
 
     fun componentsFor(mealId: String): List<MealComponent> =
         queries.selectComponentsByMealId(mealId).executeAsList().map(::toComponent)
 
-    fun toMealReading(row: Meal, components: List<MealComponent>): MealReading = MealReading(
+    fun photosFor(mealId: String): List<String> =
+        queries.selectPhotosByMealIds(listOf(mealId)).executeAsList().map { it.photo_ref }
+
+    fun toMealReading(row: Meal, components: List<MealComponent>, photoRefs: List<String>): MealReading = MealReading(
         id = row.id,
         meal = MealRecord(
             text = row.text,
@@ -45,7 +54,7 @@ internal class MealRowMapper(private val queries: MealQueries) {
         externalId = row.external_id,
         updatedAtMs = row.updated_at_ms,
         sourceRevision = row.source_revision,
-        photoFileRef = row.photo_file_ref,
+        photoRefs = photoRefs,
     )
 
     fun toComponent(row: Meal_component): MealComponent = MealComponentColumns(
@@ -85,3 +94,16 @@ internal fun MealQueries.selectComponentsByMealIdsChunked(mealIds: List<String>)
     mealIds.chunked(MEAL_COMPONENT_LOAD_CHUNK_SIZE).flatMap { chunk ->
         selectComponentsByMealIds(chunk).executeAsList()
     }
+
+/** Photo rows of the given meals in `(meal_id, ordinal)` order, chunked like components. */
+internal fun MealQueries.selectPhotosByMealIdsChunked(mealIds: List<String>): List<Meal_photo> =
+    mealIds.chunked(MEAL_COMPONENT_LOAD_CHUNK_SIZE).flatMap { chunk ->
+        selectPhotosByMealIds(chunk).executeAsList()
+    }
+
+/** Writes the meal's photo list with ordinals in capture order; the cover is ordinal 0. */
+internal fun MealQueries.insertPhotos(reading: MealReading) {
+    reading.photoRefs.forEachIndexed { ordinal, ref ->
+        insertPhoto(meal_id = reading.id, ordinal = ordinal.toLong(), photo_ref = ref)
+    }
+}

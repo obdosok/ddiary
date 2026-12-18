@@ -37,7 +37,7 @@ fun MealFormController.onRefineSent() {
 fun MealFormController.onRefineUndone() = edit { meal ->
     val ai = meal.ai
     val previous = ai.versions.getOrNull(ai.versions.size - 2)
-    if (ai.inFlight || previous == null) {
+    if (ai.inFlight || previous == null || meal.isSaving) {
         meal
     } else {
         meal.copy(

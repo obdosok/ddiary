@@ -12,6 +12,19 @@ import kotlin.test.assertNull
 
 class CliModeArgsTest {
     @Test
+    fun imageIsRepeatableUpToThreeAndLabelTakesExactlyOne() {
+        val two = CliConfigParser.parseArgs(arrayOf("--image", "a.jpg", "--image", "b.jpg"))
+        assertNull(two.error)
+        assertEquals(listOf("a.jpg", "b.jpg"), two.imagePaths)
+
+        val four = CliConfigParser.parseArgs(arrayOf("--image", "a", "--image", "b", "--image", "c", "--image", "d"))
+        assertNotNull(four.error)
+
+        val labelTwo = CliConfigParser.parseArgs(arrayOf("--image", "a", "--image", "b", "--mode", "label"))
+        assertNotNull(labelTwo.error)
+    }
+
+    @Test
     fun parsesLabelModeAndRefinementFlags() {
         val label = CliConfigParser.parseArgs(arrayOf("--image", "label.jpg", "--mode", "label"))
         assertNull(label.error)

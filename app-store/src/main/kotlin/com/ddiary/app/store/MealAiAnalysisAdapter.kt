@@ -3,6 +3,7 @@ package com.ddiary.app.store
 import com.ddiary.data.RequestCacheEntry
 import com.ddiary.data.RequestCacheRepository
 import com.ddiary.domain.meal.FoodDefaultsSource
+import com.ddiary.mealai.CacheFailureReporter
 import com.ddiary.mealai.CachedMealAnalysis
 import com.ddiary.mealai.MealAnalysisCache
 import com.ddiary.mealai.MealAnalysisCacheEntry
@@ -22,13 +23,14 @@ internal class MealAiAnalysisAdapter(
     private val openClient: suspend () -> AiClientSetup?,
     private val foodDefaults: FoodDefaultsSource,
     private val cache: MealAnalysisCache,
+    private val reporter: CacheFailureReporter,
     private val nowMs: () -> Long,
     private val languageTag: () -> String,
 ) : MealAiAnalysis {
     override suspend fun analyze(input: MealAnalysisInput): MealAiResponse {
         val setup = openClient() ?: return MealAiResponse.NotReady
         val analyzer = MealVisionAnalyzer(setup.client, MealToolRegistry.forFoodDefaults(foodDefaults))
-        val outcome = CachedMealAnalysis(analyzer, cache, setup.host, setup.model, nowMs)
+        val outcome = CachedMealAnalysis(analyzer, cache, setup.host, setup.model, reporter, nowMs)
             .analyze(input.copy(languageTag = languageTag()))
         return MealAiResponse.Done(outcome.result, outcome.requestHash, setup.providerName)
     }

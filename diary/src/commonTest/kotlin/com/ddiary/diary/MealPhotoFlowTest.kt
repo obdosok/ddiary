@@ -28,12 +28,11 @@ class MealPhotoFlowTest {
         macrosPerUnit = Macronutrients(carbsGrams = 30.0, proteinGrams = 5.0, fatGrams = 3.0),
     )
 
-    private fun input(photo: PhotoRef?, removePhoto: Boolean = false) = MealEntryInput(
+    private fun input(photos: List<PhotoRef>?) = MealEntryInput(
         text = "Oats",
         eventTime = EventTime(utcEpochMs = clock.epochMs - 60_000, utcOffsetSeconds = 0),
         components = listOf(oats),
-        photoRef = photo,
-        removePhoto = removePhoto,
+        photos = photos,
     )
 
     private fun undo() = UndoSaveUseCase(
@@ -61,58 +60,52 @@ class MealPhotoFlowTest {
         assertTrue((store.listRefs(traceId) as PhotoStoreResult.Success).value.isEmpty())
     }
 
+    private fun refs(vararg photos: PhotoRef) = photos.map { it.value }
+
     @Test
-    fun logStoresThePhotoRefOnTheMealRow() = runTest {
-        val ref = savePhoto()
+    fun logStoresNoPhotosOneAndThreeInOrder() = runTest {
+        val a = savePhoto()
+        val b = savePhoto()
+        val c = savePhoto()
 
-        val saved = service.log(input(ref), traceId)
-
-        assertEquals(ref.value, saved.photoFileRef)
-        assertEquals(ref.value, repository.findActiveById(saved.id)?.photoFileRef)
+        assertEquals(emptyList(), service.log(input(null), traceId).photoRefs)
+        assertEquals(emptyList(), service.log(input(emptyList()), traceId).photoRefs)
+        assertEquals(refs(a), service.log(input(listOf(a)), traceId).photoRefs)
+        val three = service.log(input(listOf(c, a, b)), traceId)
+        assertEquals(refs(c, a, b), three.photoRefs)
+        assertEquals(refs(c, a, b), repository.findActiveById(three.id)?.photoRefs)
     }
 
     @Test
-    fun editSetsReplacesAndRemovesThePhotoRef() = runTest {
-        val first = savePhoto()
-        val second = savePhoto()
-        val saved = service.log(input(null), traceId)
+    fun fourPhotosOrADuplicateAreRejected() = runTest {
+        val a = savePhoto()
+        val b = savePhoto()
+        val c = savePhoto()
+        val d = savePhoto()
 
-        assertEquals(first.value, service.edit(saved.id, input(first), traceId).photoFileRef)
-        assertEquals(second.value, service.edit(saved.id, input(second), traceId).photoFileRef)
-        assertEquals(second.value, service.edit(saved.id, input(null), traceId).photoFileRef)
-        assertNull(service.edit(saved.id, input(null, removePhoto = true), traceId).photoFileRef)
-        assertNull(repository.findActiveById(saved.id)?.photoFileRef)
+        assertFailsWith<IllegalArgumentException> { input(listOf(a, b, c, d)) }
+        assertFailsWith<IllegalArgumentException> { input(listOf(a, a)) }
     }
 
     @Test
-    fun editWithoutAPhotoKeepsTheStoredOne() = runTest {
-        val ref = savePhoto()
-        val saved = service.log(input(ref), traceId)
+    fun editKeepsReplacesAndClearsThePhotoList() = runTest {
+        val a = savePhoto()
+        val b = savePhoto()
+        val c = savePhoto()
+        val saved = service.log(input(listOf(a, b)), traceId)
 
-        val edited = service.edit(saved.id, input(null), traceId)
-
-        assertEquals(ref.value, edited.photoFileRef)
-        assertEquals(ref.value, repository.findActiveById(saved.id)?.photoFileRef)
+        assertEquals(refs(a, b), service.edit(saved.id, input(null), traceId).photoRefs)
+        assertEquals(refs(c, a), service.edit(saved.id, input(listOf(c, a)), traceId).photoRefs)
+        assertEquals(refs(c, a), repository.findActiveById(saved.id)?.photoRefs)
+        assertEquals(emptyList(), service.edit(saved.id, input(emptyList()), traceId).photoRefs)
+        assertEquals(emptyList(), repository.findActiveById(saved.id)?.photoRefs)
     }
 
     @Test
-    fun removePhotoWithAPhotoRefIsRejected() = runTest {
-        val ref = savePhoto()
-
-        assertFailsWith<IllegalArgumentException> { input(ref, removePhoto = true) }
-    }
-
-    @Test
-    fun logIgnoresRemovePhoto() = runTest {
-        val saved = service.log(input(null, removePhoto = true), traceId)
-
-        assertNull(saved.photoFileRef)
-    }
-
-    @Test
-    fun deleteKeepsTheFileAndRestoreShowsThePhotoAgain() = runTest {
-        val ref = savePhoto()
-        val saved = service.log(input(ref), traceId)
+    fun deleteKeepsTheFilesAndRestoreGivesTheListBack() = runTest {
+        val a = savePhoto()
+        val b = savePhoto()
+        val saved = service.log(input(listOf(a, b)), traceId)
         val delete = DeleteRecordUseCase(
             FakeGlucoseRepository(), FakeInsulinRepository(), repository, clock, logger,
         )
@@ -120,51 +113,53 @@ class MealPhotoFlowTest {
         delete(RecordType.MEAL, saved.id, traceId)
 
         assertNull(repository.findActiveById(saved.id))
-        assertContentEquals(jpeg, (store.read(ref, traceId) as PhotoStoreResult.Success).value)
+        assertContentEquals(jpeg, (store.read(a, traceId) as PhotoStoreResult.Success).value)
+        assertContentEquals(jpeg, (store.read(b, traceId) as PhotoStoreResult.Success).value)
         repository.restore(saved.id)
-        assertEquals(ref.value, repository.findActiveById(saved.id)?.photoFileRef)
+        assertEquals(refs(a, b), repository.findActiveById(saved.id)?.photoRefs)
     }
 
     @Test
-    fun undoOfAnEditThatRemovedThePhotoWritesItBack() = runTest {
-        val ref = savePhoto()
-        val saved = service.log(input(ref), traceId)
-        service.edit(saved.id, input(null, removePhoto = true), traceId)
+    fun undoOfAnEditThatClearedTheListWritesItBack() = runTest {
+        val a = savePhoto()
+        val b = savePhoto()
+        val saved = service.log(input(listOf(a, b)), traceId)
+        service.edit(saved.id, input(emptyList()), traceId)
 
         assertEquals(RecordActionResult.Done, undo().undoEdit(saved, traceId))
 
-        assertEquals(ref.value, repository.findActiveById(saved.id)?.photoFileRef)
+        assertEquals(refs(a, b), repository.findActiveById(saved.id)?.photoRefs)
     }
 
     @Test
-    fun undoOfAnEditThatReplacedThePhotoWritesTheOldOneBack() = runTest {
-        val ref = savePhoto()
-        val saved = service.log(input(ref), traceId)
-        service.edit(saved.id, input(savePhoto()), traceId)
+    fun undoOfAnEditThatReplacedTheListWritesTheOldOneBack() = runTest {
+        val a = savePhoto()
+        val saved = service.log(input(listOf(a)), traceId)
+        service.edit(saved.id, input(listOf(savePhoto(), savePhoto())), traceId)
 
         assertEquals(RecordActionResult.Done, undo().undoEdit(saved, traceId))
 
-        assertEquals(ref.value, repository.findActiveById(saved.id)?.photoFileRef)
+        assertEquals(refs(a), repository.findActiveById(saved.id)?.photoRefs)
     }
 
     @Test
-    fun undoOfAnEditThatAddedAPhotoRestoresNone() = runTest {
+    fun undoOfAnEditThatAddedPhotosRestoresNone() = runTest {
         val saved = service.log(input(null), traceId)
-        service.edit(saved.id, input(savePhoto()), traceId)
+        service.edit(saved.id, input(listOf(savePhoto())), traceId)
 
         assertEquals(RecordActionResult.Done, undo().undoEdit(saved, traceId))
 
-        assertNull(repository.findActiveById(saved.id)?.photoFileRef)
+        assertEquals(emptyList(), repository.findActiveById(saved.id)?.photoRefs)
     }
 
     @Test
-    fun undoOfAnEditWithoutAPhotoChangeKeepsThePhoto() = runTest {
-        val ref = savePhoto()
-        val saved = service.log(input(ref), traceId)
+    fun undoOfAnEditWithoutAPhotoChangeKeepsTheList() = runTest {
+        val a = savePhoto()
+        val saved = service.log(input(listOf(a)), traceId)
         service.edit(saved.id, input(null), traceId)
 
         assertEquals(RecordActionResult.Done, undo().undoEdit(saved, traceId))
 
-        assertEquals(ref.value, repository.findActiveById(saved.id)?.photoFileRef)
+        assertEquals(refs(a), repository.findActiveById(saved.id)?.photoRefs)
     }
 }

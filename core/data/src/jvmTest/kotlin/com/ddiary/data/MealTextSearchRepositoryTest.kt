@@ -149,6 +149,24 @@ class MealTextSearchRepositoryTest {
     }
 
     @Test
+    fun searchMealsReturnsAManualTitleOnlyMealButNotAnImportedOneWithoutCarbs() = runTest {
+        repository.insertManual(manualReading(id = "title-only", text = "Борщ без состава", components = emptyList()))
+        repository.importBatch(
+            listOf(
+                MealImportWrite.Active(
+                    importedReading(id = "imported", text = "Борщ импорт", components = emptyList())
+                        .let { it.copy(meal = it.meal.copy(reportedCarbsGrams = null)) },
+                ),
+            ),
+        )
+
+        val found = repository.searchMeals("БОРЩ", 10)
+
+        assertEquals(listOf("title-only"), found.map { it.id })
+        assertTrue(found.single().meal.components.isEmpty())
+    }
+
+    @Test
     fun searchMealsOrdersNewestFirstAndLimitsResults() = runTest {
         (1..4).forEach { index ->
             repository.insertManual(
@@ -318,6 +336,22 @@ class MealTextSearchRepositoryTest {
         assertEquals(listOf("Свёкла"), cyrillic.single().meal.components.map { it.name })
         assertEquals(listOf("cyrillic"), repository.observeMealsMatching("свёкла").first().map { it.id })
         assertEquals(listOf("a", "b", "imported"), repository.observeMealsMatching("oats").first().map { it.id })
+    }
+
+    @Test
+    fun batchReadsReturnEachMealsPhotoListInOrderOrNone() = runTest {
+        val photos = listOf("cover.jpg", "label.jpg", "leftovers.jpg")
+        repository.insertManual(
+            manualReading(id = "with-photos", text = "Борщ с фото", components = listOf(oats), timestamp = 1_000)
+                .copy(photoRefs = photos),
+        )
+        repository.insertManual(
+            manualReading(id = "no-photos", text = "Борщ без фото", components = listOf(oats), timestamp = 2_000),
+        )
+        val expected = mapOf("with-photos" to photos, "no-photos" to emptyList())
+
+        assertEquals(expected, repository.observeMealsBetween(0, 3_000).first().associate { it.id to it.photoRefs })
+        assertEquals(expected, repository.searchMeals("борщ", 10).associate { it.id to it.photoRefs })
     }
 
     @Test

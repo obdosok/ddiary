@@ -10,7 +10,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 
-class MealFormBasisAndSizeTest {
+class MealFormBasisAndGramsTest {
     private fun TestScope.harness(draft: MealComponentDraft) =
         createMealHarness(scope = this, meal = MealFormUiState(components = listOf(draft)))
 
@@ -104,48 +104,6 @@ class MealFormBasisAndSizeTest {
         val draft = h.meal.components.single()
         assertFalse(draft.per100g)
         assertEquals(1.0 / 3.0, requireNotNull(draft.carbsExact), 1e-12)
-    }
-
-    @Test
-    fun aSizeChipRescalesThePerUnitMacrosByTheGramsRatio() = runMealFormTest {
-        val bread = mealDraft().copy(
-            carbsText = "20",
-            proteinText = "4",
-            fatText = "2",
-            gramsPerUnit = 40.0,
-            gramsText = "40",
-            smallGrams = 30.0,
-            largeGrams = 60.0,
-        ).anchoredNow()
-        val h = harness(bread)
-
-        h.controller.onComponentSizeSelected(1, MealSize.LARGE)
-
-        var draft = h.meal.components.single()
-        assertEquals(60.0, draft.gramsPerUnit)
-        assertEquals("60", draft.gramsText)
-        assertEquals(30.0, draft.carbsValue())
-        assertEquals(6.0, draft.proteinValue())
-        assertEquals(3.0, draft.fatValue())
-
-        h.controller.onComponentSizeSelected(1, MealSize.SMALL)
-        draft = h.meal.components.single()
-        assertEquals(15.0, draft.carbsValue())
-        h.controller.onComponentSizeSelected(1, MealSize.MEDIUM)
-        assertEquals(30.0, h.meal.components.single().gramsPerUnit)
-        assertEquals(15.0, h.meal.components.single().carbsValue())
-    }
-
-    @Test
-    fun aSizeChipWithUnknownOldGramsKeepsTheMacros() = runMealFormTest {
-        val h = harness(mealDraft().copy(smallGrams = 30.0, carbsText = "20"))
-
-        h.controller.onComponentSizeSelected(1, MealSize.SMALL)
-
-        val draft = h.meal.components.single()
-        assertEquals(30.0, draft.gramsPerUnit)
-        assertEquals("20", draft.carbsText)
-        assertEquals(20.0, draft.carbsValue())
     }
 
     @Test

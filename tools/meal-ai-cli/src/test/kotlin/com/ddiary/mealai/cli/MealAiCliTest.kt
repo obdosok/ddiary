@@ -4,11 +4,16 @@ import com.ddiary.common.AppLocale
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.toByteArray
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -148,6 +153,53 @@ class MealAiCliTest {
 
         assertEquals(1, exitCode)
         assertTrue(lines.joinToString("\n").contains("Error:", ignoreCase = true))
+    }
+
+    @Test
+    fun twoImageFlagsReachTheRequestPhotosInOrder() = runTest {
+        val first = Files.createTempFile("meal-first-", ".jpg")
+        val second = Files.createTempFile("meal-second-", ".png")
+        try {
+            Files.write(first, byteArrayOf(1, 1))
+            Files.write(second, byteArrayOf(2, 2))
+            val draftJson = """{\"dish_name\":\"Egg\",\"components\":[{\"name\":\"Egg\",""" +
+                """\"is_dish\":false,\"natural_unit\":\"piece\",\"unit_count\":1.0,\"carbs_per_unit_g\":0.4,""" +
+                """\"protein_per_unit_g\":6.3,\"fat_per_unit_g\":4.8,\"total_grams\":null}],""" +
+                """\"confidence\":\"high\",\"notes\":\"Standard portion.\"}"""
+            val bodies = mutableListOf<String>()
+            val mockEngine = MockEngine { request ->
+                bodies.add(request.body.toByteArray().decodeToString())
+                val sse = """data: {"model":"gpt-4o-mini","choices":[{"index":0,""" +
+                    """"delta":{"content":"$draftJson"},"finish_reason":"stop"}]}""" + "\n\ndata: [DONE]\n\n"
+                respond(
+                    content = sse,
+                    status = HttpStatusCode.OK,
+                    headers = headersOf(HttpHeaders.ContentType, ContentType.Text.EventStream.toString()),
+                )
+            }
+
+            val lines = mutableListOf<String>()
+            val exitCode = MealAiCli.run(
+                args = arrayOf(
+                    "--text", "Plate", "--image", first.toString(), "--image", second.toString(), "--locale", "en",
+                ),
+                env = mapOf("LLM_BASE_URL" to "https://api.openai.com/v1", "LLM_MODEL" to "gpt-4o-mini"),
+                httpClientFactory = { HttpClient(mockEngine) },
+                out = { lines.add(it) },
+            )
+
+            assertEquals(0, exitCode, "Expected exit 0, output:\n${lines.joinToString("\n")}")
+            assertEquals(1, bodies.size)
+            val userContent = Json.parseToJsonElement(bodies.single()).jsonObject["messages"]!!.jsonArray
+                .last().jsonObject["content"]!!.jsonArray
+            val imageUrls = userContent
+                .filter { it.jsonObject["type"]?.jsonPrimitive?.content == "image_url" }
+                .map { it.jsonObject["image_url"]!!.jsonObject["url"]!!.jsonPrimitive.content }
+            assertEquals(listOf("data:image/jpeg;base64,AQE=", "data:image/png;base64,AgI="), imageUrls)
+        } finally {
+            Files.deleteIfExists(first)
+            Files.deleteIfExists(second)
+        }
     }
 
     @Test

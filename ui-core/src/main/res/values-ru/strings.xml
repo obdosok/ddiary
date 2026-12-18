@@ -156,7 +156,6 @@
     <string name="meal_save_unparsed_hint">углеводы неизвестны, разобрать позже</string>
     <string name="meal_component_carbs">У %1$s г</string>
     <string name="meal_component_name">Название компонента</string>
-    <string name="meal_component_remove">Убрать компонент</string>
     <string name="meal_component_remove_description">Убрать: %1$s</string>
     <string name="meal_component_less">%1$s: меньше</string>
     <string name="meal_component_more">%1$s: больше</string>
@@ -219,6 +218,7 @@
     <string name="meal_texture_caption">Консистенция</string>
     <string name="meal_remove_from_meal">Убрать из приёма</string>
     <string name="meal_suggestion_meal">Блюдо из истории · %1$s г У, всё как в прошлый раз</string>
+    <string name="meal_suggestion_meal_no_carbs">Блюдо из истории · углеводы неизвестны</string>
     <string name="meal_suggestion_history">Компонент из истории · %1$s</string>
     <string name="meal_suggestion_library">База продуктов · %1$s</string>
     <string name="meal_macros_line_unit">1 %1$s (%2$s г): У %3$s · Б %4$s · Ж %5$s</string>
@@ -240,10 +240,6 @@
     <string name="meal_error_over_weight">Углеводы, белки и жиры не могут весить больше %1$s г.</string>
     <string name="meal_save_error">Не удалось сохранить. Введённое сохранено в форме.</string>
     <string name="meal_saving">Сохранение…</string>
-    <string name="meal_size_label">Размер:</string>
-    <string name="meal_size_small">маленький</string>
-    <string name="meal_size_medium">средний</string>
-    <string name="meal_size_large">большой</string>
     <string name="meal_grams_per_unit">1 %1$s =</string>
     <string name="meal_texture_liquid">жидкая</string>
     <string name="meal_texture_soft">мягкая</string>

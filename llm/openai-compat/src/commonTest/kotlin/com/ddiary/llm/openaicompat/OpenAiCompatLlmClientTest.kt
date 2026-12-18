@@ -115,7 +115,7 @@ class OpenAiCompatLlmClientTest {
             LlmMessage.System("Estimate macros."),
             LlmMessage.User(
                 text = "Apple",
-                photo = LlmImage(bytes = byteArrayOf(1, 2, 3), mimeType = "image/jpeg"),
+                photos = listOf(LlmImage(bytes = byteArrayOf(1, 2, 3), mimeType = "image/jpeg")),
             ),
         ),
         responseSchema = LlmResponseSchema(
@@ -132,6 +132,58 @@ class OpenAiCompatLlmClientTest {
             ),
         ),
     )
+
+    @Test
+    fun threePhotosFollowTheTextPartInCaptureOrder() = runTest {
+        var capturedBody = ""
+        val mockEngine = MockEngine { request ->
+            capturedBody = request.body.toByteArray().decodeToString()
+            respond(
+                content = claudeStopResponseJson(),
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+            )
+        }
+        val client = OpenAiCompatLlmClient(
+            config = OpenAiCompatConfig(baseUrl = "https://api.openai.com/v1/", model = "gpt-4o-mini"),
+            httpClient = HttpClient(mockEngine),
+            delayFn = { },
+        )
+
+        client.complete(
+            LlmRequest(
+                messages = listOf(
+                    LlmMessage.User(
+                        text = "Plate, label and leftovers",
+                        photos = listOf(
+                            LlmImage(bytes = byteArrayOf(1, 1), mimeType = "image/jpeg"),
+                            LlmImage(bytes = byteArrayOf(2, 2), mimeType = "image/jpeg"),
+                            LlmImage(bytes = byteArrayOf(3, 3), mimeType = "image/png"),
+                        ),
+                    ),
+                ),
+                responseSchema = LlmResponseSchema(name = "meal_draft", jsonSchema = """{"type":"object"}"""),
+            ),
+        )
+
+        val userContent = json.parseToJsonElement(capturedBody).jsonObject["messages"]!!.jsonArray[0]
+            .jsonObject["content"]!!.jsonArray
+        assertEquals(4, userContent.size)
+        assertEquals("text", userContent[0].jsonObject["type"]?.jsonPrimitive?.content)
+        assertEquals("Plate, label and leftovers", userContent[0].jsonObject["text"]?.jsonPrimitive?.content)
+        val imageUrls = userContent.drop(1).map { part ->
+            assertEquals("image_url", part.jsonObject["type"]?.jsonPrimitive?.content)
+            part.jsonObject["image_url"]!!.jsonObject["url"]!!.jsonPrimitive.content
+        }
+        assertEquals(
+            listOf(
+                "data:image/jpeg;base64,AQE=",
+                "data:image/jpeg;base64,AgI=",
+                "data:image/png;base64,AwM=",
+            ),
+            imageUrls,
+        )
+    }
 
     @Test
     fun detectsRefusalFromFinishReasonNotMessageRefusal() = runTest {
