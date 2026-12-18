@@ -599,6 +599,22 @@ internal class FakeSettingsRepository(
         savedSites += site
         defaultSite.value = site
     }
+
+    private val aiSettings = MutableStateFlow(AiSettings())
+
+    override fun observeAiSettings(): Flow<AiSettings> = aiSettings
+
+    override suspend fun setAiProvider(provider: String?, baseUrl: String?, model: String?) {
+        aiSettings.value = aiSettings.value.copy(provider = provider, baseUrl = baseUrl, model = model)
+    }
+
+    override suspend fun setAiConsent(host: String, atMs: Long) {
+        aiSettings.value = aiSettings.value.copy(consentHost = host, consentAtMs = atMs)
+    }
+
+    override suspend fun clearAiConsent() {
+        aiSettings.value = aiSettings.value.copy(consentHost = null, consentAtMs = null)
+    }
 }
 
 internal class FakeClock(var epochMs: Long, var offsetSeconds: Int = 0) : Clock {

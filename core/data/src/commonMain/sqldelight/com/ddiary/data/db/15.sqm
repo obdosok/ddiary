@@ -1,0 +1,28 @@
+CREATE TABLE llm_request (
+    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+    created_at_ms INTEGER NOT NULL,
+    request_hash TEXT NOT NULL,
+    mode TEXT NOT NULL CHECK (mode IN ('meal', 'label')),
+    input_text TEXT NOT NULL,
+    photo_file_ref TEXT,
+    response_json TEXT NOT NULL,
+    provider_host TEXT NOT NULL,
+    model TEXT NOT NULL,
+    saved_meal_id TEXT
+);
+
+CREATE UNIQUE INDEX llm_request_request_hash
+ON llm_request(request_hash);
+
+CREATE INDEX llm_request_created_at_ms
+ON llm_request(created_at_ms);
+
+ALTER TABLE user_settings ADD COLUMN llm_provider TEXT;
+
+ALTER TABLE user_settings ADD COLUMN llm_base_url TEXT;
+
+ALTER TABLE user_settings ADD COLUMN llm_model TEXT;
+
+ALTER TABLE user_settings ADD COLUMN llm_consent_host TEXT;
+
+ALTER TABLE user_settings ADD COLUMN llm_consent_at_ms INTEGER;

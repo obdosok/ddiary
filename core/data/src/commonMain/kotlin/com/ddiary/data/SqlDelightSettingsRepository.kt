@@ -3,6 +3,7 @@ package com.ddiary.data
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToOneOrNull
 import com.ddiary.data.db.LevelADatabase
+import com.ddiary.diary.AiSettings
 import com.ddiary.diary.SettingsRepository
 import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.domain.insulin.InjectionSite
@@ -52,4 +53,39 @@ class SqlDelightSettingsRepository(
                 queries.updateDefaultInjectionSite(site = stored)
             }
         }
+
+    override fun observeAiSettings(): Flow<AiSettings> =
+        queries.selectAiSettings().asFlow().mapToOneOrNull(ioDispatcher).map { row ->
+            row?.let {
+                AiSettings(
+                    provider = it.llm_provider,
+                    baseUrl = it.llm_base_url,
+                    model = it.llm_model,
+                    consentHost = it.llm_consent_host,
+                    consentAtMs = it.llm_consent_at_ms,
+                )
+            } ?: AiSettings()
+        }
+
+    override suspend fun setAiProvider(provider: String?, baseUrl: String?, model: String?): Unit =
+        withContext(ioDispatcher) {
+            database.transaction {
+                queries.insertRowIfMissing()
+                queries.updateAiProvider(provider = provider, base_url = baseUrl, model = model)
+            }
+        }
+
+    override suspend fun setAiConsent(host: String, atMs: Long): Unit = withContext(ioDispatcher) {
+        database.transaction {
+            queries.insertRowIfMissing()
+            queries.updateAiConsent(host = host, at_ms = atMs)
+        }
+    }
+
+    override suspend fun clearAiConsent(): Unit = withContext(ioDispatcher) {
+        database.transaction {
+            queries.insertRowIfMissing()
+            queries.updateAiConsent(host = null, at_ms = null)
+        }
+    }
 }
