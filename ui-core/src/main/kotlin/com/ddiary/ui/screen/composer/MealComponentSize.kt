@@ -38,9 +38,9 @@ internal fun MealComponentDraft.withSize(size: MealSize, formatter: MealNumberFo
     return grams?.let { withGrams(it, formatter.formatCount(it), formatter) } ?: this
 }
 
-/** The grams and exact per-unit macros the macros now refer to; none while the grams are unknown. */
+/** The grams and per-unit macros the macros refer to; none for unit g or unknown grams (D185). */
 internal fun MealComponentDraft.anchoredNow(): MealComponentDraft {
-    val grams = gramsPerUnit?.takeIf { it.isFinite() && it > 0.0 }
+    val grams = gramsPerUnit?.takeIf { showsGrams() && it.isFinite() && it > 0.0 }
     return copy(
         macroAnchor = grams?.let { MacroAnchor(it, carbsValue(), proteinValue(), fatValue()) },
     )

@@ -174,7 +174,7 @@ private fun convertDraft(
         proteinExact = protein,
         fatText = fat?.let { formatter.formatMacro(it) } ?: draft.fatText,
         fatExact = fat,
-    )
+    ).anchoredNow()
 }
 
 internal fun ComposerStateStore.updateMeal(transform: (MealFormUiState) -> MealFormUiState) {

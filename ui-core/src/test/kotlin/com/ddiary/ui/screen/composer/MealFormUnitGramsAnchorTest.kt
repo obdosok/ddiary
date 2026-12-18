@@ -78,4 +78,41 @@ class MealFormUnitGramsAnchorTest {
 
         assertEquals(Triple(45.0, 5.0, 0.0), h.macros())
     }
+
+    @Test
+    fun anAnchorDoesNotSurviveAUnitRoundTripThroughGrams() = runMealFormTest {
+        val h = harness(beer(grams = 330.0))
+        h.controller.onUnitSelected(1, "g")
+        assertNull(h.meal.components.single().macroAnchor)
+        h.controller.onComponentCarbsChanged(1, h.meal.components.single().carbsText)
+        assertNull(h.meal.components.single().macroAnchor)
+        h.controller.onUnitSelected(1, "portion")
+        val shown = h.meal.components.single().carbsValue()!!
+
+        h.controller.onComponentGramsChanged(1, "500")
+
+        assertEquals(shown * 500.0 / 330.0, h.meal.components.single().carbsValue()!!, 1e-9)
+    }
+
+    @Test
+    fun portionToGramsToPortionWithoutEditsThenGramsScalesFromTheConvertedValue() = runMealFormTest {
+        val h = harness(beer(grams = 330.0))
+        h.controller.onUnitSelected(1, "g")
+        h.controller.onUnitSelected(1, "portion")
+        val shown = h.meal.components.single().carbsValue()!!
+
+        h.controller.onComponentGramsChanged(1, "660")
+
+        assertEquals(18.0, shown, 1e-9)
+        assertEquals(shown * 2, h.meal.components.single().carbsValue()!!, 1e-9)
+    }
+
+    @Test
+    fun theAnchorIsNullWhileTheUnitIsGrams() = runMealFormTest {
+        val h = harness(beer(grams = 330.0))
+
+        h.controller.onUnitSelected(1, "g")
+
+        assertNull(h.meal.components.single().macroAnchor)
+    }
 }
