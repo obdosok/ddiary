@@ -43,6 +43,7 @@ class ComposerViewModel(
     )
     private val glucoseRepository = dependencies.glucoseRepository
     private val insulinRepository = dependencies.insulinRepository
+    private val mealRepository = dependencies.mealRepository
     private val logger = dependencies.logger
     private val clock = dependencies.clock
     private val idGenerator = dependencies.idGenerator
@@ -54,7 +55,7 @@ class ComposerViewModel(
         store = store,
         dependencies = dependencies,
         time = display,
-        insulinFormatter = insulinFormatter,
+        formatters = RecordFormatters(insulinFormatter, mealFormatter),
         scope = viewModelScope,
         effectChannel = effectChannel,
     )
@@ -142,6 +143,8 @@ class ComposerViewModel(
             val outcome = runCatching {
                 glucoseRepository.findActiveById(recordId)?.let(HistoryRecord::Glucose)
                     ?: insulinRepository.findActiveById(recordId)?.let(HistoryRecord::Insulin)
+                    ?: mealRepository.findActiveById(recordId)?.takeUnless { it.meal.isImported }
+                        ?.let(HistoryRecord::Meal)
             }
             val failure = outcome.exceptionOrNull()
             if (failure is CancellationException || failure is Error) throw failure
@@ -217,7 +220,6 @@ class ComposerViewModel(
     }
 
     private fun openEdit(record: HistoryRecord) {
-        if (record is HistoryRecord.Meal) return
         glucoseForm.clearPendingSave()
         recordActions.onEditorOpened(record)
         val now = time.nowEventTime()
@@ -230,15 +232,21 @@ class ComposerViewModel(
         store.update {
             base.copy(
                 editingRecordId = record.id,
-                selectedTab = if (record is HistoryRecord.Insulin) ComposerTab.INSULIN else ComposerTab.GLUCOSE,
+                selectedTab = when (record) {
+                    is HistoryRecord.Insulin -> ComposerTab.INSULIN
+                    is HistoryRecord.Glucose -> ComposerTab.GLUCOSE
+                    is HistoryRecord.Meal -> ComposerTab.MEAL
+                },
                 time = TimeChipState(anchor = now, opening = opening, selected = opening, editing = true),
                 glucose = base.glucose.copy(
                     valueText = valueText,
                     openingValueText = valueText,
                     openingValue = glucoseRecord?.reading?.value,
                 ),
+                meal = (record as? HistoryRecord.Meal)?.let { mealForm.prefill(it.meal) } ?: base.meal,
             )
         }
+        if (record is HistoryRecord.Meal) mealForm.observeFavourites()
         if (record is HistoryRecord.Insulin) insulinForm.onOpened(record.record)
     }
 

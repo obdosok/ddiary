@@ -106,6 +106,7 @@
 | `editor_show_on_chart` | Show on chart | Показать на графике | EP03 |
 | `delete_title` | Delete record? | Удалить запись? | Dialog |
 | `delete_record_insulin` | %1$s %2$s | %1$s %2$s | Insulin record name in the delete dialog ("Bolus 4 U"); `%1$s` type ("Bolus"), `%2$s` dose with unit ("4 U") |
+| `delete_record_meal` | Meal, %1$s g carbs | Еда, %1$s г углеводов | Meal record name in the delete dialog ("Meal, 45 g carbs"); `%1$s` whole-gram total carbs |
 | `delete_message` | %1$s · %2$s. It disappears from History and the chart. | %1$s · %2$s. Запись исчезнет из истории и графика. | `%1$s` record ("Bolus 4 U"), `%2$s` time |
 | `delete_message_source_nfc` | It came from the NFC pen and won't come back on the next read. | Она пришла с NFC-ручки и не вернётся при следующем считывании. | Appended for an NFC record (D135) |
 | `delete_message_source_companion` | It came from the companion app and won't come back on the next sync. | Она пришла из приложения-компаньона и не вернётся при следующей синхронизации. | Appended for a companion record (EP03, D135) |

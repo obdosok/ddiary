@@ -34,6 +34,7 @@ internal fun deleteRecordDialog(
     val cancelFocus = remember { FocusRequester() }
     val recordText = when (prompt) {
         is DeleteRecordPrompt.Glucose -> prompt.valueText
+        is DeleteRecordPrompt.Meal -> stringResource(R.string.delete_record_meal, prompt.carbsText)
         is DeleteRecordPrompt.Insulin -> stringResource(
             R.string.delete_record_insulin,
             stringResource(

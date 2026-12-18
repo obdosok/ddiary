@@ -63,6 +63,7 @@ internal fun composerDependencies(
         resolveDefaultInsulin = resolveDefaultInsulin,
         glucoseRepository = glucoseRepository,
         insulinRepository = insulinRepository,
+        mealRepository = mealRepository,
         deleteRecord = deleteRecord,
         restoreRecord = RestoreRecordUseCase(
             glucoseRepository = glucoseRepository,

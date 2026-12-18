@@ -224,6 +224,8 @@
     <string name="meal_duration_30">~30 мин</string>
     <string name="meal_duration_45">45+ мин</string>
     <string name="meal_texture_note">Консистенция — у каждого компонента (раскройте его); из базы подставляется сама. Не указано — значит неизвестно.</string>
+    <string name="meal_favourite_meal_add">☆ Всю еду в избранное</string>
+    <string name="meal_favourite_meal_remove">★ Еда в избранном</string>
     <string name="history_title">История</string>
     <string name="history_search_hint">Поиск: «базал», «Fiasp»</string>
     <string name="history_search_content_description">Поиск по истории</string>
@@ -296,6 +298,7 @@
     <string name="history_row_edit_action">Изменить</string>
     <string name="delete_title">Удалить запись?</string>
     <string name="delete_record_insulin">%1$s %2$s</string>
+    <string name="delete_record_meal">Еда, %1$s г углеводов</string>
     <string name="delete_message">%1$s · %2$s. Запись исчезнет из истории и графика.</string>
     <string name="delete_message_source_nfc">Она пришла с NFC-ручки и не вернётся при следующем считывании.</string>
     <string name="delete_message_source_companion">Она пришла из приложения-компаньона и не вернётся при следующей синхронизации.</string>

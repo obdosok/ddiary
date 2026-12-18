@@ -31,6 +31,10 @@ internal fun MealFormController.submit(composer: ComposerUiState) {
                 saveErrorVisible = false,
             )
         }
+    } else if (composer.editingRecordId != null && !meal.differsFromOpening() &&
+        composer.time.selected == composer.time.opening
+    ) {
+        store.update { it.closed() }
     } else {
         val input = MealEntryInput(
             text = meal.description,
@@ -39,18 +43,24 @@ internal fun MealFormController.submit(composer: ComposerUiState) {
             portionFactor = meal.portionFactor,
             duration = meal.duration,
         )
-        writeMeal(TraceId(environment.idGenerator.nextId()), input)
+        writeMeal(TraceId(environment.idGenerator.nextId()), input, composer.editingRecordId)
     }
 }
 
-private fun MealFormController.writeMeal(traceId: TraceId, input: MealEntryInput) {
+private fun MealFormController.writeMeal(traceId: TraceId, input: MealEntryInput, editingId: String?) {
     val writeSession = session
     store.updateMeal {
         it.copy(isSaving = true, noComponentsError = false, errors = emptyMap(), saveErrorVisible = false)
     }
     val scope = environment.scope
     scope.launch {
-        val outcome = runCatching { environment.entryService.log(input, traceId) }
+        val outcome = runCatching {
+            if (editingId == null) {
+                environment.entryService.log(input, traceId)
+            } else {
+                environment.entryService.edit(editingId, input, traceId)
+            }
+        }
         val failure = outcome.exceptionOrNull()
         if (failure is CancellationException || failure is Error) {
             if (writeSession == session) store.updateMeal { it.copy(isSaving = false) }
@@ -66,7 +76,7 @@ private fun MealFormController.writeMeal(traceId: TraceId, input: MealEntryInput
                 handleWriteFailure(failure, traceId)
             } else {
                 val saved = outcome.getOrThrow()
-                environment.onSaved(RecordType.MEAL, saved.id, false)
+                environment.onSaved(RecordType.MEAL, saved.id, editingId != null)
                 store.update { it.closed() }
                 environment.effectChannel.send(ComposerUiEffect.Saved)
             }
@@ -75,10 +85,11 @@ private fun MealFormController.writeMeal(traceId: TraceId, input: MealEntryInput
 }
 
 private fun Throwable.isUnexpectedSaveFailure(): Boolean =
-    this !is DomainError.Validation && this !is DomainError.Storage
+    this !is DomainError.Validation && this !is DomainError.Storage && this !is DomainError.NotFound
 
 private fun MealFormController.handleWriteFailure(failure: Throwable, traceId: TraceId) {
     when (failure) {
+        is DomainError.NotFound -> store.update { it.closed() }
         is DomainError.Validation, is DomainError.Storage ->
             store.updateMeal { it.copy(saveErrorVisible = true) }
         else -> {
