@@ -49,6 +49,26 @@ internal fun MealFormController.submit(composer: ComposerUiState) {
     }
 }
 
+/**
+ * "Save without parsing" (D182): the field text becomes the title of a manual meal with no components and unknown
+ * carbs. Only offered while the form has no components.
+ */
+fun MealFormController.onSaveWithoutParsing() {
+    val composer = store.current()
+    val meal = composer.meal
+    val title = meal.search.query.trim()
+    if (meal.isSaving || composer.isDeleting) return
+    if (meal.components.isNotEmpty() || title.isEmpty()) return
+    val input = MealEntryInput(
+        text = title,
+        eventTime = composer.time.selected,
+        components = emptyList(),
+        portionFactor = meal.portionFactor,
+        duration = meal.duration,
+    )
+    writeMeal(TraceId(environment.idGenerator.nextId()), input, composer.editingRecordId)
+}
+
 private fun MealFormController.writeMeal(traceId: TraceId, input: MealEntryInput, editingId: String?) {
     val writeSession = session
     store.updateMeal {

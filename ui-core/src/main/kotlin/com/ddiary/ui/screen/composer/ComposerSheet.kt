@@ -93,7 +93,7 @@ private fun ComposerViewModel.closeComponentPage(): Boolean {
 
 /**
  * The component page replaces the whole body. Otherwise only the title row and the footer
- * are fixed; with [imeVisible] the meal totals hide (T04.30, D169).
+ * are fixed (the pinned meal total card sits above the scroll); with [imeVisible] it hides (T04.30, D169).
  */
 @Composable
 internal fun sheetContent(
@@ -149,8 +149,9 @@ private fun ColumnScope.sheetBody(
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     val importedMeal = state.importedMeal
     if (importedMeal == null) {
+        if (state.showsTotalCard(imeVisible)) mealTotalsBar(state = state.meal)
         sheetScrollBody(state, viewModel, onShowOnChart, enabled)
-        sheetFooter(state = state, viewModel = viewModel, typography = typography, showTotals = !imeVisible)
+        sheetFooter(state = state, viewModel = viewModel, typography = typography)
     } else {
         typeTabs(
             selected = state.selectedTab,

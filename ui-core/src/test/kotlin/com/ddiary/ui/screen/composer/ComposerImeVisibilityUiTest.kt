@@ -13,6 +13,8 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -96,10 +98,10 @@ class ComposerImeVisibilityUiTest {
         show()
         composeRule.runOnIdle { imeVisible = true }
         composeRule.waitForIdle()
-        composeRule.onAllNodesWithText("CARBS").assertCountEquals(0)
+        composeRule.onAllNodesWithTag(MEAL_TOTAL_TAG).assertCountEquals(0)
         composeRule.runOnIdle { imeVisible = false }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("CARBS").assertIsDisplayed()
+        composeRule.onNodeWithTag(MEAL_TOTAL_TAG).assertIsDisplayed()
     }
 
     @Test
@@ -107,9 +109,9 @@ class ComposerImeVisibilityUiTest {
         show(windowHeightDp = 360)
         composeRule.runOnIdle { imeVisible = true }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Find or describe a dish").performScrollTo().performClick()
+        composeRule.onNodeWithText("Add more").performScrollTo().performClick()
         composeRule.waitForIdle()
-        composeRule.onNode(hasSetTextAction() and hasText("Find or describe a dish")).performTextInput("ri")
+        composeRule.onNode(hasSetTextAction() and hasText("Add more")).performTextInput("ri")
         composeRule.waitUntil(5_000L) {
             composeRule.onAllNodesWithText("Rice", substring = true).fetchSemanticsNodes().isNotEmpty()
         }

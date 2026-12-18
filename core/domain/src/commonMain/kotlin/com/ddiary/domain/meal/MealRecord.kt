@@ -22,7 +22,9 @@ data class MealRecord(
 ) {
     init {
         if (source == SourceId.MANUAL) {
-            require(components.isNotEmpty()) { "Manual meal requires at least one component" }
+            require(components.isNotEmpty() || text.isNotBlank()) {
+                "Manual meal requires a component or a non-blank text"
+            }
         }
         require(reportedCarbsGrams.isValidReportedGrams()) {
             "Reported carbs must be null or finite and non-negative"

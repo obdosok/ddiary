@@ -20,6 +20,9 @@ import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -61,11 +64,11 @@ class ComposerMealFormUiTest {
         viewModel.onOpened()
         composeRule.showComposerSheet(viewModel)
 
-        composeRule.onAllNodesWithText("CARBS").assertCountEquals(0)
+        composeRule.onAllNodesWithTag(MEAL_TOTAL_TAG).assertCountEquals(0)
         composeRule.onAllNodesWithText("Meal details").assertCountEquals(0)
         composeRule.addComponentByName("Oats")
         composeRule.runOnIdle { viewModel.mealForm.onComponentCollapsed() }
-        composeRule.onNodeWithText("CARBS").assertIsDisplayed()
+        composeRule.onNodeWithTag(MEAL_TOTAL_TAG).assertIsDisplayed()
         composeRule.onNodeWithText("Meal details").assertIsDisplayed()
     }
 
@@ -114,8 +117,8 @@ class ComposerMealFormUiTest {
         composeRule.onNodeWithText("This component: C 45 g · P 12 g · F 9 g · 309 kcal").assertIsDisplayed()
         composeRule.onNodeWithText("Done").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("45 g").assertIsDisplayed()
-        composeRule.onNodeWithText("P 12 · F 9 · 309 kcal").assertIsDisplayed()
+        composeRule.onNodeWithText("45 g carbs").assertIsDisplayed()
+        composeRule.onNodeWithText("309 kcal").assertIsDisplayed()
         composeRule.onAllNodesWithText("Total:", substring = true).assertCountEquals(0)
         composeRule.onAllNodesWithText("= C×4", substring = true).assertCountEquals(0)
 
@@ -123,8 +126,8 @@ class ComposerMealFormUiTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("×1.5 to the whole meal").assertIsDisplayed()
-        composeRule.onNodeWithText("68 g").assertIsDisplayed()
-        composeRule.onNodeWithText("P 18 · F 14 · 464 kcal").assertIsDisplayed()
+        composeRule.onNodeWithText("68 g carbs").assertIsDisplayed()
+        composeRule.onNodeWithText("464 kcal").assertIsDisplayed()
     }
 
     @Test
@@ -205,7 +208,7 @@ class ComposerMealFormUiTest {
 
         composeRule.onNodeWithText("Couldn't save. Your entry is still here.").assertIsDisplayed()
         composeRule.onNodeWithText("\"Toast\"", substring = true).performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("P 20 · F 10 · 370 kcal").assertIsDisplayed()
+        composeRule.onNodeWithText("370 kcal").assertIsDisplayed()
         assertTrue(repository.inserted.isEmpty())
         assertTrue(viewModel.state.value.isOpen)
     }
@@ -266,7 +269,7 @@ class ComposerMealFormUiTest {
     }
 
     @Test
-    fun totalsBarStaysInTheFooterOutsideTheScrollContainer() {
+    fun totalCardStaysPinnedOutsideTheScrollContainer() {
         composeRule.showComposerSheet()
         listOf("One", "Two", "Three", "Four").forEach { name ->
             composeRule.addComponentByName(name)
@@ -274,11 +277,10 @@ class ComposerMealFormUiTest {
             composeRule.waitForIdle()
         }
 
-        composeRule.onNodeWithText("COMPONENTS").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("ADDED").performScrollTo().assertIsDisplayed()
 
-        val totals = "CARBS"
-        composeRule.onNodeWithText(totals).assertIsDisplayed()
-        composeRule.onNode(hasText(totals) and hasAnyAncestor(hasScrollAction())).assertDoesNotExist()
+        composeRule.onNodeWithTag(MEAL_TOTAL_TAG).assertIsDisplayed()
+        composeRule.onNode(hasTestTag(MEAL_TOTAL_TAG) and hasAnyAncestor(hasScrollAction())).assertDoesNotExist()
         composeRule.onNodeWithText("Save").assertIsDisplayed()
     }
 
@@ -378,8 +380,9 @@ class ComposerMealFormUiTest {
     }
 
     private fun androidx.compose.ui.test.junit4.ComposeContentTestRule.addComponentByName(name: String) {
-        onNodeWithText("Find or describe a dish").performScrollTo().performClick()
-        onNode(hasSetTextAction() and hasText("Find or describe a dish")).performTextInput(name)
+        val field = hasSetTextAction() and (hasText("Find or describe a dish") or hasText("Add more"))
+        onNode(field).performScrollTo().performClick()
+        onNode(field).performTextInput(name)
         waitForIdle()
         onNodeWithText("New food \"$name\"").performScrollTo().performClick()
         waitForIdle()
