@@ -21,16 +21,16 @@
 | Favourites | Chips "★ name · amount · carbs" (a meal favourite shows "meal · carbs") — **empty new form only** | Newest pin first | A component favourite adds its component and sets the description to its name; a meal favourite copies text, components, and the factor | `FavouritesUseCase` (T04.23) |
 | Recent | One scrollable chip row of the 4 latest distinct meals "name · carbs" — **empty new form only** | — | A tap does "Repeat meal" of that meal into this form | `RepeatMealUseCase` (T04.15) |
 | What did you eat | Text field, hint "For example: 2 cheese sandwiches", suggestions below it from 2 characters | Empty | Optional; kept verbatim; up to 3 past meals ("meal from history · 45 g carbs, everything as last time"), then up to 3 components ("component from history" or "food library" with its per-unit or per-100 g macros) | `MealRecord.text`; `SuggestMealsUseCase` (T04.22) |
-| Components | One-line rows: name; "count × unit (g per unit) · texture · source · dish"; carbs on the right (with the factor) | None | At least one on Save; a tap expands one row at a time | `MealComponent` |
-| Component name | Text field (expanded row) | From the pick | Required, not blank | `MealComponent.name` |
-| Count | Stepper − value + (expanded row); the value is also typed | From the pick, else 1 (100 for `g`) | Finite, greater than 0; steps 0.5 for a counted unit, 10 for `g` and `ml`; comma or point accepted; not rounded on input | `unitCount` |
-| Unit | Chip "× slice (35 g) ▾" opening the unit list | From the pick, else `g` | Built-ins (g, ml, piece, slice, portion, cup, bowl, tsp, tbsp in the app language) or a typed unit such as "handful" (trimmed, not blank) | `NaturalUnit` (open) |
+| Components | One-line rows: name; "count × unit (g per unit) · texture · source · dish"; carbs on the right (with the factor) | None | At least one on Save; a tap opens the component sheet (section 2a) | `MealComponent` |
+| Component name | Text field (component sheet) | From the pick | Required, not blank | `MealComponent.name` |
+| Count | Stepper − value + (component sheet); the value is also typed | From the pick, else 1 (100 for `g`) | Finite, greater than 0; steps 0.5 for a counted unit, 10 for `g` and `ml`; comma or point accepted; not rounded on input | `unitCount` |
+| Unit | Row "Unit · slice ›" opening the unit list | From the pick, else `g` | Built-ins (g, ml, piece, slice, portion, cup, bowl, tsp, tbsp in the app language) or a typed unit such as "handful" (trimmed, not blank) | `NaturalUnit` (open) |
 | Unit size | Counted units only: chips small / medium / large when the library gives grams for them, otherwise a field "Grams in 1 slice" | From the pick, else empty | Optional; finite, greater than 0; a change rescales the per-unit macros proportionally (spec 3.2, D119) | `gramsPerUnit`; `FoodDefaultItem.smallGrams` / `largeGrams` |
-| Texture | Chips liquid / soft / solid; a second tap clears | From the library when known, else none | Optional; none means unknown, never a default | `MealTexture?` |
-| Macros | Basis chip "per 1 slice ⇄" / "per 100 g", then three decimal fields Carbs, Protein, Fat with column labels | From the pick; a new component starts empty | Each required, finite, 0 or more (the user may type 0; the app never fills it); per-unit sum not above the grams per unit, per-gram sum not above 1 g for `g`; the per-100 g basis needs grams per unit (always for `g`; otherwise the chip is disabled with "Enter grams in 1 unit to use per 100 g"); a `g` component starts on the per-100 g basis, other units on per 1 unit ([D167](../../journal.md)); a `g` component starts on the per-100 g basis, other units on per 1 unit ([D167](../../journal.md)) | `macrosPerUnit`; per-100 g = per unit ÷ grams per unit × 100 |
+| Texture | Segmented control liquid / soft / solid; a second tap clears | From the library when known, else none | Optional; none means unknown, never a default | `MealTexture?` |
+| Macros | Basis segmented control "per 1 slice" or "per 100 g", then three large decimal fields Carbs, Protein, Fat with captions | From the pick; a new component starts empty | Each required, finite, 0 or more (the user may type 0; the app never fills it); per-unit sum not above the grams per unit, per-gram sum not above 1 g for `g`; the per-100 g basis needs grams per unit (always for `g`; otherwise the chip is disabled with "Enter grams in 1 unit to use per 100 g"); a `g` component starts on the per-100 g basis, other units on per 1 unit ([D167](../../journal.md)); a `g` component starts on the per-100 g basis, other units on per 1 unit ([D167](../../journal.md)) | `macrosPerUnit`; per-100 g = per unit ÷ grams per unit × 100 |
 | Source and dish | Badge "manual / history / library" and "dish" (read-only) | `manual` for a new component | A typed macro change keeps the source; it is where the values first came from | `macroSource`, `isDish` |
-| Favourite star | Chip "☆ Add to favourites" / "★ In favourites" (expanded row) | — | Pins or unpins this component (T04.23) | `FavouritesUseCase` |
-| + Component | Chip opening a search field "Food: bread, banana, rice…" with up to 5 results (components from history, then the library; the latest ones for an empty query) and "Add "<text>" as a new component" | — | A pick adds a component (a library pick named in the app language) with its macros, unit, grams, texture, and source and expands it; "new" adds an empty component with that name | `SuggestMealsUseCase` (T04.22) |
+| Favourite star | Row "☆ Add to favourites" / "★ In favourites" (component sheet) | — | Pins or unpins this component (T04.23) | `FavouritesUseCase` |
+| + Component | Last row of the Components group opening a search field "Food: bread, banana, rice…" with up to 5 results (components from history, then the library; the latest ones for an empty query) and "Add "<text>" as a new component" | — | A pick adds a component (a library pick named in the app language) with its macros, unit, grams, texture, and source and expands it; "new" adds an empty component with that name | `SuggestMealsUseCase` (T04.22) |
 | Meal details | Collapsed row "Meal details" with a summary ("portions ×1.5 · ate over ~30 min · texture on 2 of 3") or "portions, duration, texture · optional" | Collapsed | — | — |
 | Portions of the whole meal | Stepper −/+ 0.5 and a slider 0.25–3 in steps of 0.25, label "×1.5" (inside Meal details) | ×1 | Finite, greater than 0; multiplies every component at once; ×2 two same meals, ×0.75 three quarters eaten | `portionFactor` |
 | How long you ate | Chips at once / ~15 min / ~30 min / 45+ min; a second tap clears (inside Meal details) | None | Optional; none means unknown | `MealDuration?` |
@@ -82,7 +82,7 @@ The meal form follows the design concept the owner approved on 2026-12-18 (group
 
 | Module | File responsibility |
 | :--- | :--- |
-| `:ui-core` | `MealForm` (layout), `MealDescriptionField` (with suggestions), `MealComponentRow` (collapsed), `MealComponentEditor` (expanded), `MealMacrosRow` (basis and fields), `MealUnitDialog`, `MealComponentSearch`, `MealDetailsSection`, `MealTotalsBar`, `MealQuickChips` (favourites and recent), `ImportedMealView`, `MealFormController` + `MealFormUiState`, `MealWiring` in each app |
+| `:ui-core` | `MealForm` (layout), `MealDescriptionField` (with suggestions), `MealComponentRow` (group row), `MealComponentSheet` (component sheet), `MealMacrosRow` (basis and large fields), `FormGroup`, `SegmentedControl`, `MealUnitDialog`, `MealComponentSearch`, `MealDetailsSection`, `MealTotalsBar`, `MealQuickChips` (favourites and recent), `ImportedMealView`, `MealFormController` + `MealFormUiState`, `MealWiring` in each app |
 | tests | controller tests split by concern: components and units, per-100 g and size, totals and factor, suggestions and favourites, save and failure, editor and imported view |
 
 ## 6. String Keys for Localization
@@ -103,7 +103,7 @@ The meal form follows the design concept the owner approved on 2026-12-18 (group
 | `meal_macros_line_unit` | 1 %1$s (%2$s g): C %3$s · P %4$s · F %5$s | 1 %1$s (%2$s г): У %3$s · Б %4$s · Ж %5$s | Suggestion |
 | `meal_macros_line_unit_no_grams` | 1 %1$s: C %2$s · P %3$s · F %4$s | 1 %1$s: У %2$s · Б %3$s · Ж %4$s | Suggestion of a component whose unit has no gram weight |
 | `meal_macros_line_100g` | per 100 g: C %1$s · P %2$s · F %3$s | на 100 г: У %1$s · Б %2$s · Ж %3$s | Suggestion |
-| `meal_components_label` | Components · tap for details | Компоненты · тап раскрывает детали | Section |
+| `meal_components_label` | Components | Компоненты | Group caption (shown in capitals) |
 | `meal_component_carbs` | C %1$s g | У %1$s г | Row trailing |
 | `meal_component_name` | Component name | Название компонента | Field |
 | `meal_component_remove` | Remove component | Убрать компонент | Icon button |
@@ -118,7 +118,6 @@ The meal form follows the design concept the owner approved on 2026-12-18 (group
 | `meal_size_label` | Size: | Размер: | Section |
 | `meal_size_small` / `_medium` / `_large` | small / medium / large | маленький / средний / большой | Chips |
 | `meal_grams_per_unit` | Grams in 1 %1$s | Граммов в 1 %1$s | Field |
-| `meal_texture_label` | Texture: | Консистенция: | Section |
 | `meal_texture_liquid` / `_soft` / `_solid` | liquid / soft / solid | жидкая / мягкая / твёрдая | Chips |
 | `meal_basis_unit` | per 1 %1$s | на 1 %1$s | Basis chip |
 | `meal_basis_100g` | per 100 g | на 100 г | Basis chip |
@@ -130,8 +129,17 @@ The meal form follows the design concept the owner approved on 2026-12-18 (group
 | `meal_favourite_remove` | ★ In favourites | ★ В избранном | Chip |
 | `meal_favourite_meal_add` | ☆ Add the whole meal to favourites | ☆ Всю еду в избранное | Editor chip |
 | `meal_favourite_meal_remove` | ★ Meal in favourites | ★ Еда в избранном | Editor chip |
-| `meal_collapse` | Collapse | Свернуть | Chip |
-| `meal_add_component` | + Component | + Компонент | Chip |
+| `meal_sheet_back` | ‹ Meal | ‹ Приём | Component sheet back |
+| `meal_sheet_done` | Done | Готово | Component sheet action |
+| `meal_what_you_ate_caption` | What you ate | Что вы съели | Group caption |
+| `meal_name_caption` | Name | Название | Group caption |
+| `meal_count_label` | Count | Количество | Row label |
+| `meal_unit_label` | Unit | Единица | Row label |
+| `meal_nutrition_caption` | Nutrition | Пищевая ценность | Group caption |
+| `meal_component_totals` | This component: C %1$s g · P %2$s g · F %3$s g · %4$s kcal | Этот компонент: У %1$s г · Б %2$s г · Ж %3$s г · %4$s ккал | Component totals line |
+| `meal_texture_caption` | Texture | Консистенция | Group caption |
+| `meal_remove_from_meal` | Remove from meal | Убрать из приёма | Row, error colour |
+| `meal_add_component` | + Component | + Компонент | Last row of the Components group |
 | `meal_add_component_hint` | Search history and the food library | Поиск по истории и базе продуктов | Caption |
 | `meal_component_search_hint` | Food: bread, banana, rice… | Продукт: хлеб, банан, рис… | Field |
 | `meal_component_new` | Add "%1$s" as a new component | Добавить «%1$s» как новый компонент | Search row |
