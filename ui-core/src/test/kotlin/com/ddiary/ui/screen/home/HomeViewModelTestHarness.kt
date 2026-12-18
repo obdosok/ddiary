@@ -7,6 +7,7 @@ import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.domain.insulin.InsulinCatalogEntry
 import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.ui.format.GlucoseFormatter
+import com.ddiary.ui.format.GramsFormatter
 import com.ddiary.ui.format.InsulinDoseFormatter
 import com.ddiary.ui.format.UnitLabels
 import com.ddiary.ui.screen.manualglucose.ManualGlucoseDisplay
@@ -64,6 +65,7 @@ internal fun homeDisplay(
         formatter = GlucoseFormatter(locale, UnitLabels(mgDl = "mg/dL", mmolL = "mmol/L")),
     ),
     insulinFormatter = InsulinDoseFormatter(locale),
+    gramsFormatter = GramsFormatter(locale),
     insulinUnitLabel = "U",
     insulinUnitTemplate = "%1\$s U",
     basalCardTitleTemplate = "Basal at %1\$s",

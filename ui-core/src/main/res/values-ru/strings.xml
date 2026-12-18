@@ -54,6 +54,10 @@
     <string name="home_tile_insulin_content_description_no_dose">Инсулин, доз пока нет</string>
     <string name="home_tile_insulin_24h_content_description">За 24 часа, %1$s болюсного инсулина</string>
     <string name="home_tile_insulin_24h_content_description_placeholder">За 24 часа, —</string>
+    <string name="home_tile_meal">Еда</string>
+    <string name="home_tile_meal_carbs">%1$s г</string>
+    <string name="home_tile_meal_content_description">Еда, %1$s г углеводов, %2$s</string>
+    <string name="home_tile_meal_content_description_no_meal">Еда, приёмов пищи пока нет</string>
     <plurals name="home_tile_insulin_units">
         <item quantity="one">%1$s единица</item>
         <item quantity="few">%1$s единицы</item>

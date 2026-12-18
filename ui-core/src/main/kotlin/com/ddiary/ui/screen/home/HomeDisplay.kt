@@ -1,5 +1,6 @@
 package com.ddiary.ui.screen.home
 
+import com.ddiary.ui.format.GramsFormatter
 import com.ddiary.ui.format.InsulinDoseFormatter
 import com.ddiary.ui.screen.manualglucose.ManualGlucoseDisplay
 
@@ -7,6 +8,7 @@ import com.ddiary.ui.screen.manualglucose.ManualGlucoseDisplay
 data class HomeDisplay(
     val glucose: ManualGlucoseDisplay,
     val insulinFormatter: InsulinDoseFormatter,
+    val gramsFormatter: GramsFormatter,
     val insulinUnitLabel: String,
     val insulinUnitTemplate: String,
     val basalCardTitleTemplate: String,

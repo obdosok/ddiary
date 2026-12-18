@@ -6,6 +6,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.ui.R
+import com.ddiary.ui.format.GramsFormatter
 import com.ddiary.ui.format.InsulinDoseFormatter
 import com.ddiary.ui.screen.manualglucose.ManualGlucoseTime
 import com.ddiary.ui.screen.manualglucose.glucoseDisplay
@@ -26,6 +27,7 @@ fun homeViewModelFactory(
     val display = HomeDisplay(
         glucose = glucoseDisplay(resources, locale, displayUnit),
         insulinFormatter = InsulinDoseFormatter(locale),
+        gramsFormatter = GramsFormatter(locale),
         insulinUnitLabel = resources.getString(R.string.insulin_unit),
         insulinUnitTemplate = resources.getString(R.string.unit_insulin_value),
         basalCardTitleTemplate = resources.getString(R.string.basal_card_title),

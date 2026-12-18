@@ -11,8 +11,9 @@ import kotlinx.coroutines.flow.flowOf
 
 /**
  * Observes the Home read model: latest manual glucose, last insulin, the last-24-hour bolus
- * insulin total, and the three latest records across manual glucose, insulin, and active meals by UTC
- * instant (docs/specs/0004-diary.md; UI spec 0013). [refresh] re-emits against the current [Clock]
+ * insulin total, the newest active meal, and the three latest records across manual glucose, insulin,
+ * and active meals by UTC instant (docs/specs/0004-diary.md; UI spec 0013). The meal comes from the
+ * same bounded [MealRepository.observeLatestMeals] read as the latest records, so no extra scan. [refresh] re-emits against the current [Clock]
  * so the 24-hour window slides while Home is visible.
  */
 class ObserveHomeUseCase(
@@ -63,6 +64,9 @@ class ObserveHomeUseCase(
         val lastInsulin = inputs.latestDoses.maxWithOrNull(
             compareBy<InsulinRecord> { it.eventTime.utcEpochMs }.thenBy { it.id },
         )
+        val lastMeal = inputs.latestMeals.maxWithOrNull(
+            compareBy<MealReading> { it.eventTime.utcEpochMs }.thenBy { it.id },
+        )
         val windowDosesInRange = inputs.windowDoses.filter {
             it.category == InsulinCategory.BOLUS && it.eventTime.utcEpochMs in window
         }
@@ -70,6 +74,7 @@ class ObserveHomeUseCase(
             latestGlucose = inputs.latestGlucose,
             latestManualGlucose = latestManualGlucose,
             lastInsulin = lastInsulin,
+            lastMeal = lastMeal,
             insulinLast24h = sumDoses(windowDosesInRange.map { it.dose }),
             latestRecords = latestRecords,
         )
