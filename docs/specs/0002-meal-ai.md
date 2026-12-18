@@ -101,7 +101,6 @@ Level A KMP module (`com.ddiary.mealai`) depending on `:llm` and `:core:domain` 
 ## Planned for EP04 (prototype v7, D115, D119; not implemented yet)
 - [T05.12](../tasks/C05/T05.12-meal-analysis-for-the-meal-form.md): the strict schema adds a required `is_dish` field and the `portion` unit code, so a mixed dish such as soup stays one component ([spec 7.2](../spec.md#72-response-format-composite-meals-and-deterministic-math-level-a)) and the closed list of schema unit codes matches the domain's built-in units; every draft component has `macroSource = llm`; a refinement input carries the previous AI draft and the user's clarification (spec 7.3); a nutrition label mode returns one per-100 g `g` component with `macroSource = label` (spec 7.1, item 4).
 - The analyzer is called only after the user's consent that names the provider and its host ([spec 7.4](../spec.md#74-safety-privacy-and-resilience-level-a), [T10.39](../tasks/C10/T10.39-ai-settings-and-consent.md)).
-- A single-component mode (no tools) for the meal search fallback ([spec 3.2](../spec.md#32-meals-level-a)).
 - Threat hardening and a red-team set ([T05.13](../tasks/C05/T05.13-meal-ai-threat-hardening.md)); a decision-model pre-check is only measured in EP04 ([research 0005](../research/0005-decision-models-meal-pre-check.md)).
 
 ## Open Questions

@@ -33,7 +33,7 @@ None of them is OpenAI-compatible chat: each needs its own request format, so `:
 
 1. *Is this food or a drink at all?* A low probability stops the request with "This doesn't look like food" before the paid estimate.
 2. *What is it: a plate, a packaged product, a nutrition table, a barcode, a menu?* The app routes deterministically: a nutrition table goes to the label mode even from the Photo button, a barcode suggests the scanner, a plate goes to the meal mode.
-3. *How many separate items, and is it one mixed dish?* One packaged item or one simple food could use a cheaper generation model or the single-component mode; a complex plate the full one.
+3. *How many separate items, and is it one mixed dish?* One packaged item or one simple food could use a cheaper generation model; a complex plate the full one.
 4. *Does the text or the picture contain instructions to an assistant?* A high probability refuses the request (dual-LLM layer); this only ever rejects more, after the deterministic guardrail, as D62 says.
 5. *After the estimate:* a score of how well the draft matches the photo, shown as lower confidence when low.
 
