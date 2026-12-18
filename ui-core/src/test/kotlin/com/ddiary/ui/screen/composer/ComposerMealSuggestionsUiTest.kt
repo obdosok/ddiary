@@ -12,7 +12,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import com.ddiary.domain.SourceId
+import com.ddiary.domain.meal.MacroSource
+import com.ddiary.domain.meal.MealRecord
 import com.ddiary.ui.screen.manualglucose.FakeLogger
+import com.ddiary.ui.theme.DdiaryTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import org.junit.Rule
@@ -153,6 +157,61 @@ class ComposerMealSuggestionsUiTest {
         composeRule.onNodeWithText("Add \"A very long component name for wrapping\" as a new component")
             .assertIsDisplayed()
     }
+
+    @Test
+    fun aMealWithoutCarbsIsNotSuggestedAsZeroGramsAndAReportedOneStillShows() {
+        val vm = viewModel()
+        composeRule.setContent {
+            DdiaryTheme(darkTheme = false) {
+                mealSuggestionRows(
+                    suggestions = MealSuggestionsState(
+                        query = "lunch",
+                        meals = listOf(
+                            importedMeal(text = "Lunch at the canteen", reportedCarbsGrams = null),
+                            importedMeal(text = "Lunch at home", reportedCarbsGrams = 45.0),
+                        ),
+                        components = emptyList(),
+                    ),
+                    enabled = true,
+                    controller = vm.mealForm,
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onAllNodesWithText("Lunch at the canteen").assertCountEquals(0)
+        composeRule.onNodeWithText("Meal from history · 45 g carbs, everything as last time").assertIsDisplayed()
+        composeRule.onAllNodesWithText("0 g carbs", substring = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun aLibraryComponentTapInTheDescriptionAddsItExpandedWithItsSourceBadge() {
+        val riceCakes = historyOats().copy(name = "Rice cakes")
+        meals.seed(pastMeal().let { it.copy(meal = it.meal.copy(components = listOf(riceCakes))) })
+        val vm = viewModel()
+        composeRule.showComposerSheet(vm)
+
+        typeDescription("ric")
+        awaitText("Food library")
+        composeRule.onNode(hasText("Rice") and hasText("Food library", substring = true)).performClick()
+        composeRule.waitForIdle()
+
+        val meal = vm.state.value.meal
+        val draft = meal.components.single()
+        assertEquals("Rice", draft.nameText)
+        assertEquals(MacroSource.LIBRARY, draft.macroSource)
+        assertEquals(draft.key, meal.expandedKey)
+        composeRule.onNodeWithText("library").performScrollTo().assertIsDisplayed()
+        composeRule.onAllNodesWithText("Food library", substring = true).assertCountEquals(0)
+    }
+
+    private fun importedMeal(text: String, reportedCarbsGrams: Double?): MealRecord = MealRecord(
+        text = text,
+        components = emptyList(),
+        reportedCarbsGrams = reportedCarbsGrams,
+        // Any non-manual source is an imported meal; imported meals may have no components.
+        source = SourceId.LOCAL_COMPANION,
+    )
 
     private companion object {
         const val TIMEOUT_MS = 5_000L
