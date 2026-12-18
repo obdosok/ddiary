@@ -37,6 +37,7 @@ private val CHIP_CORNER = 15.dp
 internal fun formGroup(
     caption: String?,
     modifier: Modifier = Modifier,
+    singleLineCaption: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -48,7 +49,11 @@ internal fun formGroup(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 if (caption != null) {
-                    mealSectionLabel(caption.uppercase(Locale.getDefault()), isHeading = true)
+                    mealSectionLabel(
+                        text = caption.uppercase(Locale.getDefault()),
+                        isHeading = true,
+                        singleLine = singleLineCaption,
+                    )
                 }
                 trailing?.invoke()
             }

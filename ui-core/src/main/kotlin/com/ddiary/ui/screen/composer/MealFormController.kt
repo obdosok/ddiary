@@ -14,6 +14,7 @@ class MealFormController internal constructor(
     internal var favouritesJob: Job? = null
     internal var quickJob: Job? = null
     internal var searchJob: Job? = null
+    internal var togetherJob: Job? = null
     internal val favouritesInFlight = mutableSetOf<Long>()
 
     /** A basal reminder or an existing record hides the favourite chips, so it does not observe the list. */

@@ -168,6 +168,12 @@
     <string name="meal_fat">Fat, g</string>
     <string name="meal_repeat_label">Repeat</string>
     <string name="meal_repeat_favourite">favourite</string>
+    <string name="meal_together_label">Usually together with %1$s</string>
+    <string name="meal_together_join">" and "</string>
+    <plurals name="meal_together_count">
+        <item quantity="one">together %1$d time</item>
+        <item quantity="other">together %1$d times</item>
+    </plurals>
     <plurals name="meal_repeat_usual">
         <item quantity="one">usually at this time · %1$d time this month</item>
         <item quantity="other">usually at this time · %1$d times this month</item>

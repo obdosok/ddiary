@@ -29,9 +29,16 @@ private val FIELD_MIN_HEIGHT = 40.dp
 
 /** A section caption of the meal form: small text in the secondary colour. */
 @Composable
-internal fun mealSectionLabel(text: String, modifier: Modifier = Modifier, isHeading: Boolean = false) {
+internal fun mealSectionLabel(
+    text: String,
+    modifier: Modifier = Modifier,
+    isHeading: Boolean = false,
+    singleLine: Boolean = false,
+) {
     Text(
         text = text,
+        maxLines = if (singleLine) 1 else Int.MAX_VALUE,
+        overflow = if (singleLine) TextOverflow.Ellipsis else TextOverflow.Clip,
         style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = if (isHeading) modifier.semantics { heading() } else modifier,

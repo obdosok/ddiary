@@ -6,6 +6,7 @@ import com.ddiary.common.LogEventCode
 import com.ddiary.common.TraceId
 import com.ddiary.diary.HistoryRecord
 import com.ddiary.diary.ShiftRecordTimeUseCase
+import com.ddiary.diary.SuggestTogetherUseCase
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.domain.insulin.InsulinUnits
@@ -115,6 +116,7 @@ class ComposerViewModel(
             favourites = dependencies.favourites,
             suggestMeals = dependencies.suggestMeals,
             quickMeals = dependencies.quickMeals,
+            together = SuggestTogetherUseCase(dependencies.mealRepository),
             idGenerator = dependencies.idGenerator,
             logger = dependencies.logger,
             time = dependencies.clock,
