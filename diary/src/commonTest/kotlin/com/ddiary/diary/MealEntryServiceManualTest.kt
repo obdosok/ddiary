@@ -158,6 +158,7 @@ class MealEntryServiceManualTest {
             components = listOf(newComponent),
             portionFactor = 2.0,
             duration = MealDuration.OVER_45,
+            photoRef = PhotoRef.parse(PHOTO_FILE_REF),
         )
 
         val updated = service.edit(existing.id, input, traceId)
@@ -377,7 +378,7 @@ class MealEntryServiceManualTest {
         externalId = "ext-local",
         updatedAtMs = 1_699_999_001_000L,
         sourceRevision = 4,
-        photoFileRef = "photo-1",
+        photoFileRef = PHOTO_FILE_REF,
     )
 
     private fun importedMeal(): MealReading = MealReading(
@@ -394,3 +395,5 @@ class MealEntryServiceManualTest {
         sourceRevision = 2,
     )
 }
+
+private const val PHOTO_FILE_REF = "00000000-0000-4000-8000-000000000001.jpg"

@@ -6,7 +6,8 @@ import com.ddiary.domain.meal.MealDuration
 
 /**
  * Editable fields of a manual meal: description, event time, components, whole-meal portion factor,
- * and duration; identity and provenance stay with the stored record (docs/specs/0004-diary.md).
+ * duration, and an optional private photo (null on edit removes it); identity and provenance stay with
+ * the stored record (docs/specs/0004-diary.md).
  */
 data class MealEntryInput(
     val text: String,
@@ -14,4 +15,5 @@ data class MealEntryInput(
     val components: List<MealComponent>,
     val portionFactor: Double = 1.0,
     val duration: MealDuration? = null,
+    val photoRef: PhotoRef? = null,
 )
