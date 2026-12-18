@@ -105,6 +105,60 @@ class HomeScreenUiTest {
     }
 
     @Test
+    fun mealTileSitsBetweenInsulinAndLast24hWithCarbsAgeAndSpokenCopy() {
+        showHome(emptyState().copy(tiles = tilesWithMeal(HomeMealTileUi("meal", "45", HomeAge.HoursMinutes(1, 10)))))
+        val insulin = composeRule.onNodeWithContentDescription("Insulin, no doses yet").fetchSemanticsNode()
+        val meal = composeRule.onNodeWithContentDescription("Meal, 45 grams of carbs, 1 hour 10 minutes ago")
+        meal.assertIsDisplayed()
+        composeRule.onNodeWithText("45 g", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText("1 h 10 min", useUnmergedTree = true).assertIsDisplayed()
+        val last24h = composeRule.onNodeWithContentDescription("Last 24 hours, 0 units of bolus insulin")
+            .fetchSemanticsNode()
+        val mealBounds = meal.fetchSemanticsNode().boundsInRoot
+        assertTrue(insulin.boundsInRoot.left < mealBounds.left, "Meal tile must come after Insulin")
+        assertTrue(mealBounds.left < last24h.boundsInRoot.left, "Meal tile must come before Last 24 h")
+    }
+
+    @Test
+    fun importedMealWithoutCarbsShowsCarbsNotSetAndNeverZeroGrams() {
+        showHome(emptyState().copy(tiles = tilesWithMeal(HomeMealTileUi("imported", null, HomeAge.Minutes(5)))))
+        composeRule.onNodeWithText("Carbs not set", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText("5 min", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onAllNodesWithText("0 g", useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun noMealShowsDashWithoutAgeLineAndSpokenNoMealCopy() {
+        showHome(emptyState())
+        composeRule.onNodeWithContentDescription("Meal, no meals yet").assertIsDisplayed()
+        composeRule.onAllNodesWithText("min", substring = true, useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun tappingTheMealTileOpensThatMealById() {
+        val opened = mutableListOf<String>()
+        showHome(
+            emptyState().copy(tiles = tilesWithMeal(HomeMealTileUi("meal-7", "45", HomeAge.Minutes(20)))),
+            actions = HomeActions(onRetryLoad = {}, onRecordClick = { opened += it }),
+        )
+        composeRule.onNodeWithContentDescription("Meal, 45 grams of carbs, 20 minutes ago").performClick()
+        assertEquals(listOf("meal-7"), opened)
+    }
+
+    @Test
+    @Config(fontScale = 1.5f)
+    fun allTilesStayDisplayedAtLargeFontScale() {
+        showHome(
+            emptyState().copy(tiles = tilesWithMeal(HomeMealTileUi("meal", "45", HomeAge.Minutes(20)))),
+            slots = ChartSlots(extraTiles = { Text("TIR 72%") }),
+        )
+        composeRule.onNodeWithContentDescription("Insulin, no doses yet").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Meal, 45 grams of carbs, 20 minutes ago").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Last 24 hours, 0 units of bolus insulin").assertIsDisplayed()
+        composeRule.onNodeWithText("TIR 72%").assertIsDisplayed()
+    }
+
+    @Test
     fun tileSpokenCopyUsesSingularUnitsAndMinutes() {
         showHome(
             emptyState().copy(
@@ -482,6 +536,8 @@ class HomeScreenUiTest {
             )
         }
     }
+
+    private fun tilesWithMeal(meal: HomeMealTileUi): HomeTilesUi = emptyState().tiles.copy(meal = meal)
 
     private fun emptyState(): HomeUiState = HomeUiState(
         isLoading = false,

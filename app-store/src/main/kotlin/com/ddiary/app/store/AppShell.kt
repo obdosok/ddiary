@@ -89,6 +89,7 @@ internal fun appShell(
                         onBasalAddClick = composerViewModel::onOpenedForBasal,
                         onRefresh = settings.dataSources::onRefresh,
                         onOpenSources = openSources(settingsRoute, shellViewModel),
+                        onRecordClick = composerViewModel::onEditOpened,
                     ),
                     chart = rememberChartCard(chart, composerViewModel),
                     contentPadding = contentPadding,

@@ -54,6 +54,10 @@
     <string name="home_tile_insulin_content_description_no_dose">Insulin, no doses yet</string>
     <string name="home_tile_insulin_24h_content_description">Last 24 hours, %1$s of bolus insulin</string>
     <string name="home_tile_insulin_24h_content_description_placeholder">Last 24 hours, —</string>
+    <string name="home_tile_meal">Meal</string>
+    <string name="home_tile_meal_carbs">%1$s g</string>
+    <string name="home_tile_meal_content_description">Meal, %1$s grams of carbs, %2$s</string>
+    <string name="home_tile_meal_content_description_no_meal">Meal, no meals yet</string>
     <plurals name="home_tile_insulin_units">
         <item quantity="one">%1$s unit</item>
         <item quantity="other">%1$s units</item>
