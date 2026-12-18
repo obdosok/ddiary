@@ -29,11 +29,32 @@ internal fun mealForm(state: MealFormUiState, controller: MealFormController, ed
         if (state.isEmptyNewForm(editing)) {
             mealQuickChips(state.favourites, enabled, controller)
         }
+        if (editing && state.mealFavouriteName() != null) {
+            mealFavouriteChip(state.hasMealFavourite(), enabled, controller::onMealFavouriteToggled)
+        }
         descriptionField(state, controller, enabled)
         componentsSection(state, controller, enabled)
         addComponentSection(controller, enabled)
         mealDetailsSection(state, controller, enabled)
     }
+}
+
+@Composable
+private fun mealFavouriteChip(inFavourites: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    val typography = DdiaryTypography.from(MaterialTheme.typography)
+    AssistChip(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),
+        label = {
+            Text(
+                text = stringResource(
+                    if (inFavourites) R.string.meal_favourite_meal_remove else R.string.meal_favourite_meal_add,
+                ),
+                style = typography.label,
+            )
+        },
+    )
 }
 
 @Composable

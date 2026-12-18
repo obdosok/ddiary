@@ -72,6 +72,25 @@ fun MealFormController.onFavouriteToggled(key: Long) {
     }
 }
 
+/** The editor chip: pins the saved meal as a whole, or unpins it; the name follows `FavouritesUseCase.pinMeal`. */
+fun MealFormController.onMealFavouriteToggled() {
+    val composer = store.current()
+    val id = composer.editingRecordId
+    val name = composer.meal.mealFavouriteName()
+    val blocked = composer.selectedTab != ComposerTab.MEAL || !editable() || MEAL_FAVOURITE_KEY in favouritesInFlight
+    if (id == null || name == null || blocked) return
+    if (composer.meal.hasMealFavourite()) {
+        launchFavouriteWrite(MEAL_FAVOURITE_KEY) { traceId ->
+            environment.favourites.unpin(FavouriteKind.MEAL, name, traceId)
+        }
+    } else {
+        launchFavouriteWrite(MEAL_FAVOURITE_KEY) { traceId -> environment.favourites.pinMeal(id, traceId) }
+    }
+}
+
+// Component keys start at 1, so a negative key never collides with a component star in flight.
+private const val MEAL_FAVOURITE_KEY = -1L
+
 private fun MealFormController.launchFavouriteWrite(key: Long, write: suspend (TraceId) -> Unit) {
     val traceId = TraceId(environment.idGenerator.nextId())
     favouritesInFlight += key

@@ -213,19 +213,12 @@ class MealFormDirtyAndSessionTest {
 
     @Test
     fun deleteRequestIsIgnoredWhileTheMealIsSaving() = runMealFormTest {
-        val glucoseRepository = FakeGlucoseRepository()
         val mealRepository = FakeMealRepository()
         val gate = CompletableDeferred<Unit>()
-        mealRepository.insertGate = gate
-        val record = glucoseRecord()
-        glucoseRepository.emit(listOf(record))
-        val viewModel = createComposerViewModel(
-            repository = glucoseRepository,
-            insulin = InsulinFakes(meal = mealRepository),
-        )
-        viewModel.onEditOpened(record.id)
+        mealRepository.updateGate = gate
+        val viewModel = createComposerViewModel(insulin = InsulinFakes(meal = mealRepository))
+        viewModel.openMeal(storedMeal(), mealRepository)
         advanceUntilIdle()
-        viewModel.addSliceComponent(name = "Oats")
         viewModel.mealForm.onSaveClicked()
         runCurrent()
         assertTrue(viewModel.state.value.meal.isSaving)

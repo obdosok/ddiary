@@ -36,6 +36,16 @@ internal fun MealFormUiState.hasComponentFavourite(name: String): Boolean {
     return favourites.any { it.kind == FavouriteKind.COMPONENT && Favourite.nameKey(it.name) == key }
 }
 
+/** A favourite needs a non-blank name: the saved text, else the saved component names (`pinMeal`). */
+internal fun MealFormUiState.mealFavouriteName(): String? =
+    openingDescription.takeIf { it.isNotBlank() }
+        ?: openingComponents.joinToString(", ") { it.nameText }.takeIf { it.isNotBlank() }
+
+internal fun MealFormUiState.hasMealFavourite(): Boolean {
+    val key = Favourite.nameKey(mealFavouriteName() ?: return false)
+    return favourites.any { it.kind == FavouriteKind.MEAL && Favourite.nameKey(it.name) == key }
+}
+
 internal fun MealFormUiState.differsFromOpening(): Boolean =
     description != openingDescription ||
         components != openingComponents ||
