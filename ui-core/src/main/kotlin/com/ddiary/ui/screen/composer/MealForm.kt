@@ -27,6 +27,8 @@ internal fun mealForm(state: MealFormUiState, controller: MealFormController, ed
             mealFavouriteChip(state.hasMealFavourite(), enabled && !deleting, controller::onMealFavouriteToggled)
         }
         val hasComponents = state.components.isNotEmpty()
+        val addedNames = state.components.map { it.nameText.trim() }.filter { it.isNotEmpty() }
+        if (!editing) LaunchedEffect(addedNames) { controller.refreshTogether(addedNames) }
         if (hasComponents && !state.search.active) addedSection(state, controller, enabled)
         mealSearchField(state.search, hasComponents, controller, enabled)
         if (state.search.active) {

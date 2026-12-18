@@ -21,6 +21,7 @@ private const val SECONDS_PER_MINUTE = 60
  */
 @Composable
 internal fun mealRepeatList(state: MealFormUiState, controller: MealFormController, enabled: Boolean) {
+    if (state.components.isNotEmpty() && mealTogetherList(state, controller, enabled)) return
     val rows = if (state.components.isEmpty()) state.quick else state.quick.take(MAX_ROWS_WITH_COMPONENTS)
     if (rows.isEmpty()) return
     val formatter = rememberMealFormatter()
