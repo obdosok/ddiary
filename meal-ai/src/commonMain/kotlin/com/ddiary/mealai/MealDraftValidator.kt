@@ -47,12 +47,14 @@ internal object MealDraftValidator {
     }
 
     private fun validateDto(dto: MealDraftDto, mode: MealAnalysisMode): DraftValidationOutcome {
-        val dishName = dto.dishName.trim()
-        val notes = dto.notes.trim()
+        val dishName = MealTextSanitizer.clean(dto.dishName)
+        val notes = MealTextSanitizer.clean(dto.notes)
         ensure(dishName.isNotEmpty() && dishName.length <= MAX_NAME_LENGTH) {
             "dish_name must be non-blank and at most $MAX_NAME_LENGTH characters"
         }
         ensure(notes.length <= MAX_NOTES_LENGTH) { "notes must be at most $MAX_NOTES_LENGTH characters" }
+        ensurePlain("dish_name", dishName)
+        ensurePlain("notes", notes)
         ensure(dto.components.size in 1..MAX_COMPONENTS) {
             "components must contain between 1 and $MAX_COMPONENTS items"
         }
@@ -82,10 +84,11 @@ internal object MealDraftValidator {
         mode: MealAnalysisMode,
         source: MacroSource,
     ): MealComponent {
-        val name = item.name.trim()
+        val name = MealTextSanitizer.clean(item.name)
         ensure(name.isNotEmpty() && name.length <= MAX_NAME_LENGTH) {
             "Component[$index] name must be non-blank and at most $MAX_NAME_LENGTH characters"
         }
+        ensurePlain("Component[$index] name", name)
         val unit = parseBuiltInUnit(index, item)
         ensure(mode != MealAnalysisMode.LABEL || unit == NaturalUnit.G) {
             "Component[$index] label mode requires natural_unit g"
@@ -143,6 +146,10 @@ internal object MealDraftValidator {
         ensure(total == null || (total.isFinite() && total > 0.0 && total <= MAX_TOTAL_GRAMS)) {
             "Component[$index] total_grams must be null or finite in (0, $MAX_TOTAL_GRAMS]"
         }
+    }
+
+    private fun ensurePlain(field: String, text: String) {
+        MealTextSanitizer.nonPlainReason(text)?.let { throw DraftRejected("$field $it; use plain text only") }
     }
 
     private inline fun ensure(condition: Boolean, reason: () -> String) {

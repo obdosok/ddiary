@@ -28,8 +28,8 @@ data class MealAnalysisInput(
         require(previousDraft == null || previousDraft.isNotEmpty()) {
             "MealAnalysisInput previousDraft must not be empty"
         }
-        require(clarification == null || (clarification.isNotBlank() && clarification.length <= MAX_TEXT_LENGTH)) {
-            "MealAnalysisInput clarification must be non-blank and at most $MAX_TEXT_LENGTH characters"
+        require(clarification == null || (clarification.isNotBlank() && clarification.length <= MAX_CLARIFICATION_LENGTH)) {
+            "MealAnalysisInput clarification must be non-blank and at most $MAX_CLARIFICATION_LENGTH characters"
         }
         require(mode != MealAnalysisMode.LABEL || (photo != null && previousDraft == null)) {
             "MealAnalysisInput label mode needs a photo and no previous draft"
@@ -39,6 +39,10 @@ data class MealAnalysisInput(
     val isRefinement: Boolean get() = previousDraft != null
 
     companion object {
-        const val MAX_TEXT_LENGTH: Int = 2000
+        /** Owner-set bound for the meal text (T05.13, LLM10); longer text is refused before any call. */
+        const val MAX_TEXT_LENGTH: Int = 500
+
+        /** Owner-set bound for one refinement message (T05.13, LLM10). */
+        const val MAX_CLARIFICATION_LENGTH: Int = 300
     }
 }
