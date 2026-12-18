@@ -21,7 +21,7 @@ class ObserveRecentMealsUseCase(private val meals: MealRepository) {
         }
 
     private companion object {
-        const val READ_LIMIT = 20L
+        const val READ_LIMIT = 60L
         const val RESULT_LIMIT = 4
         const val KEY_SEPARATOR = "\u0000"
     }

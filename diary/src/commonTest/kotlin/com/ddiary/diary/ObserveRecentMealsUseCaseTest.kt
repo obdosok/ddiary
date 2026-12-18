@@ -48,6 +48,20 @@ class ObserveRecentMealsUseCaseTest {
     }
 
     @Test
+    fun repeatsOfOneMealDoNotCrowdOutOlderDistinctMeals() = runTest {
+        meals.emitMeals(
+            (1..30).map { manual("r$it", "Oats", 100_000L + it) } +
+                listOf(
+                    manual("old1", "Soup", 3_000),
+                    manual("old2", "Rice", 2_000),
+                    manual("old3", "Eggs", 1_000),
+                ),
+        )
+
+        assertEquals(listOf("r30", "old1", "old2", "old3"), useCase.observe().first().map { it.id })
+    }
+
+    @Test
     fun importedAndManualMealsMixAndAMealWithoutAnyNameIsLeftOut() = runTest {
         meals.emitMeals(
             listOf(
