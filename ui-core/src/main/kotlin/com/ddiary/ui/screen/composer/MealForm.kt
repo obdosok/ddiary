@@ -23,14 +23,14 @@ import com.ddiary.ui.theme.DdiaryTypography
 
 /** Meal form layout: favourites on an empty form, description, component rows or editor, add-component name field. */
 @Composable
-internal fun mealForm(state: MealFormUiState, controller: MealFormController, editing: Boolean) {
+internal fun mealForm(state: MealFormUiState, controller: MealFormController, editing: Boolean, deleting: Boolean) {
     val enabled = !state.isSaving
     Column(verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space4)) {
         if (state.isEmptyNewForm(editing)) {
             mealQuickChips(state.favourites, enabled, controller)
         }
         if (editing && state.mealFavouriteName() != null) {
-            mealFavouriteChip(state.hasMealFavourite(), enabled, controller::onMealFavouriteToggled)
+            mealFavouriteChip(state.hasMealFavourite(), enabled && !deleting, controller::onMealFavouriteToggled)
         }
         descriptionField(state, controller, enabled)
         componentsSection(state, controller, enabled)

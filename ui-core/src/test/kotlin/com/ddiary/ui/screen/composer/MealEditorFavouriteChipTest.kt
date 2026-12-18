@@ -128,6 +128,26 @@ class MealEditorFavouriteChipTest {
     }
 
     @Test
+    fun theChipIsIgnoredWhileTheMealIsBeingDeleted() = runMealFormTest {
+        val fakes = InsulinFakes()
+        val viewModel = openedEditor(fakes)
+        val gate = CompletableDeferred<Unit>()
+        fakes.meal.softDeleteGate = gate
+        viewModel.recordActions.onDeleteRequested()
+        viewModel.recordActions.onDeleteConfirmed()
+        runCurrent()
+        assertTrue(viewModel.state.value.isDeleting)
+
+        viewModel.mealForm.onMealFavouriteToggled()
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertTrue(fakes.favourites.saved.isEmpty())
+        assertTrue(fakes.favourites.unpinned.isEmpty())
+        assertFalse(viewModel.state.value.isOpen)
+    }
+
+    @Test
     fun aMealDeletedMeanwhileLeavesTheEditorOpenWithoutALog() = runMealFormTest {
         val fakes = InsulinFakes()
         val logger = FakeLogger()

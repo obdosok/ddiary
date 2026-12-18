@@ -77,7 +77,8 @@ fun MealFormController.onMealFavouriteToggled() {
     val composer = store.current()
     val id = composer.editingRecordId
     val name = composer.meal.mealFavouriteName()
-    val blocked = composer.selectedTab != ComposerTab.MEAL || !editable() || MEAL_FAVOURITE_KEY in favouritesInFlight
+    val blocked = composer.selectedTab != ComposerTab.MEAL || composer.isDeleting || !editable() ||
+        MEAL_FAVOURITE_KEY in favouritesInFlight
     if (id == null || name == null || blocked) return
     if (composer.meal.hasMealFavourite()) {
         launchFavouriteWrite(MEAL_FAVOURITE_KEY) { traceId ->
