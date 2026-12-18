@@ -41,6 +41,12 @@ internal fun startMealPhotoStore(
 internal fun mealPhotoSupport(context: Context, store: MealPhotoStore, logging: LoggingComponents): MealPhotoSupport =
     MealPhotoSupport(
         store = store,
-        capture = AndroidMealPhotoCapture(ContentResolverPhotoSourceReader(context.contentResolver), Dispatchers.IO),
+        capture = AndroidMealPhotoCapture(
+            reader = ContentResolverPhotoSourceReader(context.contentResolver),
+            logger = logging.logger,
+            idGenerator = logging.idGenerator,
+            clock = logging.clock,
+            dispatcher = Dispatchers.IO,
+        ),
         thumbnails = StoreMealPhotoThumbnails(store, logging.idGenerator, Dispatchers.Default),
     )
