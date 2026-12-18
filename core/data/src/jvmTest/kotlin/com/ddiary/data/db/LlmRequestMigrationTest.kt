@@ -47,8 +47,12 @@ class LlmRequestMigrationTest {
         }
         val settings = LevelADatabase(driver).userSettingsQueries
         assertEquals("mmol_l", settings.selectDisplayUnit().executeAsOne())
+        assertEquals("thigh", settings.selectDefaultInjectionSite().executeAsOne().default_injection_site)
         val ai = settings.selectAiSettings().executeAsOne()
         assertNull(ai.llm_provider)
+        assertNull(ai.llm_base_url)
+        assertNull(ai.llm_model)
+        assertNull(ai.llm_consent_host)
         assertNull(ai.llm_consent_at_ms)
         assertLlmRequestSchema()
     }
