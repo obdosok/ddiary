@@ -134,7 +134,7 @@ private fun offsetChip(
 }
 
 @Composable
-private fun chipLabel(state: TimeChipState): String {
+internal fun chipLabel(state: TimeChipState): String {
     val locale = LocalConfiguration.current.locales[0]
     val selected = state.selected.localDateTime()
     return when {

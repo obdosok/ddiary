@@ -56,6 +56,10 @@
     <string name="home_tile_insulin_content_description_no_dose">Инсулин, доз пока нет</string>
     <string name="home_tile_insulin_24h_content_description">За 24 часа, %1$s болюсного инсулина</string>
     <string name="home_tile_insulin_24h_content_description_placeholder">За 24 часа, —</string>
+    <string name="home_tile_meal">Еда</string>
+    <string name="home_tile_meal_carbs">%1$s г</string>
+    <string name="home_tile_meal_content_description">Еда, %1$s г углеводов, %2$s</string>
+    <string name="home_tile_meal_content_description_no_meal">Еда, приёмов пищи пока нет</string>
     <plurals name="home_tile_insulin_units">
         <item quantity="one">%1$s единица</item>
         <item quantity="few">%1$s единицы</item>
@@ -171,10 +175,30 @@
     <string name="meal_protein">Белки, г</string>
     <string name="meal_fat">Жиры, г</string>
     <string name="meal_collapse">Свернуть</string>
+    <string name="meal_favourites_label">Избранное · тап и «Сохранить»</string>
+    <string name="meal_favourite_component_chip">★ %1$s · %2$s · %3$s г</string>
+    <string name="meal_favourite_meal_chip">★ %1$s · еда · %2$s г</string>
+    <string name="meal_recent_label">Недавние</string>
+    <string name="meal_recent_chip">%1$s · %2$s г</string>
+    <string name="meal_favourite_add">☆ В избранное</string>
+    <string name="meal_favourite_remove">★ В избранном</string>
     <string name="meal_add_component">+ Компонент</string>
+    <string name="meal_add_component_hint">Поиск по истории и базе продуктов</string>
+    <string name="meal_component_search_hint">Продукт: хлеб, банан, рис…</string>
+    <string name="meal_component_new">Добавить «%1$s» как новый компонент</string>
+    <string name="meal_suggestion_meal">Блюдо из истории · %1$s г У, всё как в прошлый раз</string>
+    <string name="meal_suggestion_history">Компонент из истории · %1$s</string>
+    <string name="meal_suggestion_library">База продуктов · %1$s</string>
+    <string name="meal_macros_line_unit">1 %1$s (%2$s г): У %3$s · Б %4$s · Ж %5$s</string>
+    <string name="meal_macros_line_unit_no_grams">1 %1$s: У %2$s · Б %3$s · Ж %4$s</string>
+    <string name="meal_macros_line_100g">на 100 г: У %1$s · Б %2$s · Ж %3$s</string>
     <string name="meal_totals_factor">×%1$s ко всему блюду</string>
     <string name="meal_totals">Итого: У %1$s г · Б %2$s г · Ж %3$s г · %4$s ккал</string>
     <string name="meal_totals_formula">= У×4 + Б×4 + Ж×9</string>
+    <string name="meal_imported_carbs_not_set">Углеводы не указаны</string>
+    <string name="meal_imported_macros">У %1$s г · Б %2$s г · Ж %3$s г</string>
+    <string name="meal_imported_source">Из %1$s</string>
+    <string name="meal_imported_unreported">—</string>
     <string name="meal_error_no_components">Добавьте хотя бы один компонент.</string>
     <string name="meal_error_name">Введите название.</string>
     <string name="meal_error_not_a_number">Введите число.</string>
@@ -217,6 +241,8 @@
     <string name="meal_duration_30">~30 мин</string>
     <string name="meal_duration_45">45+ мин</string>
     <string name="meal_texture_note">Консистенция — у каждого компонента (раскройте его); из базы подставляется сама. Не указано — значит неизвестно.</string>
+    <string name="meal_favourite_meal_add">☆ Всю еду в избранное</string>
+    <string name="meal_favourite_meal_remove">★ Еда в избранном</string>
     <string name="history_title">История</string>
     <string name="history_search_hint">Поиск: «базал», «Fiasp»</string>
     <string name="history_search_content_description">Поиск по истории</string>
@@ -241,6 +267,8 @@
     <string name="history_row_fingerstick">Глюкометр</string>
     <string name="history_row_meal_carbs">%1$s г углеводов</string>
     <string name="history_row_carbs_not_set">Углеводы не указаны</string>
+    <string name="history_row_meal_factor">×%1$s</string>
+    <string name="history_row_meal_kcal">%1$s ккал</string>
     <string name="history_row_subtitle_separator">" · "</string>
     <string name="settings_title">Настройки</string>
     <string name="settings_section_general">Основное</string>
@@ -289,6 +317,8 @@
     <string name="history_row_edit_action">Изменить</string>
     <string name="delete_title">Удалить запись?</string>
     <string name="delete_record_insulin">%1$s %2$s</string>
+    <string name="delete_record_meal">Еда, %1$s г углеводов</string>
+    <string name="delete_record_meal_no_carbs">Еда</string>
     <string name="delete_message">%1$s · %2$s. Запись исчезнет из истории и графика.</string>
     <string name="delete_message_source_nfc">Она пришла с NFC-ручки и не вернётся при следующем считывании.</string>
     <string name="delete_message_source_companion">Она пришла из приложения-компаньона и не вернётся при следующей синхронизации.</string>
@@ -337,6 +367,7 @@
     <string name="chart_marker_menu_fingerstick">Глюкометр %1$s · %2$s</string>
     <string name="sources_title">Источники данных</string>
     <string name="editor_show_on_chart">Показать на графике</string>
+    <string name="editor_repeat_meal">Повторить еду</string>
     <string name="sources_companion">Локальный компаньон</string>
     <string name="sources_status_connected">Подключён · синхронизация %1$s, %2$s назад</string>
     <string name="sources_status_not_responding">Не отвечает · последняя синхронизация %1$s назад</string>

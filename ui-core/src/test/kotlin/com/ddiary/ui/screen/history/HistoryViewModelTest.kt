@@ -166,7 +166,7 @@ class HistoryViewModelTest {
     }
 
     @Test
-    fun mapsImportedMealRowWithCarbsMealTextCompanionAndNoEdit() = runHistoryTest {
+    fun mapsImportedMealRowWithCarbsMealTextCompanionAndOpensTheReadOnlyView() = runHistoryTest {
         val meal = HistoryFakeMealRepository().apply {
             emitMeals(
                 listOf(
@@ -187,7 +187,7 @@ class HistoryViewModelTest {
         assertEquals(TimelineRecordKind.MEAL, row.kind)
         assertEquals("41 g carbs", row.title)
         assertEquals("beet soup · Companion", row.subtitle)
-        assertFalse(row.editable)
+        assertTrue(row.editable)
     }
 
     @Test

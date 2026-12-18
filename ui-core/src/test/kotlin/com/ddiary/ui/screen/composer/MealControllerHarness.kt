@@ -1,7 +1,11 @@
 package com.ddiary.ui.screen.composer
 
+import com.ddiary.diary.FavouritesUseCase
 import com.ddiary.diary.MealEntryService
+import com.ddiary.diary.ObserveRecentMealsUseCase
 import com.ddiary.diary.RecordType
+import com.ddiary.diary.RepeatMealUseCase
+import com.ddiary.diary.SuggestMealsUseCase
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.domain.meal.NaturalUnit
@@ -11,6 +15,7 @@ import com.ddiary.ui.screen.manualglucose.FakeLogger
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -25,6 +30,7 @@ internal class MealControllerHarness(
     val mealRepository: FakeMealRepository,
     val logger: FakeLogger,
     val clock: FakeClock,
+    val favouriteRepository: FakeFavouriteRepository,
 ) {
     val meal: MealFormUiState get() = store.current().meal
 }
@@ -43,10 +49,12 @@ internal fun createMealHarness(
     scope: CoroutineScope,
     meal: MealFormUiState = MealFormUiState(),
     mealRepository: FakeMealRepository = FakeMealRepository(),
+    favouriteRepository: FakeFavouriteRepository = FakeFavouriteRepository(),
     idGenerator: FakeIdGenerator = FakeIdGenerator(),
 ): MealControllerHarness {
     val clock = FakeClock(epochMs(2026, 12, 14, 12, 30))
     val logger = FakeLogger()
+    val foodDefaults = FakeFoodDefaults(listOf(libraryBread(), libraryRice()))
     val now = EventTime(clock.epochMs, utcOffsetSeconds = 0)
     val state = ComposerUiState(
         isOpen = true,
@@ -72,11 +80,16 @@ internal fun createMealHarness(
         store = store,
         environment = MealFormEnvironment(
             entryService = MealEntryService(mealRepository, clock, idGenerator, logger),
+            favourites = FavouritesUseCase(favouriteRepository, mealRepository, clock, idGenerator, logger),
+            suggestMeals = SuggestMealsUseCase(mealRepository, foodDefaults, Dispatchers.Unconfined),
+            recentMeals = ObserveRecentMealsUseCase(mealRepository),
+            repeatMeal = RepeatMealUseCase(clock),
             idGenerator = idGenerator,
             logger = logger,
             time = clock,
             formatter = MealNumberFormatter(Locale.US),
-            scope = scope,
+            // Own job: an open favourites observation must not block runTest.
+            scope = CoroutineScope(scope.coroutineContext + Job()),
             effectChannel = effects,
             onSaved = { _, _, _ -> },
         ),
@@ -87,6 +100,7 @@ internal fun createMealHarness(
         mealRepository = mealRepository,
         logger = logger,
         clock = clock,
+        favouriteRepository = favouriteRepository,
     )
 }
 

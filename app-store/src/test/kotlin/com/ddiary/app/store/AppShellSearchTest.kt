@@ -46,11 +46,14 @@ import com.ddiary.diary.ObserveHistoryUseCase
 import com.ddiary.diary.ObserveHomeUseCase
 import com.ddiary.diary.ObserveInjectionSitesUseCase
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
+import com.ddiary.diary.ObserveRecentMealsUseCase
 import com.ddiary.diary.RenameCustomSiteUseCase
+import com.ddiary.diary.RepeatMealUseCase
 import com.ddiary.diary.ResolveDefaultInsulinUseCase
 import com.ddiary.diary.SaveBasalScheduleUseCase
 import com.ddiary.diary.SetDefaultInjectionSiteUseCase
 import com.ddiary.diary.SettingsRepository
+import com.ddiary.diary.SuggestMealsUseCase
 import com.ddiary.diary.SyncResult
 import com.ddiary.diary.SyncStatus
 import com.ddiary.diary.UpdateDisplayUnitUseCase
@@ -62,6 +65,7 @@ import com.ddiary.domain.glucose.GlucoseValue
 import com.ddiary.domain.insulin.InsulinCatalogEntry
 import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.domain.insulin.InsulinUnits
+import com.ddiary.domain.meal.EmptyFoodDefaultsSource
 import com.ddiary.platform.logging.LoggingComponents
 import com.ddiary.ui.chart.ChartSpan
 import com.ddiary.ui.extension.ChartSlots
@@ -101,6 +105,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -410,6 +415,12 @@ class AppShellSearchTest {
                 composerDependencies(
                     ComposerRepositories(deps.glucose, deps.insulin, deps.catalog, deps.sites),
                     deps.meal,
+                    MealUseCases(
+                        favouritesUseCase(deps.favourites, deps.meal, logging),
+                        SuggestMealsUseCase(deps.meal, EmptyFoodDefaultsSource, Dispatchers.Unconfined),
+                        RepeatMealUseCase(logging.clock),
+                        ObserveRecentMealsUseCase(deps.meal),
+                    ),
                     logging,
                     deps.converter,
                 ),
@@ -507,6 +518,7 @@ class AppShellSearchTest {
         val glucose = FakeGlucoseRepository()
         val insulin = FakeInsulinRepository()
         val meal = FakeMealRepository()
+        val favourites = FakeFavouriteRepository()
         val catalog = FakeCatalogRepository()
         val settings = FakeSettingsRepository()
         val sites = FakeSiteRepository()

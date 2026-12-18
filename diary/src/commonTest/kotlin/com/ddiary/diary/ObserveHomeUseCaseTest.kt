@@ -6,7 +6,10 @@ import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.glucose.GlucoseValue
 import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.domain.insulin.InsulinUnits
+import com.ddiary.domain.meal.Macronutrients
+import com.ddiary.domain.meal.MealComponent
 import com.ddiary.domain.meal.MealRecord
+import com.ddiary.domain.meal.NaturalUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -170,6 +173,62 @@ class ObserveHomeUseCaseTest {
     }
 
     @Test
+    fun lastMealIsTheNewestActiveMealAcrossManualAndImported() = runTest {
+        meal.emitMeals(
+            listOf(
+                mealReading("older", NOW - 4 * HOUR_MS),
+                mealReading("manual-middle", NOW - 2 * HOUR_MS, SourceId.MANUAL),
+                mealReading("newest", NOW - HOUR_MS),
+            ),
+        )
+
+        val home = useCase().first()
+
+        assertEquals("newest", home.lastMeal?.id)
+    }
+
+    @Test
+    fun deletedNewestMealFallsBackToThePreviousOne() = runTest {
+        meal.emitMeals(
+            listOf(
+                mealReading("previous", NOW - 2 * HOUR_MS),
+                mealReading("deleted", NOW - HOUR_MS),
+            ),
+        )
+        meal.markDeletedByUser("deleted")
+
+        val home = useCase().first()
+
+        assertEquals("previous", home.lastMeal?.id)
+    }
+
+    @Test
+    fun importedMealWithoutCarbsKeepsNullCarbsInsteadOfZero() = runTest {
+        meal.emitMeals(
+            listOf(
+                MealReading(
+                    id = "imported-no-carbs",
+                    meal = MealRecord(text = "", components = emptyList(), source = SourceId.LOCAL_COMPANION),
+                    eventTime = EventTime(NOW - MINUTE_MS, 0),
+                    externalId = "ext-imported-no-carbs",
+                    updatedAtMs = NOW,
+                    sourceRevision = 1L,
+                ),
+            ),
+        )
+
+        val home = useCase().first()
+
+        assertEquals("imported-no-carbs", home.lastMeal?.id)
+        assertNull(home.lastMeal?.meal?.carbsGrams)
+    }
+
+    @Test
+    fun noActiveMealLeavesLastMealNull() = runTest {
+        assertNull(useCase().first().lastMeal)
+    }
+
+    @Test
     fun refreshSlidesThe24HourWindowFromTheCurrentClock() = runTest {
         insulin.emitDoses(
             listOf(
@@ -275,16 +334,20 @@ class ObserveHomeUseCaseTest {
         updatedAtMs = utcEpochMs,
     )
 
-    private fun mealReading(id: String, utcEpochMs: Long): MealReading = MealReading(
+    private fun mealReading(
+        id: String,
+        utcEpochMs: Long,
+        source: SourceId = SourceId.LOCAL_COMPANION,
+    ): MealReading = MealReading(
         id = id,
         meal = MealRecord(
             text = "beet soup",
-            components = emptyList(),
+            components = if (source == SourceId.MANUAL) listOf(beetSoup) else emptyList(),
             reportedCarbsGrams = 41.0,
-            source = SourceId.LOCAL_COMPANION,
+            source = source,
         ),
         eventTime = EventTime(utcEpochMs, 0),
-        externalId = "ext-$id",
+        externalId = if (source == SourceId.MANUAL) null else "ext-$id",
         updatedAtMs = utcEpochMs,
         sourceRevision = 1L,
     )
@@ -320,6 +383,13 @@ class ObserveHomeUseCaseTest {
         utcEpochMs: Long,
         doseUnits: Double = 4.0,
     ): InsulinRecord = dose(id, utcEpochMs, doseUnits).copy(category = InsulinCategory.BASAL)
+
+    private val beetSoup = MealComponent(
+        name = "Beet soup",
+        naturalUnit = NaturalUnit.PIECE,
+        unitCount = 1.0,
+        macrosPerUnit = Macronutrients(carbsGrams = 41.0, proteinGrams = 2.0, fatGrams = 1.0),
+    )
 
     private companion object {
         const val MINUTE_MS = 60_000L

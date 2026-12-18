@@ -1,5 +1,8 @@
 package com.ddiary.ui.screen.composer
 
+import com.ddiary.diary.Favourite
+import com.ddiary.diary.FavouriteKind
+import com.ddiary.diary.MealReading
 import com.ddiary.domain.meal.Macronutrients
 import com.ddiary.domain.meal.MealDraft
 import com.ddiary.domain.meal.MealDuration
@@ -8,6 +11,8 @@ import com.ddiary.domain.meal.MealDuration
 data class MealFormUiState(
     val description: String = "",
     val components: List<MealComponentDraft> = emptyList(),
+    val favourites: List<Favourite> = emptyList(),
+    val recent: List<MealReading> = emptyList(),
     val expandedKey: Long? = null,
     val errors: Map<Long, MealComponentErrors> = emptyMap(),
     val noComponentsError: Boolean = false,
@@ -21,7 +26,29 @@ data class MealFormUiState(
     val openingComponents: List<MealComponentDraft> = emptyList(),
     val openingPortionFactor: Double = 1.0,
     val openingDuration: MealDuration? = null,
+    val suggestions: MealSuggestionsState = MealSuggestionsState(),
+    val componentSearch: ComponentSearchState = ComponentSearchState(),
 )
+
+/** Favourite chips show only on an empty new form (UI spec 0003 section 2). */
+internal fun MealFormUiState.isEmptyNewForm(editing: Boolean): Boolean =
+    !editing && components.isEmpty() && description.isEmpty()
+
+/** The star reads "In favourites" when a component favourite has the same normalized name. */
+internal fun MealFormUiState.hasComponentFavourite(name: String): Boolean {
+    val key = Favourite.nameKey(name)
+    return favourites.any { it.kind == FavouriteKind.COMPONENT && Favourite.nameKey(it.name) == key }
+}
+
+/** A favourite needs a non-blank name: the saved text, else the saved component names (`pinMeal`). */
+internal fun MealFormUiState.mealFavouriteName(): String? =
+    openingDescription.takeIf { it.isNotBlank() }
+        ?: openingComponents.joinToString(", ") { it.nameText }.takeIf { it.isNotBlank() }
+
+internal fun MealFormUiState.hasMealFavourite(): Boolean {
+    val key = Favourite.nameKey(mealFavouriteName() ?: return false)
+    return favourites.any { it.kind == FavouriteKind.MEAL && Favourite.nameKey(it.name) == key }
+}
 
 internal fun MealFormUiState.differsFromOpening(): Boolean =
     description != openingDescription ||

@@ -337,10 +337,12 @@ class ComposerMealFormUiTest {
     }
 
     private fun androidx.compose.ui.test.junit4.ComposeContentTestRule.addComponentByName(name: String) {
-        onNode(hasSetTextAction() and hasText("Component name"))
+        onNodeWithText("+ Component").performScrollTo().performClick()
+        onNode(hasSetTextAction() and hasText("Food: bread, banana, rice…"))
             .performScrollTo()
             .performTextInput(name)
-        onNodeWithText("+ Component").performScrollTo().performClick()
+        waitForIdle()
+        onNodeWithText("Add \"$name\" as a new component").performScrollTo().performClick()
         waitForIdle()
     }
 

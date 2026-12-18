@@ -56,6 +56,10 @@
     <string name="home_tile_insulin_content_description_no_dose">Insulin, no doses yet</string>
     <string name="home_tile_insulin_24h_content_description">Last 24 hours, %1$s of bolus insulin</string>
     <string name="home_tile_insulin_24h_content_description_placeholder">Last 24 hours, —</string>
+    <string name="home_tile_meal">Meal</string>
+    <string name="home_tile_meal_carbs">%1$s g</string>
+    <string name="home_tile_meal_content_description">Meal, %1$s grams of carbs, %2$s</string>
+    <string name="home_tile_meal_content_description_no_meal">Meal, no meals yet</string>
     <plurals name="home_tile_insulin_units">
         <item quantity="one">%1$s unit</item>
         <item quantity="other">%1$s units</item>
@@ -161,10 +165,30 @@
     <string name="meal_protein">Protein, g</string>
     <string name="meal_fat">Fat, g</string>
     <string name="meal_collapse">Collapse</string>
+    <string name="meal_favourites_label">Favourites · tap and Save</string>
+    <string name="meal_favourite_component_chip">★ %1$s · %2$s · %3$s g</string>
+    <string name="meal_favourite_meal_chip">★ %1$s · meal · %2$s g</string>
+    <string name="meal_recent_label">Recent</string>
+    <string name="meal_recent_chip">%1$s · %2$s g</string>
+    <string name="meal_favourite_add">☆ Add to favourites</string>
+    <string name="meal_favourite_remove">★ In favourites</string>
     <string name="meal_add_component">+ Component</string>
+    <string name="meal_add_component_hint">Search history and the food library</string>
+    <string name="meal_component_search_hint">Food: bread, banana, rice…</string>
+    <string name="meal_component_new">Add \"%1$s\" as a new component</string>
+    <string name="meal_suggestion_meal">Meal from history · %1$s g carbs, everything as last time</string>
+    <string name="meal_suggestion_history">Component from history · %1$s</string>
+    <string name="meal_suggestion_library">Food library · %1$s</string>
+    <string name="meal_macros_line_unit">1 %1$s (%2$s g): C %3$s · P %4$s · F %5$s</string>
+    <string name="meal_macros_line_unit_no_grams">1 %1$s: C %2$s · P %3$s · F %4$s</string>
+    <string name="meal_macros_line_100g">per 100 g: C %1$s · P %2$s · F %3$s</string>
     <string name="meal_totals_factor">×%1$s to the whole meal</string>
     <string name="meal_totals">Total: C %1$s g · P %2$s g · F %3$s g · %4$s kcal</string>
     <string name="meal_totals_formula">= C×4 + P×4 + F×9</string>
+    <string name="meal_imported_carbs_not_set">Carbs not set</string>
+    <string name="meal_imported_macros">C %1$s g · P %2$s g · F %3$s g</string>
+    <string name="meal_imported_source">From %1$s</string>
+    <string name="meal_imported_unreported">—</string>
     <string name="meal_error_no_components">Add at least one component.</string>
     <string name="meal_error_name">Enter a name.</string>
     <string name="meal_error_not_a_number">Enter a number.</string>
@@ -207,6 +231,8 @@
     <string name="meal_duration_30">~30 min</string>
     <string name="meal_duration_45">45+ min</string>
     <string name="meal_texture_note">Texture is set on each component (expand it); the library fills it in. Not set means unknown.</string>
+    <string name="meal_favourite_meal_add">☆ Add the whole meal to favourites</string>
+    <string name="meal_favourite_meal_remove">★ Meal in favourites</string>
     <string name="history_title">History</string>
     <string name="history_search_hint">Search: “basal”, “Fiasp”</string>
     <string name="history_search_content_description">Search history</string>
@@ -231,6 +257,8 @@
     <string name="history_row_fingerstick">Fingerstick</string>
     <string name="history_row_meal_carbs">%1$s g carbs</string>
     <string name="history_row_carbs_not_set">Carbs not set</string>
+    <string name="history_row_meal_factor">×%1$s</string>
+    <string name="history_row_meal_kcal">%1$s kcal</string>
     <string name="history_row_subtitle_separator">" · "</string>
     <string name="settings_title">Settings</string>
     <string name="settings_section_general">General</string>
@@ -279,6 +307,8 @@
     <string name="history_row_edit_action">Edit</string>
     <string name="delete_title">Delete record?</string>
     <string name="delete_record_insulin">%1$s %2$s</string>
+    <string name="delete_record_meal">Meal, %1$s g carbs</string>
+    <string name="delete_record_meal_no_carbs">Meal</string>
     <string name="delete_message">%1$s · %2$s. It disappears from History and the chart.</string>
     <string name="delete_message_source_nfc">It came from the NFC pen and won\'t come back on the next read.</string>
     <string name="delete_message_source_companion">It came from the companion app and won\'t come back on the next sync.</string>
@@ -325,6 +355,7 @@
     <string name="chart_marker_menu_fingerstick">Fingerstick %1$s · %2$s</string>
     <string name="sources_title">Data sources</string>
     <string name="editor_show_on_chart">Show on chart</string>
+    <string name="editor_repeat_meal">Repeat meal</string>
     <string name="sources_companion">Local companion</string>
     <string name="sources_status_connected">Connected · synced %1$s, %2$s ago</string>
     <string name="sources_status_not_responding">Not responding · last sync %1$s ago</string>

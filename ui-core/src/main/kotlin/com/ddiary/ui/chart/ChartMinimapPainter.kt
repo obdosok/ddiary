@@ -8,22 +8,18 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.text.TextMeasurer
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
 import androidx.compose.ui.unit.dp
 import com.ddiary.ui.extension.ChartLineStyle
 
 private const val MINIMAP_MIN_MG_DL = 40.0
 private const val MINIMAP_MAX_MG_DL = 300.0
 private const val MINIMAP_LINE_WIDTH_DP = 1.5f
-private const val MINIMAP_DAY_LINE_WIDTH_DP = 1
+private const val MINIMAP_DAY_LINE_WIDTH_DP = 1.5f
 private const val MINIMAP_FRAME_STROKE_DP = 2
 private const val MINIMAP_FRAME_INSET_DP = 2
 private const val MINIMAP_MARK_RADIUS_DP = 3
 private const val MINIMAP_MARK_STROKE_DP = 1.5f
 private const val MINIMAP_MARK_INSET_DP = 6
-private const val MINIMAP_LABEL_GAP_DP = 2
 private const val ZERO = 0f
 
 internal data class MinimapColors(
@@ -38,23 +34,15 @@ internal fun DrawScope.drawMinimap(
     state: ChartMinimapState,
     lineStyle: ((ChartPoint) -> ChartLineStyle)?,
     colors: MinimapColors,
-    labelStyle: TextStyle,
-    textMeasurer: TextMeasurer,
 ) {
-    drawMinimapDayLines(state, colors.dayLine, labelStyle, textMeasurer)
     drawMinimapLine(state.points, state.loadedFromUtcMs, state.loadedToUtcMs, colors.line, lineStyle)
+    drawMinimapDayLines(state, colors.dayLine)
     drawMinimapMarks(state, colors.insulin, colors.meal)
     drawMinimapFrame(state, colors.frame)
 }
 
-private fun DrawScope.drawMinimapDayLines(
-    state: ChartMinimapState,
-    color: Color,
-    labelStyle: TextStyle,
-    textMeasurer: TextMeasurer,
-) {
+private fun DrawScope.drawMinimapDayLines(state: ChartMinimapState, color: Color) {
     val stroke = MINIMAP_DAY_LINE_WIDTH_DP.dp.toPx()
-    val gap = MINIMAP_LABEL_GAP_DP.dp.toPx()
     val midnights = chartMinimapMidnights(
         loadedFromUtcMs = state.loadedFromUtcMs,
         loadedToUtcMs = state.loadedToUtcMs,
@@ -68,10 +56,6 @@ private fun DrawScope.drawMinimapDayLines(
             end = Offset(x, size.height),
             strokeWidth = stroke,
         )
-        val dayLabel = chartMinimapDateLabel(midnight, state.offsetSecondsAt, state.formatting.locale)
-        val layout = textMeasurer.measure(text = dayLabel, style = labelStyle)
-        val maxX = (size.width - layout.size.width).coerceAtLeast(ZERO)
-        drawText(layout, topLeft = Offset((x + gap).coerceIn(ZERO, maxX), ZERO))
     }
 }
 

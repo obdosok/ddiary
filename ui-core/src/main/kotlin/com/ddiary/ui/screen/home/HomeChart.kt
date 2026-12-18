@@ -132,7 +132,6 @@ private fun homeChartTop(state: ChartUiState, chart: HomeChart) {
         chartRangeBar(
             selectedSpan = state.span,
             actions = ChartRangeBarActions(
-                onSpanSelected = chart.actions.onSpanSelected,
                 onNow = chart.actions.onNow,
                 onJumpToDate = chart.actions.onJumpToDate,
                 onFullscreen = chart.onFullscreen,

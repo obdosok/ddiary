@@ -1,11 +1,15 @@
 package com.ddiary.app.full
 
+import com.ddiary.data.SqlDelightFavouriteRepository
+import com.ddiary.data.db.LevelADatabase
 import com.ddiary.diary.DeleteRecordUseCase
 import com.ddiary.diary.GlucoseEntryService
 import com.ddiary.diary.InsulinEntryService
 import com.ddiary.diary.MealRepository
 import com.ddiary.diary.ObserveInjectionSitesUseCase
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
+import com.ddiary.diary.ObserveRecentMealsUseCase
+import com.ddiary.diary.RepeatMealUseCase
 import com.ddiary.diary.ResolveDefaultInsulinUseCase
 import com.ddiary.diary.RestoreRecordUseCase
 import com.ddiary.diary.UndoSaveUseCase
@@ -13,6 +17,7 @@ import com.ddiary.platform.logging.LoggingComponents
 import com.ddiary.ui.screen.composer.ComposerDependencies
 import com.ddiary.ui.screen.composer.ComposerRepositories
 import com.ddiary.ui.time.LocalDateTimeConverter
+import kotlinx.coroutines.Dispatchers
 
 /**
  * Assembles the composer slice around the process repositories and logging ports, so the Insulin
@@ -22,6 +27,7 @@ import com.ddiary.ui.time.LocalDateTimeConverter
 internal fun composerDependencies(
     repositories: ComposerRepositories,
     mealRepository: MealRepository,
+    mealUseCases: MealUseCases,
     logging: LoggingComponents,
     localDateTimeConverter: LocalDateTimeConverter,
 ): ComposerDependencies {
@@ -52,11 +58,15 @@ internal fun composerDependencies(
             logger = logging.logger,
         ),
         mealEntryService = mealEntryService(mealRepository, logging),
+        favourites = mealUseCases.favourites,
+        suggestMeals = mealUseCases.suggestMeals,
+        repeatMeal = mealUseCases.repeatMeal, recentMeals = mealUseCases.recentMeals,
         observeInsulinCatalog = ObserveInsulinCatalogUseCase(insulinCatalogRepository),
         observeInjectionSites = ObserveInjectionSitesUseCase(repositories.injectionSites),
         resolveDefaultInsulin = resolveDefaultInsulin,
         glucoseRepository = glucoseRepository,
         insulinRepository = insulinRepository,
+        mealRepository = mealRepository,
         deleteRecord = deleteRecord,
         restoreRecord = RestoreRecordUseCase(
             glucoseRepository = glucoseRepository,
@@ -79,3 +89,27 @@ internal fun composerDependencies(
         localDateTimeConverter = localDateTimeConverter,
     )
 }
+
+/** Builds the composer slice with the favourites use case over the process database. */
+internal fun composerDependencies(
+    database: LevelADatabase,
+    repositories: ComposerRepositories,
+    mealRepository: MealRepository,
+    logging: LoggingComponents,
+    localDateTimeConverter: LocalDateTimeConverter,
+): ComposerDependencies = composerDependencies(
+    repositories = repositories,
+    mealRepository = mealRepository,
+    mealUseCases = MealUseCases(
+        favourites = favouritesUseCase(
+            SqlDelightFavouriteRepository(database, Dispatchers.IO),
+            mealRepository,
+            logging,
+        ),
+        suggestMeals = suggestMealsUseCase(mealRepository, database),
+        repeatMeal = RepeatMealUseCase(logging.clock),
+        recentMeals = ObserveRecentMealsUseCase(mealRepository),
+    ),
+    logging = logging,
+    localDateTimeConverter = localDateTimeConverter,
+)

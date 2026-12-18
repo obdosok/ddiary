@@ -5,9 +5,13 @@ import com.ddiary.common.IdGenerator
 import com.ddiary.common.LogEventCode
 import com.ddiary.common.Logger
 import com.ddiary.common.TraceId
+import com.ddiary.diary.FavouritesUseCase
 import com.ddiary.diary.MealEntryInput
 import com.ddiary.diary.MealEntryService
+import com.ddiary.diary.ObserveRecentMealsUseCase
 import com.ddiary.diary.RecordType
+import com.ddiary.diary.RepeatMealUseCase
+import com.ddiary.diary.SuggestMealsUseCase
 import com.ddiary.domain.DomainError
 import com.ddiary.ui.screen.manualglucose.logManualGlucoseFailure
 import kotlin.coroutines.cancellation.CancellationException
@@ -30,6 +34,10 @@ internal fun MealFormController.submit(composer: ComposerUiState) {
                 saveErrorVisible = false,
             )
         }
+    } else if (composer.editingRecordId != null && !meal.differsFromOpening() &&
+        composer.time.selected == composer.time.opening
+    ) {
+        store.update { it.closed() }
     } else {
         val input = MealEntryInput(
             text = meal.description,
@@ -38,18 +46,24 @@ internal fun MealFormController.submit(composer: ComposerUiState) {
             portionFactor = meal.portionFactor,
             duration = meal.duration,
         )
-        writeMeal(TraceId(environment.idGenerator.nextId()), input)
+        writeMeal(TraceId(environment.idGenerator.nextId()), input, composer.editingRecordId)
     }
 }
 
-private fun MealFormController.writeMeal(traceId: TraceId, input: MealEntryInput) {
+private fun MealFormController.writeMeal(traceId: TraceId, input: MealEntryInput, editingId: String?) {
     val writeSession = session
     store.updateMeal {
         it.copy(isSaving = true, noComponentsError = false, errors = emptyMap(), saveErrorVisible = false)
     }
     val scope = environment.scope
     scope.launch {
-        val outcome = runCatching { environment.entryService.log(input, traceId) }
+        val outcome = runCatching {
+            if (editingId == null) {
+                environment.entryService.log(input, traceId)
+            } else {
+                environment.entryService.edit(editingId, input, traceId)
+            }
+        }
         val failure = outcome.exceptionOrNull()
         if (failure is CancellationException || failure is Error) {
             if (writeSession == session) store.updateMeal { it.copy(isSaving = false) }
@@ -65,7 +79,7 @@ private fun MealFormController.writeMeal(traceId: TraceId, input: MealEntryInput
                 handleWriteFailure(failure, traceId)
             } else {
                 val saved = outcome.getOrThrow()
-                environment.onSaved(RecordType.MEAL, saved.id, false)
+                environment.onSaved(RecordType.MEAL, saved.id, editingId != null)
                 store.update { it.closed() }
                 environment.effectChannel.send(ComposerUiEffect.Saved)
             }
@@ -74,10 +88,11 @@ private fun MealFormController.writeMeal(traceId: TraceId, input: MealEntryInput
 }
 
 private fun Throwable.isUnexpectedSaveFailure(): Boolean =
-    this !is DomainError.Validation && this !is DomainError.Storage
+    this !is DomainError.Validation && this !is DomainError.Storage && this !is DomainError.NotFound
 
 private fun MealFormController.handleWriteFailure(failure: Throwable, traceId: TraceId) {
     when (failure) {
+        is DomainError.NotFound -> store.update { it.closed() }
         is DomainError.Validation, is DomainError.Storage ->
             store.updateMeal { it.copy(saveErrorVisible = true) }
         else -> {
@@ -102,6 +117,10 @@ private val MEAL_SAVE_FAILED = LogEventCode("ui.meal_save_failed")
 
 internal data class MealFormEnvironment(
     val entryService: MealEntryService,
+    val favourites: FavouritesUseCase,
+    val suggestMeals: SuggestMealsUseCase,
+    val recentMeals: ObserveRecentMealsUseCase,
+    val repeatMeal: RepeatMealUseCase,
     val idGenerator: IdGenerator,
     val logger: Logger,
     val time: Clock,

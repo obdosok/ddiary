@@ -15,6 +15,8 @@ import com.ddiary.domain.insulin.InjectionSite
 import com.ddiary.domain.insulin.InsulinCatalogEntry
 import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.domain.insulin.InsulinUnits
+import com.ddiary.domain.meal.EmptyFoodDefaultsSource
+import com.ddiary.domain.meal.FoodDefaultsSource
 import com.ddiary.ui.screen.manualglucose.FakeClock
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -213,6 +215,8 @@ internal class InsulinFakes(
     val catalog: FakeInsulinCatalogRepository = FakeInsulinCatalogRepository(),
     val sites: FakeSiteRepository = FakeSiteRepository(),
     val meal: FakeMealRepository = FakeMealRepository(),
+    val favourites: FakeFavouriteRepository = FakeFavouriteRepository(),
+    val foodDefaults: FoodDefaultsSource = EmptyFoodDefaultsSource,
 )
 
 internal fun existingInsulinRecord(

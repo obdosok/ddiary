@@ -2,18 +2,33 @@ package com.ddiary.ui.screen.composer
 
 import com.ddiary.domain.meal.MacroSource
 import com.ddiary.domain.meal.NaturalUnit
+import kotlinx.coroutines.Job
 
 /** Meal-form actions: drafts, unit conversion, validation and Save (UI spec 0003). */
 class MealFormController internal constructor(
     internal val store: ComposerStateStore,
     internal val environment: MealFormEnvironment,
 ) {
-    private var nextKey = 1L
+    internal var nextKey = 1L
     internal var session = 0L
+    internal var favouritesJob: Job? = null
+    internal var recentJob: Job? = null
+    internal var suggestJob: Job? = null
+    internal var componentSearchJob: Job? = null
+    internal val favouritesInFlight = mutableSetOf<Long>()
 
-    fun onOpened() {
+    /** A basal reminder or an existing record hides the favourite chips, so it does not observe the list. */
+    fun onOpened(showFavourites: Boolean = true) {
         session += 1
+        stopSuggestions()
         store.updateMeal { MealFormUiState() }
+        if (showFavourites) {
+            observeFavourites()
+            observeRecent()
+        } else {
+            stopFavourites()
+            stopRecent()
+        }
     }
 
     fun onComponentAdded(name: String) {

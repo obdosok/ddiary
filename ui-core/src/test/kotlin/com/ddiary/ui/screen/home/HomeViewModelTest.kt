@@ -5,6 +5,7 @@ import com.ddiary.diary.BasalReminderUseCase
 import com.ddiary.diary.BasalSchedule
 import com.ddiary.diary.GlucoseReading
 import com.ddiary.diary.InsulinRecord
+import com.ddiary.diary.MealReading
 import com.ddiary.diary.ObserveHomeUseCase
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
 import com.ddiary.diary.ScheduledBasalDose
@@ -14,6 +15,10 @@ import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.glucose.GlucoseValue
 import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.domain.insulin.InsulinUnits
+import com.ddiary.domain.meal.Macronutrients
+import com.ddiary.domain.meal.MealComponent
+import com.ddiary.domain.meal.MealRecord
+import com.ddiary.domain.meal.NaturalUnit
 import com.ddiary.ui.format.InsulinDoseFormatter
 import com.ddiary.ui.screen.composer.FakeInsulinCatalogRepository
 import com.ddiary.ui.screen.composer.FakeInsulinRepository
@@ -104,6 +109,61 @@ class HomeViewModelTest {
         assertEquals("18", tiles.insulinLast24hText)
         assertEquals(4, tiles.insulinDosePluralCount)
         assertEquals(18, tiles.insulinLast24hPluralCount)
+    }
+
+    @Test
+    fun mealTileShowsCarbsWithThePortionFactorAndItsAge() = runHomeTest {
+        val now = epochMs(2026, 12, 14, 12, 30)
+        val meals = HistoryFakeMealRepository().apply {
+            emitMeals(listOf(mealReading("meal", now - 70 * MINUTE_MS, portionFactor = 1.5)))
+        }
+        val viewModel = createViewModel(FakeGlucoseRepository(), FakeClock(now), extra = HomeTestExtra(meals))
+        advanceUntilIdle()
+
+        val meal = assertNotNull(viewModel.state.value.tiles.meal)
+        assertEquals("meal", meal.id)
+        assertEquals("45", meal.carbsText)
+        assertEquals(HomeAge.HoursMinutes(1, 10), meal.age)
+    }
+
+    @Test
+    fun importedMealWithoutCarbsKeepsNullCarbsTextForTheCarbsNotSetCopy() = runHomeTest {
+        val now = epochMs(2026, 12, 14, 12, 30)
+        val meals = HistoryFakeMealRepository().apply {
+            emitMeals(listOf(importedMealWithoutCarbs("imported", now - 5 * MINUTE_MS)))
+        }
+        val viewModel = createViewModel(FakeGlucoseRepository(), FakeClock(now), extra = HomeTestExtra(meals))
+        advanceUntilIdle()
+
+        val meal = assertNotNull(viewModel.state.value.tiles.meal)
+        assertEquals("imported", meal.id)
+        assertNull(meal.carbsText)
+        assertEquals(HomeAge.Minutes(5), meal.age)
+    }
+
+    @Test
+    fun noActiveMealLeavesTheMealTileEmpty() = runHomeTest {
+        val viewModel = createViewModel(FakeGlucoseRepository(), FakeClock(epochMs(2026, 12, 14, 12, 30)))
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.tiles.meal)
+    }
+
+    @Test
+    fun mealAgeMovesWithTheClock() = runHomeTest {
+        val mealTime = epochMs(2026, 12, 14, 12, 0)
+        val clock = FakeClock(mealTime + 25 * MINUTE_MS)
+        val meals = HistoryFakeMealRepository().apply {
+            emitMeals(listOf(mealReading("meal", mealTime, portionFactor = 1.0)))
+        }
+        val viewModel = createViewModel(FakeGlucoseRepository(), clock, extra = HomeTestExtra(meals))
+        advanceUntilIdle()
+        assertEquals(HomeAge.Minutes(25), assertNotNull(viewModel.state.value.tiles.meal).age)
+
+        clock.epochMs = mealTime + 2 * HOUR_MS + 5 * MINUTE_MS
+        viewModel.onMinuteTick()
+        advanceUntilIdle()
+        assertEquals(HomeAge.HoursMinutes(2, 5), assertNotNull(viewModel.state.value.tiles.meal).age)
     }
 
     @Test
@@ -379,10 +439,39 @@ class HomeViewModelTest {
     }
 
     private data class HomeTestExtra(
+        val mealRepository: HistoryFakeMealRepository = HistoryFakeMealRepository(),
         val catalogRepository: FakeInsulinCatalogRepository = FakeInsulinCatalogRepository(homeCatalogEntries()),
         val logger: FakeLogger = FakeLogger(),
         val idGenerator: FakeIdGenerator = FakeIdGenerator(),
-        val mealRepository: HistoryFakeMealRepository = HistoryFakeMealRepository(),
+    )
+
+    private fun mealReading(id: String, utcEpochMs: Long, portionFactor: Double): MealReading = MealReading(
+        id = id,
+        meal = MealRecord(
+            text = "oats",
+            components = listOf(
+                MealComponent(
+                    name = "Oats",
+                    naturalUnit = NaturalUnit.G,
+                    unitCount = 30.0,
+                    macrosPerUnit = Macronutrients(carbsGrams = 1.0, proteinGrams = 0.0, fatGrams = 0.0),
+                ),
+            ),
+            source = SourceId.MANUAL,
+            portionFactor = portionFactor,
+        ),
+        eventTime = EventTime(utcEpochMs, 0),
+        externalId = null,
+        updatedAtMs = utcEpochMs,
+    )
+
+    private fun importedMealWithoutCarbs(id: String, utcEpochMs: Long): MealReading = MealReading(
+        id = id,
+        meal = MealRecord(text = "", components = emptyList(), source = SourceId.LOCAL_COMPANION),
+        eventTime = EventTime(utcEpochMs, 0),
+        externalId = "ext-$id",
+        updatedAtMs = utcEpochMs,
+        sourceRevision = 1L,
     )
 
     private fun createViewModel(

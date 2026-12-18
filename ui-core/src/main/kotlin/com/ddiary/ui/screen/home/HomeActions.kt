@@ -8,4 +8,5 @@ data class HomeActions(
     val onBasalAddClick: (String, InsulinUnits) -> Unit = { _, _ -> },
     val onRefresh: (() -> Unit)? = null,
     val onOpenSources: (() -> Unit)? = null,
+    val onRecordClick: (String) -> Unit = {},
 )

@@ -81,12 +81,14 @@
 | `meal_favourite_meal_chip` | ★ %1$s · meal · %2$s g | ★ %1$s · еда · %2$s г | `%1$s` name, `%2$s` carbs |
 | `meal_favourite_component_chip` | ★ %1$s · %2$s · %3$s g | ★ %1$s · %2$s · %3$s г | `%2$s` count and unit, `%3$s` carbs |
 | `meal_recent_label` | Recent | Недавние | Section |
+| `meal_recent_chip` | %1$s · %2$s g | %1$s · %2$s г | Recent chip: `%1$s` meal text or component names, `%2$s` carbs; the name alone when carbs are unknown |
 | `meal_description_label` | What did you eat | Что съели | Field |
 | `meal_description_hint` | For example: 2 cheese sandwiches | Например: 2 бутерброда с сыром | Hint |
 | `meal_suggestion_meal` | Meal from history · %1$s g carbs, everything as last time | Блюдо из истории · %1$s г У, всё как в прошлый раз | Suggestion subtitle |
 | `meal_suggestion_history` | Component from history · %1$s | Компонент из истории · %1$s | `%1$s` macros line |
 | `meal_suggestion_library` | Food library · %1$s | База продуктов · %1$s | `%1$s` macros line |
 | `meal_macros_line_unit` | 1 %1$s (%2$s g): C %3$s · P %4$s · F %5$s | 1 %1$s (%2$s г): У %3$s · Б %4$s · Ж %5$s | Suggestion |
+| `meal_macros_line_unit_no_grams` | 1 %1$s: C %2$s · P %3$s · F %4$s | 1 %1$s: У %2$s · Б %3$s · Ж %4$s | Suggestion of a component whose unit has no gram weight |
 | `meal_macros_line_100g` | per 100 g: C %1$s · P %2$s · F %3$s | на 100 г: У %1$s · Б %2$s · Ж %3$s | Suggestion |
 | `meal_components_label` | Components · tap for details | Компоненты · тап раскрывает детали | Section |
 | `meal_component_carbs` | C %1$s g | У %1$s г | Row trailing |
@@ -148,6 +150,7 @@
 | `meal_saving` | Saving… | Сохранение… | Save button |
 | `meal_imported_carbs_not_set` | Carbs not set | Углеводы не указаны | Imported view |
 | `meal_imported_macros` | C %1$s g · P %2$s g · F %3$s g | У %1$s г · Б %2$s г · Ж %3$s г | Imported view; an unreported value shows "—" |
+| `meal_imported_unreported` | — | — | Imported view: stands for a macro the source did not report |
 | `meal_imported_source` | From %1$s | Из %1$s | Imported view; `%1$s` source name |
 
 ## 7. Accessibility

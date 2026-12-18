@@ -23,4 +23,10 @@ sealed interface DeleteRecordPrompt {
         override val timeText: String,
         override val source: SourceId,
     ) : DeleteRecordPrompt
+
+    data class Meal(
+        val carbsText: String?,
+        override val timeText: String,
+        override val source: SourceId,
+    ) : DeleteRecordPrompt
 }

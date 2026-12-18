@@ -119,6 +119,13 @@ class HomeViewModel(
         insulinLast24hText = display.insulinFormatter.formatDose(model.insulinLast24h),
         insulinDosePluralCount = model.lastInsulin?.let { insulinPluralCount(it.dose) },
         insulinLast24hPluralCount = insulinPluralCount(model.insulinLast24h),
+        meal = model.lastMeal?.let { meal ->
+            HomeMealTileUi(
+                id = meal.id,
+                carbsText = meal.meal.carbsGrams?.let(display.gramsFormatter::format),
+                age = ageAt(meal.eventTime.utcEpochMs, now),
+            )
+        },
     )
 
     private fun ageAt(eventMs: Long, nowMs: Long): HomeAge = ageBetweenUtcMs(eventMs, nowMs)

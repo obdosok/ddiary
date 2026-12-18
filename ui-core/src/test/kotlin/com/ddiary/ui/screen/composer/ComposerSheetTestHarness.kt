@@ -8,11 +8,15 @@ import androidx.compose.ui.test.performTextInput
 import com.ddiary.diary.DeleteRecordUseCase
 import com.ddiary.diary.GlucoseEntryService
 import com.ddiary.diary.InsulinEntryService
+import com.ddiary.diary.FavouritesUseCase
 import com.ddiary.diary.MealEntryService
 import com.ddiary.diary.ObserveInjectionSitesUseCase
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
+import com.ddiary.diary.ObserveRecentMealsUseCase
+import com.ddiary.diary.RepeatMealUseCase
 import com.ddiary.diary.ResolveDefaultInsulinUseCase
 import com.ddiary.diary.RestoreRecordUseCase
+import com.ddiary.diary.SuggestMealsUseCase
 import com.ddiary.diary.UndoSaveUseCase
 import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.ui.format.GlucoseFormatter
@@ -29,6 +33,7 @@ import com.ddiary.ui.time.DeviceZoneLocalDateTimeConverter
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
 import org.robolectric.shadows.ShadowDialog
 
 internal fun epochMs(year: Int, month: Int, day: Int, hour: Int, minute: Int): Long =
@@ -56,11 +61,16 @@ internal fun createComposerViewModel(
                 logger = logger,
             ),
             mealEntryService = MealEntryService(mealRepository, clock, idGenerator, logger),
+            favourites = FavouritesUseCase(insulin.favourites, mealRepository, clock, idGenerator, logger),
+            suggestMeals = SuggestMealsUseCase(mealRepository, insulin.foodDefaults, Dispatchers.Unconfined),
+            repeatMeal = RepeatMealUseCase(clock),
+            recentMeals = ObserveRecentMealsUseCase(mealRepository),
             observeInsulinCatalog = ObserveInsulinCatalogUseCase(insulin.catalog),
             observeInjectionSites = ObserveInjectionSitesUseCase(insulin.sites),
             resolveDefaultInsulin = ResolveDefaultInsulinUseCase(insulin.catalog, insulin.repository),
             glucoseRepository = repository,
             insulinRepository = insulin.repository,
+            mealRepository = mealRepository,
             deleteRecord = deleteRecord,
             restoreRecord = RestoreRecordUseCase(repository, insulin.repository, mealRepository, clock, logger),
             undoSave = UndoSaveUseCase(deleteRecord, repository, insulin.repository, mealRepository, clock, logger),

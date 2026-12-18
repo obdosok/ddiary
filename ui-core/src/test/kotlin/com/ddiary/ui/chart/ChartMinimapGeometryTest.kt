@@ -13,7 +13,6 @@ import com.ddiary.ui.extension.ChartLineStyle
 import com.ddiary.ui.screen.chart.chartEvents
 import java.time.LocalDateTime
 import java.time.ZoneOffset
-import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -82,10 +81,6 @@ class ChartMinimapGeometryTest {
             0.0001f,
         )
         assertEquals(7f / 72f, chartMinimapFraction(first, loadedFrom, loadedTo), 0.0001f)
-        assertEquals(
-            "13 December",
-            chartMinimapDateLabel(first, offsetSecondsAt, Locale.ENGLISH),
-        )
     }
 
     @Test

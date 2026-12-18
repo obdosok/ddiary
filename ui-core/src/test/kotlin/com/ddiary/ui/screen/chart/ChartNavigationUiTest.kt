@@ -8,6 +8,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -98,6 +100,26 @@ class ChartNavigationUiTest {
         composeRule.waitForIdle()
         assertEquals(1, jumpClicks)
         assertEquals(1, fullscreenClicks)
+    }
+
+    @Test
+    fun fullscreenChartKeepsTheSpanChipsWithSixHoursSelected() {
+        val now = utc(2026, 12, 15, 16, 0)
+        composeRule.setContent {
+            DdiaryTheme(darkTheme = false) {
+                fullscreenChartScreen(
+                    state = chartState(now, datePickerVisible = false),
+                    actions = actions(),
+                    display = display(LocalDate.of(2026, 12, 15)),
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        listOf("3 h", "24 h", "3 d").forEach { label ->
+            composeRule.onNodeWithText(label).assertIsDisplayed().assertIsNotSelected()
+        }
+        composeRule.onNodeWithText("6 h").assertIsDisplayed().assertIsSelected()
+        composeRule.onNodeWithContentDescription("Back to now").assertIsDisplayed()
     }
 
     @Test

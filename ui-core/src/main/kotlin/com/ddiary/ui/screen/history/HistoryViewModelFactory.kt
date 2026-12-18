@@ -45,6 +45,8 @@ fun historyViewModelFactory(
         searchTypeMeal = resources.getString(R.string.history_search_type_meal),
         rowMealCarbsTemplate = resources.getString(R.string.history_row_meal_carbs),
         rowCarbsNotSet = resources.getString(R.string.history_row_carbs_not_set),
+        rowMealFactorTemplate = resources.getString(R.string.history_row_meal_factor),
+        rowMealKcalTemplate = resources.getString(R.string.history_row_meal_kcal),
         gramsFormatter = GramsFormatter(locale),
         dayFormatter = HistoryDateFormatter(locale),
     )

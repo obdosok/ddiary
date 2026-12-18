@@ -110,7 +110,11 @@ private fun homeFixedSections(
                 meta = slots.headerMeta,
             ),
         )
-        statTileGrid(tiles = state.tiles, extraTile = slots.extraTiles)
+        statTileGrid(
+            tiles = state.tiles,
+            onMealClick = actions.onRecordClick,
+            extraTile = slots.extraTiles,
+        )
         state.basalReminder?.let { reminder ->
             basalReminderCard(
                 reminder = reminder,

@@ -89,9 +89,8 @@ class ChartViewModel(private val dependencies: ChartDependencies) : ViewModel() 
 
     fun onNow() {
         val now = clock.nowUtcEpochMs()
-        val spanMs = mutableState.value.viewport?.spanMillis ?: DEFAULT_SPAN_MS
         val returnedToNow = navigation.onReturnToNow(now)
-        applyViewport(ChartViewport.endingAt(now, spanMs), now)
+        applyViewport(ChartViewport.endingAt(now, DEFAULT_SPAN_MS), now)
         if (returnedToNow) observeWindow()
     }
 

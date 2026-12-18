@@ -99,20 +99,24 @@ private fun sheetContent(
             onSelected = viewModel::onTabSelected,
             enabled = state.editingRecordId == null,
         )
-        timeChip(
-            state = state.time,
-            enabled = !isSaving && !state.isDeleting,
-            controller = viewModel.timeChip,
-        )
-        if (state.editingRecordId != null && onShowOnChart != null) {
-            showOnChartChip(
+        val importedMeal = state.importedMeal
+        if (importedMeal == null) {
+            timeChip(
+                state = state.time,
                 enabled = !isSaving && !state.isDeleting,
-                onClick = { viewModel.onShowOnChart()?.let(onShowOnChart) },
-                typography = typography,
+                controller = viewModel.timeChip,
+            )
+            editorChips(state, viewModel, onShowOnChart, enabled = !isSaving && !state.isDeleting)
+            sheetForm(state, viewModel)
+            sheetFooter(state = state, viewModel = viewModel, typography = typography)
+        } else {
+            importedMealBody(
+                meal = importedMeal,
+                state = state,
+                viewModel = viewModel,
+                onShowOnChart = onShowOnChart,
             )
         }
-        sheetForm(state, viewModel)
-        sheetFooter(state = state, viewModel = viewModel, typography = typography)
     }
 }
 
@@ -128,6 +132,8 @@ private fun ColumnScope.sheetForm(state: ComposerUiState, viewModel: ComposerVie
             ComposerTab.MEAL -> mealForm(
                 state = state.meal,
                 controller = viewModel.mealForm,
+                editing = state.editingRecordId != null,
+                deleting = state.isDeleting,
             )
 
             ComposerTab.INSULIN -> insulinForm(
@@ -145,18 +151,24 @@ private fun ColumnScope.sheetForm(state: ComposerUiState, viewModel: ComposerVie
 }
 
 @Composable
-private fun showOnChartChip(enabled: Boolean, onClick: () -> Unit, typography: DdiaryTypography) {
-    AssistChip(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),
-        label = {
-            Text(
-                text = stringResource(R.string.editor_show_on_chart),
-                style = typography.label,
-            )
-        },
-    )
+private fun editorChips(
+    state: ComposerUiState,
+    viewModel: ComposerViewModel,
+    onShowOnChart: ((EventTime) -> Unit)?,
+    enabled: Boolean,
+) {
+    if (state.editingRecordId == null) return
+    val typography = DdiaryTypography.from(MaterialTheme.typography)
+    if (state.selectedTab == ComposerTab.MEAL) {
+        repeatMealChip(enabled = enabled, onClick = viewModel.repeatMeal::onRequested, typography = typography)
+    }
+    if (onShowOnChart != null) {
+        showOnChartChip(
+            enabled = enabled,
+            onClick = { viewModel.onShowOnChart()?.let(onShowOnChart) },
+            typography = typography,
+        )
+    }
 }
 
 @Composable

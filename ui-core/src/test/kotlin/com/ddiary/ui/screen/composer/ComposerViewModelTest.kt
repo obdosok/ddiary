@@ -6,11 +6,15 @@ import com.ddiary.diary.GlucoseEntryService
 import com.ddiary.diary.GlucoseReading
 import com.ddiary.diary.InsulinEntryService
 import com.ddiary.diary.InsulinRecord
+import com.ddiary.diary.FavouritesUseCase
 import com.ddiary.diary.MealEntryService
 import com.ddiary.diary.ObserveInjectionSitesUseCase
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
+import com.ddiary.diary.ObserveRecentMealsUseCase
+import com.ddiary.diary.RepeatMealUseCase
 import com.ddiary.diary.ResolveDefaultInsulinUseCase
 import com.ddiary.diary.RestoreRecordUseCase
+import com.ddiary.diary.SuggestMealsUseCase
 import com.ddiary.diary.UndoSaveUseCase
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
@@ -22,6 +26,7 @@ import com.ddiary.domain.insulin.InjectionSide
 import com.ddiary.domain.insulin.InjectionSite
 import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.domain.insulin.InsulinUnits
+import com.ddiary.domain.meal.EmptyFoodDefaultsSource
 import com.ddiary.ui.format.GlucoseFormatter
 import com.ddiary.ui.format.InsulinDoseFormatter
 import com.ddiary.ui.format.UnitLabels
@@ -665,11 +670,16 @@ class ComposerViewModelTest {
                     logger = logger,
                 ),
                 mealEntryService = MealEntryService(mealRepository, clock, idGenerator, logger),
+                favourites = FavouritesUseCase(FakeFavouriteRepository(), mealRepository, clock, idGenerator, logger),
+                suggestMeals = SuggestMealsUseCase(mealRepository, EmptyFoodDefaultsSource, Dispatchers.Unconfined),
+                repeatMeal = RepeatMealUseCase(clock),
+                recentMeals = ObserveRecentMealsUseCase(mealRepository),
                 observeInsulinCatalog = ObserveInsulinCatalogUseCase(insulinCatalog),
                 observeInjectionSites = ObserveInjectionSitesUseCase(FakeSiteRepository()),
                 resolveDefaultInsulin = ResolveDefaultInsulinUseCase(insulinCatalog, insulinRepository),
                 glucoseRepository = repository,
                 insulinRepository = insulinRepository,
+                mealRepository = mealRepository,
                 deleteRecord = deleteRecord,
                 restoreRecord = RestoreRecordUseCase(repository, insulinRepository, mealRepository, clock, logger),
                 undoSave = UndoSaveUseCase(deleteRecord, repository, insulinRepository, mealRepository, clock, logger),
