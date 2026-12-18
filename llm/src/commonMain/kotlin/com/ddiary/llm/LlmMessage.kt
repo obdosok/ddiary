@@ -9,10 +9,10 @@ sealed interface LlmMessage {
 
     data class User(
         val text: String? = null,
-        val photo: LlmImage? = null,
+        val photos: List<LlmImage> = emptyList(),
     ) : LlmMessage {
         init {
-            require(!text.isNullOrBlank() || photo != null) {
+            require(!text.isNullOrBlank() || photos.isNotEmpty()) {
                 "User message must include non-blank text or a photo"
             }
         }

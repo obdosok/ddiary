@@ -106,7 +106,7 @@ class MealVisionAnalyzer(
 
     private fun initialMessages(input: MealAnalysisInput): MutableList<LlmMessage> = mutableListOf(
         LlmMessage.System(MealPrompts.buildSystemPrompt(input.languageTag, input.mode, input.isRefinement)),
-        LlmMessage.User(text = MealPrompts.buildUserText(input), photo = input.photo),
+        LlmMessage.User(text = MealPrompts.buildUserText(input), photos = input.photos),
     )
 
     private fun buildTurnRequest(
