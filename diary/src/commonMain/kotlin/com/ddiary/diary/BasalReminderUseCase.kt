@@ -3,7 +3,6 @@ package com.ddiary.diary
 import com.ddiary.common.Clock
 import com.ddiary.common.LocalOffsetResolver
 import com.ddiary.domain.EventTime
-import com.ddiary.domain.SourceId
 import com.ddiary.domain.insulin.InsulinCategory
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -61,7 +60,6 @@ class BasalReminderUseCase(
         toUtcEpochMs: Long,
     ): Boolean = category == InsulinCategory.BASAL &&
         !isAirShot &&
-        source in QUALIFYING_SOURCES &&
         eventTime.utcEpochMs >= fromUtcEpochMs &&
         eventTime.utcEpochMs < toUtcEpochMs
 
@@ -143,6 +141,5 @@ class BasalReminderUseCase(
         const val MAX_OFFSET_SECONDS = 18 * 3_600
         const val OFFSET_PROBE_STEP_SECONDS = 3_600L
         const val SEARCH_DAYS = 2L
-        val QUALIFYING_SOURCES = setOf(SourceId.MANUAL, SourceId.NFC_PEN)
     }
 }

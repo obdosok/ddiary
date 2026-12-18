@@ -117,7 +117,7 @@ All events are persisted in the local database and displayed both in the history
   - **2 times per day** (e.g., Protaphane, Levemir — specifying two scheduled times and doses).
 - **"Don't forget to inject" workflow:**
   - Approximately **1 hour** before the scheduled injection time, a prominent **"Add basal injection"** button appears in the app (optionally accompanied by a local notification).
-  - The button **remains pinned in the UI** until the user confirms the injection (manually via the button or by scanning a basal NFC pen). This reduces the chance of missing a dose or forgetting whether it was already taken.
+  - The button **remains pinned in the UI** until the user confirms the injection (manually via the button, by scanning a basal NFC pen, or when an imported basal dose from any source is recorded). This reduces the chance of missing a dose or forgetting whether it was already taken.
   - Once tapped (with the option to adjust dose and time), the injection is saved to history, shown as a distinct icon on the chart, and the button disappears. Each scheduled dose has its own window, so a 2-times-per-day schedule shows the button before each dose.
 - **Possible duplicate insulin:** saving a **new** manual bolus or basal with the same category and dose within 45 minutes of an existing one (manual or from an NFC pen) asks a neutral question ("looks like a repeat; save another record?") before saving. Edits and imported records are not checked.
 

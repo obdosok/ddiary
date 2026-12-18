@@ -57,7 +57,7 @@
 
 **Basal reminder card (Home)**
 
-- **When it shows:** for each scheduled dose, from 1 hour before its time until a basal dose (manual or NFC, not an air shot) is logged within that window; the window ends when the next scheduled dose's window opens. No snooze and no dismiss ([D118](../../journal.md)). There is no system notification in EP02a ([D125](../../journal.md)).
+- **When it shows:** for each scheduled dose, from 1 hour before its time until a basal dose from any source (manual, NFC or imported, not an air shot) is logged within that window; the window ends when the next scheduled dose's window opens. No snooze and no dismiss ([D118](../../journal.md)). There is no system notification in EP02a ([D125](../../journal.md)).
 - **Content:** one slim row on Home: a clock icon (warning colour once the time has passed), "Basal at 15:00" then "Tresiba · 14 U · in 25 min", which after the time becomes "… · 10 min ago", wrapping to a second line only at large font scales; a text button "Add" at the end ([D164](../../journal.md)).
 - **Action:** "Add" opens the composer on the Insulin form prefilled with Basal, the scheduled insulin, the standard dose, and time Now; every field stays editable and nothing is saved until the user taps Save. The duplicate check applies as for any new record.
 - **Confirmed state:** once a matching basal dose is logged, the card disappears; the Insulin tile and the latest records show the dose (prototype v7).
@@ -91,7 +91,7 @@
 | `:diary` | display-unit read and update, custom insulin add, edit, and hide, custom site add, rename, and hide, NFC default site, basal schedule read and save, `BasalReminderUseCase` (reminder state from `Clock`, the schedule, and logged basal doses) |
 | `:core:data` | `user_settings`, `injection_site`, `basal_schedule` tables and migrations, custom catalog rows |
 | `:ui-core` | `SettingsScreen` (list), `GeneralSection` (units, language), `InsulinsSection`, `InsulinCatalogScreen`, `InsulinEditForm`, `InjectionSitesScreen`, `SiteEditForm`, `BasalScheduleScreen`, `BasalReminderCard`, `AboutScreen`, one state holder per screen |
-| tests | state holders by concern (units, catalog, sites, schedule validation); `BasalReminderUseCase` window edges (exactly 1 h before, at the time, after, 2× schedule, a dose logged before the window does not count, an air shot does not count); Compose UI tests for the card and each section |
+| tests | state holders by concern (units, catalog, sites, schedule validation); `BasalReminderUseCase` window edges (exactly 1 h before, at the time, after, 2× schedule, a dose from any source counts (manual, NFC or imported), a dose logged before the window does not count, an air shot does not count); Compose UI tests for the card and each section |
 
 ## 6. String Keys for Localization
 

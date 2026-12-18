@@ -29,18 +29,34 @@ class ChartGeometryTest {
         assertEquals(150f, geometry.xFor(utc(2026, 12, 15, 13, 0)))
         assertEquals(300f, geometry.xFor(utc(2026, 12, 15, 16, 0)))
         assertEquals(200f, geometry.yFor(40.0))
-        assertEquals(100f, geometry.yFor(170.0))
-        assertEquals(0f, geometry.yFor(300.0))
+        assertEquals(100f, geometry.yFor(145.0))
+        assertEquals(0f, geometry.yFor(250.0))
     }
 
     @Test
-    fun mgDlGridlinesRunFromFiftyToThreeHundredByDefault() {
+    fun mgDlGridlinesRunFromFiftyToTwoHundredFiftyByDefault() {
         val geometry = geometry(unit = DisplayUnit.MG_DL)
 
         assertEquals(40.0, geometry.axes.minMgDl)
+        assertEquals(250.0, geometry.axes.maxMgDl)
+        assertEquals((50..250 step 50).map { it.toDouble() }, geometry.axes.yTicks.map { it.mgDl })
+        assertEquals((50..250 step 50).map { it.toString() }, geometry.axes.yTicks.map { it.label })
+    }
+
+    @Test
+    fun defaultMaximumStaysAtTwoHundredFiftyWhenVisibleValuesAreBelowIt() {
+        val geometry = geometry(points = listOf(point(utc(2026, 12, 15, 11, 0), 180.0)))
+
+        assertEquals(250.0, geometry.axes.maxMgDl)
+        assertEquals((50..250 step 50).map { it.toDouble() }, geometry.axes.yTicks.map { it.mgDl })
+    }
+
+    @Test
+    fun visibleValueAboveTwoHundredFiftyExtendsTheAxisToThreeHundred() {
+        val geometry = geometry(points = listOf(point(utc(2026, 12, 15, 11, 0), 260.0)))
+
         assertEquals(300.0, geometry.axes.maxMgDl)
         assertEquals((50..300 step 50).map { it.toDouble() }, geometry.axes.yTicks.map { it.mgDl })
-        assertEquals((50..300 step 50).map { it.toString() }, geometry.axes.yTicks.map { it.label })
     }
 
     @Test
@@ -59,22 +75,33 @@ class ChartGeometryTest {
 
         assertEquals(500.0, high.axes.maxMgDl)
         assertEquals(40.0, low.axes.minMgDl)
-        assertEquals(300.0, low.axes.maxMgDl)
+        assertEquals(250.0, low.axes.maxMgDl)
         assertEquals(200f, low.yFor(35.0))
         assertEquals(50.0, low.axes.yTicks.first().mgDl)
     }
 
     @Test
-    fun mmolLTicksRunFromThreeToFifteenInTheSameMgDlBounds() {
+    fun mmolLTicksRunFromThreeToTwelveUnderTheDefaultTwoHundredFiftyTop() {
         val geometry = geometry(unit = DisplayUnit.MMOL_L)
 
         assertEquals(40.0, geometry.axes.minMgDl)
-        assertEquals(300.0, geometry.axes.maxMgDl)
-        assertEquals(listOf("3.0", "6.0", "9.0", "12.0", "15.0"), geometry.axes.yTicks.map { it.label })
+        assertEquals(250.0, geometry.axes.maxMgDl)
+        assertEquals(listOf("3.0", "6.0", "9.0", "12.0"), geometry.axes.yTicks.map { it.label })
         assertEquals(
-            listOf(3, 6, 9, 12, 15).map { mmol -> GlucoseValue.fromMmolL(mmol.toDouble()).mgDl },
+            listOf(3, 6, 9, 12).map { mmol -> GlucoseValue.fromMmolL(mmol.toDouble()).mgDl },
             geometry.axes.yTicks.map { it.mgDl },
         )
+    }
+
+    @Test
+    fun mmolLTicksExtendWithTheMgDlTopWhenAVisibleValueIsAboveTwoHundredFifty() {
+        val geometry = geometry(
+            points = listOf(point(utc(2026, 12, 15, 11, 0), 260.0)),
+            unit = DisplayUnit.MMOL_L,
+        )
+
+        assertEquals(300.0, geometry.axes.maxMgDl)
+        assertEquals(listOf("3.0", "6.0", "9.0", "12.0", "15.0"), geometry.axes.yTicks.map { it.label })
     }
 
     @Test
@@ -283,7 +310,7 @@ class ChartGeometryTest {
 
         assertEquals(1, geometry.strands.size)
         assertEquals(listOf(tenBefore, atStart), geometry.strands.single())
-        assertEquals(300.0, geometry.axes.maxMgDl)
+        assertEquals(250.0, geometry.axes.maxMgDl)
         assertTrue(geometry.edgeMarkers.isEmpty())
         assertEquals(atStart, geometry.nearestPoint(twentyBefore.utcMs))
     }

@@ -139,10 +139,39 @@ class BasalReminderUseCaseTest {
     }
 
     @Test
-    fun doseFromAnotherSourceDoesNotClearTheReminder() = runTest {
+    fun importedCompanionBasalDoseInsideTheWindowClearsTheReminder() = runTest {
         scheduleRepository.emit(schedule(dose(15 * 60)))
         insulinRepository.emitDoses(
             listOf(record("companion", utcMs(0, 14 * 60 + 30), source = SourceId.LOCAL_COMPANION)),
+        )
+        clock.epochMs = utcMs(0, 15 * 60 + 10)
+
+        assertNull(reminderFlow().first())
+    }
+
+    @Test
+    fun importedCompanionBasalDoseBeforeTheWindowDoesNotClearIt() = runTest {
+        scheduleRepository.emit(schedule(dose(15 * 60)))
+        insulinRepository.emitDoses(
+            listOf(record("companion-early", utcMs(0, 13 * 60 + 59), source = SourceId.LOCAL_COMPANION)),
+        )
+        clock.epochMs = utcMs(0, 15 * 60 + 10)
+
+        assertEquals(EventTime(utcMs(0, 15 * 60), 0), reminderFlow().first()?.scheduledAt)
+    }
+
+    @Test
+    fun importedCompanionAirShotOrPrimeDoesNotClearTheReminder() = runTest {
+        scheduleRepository.emit(schedule(dose(15 * 60)))
+        insulinRepository.emitDoses(
+            listOf(
+                record(
+                    "companion-prime",
+                    utcMs(0, 14 * 60 + 30),
+                    isAirShot = true,
+                    source = SourceId.LOCAL_COMPANION,
+                ),
+            ),
         )
         clock.epochMs = utcMs(0, 15 * 60 + 10)
 
