@@ -54,17 +54,27 @@ class ComposerMealComponentSheetUiTest {
     @Test
     fun aRowTapOpensTheComponentSheetAndDoneReturnsToTheMeal() {
         val viewModel = showWithOats()
-        composeRule.onNodeWithText("NUTRITION").assertIsDisplayed()
+        composeRule.onNodeWithText("NUTRITION PER").assertIsDisplayed()
         done()
         assertNull(viewModel.state.value.meal.expandedKey)
-        composeRule.onNodeWithText("NUTRITION").assertDoesNotExist()
+        composeRule.onNodeWithText("NUTRITION PER").assertDoesNotExist()
 
         composeRule.onNodeWithText("Oats").performScrollTo().performClick()
         composeRule.waitForIdle()
 
         assertEquals(viewModel.state.value.meal.components.single().key, viewModel.state.value.meal.expandedKey)
-        composeRule.onNodeWithText("NUTRITION").assertIsDisplayed()
+        composeRule.onNodeWithText("NUTRITION PER").assertIsDisplayed()
         composeRule.onNodeWithText("‹ Meal").assertIsDisplayed()
+    }
+
+    @Test
+    fun theComponentTotalsLineShowsOnlyWhenItDiffersFromTheMacroCards() {
+        showWithOats()
+        typeInto("Carbs, g", "45")
+        typeInto("Protein, g", "12")
+        typeInto("Fat, g", "9")
+
+        composeRule.onNodeWithText("This component: C 45 g · P 12 g · F 9 g · 309 kcal").assertIsDisplayed()
     }
 
     @Test
@@ -91,7 +101,7 @@ class ComposerMealComponentSheetUiTest {
 
         assertTrue(viewModel.state.value.meal.components.isEmpty())
         assertNull(viewModel.state.value.meal.expandedKey)
-        composeRule.onNodeWithText("NUTRITION").assertDoesNotExist()
+        composeRule.onNodeWithText("NUTRITION PER").assertDoesNotExist()
     }
 
     @Test

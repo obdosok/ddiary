@@ -6,17 +6,19 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertAll
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertWidthIsAtLeast
-import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -114,7 +116,7 @@ class ComposerMealFormUiTest {
         composeRule.typeInto("Carbs, g", "45")
         composeRule.typeInto("Protein, g", "12")
         composeRule.typeInto("Fat, g", "9")
-        composeRule.onNodeWithText("This component: C 45 g · P 12 g · F 9 g · 309 kcal").assertIsDisplayed()
+        composeRule.onNodeWithText("This component: C 45 g · P 12 g · F 9 g · 309 kcal").assertDoesNotExist()
         composeRule.onNodeWithText("Done").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("45 g carbs").assertIsDisplayed()
@@ -311,7 +313,7 @@ class ComposerMealFormUiTest {
         composeRule.waitForIdle()
 
         composeRule.onNode(hasSetTextAction() and hasText("Your unit")).assertTextContains("handful")
-        composeRule.onNode(hasText("handful") and isSelectable()).assertIsSelected()
+        composeRule.onAllNodes(hasText("handful") and isSelectable()).assertAll(isSelected())
     }
 
     @Test

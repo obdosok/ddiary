@@ -196,7 +196,7 @@
     <string name="meal_name_caption">Name</string>
     <string name="meal_count_label">Count</string>
     <string name="meal_unit_label">Unit</string>
-    <string name="meal_nutrition_caption">Nutrition</string>
+    <string name="meal_nutrition_caption">Nutrition per</string>
     <string name="meal_component_totals">This component: C %1$s g · P %2$s g · F %3$s g · %4$s kcal</string>
     <string name="meal_texture_caption">Texture</string>
     <string name="meal_remove_from_meal">Remove from meal</string>
@@ -226,13 +226,12 @@
     <string name="meal_size_small">small</string>
     <string name="meal_size_medium">medium</string>
     <string name="meal_size_large">large</string>
-    <string name="meal_grams_per_unit">Grams in 1 %1$s</string>
+    <string name="meal_grams_per_unit">1 %1$s =</string>
     <string name="meal_texture_liquid">liquid</string>
     <string name="meal_texture_soft">soft</string>
     <string name="meal_texture_solid">solid</string>
-    <string name="meal_basis_unit">per 1 %1$s</string>
-    <string name="meal_basis_100g">per 100 g</string>
-    <string name="meal_basis_needs_grams">Enter grams in 1 unit to use per 100 g</string>
+    <string name="meal_basis_100g">100 g</string>
+    <string name="meal_basis_needs_grams">Enter the grams above to use per 100 g</string>
     <string name="meal_source_manual">manual</string>
     <string name="meal_source_history">history</string>
     <string name="meal_source_library">library</string>

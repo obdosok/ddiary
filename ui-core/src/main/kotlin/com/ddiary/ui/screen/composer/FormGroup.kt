@@ -68,6 +68,16 @@ internal fun formGroup(
     }
 }
 
+/** The small uppercase caption of a [formGroup], for a control shown without a group card. */
+@Composable
+internal fun formCaption(text: String) {
+    mealSectionLabel(
+        text = text.uppercase(Locale.getDefault()),
+        isHeading = true,
+        modifier = Modifier.padding(horizontal = DdiaryDimensions.space3),
+    )
+}
+
 /** One row of a [formGroup]: at least 48 dp high, clickable when [onClick] is given. */
 @Composable
 internal fun groupRow(

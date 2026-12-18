@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -71,11 +72,11 @@ class MealFormDetailsUiTest {
     fun theBasisChipSwitchesTheFieldsBetweenPerUnitAndPer100g() {
         val viewModel = composeRule.showWith(slice(), sheetOpen = true)
 
-        composeRule.onNodeWithText("per 1 slice").performScrollTo().assertIsSelected()
-        composeRule.onNodeWithText("per 100 g").assertIsEnabled().performClick()
+        composeRule.onNode(hasText("slice") and isSelectable()).performScrollTo().assertIsSelected()
+        composeRule.onNodeWithText("100 g").assertIsEnabled().performClick()
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("per 100 g").assertIsSelected()
+        composeRule.onNodeWithText("100 g").assertIsSelected()
         composeRule.onNode(hasSetTextAction() and hasContentDescription("Carbs, g")).assert(hasText("33.3"))
         assertEquals(10.0, viewModel.state.value.meal.components.single().carbsValue())
     }
@@ -84,16 +85,16 @@ class MealFormDetailsUiTest {
     fun aUnitWithoutGramsDisablesTheBasisChipAndShowsTheHint() {
         composeRule.showWith(mealDraft().copy(unit = NaturalUnit("handful")), sheetOpen = true)
 
-        composeRule.onNodeWithText("per 100 g").performScrollTo().assertIsNotEnabled()
-        composeRule.onNodeWithText("Enter grams in 1 unit to use per 100 g").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("100 g").performScrollTo().assertIsNotEnabled()
+        composeRule.onNodeWithText("Enter the grams above to use per 100 g").performScrollTo().assertIsDisplayed()
     }
 
     @Test
     fun theGramUnitHasNoGramsFieldAndAnEnabledBasisChip() {
         composeRule.showWith(mealDraft().copy(unit = NaturalUnit.G), sheetOpen = true)
 
-        composeRule.onNodeWithText("per 100 g").performScrollTo().assertIsEnabled()
-        composeRule.onAllNodesWithText("Grams in 1 g").assertCountEquals(0)
+        composeRule.onNodeWithText("100 g").performScrollTo().assertIsEnabled()
+        composeRule.onAllNodesWithText("1 g =").assertCountEquals(0)
     }
 
     @Test
@@ -114,14 +115,14 @@ class MealFormDetailsUiTest {
         composeRule.showWith(slice().copy(smallGrams = 15.0, largeGrams = 60.0), sheetOpen = true)
 
         composeRule.onNodeWithText("small").performScrollTo().assertIsDisplayed()
-        composeRule.onAllNodes(hasSetTextAction() and hasContentDescription("Grams in 1 slice")).assertCountEquals(0)
+        composeRule.onAllNodes(hasSetTextAction() and hasContentDescription("1 slice =")).assertCountEquals(0)
     }
 
     @Test
     fun withoutLibraryGramsTheGramsFieldReplacesTheSizeChips() {
         composeRule.showWith(slice(), sheetOpen = true)
 
-        composeRule.onNode(hasSetTextAction() and hasContentDescription("Grams in 1 slice"))
+        composeRule.onNode(hasSetTextAction() and hasContentDescription("1 slice ="))
             .performScrollTo()
             .assertIsDisplayed()
         composeRule.onAllNodesWithText("small").assertCountEquals(0)
@@ -133,7 +134,7 @@ class MealFormDetailsUiTest {
         composeRule.showWith(slice(), sheetOpen = true)
 
         composeRule.onAllNodesWithText("Size:").assertCountEquals(0)
-        composeRule.onNode(hasSetTextAction() and hasContentDescription("Grams in 1 slice"))
+        composeRule.onNode(hasSetTextAction() and hasContentDescription("1 slice ="))
             .performScrollTo()
             .performTextInput("x")
         composeRule.waitForIdle()

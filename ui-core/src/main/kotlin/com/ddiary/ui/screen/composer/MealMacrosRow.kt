@@ -54,21 +54,18 @@ internal fun mealNutritionSection(
     val formatter = rememberMealFormatter()
     val available = draft.gramsLimit() != null
     val fields = macroFields(draft, errors, controller)
-    val basisLabels = listOf(
-        stringResource(R.string.meal_basis_unit, naturalUnitLabel(draft.unit)),
-        stringResource(R.string.meal_basis_100g),
-    )
-    formGroup(
-        caption = stringResource(R.string.meal_nutrition_caption),
-        trailing = {
-            segmentedControl(
-                labels = basisLabels,
-                selectedIndex = if (draft.per100g) 1 else 0,
-                onSelected = { controller.onComponentBasisChanged(draft.key, it == 1) },
-                isEnabled = { enabled && (it == 0 || available) },
-            )
-        },
-    ) {
+    val basisLabels = listOf(naturalUnitLabel(draft.unit), stringResource(R.string.meal_basis_100g))
+    Column(verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space1)) {
+        formCaption(stringResource(R.string.meal_nutrition_caption))
+        segmentedControl(
+            labels = basisLabels,
+            selectedIndex = if (draft.per100g) 1 else 0,
+            onSelected = { controller.onComponentBasisChanged(draft.key, it == 1) },
+            modifier = Modifier.fillMaxWidth(),
+            isEnabled = { enabled && (it == 0 || available) },
+        )
+    }
+    formGroup(caption = null) {
         if (LocalDensity.current.fontScale >= STACKED_MACROS_FONT_SCALE) {
             fields.forEachIndexed { index, field ->
                 if (index > 0) groupDivider()
@@ -93,7 +90,11 @@ internal fun mealNutritionSection(
         }
     }
     if (!available) {
-        Text(text = stringResource(R.string.meal_basis_needs_grams), style = typography.meta)
+        Text(
+            text = stringResource(R.string.meal_basis_needs_grams),
+            style = typography.meta,
+            modifier = Modifier.padding(horizontal = DdiaryDimensions.space3),
+        )
     }
     fields.forEach { field ->
         field.error?.let { inlineError(mealErrorMessage(it, formatter), typography, colors) }
