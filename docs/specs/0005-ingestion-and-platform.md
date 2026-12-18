@@ -47,8 +47,8 @@ Level A adapter modules implementing `:core:domain` ports (`PullSource`, `PushSo
 - Emits parsed pen dose records via `PushSource` with `SourceId.NFC_PEN` and deterministic `externalId` (pen identifier + timestamp + dose), to be wired in `:app-store` into `:diary`'s `ImportNfcInsulinUseCase` (`T04.2`), which applies the optional default `InjectionSite` and deduplication.
 
 ### 6. `:platform:keystore` (Level A, **Android**)
-- Implements `SecureSecretStore` (`:core:common`) backed by Android Keystore (AES-GCM key wrapping).
-- Stores and retrieves `ApiKey` (BYO LLM keys) and integration tokens securely; never writes plaintext secrets to `SharedPreferences`, SQLite, or logs.
+- Implements `SecureSecretStore` (`:core:common`) with an AES-256-GCM key in the Android Keystore (platform APIs, no AndroidX Security, [D57](../journal.md)); one blob per `SecretName` (version byte, IV length byte, IV, ciphertext including the GCM tag) in `noBackupFilesDir`, written atomically.
+- Stores and retrieves `ApiKey` secrets: BYO LLM keys and integration tokens (today `SecretName` has only the LLM key slot; new slots come with their features); never writes plaintext secrets to `SharedPreferences`, SQLite, or logs. Failures come back as `SecretStoreResult`; a blob that no longer decrypts (including a Keystore `ProviderException`) is deleted, logged once as `keystore.secret_unreadable`, and read as `null`.
 
 ### 7. `:platform:logging` (Level A, **Android**)
 - Implements the `:core:common` `Logger` port as rotating private-storage log files — never SQLite, never an external crash service, excluded from device and cloud backup — with 14-day/5 MB retention, repeat aggregation by `(eventCode, error.typeName)`, and an uncaught-crash handler through the same redaction path ([ADR 0008](../adr/0008-error-logging-foundation.md)).
