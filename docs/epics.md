@@ -255,6 +255,7 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
   12. [T04.15](tasks/C04/T04.15-repeat-meal-end-to-end.md) — Implement Repeat Meal end-to-end (B)
   13. [T04.23](tasks/C04/T04.23-favourites-in-the-meal-form.md) — Favourites in the meal form (B)
   14. [T04.26](tasks/C04/T04.26-home-last-meal-tile.md) — Last-meal tile on Home (B, after EP03's Home changes)
+  15. [T04.28](tasks/C04/T04.28-meal-form-layout-to-prototype.md) — Meal form layout to the prototype (A, before acceptance)
 
 ---
 
