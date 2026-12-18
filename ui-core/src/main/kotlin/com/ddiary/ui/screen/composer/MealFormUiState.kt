@@ -24,6 +24,8 @@ data class MealFormUiState(
     val openingComponents: List<MealComponentDraft> = emptyList(),
     val openingPortionFactor: Double = 1.0,
     val openingDuration: MealDuration? = null,
+    val suggestions: MealSuggestionsState = MealSuggestionsState(),
+    val componentSearch: ComponentSearchState = ComponentSearchState(),
 )
 
 /** Favourite chips show only on an empty new form (UI spec 0003 section 2). */

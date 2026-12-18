@@ -9,6 +9,7 @@ import com.ddiary.diary.FavouritesUseCase
 import com.ddiary.diary.MealEntryInput
 import com.ddiary.diary.MealEntryService
 import com.ddiary.diary.RecordType
+import com.ddiary.diary.SuggestMealsUseCase
 import com.ddiary.domain.DomainError
 import com.ddiary.ui.screen.manualglucose.logManualGlucoseFailure
 import kotlin.coroutines.cancellation.CancellationException
@@ -115,6 +116,7 @@ private val MEAL_SAVE_FAILED = LogEventCode("ui.meal_save_failed")
 internal data class MealFormEnvironment(
     val entryService: MealEntryService,
     val favourites: FavouritesUseCase,
+    val suggestMeals: SuggestMealsUseCase,
     val idGenerator: IdGenerator,
     val logger: Logger,
     val time: Clock,
