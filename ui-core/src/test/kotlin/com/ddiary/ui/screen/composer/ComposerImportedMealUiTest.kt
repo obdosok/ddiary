@@ -7,7 +7,9 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.ddiary.domain.EventTime
+import com.ddiary.domain.SourceId
 import com.ddiary.ui.theme.DdiaryTheme
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -88,6 +90,58 @@ class ComposerImportedMealUiTest {
         composeRule.onNodeWithText("C 41 g · P 12.5 g · F — g").assertIsDisplayed()
         composeRule.onNodeWithText("Delete").assertIsDisplayed()
         composeRule.onNodeWithText("Show on chart").assertIsDisplayed()
+    }
+
+    @Test
+    fun anImportedMealWithoutCarbsButWithFatShowsCarbsNotSetAndDashesForUnreportedMacros() {
+        open(importedMeal(carbs = null, protein = null, fat = 3.0))
+
+        composeRule.onNodeWithText("Carbs not set").assertIsDisplayed()
+        composeRule.onNodeWithText("C — g · P — g · F 3 g").assertIsDisplayed()
+        composeRule.onNodeWithText("0 g", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun anImportedMealWithNoReportedMacrosShowsOnlyCarbsNotSet() {
+        open(importedMeal(carbs = null, protein = null, fat = null))
+
+        composeRule.onNodeWithText("Carbs not set").assertIsDisplayed()
+        composeRule.onNodeWithText("C — g", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithText("—", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun theSourceLineIsOmittedForAnySourceOtherThanTheCompanion() {
+        val other = importedMeal().let { it.copy(meal = it.meal.copy(source = SourceId("pen_raw_id"))) }
+        open(other)
+
+        composeRule.onNodeWithText("From ", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithText("pen_raw_id", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun deleteDialogForAMealWithoutCarbsNamesTheMealWithoutZeroGrams() {
+        open(importedMeal(carbs = null, protein = null))
+
+        composeRule.onNodeWithText("Delete").performClick()
+
+        composeRule.onNodeWithText("Delete record?").assertIsDisplayed()
+        composeRule.onNodeWithText("Meal · ", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("0 g", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    @Config(fontScale = 2f)
+    fun aVeryLongTextKeepsDeleteAndShowOnChartReachable() {
+        val time = EventTime(epochMs(2026, 12, 14, 12, 30), utcOffsetSeconds = 0)
+        var shown: EventTime? = null
+        open(importedMeal(text = "Long companion text ".repeat(300), time = time), onShowOnChart = { shown = it })
+
+        composeRule.onNodeWithText("Delete").assertIsDisplayed()
+        composeRule.onNodeWithText("Show on chart").performScrollTo().performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(time, shown)
     }
 
     private class Opened(val viewModel: ComposerViewModel, val meal: FakeMealRepository)

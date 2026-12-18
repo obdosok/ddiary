@@ -106,22 +106,22 @@ private fun sheetContent(
                 enabled = !isSaving && !state.isDeleting,
                 controller = viewModel.timeChip,
             )
-        } else {
-            importedMealView(meal = importedMeal, time = state.time)
-        }
-        if (state.editingRecordId != null && onShowOnChart != null) {
-            showOnChartChip(
-                enabled = !isSaving && !state.isDeleting,
-                onClick = { viewModel.onShowOnChart()?.let(onShowOnChart) },
-                typography = typography,
-            )
-        }
-        if (importedMeal == null) {
+            if (state.editingRecordId != null && onShowOnChart != null) {
+                showOnChartChip(
+                    enabled = !isSaving && !state.isDeleting,
+                    onClick = { viewModel.onShowOnChart()?.let(onShowOnChart) },
+                    typography = typography,
+                )
+            }
             sheetForm(state, viewModel)
             sheetFooter(state = state, viewModel = viewModel, typography = typography)
         } else {
-            saveErrorBanner(visible = state.deleteErrorVisible, messageRes = R.string.delete_error)
-            importedMealFooter(state = state, onDelete = viewModel.recordActions::onDeleteRequested)
+            importedMealBody(
+                meal = importedMeal,
+                state = state,
+                viewModel = viewModel,
+                onShowOnChart = onShowOnChart,
+            )
         }
     }
 }
@@ -157,7 +157,7 @@ private fun ColumnScope.sheetForm(state: ComposerUiState, viewModel: ComposerVie
 }
 
 @Composable
-private fun showOnChartChip(enabled: Boolean, onClick: () -> Unit, typography: DdiaryTypography) {
+internal fun showOnChartChip(enabled: Boolean, onClick: () -> Unit, typography: DdiaryTypography) {
     AssistChip(
         onClick = onClick,
         enabled = enabled,
