@@ -15,7 +15,7 @@ Proposed (2026-12-19)
 - OOP2 gives the sensor's factory-algorithm glucose, not the user's calibrated value; the owner's meter checks have always differed from it (companion data, `observation`), so the calibrated scale comes from the Glucometer Calibration epic.
 - Only one app can hold the sensor's BLE stream; when `ddiary` takes it, LibreLink and the companion lose their live values and alarms ([research 0006 Section 4](../research/0006-libre2-direct-reading-feasibility.md#4-coexistence-with-librelink-and-the-companion)).
 - The companion's and xDrip+'s Libre parsers are GPL-3.0; the `ddiary` repository has no licence file. `:app-store` and Level A never depend on Level F ([ADR 0002](0002-store-and-full-editions.md)).
-- `full` already has one foreground service with a hook for a long-lived BLE job (ADR 0009 (PR #210)) and one NFC reader-mode switch per app shell (NFC pen plan).
+- `full` already has one foreground service with a hook for a long-lived BLE job ([ADR 0009](0009-background-service-and-tick.md)) and one NFC reader-mode switch per app shell (NFC pen plan).
 
 ## Decision
 
@@ -53,7 +53,7 @@ Proposed (2026-12-19)
 
 ### 6. Background and NFC hooks
 
-- The BLE session is a long-lived `BackgroundJob` of the single `full` foreground service, which declares `specialUse|connectedDevice` and starts `connectedDevice` only while `BLUETOOTH_CONNECT` is granted (ADR 0009 Section 2 (PR #210)). The job keeps its own link watchdog and takes bounded wake locks for connection setup through the service's helper.
+- The BLE session is a long-lived `BackgroundJob` of the single `full` foreground service, which declares `specialUse|connectedDevice` and starts `connectedDevice` only while `BLUETOOTH_CONNECT` is granted ([ADR 0009 Section 2](0009-background-service-and-tick.md#2-foreground-service-type-specialuse)). The job keeps its own link watchdog and takes bounded wake locks for connection setup through the service's helper.
 - NFC goes through the app shell's single reader-mode switch: the Libre reader takes `NfcV` tags and comes first in `:app-full`. An `NfcV` tag with no confirmed sensor only opens the setup screen; streaming is enabled only after the user confirms the takeover.
 
 ### 7. Scope
