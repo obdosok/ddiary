@@ -33,6 +33,10 @@ data class MealAiState(
     }
 }
 
-/** Any AI-sourced component marks the meal as an estimate (summary "~", Save "Checked, save"). */
+/** Any AI-sourced component marks the meal as an estimate (summary "~"); AI rows only, never label rows. */
 val MealFormUiState.hasAiComponent: Boolean
     get() = components.any { it.macroSource == MacroSource.LLM }
+
+/** Save reads "Checked, save" while an AI or label-photo value is in the meal (UI spec 0003, D192). */
+val MealFormUiState.hasCheckedValue: Boolean
+    get() = components.any { it.macroSource == MacroSource.LLM || it.macroSource == MacroSource.LABEL }

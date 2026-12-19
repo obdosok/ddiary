@@ -75,6 +75,7 @@ class MealFormLabelPhotoTest {
         assertFalse(r.h.meal.ai.inFlight)
         assertFalse(r.h.meal.barcode.sheetOpen)
         assertFalse(r.h.meal.hasAiComponent)
+        assertTrue(r.h.meal.hasCheckedValue)
     }
 
     @Test

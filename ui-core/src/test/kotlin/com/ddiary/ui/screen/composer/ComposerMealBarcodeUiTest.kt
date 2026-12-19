@@ -118,4 +118,19 @@ class ComposerMealBarcodeUiTest {
         composeRule.onNodeWithText("barcode", substring = true).assertIsDisplayed()
         composeRule.onAllNodesWithText("~", substring = true).assertCountEquals(0)
     }
+
+    @Test
+    fun aFoundBarcodeValueKeepsThePlainSaveLabel() {
+        show()
+        openSheet()
+
+        composeRule.onNodeWithText("Scan barcode").performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Done").performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Save").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Checked, save").assertCountEquals(0)
+    }
 }
