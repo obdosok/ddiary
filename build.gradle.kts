@@ -17,7 +17,7 @@ plugins {
 apply(from = "gradle/module-graph-check.gradle.kts")
 
 subprojects {
-    // Kover measures JVM test coverage as a CI report only, with no threshold (D218).
+    // Kover measures JVM test coverage as a CI report only, with no threshold (D220).
     plugins.withId("org.jetbrains.kotlin.multiplatform") {
         apply(plugin = "io.gitlab.arturbosch.detekt")
         apply(plugin = "org.jetbrains.kotlinx.kover")

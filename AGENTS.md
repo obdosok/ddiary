@@ -43,7 +43,7 @@ Guidance and hard rules for AI agents and contributors working on **ddiary** (T1
 # One-time local setup: enable tracked git hooks (fast pre-commit; pre-push checks touched Gradle modules and their dependents, runs script tests only when scripts or hooks change, and skips Gradle for docs-only pushes)
 git config core.hooksPath .githooks
 
-# Full verification (gitleaks + script tests + docs-check + Gradle checkModuleDependencies/verifySqlDelightMigration/detektAll/jvmTest/:core:data:assemble/:ui-core:assembleDebug/:ui-full:assembleDebug/:app-store:assembleDebug/:app-full:assembleDebug); on CI also the Kover coverage report (D218)
+# Full verification (gitleaks + script tests + docs-check + Gradle checkModuleDependencies/verifySqlDelightMigration/detektAll/jvmTest/:core:data:assemble/:ui-core:assembleDebug/:ui-full:assembleDebug/:app-store:assembleDebug/:app-full:assembleDebug); on CI also the Kover coverage report (D220)
 node scripts/check.js
 
 # Fast verification (staged gitleaks + docs-check + script tests when scripts/ or .githooks/ are staged; pre-commit)

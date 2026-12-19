@@ -87,7 +87,7 @@ function buildGradleArgs(env = process.env, affectedTests = null) {
         ":ui-full:assembleDebug",
         ":app-store:assembleDebug",
         ":app-full:assembleDebug",
-        // Coverage report only, no threshold (D218); CI uploads the HTML reports.
+        // Coverage report only, no threshold (D220); CI uploads the HTML reports.
         "coverageReport",
         "--no-daemon",
         // CI retries after a transient download failure set this: Gradle otherwise reuses the
