@@ -339,14 +339,20 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
 
 ### Later: Widget & Watch Server
 
-- **Status:** open *(coarse; Level A, `store` + `full`)*
-- **Components touched:** `C11`
-- **Scope:**
-  - Keep data current in the background at the CGM cadence from the local companion: [T11.29](tasks/C11/T11.29-continuous-background-sync.md), the mechanism decided at this epic's planning ([D137](journal.md), [D190](journal.md)).
-  - Typed DB change stream if the widget needs it: [T03.5](tasks/C03/T03.5-reactive-db-change-stream.md).
-  - Implement `:platform:widget` Jetpack Glance home-screen widget (reading Level A repo/change stream + `:ui-core`).
-  - Implement `:platform:watch-server` loopback `127.0.0.1` HTTP server for companion watch readout.
-  - Wire both into `:app-store` / `:app-full` composition roots with lifecycle and security checks.
+- **Status:** in progress *(Level A, `store` + `full`; Level B additions in `full`)*
+- **Goal:** keep data current with the app closed through one background service per app, show the latest reading in an ongoing notification and a home-screen widget; the watch server follows once `ddiary` is the primary source.
+- **Components touched:** `C10`, `C11` (`C07` for the `full` additions)
+- **Acceptance scenario:** Install `:app-full` next to the local companion; with Background updates on, lock the phone overnight: in the morning the chart has every companion reading, each arrived within about a minute of the companion's grid; the notification shows the latest value on the lock screen and hides it when the switch is off; the widget shows the value, age, source arrow and the last 4 hours, goes stale after 15 minutes without data, and opens Home on tap; after a reboot the service runs without opening the app; turning Background updates off removes the notification. `full` adds the range band, range colour and app-computed delta. `:app-store` builds and shows the Level A parts.
+- **Planning notes:** plan approved by the owner on 2026-12-19 ([D194](journal.md)–[D197](journal.md)): mechanism [ADR 0009](adr/0009-background-service-and-tick.md) (Proposed; accepted after T11.29's overnight phone check), UI in [UI spec 0015](specs/ui/0015-background-widget-and-notification.md), threat model updated. The Libre 2 BLE work later joins the same service as a long-lived job with `connectedDevice` (Direct CGM). The typed change stream T03.5 is not needed and moves to Forecast, What-if & Predictive Alerts. Streams: background (T11.30 → T11.29 → T10.40) and widget (T11.2 in parallel with T11.30), then T11.31. Shared files: this epic owns the foreground-service block in both app manifests, `:platform:background` and `:platform:widget`; strings in the `background_` and `widget_` blocks. Risk tiers: R2 for the service and sync, R1 for the widget and Settings, R3 for the Level B additions (owner gate).
+- **Tasks (delivery order):**
+
+  1. [T02.44](tasks/C02/T02.44-manifest-rules-background-and-widget.md) — Manifest rules for the background service and the widget (R3, S; the owner merges)
+  2. [T11.30](tasks/C11/T11.30-platform-background-service-and-tick.md) — Create `:platform:background`: foreground service, sync tick, boot start, notification (R2, M)
+  3. [T11.2](tasks/C11/T11.2-platform-widget-glance.md) — Implement the `:platform:widget` Glance widget, Level A (R1, M)
+  4. [T11.29](tasks/C11/T11.29-continuous-background-sync.md) — Keep data current in the background in both apps; overnight phone check (R2, M)
+  5. [T10.40](tasks/C10/T10.40-settings-background-updates.md) — Settings → Background updates and the Home setup card (R1, M)
+  6. [T11.31](tasks/C11/T11.31-level-b-widget-and-notification.md) — Level B in `full`: range band, colour and app-computed delta (R3, S)
+  7. [T11.3](tasks/C11/T11.3-platform-watch-server.md) — `:platform:watch-server` loopback server, after `ddiary` becomes the primary source ([D196](journal.md))
 
 ### Later: NFC Smart Pen
 
@@ -376,6 +382,7 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
   - Define versioned `GlucoseForecastEngine` contract and backtesting harness.
   - Implement baseline 3–4 h physiological forecast engine with inertia and 20–30 min predictive hypoglycemia alert evaluator.
   - Notifications foundation (channels, permission, localized texts) with the Level B threshold and "no glucose data" alerts: [T07.3](tasks/C07/T07.3-insights-threshold-and-no-data-alerts.md) ([D190](journal.md)).
+  - Typed DB change stream for the alert and model consumers: [T03.5](tasks/C03/T03.5-reactive-db-change-stream.md) ([D197](journal.md)).
   - Implement non-dosing What-if simulation controller (slider at `0`, band only, never copies into diary).
   - Specify and implement Forecast & What-if Simulator Overlay UI and `:app-full` live-loop wiring.
 
