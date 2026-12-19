@@ -25,3 +25,4 @@ ADRs record significant architectural choices for `ddiary`.
 - [ADR 0008: Error Logging Foundation (`Logger` port, `trace_id`, redaction, rotating files)](0008-error-logging-foundation.md)
 - [ADR 0009: Background Service and Sync Tick (`:platform:background`)](0009-background-service-and-tick.md)
 - [ADR 0010: NFC Smart Pen Reading (clean protocol implementation, tap reader, per-app NFC routing)](0010-nfc-smart-pen-reading.md)
+- [ADR 0011: Direct Libre 2 Reading with the External OOP2 Decryptor (`:cgm-direct`, `:data-f`)](0011-direct-libre2-reading-with-oop2.md)
