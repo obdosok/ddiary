@@ -207,9 +207,9 @@
 
 - **Status:** Implemented in [T11.26](../../tasks/C11/T11.26-manual-log-export.md) (2026-12-19, owner, [D208](../../journal.md)); Level A, `store + full`, `:ui-core` screen over a port that `:platform:logging` implements.
 - **Purpose:** the owner sees what failed on the phone without `adb`. The log holds only fixed event codes, error type names and redacted stack traces ([ADR 0008](../../adr/0008-error-logging-foundation.md)): no glucose, doses, meal text, keys or tokens.
-- **Screen:** title "Error log", a back arrow, and a "Share" action. Two filter chips, "Problems" (`WARN` and `ERROR`, the default) and "All". The list shows the newest 500 records of the kept files (14 days or 5 MB), newest first. A row shows the local date and time with seconds, the level ("Error", "Warning", "Info", "Debug"), the event code in a monospace font, "×%1$d" when the record stands for repeats, and the error type when there is one.
+- **Screen:** title "Error log" and a "Share" action; back returns to Settings as on the other sub-screens. Two filter chips, "Problems" (`WARN` and `ERROR`, the default) and "All". The list shows the newest 500 records of the kept files (14 days or 5 MB), newest first. A row shows the local date and time with seconds, the level ("Error", "Warning", "Info", "Debug"), the event code in a monospace font, "×%1$d" when the record stands for repeats, and the error type when there is one.
 - **Details:** tapping a row expands it: the trace ID, the stack trace (monospace, selectable text) and "Show this trace", which replaces the filter with the records of that trace ID (a chip "Trace %1$s" with a clear button restores the previous filter).
-- **States:** loading reads the files off the main thread after the logger's pending repeat record is flushed, so the newest record is there; empty: "No entries."; a read failure: "Couldn't read the log." with "Try again", logged once as `ui.log_read_failed`; a malformed line is skipped.
+- **States:** loading starts each time the screen opens (never at app start), one read at a time, and reads the files off the main thread after the logger's pending repeat record is flushed, so the newest record is there; empty: "No entries."; a read failure: "Couldn't read the log." with "Try again", logged once as `ui.log_read_failed`; a malformed line is skipped.
 - **Share:** only on the user's tap, never automatic. It writes the kept log lines, oldest first, as one plain-text file `ddiary-log-<yyyyMMdd-HHmm>.txt` in the app cache (`log-export/`, replaced by the next export and removed on the next app start) and opens the system share sheet through the app's FileProvider; nothing is sent by the app itself. A failure shows "Couldn't prepare the log file." and logs `ui.log_export_failed`.
 
 | String key | English (`en`) | Russian (`ru`) | Notes |
@@ -221,6 +221,7 @@
 | `error_log_trace_id` | Trace ID | ID цепочки | Details |
 | `error_log_show_trace` | Show this trace | Показать цепочку | Details action |
 | `error_log_trace_chip` | Trace %1$s | Цепочка %1$s | Chip, first 8 characters |
+| `error_log_trace_clear` | Clear trace filter | Сбросить фильтр цепочки | Chip clear icon description |
 | `error_log_empty` | No entries. | Записей нет. | Empty |
 | `error_log_read_failed` | Couldn't read the log. | Не удалось прочитать журнал. | Error, with the shared retry action |
 | `error_log_share` | Share | Поделиться | Action |

@@ -2,10 +2,11 @@ package com.ddiary.app.store
 
 import android.content.Context
 import com.ddiary.common.LocalOffsetResolver
-import com.ddiary.common.LogRecord
 import com.ddiary.platform.logging.LogReader
+import com.ddiary.platform.logging.LoggedRecord
 import com.ddiary.platform.logging.LoggingComponents
 import com.ddiary.ui.screen.settings.ErrorLogDependencies
+import com.ddiary.ui.screen.settings.ErrorLogEntry
 import com.ddiary.ui.screen.settings.LogHistory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -35,9 +36,19 @@ internal fun clearLogExport(context: Context, scope: CoroutineScope) {
 }
 
 private class ReaderLogHistory(private val reader: LogReader, private val exportDirectory: File) : LogHistory {
-    override suspend fun readNewest(limit: Int): List<LogRecord> =
-        withContext(Dispatchers.IO) { reader.readNewest(limit) }
+    override suspend fun readNewest(limit: Int): List<ErrorLogEntry> =
+        withContext(Dispatchers.IO) { reader.readNewest(limit).map { it.toEntry() } }
 
     override suspend fun export(fileName: String): File =
         withContext(Dispatchers.IO) { reader.export(exportDirectory, fileName) }
 }
+
+private fun LoggedRecord.toEntry() = ErrorLogEntry(
+    traceId = traceId,
+    utcEpochMs = utcEpochMs,
+    severity = severity,
+    eventCode = eventCode,
+    repeatCount = repeatCount,
+    errorType = errorType,
+    stackTrace = stackTrace,
+)

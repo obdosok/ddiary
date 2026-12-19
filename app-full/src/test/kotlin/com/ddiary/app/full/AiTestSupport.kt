@@ -9,8 +9,8 @@ import com.ddiary.common.TraceId
 import com.ddiary.diary.AiAccess
 import com.ddiary.diary.AiAvailability
 import com.ddiary.diary.SettingsRepository
-import com.ddiary.common.LogRecord
 import com.ddiary.ui.screen.settings.AiSettingsViewModel
+import com.ddiary.ui.screen.settings.ErrorLogEntry
 import com.ddiary.ui.screen.settings.ErrorLogViewModel
 import com.ddiary.ui.screen.settings.LogHistory
 import kotlinx.coroutines.flow.Flow
@@ -29,7 +29,7 @@ internal fun emptyErrorLogViewModel(idGenerator: IdGenerator, clock: Clock, logg
     ErrorLogViewModel(EmptyLogHistory, idGenerator, clock, logger, UtcOffsets)
 
 private object EmptyLogHistory : LogHistory {
-    override suspend fun readNewest(limit: Int): List<LogRecord> = emptyList()
+    override suspend fun readNewest(limit: Int): List<ErrorLogEntry> = emptyList()
 
     override suspend fun export(fileName: String): java.io.File = java.io.File(fileName)
 }

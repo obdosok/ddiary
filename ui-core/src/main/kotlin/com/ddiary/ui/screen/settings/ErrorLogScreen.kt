@@ -1,5 +1,7 @@
 package com.ddiary.ui.screen.settings
 
+import android.content.ActivityNotFoundException
+import android.content.ClipData
 import android.content.Intent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,6 +17,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -27,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -35,7 +39,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.ddiary.common.LogRecord
 import com.ddiary.common.Severity
 import com.ddiary.ui.R
 import com.ddiary.ui.photo.MealPhotoSupport
@@ -60,9 +63,20 @@ fun errorLogScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    LaunchedEffect(viewModel) { viewModel.onScreenOpened() }
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
-            if (effect is ErrorLogUiEffect.Share) context.startActivity(shareChooser(context, effect.file))
+            if (effect is ErrorLogUiEffect.Share) {
+                try {
+                    context.startActivity(shareChooser(context, effect.file))
+                } catch (failure: IllegalArgumentException) {
+                    viewModel.onShareLaunchFailed(failure)
+                } catch (failure: ActivityNotFoundException) {
+                    viewModel.onShareLaunchFailed(failure)
+                } catch (failure: SecurityException) {
+                    viewModel.onShareLaunchFailed(failure)
+                }
+            }
         }
     }
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
@@ -93,12 +107,15 @@ fun errorLogScreen(
 }
 
 private fun shareChooser(context: android.content.Context, file: File): Intent {
+    // The log export shares the meal-photo FileProvider; its `log-export/` cache-path is in each app's file_paths.xml.
     val authority = context.packageName + MealPhotoSupport.FILE_AUTHORITY_SUFFIX
+    val uri = FileProvider.getUriForFile(context, authority, file)
     val send = Intent(Intent.ACTION_SEND)
         .setType(TEXT_PLAIN)
-        .putExtra(Intent.EXTRA_STREAM, FileProvider.getUriForFile(context, authority, file))
+        .putExtra(Intent.EXTRA_STREAM, uri)
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    return Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    send.clipData = ClipData.newRawUri(null, uri)
+    return Intent.createChooser(send, null)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -114,9 +131,14 @@ private fun filterChips(state: ErrorLogUiState, viewModel: ErrorLogViewModel) {
                 onClick = viewModel::onTraceFilterCleared,
                 modifier = chipModifier,
                 label = {
-                    Text(text = stringResource(R.string.error_log_trace_chip, trace.value.take(TRACE_CHIP_CHARS)))
+                    Text(text = stringResource(R.string.error_log_trace_chip, trace.take(TRACE_CHIP_CHARS)))
                 },
-                trailingIcon = { Text(text = "✕", style = typography.label) },
+                trailingIcon = {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_close),
+                        contentDescription = stringResource(R.string.error_log_trace_clear),
+                    )
+                },
             )
             return
         }
@@ -189,7 +211,7 @@ private fun messageText(messageRes: Int) {
 
 @Composable
 private fun logRow(
-    record: LogRecord,
+    record: ErrorLogEntry,
     timeText: String,
     expanded: Boolean,
     onClick: () -> Unit,
@@ -212,7 +234,7 @@ private fun logRow(
         )
         Row(horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2)) {
             Text(
-                text = record.eventCode.value,
+                text = record.eventCode,
                 style = typography.body,
                 fontFamily = FontFamily.Monospace,
                 color = colors.glucoseValue,
@@ -221,22 +243,22 @@ private fun logRow(
                 Text(text = stringResource(R.string.error_log_repeat, record.repeatCount), style = typography.body)
             }
         }
-        record.error?.let { Text(text = it.typeName, style = typography.meta, color = colors.glucoseUnit) }
+        record.errorType?.let { Text(text = it, style = typography.meta, color = colors.glucoseUnit) }
         if (expanded) logDetails(record, onShowTrace)
     }
 }
 
 @Composable
-private fun logDetails(record: LogRecord, onShowTrace: () -> Unit) {
+private fun logDetails(record: ErrorLogEntry, onShowTrace: () -> Unit) {
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     Text(
-        text = "${stringResource(R.string.error_log_trace_id)}: ${record.traceId.value}",
+        text = "${stringResource(R.string.error_log_trace_id)}: ${record.traceId}",
         style = typography.meta,
         fontFamily = FontFamily.Monospace,
     )
-    record.error?.let { error ->
+    record.stackTrace?.let { stackTrace ->
         SelectionContainer {
-            Text(text = error.stackTrace, style = typography.meta, fontFamily = FontFamily.Monospace)
+            Text(text = stackTrace, style = typography.meta, fontFamily = FontFamily.Monospace)
         }
     }
     TextButton(onClick = onShowTrace, modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget)) {

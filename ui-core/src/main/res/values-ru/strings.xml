@@ -509,6 +509,7 @@
     <string name="error_log_trace_id">ID цепочки</string>
     <string name="error_log_show_trace">Показать цепочку</string>
     <string name="error_log_trace_chip">Цепочка %1$s</string>
+    <string name="error_log_trace_clear">Сбросить фильтр цепочки</string>
     <string name="error_log_empty">Записей нет.</string>
     <string name="error_log_read_failed">Не удалось прочитать журнал.</string>
     <string name="error_log_share">Поделиться</string>

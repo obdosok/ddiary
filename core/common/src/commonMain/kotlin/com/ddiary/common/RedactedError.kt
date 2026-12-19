@@ -16,9 +16,6 @@ class RedactedError private constructor(
     override fun toString(): String = "RedactedError(typeName=$typeName, stackTrace=$stackTrace)"
 
     companion object {
-        /** Rebuilds an error read back from the app's own log, whose trace was already redacted when it was written. */
-        fun fromLogged(typeName: String, stackTrace: String): RedactedError = RedactedError(typeName, stackTrace)
-
         fun from(throwable: Throwable): RedactedError =
             RedactedError(
                 throwable::class.qualifiedName ?: throwable::class.simpleName ?: "Throwable",

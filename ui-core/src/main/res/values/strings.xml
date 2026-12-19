@@ -483,6 +483,7 @@
     <string name="error_log_trace_id">Trace ID</string>
     <string name="error_log_show_trace">Show this trace</string>
     <string name="error_log_trace_chip">Trace %1$s</string>
+    <string name="error_log_trace_clear">Clear trace filter</string>
     <string name="error_log_empty">No entries.</string>
     <string name="error_log_read_failed">Couldn\'t read the log.</string>
     <string name="error_log_share">Share</string>

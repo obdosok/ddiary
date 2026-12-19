@@ -1,7 +1,6 @@
 package com.ddiary.ui.screen.settings
 
 import com.ddiary.common.Severity
-import com.ddiary.common.TraceId
 
 /** UI state of the Error log screen (UI spec 0005 section 10); [traceFilter] overrides [filter] until cleared. */
 data class ErrorLogUiState(
@@ -9,7 +8,7 @@ data class ErrorLogUiState(
     val readFailed: Boolean = false,
     val loaded: List<ErrorLogRow> = emptyList(),
     val filter: ErrorLogFilter = ErrorLogFilter.PROBLEMS,
-    val traceFilter: TraceId? = null,
+    val traceFilter: String? = null,
     val expandedIndex: Int? = null,
     val isExporting: Boolean = false,
     val exportFailed: Boolean = false,

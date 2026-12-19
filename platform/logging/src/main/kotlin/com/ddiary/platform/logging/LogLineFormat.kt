@@ -2,7 +2,6 @@ package com.ddiary.platform.logging
 
 import com.ddiary.common.LogEventCode
 import com.ddiary.common.LogRecord
-import com.ddiary.common.RedactedError
 import com.ddiary.common.Severity
 import com.ddiary.common.TraceId
 
@@ -35,30 +34,26 @@ internal object LogLineFormat {
         return escaped.take(end) + TRUNCATED_MARKER
     }
 
+    // Only `v1` lines are read; any other version is skipped like a malformed line.
     /** Reverses [format]; `null` for a line that is not a well-formed `v1` record (T11.26). */
-    fun parse(line: String): LogRecord? {
+    fun parse(line: String): LoggedRecord? {
         val fields = line.split(SEPARATOR)
         if (fields.size != FIELD_COUNT || fields[VERSION_INDEX] != VERSION) return null
         return try {
-            LogRecord(
-                traceId = TraceId(fields[TRACE_ID_INDEX]),
+            val hasError = fields[TYPE_INDEX] != NULL_FIELD
+            LoggedRecord(
+                traceId = TraceId(fields[TRACE_ID_INDEX]).value,
                 utcEpochMs = fields[EPOCH_INDEX].toLong(),
                 severity = Severity.valueOf(fields[SEVERITY_INDEX]),
-                eventCode = LogEventCode(fields[EVENT_CODE_INDEX]),
-                error = parseError(fields),
-                repeatCount = fields[REPEAT_INDEX].toInt(),
+                eventCode = LogEventCode(fields[EVENT_CODE_INDEX]).value,
+                repeatCount = fields[REPEAT_INDEX].toInt().also { require(it >= 1) },
+                errorType = if (hasError) unescape(fields[TYPE_INDEX]) else null,
+                stackTrace = if (hasError) unescape(fields[TRACE_INDEX]) else null,
             )
         } catch (_: IllegalArgumentException) {
             null
         }
     }
-
-    private fun parseError(fields: List<String>): RedactedError? =
-        if (fields[TYPE_INDEX] == NULL_FIELD) {
-            null
-        } else {
-            RedactedError.fromLogged(unescape(fields[TYPE_INDEX]), unescape(fields[TRACE_INDEX]))
-        }
 
     private fun unescape(value: String): String {
         val out = StringBuilder(value.length)

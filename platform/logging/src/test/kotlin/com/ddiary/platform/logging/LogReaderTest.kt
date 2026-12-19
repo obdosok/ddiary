@@ -26,27 +26,30 @@ class LogReaderTest {
     @Test
     fun roundTripsEveryFieldIncludingEscapesAndTheTruncatedMarker() {
         val trace = "line one\nline\ttwo\r\\n literal${LogLineFormat.TRUNCATED_MARKER}"
-        val error = RedactedError.fromLogged("com.example.Odd\tType\\", trace)
-        val written = record(severity = Severity.WARN, error = error, repeatCount = 7, traceId = "trace-a-1")
-        writeFile("20261213-0001", LogLineFormat.format(written, MAX_TRACE))
+        val raw = "v1\ttrace-a-1\t$NOON\tWARN\tui.test_failed\t7\tcom.example.Odd\\tType\\\\\t" +
+            "line one\\nline\\ttwo\\r\\\\n literal${LogLineFormat.TRUNCATED_MARKER}"
+        writeFile("20261213-0001", raw)
 
-        assertEquals(listOf(written), reader.readNewest(LIMIT))
+        assertEquals(
+            LoggedRecord("trace-a-1", NOON, Severity.WARN, "ui.test_failed", 7, "com.example.Odd\tType\\", trace),
+            reader.readNewest(LIMIT).single(),
+        )
     }
 
     @Test
     fun readsNullErrorPlaceholdersAsNoError() {
         writeFile("20261213-0001", LogLineFormat.format(record(), MAX_TRACE))
 
-        assertNull(reader.readNewest(LIMIT).single().error)
+        assertNull(reader.readNewest(LIMIT).single().errorType)
     }
 
     @Test
     fun keepsTheMarkerOfATraceTruncatedOnWrite() {
-        val error = RedactedError.fromLogged("com.example.Big", "a\\b".repeat(100))
+        val error = RedactedError.from(IllegalStateException("boom"))
         writeFile("20261213-0001", LogLineFormat.format(record(error = error), maxTraceChars = 21))
 
-        val read = reader.readNewest(LIMIT).single().error
-        assertTrue(read!!.stackTrace.endsWith(LogLineFormat.TRUNCATED_MARKER), read.stackTrace)
+        val read = reader.readNewest(LIMIT).single().stackTrace
+        assertTrue(read!!.endsWith(LogLineFormat.TRUNCATED_MARKER), read)
     }
 
     @Test
@@ -76,9 +79,9 @@ class LogReaderTest {
 
         assertEquals(
             listOf("new-2", "new-1", "mid-1", "old-2", "old-1"),
-            reader.readNewest(LIMIT).map { it.traceId.value },
+            reader.readNewest(LIMIT).map { it.traceId },
         )
-        assertEquals(listOf("new-2", "new-1", "mid-1"), reader.readNewest(3).map { it.traceId.value })
+        assertEquals(listOf("new-2", "new-1", "mid-1"), reader.readNewest(3).map { it.traceId })
     }
 
     @Test
@@ -86,7 +89,7 @@ class LogReaderTest {
         writeFile("20261213-0001", line("kept", 1))
         File(directory, "notes.txt").writeText(line("stray", 2) + "\n")
 
-        assertEquals(listOf("kept"), reader.readNewest(LIMIT).map { it.traceId.value })
+        assertEquals(listOf("kept"), reader.readNewest(LIMIT).map { it.traceId })
     }
 
     @Test
@@ -112,6 +115,26 @@ class LogReaderTest {
         assertEquals(listOf("ddiary-log-new.txt"), exportDirectory.list()!!.toList())
         assertEquals(listOf(line("a-1", 1), line("b-1", 2)), target.readLines())
         assertEquals(2, flushes)
+    }
+
+    @Test
+    fun exportKeepsLinesSeparateWhenAFileLacksItsTrailingNewline() {
+        File(directory, "ddiary-20261212-0001.log").writeText(line("a-1", 1))
+        writeFile("20261213-0001", line("b-1", 2))
+
+        val target = reader.export(File(directory, "export"), "out.txt")
+
+        assertEquals(listOf(line("a-1", 1), line("b-1", 2)), target.readLines())
+    }
+
+    @Test
+    fun aFileThatCannotBeOpenedIsSkippedNotAReadFailure() {
+        writeFile("20261213-0001", line("kept", 1))
+        // A directory named like a log file throws FileNotFoundException on open, as a file pruned after listing does.
+        File(directory, "ddiary-20261212-0001.log").mkdir()
+
+        assertEquals(listOf("kept"), reader.readNewest(LIMIT).map { it.traceId })
+        assertEquals(listOf(line("kept", 1)), reader.export(File(directory, "export"), "out.txt").readLines())
     }
 
     private fun line(trace: String, epochMs: Long): String =

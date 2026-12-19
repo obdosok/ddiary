@@ -5,7 +5,6 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import com.ddiary.common.RedactedError
 import com.ddiary.common.Severity
 import com.ddiary.ui.theme.DdiaryTheme
 import kotlin.test.Test
@@ -22,14 +21,12 @@ class ErrorLogScreenUiTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private val error = RedactedError.fromLogged("com.example.BoomException", "frame one\nframe two")
-
     @Test
     fun aRowShowsLevelCodeRepeatCountOnlyAboveOneAndTheErrorType() {
         show(
             ErrorLogHarness(
                 listOf(
-                    logRecord(severity = Severity.ERROR, code = "ui.first_failed", repeatCount = 3, error = error),
+                    logRecord(severity = Severity.ERROR, code = "ui.first_failed", repeatCount = 3, errorType = BOOM),
                     logRecord(severity = Severity.WARN, code = "ui.second_failed"),
                 ),
             ),
@@ -37,7 +34,7 @@ class ErrorLogScreenUiTest {
 
         composeRule.onNodeWithText("ui.first_failed").assertIsDisplayed()
         composeRule.onNodeWithText("×3").assertIsDisplayed()
-        composeRule.onNodeWithText("com.example.BoomException").assertIsDisplayed()
+        composeRule.onNodeWithText(BOOM).assertIsDisplayed()
         composeRule.onNodeWithText(" · Error", substring = true).assertIsDisplayed()
         composeRule.onNodeWithText(" · Warning", substring = true).assertIsDisplayed()
         composeRule.onNodeWithText("ui.second_failed").assertIsDisplayed()
@@ -58,7 +55,7 @@ class ErrorLogScreenUiTest {
         show(
             ErrorLogHarness(
                 listOf(
-                    logRecord(traceId = "abcdef12-xyz", code = "ui.one_failed", error = error),
+                    logRecord(traceId = "abcdef12-xyz", code = "ui.one_failed", errorType = BOOM),
                     logRecord(traceId = "other-1", code = "ui.two_failed"),
                 ),
             ),
@@ -110,5 +107,9 @@ class ErrorLogScreenUiTest {
         }
         composeRule.waitUntil(5_000L) { !viewModel.state.value.isLoading }
         composeRule.waitForIdle()
+    }
+
+    private companion object {
+        const val BOOM = "com.example.BoomException"
     }
 }
