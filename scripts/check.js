@@ -29,6 +29,7 @@ const { spawnSync } = require("node:child_process");
 const { formatStagedSizeWarning } = require("./pr-size");
 const { cleanGitEnv } = require("./pre-push");
 const { touchesScriptTests } = require("./affected-modules");
+const { runInSlot } = require("./build-slot");
 
 const ROOT = path.resolve(__dirname, "..");
 const MAX_FAILURE_LINES = 25;
@@ -44,6 +45,7 @@ const SCRIPT_TEST_FILES = [
   path.join("scripts", "agent-run.test.js"),
   path.join("scripts", "pre-review.test.js"),
   path.join("scripts", "affected-modules.test.js"),
+  path.join("scripts", "build-slot.test.js"),
 ];
 const BOM_BYTES = [0xef, 0xbb, 0xbf];
 const BINARY_EXTENSIONS = new Set([".jar", ".db", ".png", ".webp", ".zip", ".aar", ".apk", ".jks", ".keystore"]);
@@ -333,6 +335,7 @@ function buildCheckPlan({
       cmd: gradlewBin,
       args: buildGradleArgs(env, affectedTests),
       useJavaEnv: true,
+      inSlot: true,
     });
   }
 
@@ -460,9 +463,11 @@ function formatTail(stdout, stderr) {
   return [...failures, ...combined.slice(-MAX_FAILURE_LINES)].join("\n");
 }
 
-function runStep(label, cmd, args, env = process.env) {
+function runStep(label, cmd, args, env = process.env, { inSlot = false } = {}) {
   process.stdout.write(`==> ${label} ... `);
-  const res = spawnSync(cmd, args, {
+  // Gradle steps wait for a machine-wide build slot (D216); runInSlot skips it on CI.
+  const run = inSlot ? (c, a, o) => runInSlot(c, a, o, { env }) : spawnSync;
+  const res = run(cmd, args, {
     cwd: ROOT,
     env,
     encoding: "utf8",
@@ -547,7 +552,9 @@ function main(argv = process.argv.slice(2)) {
   }
 
   for (const step of steps) {
-    runStep(step.label, step.cmd, step.args, resolveStepEnv(step, step.useJavaEnv ? javaEnv : process.env));
+    runStep(step.label, step.cmd, step.args, resolveStepEnv(step, step.useJavaEnv ? javaEnv : process.env), {
+      inSlot: Boolean(step.inSlot),
+    });
   }
 
   if (fast) {

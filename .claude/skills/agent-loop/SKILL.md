@@ -50,6 +50,7 @@ Only this block is machine-specific. Keep the real paths in the lead's local not
 - **`gh`:** signed in as the repository owner, with `gh repo set-default obdosok/ddiary`.
 - **`JAVA_HOME`:** on Windows, Gradle runs (developer clone and the lead's own) need it pointing at Android Studio's `jbr`.
 - **Metrics file:** `<metrics-file>`, outside the repository (D111).
+- **Build slots** ([D216](../../../docs/journal.md)): every Gradle build of this user — the pre-push and full `check.js` Gradle step and the developer's `node scripts/build-slot.js gradle ...` — takes one of `DDIARY_BUILD_SLOTS` (default 2) machine-wide slots and otherwise waits, so parallel leads and developer runs queue instead of exhausting memory; the lead's own Gradle runs go through the same wrapper. CI skips the slot.
 
 ## 3. Resume in a new lead session
 
@@ -111,7 +112,7 @@ Commits approved; never push, never open a PR.
 
 Setup: you are in your own clone on branch <branch>, created from origin/main <sha>. Do not create or switch branches, do not fetch. Do not use web search.
 
-A task's "`node scripts/check.js` passes" is proved by the pre-push hook and CI, not by you. Run only the touched modules' tests: during TDD and once more before hand-off and their `detektAll` (plain `detekt` skips test source sets), plus `:arch-test:jvmTest` (for example `./gradlew -q :diary:jvmTest :diary:detektAll :core:data:jvmTest :core:data:detektAll :arch-test:jvmTest`), plus `node scripts/check.js --fast` for docs. Do not run the full `node scripts/check.js`: the pre-push full check is the gate. Run Gradle quietly (`./gradlew -q ...`) so only failures are printed, and rerun only the failing test class while fixing it.
+A task's "`node scripts/check.js` passes" is proved by the pre-push hook and CI, not by you. Run only the touched modules' tests: during TDD and once more before hand-off and their `detektAll` (plain `detekt` skips test source sets), plus `:arch-test:jvmTest` (for example `node scripts/build-slot.js gradle -q :diary:jvmTest :diary:detektAll :core:data:jvmTest :core:data:detektAll :arch-test:jvmTest`), plus `node scripts/check.js --fast` for docs. Do not run the full `node scripts/check.js`: the pre-push full check is the gate. Run Gradle only through `node scripts/build-slot.js gradle ...`, never `./gradlew` directly: it waits for a free machine-wide build slot (D216). Run it quietly (`-q`) so only failures are printed, and rerun only the failing test class while fixing it.
 
 Reading (every tool output stays in your context and is re-sent on every later step):
 - Read only what you need: find the heading or symbol with grep, then read that range; never read a whole spec or a large test file to find one section.
