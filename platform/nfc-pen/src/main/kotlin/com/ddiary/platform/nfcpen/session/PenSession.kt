@@ -1,0 +1,97 @@
+package com.ddiary.platform.nfcpen.session
+
+import com.ddiary.domain.insulin.PenScan
+import com.ddiary.platform.nfcpen.PenLimits
+import com.ddiary.platform.nfcpen.PenReadResult
+import com.ddiary.platform.nfcpen.Rejection
+import com.ddiary.platform.nfcpen.malformed
+
+/** What the manager does after a pen turn: send an inner APDU (empty hands the turn back) or finish. */
+internal sealed interface SessionStep {
+    class Send(val inner: ByteArray) : SessionStep
+
+    class Done(val result: PenReadResult) : SessionStep
+}
+
+/**
+ * The manager state machine of one session, bytes in and bytes out, no I/O (spec 0005 section 5).
+ * [onTurn] takes the inner part of each pen record.
+ */
+internal class PenSession(mapper: ReadingMapper) {
+    private enum class Phase {
+        AwaitAssociation,
+        AwaitConfiguration,
+        AfterConfiguration,
+        AwaitAttributes,
+        AwaitSegmentInfo,
+        AwaitTransfer,
+        Receiving,
+        AfterSegment,
+        Releasing,
+    }
+
+    private val requester = Requester()
+    private val handshake = Handshake(requester)
+    private val segments = SegmentCollector(mapper, requester)
+    private var phase = Phase.AwaitAssociation
+    private var turns = 0
+    private var complete = false
+
+    fun onTurn(inner: ByteArray): SessionStep {
+        turns++
+        return try {
+            if (turns > PenLimits.MAX_TURNS) malformed()
+            val message = PenMessage.parse(inner)
+            requester.observe(message)
+            dispatch(message)
+        } catch (rejection: Rejection) {
+            SessionStep.Done(rejection.result)
+        }
+    }
+
+    private fun dispatch(message: PenMessage): SessionStep = when {
+        message is PenMessage.Abort -> if (complete) finish() else malformed()
+        message is PenMessage.ReleaseRequest && phase != Phase.Releasing -> release()
+        else -> byPhase(message)
+    }
+
+    private fun byPhase(message: PenMessage): SessionStep = when (phase) {
+        Phase.AwaitAssociation -> next(Phase.AwaitConfiguration, handshake.associate(message))
+        Phase.AwaitConfiguration -> next(Phase.AfterConfiguration, handshake.configure(message))
+        Phase.AfterConfiguration -> next(Phase.AwaitAttributes, handshake.requestAttributes())
+        Phase.AwaitAttributes -> readAttributes(message)
+        Phase.AwaitSegmentInfo -> segments.load(message).let { nextSegmentOrRelease() }
+        Phase.AwaitTransfer -> segments.confirmTrigger(message).let { next(Phase.Receiving, ByteArray(0)) }
+        Phase.Receiving -> receive(message)
+        Phase.AfterSegment -> nextSegmentOrRelease()
+        Phase.Releasing -> if (complete && message.endsRelease()) finish() else malformed()
+    }
+
+    private fun readAttributes(message: PenMessage): SessionStep =
+        handshake.readAttributes(message)?.let { SessionStep.Send(it) }
+            ?: next(Phase.AwaitSegmentInfo, segments.requestInfo())
+
+    private fun receive(message: PenMessage): SessionStep {
+        val received = segments.receive(message)
+        return next(if (received.segmentDone) Phase.AfterSegment else Phase.Receiving, received.acknowledgement)
+    }
+
+    private fun nextSegmentOrRelease(): SessionStep =
+        segments.nextTrigger()?.let { next(Phase.AwaitTransfer, it) } ?: release(markComplete = true)
+
+    private fun next(to: Phase, inner: ByteArray): SessionStep {
+        phase = to
+        return SessionStep.Send(inner)
+    }
+
+    private fun release(markComplete: Boolean = false): SessionStep {
+        if (markComplete) complete = true
+        return next(Phase.Releasing, Association.encodeRelease())
+    }
+
+    private fun PenMessage.endsRelease(): Boolean =
+        this is PenMessage.ReleaseResponse || this is PenMessage.ReleaseRequest
+
+    private fun finish(): SessionStep =
+        SessionStep.Done(PenReadResult.Read(PenScan(handshake.model, handshake.serial, segments.readings)))
+}
