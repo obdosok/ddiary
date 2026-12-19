@@ -11,8 +11,11 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 
@@ -126,6 +129,23 @@ class SqlDelightSensorRepositoriesTest {
     @Test
     fun storageCallRethrowsCancellationUnwrapped() {
         assertFailsWith<CancellationException> { storageCall { throw CancellationException("cancelled") } }
+    }
+
+    @Test
+    fun observeCurrentStorageFailureSurfacesOnceAsTheTypedError() = runTest {
+        driver.close()
+
+        val failure = assertFailsWith<LevelFStorageException> { sessions.observeCurrent().first() }
+        assertEquals(LevelFStorageException.Reason.DATABASE_FAILURE, failure.reason)
+        assertNotNull(failure.cause)
+        assertFalse(failure.cause is LevelFStorageException)
+    }
+
+    @Test
+    fun wrapStorageFailuresRethrowsCancellationUnwrapped() = runTest {
+        val upstream = flow<Int> { throw CancellationException("cancelled") }.wrapStorageFailures()
+
+        assertFailsWith<CancellationException> { upstream.first() }
     }
 
     @Test
