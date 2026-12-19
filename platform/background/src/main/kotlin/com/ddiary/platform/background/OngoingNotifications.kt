@@ -24,7 +24,7 @@ internal class OngoingNotifications(
 
     fun build(content: OngoingNotification): Notification {
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(context.applicationInfo.icon)
+            .setSmallIcon(R.drawable.ddiary_ongoing_notification)
             .setContentTitle(content.title)
             .setContentText(content.text)
             .setOngoing(true)
@@ -43,7 +43,7 @@ internal class OngoingNotifications(
             // Without a public version the system shows a generic "contents hidden" (UI spec 0015).
             builder.setPublicVersion(
                 NotificationCompat.Builder(context, CHANNEL_ID)
-                    .setSmallIcon(context.applicationInfo.icon)
+                    .setSmallIcon(R.drawable.ddiary_ongoing_notification)
                     .setContentTitle(content.publicTitle)
                     .build(),
             )
