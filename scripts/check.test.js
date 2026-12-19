@@ -109,13 +109,13 @@ describe("buildGradleArgs", () => {
     assert.deepEqual(buildGradleArgs({ CI: "false" }), tasks);
   });
 
-  it("adds --no-daemon when CI is set", () => {
-    assert.deepEqual(buildGradleArgs({ CI: "true" }), [...tasks, "--no-daemon"]);
-    assert.deepEqual(buildGradleArgs({ CI: "1" }), [...tasks, "--no-daemon"]);
+  it("adds the coverage report and --no-daemon when CI is set", () => {
+    assert.deepEqual(buildGradleArgs({ CI: "true" }), [...tasks, "coverageReport", "--no-daemon"]);
+    assert.deepEqual(buildGradleArgs({ CI: "1" }), [...tasks, "coverageReport", "--no-daemon"]);
   });
 
   it("adds --refresh-dependencies on a CI retry after a transient download failure", () => {
-    assert.deepEqual(buildGradleArgs({ CI: "true", DDIARY_GRADLE_REFRESH: "1" }), [...tasks, "--no-daemon", "--refresh-dependencies"]);
+    assert.deepEqual(buildGradleArgs({ CI: "true", DDIARY_GRADLE_REFRESH: "1" }), [...tasks, "coverageReport", "--no-daemon", "--refresh-dependencies"]);
     assert.deepEqual(buildGradleArgs({ DDIARY_GRADLE_REFRESH: "1" }), tasks);
   });
 });
@@ -343,6 +343,7 @@ describe("buildCheckPlan", () => {
       ":ui-full:assembleDebug",
       ":app-store:assembleDebug",
       ":app-full:assembleDebug",
+      "coverageReport",
       "--no-daemon",
     ]);
   });
