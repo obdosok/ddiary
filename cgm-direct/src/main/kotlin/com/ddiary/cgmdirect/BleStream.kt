@@ -12,7 +12,8 @@ internal class BleStream(
     fun onServicesDiscovered(out: MutableList<BleCommand>) {
         if (state.phase != BlePhase.Connected) return
         state.phase = BlePhase.LoggingIn
-        out += BleCommand.WriteLogin(state.connectionIndex)
+        state.loginSent = true
+        out += BleCommand.WriteLogin(state.loginIndex)
     }
 
     fun onLoginWritten(success: Boolean, out: MutableList<BleCommand>) {
@@ -46,7 +47,8 @@ internal class BleStream(
         state.phase = BlePhase.Streaming
         if (state.packetsInSession == 0) {
             state.releaseWakeLock(out)
-            state.connectionIndex++
+            state.connectionIndex = state.loginIndex + 1
+            state.probeStep = 0
             out += BleCommand.PersistConnectionIndex(state.connectionIndex)
             state.requestRefreshIfShort(out)
         }

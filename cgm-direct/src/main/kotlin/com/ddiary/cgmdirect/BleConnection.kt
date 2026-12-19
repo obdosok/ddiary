@@ -72,7 +72,10 @@ internal class BleConnection(
         state.releaseWakeLock(out)
         out += BleCommand.Close
         val productive = state.packetsInSession > 0
-        if (productive) state.backoffStep = 0
+        // A refused login means the sensor is there; the probe wants the next index soon (D236).
+        val refused = !productive && state.loginSent
+        if (refused) state.advanceProbe()
+        if (productive || refused) state.backoffStep = 0
         val ladder = BleSessionMachine.BACKOFF_MS
         val delay = ladder[minOf(state.backoffStep, ladder.lastIndex)]
         state.backoffStep++
@@ -91,6 +94,7 @@ internal class BleConnection(
         state.attemptStartMs = clock.nowUtcEpochMs()
         state.lastActivityMs = state.attemptStartMs
         state.packetsInSession = 0
+        state.loginSent = false
         assembler.reset()
     }
 }
