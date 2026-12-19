@@ -131,7 +131,7 @@ class DdiaryApplication : Application() {
         val ai = AiWiring(this, settingsRepository, logging, database).also { aiComponents = it }
         composerSlice = composerDependencies(
             database, composerRepositories, mealRepository, logging, localDateTimeConverter,
-        ).copy(mealAi = ai.mealSupport)
+        ).copy(mealAi = ai.mealSupport, mealBarcode = mealBarcodeSupport(this))
         chartComponents = chartSlice(
             composerRepositories, mealRepository, settingsRepository, logging, localDateTimeConverter,
         )

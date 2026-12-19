@@ -150,7 +150,8 @@ private fun mealSourceRes(source: MacroSource): Int? = when (source) {
     MacroSource.HISTORY -> R.string.meal_source_history
     MacroSource.LIBRARY -> R.string.meal_source_library
     MacroSource.LLM -> R.string.ai_badge
-    MacroSource.BARCODE, MacroSource.LABEL -> null
+    MacroSource.BARCODE -> R.string.meal_source_barcode
+    MacroSource.LABEL -> R.string.meal_source_label
 }
 
 @Composable

@@ -126,6 +126,7 @@ class ComposerViewModel(
             onSaved = recordActions::onSaved,
             ai = dependencies.mealAi,
             photos = dependencies.mealPhotos,
+            barcode = dependencies.mealBarcode,
         ),
     )
 

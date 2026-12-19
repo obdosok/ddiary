@@ -63,6 +63,12 @@ data class MealAnalysisInput(
             clarification = clarification,
         )
 
+        /** The label-mode input: one JPEG photo of a nutrition table and nothing else (T04.34, T05.12). */
+        fun labelPhoto(jpeg: ByteArray): MealAnalysisInput = MealAnalysisInput(
+            photos = listOf(LlmImage(jpeg, JPEG_MIME_TYPE)),
+            mode = MealAnalysisMode.LABEL,
+        )
+
         private const val JPEG_MIME_TYPE = "image/jpeg"
 
         /** Owner-set bound for photos in one request (T05.15, D187); more is refused before any call. */

@@ -14,6 +14,7 @@ import com.ddiary.diary.SuggestMealsUseCase
 import com.ddiary.diary.SuggestQuickMealsUseCase
 import com.ddiary.diary.SuggestTogetherUseCase
 import com.ddiary.domain.DomainError
+import com.ddiary.ui.barcode.MealBarcodeSupport
 import com.ddiary.ui.photo.MealPhotoSupport
 import com.ddiary.ui.screen.manualglucose.logManualGlucoseFailure
 import kotlin.coroutines.cancellation.CancellationException
@@ -175,4 +176,5 @@ internal data class MealFormEnvironment(
     val onSaved: (RecordType, String, Boolean) -> Unit,
     val ai: MealAiSupport? = null,
     val photos: MealPhotoSupport? = null,
+    val barcode: MealBarcodeSupport? = null,
 )

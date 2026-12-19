@@ -36,6 +36,7 @@ internal fun mealForm(state: MealFormUiState, controller: MealFormController, ed
         val launcher = if (controller.photosWired) rememberMealPhotoLauncher(controller) else null
         mealFormHead(state, controller, launcher, parsing)
         aiErrorBanner(state.ai)
+        mealLabelSheet(state, controller, launcher)
         if (parsing) {
             Unit
         } else if (state.search.active) {
@@ -68,6 +69,7 @@ private fun mealFormHead(
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(modifier = Modifier.weight(1f)) { mealSearchField(state.search, hasComponents, controller, enabled) }
         if (launcher != null) mealPhotoButton(launcher, enabled && state.canAddPhoto())
+        if (controller.labelSheetOffered(launcher)) mealBarcodeButton(controller, enabled && state.canChangePhotos())
     }
 }
 

@@ -27,7 +27,7 @@ internal suspend fun MealFormController.storePhoto(
 }
 
 /** The re-encoded JPEG, or `null` with one redacted log record when the image could not be read. */
-private suspend fun MealFormController.capturePhoto(
+internal suspend fun MealFormController.capturePhoto(
     support: MealPhotoSupport,
     source: PhotoSource,
     traceId: TraceId,

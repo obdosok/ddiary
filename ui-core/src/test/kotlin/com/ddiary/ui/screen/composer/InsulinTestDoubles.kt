@@ -221,6 +221,7 @@ internal class InsulinFakes(
     /** The meal form's AI collaborators, set by the AI tests only. */
     var mealAi: MealAiSupport? = null
     var mealPhotos: com.ddiary.ui.photo.MealPhotoSupport? = null
+    var mealBarcode: com.ddiary.ui.barcode.MealBarcodeSupport? = null
 }
 
 internal fun existingInsulinRecord(

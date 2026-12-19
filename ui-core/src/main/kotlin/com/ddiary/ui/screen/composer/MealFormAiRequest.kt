@@ -3,7 +3,6 @@ package com.ddiary.ui.screen.composer
 import com.ddiary.common.LogEventCode
 import com.ddiary.common.TraceId
 import com.ddiary.diary.AiAvailability
-import com.ddiary.diary.PhotoStoreResult
 import com.ddiary.domain.meal.MacroSource
 import com.ddiary.mealai.MealAiError
 import com.ddiary.mealai.MealAnalysisInput
@@ -84,28 +83,9 @@ private suspend fun askAi(
     return if (gate != null) {
         MealAiStep.Gated(gate)
     } else {
-        val jpegs = readPhotos(environment, turn)
-        if (jpegs == null) {
-            MealAiStep.PhotoUnreadable
-        } else {
-            val input = MealAnalysisInput.withJpegPhotos(
-                text = turn.text,
-                jpegPhotos = jpegs,
-                previousDraft = turn.previousDrafts?.map { requireNotNull(it.toMealComponentOrNull()) },
-                clarification = turn.clarification,
-            )
-            MealAiStep.Answered(support.analysis.analyze(input))
-        }
+        val input = analysisInput(environment, turn)
+        if (input == null) MealAiStep.PhotoUnreadable else MealAiStep.Answered(support.analysis.analyze(input))
     }
-}
-
-/** The stored JPEGs of the turn's photos in order, or `null` when one cannot be read (the store logs why). */
-private suspend fun readPhotos(environment: MealFormEnvironment, turn: MealAiTurn): List<ByteArray>? {
-    val store = environment.photos?.store
-    val jpegs = turn.photos.map { ref ->
-        store?.let { (it.read(ref, TraceId(environment.idGenerator.nextId())) as? PhotoStoreResult.Success)?.value }
-    }
-    return if (jpegs.all { it != null }) jpegs.filterNotNull() else null
 }
 
 private fun MealAiStep?.componentCount(): Int =
@@ -127,6 +107,7 @@ private fun MealFormUiState.withAiStep(
         step is MealAiStep.Gated -> copy(ai = idle.copy(gate = step.gate))
         step is MealAiStep.PhotoUnreadable -> copy(ai = idle.copy(error = MealAiFormError.PHOTO))
         response is MealAiResponse.NotReady -> copy(ai = idle.copy(gate = MealAiGate.SetUp))
+        done != null && success != null && turn.label != null -> withLabel(success, done, newKeys, formatter)
         done != null && success != null -> withDraft(success, done, turn, newKeys, formatter)
         done != null && failure != null ->
             copy(ai = idle.copy(error = failure.error.toFormError(), providerName = done.providerName))
