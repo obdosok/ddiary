@@ -31,14 +31,14 @@ internal fun headerContentDescription(reading: HomeHeaderReading): String {
     )
 }
 
-private fun contentDescriptionTemplate(stale: Boolean, trend: Boolean): Int = when {
+internal fun contentDescriptionTemplate(stale: Boolean, trend: Boolean): Int = when {
     stale && trend -> R.string.header_content_description_stale_trend
     stale -> R.string.header_content_description_stale
     trend -> R.string.header_content_description_trend
     else -> R.string.header_content_description
 }
 
-private fun contentDescriptionNoSourceTemplate(stale: Boolean, trend: Boolean): Int = when {
+internal fun contentDescriptionNoSourceTemplate(stale: Boolean, trend: Boolean): Int = when {
     stale && trend -> R.string.header_content_description_no_source_stale_trend
     stale -> R.string.header_content_description_no_source_stale
     trend -> R.string.header_content_description_no_source_trend

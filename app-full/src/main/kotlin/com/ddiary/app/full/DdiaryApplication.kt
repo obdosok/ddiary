@@ -15,6 +15,8 @@ import com.ddiary.diary.ObserveHomeUseCase
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
 import com.ddiary.platform.logging.Logging
 import com.ddiary.platform.logging.LoggingComponents
+import com.ddiary.platform.widget.WidgetDependencies
+import com.ddiary.platform.widget.WidgetDependenciesProvider
 import com.ddiary.ui.screen.chart.ChartDependencies
 import com.ddiary.ui.screen.composer.ComposerDependencies
 import com.ddiary.ui.screen.composer.ComposerRepositories
@@ -27,7 +29,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-class DdiaryApplication : Application() {
+class DdiaryApplication : Application(), WidgetDependenciesProvider {
     private var components: LoggingComponents? = null
     private var manualGlucoseSlice: ManualGlucoseDependencies? = null
     private var composerSlice: ComposerDependencies? = null
@@ -40,6 +42,7 @@ class DdiaryApplication : Application() {
     private var localDateTimeConverterComponent: LocalDateTimeConverter? = null
     private var chartComponents: ChartDependencies? = null
     private var offsets: LocalOffsetResolver? = null
+    private var widgetComponents: WidgetDependencies? = null
     private var levelBComponents: LevelBWiring? = null
 
     val logging: LoggingComponents
@@ -82,6 +85,9 @@ class DdiaryApplication : Application() {
     val levelB: LevelBWiring
         get() = requireNotNull(levelBComponents) { "The Level B wiring is created in onCreate" }
 
+    override val widgetDependencies: WidgetDependencies
+        get() = requireNotNull(widgetComponents) { "The widget wiring is created in onCreate" }
+
     override fun onCreate() {
         super.onCreate()
         // The :app-full composition root owns the system ports and the only logging wiring; the
@@ -120,10 +126,9 @@ class DdiaryApplication : Application() {
         )
         val ai = AiWiring(this, settingsRepository, logging, database).also { aiComponents = it }
         syncComponents = syncSlice(database, composerRepositories, mealRepository, logging, localOffsetResolver)
-        startMealSearchKeyBackfill(database, requireNotNull(syncComponents).backgroundScope)
-        val photos = mealPhotoSupport(
-            this, startMealPhotoStore(this, database, logging, requireNotNull(syncComponents).backgroundScope), logging,
-        )
+        val syncScope = requireNotNull(syncComponents).backgroundScope
+        startMealSearchKeyBackfill(database, syncScope)
+        val photos = mealPhotoSupport(this, startMealPhotoStore(this, database, logging, syncScope), logging)
         historySlice = historyDependencies(
             repositories = composerRepositories,
             mealRepository = mealRepository,
@@ -144,6 +149,7 @@ class DdiaryApplication : Application() {
             logging = logging,
         )
         levelBComponents = levelBWiring(this, logging, glucoseRepository)
+        widgetComponents = widgetWiring(this, glucoseRepository, settingsRepository, logging)
     }
 
     private fun createLocalDateTimeConverter(): LocalDateTimeConverter =

@@ -211,6 +211,9 @@ class QueryPlanTest {
                 "instr match over meal_component.name_key scans meal_component; name_key index resolves newest use.",
             "Meal.sq:observeMealsMatching" to
                 "instr match over meal.search_key scans active meals through the time index for History search.",
+            "NfcPen.sq:selectActivePens" to
+                "nfc_pen holds one row per pen ever read (a handful); forgotten pens are filtered out " +
+                    "and the few rows sort in a temp B-tree.",
         )
     }
 }

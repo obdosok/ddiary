@@ -27,6 +27,7 @@
 | Insulins | Injection sites | Row with a summary ("Abdomen, thigh, arm"); opens the sites screen | Built-ins | See below | `injection_site` (T04.12) |
 | Food (EP02b) | Favourites | Row with the count | — | Specified with the meal form | — |
 | Data sources (EP03) | Local companion · later Nightscout, xDrip+, Health Connect | Status rows | — | Specified in EP03, including source health ("not responding for 3 h") | — |
+| Data sources (NFC Smart Pen) | NFC pens; Insulins → Air-shot window | List and segmented control | — | [UI spec 0009](0009-nfc-pen-scan-flow.md) | `nfc_pen`, `user_settings` |
 | AI (EP04) | Provider and own key | Row "AI" with a summary ("Anthropic · key saved" or "Not set up") opening the AI screen | Not set up | [Section 9](#9-ai-ep04) | T10.39 |
 | `full` only (EP05) | Target range, alerts (B) · profile and model (F) | Rows | — | Rendered only in `full`, from `:ui-full` | — |
 | Other | About | Row "About ddiary" opening the version and the disclaimer "Not a medical device." | — | Level A; from EP02a | — |
