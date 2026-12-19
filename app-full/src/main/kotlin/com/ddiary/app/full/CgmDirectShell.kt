@@ -29,6 +29,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ddiary.ui.full.cgm.DirectCgmModel
 import com.ddiary.ui.full.cgm.DirectCgmSensorViewModel
 import com.ddiary.ui.full.cgm.directCgmHeaderSourceLabel
+import com.ddiary.ui.full.cgm.DirectCgmLinks
 import com.ddiary.ui.full.cgm.directCgmSensorRoute
 import com.ddiary.domain.SourceId
 import com.ddiary.ui.R as CoreR
@@ -93,8 +94,10 @@ internal fun cgmDirectRoute(shell: CgmDirectShell): Boolean {
         directCgmSensorRoute(
             viewModel = shell.viewModel,
             snackbarHostState = snackbarHostState,
-            onAllowBluetooth = { requestBluetooth(permission::launch) },
-            onOpenOop2Help = { helpOpen = true },
+            links = DirectCgmLinks(
+                onAllowBluetooth = { requestBluetooth(permission::launch) },
+                onOpenOop2Help = { helpOpen = true },
+            ),
             modifier = Modifier.padding(padding),
         )
     }

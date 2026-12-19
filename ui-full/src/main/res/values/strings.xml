@@ -78,4 +78,36 @@
     <string name="header_source_cgm_direct">Libre 2 · factory · %1$s ago</string>
     <string name="cgm_direct_duration_days_hours">%1$d d %2$d h</string>
     <string name="cgm_direct_oop2_help">What is OOP2?</string>
+
+    <!-- meter calibration (UI spec 0011) -->
+    <string name="calibration_card_title">Meter calibration</string>
+    <string name="calibration_none_yet">No fingerstick used yet. Fingersticks you log are compared with the sensor.</string>
+    <string name="calibration_off">Meter calibration is off · values use the factory scale</string>
+    <string name="calibration_now">Correction %1$s now · from fingerstick at %2$s · fades over the next hours</string>
+    <string name="calibration_factory_now">Factory value now: %1$s</string>
+    <string name="calibration_used">Used %1$s</string>
+    <string name="calibration_pending">Waiting 15 min</string>
+    <string name="calibration_fast_change">Not used: fast change</string>
+    <string name="calibration_no_sensor_data">Not used: no sensor data</string>
+    <string name="calibration_too_far">Not used: too far from sensor</string>
+    <string name="calibration_excluded">Excluded</string>
+    <string name="calibration_use_switch">Use for calibration</string>
+    <string name="calibration_setting">Meter calibration</string>
+    <string name="calibration_section">Sensor</string>
+    <string name="calibration_values_updated">Values updated</string>
+    <string name="calibration_update_failed">Could not update values — try again</string>
+    <string name="calibration_off_dialog_text">Values of this sensor go back to the factory scale. Fingersticks stay in your diary.</string>
+    <string name="calibration_off_confirm">Turn off</string>
+    <string name="calibration_row_values">%1$s · Meter %2$s · Sensor %3$s</string>
+    <string name="calibration_row_values_no_sensor">%1$s · Meter %2$s</string>
+    <string name="calibration_spoken_row">Fingerstick %1$s, meter %2$s, sensor %3$s, %4$s</string>
+    <string name="calibration_spoken_row_no_sensor">Fingerstick %1$s, meter %2$s, %3$s</string>
+    <string name="calibration_spoken_used">used, correction %1$s</string>
+    <string name="calibration_spoken_pending">waiting 15 minutes</string>
+    <string name="calibration_spoken_fast_change">not used, fast change</string>
+    <string name="calibration_spoken_no_sensor_data">not used, no sensor data</string>
+    <string name="calibration_spoken_too_far">not used, too far from sensor</string>
+    <string name="calibration_spoken_excluded">excluded</string>
+    <string name="header_source_cgm_direct_calibrated">Libre 2 · calibrated · %1$s ago</string>
+    <string name="header_source_cgm_direct_link">Sensor</string>
 </resources>

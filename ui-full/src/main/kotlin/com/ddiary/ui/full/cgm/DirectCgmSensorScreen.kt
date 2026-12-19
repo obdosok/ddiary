@@ -40,9 +40,17 @@ private const val STREAMING_DOT_ARGB = 0xFF2E8B57
 private val DOT_SIZE = DdiaryDimensions.space3
 private val BUTTON_MIN_HEIGHT = DdiaryDimensions.minTouchTarget
 
-/** Sensor setup and status screen of UI spec 0010; shows no glucose value and no advice. */
+/**
+ * Sensor setup and status screen of UI spec 0010; shows no advice. [belowSensorCard] is the calibration
+ * card of UI spec 0011.
+ */
 @Composable
-fun directCgmSensorScreen(state: DirectCgmUiState, actions: DirectCgmActions, modifier: Modifier = Modifier) {
+fun directCgmSensorScreen(
+    state: DirectCgmUiState,
+    actions: DirectCgmActions,
+    modifier: Modifier = Modifier,
+    belowSensorCard: (@Composable () -> Unit)? = null,
+) {
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     val sensor = state.model.sensor
@@ -76,6 +84,7 @@ fun directCgmSensorScreen(state: DirectCgmUiState, actions: DirectCgmActions, mo
             )
         } else {
             sensorCard(sensor)
+            belowSensorCard?.invoke()
         }
         directCgmButtons(sensor, actions)
     }

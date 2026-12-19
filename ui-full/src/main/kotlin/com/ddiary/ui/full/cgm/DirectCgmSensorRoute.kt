@@ -15,9 +15,9 @@ import com.ddiary.ui.full.R
 fun directCgmSensorRoute(
     viewModel: DirectCgmSensorViewModel,
     snackbarHostState: SnackbarHostState,
-    onAllowBluetooth: () -> Unit,
-    onOpenOop2Help: () -> Unit,
+    links: DirectCgmLinks,
     modifier: Modifier = Modifier,
+    belowSensorCard: (@Composable () -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val resources = LocalContext.current.resources
@@ -28,7 +28,7 @@ fun directCgmSensorRoute(
             )
         }
     }
-    val actions = remember(viewModel, onAllowBluetooth, onOpenOop2Help) {
+    val actions = remember(viewModel, links) {
         DirectCgmActions(
             onScanAgain = viewModel::onScanAgain,
             onNewSensor = viewModel::onScanAgain,
@@ -38,9 +38,9 @@ fun directCgmSensorRoute(
             onReviewOop2 = viewModel::onReviewOop2,
             onTrustOop2 = viewModel::onTrustOop2,
             onDismissDialog = viewModel::onDialogDismissed,
-            onAllowBluetooth = onAllowBluetooth,
-            onOpenOop2Help = onOpenOop2Help,
+            onAllowBluetooth = links.onAllowBluetooth,
+            onOpenOop2Help = links.onOpenOop2Help,
         )
     }
-    directCgmSensorScreen(state = state, actions = actions, modifier = modifier)
+    directCgmSensorScreen(state = state, actions = actions, modifier = modifier, belowSensorCard = belowSensorCard)
 }

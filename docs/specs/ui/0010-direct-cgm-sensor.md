@@ -25,7 +25,7 @@
 | Release sensor | Button | — | Opens the release dialog | stops `Libre2Stream`, ends the session |
 | New sensor | Button (ended or failed state) | — | Shows the scan hint; a new serial starts a new session | `SensorLifecycle` |
 
-- **Derived values:** age and time left from the sensor age and family lifetime (14 or 15 days); no glucose value is shown on this screen.
+- **Derived values:** age and time left from the sensor age and family lifetime (14 or 15 days); no glucose value is shown on this screen except on the meter calibration card ([UI spec 0011](0011-meter-calibration.md)).
 - **Details settled in T10.42:**
   - A scan reads the tag first; only when its serial is not yet confirmed does the takeover dialog open, and streaming is enabled by the one call the **Take over and scan** action makes. **Cancel** enables nothing.
   - "Hold the phone to the sensor" ends after 30 s with no error; "Reading the sensor…" starts when a tag is read.
@@ -35,7 +35,7 @@
   - Durations: under 1 h "42 min", under 1 day "2 h 5 min", else "3 d 4 h"; the status values are minutes as of the last live emission, so the state source re-emits each minute.
   - The row sits right after the Level A "Data sources" rows, before the NFC pen rows. The status pill carries its words visibly; no extra content description.
 - **Details settled in T11.23:**
-  - The screen is a shell overlay (back returns to the previous screen), reachable from the Data sources row and from a tag read with no confirmed sensor; the header info popup's "Sensor" link is not built yet because `:ui-core`'s popup has no link slot, only the `cgm_direct` source text.
+  - The screen is a shell overlay (back returns to the previous screen), reachable from the Data sources row and from a tag read with no confirmed sensor; the header info popup's "Sensor" link comes with T10.43 through `:ui-core`'s `LocalHeaderSourceLink` slot (empty by default), filled by `:app-full` for `cgm_direct` readings; it closes the popup and opens this screen.
   - **What is OOP2?** opens a small dialog with a static text (`cgm_direct_oop2_help_text` in `:app-full`).
   - A pin storage failure shows "OOP2 not installed", which also stops scanning; the Data sources and card status come from the stored session, the last reading and the stream's last packet (a status older than 5 minutes is "No packets for %s").
 - **Submission rules:** streaming is enabled only after the takeover dialog is confirmed for that serial; a rescan of a confirmed serial needs no dialog.
@@ -100,6 +100,7 @@
 | `cgm_direct_duration_days_hours` | %1$d d %2$d h | %1$d д %2$d ч | durations of a day or more; shorter ones reuse `age_minutes`, `age_hours`, `age_hours_minutes` |
 | `cgm_direct_oop2_help` | What is OOP2? | Что такое OOP2? | link under "OOP2 not installed" |
 | `header_source_cgm_direct` | Libre 2 · factory · %1$s ago | Libre 2 · заводская · %1$s назад | header source label in `full` |
+| `header_source_cgm_direct_link` | Sensor | Сенсор | the header info popup's link to this screen (T10.43) |
 
 *(Level F copy lives in `:app-full` / `:ui-full` resources per [ADR 0004](../../adr/0004-shared-level-a-ui-and-localization.md); Cancel and Not now reuse the existing keys.)*
 
@@ -116,5 +117,6 @@
 | :--- | :---: | :---: | :--- | :--- |
 | Data sources row "Libre 2 direct" | F | `full` only | `:ui-full`, placed by `:app-full` | extra row slot after the Level A rows |
 | Sensor screen and dialogs | F | `full` only | `:ui-full` | no glucose value, no advice |
-| Header source label for `cgm_direct` | F | `full` only | `:app-full` | through the Level A header's source-label slot (`LocalHeaderSourceLabel`, empty by default); says "factory" until a calibration lens applies |
+| Header source label for `cgm_direct` | F | `full` only | `:app-full` | through the Level A header's source-label slot (`LocalHeaderSourceLabel`, empty by default); says "factory" until a calibration lens applies ([UI spec 0011](0011-meter-calibration.md)) |
+| Header info popup "Sensor" link | F | `full` only | `:app-full`, through `:ui-core`'s `LocalHeaderSourceLink` (empty by default) | opens this screen |
 | NFC routing to this screen | F | `full` only | `:app-full` shell | Libre reader first in the shell's reader-mode switch |

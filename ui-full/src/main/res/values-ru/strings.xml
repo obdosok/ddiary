@@ -78,4 +78,36 @@
     <string name="header_source_cgm_direct">Libre 2 · заводская · %1$s назад</string>
     <string name="cgm_direct_duration_days_hours">%1$d д %2$d ч</string>
     <string name="cgm_direct_oop2_help">Что такое OOP2?</string>
+
+    <!-- meter calibration (UI spec 0011) -->
+    <string name="calibration_card_title">Калибровка по глюкометру</string>
+    <string name="calibration_none_yet">Пока ни одного замера. Замеры глюкометром сравниваются с сенсором.</string>
+    <string name="calibration_off">Калибровка выключена · значения по заводской шкале</string>
+    <string name="calibration_now">Поправка %1$s сейчас · по замеру в %2$s · затухает в ближайшие часы</string>
+    <string name="calibration_factory_now">Заводское значение сейчас: %1$s</string>
+    <string name="calibration_used">Учтён %1$s</string>
+    <string name="calibration_pending">Ждём 15 мин</string>
+    <string name="calibration_fast_change">Не учтён: быстрое изменение</string>
+    <string name="calibration_no_sensor_data">Не учтён: нет данных сенсора</string>
+    <string name="calibration_too_far">Не учтён: слишком далеко от сенсора</string>
+    <string name="calibration_excluded">Исключён</string>
+    <string name="calibration_use_switch">Учитывать в калибровке</string>
+    <string name="calibration_setting">Калибровка по глюкометру</string>
+    <string name="calibration_section">Сенсор</string>
+    <string name="calibration_values_updated">Значения обновлены</string>
+    <string name="calibration_update_failed">Не удалось обновить значения — попробуйте ещё раз</string>
+    <string name="calibration_off_dialog_text">Значения этого сенсора вернутся к заводской шкале. Замеры останутся в дневнике.</string>
+    <string name="calibration_off_confirm">Выключить</string>
+    <string name="calibration_row_values">%1$s · Глюкометр %2$s · Сенсор %3$s</string>
+    <string name="calibration_row_values_no_sensor">%1$s · Глюкометр %2$s</string>
+    <string name="calibration_spoken_row">Замер %1$s, глюкометр %2$s, сенсор %3$s, %4$s</string>
+    <string name="calibration_spoken_row_no_sensor">Замер %1$s, глюкометр %2$s, %3$s</string>
+    <string name="calibration_spoken_used">учтён, поправка %1$s</string>
+    <string name="calibration_spoken_pending">ждём 15 минут</string>
+    <string name="calibration_spoken_fast_change">не учтён, быстрое изменение</string>
+    <string name="calibration_spoken_no_sensor_data">не учтён, нет данных сенсора</string>
+    <string name="calibration_spoken_too_far">не учтён, слишком далеко от сенсора</string>
+    <string name="calibration_spoken_excluded">исключён</string>
+    <string name="header_source_cgm_direct_calibrated">Libre 2 · откалибровано · %1$s назад</string>
+    <string name="header_source_cgm_direct_link">Сенсор</string>
 </resources>
