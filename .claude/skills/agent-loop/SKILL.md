@@ -183,6 +183,7 @@ gh pr create --base main --title "<title>" --body-file <body.md>
 gh run watch <run-id> --exit-status
 ```
 
+- **Before every push and before opening the PR** ([D222](../../../docs/journal.md)): `git fetch origin` and `git merge origin/main` into the branch, resolve, and rerun the touched modules' tests, so the pushed branch and the PR start on current main (the journal merges by itself, D221).
 - Push from a developer clone only while its agent is idle (no `agent-run.js` running in it); a push or fetch during a run of the same branch fails the integrity check.
 - The pre-push hook runs the check; a docs-only push skips Gradle and says so (T02.34). CI always runs the full check.
 - Wait for CI with `gh run watch` in the background; never poll.

@@ -500,6 +500,28 @@ function runStep(label, cmd, args, env = process.env, { inSlot = false } = {}) {
   for (const line of warnLines) {
     console.warn(line);
   }
+  for (const line of coverageLines(res.stdout)) {
+    console.log(line);
+  }
+}
+
+/** Pairs each Kover print task with its "line coverage" result line (D220): "Coverage :module 98.3%". */
+function coverageLines(stdout) {
+  const result = [];
+  let module = null;
+  for (const line of (stdout || "").split(/\r?\n/)) {
+    const task = line.match(/^> Task (:\S+):koverPrintCoverage/);
+    if (task) {
+      module = task[1];
+      continue;
+    }
+    const value = line.match(/line coverage: ([\d.]+)%/);
+    if (value && module) {
+      result.push(`Coverage ${module} ${Number(value[1]).toFixed(1)}%`);
+      module = null;
+    }
+  }
+  return result;
 }
 
 function resolveStepEnv(step, env = process.env) {
@@ -584,6 +606,7 @@ module.exports = {
   buildCheckPlan,
   getStagedSizeWarning,
   formatTail,
+  coverageLines,
 };
 
 if (require.main === module) {
