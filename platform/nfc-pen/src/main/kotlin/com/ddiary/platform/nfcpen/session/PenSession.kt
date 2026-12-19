@@ -57,6 +57,8 @@ internal class PenSession(mapper: ReadingMapper) {
     private fun dispatch(message: PenMessage): SessionStep = when {
         message is PenMessage.Abort -> if (complete) finish() else malformed()
         message is PenMessage.ReleaseRequest && phase != Phase.Releasing -> release()
+        // A real pen answers the empty turn after the transfer trigger with empty turns until its data is ready (D232).
+        message is PenMessage.Empty && phase == Phase.Receiving -> SessionStep.Send(ByteArray(0))
         else -> byPhase(message)
     }
 
