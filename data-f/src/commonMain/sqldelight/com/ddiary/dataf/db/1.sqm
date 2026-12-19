@@ -1,0 +1,16 @@
+CREATE TABLE calibration_check (
+    glucose_record_id TEXT PRIMARY KEY NOT NULL,
+    session_id TEXT NOT NULL,
+    checked_at_ms INTEGER NOT NULL,
+    meter_mg_dl REAL NOT NULL,
+    factory_mg_dl REAL,
+    rate_mg_dl_per_min REAL,
+    verdict TEXT NOT NULL CHECK (verdict IN ('pending', 'used', 'fast_change', 'no_sensor_data', 'too_far')),
+    excluded INTEGER NOT NULL CHECK (excluded IN (0, 1)),
+    offset_mg_dl REAL,
+    method_version INTEGER NOT NULL,
+    updated_at_ms INTEGER NOT NULL
+);
+
+CREATE INDEX calibration_check_session_checked
+ON calibration_check(session_id, checked_at_ms);
