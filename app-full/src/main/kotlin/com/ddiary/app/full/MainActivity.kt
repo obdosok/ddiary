@@ -23,6 +23,7 @@ import com.ddiary.ui.screen.settings.AiSettingsViewModel
 import com.ddiary.ui.screen.settings.BackgroundSettingsViewModel
 import com.ddiary.ui.screen.settings.BasalScheduleViewModel
 import com.ddiary.ui.screen.settings.DataSourcesViewModel
+import com.ddiary.ui.screen.settings.ErrorLogViewModel
 import com.ddiary.ui.screen.settings.InjectionSitesViewModel
 import com.ddiary.ui.screen.settings.InsulinCatalogViewModel
 import com.ddiary.ui.screen.settings.InsulinEditViewModel
@@ -31,6 +32,7 @@ import com.ddiary.ui.screen.settings.SettingsViewModel
 import com.ddiary.ui.screen.settings.SiteEditViewModel
 import com.ddiary.ui.screen.settings.aiSettingsViewModelFactory
 import com.ddiary.ui.screen.settings.backgroundSettingsViewModelFactory
+import com.ddiary.ui.screen.settings.errorLogViewModelFactory
 import com.ddiary.ui.screen.settings.basalScheduleViewModelFactory
 import com.ddiary.ui.screen.settings.injectionSitesViewModelFactory
 import com.ddiary.ui.screen.settings.insulinCatalogViewModelFactory
@@ -141,8 +143,15 @@ private fun rememberSettingsViewModels(
             backgroundSettingsViewModelFactory(application.backgroundSystem, application.logging.clock)
         },
     )
+    val errorLog: ErrorLogViewModel = viewModel(
+        key = "error-log",
+        factory = remember(application) {
+            errorLogViewModelFactory(errorLogDependencies(application, application.logging, application.offsetResolver))
+        },
+    )
     return SettingsViewModels(
         settings, catalog, edit, sites, siteEdit, basalSchedule, dataSources, targetRange, aiSettings, background,
+        errorLog,
     )
 }
 

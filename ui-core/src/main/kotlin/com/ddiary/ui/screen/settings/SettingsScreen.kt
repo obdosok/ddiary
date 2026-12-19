@@ -1,5 +1,6 @@
 package com.ddiary.ui.screen.settings
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -129,7 +130,7 @@ private fun settingsList(
             }
             fullSections?.invoke()
             settingsGroup(heading = stringResource(R.string.settings_section_other)) {
-                aboutRow(onClick = { actions.onRouteChange(SettingsRoute.ABOUT) })
+                otherSettingsRows(actions.onRouteChange)
             }
         }
     }
@@ -159,7 +160,13 @@ fun settingsGroup(
 }
 
 @Composable
-private fun aboutRow(onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun otherSettingsRows(onRouteChange: (SettingsRoute) -> Unit) {
+    settingsLinkRow(R.string.settings_about, onClick = { onRouteChange(SettingsRoute.ABOUT) })
+    settingsLinkRow(R.string.settings_error_log, onClick = { onRouteChange(SettingsRoute.ERROR_LOG) })
+}
+
+@Composable
+private fun settingsLinkRow(@StringRes textRes: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     Row(
@@ -172,7 +179,7 @@ private fun aboutRow(onClick: () -> Unit, modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = stringResource(R.string.settings_about),
+            text = stringResource(textRes),
             style = typography.body,
             color = colors.glucoseValue,
         )
