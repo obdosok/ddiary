@@ -56,7 +56,7 @@ This spec is the clean-room record of ADR 0011 Section 1: it states interface fa
 
 ### Lifecycle
 
-19. States: `NotStarted`, `WarmUp` (the first 60 minutes, [vendor](../research/0006-libre2-direct-reading-feasibility.md), `research`), `Active`, `EndingSoon` (under 24 hours left), `Expired`, `Failed`, `Unknown`; the lifetime is 14 days for Libre 2 and 15 days for Libre 2 Plus (vendor, `research`). A new serial in a scan ends the previous session and starts a new one; readings are emitted only in `Active` and `EndingSoon`.
+19. States (`SensorPhase`): `NotStarted`, `WarmUp` (the first 60 minutes, [vendor](../research/0006-libre2-direct-reading-feasibility.md), `research`), `Active`, `EndingSoon` (under 24 hours left), `Expired`, `Failed`, `Unknown`; the lifetime is 14 days for Libre 2 and 15 days for Libre 2 Plus (vendor, `research`). `SensorLifecycle.from(state, age, family)` gives the phase and the minutes left, with these rules: FRAM `NotStarted`, `Failed` and `Unknown` map to their phase; FRAM `Expired` or `ShutDown` map to `Expired` with zero time left; a negative age, or a running state with an unsupported family, gives `Unknown`; FRAM `WarmUp`, or `Active` under 60 minutes, gives `WarmUp`; at or over the lifetime gives `Expired`; under 24 hours left gives `EndingSoon`. Readings are emitted only in `Active` and `EndingSoon`. `SensorSessionTracker` reports a scan with a new serial as `Started` with the previous serial as ended, and the same serial as `Resumed`.
 
 ## Constraints
 
