@@ -154,3 +154,25 @@ class FakeTransportStore : SensorTransportStore {
         stored = null
     }
 }
+
+val BLE_FIELDS = Oop2BleFields(glucose = "test_glucose", sensorMinute = "test_minute")
+
+fun bleReplyJson(pid: Int = PID, glucose: Double? = 123.456, minute: Int? = 700): String {
+    val parts = mutableListOf("\"ROW_ID\":$pid")
+    glucose?.let { parts += "\"test_glucose\":$it" }
+    minute?.let { parts += "\"test_minute\":$it" }
+    return "{${parts.joinToString(",")}}"
+}
+
+fun testTransport(
+    index: Int = 5,
+    base: Int = 0,
+    buffers: List<ByteArray> = List(2000) { byteArrayOf(it.toByte(), 9) },
+) = SensorTransport(
+    serial = TAG_SERIAL,
+    tagId = TAG_ID,
+    patchInfo = PATCH_BYTES,
+    mac = byteArrayOf(1, 2, 3, 4, 5, 6),
+    connectionIndex = index,
+    unlock = UnlockWindow(base, buffers),
+)

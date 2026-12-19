@@ -28,7 +28,7 @@ internal class StreamingSetup(
         val request = CredentialsRequest(serial, tag.tagId, patchInfo, index)
         return when (val outcome = bridge.requestCredentials(request)) {
             is Oop2Outcome.Refused -> outcome.reason
-            is Oop2Outcome.Ok -> start(tag, serial, index, outcome.value)
+            is Oop2Outcome.Ok -> start(tag, serial, patchInfo, index, outcome.value)
         }
     }
 
@@ -36,12 +36,15 @@ internal class StreamingSetup(
     private fun start(
         tag: TagTransceiver,
         serial: SensorSerial,
+        patchInfo: PatchInfo,
         index: Int,
         credentials: Oop2Credentials,
     ): RefusalReason? {
         val reply = tag.transceive(Libre2Commands.enableStreaming(tag.tagId, credentials.nfcUnlock))
         val mac = Libre2Commands.parseMac(reply)
-        return if (mac == null) tagFailed() else save(SensorTransport(serial, mac, index, credentials.loginBuffers))
+        if (mac == null) return tagFailed()
+        val window = UnlockWindow(index, credentials.loginBuffers)
+        return save(SensorTransport(serial, tag.tagId, patchInfo.bytes(), mac, index, window))
     }
 
     private fun save(transport: SensorTransport): RefusalReason? = try {

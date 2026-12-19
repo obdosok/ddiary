@@ -121,6 +121,7 @@ flowchart TD
     FORECAST --> MODEL
     FORECAST --> CORE_DOMAIN
     FORECAST --> CORE_COMMON
+    CGM_DIRECT --> PLATFORM_BACKGROUND
     CGM_DIRECT --> CORE_DOMAIN
     CGM_DIRECT --> CORE_COMMON
     CALIBRATION --> DATA_F
@@ -239,7 +240,7 @@ Feature specifications live in [docs/spec.md](spec.md); this catalog is the sing
 | `:data-f` | F | **KMP** | `C08` | `storage` | `:core:domain`, `:core:common` | Level F SQLDelight database (sensor sessions and per-minute factory readings from the Libre 2 epic; calibration points, unexplained rises, model snapshots with their epics; [spec 0009](specs/0009-data-f.md)) |
 | `:model` | F | **KMP** | `C08` | `model` | `:data-f`, `:diary`, `:core:domain`, `:core:common` | Physiological parameters (ISF, $K_{\text{carb}}$, personal timings, IOB/COB) and rise detector (reads Level A via `:diary` ports) |
 | `:forecast` | F | **KMP** | `C09` | `model` | `:model`, `:core:domain`, `:core:common` | Versioned `GlucoseForecastEngine`, What-if simulation, predictive alerts, and backtesting |
-| `:cgm-direct` | F | **Android** | `C11` | `source-push` | `:core:domain`, `:core:common` | Direct Libre 2 NFC/BLE sensor communication with the external OOP2 decryptor (no keys or crypto), sensor lifecycle, and the long-lived BLE job of the `full` background service, emitting factory readings only (raw -> `:data-f` -> calibration -> `GlucoseEntryService` pipeline owned by `:calibration`; [ADR 0011](adr/0011-direct-libre2-reading-with-oop2.md), [spec 0008](specs/0008-cgm-direct.md)) |
+| `:cgm-direct` | F | **Android** | `C11` | `source-push` | `:platform:background`, `:core:domain`, `:core:common` | Direct Libre 2 NFC/BLE sensor communication with the external OOP2 decryptor (no keys or crypto), sensor lifecycle, and the long-lived BLE job of the `full` background service, emitting factory readings only (raw -> `:data-f` -> calibration -> `GlucoseEntryService` pipeline owned by `:calibration`; [ADR 0011](adr/0011-direct-libre2-reading-with-oop2.md), [spec 0008](specs/0008-cgm-direct.md)) |
 | `:calibration` | F | **KMP** | `C08` | `model` | `:data-f`, `:diary`, `:core:domain`, `:core:common` | Direct CGM pipeline and the fading meter offset lens (rate guard, sensor-bound, reversible) writing calibrated glucose via `:diary`'s `GlucoseEntryService` ([spec 0010](specs/0010-calibration.md)) |
 | `:ui-full` | F | **Android** | `C10` | `ui` | `:ui-core`, Level B, Level F, `:core:domain`, `:core:common` | `full`-only Compose UI: Level B/F stat tiles, range colours, What-if control, Analytics, and `full` Settings sections ([ADR 0004](adr/0004-shared-level-a-ui-and-localization.md) amendment) |
 | `:app-store` | App (A) | **Android** | `C11` | `app` | `Level A` | Composition root wiring Level A modules only |

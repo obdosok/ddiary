@@ -17,19 +17,26 @@ class FileStoresTest {
         val store = FileSensorTransportStore(dir)
         assertNull(store.load())
         val buffers = listOf(byteArrayOf(9), byteArrayOf(8, 7))
-        store.save(SensorTransport(TAG_SERIAL, byteArrayOf(1, 2, 3, 4, 5, 6), 7, buffers))
+        store.save(testTransport(index = 7, base = 3, buffers = buffers))
         val loaded = FileSensorTransportStore(dir).load()!!
         assertEquals(TAG_SERIAL, loaded.serial)
         assertContentEquals(byteArrayOf(1, 2, 3, 4, 5, 6), loaded.mac)
         assertEquals(7, loaded.connectionIndex)
+        assertEquals(3, loaded.unlockBaseIndex)
+        assertEquals(5, loaded.unlockLimit)
+        assertContentEquals(TAG_ID, loaded.tagId)
+        assertContentEquals(PATCH_BYTES, loaded.patchInfo)
+        assertContentEquals(byteArrayOf(8, 7), loaded.loginFor(4))
+        assertNull(loaded.loginFor(2))
+        assertNull(loaded.loginFor(5))
         assertContentEquals(byteArrayOf(8, 7), loaded.unlockBuffers[1])
     }
 
     @Test
     fun savingReplacesTheEarlierState() {
         val store = FileSensorTransportStore(dir)
-        store.save(SensorTransport(TAG_SERIAL, ByteArray(6), 1, emptyList()))
-        store.save(SensorTransport(TAG_SERIAL, ByteArray(6), 2, emptyList()))
+        store.save(testTransport(index = 1, buffers = emptyList()))
+        store.save(testTransport(index = 2, buffers = emptyList()))
         assertEquals(2, store.load()!!.connectionIndex)
         assertEquals(listOf("libre2-transport.bin"), dir.list()!!.toList())
     }
@@ -37,7 +44,7 @@ class FileStoresTest {
     @Test
     fun clearRemovesTheFile() {
         val store = FileSensorTransportStore(dir)
-        store.save(SensorTransport(TAG_SERIAL, ByteArray(6), 1, emptyList()))
+        store.save(testTransport(index = 1, buffers = emptyList()))
         store.clear()
         assertNull(store.load())
         store.clear()
@@ -53,7 +60,7 @@ class FileStoresTest {
 
     @Test
     fun transportStateNeverPrintsItsContent() {
-        val text = SensorTransport(TAG_SERIAL, byteArrayOf(1, 2, 3, 4, 5, 6), 7, emptyList()).toString()
+        val text = testTransport(index = 7, buffers = emptyList()).toString()
         assertEquals("SensorTransport(redacted)", text)
     }
 

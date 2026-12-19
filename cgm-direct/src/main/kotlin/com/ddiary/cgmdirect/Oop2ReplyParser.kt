@@ -28,6 +28,14 @@ internal object Oop2ReplyParser {
         )
     }
 
+    fun ble(json: String?, fields: Oop2BleFields): Oop2BleReply? = parse(json) { root ->
+        Oop2BleReply(
+            rowId = root.getInt(Oop2Wire.JSON_ROW_ID),
+            glucose = root.optionalString(fields.glucose)?.let { root.getDouble(fields.glucose) },
+            sensorMinute = root.optionalString(fields.sensorMinute)?.let { root.getInt(fields.sensorMinute) },
+        )
+    }
+
     private fun <T> parse(json: String?, build: (JSONObject) -> T): T? = try {
         json?.let { build(JSONObject(it)) }
     } catch (expected: JSONException) {
