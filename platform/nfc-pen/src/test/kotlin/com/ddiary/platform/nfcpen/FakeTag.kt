@@ -41,6 +41,7 @@ internal class FakeTag(
     var failConnect = false
     var failClose = false
     var loseAfterCommands: Int? = null
+    var staleAfterCommands: Int? = null
     var nlenFailures = 0
     var selectApplicationStatus = SW_OK
 
@@ -64,6 +65,7 @@ internal class FakeTag(
 
     override fun transceive(command: ByteArray): ByteArray {
         if (loseAfterCommands?.let { commands.size >= it } == true) throw IOException("tag lost")
+        if (staleAfterCommands?.let { commands.size >= it } == true) throw SecurityException("tag out of date")
         commands += command
         return when (command[1].toInt() and BYTE_MASK) {
             INS_SELECT -> select(command)

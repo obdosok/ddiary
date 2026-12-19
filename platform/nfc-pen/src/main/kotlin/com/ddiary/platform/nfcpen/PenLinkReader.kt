@@ -31,6 +31,9 @@ internal class PenLinkReader(
             PenSessionRunner(link, pause).run(session)
         } catch (expectedLoss: IOException) {
             PenReadResult.TagLost
+        } catch (expectedStaleTag: SecurityException) {
+            // Android reports a tag that left the field before the read as "out of date" (ADR 0010).
+            PenReadResult.TagLost
         } finally {
             close(link)
         }

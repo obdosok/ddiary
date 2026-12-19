@@ -131,6 +131,14 @@ class PenLinkReaderTest {
     }
 
     @Test
+    fun staleTagMidSessionIsTagLostAndTheLinkIsClosed() {
+        val tag = FakeTag(twoSegmentScript()).apply { staleAfterCommands = 30 }
+        assertEquals(PenReadResult.TagLost, read(tag))
+        assertEquals(1, tag.closed)
+        assertEquals(listOf(PenLinkReader.TAG_LOST), records.map { it.eventCode.value })
+    }
+
+    @Test
     fun lostTagDuringConnectIsTagLostAndTheLinkIsClosed() {
         val tag = FakeTag(twoSegmentScript()).apply { failConnect = true }
         assertEquals(PenReadResult.TagLost, read(tag))
