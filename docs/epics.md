@@ -323,6 +323,7 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
 - **Scope:**
   - Starts with a research report, no code ([D190](journal.md); first look: [research 0006](research/0006-libre2-direct-reading-feasibility.md)): NFC activation/readout, BLE streaming and packet decryption, licensing/IP of reverse-engineered decryption in a public repository, OOP2, sensor lifecycle, the sensor streaming BLE to one app at a time (companion and official app lose it), regional variants; the owner decides go or no-go before the ADR and tasks.
   - Its BLE foreground service is the `full` background mechanism once it lands ([D137](journal.md)).
+  - Owner decision ([D191](journal.md)): keep the external OOP2 helper as the decryptor and build `:cgm-direct` in this repository on the companion's proven path (own NFC and BLE, OOP2 bridge); the module licence (GPL-3.0 or clean rewrite) is settled in its ADR; own crypto only as a fallback.
   - Write direct CGM spec section and `:cgm-direct` module spec; scaffold `:data-f` isolated Level F SQLDelight database.
   - Implement `:cgm-direct` NFC scan/activation, BLE streaming/decoding, and sensor lifecycle (warm-up, expiry, replacement).
   - Specify and implement Direct CGM Sensor Setup & Status UI and raw storage/wiring into `:app-full`.

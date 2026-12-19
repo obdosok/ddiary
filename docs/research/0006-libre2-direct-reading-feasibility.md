@@ -82,12 +82,15 @@ The local companion is the owner's own private app (diapilot, source 13), and it
 | C. Public clean-room module | Everything in the public repository, own code, keys obtained from the user's own sensor at runtime, glucose by own fingerstick calibration | takedown risk for anything derived from Abbott binaries; needs a licence decision first | highest |
 | D. Bridge to a community app | Read Juggluco's or xDrip+'s local broadcast or web server as another Level A source (they already decrypt; the exact interface is still to verify) | low for ddiary; depends on their closed or GPL helpers | low: an `:ingest:*` adapter |
 
-**Recommendation (revised after finding 6):** option B, built on the owner's own working path, not on a new one:
+**Owner decision ([D191](../journal.md)):** keep OOP2 as the decryptor and build `:cgm-direct` in this repository, on the owner's own working path. The earlier draft put the module in a private repository; with OOP2 kept, ddiary holds no keys or decryption, so its risk matches xDrip+'s public OOP2 bridge, and only a later own crypto would need that question again.
+
+**Plan:**
 
 1. Until ddiary takes the sensor, the companion keeps it and ddiary reads the calibrated five-minute series through the local events API (option A, already working).
-2. The direct reader moves from the companion into a **private** `:cgm-direct` module for `:app-full` (transport, parsers, the OOP2 bridge, later own crypto), so GPL-derived and crypto-adjacent code never enters the public repository; the public repository holds only the source port, the Level F boundary, and `:data-f`. How a private module joins the public build is an ADR decision.
-3. The glucose scale comes from the Glucometer Calibration epic (next in priority), designed in the public repository from the owner's own calibration rules, not from GPL code.
-4. Switch-over happens once: when ddiary takes the sensor, the companion stops reading it ([D122](../journal.md)); only one app owns the BLE connection.
+2. The direct reader moves from the companion into `:cgm-direct` in this repository (`full` only): NFC, BLE, parsers, and the OOP2 bridge, with no keys or decryption. Its licence is an ADR decision before code: GPL-3.0 for the module (needed if code is ported from xDrip+ or the companion) or a clean rewrite from public protocol descriptions; `:app-store` and Level A never depend on it. The OOP2 replies are untrusted input: check the sender package and the CRC (threat model update with the ADR).
+3. Own crypto replacing OOP2 is a fallback only, if OOP2 breaks or disappears, decided then.
+4. The glucose scale comes from the Glucometer Calibration epic (next in priority), designed in the public repository from the owner's own calibration rules, not from GPL code.
+5. Switch-over happens once: when ddiary takes the sensor, the companion stops reading it ([D122](../journal.md)); only one app owns the BLE connection.
 
 D (reading Juggluco or xDrip+) is unnecessary while the owner's companion already decodes the sensor; C stays not recommended.
 
