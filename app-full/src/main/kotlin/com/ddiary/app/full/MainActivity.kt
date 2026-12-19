@@ -6,6 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -19,6 +20,7 @@ import com.ddiary.ui.screen.history.historyViewModelFactory
 import com.ddiary.ui.screen.home.HomeViewModel
 import com.ddiary.ui.screen.home.homeViewModelFactory
 import com.ddiary.ui.screen.settings.AiSettingsViewModel
+import com.ddiary.ui.screen.settings.BackgroundSettingsViewModel
 import com.ddiary.ui.screen.settings.BasalScheduleViewModel
 import com.ddiary.ui.screen.settings.DataSourcesViewModel
 import com.ddiary.ui.screen.settings.InjectionSitesViewModel
@@ -28,6 +30,7 @@ import com.ddiary.ui.screen.settings.SettingsDependencies
 import com.ddiary.ui.screen.settings.SettingsViewModel
 import com.ddiary.ui.screen.settings.SiteEditViewModel
 import com.ddiary.ui.screen.settings.aiSettingsViewModelFactory
+import com.ddiary.ui.screen.settings.backgroundSettingsViewModelFactory
 import com.ddiary.ui.screen.settings.basalScheduleViewModelFactory
 import com.ddiary.ui.screen.settings.injectionSitesViewModelFactory
 import com.ddiary.ui.screen.settings.insulinCatalogViewModelFactory
@@ -103,6 +106,7 @@ private fun rememberSettingsViewModels(
     dataSources: DataSourcesViewModel,
     aiSettingsFactory: ViewModelProvider.Factory,
 ): SettingsViewModels {
+    val application = LocalContext.current.applicationContext as DdiaryApplication
     val settings: SettingsViewModel = viewModel(
         factory = remember(dependencies) { settingsViewModelFactory(dependencies) },
     )
@@ -131,8 +135,14 @@ private fun rememberSettingsViewModels(
         factory = targetRangeFactory,
     )
     val aiSettings: AiSettingsViewModel = viewModel(key = "ai-settings", factory = aiSettingsFactory)
+    val background: BackgroundSettingsViewModel = viewModel(
+        key = "background-settings",
+        factory = remember(application) {
+            backgroundSettingsViewModelFactory(application.backgroundSystem, application.logging.clock)
+        },
+    )
     return SettingsViewModels(
-        settings, catalog, edit, sites, siteEdit, basalSchedule, dataSources, targetRange, aiSettings,
+        settings, catalog, edit, sites, siteEdit, basalSchedule, dataSources, targetRange, aiSettings, background,
     )
 }
 

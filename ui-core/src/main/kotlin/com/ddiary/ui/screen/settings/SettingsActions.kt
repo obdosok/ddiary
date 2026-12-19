@@ -10,4 +10,5 @@ data class SettingsActions(
     val onInsulinEdit: (String?) -> Unit = {},
     val sites: InjectionSitesActions = InjectionSitesActions(),
     val dataSources: DataSourcesActions = DataSourcesActions(),
+    val background: BackgroundActions = BackgroundActions(),
 )

@@ -501,4 +501,21 @@
     <string name="background_channel_name">Текущий сахар</string>
     <string name="background_notification_public">ddiary · фоновое обновление</string>
     <string name="background_waiting">ddiary · ожидаем данные</string>
+    <!-- Settings → Background updates and the Home setup card (UI spec 0015) -->
+    <string name="background_section">Фоновое обновление</string>
+    <string name="background_notifications">Уведомления</string>
+    <string name="background_exact_timing">Точное время</string>
+    <string name="background_exact_timing_helper">Во сне телефона обновления могут опаздывать</string>
+    <string name="background_battery">Оптимизация батареи</string>
+    <string name="background_battery_helper">На некоторых телефонах нужно ещё включить автозапуск ddiary в настройках телефона</string>
+    <string name="background_allowed">Разрешено</string>
+    <string name="background_not_allowed">Не разрешено</string>
+    <string name="background_allow">Разрешить</string>
+    <string name="background_not_optimised">Не оптимизируется</string>
+    <string name="background_optimised">Оптимизируется</string>
+    <string name="background_change">Изменить</string>
+    <string name="background_lock_screen">Показывать сахар на экране блокировки</string>
+    <string name="background_setup_title">Обновлять данные в фоне</string>
+    <string name="background_setup_action">Настроить</string>
+    <string name="background_setup_later">Не сейчас</string>
 </resources>

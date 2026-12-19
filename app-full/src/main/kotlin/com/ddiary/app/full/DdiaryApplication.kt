@@ -23,6 +23,7 @@ import com.ddiary.ui.screen.composer.ComposerRepositories
 import com.ddiary.ui.screen.history.HistoryDependencies
 import com.ddiary.ui.screen.home.HomeDependencies
 import com.ddiary.ui.screen.manualglucose.ManualGlucoseDependencies
+import com.ddiary.ui.screen.settings.BackgroundSystem
 import com.ddiary.ui.time.LocalDateTimeConverter
 import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
@@ -84,6 +85,9 @@ class DdiaryApplication : Application(), WidgetDependenciesProvider {
         get() = requireNotNull(offsets) { "The offset resolver is created in onCreate" }
     val levelB: LevelBWiring
         get() = requireNotNull(levelBComponents) { "The Level B wiring is created in onCreate" }
+
+    /** The Background updates port, set by `installBackground` while the application is created. */
+    internal lateinit var backgroundSystem: BackgroundSystem
 
     override val widgetDependencies: WidgetDependencies
         get() = requireNotNull(widgetComponents) { "The widget wiring is created in onCreate" }

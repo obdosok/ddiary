@@ -1,6 +1,7 @@
 package com.ddiary.app.store
 
 import com.ddiary.ui.screen.settings.AiSettingsViewModel
+import com.ddiary.ui.screen.settings.BackgroundSettingsViewModel
 import com.ddiary.ui.screen.settings.BasalScheduleViewModel
 import com.ddiary.ui.screen.settings.DataSourcesViewModel
 import com.ddiary.ui.screen.settings.InjectionSitesViewModel
@@ -18,4 +19,5 @@ internal data class SettingsViewModels(
     val basalSchedule: BasalScheduleViewModel,
     val dataSources: DataSourcesViewModel,
     val aiSettings: AiSettingsViewModel,
+    val background: BackgroundSettingsViewModel,
 )

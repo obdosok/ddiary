@@ -23,6 +23,7 @@ import com.ddiary.ui.screen.home.HomeActions
 import com.ddiary.ui.screen.home.HomeViewModel
 import com.ddiary.ui.screen.home.homeScreen
 import com.ddiary.ui.screen.settings.AiRowSummary
+import com.ddiary.ui.screen.settings.BackgroundActions
 import com.ddiary.ui.screen.settings.BasalScheduleUiState
 import com.ddiary.ui.screen.settings.BasalScheduleViewModel
 import com.ddiary.ui.screen.settings.DataSourcesActions
@@ -71,6 +72,7 @@ internal fun appShell(
         shellViewModel.onBack()
     }
     composerSnackbarHost(composerViewModel, snackbarHostState)
+    val backgroundSetup = backgroundSetupCard(settings.background, openSources(settingsRoute, shellViewModel))
     shellScaffold(
         bottomBar = BottomBarConfig(
             selectedItem = destination.barItem,
@@ -92,6 +94,7 @@ internal fun appShell(
                         onRefresh = settings.dataSources::onRefresh,
                         onOpenSources = openSources(settingsRoute, shellViewModel),
                         onRecordClick = composerViewModel::onEditOpened,
+                        backgroundSetup = backgroundSetup,
                     ),
                     chart = rememberChartCard(chart, composerViewModel),
                     contentPadding = contentPadding,
@@ -185,6 +188,7 @@ private fun settingsDestination(
     val sitesState by settings.sites.state.collectAsStateWithLifecycle()
     val dataSourcesState by settings.dataSources.state.collectAsStateWithLifecycle()
     val aiState by settings.aiSettings.state.collectAsStateWithLifecycle()
+    val backgroundState by settings.background.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     settingsScreen(
         state = state.copy(
@@ -192,6 +196,7 @@ private fun settingsDestination(
             sites = sitesState,
             dataSources = dataSourcesState,
             ai = AiRowSummary(aiState.setUpProvider),
+            background = backgroundState,
         ),
         actions = SettingsActions(
             onDisplayUnitSelected = settings.settings::onDisplayUnitSelected,
@@ -208,6 +213,13 @@ private fun settingsDestination(
             dataSources = DataSourcesActions(
                 onRefresh = settings.dataSources::onRefresh,
                 onReview = settings.dataSources::onReviewClicked,
+            ),
+            background = BackgroundActions(
+                onEnabledChange = settings.background::onEnabledChange,
+                onLockScreenChange = settings.background::onLockScreenChange,
+                onAllowNotifications = settings.background::onAllowNotifications,
+                onAllowExactTiming = settings.background::onAllowExactTiming,
+                onChangeBattery = settings.background::onChangeBattery,
             ),
         ),
         route = route,

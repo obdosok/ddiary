@@ -475,4 +475,21 @@
     <string name="background_channel_name">Current glucose</string>
     <string name="background_notification_public">ddiary · background updates</string>
     <string name="background_waiting">ddiary · waiting for data</string>
+    <!-- Settings → Background updates and the Home setup card (UI spec 0015) -->
+    <string name="background_section">Background updates</string>
+    <string name="background_notifications">Notifications</string>
+    <string name="background_exact_timing">Exact timing</string>
+    <string name="background_exact_timing_helper">Updates may be late while the phone sleeps</string>
+    <string name="background_battery">Battery optimisation</string>
+    <string name="background_battery_helper">Some phones also need Autostart turned on for ddiary in the phone\'s settings</string>
+    <string name="background_allowed">Allowed</string>
+    <string name="background_not_allowed">Not allowed</string>
+    <string name="background_allow">Allow</string>
+    <string name="background_not_optimised">Not optimised</string>
+    <string name="background_optimised">Optimised</string>
+    <string name="background_change">Change</string>
+    <string name="background_lock_screen">Show glucose on the lock screen</string>
+    <string name="background_setup_title">Keep data current in the background</string>
+    <string name="background_setup_action">Set up</string>
+    <string name="background_setup_later">Not now</string>
 </resources>
