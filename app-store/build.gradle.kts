@@ -62,6 +62,7 @@ dependencies {
     implementation(project(":platform:keystore"))
     implementation(project(":platform:logging"))
     implementation(project(":platform:nfc-pen"))
+    implementation(project(":platform:watch-server"))
     implementation(project(":platform:widget"))
     implementation(project(":ui-core"))
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit:2.4.21")

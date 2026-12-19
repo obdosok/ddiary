@@ -34,6 +34,8 @@ class BackgroundSectionUiTest {
         onAllowNotifications = { calls += "notifications" },
         onAllowExactTiming = { calls += "exact" },
         onChangeBattery = { calls += "battery" },
+        onWatchEnabledChange = { calls += "watch=$it" },
+        onWatchPortChange = { calls += "port=$it" },
     )
 
     private fun show(state: BackgroundUiState) = composeRule.setContent {
@@ -97,6 +99,29 @@ class BackgroundSectionUiTest {
         composeRule.onNodeWithText("Show glucose on the lock screen").assertIsOff().performClick()
 
         assertEquals(listOf("enabled=false", "lock=true"), calls)
+    }
+
+    @Test
+    fun watchServerRowShowsTheSwitchPortAndStateLine() {
+        show(BackgroundUiState(watch = WatchServerSetting(enabled = false)))
+        composeRule.onNodeWithText("Watch server").assertIsOff().performClick()
+        composeRule.onNodeWithText("Off").assertIsDisplayed()
+        composeRule.onNodeWithText("For a watch face that reads 127.0.0.1").assertIsDisplayed()
+        composeRule.onNodeWithText("Port").assertDoesNotExist()
+        assertEquals(listOf("watch=true"), calls)
+    }
+
+    @Test
+    fun watchServerStateLineReportsListeningAndBusyPorts() {
+        show(BackgroundUiState(watch = WatchServerSetting(true, 29863, WatchServerStatus.LISTENING)))
+        composeRule.onNodeWithText("Listening on 29863").assertIsDisplayed()
+        composeRule.onNodeWithText("Port").assertIsDisplayed()
+    }
+
+    @Test
+    fun watchServerBusyPortIsRetried() {
+        show(BackgroundUiState(watch = WatchServerSetting(true, 29863, WatchServerStatus.BUSY)))
+        composeRule.onNodeWithText("Port 29863 is busy, retrying").assertIsDisplayed()
     }
 
     @Test

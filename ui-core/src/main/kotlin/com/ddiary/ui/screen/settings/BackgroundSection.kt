@@ -79,11 +79,12 @@ fun backgroundSection(
             checked = state.showOnLockScreen,
             onCheckedChange = actions.onLockScreenChange,
         )
+        watchServerRow(state.watch, actions)
     }
 }
 
 @Composable
-private fun switchRow(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+internal fun switchRow(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     Row(

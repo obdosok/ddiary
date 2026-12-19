@@ -515,6 +515,12 @@
     <string name="background_optimised">Оптимизируется</string>
     <string name="background_change">Изменить</string>
     <string name="background_lock_screen">Показывать сахар на экране блокировки</string>
+    <string name="background_watch_server">Сервер для часов</string>
+    <string name="background_watch_port">Порт</string>
+    <string name="background_watch_listening">Работает на порту %1$d</string>
+    <string name="background_watch_busy">Порт %1$d занят, повтор</string>
+    <string name="background_watch_off">Выключен</string>
+    <string name="background_watch_helper">Для циферблата, который читает 127.0.0.1</string>
     <string name="background_setup_title">Обновлять данные в фоне</string>
     <string name="background_setup_action">Настроить</string>
     <string name="background_setup_later">Не сейчас</string>
