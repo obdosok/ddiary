@@ -30,12 +30,12 @@ Proposed (2026-12-19)
 
 - `:cgm-direct` (Level F, Android, `C11`, depends on `:core:domain` and `:core:common`): NFC readout, OOP2 bridge, BLE session, FRAM and patch-info parsing, sensor lifecycle. It emits `DirectCgmEvent`s (sensor scanned, minute reading, backfill batch, link state) as a `Flow`; it knows no database and no Level A write path.
 - `:data-f` (Level F, KMP, `C08`): the separate Level F SQLite file; this epic adds the sensor session and the per-minute factory reading tables only ([`:data-f` module spec](../specs/0009-data-f.md)). Calibration points and model tables come with their epics.
-- `:calibration` (Level F, KMP, `C08`) owns the pipeline: `DirectCgmEvent` -> `:data-f` (every minute) -> calibration lens -> `GlucoseEntryService` (one reading per 5-minute sensor slot). In this epic the lens is the identity (factory value); the Glucometer Calibration epic adds the real one.
+- `:calibration` (Level F, KMP, `C08`) owns the pipeline: `DirectCgmEvent` -> `:data-f` (every minute) -> calibration lens -> `GlucoseEntryService` (one reading per sensor minute since [D237](../journal.md); first one per 5-minute slot). In this epic the lens is the identity (factory value); the Glucometer Calibration epic adds the real one.
 - `:app-full` wires the three and adds the `full` Settings screens from `:ui-full`.
 
 ### 3. Level A records
 
-- Source `SourceId.CGM_DIRECT`, external ID `libre2:<serial>:<sensorMinute>` for the sensor minutes divisible by 5, so BLE, NFC trend and NFC history values of the same slot are one record and a backfill never duplicates.
+- Source `SourceId.CGM_DIRECT`, external ID `libre2:<serial>:<sensorMinute>` for every sensor minute ([D237](../journal.md)), so BLE, NFC trend and NFC history values of the same minute are one record and a backfill never duplicates.
 - The factory value is labelled "Libre 2 · factory scale" wherever the source is named until a calibration lens applies (owner, [D202](../journal.md)); plausibility and `LO`/`HI` follow [spec 2.2](../spec.md#22-storage-plausibility-and-refresh-frequency-level-a).
 - No cross-source deduplication: when `ddiary` takes the sensor, the companion stops producing glucose, so the two sources do not overlap in time.
 
@@ -72,4 +72,4 @@ Proposed (2026-12-19)
 - **GPL-3.0 for `:cgm-direct` with ported parsers:** faster to write, but mixes licences in one repository and binds `:app-full` to GPL on any distribution.
 - **Own decryption now:** removes OOP2, but brings keys derived from Abbott software into a public repository ([research 0006 Section 3](../research/0006-libre2-direct-reading-feasibility.md#3-intellectual-property-real-takedown-precedent-in-public-repositories)).
 - **A second foreground service for BLE:** two notifications and two lifecycles; ADR 0009 already hosts long-lived jobs.
-- **Writing every minute to Level A:** five times the rows of other sources for a freshness gain the 5-minute slot and the minute table in `:data-f` already cover.
+- **Writing every minute to Level A:** first rejected (five times the rows of other sources); adopted by the owner after the first phone stream, because the shown value then lagged the sensor by up to 5 minutes ([D237](../journal.md)).
