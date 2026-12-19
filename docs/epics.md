@@ -339,14 +339,20 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
 
 ### Later: Widget & Watch Server
 
-- **Status:** open *(coarse; Level A, `store` + `full`)*
-- **Components touched:** `C11`
-- **Scope:**
-  - Keep data current in the background at the CGM cadence from the local companion: [T11.29](tasks/C11/T11.29-continuous-background-sync.md), the mechanism decided at this epic's planning ([D137](journal.md), [D190](journal.md)).
-  - Typed DB change stream if the widget needs it: [T03.5](tasks/C03/T03.5-reactive-db-change-stream.md).
-  - Implement `:platform:widget` Jetpack Glance home-screen widget (reading Level A repo/change stream + `:ui-core`).
-  - Implement `:platform:watch-server` loopback `127.0.0.1` HTTP server for companion watch readout.
-  - Wire both into `:app-store` / `:app-full` composition roots with lifecycle and security checks.
+- **Status:** in progress *(Level A, `store` + `full`; Level B additions in `full`)*
+- **Goal:** keep data current with the app closed through one background service per app, show the latest reading in an ongoing notification and a home-screen widget; the watch server follows once `ddiary` is the primary source.
+- **Components touched:** `C10`, `C11` (`C07` for the `full` additions)
+- **Acceptance scenario:** Install `:app-full` next to the local companion; with Background updates on, lock the phone overnight: in the morning the chart has every companion reading, each arrived within about a minute of the companion's grid; the notification shows the latest value on the lock screen and hides it when the switch is off; the widget shows the value, age, source arrow and the last 4 hours, goes stale after 15 minutes without data, and opens Home on tap; after a reboot the service runs without opening the app; turning Background updates off removes the notification. `full` adds the range band, range colour and app-computed delta. `:app-store` builds and shows the Level A parts.
+- **Planning notes:** plan approved by the owner on 2026-12-19 ([D194](journal.md)–[D197](journal.md)): mechanism [ADR 0009](adr/0009-background-service-and-tick.md) (Proposed; accepted after T11.29's overnight phone check), UI in [UI spec 0015](specs/ui/0015-background-widget-and-notification.md), threat model updated. The Libre 2 BLE work later joins the same service as a long-lived job with `connectedDevice` (Direct CGM). The typed change stream T03.5 is not needed and moves to Forecast, What-if & Predictive Alerts. Streams: background (T11.30 → T11.29 → T10.40) and widget (T11.2 in parallel with T11.30), then T11.31. Shared files: this epic owns the foreground-service block in both app manifests, `:platform:background` and `:platform:widget`; strings in the `background_` and `widget_` blocks. Risk tiers: R2 for the service and sync, R1 for the widget and Settings, R3 for the Level B additions (owner gate).
+- **Tasks (delivery order):**
+
+  1. [T02.44](tasks/C02/T02.44-manifest-rules-background-and-widget.md) — Manifest rules for the background service and the widget (R3, S; the owner merges)
+  2. [T11.30](tasks/C11/T11.30-platform-background-service-and-tick.md) — Create `:platform:background`: foreground service, sync tick, boot start, notification (R2, M)
+  3. [T11.2](tasks/C11/T11.2-platform-widget-glance.md) — Implement the `:platform:widget` Glance widget, Level A (R1, M)
+  4. [T11.29](tasks/C11/T11.29-continuous-background-sync.md) — Keep data current in the background in both apps; overnight phone check (R2, M)
+  5. [T10.40](tasks/C10/T10.40-settings-background-updates.md) — Settings → Background updates and the Home setup card (R1, M)
+  6. [T11.31](tasks/C11/T11.31-level-b-widget-and-notification.md) — Level B in `full`: range band, colour and app-computed delta (R3, S)
+  7. [T11.3](tasks/C11/T11.3-platform-watch-server.md) — `:platform:watch-server` loopback server, after `ddiary` becomes the primary source ([D196](journal.md))
 
 ### Later: NFC Smart Pen
 
@@ -354,7 +360,7 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
 - **Goal:** Holding a NovoPen 6 / Echo Plus to the phone while ddiary is open logs what the pen dispensed: the insulin is asked once per pen, likely air shots are marked and switchable, doses already in the diary are skipped, and a result sheet offers Undo. A dose log only, never dose advice.
 - **Components touched:** `C01`, `C03`, `C04`, `C06`, `C10`, `C11`
 - **Acceptance scenario:** Install `:app-store` on the phone; open ddiary and hold a pen to the phone: the New pen sheet shows the model and dose count; choose its insulin and "last 7 days", Save: the result lists the new doses with a 2 U flow check marked as an air shot; switch one air shot off and on; History and the chart show the doses with the default site; hold the pen again: "No new doses"; delete one pen dose in History and read again: it stays deleted; doses the companion already imported show as already in the diary; a basal pen closes the basal reminder; Settings → NFC pens shows the pen, Forget keeps the doses and the next read asks for the insulin again.
-- **Planning notes (2026-12-19 on main `6c4f0c16`; breakdown approved by the owner on 2026-12-19, [D198](journal.md), [D199](journal.md)):** research [0007](research/0007-novopen-nfc-protocol-and-licensing.md); clean implementation and tap reader in [ADR 0010](adr/0010-nfc-smart-pen-reading.md) (Proposed); [UI spec 0009](specs/ui/0009-nfc-pen-scan-flow.md) and prototype v12; this epic owns the Level A migrations of the period (`17.sqm`). Streams: A = T06.12 → T06.6 (protocol); B = T03.20 → T04.3 + T04.2 (one PR) → T10.16 → T10.41; T11.32 joins them. T06.6 needs the `PenScan` types from T04.2. NFC dispatch with the Libre reader follows ADR 0010 Decision 3.
+- **Planning notes (2026-12-19 on main `6c4f0c16`; breakdown approved by the owner on 2026-12-19, [D199](journal.md), [D200](journal.md)):** research [0007](research/0007-novopen-nfc-protocol-and-licensing.md); clean implementation and tap reader in [ADR 0010](adr/0010-nfc-smart-pen-reading.md) (Proposed); [UI spec 0009](specs/ui/0009-nfc-pen-scan-flow.md) and prototype v12; this epic owns the Level A migrations of the period (`17.sqm`). Streams: A = T06.12 → T06.6 (protocol); B = T03.20 → T04.3 + T04.2 (one PR) → T10.16 → T10.41; T11.32 joins them. T06.6 needs the `PenScan` types from T04.2. NFC dispatch with the Libre reader follows ADR 0010 Decision 3.
 - **Tasks (delivery order):**
   1. [T06.7](tasks/C06/T06.7-research-novopen-nfc-protocol.md) — Research NovoPen 6 / Echo Plus NFC protocol and store-policy feasibility (done)
   2. [T10.15](tasks/C10/T10.15-screen-spec-nfc-pen-scan-flow.md) — Screen spec for the NFC pen scan flow (done)
@@ -365,7 +371,7 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
   7. [T06.6](tasks/C06/T06.6-platform-nfc-pen-adapter.md) — NFC pen session, `IsoDep` transport and `PenTagReader` (A, R2, M; after 4 and 6)
   8. [T10.16](tasks/C10/T10.16-screen-nfc-pen-scan-flow.md) — NFC pen sheet in `:ui-core` (A, R1, M; after 6)
   9. [T10.41](tasks/C10/T10.41-settings-nfc-pens.md) — Settings → NFC pens and the air-shot window (A, R1, M; after 3 and 5)
-  10. [T11.32](tasks/C11/T11.32-app-nfc-reader-mode-wiring.md) — NFC reader-mode switch and pen wiring in both apps (A, R1, S; last)
+  10. [T11.32](tasks/C11/T11.32-app-nfc-reader-mode-wiring.md) — NFC reader-mode switch and pen wiring in both apps, NFC in the manifest check (A, R3, S; after T02.44; last; the owner merges)
 
 ### Later: Physiological Model
 
@@ -385,6 +391,7 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
   - Define versioned `GlucoseForecastEngine` contract and backtesting harness.
   - Implement baseline 3–4 h physiological forecast engine with inertia and 20–30 min predictive hypoglycemia alert evaluator.
   - Notifications foundation (channels, permission, localized texts) with the Level B threshold and "no glucose data" alerts: [T07.3](tasks/C07/T07.3-insights-threshold-and-no-data-alerts.md) ([D190](journal.md)).
+  - Typed DB change stream for the alert and model consumers: [T03.5](tasks/C03/T03.5-reactive-db-change-stream.md) ([D197](journal.md)).
   - Implement non-dosing What-if simulation controller (slider at `0`, band only, never copies into diary).
   - Specify and implement Forecast & What-if Simulator Overlay UI and `:app-full` live-loop wiring.
 
