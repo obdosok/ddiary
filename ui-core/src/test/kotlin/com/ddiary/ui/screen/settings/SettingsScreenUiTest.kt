@@ -22,6 +22,7 @@ import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.ddiary.diary.BasalSchedule
@@ -143,6 +144,7 @@ class SettingsScreenUiTest {
             .assertHasClickAction()
         composeRule.onNodeWithText("Glucose units").assertIsDisplayed()
         composeRule.onNodeWithText("About ddiary")
+            .performScrollTo()
             .assertIsDisplayed()
             .assertHasClickAction()
             .assertHeightIsAtLeast(48.dp)
@@ -152,7 +154,7 @@ class SettingsScreenUiTest {
     fun theAboutRowOpensAboutThroughTheRouteCallback() {
         val routes = mutableListOf<SettingsRoute>()
         showSettings(onRouteChange = { routes += it })
-        composeRule.onNodeWithText("About ddiary").performClick()
+        composeRule.onNodeWithText("About ddiary").performScrollTo().performClick()
         composeRule.waitForIdle()
         assertEquals(listOf<SettingsRoute>(SettingsRoute.ABOUT), routes)
         val heading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
@@ -263,6 +265,7 @@ class SettingsScreenUiTest {
             }
         }
         composeRule.waitForIdle()
+        composeRule.onNodeWithText("Other").performScrollTo()
         val other = composeRule.onNodeWithText("Other").fetchSemanticsNode().boundsInRoot
         val extra = composeRule.onNodeWithText("Full edition slot")
         extra.assertIsDisplayed()
@@ -273,6 +276,7 @@ class SettingsScreenUiTest {
     @Test
     fun otherHeadingDirectlyFollowsTheAiGroupWithoutFullSections() {
         showSettings()
+        composeRule.onNodeWithText("Other").performScrollTo()
         val lastSectionRow = composeRule
             .onNodeWithText("Not set up")
             .fetchSemanticsNode()
