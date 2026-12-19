@@ -346,12 +346,13 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
 - **Planning notes:** plan approved by the owner on 2026-12-19 ([D194](journal.md)–[D197](journal.md)): mechanism [ADR 0009](adr/0009-background-service-and-tick.md) (Proposed; accepted after T11.29's overnight phone check), UI in [UI spec 0015](specs/ui/0015-background-widget-and-notification.md), threat model updated. The Libre 2 BLE work later joins the same service as a long-lived job with `connectedDevice` (Direct CGM). The typed change stream T03.5 is not needed and moves to Forecast, What-if & Predictive Alerts. Streams: background (T11.30 → T11.29 → T10.40) and widget (T11.2 in parallel with T11.30), then T11.31. Shared files: this epic owns the foreground-service block in both app manifests, `:platform:background` and `:platform:widget`; strings in the `background_` and `widget_` blocks. Risk tiers: R2 for the service and sync, R1 for the widget and Settings, R3 for the Level B additions (owner gate).
 - **Tasks (delivery order):**
 
-  1. [T11.30](tasks/C11/T11.30-platform-background-service-and-tick.md) — Create `:platform:background`: foreground service, sync tick, boot start, notification (R2, M)
-  2. [T11.2](tasks/C11/T11.2-platform-widget-glance.md) — Implement the `:platform:widget` Glance widget, Level A (R1, M)
-  3. [T11.29](tasks/C11/T11.29-continuous-background-sync.md) — Keep data current in the background in both apps; overnight phone check (R2, M)
-  4. [T10.40](tasks/C10/T10.40-settings-background-updates.md) — Settings → Background updates and the Home setup card (R1, M)
-  5. [T11.31](tasks/C11/T11.31-level-b-widget-and-notification.md) — Level B in `full`: range band, colour and app-computed delta (R3, S)
-  6. [T11.3](tasks/C11/T11.3-platform-watch-server.md) — `:platform:watch-server` loopback server, after `ddiary` becomes the primary source ([D196](journal.md))
+  1. [T02.44](tasks/C02/T02.44-manifest-rules-background-and-widget.md) — Manifest rules for the background service and the widget (R3, S; the owner merges)
+  2. [T11.30](tasks/C11/T11.30-platform-background-service-and-tick.md) — Create `:platform:background`: foreground service, sync tick, boot start, notification (R2, M)
+  3. [T11.2](tasks/C11/T11.2-platform-widget-glance.md) — Implement the `:platform:widget` Glance widget, Level A (R1, M)
+  4. [T11.29](tasks/C11/T11.29-continuous-background-sync.md) — Keep data current in the background in both apps; overnight phone check (R2, M)
+  5. [T10.40](tasks/C10/T10.40-settings-background-updates.md) — Settings → Background updates and the Home setup card (R1, M)
+  6. [T11.31](tasks/C11/T11.31-level-b-widget-and-notification.md) — Level B in `full`: range band, colour and app-computed delta (R3, S)
+  7. [T11.3](tasks/C11/T11.3-platform-watch-server.md) — `:platform:watch-server` loopback server, after `ddiary` becomes the primary source ([D196](journal.md))
 
 ### Later: NFC Smart Pen
 
