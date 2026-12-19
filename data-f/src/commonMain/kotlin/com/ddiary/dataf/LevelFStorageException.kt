@@ -8,5 +8,5 @@ class LevelFStorageException(
     val reason: Reason,
     cause: Throwable? = null,
 ) : Exception("Level F storage failure: ${reason.name}", cause) {
-    enum class Reason { DATABASE_FAILURE, UNKNOWN_SESSION }
+    enum class Reason { DATABASE_FAILURE, UNKNOWN_SESSION, UNKNOWN_CHECK }
 }
