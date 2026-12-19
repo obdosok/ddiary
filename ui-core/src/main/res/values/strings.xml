@@ -436,6 +436,8 @@
     <string name="ai_save_checked">Checked, save</string>
     <string name="ai_error_offline">No connection to %1$s. Try again or enter the meal yourself.</string>
     <string name="ai_error_key">%1$s refused the key. Check it in Settings.</string>
+    <string name="ai_error_model">%1$s doesn\'t know the model “%2$s”. Check the model name in Settings.</string>
+    <string name="ai_error_limit">%1$s is limiting requests or the account is out of credit. Try again later or check your account.</string>
     <string name="ai_error_failed">Couldn\'t estimate this meal. Enter it yourself or add details.</string>
     <string name="ai_setup_title">Set up AI</string>
     <string name="ai_setup_body">Choose a provider and add your own key in Settings to estimate meals.</string>

@@ -458,6 +458,8 @@
     <string name="ai_save_checked">Проверил, сохранить</string>
     <string name="ai_error_offline">Нет связи с %1$s. Повторите или введите вручную.</string>
     <string name="ai_error_key">%1$s не принял ключ. Проверьте его в настройках.</string>
+    <string name="ai_error_model">%1$s не знает модель «%2$s». Проверьте название модели в настройках.</string>
+    <string name="ai_error_limit">%1$s ограничивает запросы или на счёте нет средств. Повторите позже или проверьте аккаунт.</string>
     <string name="ai_error_failed">Не удалось оценить. Введите вручную или уточните описание.</string>
     <string name="ai_setup_title">Настройте ИИ</string>
     <string name="ai_setup_body">Выберите провайдера и добавьте свой ключ в настройках, чтобы оценивать еду.</string>
