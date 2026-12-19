@@ -9,6 +9,7 @@ Level F KMP module, `full` only (`com.ddiary.calibration`). See [spec 2.4](../sp
 ## Public Types & Entrypoints
 
 - `DirectCgmPipeline` (T08.7): its own input values (session start, minute value with origin) -> `:data-f` -> lens -> `GlucoseEntryService.importBatch` for sensor minutes divisible by 5.
+  Stored minutes of a slot are read back from `:data-f` before import, so its origin priority decides the shown value; `sourceRevision` is the import time in epoch milliseconds (a later import of the slot replaces the earlier one). A `:data-f` failure is logged once (`calibration.session_store_failed`, `calibration.reading_store_failed`) and skips that batch; an entry-service failure is logged once by the service itself; the next call still flows, cancellation is rethrown.
 - `MeterOffsetLens` (pure): `evaluate(check, minutes): CheckVerdict` and `offsetAt(time, acceptedChecks): Double` (mg/dL, 0 when none applies).
 - `CalibrationCoordinator` (T08.9): reacts to fingersticks, check exclusions, edits, deletions and the setting, and re-imports the affected Level A slots.
 
