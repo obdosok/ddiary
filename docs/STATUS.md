@@ -2,7 +2,7 @@
 
 - **Branch:** `main`
 - **Active task:** EP04 Meal AI stream B; EP02b Manual Meals done and accepted on the owner's phone ([D188](journal.md)); EP03 Real Data & Chart done and accepted on the owner's phone ([D170](journal.md)): companion sync, chart with minimap and jump to date, imported records in History, Level B basics in `full`, Home layout D
-  - Widget & Watch Server: plan approved ([D194](journal.md)–[D197](journal.md)), ADR 0009 Proposed; next T02.44 (manifest rules, owner merges), T11.30 and T11.2 in parallel, then T11.29 with the overnight phone check, T10.40, T11.31 (R3); T11.3 after Direct CGM
+  - Widget & Watch Server: plan approved ([D194](journal.md)–[D197](journal.md)), ADR 0009 Proposed; T02.44, T11.30, T11.2, T11.29 merged; next the overnight phone check (then ADR 0009 acceptance), T10.40, T11.31 (R3); T11.3 after Direct CGM
   - Direct CGM (Libre 2): plan approved ([D202](journal.md)); next T08.2 and T11.20, then the sensor stream; BLE wiring waits for the background service (T11.30) and the NFC shell switch
 - **Phase:** EP04 implementation
 - **Waiting on owner:** none
