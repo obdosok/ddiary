@@ -19,8 +19,10 @@ object Background {
 
     fun stop(context: Context) {
         context.stopService(serviceIntent(context))
-        AndroidAlarmScheduler(context).cancel()
+        cancelTicks(context)
     }
+
+    internal fun cancelTicks(context: Context) = AndroidAlarmScheduler(context).cancel()
 
     internal fun requireSetup(): BackgroundSetup =
         checkNotNull(setup) { "Background.install must run in Application.onCreate" }
@@ -37,6 +39,7 @@ object Background {
             wakeLock = BoundedWakeLock(context),
             failures = FailureLogger(setup.logger, setup.clock, setup.ids),
             scheduler = tickScheduler(context, setup),
+            isEnabled = setup.isEnabled,
         )
     }
 

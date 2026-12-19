@@ -45,7 +45,7 @@ class BackgroundRuntimeTest {
         val content = FakeContent()
         runtime(testSetup(listOf(FakeJob()), logger, content)).start()
         testScheduler.runCurrent()
-        val update = OngoingNotification("5.6", "12:05", true)
+        val update = OngoingNotification("5.6", "12:05", true, "ddiary")
         content.flow.emit(update)
         testScheduler.runCurrent()
 
@@ -112,7 +112,7 @@ class BackgroundRuntimeTest {
     @Test
     fun failingContentFlowIsLoggedOnce() = runTest(StandardTestDispatcher()) {
         val content = object : OngoingNotificationContent {
-            override val initial = OngoingNotification("t", "x", false)
+            override val initial = OngoingNotification("t", "x", false, "ddiary")
             override val updates: Flow<OngoingNotification> = flow { error("boom") }
         }
         runtime(testSetup(listOf(FakeJob()), logger, content)).start()

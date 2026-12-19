@@ -79,9 +79,30 @@ class AndroidAdaptersTest {
         assertFalse(channel.shouldVibrate())
         assertFalse(channel.canShowBadge())
 
-        val built = notifications.build(OngoingNotification("5.6", "12:05", true))
+        val built = notifications.build(OngoingNotification("5.6", "12:05", true, "ddiary"))
         assertTrue(built.flags and android.app.Notification.FLAG_ONGOING_EVENT != 0)
         assertTrue(built.flags and android.app.Notification.FLAG_ONLY_ALERT_ONCE != 0)
+    }
+
+    @Test
+    fun hiddenLockScreenCarriesAPublicVersionWithoutTheValue() {
+        val notifications = OngoingNotifications(app, "Background updates")
+        val built = notifications.build(OngoingNotification("5.6", "12:05", false, "ddiary · background updates"))
+
+        assertEquals(android.app.Notification.VISIBILITY_PRIVATE, built.visibility)
+        val public = built.publicVersion
+        assertNotNull(public)
+        assertEquals("ddiary · background updates", public.extras.getCharSequence(android.app.Notification.EXTRA_TITLE))
+        assertNull(public.extras.getCharSequence(android.app.Notification.EXTRA_TEXT))
+    }
+
+    @Test
+    fun visibleLockScreenHasNoPublicVersion() {
+        val built = OngoingNotifications(app, "Background updates")
+            .build(OngoingNotification("5.6", "12:05", true, "ddiary · background updates"))
+
+        assertEquals(android.app.Notification.VISIBILITY_PUBLIC, built.visibility)
+        assertNull(built.publicVersion)
     }
 
     @Test

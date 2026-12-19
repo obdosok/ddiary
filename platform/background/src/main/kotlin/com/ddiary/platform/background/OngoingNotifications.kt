@@ -39,6 +39,15 @@ internal class OngoingNotifications(
                     NotificationCompat.VISIBILITY_PRIVATE
                 },
             )
+        if (!content.showOnLockScreen) {
+            // Without a public version the system shows a generic "contents hidden" (UI spec 0015).
+            builder.setPublicVersion(
+                NotificationCompat.Builder(context, CHANNEL_ID)
+                    .setSmallIcon(context.applicationInfo.icon)
+                    .setContentTitle(content.publicTitle)
+                    .build(),
+            )
+        }
         context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
             builder.setContentIntent(
                 PendingIntent.getActivity(

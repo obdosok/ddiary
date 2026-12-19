@@ -5,8 +5,9 @@ internal class TickRunner(
     private val wakeLock: BoundedWakeLock,
     private val failures: FailureLogger,
     private val scheduler: TickScheduler,
+    private val isEnabled: () -> Boolean,
 ) {
-    /** Runs every job in order under the wake lock; the next tick is armed in every outcome. */
+    /** Runs every job in order under the wake lock; the next tick is armed in every outcome while the setting is on. */
     suspend fun runTick() {
         try {
             failures.guard(FailureLogger.TICK_FAILED) {
@@ -15,7 +16,8 @@ internal class TickRunner(
                 }
             }
         } finally {
-            scheduler.arm()
+            // The setting may have been turned off while the tick ran; do not re-arm then.
+            if (isEnabled()) scheduler.arm() else scheduler.cancel()
         }
     }
 

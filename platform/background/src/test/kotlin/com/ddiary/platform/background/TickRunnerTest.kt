@@ -14,11 +14,14 @@ class TickRunnerTest {
     private val alarm = FakeAlarm()
     private val lock = FakeWakeLockSource()
 
+    private var enabled = true
+
     private fun runner(jobs: List<BackgroundJob>, source: WakeLockSource = lock) = TickRunner(
         jobs = { jobs },
         wakeLock = BoundedWakeLock(source),
         failures = FailureLogger(logger, clock, FakeIdGenerator()),
         scheduler = TickScheduler({ jobs }, alarm, clock),
+        isEnabled = { enabled },
     )
 
     @Test
@@ -98,5 +101,61 @@ class TickRunnerTest {
         runner(listOf(FakeJob())).runTick()
 
         assertEquals(false, alarm.scheduled.single().exact)
+    }
+
+    @Test
+    fun settingTurnedOffDuringTheTickLeavesNoAlarmArmed() = runTest {
+        val job = FakeJob(onTickAction = { enabled = false })
+        runner(listOf(job)).runTick()
+
+        assertEquals(1, job.ticks)
+        assertTrue(alarm.scheduled.isEmpty())
+        assertEquals(1, alarm.cancelCount)
+    }
+
+    private fun entry(revives: MutableList<Unit>, jobs: List<BackgroundJob>, reviveFailure: Throwable? = null) =
+        TickEntry(
+            isEnabled = { enabled },
+            cancelTicks = { alarm.cancel() },
+            revive = {
+                revives += Unit
+                reviveFailure?.let { throw it }
+            },
+            failures = FailureLogger(logger, clock, FakeIdGenerator()),
+            runner = runner(jobs),
+        )
+
+    @Test
+    fun tickWithTheSettingOffRunsNoJobAndCancelsTheAlarm() = runTest {
+        enabled = false
+        val job = FakeJob()
+        val revives = mutableListOf<Unit>()
+        entry(revives, listOf(job)).run()
+
+        assertEquals(0, job.ticks)
+        assertEquals(0, revives.size)
+        assertEquals(0, lock.acquired)
+        assertTrue(alarm.scheduled.isEmpty())
+        assertEquals(1, alarm.cancelCount)
+    }
+
+    @Test
+    fun tickWithTheSettingOnRevivesTheServiceOnceThenRunsJobs() = runTest {
+        val job = FakeJob()
+        val revives = mutableListOf<Unit>()
+        entry(revives, listOf(job)).run()
+
+        assertEquals(1, revives.size)
+        assertEquals(1, job.ticks)
+        assertEquals(1, alarm.scheduled.size)
+    }
+
+    @Test
+    fun failedReviveIsLoggedAndTheJobsStillRun() = runTest {
+        val job = FakeJob()
+        entry(mutableListOf(), listOf(job), IllegalStateException("not allowed")).run()
+
+        assertEquals(1, job.ticks)
+        assertEquals("background.revive_failed", logger.records.single().eventCode.value)
     }
 }

@@ -75,7 +75,7 @@ internal class FakeJob(
 }
 
 internal class FakeContent(
-    override val initial: OngoingNotification = OngoingNotification("ddiary", "waiting", true),
+    override val initial: OngoingNotification = OngoingNotification("ddiary", "waiting", true, "ddiary"),
 ) : OngoingNotificationContent {
     val flow = MutableSharedFlow<OngoingNotification>(extraBufferCapacity = 8)
     override val updates: Flow<OngoingNotification> = flow

@@ -42,5 +42,6 @@ internal class FailureLogger(
         const val JOB_START_FAILED = "background.job_start_failed"
         const val CONTENT_FAILED = "background.content_failed"
         const val BOOT_START_FAILED = "background.boot_start_failed"
+        const val REVIVE_FAILED = "background.revive_failed"
     }
 }

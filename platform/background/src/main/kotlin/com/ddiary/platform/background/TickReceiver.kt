@@ -11,12 +11,19 @@ import kotlinx.coroutines.launch
 /** Declared `exported="false"` by each app's manifest (ADR 0009 Decision 3). */
 class TickReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val runner = Background.tickRunner(context) ?: return
+        val setup = Background.installedSetup() ?: return
+        val entry = TickEntry(
+            isEnabled = setup.isEnabled,
+            cancelTicks = { Background.cancelTicks(context) },
+            revive = { Background.start(context) },
+            failures = FailureLogger(setup.logger, setup.clock, setup.ids),
+            runner = Background.tickRunner(context) ?: return,
+        )
         val pending = goAsync()
         // UNDISPATCHED takes the wake lock on this thread before the receiver returns.
         CoroutineScope(Dispatchers.Default).launch(start = CoroutineStart.UNDISPATCHED) {
             try {
-                runner.runTick()
+                entry.run()
             } finally {
                 pending.finish()
             }
