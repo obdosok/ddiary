@@ -156,7 +156,7 @@
 | Insulin catalog, custom insulins, injection sites, NFC default site | A | `store + full` | `:ui-core` | Timings are stored text, never computed in Level A |
 | Basal schedule and reminder card | A | `store + full` | `:ui-core` | User-entered dose only; no recommendation; no snooze |
 | Food favourites, data sources, AI | A | `store + full` | `:ui-core` | EP02b, EP03, EP04 |
-| Target range, alerts | B | `full` only | `:ui-full` | EP05 |
+| Target range, alerts | B | `full` only | `:ui-full` | EP03 (range); alerts: Forecast, What-if & Predictive Alerts ([D190](../../journal.md)) |
 | Profile, model parameters, personal insulin timings | F | `full` only | `:ui-full` | EP05 and later |
 
 ## 9. AI (EP04)
