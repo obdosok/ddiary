@@ -25,6 +25,9 @@ class MeterOffsetLensTest {
 
     private fun used(offset: Double, minutes: Long = 0) = UsedCheck(at(minutes), offset)
 
+    private fun assertClose(expected: Double, actual: Double) =
+        assertTrue(abs(expected - actual) < 1e-9, "expected $expected but was $actual")
+
     @Test
     fun versionAndConstants() {
         assertEquals(1, MeterOffsetMethod.VERSION)
@@ -151,15 +154,75 @@ class MeterOffsetLensTest {
     }
 
     @Test
-    fun laterCheckReplacesTheEarlierForwardValueFromTwoHoursBeforeIt() {
+    fun laterCheckBlendsWithTheValueThatAppliedBeforeIt() {
         val checks = listOf(used(-20.0, 0), used(-10.0, 360))
         assertEquals(-20.0 * 0.5.pow(200.0 / 60.0 / 12.0), lens.offsetAt(at(200), checks))
-        assertEquals(-10.0 * 0.5, lens.offsetAt(at(300), checks))
+        // weight 0.5 at 1 h before the later check: blend of -10 and the earlier forward value, not -10 * 0.5.
+        assertClose(0.5 * -10.0 + 0.5 * (-20.0 * 0.5.pow(300.0 / 60.0 / 12.0)), lens.offsetAt(at(300), checks))
         assertEquals(-10.0, lens.offsetAt(at(360), checks))
         assertEquals(-5.0, lens.offsetAt(at(360 + 12 * 60), checks))
         // 2 h before the later check it has weight 0 and does not cover: the earlier forward value applies.
         assertEquals(-20.0 * 0.5.pow(4.0 / 12.0), lens.offsetAt(at(240), checks))
-        assertEquals(-10.0 * 0.125, lens.offsetAt(at(255), checks))
+        assertClose(0.125 * -10.0 + 0.875 * (-20.0 * 0.5.pow(255.0 / 60.0 / 12.0)), lens.offsetAt(at(255), checks))
+    }
+
+    @Test
+    fun aCheckThreeHoursAfterAnotherFadesFromTheEarlierForwardValue() {
+        // A at t0 and B at t0+3h, both -40: the old code returned about -0.3 at t0+1h01.
+        val checks = listOf(used(-40.0, 0), used(-40.0, 180))
+        fun expected(minute: Long): Double {
+            val weight = 1.0 - (180 - minute) / 120.0
+            return weight * -40.0 + (1.0 - weight) * (-40.0 * 0.5.pow(minute / 60.0 / 12.0))
+        }
+        assertEquals(-40.0 * 0.5.pow(1.0 / 12.0), lens.offsetAt(at(60), checks))
+        assertClose(expected(61), lens.offsetAt(at(61), checks))
+        assertClose(expected(120), lens.offsetAt(at(120), checks))
+        assertClose(expected(179), lens.offsetAt(at(179), checks))
+        assertEquals(-40.0, lens.offsetAt(at(180), checks))
+    }
+
+    @Test
+    fun aLaterCheckWithTheSameOffsetHasNoJumpAroundIt() {
+        val checks = listOf(used(-40.0, 0), used(-40.0, 180))
+        val values = (0L..180L).map { lens.offsetAt(at(it), checks) }
+        for (index in 0 until values.lastIndex) {
+            assertTrue(abs(values[index + 1] - values[index]) < 0.1, "jump at minute $index")
+        }
+        assertTrue(values.all { it in -40.0..0.0 })
+    }
+
+    @Test
+    fun aLaterCheckWithADifferentOffsetHasNoJumpAtItsTime() {
+        val checks = listOf(used(-40.0, 0), used(-20.0, 180))
+        val before = lens.offsetAt(at(179), checks)
+        val atCheck = lens.offsetAt(at(180), checks)
+        assertEquals(-20.0, atCheck)
+        // The jump at the check is the weight step 1/120 times the difference, far below the offsets' gap.
+        assertTrue(abs(atCheck - before) < 20.0 / 120.0 + 0.01)
+    }
+
+    @Test
+    fun twoLaterChecksInsideTheWindowBlendNewestFirst() {
+        // A -20 at 0, B1 -10 at 240, B2 -30 at 300; at 200 the newest later check is B2 (gap 100, weight 1/6),
+        // and the value before it is B1's blend with A (B1 gap 40, weight 2/3).
+        val checks = listOf(used(-20.0, 0), used(-10.0, 240), used(-30.0, 300))
+        val forwardA = -20.0 * 0.5.pow(200.0 / 60.0 / 12.0)
+        val beforeB2 = (2.0 / 3.0) * -10.0 + (1.0 / 3.0) * forwardA
+        assertClose((1.0 / 6.0) * -30.0 + (5.0 / 6.0) * beforeB2, lens.offsetAt(at(200), checks))
+        // At B1 the later check B2 (gap 60, weight 0.5) blends with B1's own forward value.
+        assertClose(0.5 * -30.0 + 0.5 * -10.0, lens.offsetAt(at(240), checks))
+    }
+
+    @Test
+    fun blendedOffsetNeverLeavesTheClampRange() {
+        val checks = listOf(
+            used(-60.0, 0), used(15.0, 50), used(-60.0, 100),
+            used(15.0, 110), used(-45.0, 400), used(10.0, 420),
+        )
+        for (minute in -600L..1500L step 3) {
+            val value = lens.offsetAt(at(minute), checks)
+            assertTrue(value >= -60.0 - 1e-9 && value <= 15.0 + 1e-9, "out of range at $minute: $value")
+        }
     }
 
     @Test

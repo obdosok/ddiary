@@ -50,26 +50,35 @@ class MeterOffsetLens {
     /**
      * The offset in mg/dL at [time] from one session's [usedChecks] in any order; 0 with none that applies.
      *
-     * A check covers a minute either forward (check at or before [time]: offset times
-     * `0.5^(hours/12)`) or backward (check after [time] but less than 2 hours later: offset times
-     * `1 - gap/2h`; a gap of exactly 2 hours has weight 0 and does not cover). Of all checks covering
-     * the minute the newest wins and contributions never add, so a later check replaces an earlier
-     * one, forward value included, from 2 hours before it on.
+     * The newest check after [time] and less than 2 hours later (gap `g`, weight `w = 1 - g/2h`; a gap of
+     * exactly 2 hours has weight 0 and does not count) blends its offset with the offset that applied
+     * before it: `w * offset + (1 - w) * offsetAt(time, checks without it)`. Later checks inside the window
+     * are blended the same way, one at a time, so nothing starts from 0 and the result stays between the
+     * values it blends. With no such check, the forward value applies: the newest check at or before
+     * [time], offset times `0.5^(hours/12)`.
      */
     fun offsetAt(time: EventTime, usedChecks: List<UsedCheck>): Double {
         val at = time.utcEpochMs
         val fadeMs = MeterOffsetMethod.BACKWARD_FADE_HOURS * MS_PER_HOUR
-        val backward = usedChecks
+        val later = usedChecks
             .filter { it.time.utcEpochMs > at && (it.time.utcEpochMs - at) < fadeMs }
             .maxByOrNull { it.time.utcEpochMs }
+        return if (later == null) {
+            forwardOffsetAt(at, usedChecks)
+        } else {
+            val weight = 1.0 - (later.time.utcEpochMs - at) / fadeMs
+            val before = usedChecks.filter { it.time.utcEpochMs != later.time.utcEpochMs }
+            weight * later.offsetMgDl + (1.0 - weight) * offsetAt(time, before)
+        }
+    }
+
+    private fun forwardOffsetAt(at: Long, usedChecks: List<UsedCheck>): Double {
         val forward = usedChecks.filter { it.time.utcEpochMs <= at }.maxByOrNull { it.time.utcEpochMs }
-        return when {
-            backward != null -> backward.offsetMgDl * (1.0 - (backward.time.utcEpochMs - at) / fadeMs)
-            forward != null -> {
-                val hours = (at - forward.time.utcEpochMs) / MS_PER_HOUR
-                forward.offsetMgDl * 0.5.pow(hours / MeterOffsetMethod.FORWARD_HALF_LIFE_HOURS)
-            }
-            else -> 0.0
+        return if (forward == null) {
+            0.0
+        } else {
+            val hours = (at - forward.time.utcEpochMs) / MS_PER_HOUR
+            forward.offsetMgDl * 0.5.pow(hours / MeterOffsetMethod.FORWARD_HALF_LIFE_HOURS)
         }
     }
 
