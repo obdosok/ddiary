@@ -9,6 +9,7 @@ private const val TREND_RECORDS = 16
 private const val HISTORY_RECORDS = 32
 private const val TREND_STEP_MINUTES = 1
 private const val HISTORY_STEP_MINUTES = 15
+private const val HISTORY_WRITE_DELAY_MINUTES = 3
 
 private class CrcSpan(val region: FramRegion, val start: Int, val size: Int)
 
@@ -32,9 +33,9 @@ class FramImage private constructor(
          *
          * Trend: the record before the write index is the newest and belongs to [ageMinutes]; each
          * earlier record is one minute older. History: the newest record (before the write index) is
-         * placed at the latest minute on the sensor's 15-minute grid, `ageMinutes / 15 * 15`; each
-         * earlier record is 15 minutes older. Slots with a negative minute are dropped. Slots are
-         * ordered oldest first.
+         * placed at `floor((ageMinutes − 3) / 15) × 15`, because the sensor writes it a few minutes
+         * after each 15-minute boundary; each earlier record is 15 minutes older. Slots with a
+         * negative minute are dropped. Slots are ordered oldest first.
          */
         fun parse(decrypted: ByteArray, captureTimeUtcMs: Long): FramParseResult {
             val rejection = findRejection(decrypted)
@@ -67,7 +68,8 @@ class FramImage private constructor(
         private fun build(image: ByteArray, captureTimeUtcMs: Long): FramImage {
             val age = image.unsignedLe16(AGE_BYTE)
             val trend = slots(TREND_RECORDS, image[TREND_INDEX_BYTE].toUnsigned(), age, TREND_STEP_MINUTES)
-            val newestHistoryMinute = age / HISTORY_STEP_MINUTES * HISTORY_STEP_MINUTES
+            val newestHistoryMinute =
+                (age - HISTORY_WRITE_DELAY_MINUTES).coerceAtLeast(0) / HISTORY_STEP_MINUTES * HISTORY_STEP_MINUTES
             val historyNext = image[HISTORY_INDEX_BYTE].toUnsigned()
             val history = slots(HISTORY_RECORDS, historyNext, newestHistoryMinute, HISTORY_STEP_MINUTES)
             return FramImage(SensorState.fromByte(image[STATE_BYTE]), age, captureTimeUtcMs, trend, history)

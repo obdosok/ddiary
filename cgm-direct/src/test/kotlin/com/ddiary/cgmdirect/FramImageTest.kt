@@ -96,12 +96,19 @@ class FramImageTest {
 
     @Test
     fun historySlotsAreOnFifteenMinuteGrid() {
-        // age 610 -> newest history minute 600 (610 / 15 * 15), record before index 3 is 2
+        // age 610 -> newest history minute 600 (floor(607 / 15) * 15), record before index 3 is 2
         val slots = parsed(image(age = 610, historyNext = 3)).historySlots
         assertEquals(32, slots.size)
         assertEquals(RingSlot(600, 2), slots.last())
         assertEquals(RingSlot(600 - 31 * 15, 3), slots.first())
         assertTrue(slots.zipWithNext().all { (a, b) -> b.sensorMinute - a.sensorMinute == 15 })
+    }
+
+    @Test
+    fun newestHistoryMinuteLagsTheFifteenMinuteBoundary() {
+        assertEquals(RingSlot(585, 2), parsed(image(age = 602, historyNext = 3)).historySlots.last())
+        assertEquals(RingSlot(600, 2), parsed(image(age = 603, historyNext = 3)).historySlots.last())
+        assertEquals(RingSlot(600, 2), parsed(image(age = 610, historyNext = 3)).historySlots.last())
     }
 
     @Test
@@ -118,6 +125,14 @@ class FramImageTest {
         assertEquals(6, img.trendSlots.size)
         assertEquals(RingSlot(0, 0), img.trendSlots.first())
         assertEquals(listOf(RingSlot(0, 0)), img.historySlots)
+    }
+
+    @Test
+    fun veryYoungSensorNeverYieldsNegativeHistoryMinutes() {
+        for (age in listOf(2, 5)) {
+            val slots = parsed(image(age = age, historyNext = 1)).historySlots
+            assertEquals(listOf(RingSlot(0, 0)), slots, "age $age")
+        }
     }
 
     @Test
