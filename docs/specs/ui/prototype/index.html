@@ -80,6 +80,7 @@ h2{font-size:16px;font-weight:500;margin:16px 0 4px}
 .scrim{position:absolute;inset:0;background:rgb(0 0 0/.42);display:none;z-index:5}
 .sheet{position:absolute;left:0;right:0;bottom:0;top:120px;background:var(--sf);border-radius:28px 28px 0 0;z-index:6;display:none;flex-direction:column}
 .open .scrim{display:block}.open .sheet{display:flex}
+.pensh{top:auto;max-height:78%}.open .pensh{display:none}.penon .scrim{display:block}.penon .pensh{display:flex}
 .grab{width:36px;height:4px;border-radius:2px;background:var(--ol);margin:10px auto 6px}
 .tabs{display:grid;grid-template-columns:repeat(4,1fr);background:var(--sc);border-radius:12px;padding:3px;margin:4px 0 12px}
 .tabs button{min-height:40px;border-radius:9px;font-size:14px}
@@ -145,12 +146,13 @@ h2{font-size:16px;font-weight:500;margin:16px 0 4px}
 </head>
 <body>
 <div id="bar">
- <h1>ddiary · прототип <span class="meta">v11 · 2026-12-18</span></h1>
+ <h1>ddiary · прототип <span class="meta">v12 · 2026-12-19</span></h1>
  <span><span class="lab">Редакция</span><span class="seg" id="sEd"><button data-v="store">store</button><button data-v="full">full</button></span></span>
  <span><span class="lab">Этап</span><span class="seg" id="sPh"><button data-v="ep02">EP02</button><button data-v="ep03">EP03</button></span></span>
  <span><span class="lab">Тема</span><span class="seg" id="sTh"><button data-v="">авто</button><button data-v="light">светлая</button><button data-v="dark">тёмная</button></span></span>
  <span><span class="lab">Данные CGM</span><span class="seg" id="sDs"><button data-v="ok">свежие</button><button data-v="stale">устарели</button><button data-v="none">нет</button></span></span>
  <span><span class="lab">Компаньон</span><button class="chip" data-act="newsrc">новая установка</button></span>
+ <span><span class="lab">NFC-ручка</span><button class="chip" data-act="pen">приложить</button><button class="chip" data-act="penerr">ошибка</button></span>
  <span><span class="lab">Метки A/B/F</span><span class="seg" id="sLv"><button data-v="1">вкл</button><button data-v="0">выкл</button></span></span>
 </div>
 <p id="note">Сгенерированные данные, не реальные. Метка B или F отмечает элемент, которого нет в store. Ползунок What-if — только визуальная симуляция, не совет по дозе.</p>
@@ -160,6 +162,7 @@ h2{font-size:16px;font-weight:500;margin:16px 0 4px}
  <nav class="nav" id="nav"></nav>
  <div class="scrim" id="scrim"></div>
  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Новая запись"></div>
+ <div class="sheet pensh" id="pen" role="dialog" aria-modal="true" aria-label="NFC-ручка"></div>
  <div class="full" id="full"></div>
  <div class="toast" id="toast" role="status"></div>
  <div class="dlg" id="dlg" role="alertdialog" aria-modal="true"></div>
@@ -167,7 +170,7 @@ h2{font-size:16px;font-weight:500;margin:16px 0 4px}
 </div></div>
 <script>
 {
-const S={ds:'ok',fav:[{n:'Глюкоза в таблетках',u:'шт',gr:4,k:4,c:4,p:0,f:0,src:'manual',tx:'solid'},{n:'Сок яблочный',u:'стакан',gr:200,k:1,c:22,p:0.2,f:0.2,src:'lib',tx:'liq'}],ed:'full',ph:'ep03',unit:'mg',tab:'home',range:6,end:0,wi:0,sheet:null,type:'meal',edit:null,q:'',lv:1,off:0,air:false,site:'Живот',side:'Л',kind:'bolus'};
+const S={ds:'ok',fav:[{n:'Глюкоза в таблетках',u:'шт',gr:4,k:4,c:4,p:0,f:0,src:'manual',tx:'solid'},{n:'Сок яблочный',u:'стакан',gr:200,k:1,c:22,p:0.2,f:0.2,src:'lib',tx:'liq'}],ed:'full',ph:'ep03',unit:'mg',tab:'home',range:6,end:0,wi:0,sheet:null,type:'meal',edit:null,q:'',lv:1,off:0,air:false,site:'Живот',side:'Л',kind:'bolus',pen:null,pens:[],pins:'Фиаспа',pwin:7,pdef:'Живот',pwm:2,pn:[]};
 const MIN=6e4,H=36e5,NOW=new Date(2026,11,14,14,7).getTime();S.end=NOW;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -276,8 +279,8 @@ function settings(){
  const r=(a,b,l)=>'<div class="row"><span class="t">'+a+(l?lv(l):'')+'</span><span class="tm">'+b+'</span></div>';
  return '<div class="set"><h2 style="font-size:22px;margin:8px 0">Настройки</h2>'+
  '<h2>Основное</h2><div class="row"><span class="t">Единицы глюкозы</span><span class="seg" id="sUn"><button data-v="mg" aria-pressed="'+(S.unit==='mg')+'">мг/дл</button><button data-v="mmol" aria-pressed="'+(S.unit==='mmol')+'">ммоль/л</button></span></div>'+r('Язык','Русский')+
- '<h2>Еда</h2>'+r('Избранное','★ '+S.fav.length+' · ярлык на иконке приложения')+'<h2>Инсулины</h2>'+r('Каталог','Фиаспа, Тресиба')+r('Базал-расписание','1× в день · 15:00 · 14 ед')+r('Места уколов','Живот, бедро, плечо · сторона отдельно')+
- '<h2>Источники данных</h2><div class="row"><span class="t">Локальный компаньон<small>'+(S.ns?'Найдена новая установка · нужно подтверждение':S.ds==='none'?'Не отвечает · последняя синхронизация 3 ч назад':'Подключён · синхронизация '+tm(NOW-2*MIN)+', 2 мин назад')+'</small></span>'+(S.ns?'<button class="chip" data-act="newsrc">Проверить</button>':'<button class="chip" data-act="sync">Обновить</button>')+'</div>'+r('Nightscout, xDrip+, Health Connect','позже')+
+ '<h2>Еда</h2>'+r('Избранное','★ '+S.fav.length+' · ярлык на иконке приложения')+'<h2>Инсулины</h2>'+r('Каталог','Фиаспа, Тресиба')+r('Базал-расписание','1× в день · 15:00 · 14 ед')+r('Места уколов','Живот, бедро, плечо · сторона отдельно')+r('Место по умолчанию для NFC-ручки',esc(S.pdef))+'<div class="row"><span class="t">Окно подготовки (в воздух)<small>доза до 2 ед, за которой той же ручкой идёт большая</small></span><span class="seg">'+[1,2,3,5].map(m=>'<button data-pwm="'+m+'" aria-pressed="'+(S.pwm===m)+'">'+m+' мин</button>').join('')+'</span></div>'+
+ '<h2>Источники данных</h2><div class="row"><span class="t">Локальный компаньон<small>'+(S.ns?'Найдена новая установка · нужно подтверждение':S.ds==='none'?'Не отвечает · последняя синхронизация 3 ч назад':'Подключён · синхронизация '+tm(NOW-2*MIN)+', 2 мин назад')+'</small></span>'+(S.ns?'<button class="chip" data-act="newsrc">Проверить</button>':'<button class="chip" data-act="sync">Обновить</button>')+'</div>'+'<div class="row"><span class="t">NFC-ручки<small>'+(S.pens.length?S.pens.map(x=>esc(x.ins)+' · '+x.m+' №…'+x.sn+' · чтение '+tm(x.at)).join('<br>'):'Нет ручек · приложите ручку к телефону при открытом ddiary')+'</small></span>'+(S.pens.length?'<button class="chip" data-act="penforget">Забыть</button>':'')+'</div>'+r('Nightscout, xDrip+, Health Connect','позже')+
  '<h2>ИИ</h2>'+r('Провайдер и свой ключ','EP04')+
  (S.ed==='full'?'<h2>Только full</h2>'+r('Целевой диапазон',fv(70)+'–'+fv(180)+' '+un(),'B')+r('Алерты','низкая, высокая, нет данных','B')+r('Профиль и модель','вес, ISF','F')+r('Libre 2 напрямую','позже','F'):'')+
  '<h2>Прочее</h2>'+r('Виджет и часы','позже')+r('О приложении','не медицинское изделие')+'</div>';}
@@ -390,6 +393,17 @@ function doSave(force){const ty=S.edit?S.edit.type:S.type==='insulin'?S.kind:S.t
  let undo;if(S.edit){const old=JSON.parse(JSON.stringify(S.edit)),ref=S.edit;Object.assign(S.edit,o,{t});undo=()=>{for(const k of Object.keys(ref))delete ref[k];Object.assign(ref,old)}}else{add(t,Object.assign({type:ty},o));const nid=id-1;undo=()=>{EV=EV.filter(x=>x.id!==nid)}}
  S.sheet=null;S.edit=null;render();toastA('Сохранено','Отменить',()=>{undo();render()})}
 function openEdit(e){S.edit=e;S.off=0;S.air=!!e.air;S.site=(e.site||'Не указано').split(' ')[0];S.side=(e.site||'').split(' ')[1]||'';S.sheet=1;S.d=e.type==='meal'?{name:e.name,comps:JSON.parse(JSON.stringify(e.comps)),por:e.por,photo:e.photo,src:'manual',dur:e.dur}:NEWD();S.d0=JSON.stringify(S.d);render()}
+function penSheet(){const e=$('#pen'),st=S.pen;$('#phone').classList.toggle('penon',!!st);if(!st){e.innerHTML='';return}
+ let h='<div class="grab"></div><div class="scroll" style="padding-top:0">';
+ if(st==='read')h+='<div style="text-align:center;padding:18px 0"><div class="hero" style="font-size:34px">◌</div><b style="font-weight:500;font-size:16px">Читаю ручку…</b><p class="meta">Держите ручку у задней панели телефона, пока не появится результат</p></div>';
+ if(st==='err')h+='<b style="font-weight:500;font-size:16px">Ручку убрали слишком рано</b><p class="meta">Приложите ручку ещё раз и держите до результата. Ничего не записано; повторное чтение не дублирует дозы.</p>';
+ if(st==='new'){h+='<b style="font-weight:500;font-size:16px">Новая ручка</b><p class="meta">NovoPen 6 · №…4821 · в памяти 37 доз</p><div class="meta">Какой инсулин в этой ручке?</div><div class="meta" style="margin-top:6px">Болюс</div><div class="chips">'+['Фиаспа','НовоРапид'].map(n=>'<button class="chip" data-pins="'+n+'" aria-pressed="'+(S.pins===n)+'">'+n+'</button>').join('')+'</div><div class="meta" style="margin-top:6px">Базальный</div><div class="chips"><button class="chip" data-pins="Тресиба" aria-pressed="'+(S.pins==='Тресиба')+'">Тресиба</button></div><div class="meta" style="margin-top:6px">Импортировать дозы</div><div class="chips"><button class="chip" data-pwin="7" aria-pressed="'+(S.pwin===7)+'">последних 7 дней</button><button class="chip" data-pwin="0" aria-pressed="'+(S.pwin===0)+'">все в памяти</button></div>'}
+ if(st==='res'){const p=S.pens[0],nn=S.pn.length;h+='<b style="font-weight:500;font-size:16px">Ручка '+esc(p.ins)+' прочитана</b><p class="meta">'+(nn?'Новых доз: '+nn:'Новых доз нет')+' · уже в дневнике: '+(nn?2:2+S.pnold)+' · место: '+esc(S.pdef)+' (по умолчанию)</p>'+
+  S.pn.map(x=>'<div class="row"><span class="g num">'+tm(x.t)+'</span><span class="t"><b style="font-weight:500">'+x.u.toString().replace('.',',')+' ед</b><small>'+(x.air?'подготовка (в воздух) · не учитывается в расчётах':'новая')+'</small></span><button class="tog" data-pair="'+x.id+'" role="switch" aria-checked="'+!!x.air+'" aria-pressed="'+!!x.air+'" aria-label="Подготовка (в воздух)"></button></div>').join('')+
+  '<div class="row"><span class="g num">13:40</span><span class="t">7 ед<small>уже есть (компаньон)</small></span></div><p class="meta">Переключатель — «подготовка (в воздух)». Время, место и удаление — в Истории.</p>'}
+ h+='</div><div class="foot">'+(st==='new'?'<button class="btn2" data-act="penx">Отмена</button><button class="btn" data-act="pensave">Сохранить</button>':st==='res'?(S.pn.length?'<button class="btn2" data-act="penundo">Отменить импорт</button>':'')+'<button class="btn" data-act="penx">Готово</button>':st==='err'?'<button class="btn" data-act="penx">Понятно</button>':'')+'</div>';e.innerHTML=h}
+function penImport(){const p=S.pens[0],t0=NOW-9*MIN;S.pnold=(S.pnold||0)+S.pn.length;S.pn=[];if(S.pnold)return;
+ const mk=(t,u,air)=>{add(t,{type:p.ins==='Тресиба'?'basal':'bolus',u,ins:p.ins,site:S.pdef,src:'nfc',air});const x=EV[EV.length-1];S.pn.push(x)};mk(t0,2,true);mk(t0+MIN,6,false)}
 function render(){
  document.body.classList.toggle('nolv',!S.lv);
  if(S.ed==='store'&&S.tab==='analytics')S.tab='home';
@@ -397,7 +411,7 @@ function render(){
  document.querySelectorAll('#sTh button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===(document.documentElement.dataset.theme||''))));
  const fns={home,history:hist,settings,analytics};$('#main').innerHTML=fns[S.tab]();$('#main').classList.toggle('fit',S.tab==='home'&&S.ph==='ep03');nav();
  $('#phone').classList.toggle('open',!!S.sheet);if(S.sheet)sheet();else $('#sheet').innerHTML='';
- draw('ch');mini();
+ draw('ch');mini();penSheet();
  const q=$('#q');if(q){q.oninput=()=>{S.q=q.value;const p=q.selectionStart;render();const n=$('#q');n.focus();n.setSelectionRange(p,p)}}
  const wi=$('#wi');if(wi)wi.oninput=()=>{S.wi=+wi.value;wi.nextElementSibling.textContent=S.wi.toFixed(1).replace('.',',')+' ед';draw('ch');const fc=$('#fc');if(fc)fc.innerHTML=fcT()};
  document.querySelectorAll('#sUn button').forEach(b=>b.onclick=()=>{S.unit=b.dataset.v;render()});
@@ -407,6 +421,16 @@ function full(){const f=$('#full');f.classList.add('on');f.innerHTML='<div class
 document.addEventListener('click',ev=>{if(ev.target.closest('[data-photo]')){const v=$('#pv');v.innerHTML='<button data-act="pvx">✕ Закрыть</button>'+PHOTO('');v.classList.add('on');return}
  const b=ev.target.closest('button,[data-ev]');if(!b)return;const d=b.dataset;
  if(d.act==='pvx'){$('#pv').classList.remove('on');return}
+ if(d.pins){S.pins=d.pins;penSheet();return}
+ if(d.pwin!==undefined){S.pwin=+d.pwin;penSheet();return}
+ if(d.pwm){S.pwm=+d.pwm;render();return}
+ if(d.pair){const x=EV.find(v=>v.id==d.pair);x.air=!x.air;render();return}
+ if(d.act==='pen'){S.pen='read';penSheet();setTimeout(()=>{if(!S.pens.length){S.pen='new'}else{S.pens[0].at=NOW;penImport();S.pen='res'}render()},1100);return}
+ if(d.act==='penerr'){S.pen='err';penSheet();return}
+ if(d.act==='pensave'){S.pens=[{ins:S.pins,m:'NovoPen 6',sn:'4821',at:NOW}];S.pnold=0;S.pn=[];penImport();S.pen='res';render();return}
+ if(d.act==='penundo'){const ids=S.pn.map(x=>x.id);EV=EV.filter(x=>!ids.includes(x.id));S.pn=[];S.pen=null;render();toast('Импорт отменён');return}
+ if(d.act==='penx'){S.pen=null;render();return}
+ if(d.act==='penforget'){S.pens=[];S.pnold=0;render();toast('Ручка забыта; записанные дозы остались');return}
  if(d.sm){const m=EV.find(e=>e.id==d.sm);S.d=Object.assign(S.d,{name:m.name,comps:JSON.parse(JSON.stringify(m.comps)).map(x=>Object.assign(x,{src:'hist'})),por:m.por,photo:0,src:'manual'});sheet();toast('Подставлено из истории');return}
  if(d.sp){const x=Object.assign({},pool()[+d.sp]);x.b=x.gr;S.d.comps.push(x);S.d.adding=0;const el=$('#sug');if(el)el.innerHTML='';sheet();return}
  if(d.pb){const x=S.d.comps[+d.pb];x.p100=!x.p100;sheet();return}

@@ -42,7 +42,7 @@ Home                                              EP02 (manual data) → EP03 (r
 │    └─ [EP04] photo · gallery · barcode · "Break down" → editable AI draft in the same form;
 │       the meal photo stays on the phone as a thumbnail (form and History)
 ├─ Glucose (fingerstick): the EP01 form moves here                         A  EP02
-└─ [Later] NFC pen scan → import confirmation (A) · [full, Later] meter calibration (F)
+└─ NFC pen tap on any screen → pen sheet: new pen · result · error (A, [UI spec 0009](0009-nfc-pen-scan-flow.md)) · [full, Later] meter calibration (F)
 
 History                                                                   A  EP02
 ├─ 7 days, grouped by day, loads earlier days on scroll
