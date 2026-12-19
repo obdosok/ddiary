@@ -559,4 +559,17 @@
     <string name="nfc_pen_error_unsupported">Эта модель или прошивка ручки пока не поддерживается</string>
     <string name="nfc_pen_error_generic">Не удалось прочитать ручку — попробуйте ещё раз</string>
     <string name="nfc_pen_got_it">Понятно</string>
+
+    <string name="settings_nfc_pens">NFC-ручки</string>
+    <string name="settings_nfc_pen_row_subtitle">%1$s · № …%2$s · чтение %3$s</string>
+    <string name="settings_nfc_pens_empty">Ручек пока нет — приложите ручку к телефону при открытом ddiary</string>
+    <string name="settings_nfc_off">NFC выключен — включите его в настройках телефона</string>
+    <string name="settings_nfc_missing">В этом телефоне нет NFC</string>
+    <string name="settings_nfc_open_settings">Открыть настройки NFC</string>
+    <string name="settings_nfc_pen_change_insulin">Изменить инсулин</string>
+    <string name="settings_nfc_pen_which_insulin">Какой инсулин в этой ручке?</string>
+    <string name="settings_nfc_pen_forget">Забыть ручку</string>
+    <string name="settings_nfc_pen_forget_confirm">Забыть ручку? Сохранённые дозы останутся; при следующем чтении снова спросим инсулин.</string>
+    <string name="settings_air_shot_window">Окно подготовки (в воздух)</string>
+    <string name="settings_air_shot_window_caption">Доза до 2 ЕД, за которой той же ручкой в это время идёт большая, помечается как подготовка</string>
 </resources>

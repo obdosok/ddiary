@@ -108,19 +108,13 @@ private fun settingsList(
                     onLanguageClick = actions.onLanguageClick,
                 )
             }
-            settingsGroup(heading = stringResource(R.string.settings_section_insulins)) {
-                insulinsSection(
-                    catalogNames = state.visibleInsulinNames,
-                    siteOptions = state.sites.sites,
-                    basalSchedule = state.basalSchedule,
-                    onRouteChange = actions.onRouteChange,
-                )
-            }
+            insulinsGroup(state = state, actions = actions)
             settingsGroup(heading = stringResource(R.string.sources_title)) {
                 dataSourcesSection(
                     state = state.dataSources,
                     actions = actions.dataSources,
                 )
+                nfcPensSection(state = state.nfcPens, actions = actions.nfcPens)
             }
             settingsGroup(heading = stringResource(R.string.background_section)) {
                 backgroundSection(state = state.background, actions = actions.background)
@@ -133,6 +127,22 @@ private fun settingsList(
                 otherSettingsRows(actions.onRouteChange)
             }
         }
+    }
+}
+
+@Composable
+private fun insulinsGroup(state: SettingsUiState, actions: SettingsActions) {
+    settingsGroup(heading = stringResource(R.string.settings_section_insulins)) {
+        insulinsSection(
+            catalogNames = state.visibleInsulinNames,
+            siteOptions = state.sites.sites,
+            basalSchedule = state.basalSchedule,
+            onRouteChange = actions.onRouteChange,
+        )
+        airShotWindowRow(
+            selected = state.nfcPens.airShotWindow,
+            onSelected = actions.nfcPens.onAirShotWindowSelected,
+        )
     }
 }
 

@@ -533,4 +533,17 @@
     <string name="nfc_pen_error_unsupported">This pen model or firmware is not supported yet</string>
     <string name="nfc_pen_error_generic">Could not read the pen — try again</string>
     <string name="nfc_pen_got_it">Got it</string>
+
+    <string name="settings_nfc_pens">NFC pens</string>
+    <string name="settings_nfc_pen_row_subtitle">%1$s · No. …%2$s · read %3$s</string>
+    <string name="settings_nfc_pens_empty">No pens yet — hold a pen to the phone while ddiary is open</string>
+    <string name="settings_nfc_off">NFC is off — turn it on in the phone settings</string>
+    <string name="settings_nfc_missing">This phone has no NFC</string>
+    <string name="settings_nfc_open_settings">Open NFC settings</string>
+    <string name="settings_nfc_pen_change_insulin">Change insulin</string>
+    <string name="settings_nfc_pen_which_insulin">Which insulin is in this pen?</string>
+    <string name="settings_nfc_pen_forget">Forget pen</string>
+    <string name="settings_nfc_pen_forget_confirm">Forget this pen? Doses already saved stay; the next read asks for the insulin again.</string>
+    <string name="settings_air_shot_window">Air-shot window</string>
+    <string name="settings_air_shot_window_caption">A dose of up to 2 U followed by a larger one from the same pen within this time is marked as an air shot</string>
 </resources>
