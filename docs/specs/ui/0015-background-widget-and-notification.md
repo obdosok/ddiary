@@ -23,6 +23,7 @@
 | Exact alarms row | Row "Exact timing" with "Allowed" or "Not allowed · Allow" | — | `store` only (`full` has `USE_EXACT_ALARM`); opens the system exact-alarm page; without it the helper reads "Updates may be late while the phone sleeps" | System state |
 | Battery row | Row "Battery optimisation" with "Not optimised" or "Optimised · Change" | — | Opens the system battery-optimisation list; helper "Some phones also need Autostart turned on for ddiary in the phone's settings" | System state |
 | Lock screen row | Switch "Show glucose on the lock screen" | On | Off sets the notification's lock-screen version to "ddiary · background updates" without the value | User setting (Level A) |
+| Watch server row | Switch "Watch server" with the port field and a state line: "Listening on 29863", "Port 29863 is busy, retrying" or "Off" | Off, port 29863 | Port 1024–65535; a busy port is retried once a minute and never taken over; helper "For a watch face that reads 127.0.0.1 (spec 8.2)" | Device preference (D207, D218) |
 | Notification title | "142 mg/dL ↗ · 12:05": value in the global unit, source trend arrow only when the source sent one, reading time | — | Stale and no-data states in Section 3; updated only when the text changes | `observeLatestReading` |
 | Notification text | Source label ("Companion") and "trend from source" when an arrow is shown | — | — | Reading source |
 | Widget value | Value in the global unit with the unit after it, source trend arrow, age in the corner ("3 min") | — | Same formatting and arrow as the reading header (UI spec 0006) | `observeLatestReading` |
@@ -75,6 +76,12 @@
 | `background_lock_screen` | Show glucose on the lock screen | Показывать сахар на экране блокировки | Switch |
 | `background_channel_name` | Current glucose | Текущий сахар | Notification channel |
 | `background_notification_public` | ddiary · background updates | ddiary · фоновое обновление | Lock-screen version when hidden |
+| `background_watch_server` | Watch server | Сервер для часов | Switch |
+| `background_watch_port` | Port | Порт | Port field |
+| `background_watch_listening` | Listening on %1$d | Работает на порту %1$d | State line |
+| `background_watch_busy` | Port %1$d is busy, retrying | Порт %1$d занят, повтор | State line |
+| `background_watch_off` | Off | Выключен | State line |
+| `background_watch_helper` | For a watch face that reads 127.0.0.1 | Для циферблата, который читает 127.0.0.1 | Helper |
 | `background_waiting` | ddiary · waiting for data | ddiary · ожидаем данные | Notification title, empty |
 | `background_setup_title` | Keep data current in the background | Обновлять данные в фоне | Setup card |
 | `background_setup_action` | Set up | Настроить | Setup card |
@@ -99,6 +106,7 @@ The value, age, stale, no-data and trend texts reuse the reading header's keys (
 | Element | Level | Edition | Module | Notes |
 | :--- | :---: | :---: | :--- | :--- |
 | Background updates, Settings rows, setup card | A | `store + full` | `:platform:background`, `:ui-core`, apps | ADR 0009 |
+| Watch server switch, port, state | A | `store + full` | `:platform:watch-server`, `:ui-core`, apps | spec 8.2, D218 |
 | Notification with value, time, source trend | A | `store + full` | apps through `OngoingNotificationContent` | No interpretation |
 | Widget with value, age, source trend, 4-hour line | A | `store + full` | `:platform:widget` | Extension slot for `full` |
 | Range band, range colour, range text, app-computed delta | B | `full` | `:app-full`, `:ui-full`, `:insights` | UI spec 0014 rules |
