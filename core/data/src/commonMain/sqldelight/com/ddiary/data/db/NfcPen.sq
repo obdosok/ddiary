@@ -1,0 +1,45 @@
+CREATE TABLE nfc_pen (
+    serial TEXT PRIMARY KEY NOT NULL,
+    model TEXT NOT NULL,
+    insulin_id TEXT NOT NULL,
+    last_read_utc_ms INTEGER NOT NULL,
+    updated_at_ms INTEGER NOT NULL,
+    deleted_at_ms INTEGER
+);
+
+selectActivePens:
+SELECT *
+FROM nfc_pen
+WHERE deleted_at_ms IS NULL
+ORDER BY last_read_utc_ms DESC, serial ASC;
+
+selectActiveBySerial:
+SELECT *
+FROM nfc_pen
+WHERE serial = :serial
+  AND deleted_at_ms IS NULL;
+
+insertOrReplace:
+INSERT OR REPLACE INTO nfc_pen(serial, model, insulin_id, last_read_utc_ms, updated_at_ms, deleted_at_ms)
+VALUES (:serial, :model, :insulin_id, :last_read_utc_ms, :updated_at_ms, NULL);
+
+changeInsulin:
+UPDATE nfc_pen
+SET insulin_id = :insulin_id,
+    updated_at_ms = :updated_at_ms
+WHERE serial = :serial
+  AND deleted_at_ms IS NULL;
+
+forget:
+UPDATE nfc_pen
+SET deleted_at_ms = :deleted_at_ms,
+    updated_at_ms = :updated_at_ms
+WHERE serial = :serial
+  AND deleted_at_ms IS NULL;
+
+markRead:
+UPDATE nfc_pen
+SET last_read_utc_ms = :last_read_utc_ms,
+    updated_at_ms = :updated_at_ms
+WHERE serial = :serial
+  AND deleted_at_ms IS NULL;
