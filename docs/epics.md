@@ -2,7 +2,7 @@
 
 Single source of truth for vertical feature delivery order and epic-to-task membership. Functional requirements live in [docs/spec.md](spec.md), architectural components (`C01`–`C11`) and module boundaries live in [docs/architecture.md](architecture.md#24-components-and-module-mapping), decisions in [docs/adr/](adr/), security boundaries in [docs/security/threat-model.md](security/threat-model.md), and individual task definitions and status in [docs/tasks/](tasks/).
 
-**Delivery order:** EP01 (done) → EP02a → EP03 → EP02b → EP04 → then the owner's priority ([D189](journal.md)): Direct CGM (Libre 2) → Glucometer Calibration → Widget & Watch Server → NFC Smart Pen → Physiological Model → Forecast, What-if & Predictive Alerts → Additional Level A Sources & Activity → EP05 analytics. Independent epics run in parallel streams; diapilot History Import and Meals Follow-ups take a free stream. The Level F model comes after real CGM data exists ([D123](journal.md)).
+**Delivery order:** EP01 (done) → EP02a → EP03 → EP02b → EP04 → then the owner's priority ([D189](journal.md)): Direct CGM (Libre 2) → Glucometer Calibration → Widget & Watch Server → NFC Smart Pen → Physiological Model → Forecast, What-if & Predictive Alerts → Activity → EP05 analytics, the last four led by one program lead and run in parallel where independent ([D385](journal.md)); Additional Level A Sources stay later. Independent epics run in parallel streams; diapilot History Import and Meals Follow-ups take a free stream. The Level F model comes after real CGM data exists ([D123](journal.md)).
 
 `docs/epics.md` is the **only** place that lists tasks per epic. Task status lives **only** in each task file under `docs/tasks/<component>/`, never here. See [docs/tasks/README.md](tasks/README.md) for the Definition of Ready and slicing rules.
 
@@ -302,7 +302,7 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
 
 ## EP05 — Full Edition (Level B Analytics & Alerts)
 
-- **Status:** open *(on hold: after Additional Level A Sources & Activity, [D189](journal.md))*
+- **Status:** in progress *(runs in parallel with the model epics, epic branch `epic/ep05`, [D385](journal.md))*
 - **Goal:** Add `full`-only Level B capabilities to `:app-full` (which exists from EP02a) in `:insights`: glycemic analytics (TIR/TBR/TAR/GMI and 24-hour AGP), app-computed 5-minute delta/trend, threshold alerts, and the "no glucose data" staleness alert (localized in `:app-full`), while `:app-store` remains strictly Level A.
 - **Components touched:** `C07`, `C10`, `C11`
 - **Acceptance scenario:** Verify `T02.2` edition fitness check passes (`:app-store` has zero Level B/F dependencies or permissions); install `:app-full` on the phone, inspect TIR/TBR/TAR/GMI and AGP bands over stored glucose data, verify 5-minute delta/trend and chart target lines render, and trigger a threshold and no-data notification.
@@ -390,7 +390,7 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
 
 ### Later: Physiological Model
 
-- **Status:** open *(coarse; Level F, `full` only)*
+- **Status:** in progress *(Level F, `full` only; research first, epic branch `epic/model`, [D385](journal.md), [D386](journal.md))*
 - **Components touched:** `C04`, `C08`
 - **Scope:**
   - Audit `docs/spec.md` Section 6 (and related sections) for domain-claim evidence levels (`research` / `observation` / `hypothesis`).
@@ -400,7 +400,7 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
 
 ### Later: Forecast, What-if & Predictive Alerts
 
-- **Status:** open *(coarse; Level F, `full` only)*
+- **Status:** in progress *(Level F, `full` only; alerts and meal-absorption research first, the engine after the model, epic branch `epic/forecast`, [D385](journal.md))*
 - **Components touched:** `C09`, `C10`, `C11`
 - **Scope:**
   - Define versioned `GlucoseForecastEngine` contract and backtesting harness.
@@ -414,12 +414,19 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
 ### Later: Additional Level A Sources & Activity
 
 - **Status:** open *(coarse; Level A, `store` + `full`)*
+- **Split ([D385](journal.md)):** the activity bullets below now belong to [Later: Activity](#later-activity); Nightscout, xDrip and Health Connect glucose stay here for later.
 - **Components touched:** `C03`, `C06`, `C10`
 - **Scope:**
   - Implement additional Level A glucose adapters (`:ingest:nightscout`, `:ingest:xdrip`, `:ingest:healthconnect` glucose).
   - Implement cross-source glucose deduplication on the single write path.
   - Add `activity_sample` SQLDelight migration, `ActivityRepository`, and `:ingest:healthconnect` physical activity adapter.
   - Add physical activity line overlay to the 3-day glucose chart.
+
+### Later: Activity
+
+- **Status:** in progress *(Level A, `store` + `full`; research 0013 first, epic branch `epic/activity`, [D385](journal.md))*
+- **Components touched:** `C03`, `C06`, `C10`
+- **Scope:** the `activity_sample` migration and `ActivityRepository`, the `:ingest:healthconnect` activity adapter, the activity line on the chart ([spec 10.6](spec.md#10-open-questions-for-the-next-iteration)), and the manual activity record ([spec 10.11](spec.md#10-open-questions-for-the-next-iteration)).
 
 ### Later: diapilot History Import
 
