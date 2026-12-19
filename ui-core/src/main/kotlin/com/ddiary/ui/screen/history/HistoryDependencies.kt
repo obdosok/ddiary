@@ -6,6 +6,7 @@ import com.ddiary.common.Logger
 import com.ddiary.diary.ObserveHistoryUseCase
 import com.ddiary.diary.ObserveInjectionSitesUseCase
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
+import com.ddiary.ui.photo.MealPhotoThumbnailSource
 
 /**
  * Collaborators of the History screen, grouped so every port is still built by the composition
@@ -18,4 +19,5 @@ data class HistoryDependencies(
     val idGenerator: IdGenerator,
     val logger: Logger,
     val clock: Clock,
+    val mealPhotoThumbnails: MealPhotoThumbnailSource? = null,
 )

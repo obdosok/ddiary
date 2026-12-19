@@ -56,6 +56,8 @@ class HistoryViewModel(
 
     val state: StateFlow<HistoryUiState> = mutableState.asStateFlow()
 
+    val photoThumbnails get() = display.photoThumbnails
+
     init {
         onRetryLoad()
     }

@@ -49,6 +49,7 @@ fun historyViewModelFactory(
         rowMealKcalTemplate = resources.getString(R.string.history_row_meal_kcal),
         gramsFormatter = GramsFormatter(locale),
         dayFormatter = HistoryDateFormatter(locale),
+        photoThumbnails = dependencies.mealPhotoThumbnails,
     )
     return viewModelFactory {
         initializer {

@@ -162,7 +162,7 @@ private fun MealFormUiState.withDraft(
         listOf(version)
     }
     return copy(
-        description = description.ifBlank { turn.text.ifBlank { result.draft.name.orEmpty() } },
+        description = retypedTitleOrDescription().ifBlank { turn.text.ifBlank { result.draft.name.orEmpty() } },
         components = components.replacingAi(drafts),
         expandedKey = null,
         errors = emptyMap(),

@@ -28,7 +28,7 @@
 - **Row content:**
   - Insulin: title "4 U bolus" / "14 U basal"; subtitle "Fiasp · Abdomen, left · NFC pen · air shot" — the site part reads "site not set" when there is none; the source part appears for every record that is not manual (NFC pen, Companion, later AI estimate for meals); "air shot" only for an air shot.
   - Glucose: title "124 mg/dL" in the current display unit; subtitle "Fingerstick", plus the neutral "Outside the usual range" mark from UI spec 0001 for a saved out-of-range value.
-  - Meal: title "45 g carbs", or "Carbs not set" for an imported meal without carbs (never "0 g"); the subtitle is the meal text (or the component names when it is empty) followed by "×1.5" when the factor is not 1, "· 610 kcal" when `kcal` is known, and the source part for non-manual sources ("Companion"). The photo thumbnail joins with EP04.
+  - Meal: title "45 g carbs", or "Carbs not set" for an imported meal without carbs (never "0 g"); the subtitle is the meal text (or the component names when it is empty) followed by "×1.5" when the factor is not 1, "· 610 kcal" when `kcal` is known, and the source part for non-manual sources ("Companion"). The first photo of the meal shows as a 40 dp thumbnail before the time ("Meal photo" for screen readers); the editor shows all of them (T04.33).
 - **Paging:** the first load shows the last 7 days; scrolling to the end loads the previous 7 days, until there is nothing older.
 
 **Record editor** — the composer sheet in edit mode (navigation map rule 1): the title "Edit", the type tabs show the record's type and are disabled, and the form is the same as the new-record form, filled with the record.

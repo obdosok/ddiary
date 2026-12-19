@@ -1,6 +1,7 @@
 package com.ddiary.ui.screen.history
 
 import com.ddiary.diary.HistoryRecord
+import com.ddiary.diary.PhotoRef
 import com.ddiary.ui.component.TimelineRecordKind
 import com.ddiary.ui.format.formatTemplate
 import kotlin.math.roundToInt
@@ -29,5 +30,6 @@ internal fun mapMealRow(record: HistoryRecord.Meal, display: HistoryDisplay): Hi
         eventTimeText = display.insulinFormatter.formatTime(meal.eventTime),
         isOutOfRange = false,
         editable = true,
+        photoRef = meal.photoRefs.firstNotNullOfOrNull(PhotoRef::parse),
     )
 }
