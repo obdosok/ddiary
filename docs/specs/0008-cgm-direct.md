@@ -64,6 +64,15 @@ This spec is the clean-room record of ADR 0011 Section 1: it states interface fa
 
 19. States (`SensorPhase`): `NotStarted`, `WarmUp` (the first 60 minutes, [vendor](../research/0006-libre2-direct-reading-feasibility.md), `research`), `Active`, `EndingSoon` (under 24 hours left), `Expired`, `Failed`, `Unknown`; the lifetime is 14 days for Libre 2 and 15 days for Libre 2 Plus (vendor, `research`). `SensorLifecycle.from(state, age, family)` gives the phase and the minutes left, with these rules: FRAM `NotStarted`, `Failed` and `Unknown` map to their phase; FRAM `Expired` or `ShutDown` map to `Expired` with zero time left; a negative age, or a running state with an unsupported family, gives `Unknown`; FRAM `WarmUp`, or `Active` under 60 minutes, gives `WarmUp`; at or over the lifetime gives `Expired`; under 24 hours left gives `EndingSoon`. Readings are emitted only in `Active` and `EndingSoon`. `SensorSessionTracker` reports a scan with a new serial as `Started` with the previous serial as ended, and the same serial as `Resumed`.
 
+## App wiring (`:app-full`, T11.23)
+
+Details settled while wiring ([ADR 0011 Section 6](../adr/0011-direct-libre2-reading-with-oop2.md#6-background-and-nfc-hooks)); `:app-full` adds no protocol logic.
+
+- **NFC:** the shell's reader mode adds `FLAG_READER_NFC_V` to the pen's NFC-A flag; the router tries the Libre reader first (`NfcV`), then the pen (`IsoDep`). A tag read while a scan waits goes to that scan; with no scan waiting and no confirmed sensor (no stored transport state) it is kept for 10 s, the sensor screen opens, and its scan reads that tag; with a confirmed sensor and no scan it is ignored.
+- **Scan and takeover:** a scan of a confirmed serial goes to the pipeline at once; a scan of any other serial writes nothing until **Take over and scan** enables streaming on the same tag (a tag lost in between is a `ScanFailed` and a rescan). Events of a scan are applied only when it has no `Refused`.
+- **Pipeline mapping:** `SensorScanned` opens the `:data-f` session at capture time minus the sensor age (family codes `libre2`, `libre2plus`) and records the FRAM state name in `sensor_session.state`; `MinuteReading` is origin `ble`; in a `Backfill` the newest 16 sensor minutes are `nfc_trend`, the older ones `nfc_history`; `LinkState` only feeds the sensor screen. The calibration setting is always on until T10.43 (not stored).
+- **Service:** the job asks for a 1-minute tick only while a sensor is stored, otherwise a day, so users without a sensor get no extra companion polls; `connectedDevice` is allowed only with `BLUETOOTH_CONNECT` (API 31+; earlier releases grant `BLUETOOTH` at install, declared up to API 30). A takeover or release starts or stops the session at once and starts the service only while "Background updates" is on. The `full` manifest also declares the OOP2 package in `<queries>` so its signature is readable.
+
 ## Constraints
 
 - No decryption keys, no crypto code, no Abbott software; no GPL code ([ADR 0011](../adr/0011-direct-libre2-reading-with-oop2.md)).

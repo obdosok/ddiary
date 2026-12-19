@@ -90,6 +90,19 @@ class AppStoreManifestTest {
         assertEquals(emptyList(), EditionManifestCheck.violations(validManifest(cleartext = false), Edition.STORE))
     }
 
+    @Test
+    fun storeHasNoDirectCgmManifestPartsOrLevelFProjects() {
+        val manifest = manifestFile().readText()
+        listOf("connectedDevice", "BLUETOOTH", "bluetooth", "oopalgorithm").forEach { part ->
+            assertTrue(part !in manifest, "The store manifest must not mention $part (ADR 0011 Section 6).")
+        }
+        val build = listOf(File("../app-store/build.gradle.kts"), File("app-store/build.gradle.kts"))
+            .first { it.isFile }.readText()
+        listOf(":cgm-direct", ":data-f", ":calibration").forEach { project ->
+            assertTrue("project(\"$project\")" !in build, "The store build must not depend on $project.")
+        }
+    }
+
     private fun manifestFile(): File {
         val candidates = listOf(
             File("../app-store/src/main/AndroidManifest.xml"),
@@ -108,8 +121,14 @@ class AppStoreManifestTest {
     }
 
     @Test
-    fun flagsUseExactAlarmAndBluetoothScanInStore() {
-        listOf("android.permission.USE_EXACT_ALARM", "android.permission.BLUETOOTH_SCAN").forEach { permission ->
+    fun flagsUseExactAlarmAndEveryBluetoothPermissionInStore() {
+        listOf(
+            "android.permission.USE_EXACT_ALARM",
+            "android.permission.BLUETOOTH_SCAN",
+            "android.permission.BLUETOOTH_CONNECT",
+            "android.permission.BLUETOOTH",
+            "android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE",
+        ).forEach { permission ->
             val violations = EditionManifestCheck.violations(validManifest(permission = permission), Edition.STORE)
             assertTrue(violations.any { permission in it }, "Got: $violations")
         }

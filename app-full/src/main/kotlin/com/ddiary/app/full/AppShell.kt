@@ -16,6 +16,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.ddiary.ui.full.cgm.directCgmSourceRow
 import com.ddiary.ui.screen.composer.ComposerViewModel
 import com.ddiary.ui.screen.composer.composerSnackbarHost
 import com.ddiary.ui.screen.history.HistoryActions
@@ -66,6 +67,8 @@ internal fun appShell(
     val shellViewModel: ShellViewModel = viewModel()
     val snackbarHostState = remember { SnackbarHostState() }
     dataSourcesHost(settings.dataSources, snackbarHostState)
+    val cgm = rememberCgmDirectShell()
+    if (cgmDirectRoute(cgm)) return
     val composerState by composerViewModel.state.collectAsStateWithLifecycle()
     if (chartFullscreenRoute(chart, composerViewModel, shellViewModel, composerState.isOpen)) return
     val destination by shellViewModel.destination.collectAsStateWithLifecycle()
@@ -112,7 +115,7 @@ internal fun appShell(
                     onRecordClick = composerViewModel::onEditOpened,
                 )
                 ShellDestination.SETTINGS ->
-                    settingsRouteContent(settingsRoute, settings, contentPadding)
+                    settingsRouteContent(settingsRoute, settings, cgm, contentPadding)
             }
         }
     }
@@ -147,6 +150,7 @@ private fun openSources(
 private fun settingsRouteContent(
     route: MutableState<SettingsRoute>,
     settings: SettingsViewModels,
+    cgm: CgmDirectShell,
     contentPadding: PaddingValues,
 ) {
     when (val current = route.value) {
@@ -178,6 +182,7 @@ private fun settingsRouteContent(
         )
         is SettingsRoute.Screen -> settingsDestination(
             settings = settings,
+            cgm = cgm,
             route = current,
             onRouteChange = { route.value = it },
             contentPadding = contentPadding,
@@ -188,6 +193,7 @@ private fun settingsRouteContent(
 @Composable
 private fun settingsDestination(
     settings: SettingsViewModels,
+    cgm: CgmDirectShell,
     route: SettingsRoute.Screen,
     onRouteChange: (SettingsRoute) -> Unit,
     contentPadding: PaddingValues,
@@ -200,6 +206,7 @@ private fun settingsDestination(
     val backgroundState by settings.background.state.collectAsStateWithLifecycle()
     val watchState by settings.background.watch.updates.collectAsStateWithLifecycle(WatchServerSetting())
     val nfcPensState by settings.nfcPens.state.collectAsStateWithLifecycle()
+    val cgmModel = cgm.rowModel()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { settings.nfcPens.onResumed() }
     val context = LocalContext.current
     val application = context.applicationContext as DdiaryApplication
@@ -239,6 +246,7 @@ private fun settingsDestination(
                 versionText = appVersionText(context),
             ),
             fullSections = { targetRangeSettingsSection(settings.targetRange, state.displayUnit) },
+            dataSourceRows = { directCgmSourceRow(cgmModel, onClick = cgm::open) },
         ),
         contentPadding = contentPadding,
     )

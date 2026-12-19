@@ -23,9 +23,17 @@ internal object EditionManifestCheck {
         "android.permission.NFC",
     )
 
+    // Direct Libre 2 (ADR 0011 Section 6); BLUETOOTH is install-time and capped at API 30 by the manifest.
+    private val FULL_ONLY_PERMISSIONS = setOf(
+        "android.permission.USE_EXACT_ALARM",
+        "android.permission.BLUETOOTH_CONNECT",
+        "android.permission.BLUETOOTH",
+        "android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE",
+    )
+
     private fun allowedPermissions(edition: Edition): Set<String> = commonPermissions + when (edition) {
-        Edition.STORE -> "android.permission.SCHEDULE_EXACT_ALARM"
-        Edition.FULL -> "android.permission.USE_EXACT_ALARM"
+        Edition.STORE -> setOf("android.permission.SCHEDULE_EXACT_ALARM")
+        Edition.FULL -> FULL_ONLY_PERMISSIONS
     }
 
     fun violations(manifestXml: String, edition: Edition): List<String> {

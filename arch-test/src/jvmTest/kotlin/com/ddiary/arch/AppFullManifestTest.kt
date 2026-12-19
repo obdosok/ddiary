@@ -16,7 +16,10 @@ class AppFullManifestTest {
 
     @Test
     fun allowsEveryPermissionOfTheFullList() {
-        (COMMON_PERMISSIONS + "android.permission.USE_EXACT_ALARM").forEach { permission ->
+        (
+            COMMON_PERMISSIONS + "android.permission.USE_EXACT_ALARM" + "android.permission.BLUETOOTH_CONNECT" +
+                "android.permission.BLUETOOTH" + "android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE"
+            ).forEach { permission ->
             val violations = EditionManifestCheck.violations(validManifest(permission = permission), Edition.FULL)
             assertEquals(emptyList(), violations, permission)
         }

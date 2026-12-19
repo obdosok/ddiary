@@ -47,11 +47,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
 
-/** The NFC pen feature as the shell sees it: the sheet state, the Settings section's services and the tag router. */
+/** The NFC pen feature as the shell sees it: the sheet state, the Settings section's services and its tag reader. */
 internal class PenWiring(
     val sheet: PenSheetController,
     val nfcPens: NfcPensDependencies,
-    val router: NfcTagRouter<Tag>,
+    val reader: NfcTagReader<Tag>,
 )
 
 /** Builds the pen scan flow over the process database (ADR 0010; UI spec 0009); `:app-full` only wires it. */
@@ -109,10 +109,7 @@ internal fun penWiring(
             clock = logging.clock,
             idGenerator = logging.idGenerator,
         ),
-        router = NfcTagRouter(
-            readers = listOf(NfcTagReader(penReader::canRead) { tag -> reads.start(tag, penReader::read) }),
-            clock = logging.clock,
-        ),
+        reader = NfcTagReader(penReader::canRead) { tag -> reads.start(tag, penReader::read) },
     )
 }
 

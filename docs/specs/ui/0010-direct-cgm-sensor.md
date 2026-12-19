@@ -34,6 +34,10 @@
   - Every finished scan shows the "+%n history points" snackbar, also for 0.
   - Durations: under 1 h "42 min", under 1 day "2 h 5 min", else "3 d 4 h"; the status values are minutes as of the last live emission, so the state source re-emits each minute.
   - The row sits right after the Level A "Data sources" rows, before the NFC pen rows. The status pill carries its words visibly; no extra content description.
+- **Details settled in T11.23:**
+  - The screen is a shell overlay (back returns to the previous screen), reachable from the Data sources row and from a tag read with no confirmed sensor; the header info popup's "Sensor" link is not built yet because `:ui-core`'s popup has no link slot, only the `cgm_direct` source text.
+  - **What is OOP2?** opens a small dialog with a static text (`cgm_direct_oop2_help_text` in `:app-full`).
+  - A pin storage failure shows "OOP2 not installed", which also stops scanning; the Data sources and card status come from the stored session, the last reading and the stream's last packet (a status older than 5 minutes is "No packets for %s").
 - **Submission rules:** streaming is enabled only after the takeover dialog is confirmed for that serial; a rescan of a confirmed serial needs no dialog.
 
 ## 3. States (Empty, Loading, Error, Success)
