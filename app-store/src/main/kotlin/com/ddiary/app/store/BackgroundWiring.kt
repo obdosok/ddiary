@@ -145,7 +145,7 @@ private class AndroidBackgroundSystem(
         }
 
     private fun exactTimingAllowed(): Boolean? =
-        if (!true || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
             null
         } else {
             context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()

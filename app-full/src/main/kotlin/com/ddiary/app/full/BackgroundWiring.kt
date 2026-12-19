@@ -1,7 +1,6 @@
 package com.ddiary.app.full
 
 import android.Manifest
-import android.app.AlarmManager
 import android.app.Application
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -103,7 +102,8 @@ private class AndroidBackgroundSystem(
         enabled = preferences.isEnabled,
         showOnLockScreen = preferences.showOnLockScreen,
         notificationsAllowed = notificationsAllowed(),
-        exactTimingAllowed = exactTimingAllowed(),
+        // `full` holds USE_EXACT_ALARM, so exact timing is never a row here (UI spec 0015).
+        exactTimingAllowed = null,
         batteryOptimisationIgnored = context.getSystemService(PowerManager::class.java)
             .isIgnoringBatteryOptimizations(context.packageName),
         setupCardHiddenOnDay = preferences.setupCardHiddenOnDay,
@@ -144,12 +144,6 @@ private class AndroidBackgroundSystem(
                 PackageManager.PERMISSION_GRANTED
         }
 
-    private fun exactTimingAllowed(): Boolean? =
-        if (!false || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
-            null
-        } else {
-            context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
-        }
 
     /** Falls back to the app's own details page on a phone without the specific settings page. */
     private fun openSettings(intent: Intent) {
