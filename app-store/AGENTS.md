@@ -19,8 +19,8 @@ Component-specific guidance for the `store` edition Android app. It adds to [AGE
 
 ## Manifest and security hygiene
 
-- No cleartext traffic (`android:usesCleartextTraffic` must be absent or `false`); no app-declared exported components except the single launcher activity. Merged AndroidX plumbing (e.g. `ProfileInstallReceiver`) is not app code and is reviewed rather than owned here.
-- No app-declared `INTERNET` or other permission "for later": add it only in the task that first needs it.
+- No cleartext traffic (`android:usesCleartextTraffic` must be absent or `false`); the only app-declared exported components are the single launcher activity and at most one app-widget receiver (its only intent filter is `android.appwidget.action.APPWIDGET_UPDATE` and it carries `android.appwidget.provider` meta-data); every `service` is `android:exported="false"` and declares `android:foregroundServiceType` (`specialUse` only). Merged AndroidX plumbing (e.g. `ProfileInstallReceiver`) is not app code and is reviewed rather than owned here.
+- App-declared permissions are limited to `INTERNET`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE`, `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK`, `POST_NOTIFICATIONS` and `SCHEDULE_EXACT_ALARM`; any other permission fails the `:arch-test` manifest check. Never add one "for later": add it only in the task that first needs it.
 - Health data, doses, glucose values, pen reads, API keys, and tokens are never logged; all logging goes through the `Logger` port ([ADR 0008](../docs/adr/0008-error-logging-foundation.md)).
 - Keep `android:allowBackup="false"` until the diary backup/export decision ([journal D95](../docs/journal.md)) lands.
 - Code comments: follow the root rule — only a non-obvious "why" with a spec/ADR link; never restate code. Reviewers check this explicitly.
