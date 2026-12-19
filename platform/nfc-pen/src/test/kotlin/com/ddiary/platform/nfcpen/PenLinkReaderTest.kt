@@ -198,6 +198,22 @@ class PenLinkReaderTest {
     }
 
     @Test
+    fun aPenThatReleasesAfterItsLastSegmentEndsTheReadNormally() {
+        val release = listOf(PenTurn(PenMessages.releaseRequest()), PenTurn(PenMessages.release()))
+        val script = twoSegmentScript().dropLast(2) + release
+        assertEquals(3, scanOf(read(FakeTag(script))).readings.size)
+        assertTrue(records.isEmpty())
+    }
+
+    @Test
+    fun aPenThatReleasesBeforeItsLastSegmentIsMalformedAndLogsWhere() {
+        val release = listOf(PenTurn(PenMessages.releaseRequest()), PenTurn(PenMessages.release()))
+        val script = twoSegmentScript().take(7) + release
+        assertEquals(PenReadResult.Malformed, read(FakeTag(script)))
+        assertEquals(listOf("nfcpen.pen_released_in.aftersegment.remaining_1"), records.map { it.eventCode.value })
+    }
+
+    @Test
     fun aTagWithoutIsoDepIsNotAPenAndNothingIsClosed() {
         assertEquals(PenReadResult.NotAPen, reader.read { null })
         assertEquals(listOf(PenLinkReader.NOT_A_PEN), records.map { it.eventCode.value })

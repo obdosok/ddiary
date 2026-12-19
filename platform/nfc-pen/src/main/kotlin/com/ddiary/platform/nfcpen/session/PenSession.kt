@@ -57,8 +57,9 @@ internal class PenSession(mapper: ReadingMapper) {
     private fun dispatch(message: PenMessage): SessionStep = when {
         message is PenMessage.Abort -> if (complete) finish() else malformed()
         message is PenMessage.ReleaseRequest && phase != Phase.Releasing -> run {
-            penReleasedIn = phase
-            release()
+            penReleasedIn = "${phase.name}.remaining_${segments.remaining}"
+            // A real pen releases on its own once its last segment is sent (D232).
+            release(markComplete = phase == Phase.AfterSegment && segments.remaining == 0)
         }
         // A real pen answers with empty turns while its data or its release answer is not ready (D232).
         message is PenMessage.Empty && phase in WAITING_PHASES -> SessionStep.Send(ByteArray(0))
@@ -75,7 +76,7 @@ internal class PenSession(mapper: ReadingMapper) {
         Phase.Receiving -> receive(message)
         Phase.AfterSegment -> nextSegmentOrRelease()
         Phase.Releasing ->
-            if (complete && message.endsRelease()) finish() else malformed(releaseCode(penReleasedIn?.name, message))
+            if (complete && message.endsRelease()) finish() else malformed(releaseCode(penReleasedIn, message))
     }
 
     private fun readAttributes(message: PenMessage): SessionStep =
@@ -106,7 +107,7 @@ internal class PenSession(mapper: ReadingMapper) {
     private fun finish(): SessionStep =
         SessionStep.Done(PenReadResult.Read(PenScan(handshake.model, handshake.serial, segments.readings)))
 
-    private var penReleasedIn: Phase? = null
+    private var penReleasedIn: String? = null
 
     private companion object {
         val WAITING_PHASES = setOf(Phase.Receiving, Phase.Releasing)
