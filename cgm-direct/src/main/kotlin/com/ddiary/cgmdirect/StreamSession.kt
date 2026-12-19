@@ -80,6 +80,9 @@ internal class StreamSession(
 
     private fun execute(commands: List<BleCommand>) {
         for (command in commands) {
+            if (command == BleCommand.ConnectDirect || command == BleCommand.ConnectAutoConnect) {
+                link.armLogin(transport.loginFor(machine.nextConnectionIndex))
+            }
             if (!link.run(command)) executeLocal(command)
         }
     }
