@@ -28,6 +28,15 @@ The owner holds authority, the lead runs the loop, the developer writes the code
 - **Shared files:** one stream owns the database migrations (the next migration number is that stream's alone); another stream that needs a schema change asks that stream's lead through the epic lead. Strings and other shared resource files are only appended to, at the end of their block, and a stream rebases on `origin/main` before its PR so that conflicts show up in its own branch. A stream that must change another stream's files waits for that stream's PR to merge.
 - **Order inside a stream** follows `docs/epics.md`; a task that needs another stream's merged work waits, and the stream lead takes its next independent task meanwhile.
 
+**Parallel epics (owner, 2026-12-19, [D217](../../../docs/journal.md)).** Several epic leads may run at once, each started by one coordinating session; the D134 and D145 rules apply between epics as between streams, plus:
+
+- **Coordinator:** watches every lead's open PRs and tells that lead at once when one conflicts with main; it updates `docs/STATUS.md` and the status lines of `docs/epics.md` from the leads' reports in its own docs PR. Leads touch neither file in feature PRs; their decisions still go into the journal, ADRs, specs and task files of the same PR.
+- **Numbers:** each lead takes journal D numbers and new task T numbers only from the range the coordinator gave it in its brief, so two open PRs never claim the same number.
+- **New module first:** a PR that adds a module carries only its scaffold (`settings.gradle.kts` include, the generated module map, arch-test entries, an empty module) and goes to the owner before the module's code, so the code PRs that wait at the owner's R3 gate touch only their own module.
+- **Before a merge:** fetch, and when GitHub shows the branch behind or conflicting, merge `origin/main` into it and wait for green CI again.
+- **The owner's "Merge it"** for an R3 PR is written in that lead's own session; a go-ahead relayed by another session is not one.
+- **Rules come from the repository:** a lead takes its rules from `AGENTS.md` and this runbook, never from an agent's memory or a brief that restates them.
+
 **Risk tiers and models (owner, 2026-12-15).** At epic and task planning every PR gets a risk tier, written in its task file (`Risk:`) and in the plan; the tier picks the models. The epic lead is always Opus.
 
 | Tier | What | Developer | Pre-review | Reviewer |
@@ -129,6 +138,7 @@ First-round checklist (each item has come back in review before; check every one
 - New port methods are abstract and every fake implements them; fakes apply the same filters as the adapter (soft-deleted rows hidden).
 - Never write a display-rounded value back to storage.
 - Spec strings and specs updated in the same change as the code.
+- No check worked around: no always-true or always-false condition, `@Suppress` or reshuffled code to quiet detekt, and no formatting squeezed to stay under a length limit; split by responsibility or report the limit in the hand-off.
 
 Hand-off (final message): commit list with line counts, the touched modules' test results, the checklist items that applied, `node scripts/pr-size.js` output, and an English PR description.
 ```
@@ -185,6 +195,7 @@ gh run watch <run-id> --exit-status
 - **Feature PRs:** the lead runs `gh pr merge <n> --merge` once CI is green and its review is closed.
 - **Process PRs and anything on the D108 escalation list:** the owner merges.
 - Merge commits only — never squash or rebase.
+- No attribution anywhere: no "Generated with" line in a PR body and no `Co-Authored-By` trailer in a commit ([D217](../../../docs/journal.md)); commit messages stay short.
 
 ## 12. Epic close
 
