@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">Glucose</string>
+    <string name="widget_no_data_yet">No data yet</string>
+    <string name="widget_tap_to_open">Tap to open</string>
+</resources>

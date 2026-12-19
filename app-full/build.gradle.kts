@@ -61,6 +61,7 @@ dependencies {
     implementation(project(":insights"))
     implementation(project(":platform:keystore"))
     implementation(project(":platform:logging"))
+    implementation(project(":platform:widget"))
     implementation(project(":ui-core"))
     implementation(project(":ui-full"))
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit:2.4.21")
