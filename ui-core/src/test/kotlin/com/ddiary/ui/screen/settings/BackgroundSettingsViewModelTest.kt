@@ -6,6 +6,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 
 class BackgroundSettingsViewModelTest {
@@ -126,6 +130,46 @@ class BackgroundSettingsViewModelTest {
         assertEquals(emptyList(), viewModel.state.value.setupCardRows)
     }
 
+    @Test
+    fun watchServerSwitchAndPortPersistThroughThePort() {
+        val viewModel = viewModel()
+        assertEquals(WatchServerSetting(), system.watchServer.read())
+
+        viewModel.watch.onEnabledChange(true)
+        viewModel.watch.onPortChange(17580)
+
+        assertEquals(WatchServerSetting(enabled = true, port = 17580), system.watchServer.read())
+    }
+
+    @Test
+    fun watchRowFollowsTheServerStatusAndEachChoice() = runTest(UnconfinedTestDispatcher()) {
+        val viewModel = viewModel()
+        val seen = mutableListOf<WatchServerSetting>()
+        val following = launch { viewModel.watch.updates.toList(seen) }
+
+        viewModel.watch.onEnabledChange(true)
+        system.watchServer.current = system.watchServer.current.copy(status = WatchServerStatus.BUSY)
+        system.watchServer.statuses.emit(WatchServerStatus.BUSY)
+
+        assertEquals(
+            listOf(
+                WatchServerSetting(),
+                WatchServerSetting(enabled = true),
+                WatchServerSetting(enabled = true, status = WatchServerStatus.BUSY),
+            ),
+            seen,
+        )
+        following.cancel()
+    }
+
+    @Test
+    fun portFieldAcceptsOnlyNumbersFrom1024To65535() {
+        assertEquals(29863, parseWatchPort(" 29863 "))
+        assertEquals(1024, parseWatchPort("1024"))
+        assertEquals(65535, parseWatchPort("65535"))
+        for (bad in listOf("1023", "65536", "", "abc", "-1", "80.5")) assertEquals(null, parseWatchPort(bad), bad)
+    }
+
     private class MutableClock(var nowMs: Long, var offsetSeconds: Int = 0) : Clock {
         override fun nowUtcEpochMs() = nowMs
 
@@ -172,6 +216,25 @@ class BackgroundSettingsViewModelTest {
         override fun hideSetupCardOn(epochDay: Long) {
             state = state.copy(setupCardHiddenOnDay = epochDay)
         }
+
+        override val watchServer = FakeWatchServer()
+    }
+
+    private class FakeWatchServer : WatchServerSystem {
+        var current = WatchServerSetting()
+        val statuses = MutableSharedFlow<WatchServerStatus>(extraBufferCapacity = 8)
+
+        override fun read() = current
+
+        override fun setEnabled(enabled: Boolean) {
+            current = current.copy(enabled = enabled)
+        }
+
+        override fun setPort(port: Int) {
+            current = current.copy(port = port)
+        }
+
+        override fun observeStatus() = statuses
     }
 
     private companion object {

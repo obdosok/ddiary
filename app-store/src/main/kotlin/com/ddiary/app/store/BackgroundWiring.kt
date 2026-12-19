@@ -28,6 +28,7 @@ import com.ddiary.ui.reading.observeNotificationText
 import com.ddiary.ui.reading.readingSummaryDisplay
 import com.ddiary.ui.screen.settings.BackgroundSystem
 import com.ddiary.ui.screen.settings.BackgroundSystemState
+import com.ddiary.ui.screen.settings.WatchServerSystem
 import java.util.Locale
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -40,7 +41,8 @@ import kotlinx.coroutines.flow.first
  */
 internal fun DdiaryApplication.installBackground(logging: LoggingComponents, widget: WidgetDependencies) {
     val preferences = BackgroundPreferences.create(this)
-    backgroundSystem = AndroidBackgroundSystem(this, preferences)
+    val watch = watchServerJob(this, preferences, logging, widget)
+    backgroundSystem = AndroidBackgroundSystem(this, preferences, AndroidWatchServerSystem(this, preferences, watch))
     val job = CadencedJob(
         clock = logging.clock,
         poll = { sync.syncLocalCompanion(TraceId(logging.idGenerator.nextId())) },
@@ -49,7 +51,7 @@ internal fun DdiaryApplication.installBackground(logging: LoggingComponents, wid
     )
     Background.install(
         BackgroundSetup(
-            jobs = listOf(job),
+            jobs = listOf(job, watch),
             content = notificationContent(preferences, logging, widget),
             channelName = getString(R.string.background_channel_name),
             logger = logging.logger,
@@ -98,6 +100,7 @@ private fun DdiaryApplication.notificationContent(
 private class AndroidBackgroundSystem(
     private val context: Context,
     private val preferences: BackgroundPreferences,
+    override val watchServer: WatchServerSystem,
 ) : BackgroundSystem {
     override fun read() = BackgroundSystemState(
         enabled = preferences.isEnabled,

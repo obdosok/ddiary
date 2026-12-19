@@ -7,6 +7,7 @@ data class BackgroundUiState(
     val notificationsAllowed: Boolean? = null,
     val exactTimingAllowed: Boolean? = null,
     val batteryOptimisationIgnored: Boolean = false,
+    val watch: WatchServerSetting = WatchServerSetting(),
     /** Rows still missing while the Home setup card is due; empty hides the card. */
     val setupCardRows: List<BackgroundRow> = emptyList(),
 )

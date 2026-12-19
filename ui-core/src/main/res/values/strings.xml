@@ -489,6 +489,12 @@
     <string name="background_optimised">Optimised</string>
     <string name="background_change">Change</string>
     <string name="background_lock_screen">Show glucose on the lock screen</string>
+    <string name="background_watch_server">Watch server</string>
+    <string name="background_watch_port">Port</string>
+    <string name="background_watch_listening">Listening on %1$d</string>
+    <string name="background_watch_busy">Port %1$d is busy, retrying</string>
+    <string name="background_watch_off">Off</string>
+    <string name="background_watch_helper">For a watch face that reads 127.0.0.1</string>
     <string name="background_setup_title">Keep data current in the background</string>
     <string name="background_setup_action">Set up</string>
     <string name="background_setup_later">Not now</string>

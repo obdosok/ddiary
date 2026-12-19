@@ -19,4 +19,6 @@ interface BackgroundSystem {
     fun openBatterySettings()
 
     fun hideSetupCardOn(epochDay: Long)
+
+    val watchServer: WatchServerSystem
 }
