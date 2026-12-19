@@ -5,6 +5,7 @@ import com.ddiary.common.IdGenerator
 import com.ddiary.common.LocalOffsetResolver
 import com.ddiary.common.LogEventCode
 import com.ddiary.common.LogRecord
+import com.ddiary.common.RedactedError
 import com.ddiary.common.Logger
 import com.ddiary.common.Severity
 import com.ddiary.common.TraceId
@@ -23,12 +24,13 @@ internal class PenLinkReader(
     private val pause: Pause,
 ) {
     fun read(open: () -> PenLink?): PenReadResult {
-        val link = open() ?: return failed(PenReadResult.NotAPen)
+        val link = open() ?: return failed(PenReadResult.NotAPen, null)
+        var runner: PenSessionRunner? = null
         val result = try {
             link.connect()
             val scanTime = clock.nowUtcEpochMs()
             val session = PenSession(ReadingMapper(scanTime, offsets.offsetSecondsAt(scanTime)))
-            PenSessionRunner(link, pause).run(session)
+            PenSessionRunner(link, pause).also { runner = it }.run(session)
         } catch (expectedLoss: IOException) {
             PenReadResult.TagLost
         } catch (expectedStaleTag: SecurityException) {
@@ -37,36 +39,37 @@ internal class PenLinkReader(
         } finally {
             close(link)
         }
-        return if (result is PenReadResult.Failure) failed(result) else result
+        return if (result is PenReadResult.Failure) failed(result, runner?.rejection) else result
     }
 
     private fun close(link: PenLink) {
         try {
             link.close()
         } catch (expectedCloseFailure: IOException) {
-            log(Severity.WARN, CLOSE_FAILED)
+            log(Severity.WARN, CLOSE_FAILED, null)
         }
     }
 
-    private fun failed(result: PenReadResult.Failure): PenReadResult {
+    private fun failed(result: PenReadResult.Failure, rejection: Rejection?): PenReadResult {
         val code = when (result) {
             PenReadResult.TagLost -> TAG_LOST
             PenReadResult.NotAPen -> NOT_A_PEN
             PenReadResult.Unsupported -> UNSUPPORTED
             PenReadResult.Malformed -> MALFORMED
         }
-        log(Severity.WARN, code)
+        log(Severity.WARN, rejection?.code ?: code, rejection)
         return result
     }
 
-    private fun log(severity: Severity, code: String) {
+    // The redacted stack names the decoder line that rejected the pen; it carries no message bytes (ADR 0008).
+    private fun log(severity: Severity, code: String, rejection: Rejection?) {
         logger.log(
             LogRecord(
                 traceId = TraceId(ids.nextId()),
                 utcEpochMs = clock.nowUtcEpochMs(),
                 severity = severity,
                 eventCode = LogEventCode(code),
-                error = null,
+                error = rejection?.let(RedactedError::from),
             ),
         )
     }

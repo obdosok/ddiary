@@ -37,6 +37,10 @@ internal class PenSession(mapper: ReadingMapper) {
     private var turns = 0
     private var complete = false
 
+    /** Where the session rejected the pen, for the redacted failure log (no message content). */
+    var rejection: Rejection? = null
+        private set
+
     fun onTurn(inner: ByteArray): SessionStep {
         turns++
         return try {
@@ -44,14 +48,21 @@ internal class PenSession(mapper: ReadingMapper) {
             val message = PenMessage.parse(inner)
             requester.observe(message)
             dispatch(message)
-        } catch (rejection: Rejection) {
-            SessionStep.Done(rejection.result)
+        } catch (rejected: Rejection) {
+            rejection = rejected
+            SessionStep.Done(rejected.result)
         }
     }
 
     private fun dispatch(message: PenMessage): SessionStep = when {
         message is PenMessage.Abort -> if (complete) finish() else malformed()
-        message is PenMessage.ReleaseRequest && phase != Phase.Releasing -> release()
+        message is PenMessage.ReleaseRequest && phase != Phase.Releasing -> run {
+            penReleasedIn = "${phase.name}.remaining_${segments.remaining}"
+            // A real pen releases on its own once its last segment is sent (D232).
+            release(markComplete = phase == Phase.AfterSegment && segments.remaining == 0)
+        }
+        // A real pen answers with empty turns while its data or its release answer is not ready (D232).
+        message is PenMessage.Empty && phase in WAITING_PHASES -> SessionStep.Send(ByteArray(0))
         else -> byPhase(message)
     }
 
@@ -64,7 +75,8 @@ internal class PenSession(mapper: ReadingMapper) {
         Phase.AwaitTransfer -> segments.confirmTrigger(message).let { next(Phase.Receiving, ByteArray(0)) }
         Phase.Receiving -> receive(message)
         Phase.AfterSegment -> nextSegmentOrRelease()
-        Phase.Releasing -> if (complete && message.endsRelease()) finish() else malformed()
+        Phase.Releasing ->
+            if (complete && message.endsRelease()) finish() else malformed(releaseCode(penReleasedIn, message))
     }
 
     private fun readAttributes(message: PenMessage): SessionStep =
@@ -94,4 +106,14 @@ internal class PenSession(mapper: ReadingMapper) {
 
     private fun finish(): SessionStep =
         SessionStep.Done(PenReadResult.Read(PenScan(handshake.model, handshake.serial, segments.readings)))
+
+    private var penReleasedIn: String? = null
+
+    private companion object {
+        val WAITING_PHASES = setOf(Phase.Receiving, Phase.Releasing)
+    }
 }
+
+/** Which phase the pen gave up in, or what arrived instead of the release answer; no content (D232). */
+private fun releaseCode(releasedIn: String?, message: PenMessage): String =
+    releasedIn?.let { "nfcpen.pen_released_in.${it.lowercase()}" } ?: Frames.unexpected(message)

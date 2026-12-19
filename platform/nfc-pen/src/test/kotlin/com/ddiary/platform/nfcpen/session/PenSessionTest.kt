@@ -47,7 +47,7 @@ class PenSessionTest {
         val aare = session.sent(PenMessages.association())
         assertContentEquals(
             hex(
-                "E3 00 00 2C 00 03 4E 79 00 26 00 00 80 00 80 00 00 00 80 00 80 00 00 00 80 00 00 00 " +
+                "E3 00 00 2C 00 03 50 79 00 26 00 00 80 00 80 00 00 00 80 00 80 00 00 00 80 00 00 00 " +
                     "00 08 01 02 03 04 05 06 07 08 00 00 00 00 00 00 00 00 00 00",
             ),
             aare,
@@ -161,14 +161,14 @@ class PenSessionTest {
 
     @Test
     fun otherSystemIdSizeIsNotAPen() {
-        val shortId = PenMessages.association(listOf(0x4E79 to PenMessages.information(systemIdSize = 6)))
+        val shortId = PenMessages.association(listOf(0x5079 to PenMessages.information(systemIdSize = 6)))
         val result = session().result(shortId)
         assertEquals(PenReadResult.NotAPen, result)
     }
 
     @Test
     fun unknownElementsAreSkipped() {
-        val elements = listOf(0x1234 to ByteArray(3), 0x4E79 to PenMessages.information())
+        val elements = listOf(0x1234 to ByteArray(3), 0x5079 to PenMessages.information())
         assertIs<SessionStep.Send>(session().onTurn(PenMessages.association(elements)))
     }
 
@@ -177,7 +177,7 @@ class PenSessionTest {
         val aarq = PenMessages.association()
         val cut = aarq.copyOf(aarq.size - 3)
         assertEquals(PenReadResult.Malformed, session().result(cut))
-        val shortInfo = PenMessages.association(listOf(0x4E79 to ByteArray(6)))
+        val shortInfo = PenMessages.association(listOf(0x5079 to ByteArray(6)))
         assertEquals(PenReadResult.Malformed, session().result(shortInfo))
     }
 

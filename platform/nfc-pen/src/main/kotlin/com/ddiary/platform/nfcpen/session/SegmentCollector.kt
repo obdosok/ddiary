@@ -14,6 +14,10 @@ internal class SegmentCollector(private val mapper: ReadingMapper, private val r
     private var received = 0L
     private val collected = mutableListOf<PenDoseReading>()
 
+    /** Segments with entries not yet triggered. */
+    val remaining: Int
+        get() = pending.size
+
     val readings: List<PenDoseReading>
         get() = collected.toList()
 

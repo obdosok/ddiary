@@ -16,6 +16,7 @@ import com.ddiary.platform.nfcpen.wire.hex
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -169,6 +170,50 @@ class PenLinkReaderTest {
     }
 
     @Test
+    fun malformedLogsWhereTheSessionRejectedTheMessageWithoutItsContent() {
+        val tag = FakeTag(listOf(PenTurn(PenMessages.abort())))
+        assertEquals(PenReadResult.Malformed, read(tag))
+        val error = records.single().error
+        assertNotNull(error)
+        assertEquals(Rejection::class.qualifiedName, error.typeName)
+        assertTrue(error.stackTrace.contains("PenSession"))
+    }
+
+    @Test
+    fun aRecordThatBreaksTheFramingLogsWhichRule() {
+        val tag = FakeTag(twoSegmentScript()).apply { putRawRecord(hex("D1 03 02 50 48 44 45 00")) }
+        read(tag)
+        assertTrue(records.any { it.eventCode.value == "nfcpen.malformed_record.invalid_sequence_byte_4" })
+    }
+
+    @Test
+    fun emptyPenTurnsBeforeTheSegmentDataAndTheReleaseAnswerAreHandedBack() {
+        val script = twoSegmentScript().toMutableList()
+        script.add(6, PenTurn(ByteArray(0)))
+        script.add(6, PenTurn(ByteArray(0)))
+        script.add(script.size - 1, PenTurn(ByteArray(0)))
+        val scan = scanOf(read(FakeTag(script)))
+        assertEquals(3, scan.readings.size)
+        assertTrue(records.isEmpty())
+    }
+
+    @Test
+    fun aPenThatReleasesAfterItsLastSegmentEndsTheReadNormally() {
+        val release = listOf(PenTurn(PenMessages.releaseRequest()), PenTurn(PenMessages.release()))
+        val script = twoSegmentScript().dropLast(2) + release
+        assertEquals(3, scanOf(read(FakeTag(script))).readings.size)
+        assertTrue(records.isEmpty())
+    }
+
+    @Test
+    fun aPenThatReleasesBeforeItsLastSegmentIsMalformedAndLogsWhere() {
+        val release = listOf(PenTurn(PenMessages.releaseRequest()), PenTurn(PenMessages.release()))
+        val script = twoSegmentScript().take(7) + release
+        assertEquals(PenReadResult.Malformed, read(FakeTag(script)))
+        assertEquals(listOf("nfcpen.pen_released_in.aftersegment.remaining_1"), records.map { it.eventCode.value })
+    }
+
+    @Test
     fun aTagWithoutIsoDepIsNotAPenAndNothingIsClosed() {
         assertEquals(PenReadResult.NotAPen, reader.read { null })
         assertEquals(listOf(PenLinkReader.NOT_A_PEN), records.map { it.eventCode.value })
@@ -269,11 +314,12 @@ class PenLinkReaderTest {
             listOf(PenLinkReader.MALFORMED, PenLinkReader.TAG_LOST, PenLinkReader.CLOSE_FAILED),
             records.map { it.eventCode.value },
         )
-        val text = records.joinToString { it.toString() }
+        val text = records.joinToString { it.toString() + it.error?.stackTrace.orEmpty() }
         listOf("SN123456", "NovoPen", "Novo Nordisk", "2.5", "13.0", "60.0", "1990", "900").forEach {
             assertTrue(!text.contains(it), "log leaked $it")
         }
-        assertTrue(records.all { it.error == null && it.severity == Severity.WARN })
+        assertTrue(records.all { it.severity == Severity.WARN })
+        assertTrue(records.filter { it.eventCode.value != PenLinkReader.MALFORMED }.all { it.error == null })
         assertTrue(records.all { it.eventCode.value.startsWith("nfcpen.") })
     }
 }

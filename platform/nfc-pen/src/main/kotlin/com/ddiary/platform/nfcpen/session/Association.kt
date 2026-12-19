@@ -15,7 +15,7 @@ internal class AssociationInfo(
 )
 
 internal object Association {
-    private const val PROTOCOL_20601 = 0x4E79
+    private const val PROTOCOL_20601 = 0x5079
     private const val SYSTEM_ID_SIZE = 8
     private const val RESULT_ACCEPTED_UNKNOWN_CONFIG = 0x0003
     private const val SYSTEM_TYPE_MANAGER = 0x80000000L

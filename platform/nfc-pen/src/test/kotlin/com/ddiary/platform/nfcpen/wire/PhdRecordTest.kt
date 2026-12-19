@@ -86,8 +86,8 @@ class PhdRecordTest {
             PhdRecord.parse(hex("D1 03 00 50 48 44")),
         )
         assertEquals(
-            PhdRecord.Malformed(PhdRecord.Reason.InvalidSequenceByte),
-            PhdRecord.parse(hex("D1 03 01 50 48 44 00")),
+            PhdRecord.Malformed(PhdRecord.Reason.InvalidSequenceByte, headerNibble = 4),
+            PhdRecord.parse(hex("D1 03 01 50 48 44 40")),
         )
     }
 
@@ -102,5 +102,12 @@ class PhdRecordTest {
                 assertIs<PhdRecord.Malformed>(PhdRecord.parse(record.copyOf(cut)))
             }
         }
+    }
+
+    @Test
+    fun aPenRecordWithoutTheSequenceFlagIsDecoded() {
+        val record = PhdRecord.parse(hex("D1 03 02 50 48 44 03 11")) as PhdRecord.Decoded
+        assertEquals(3, record.sequence)
+        assertEquals(listOf<Byte>(0x11), record.inner.toList())
     }
 }
