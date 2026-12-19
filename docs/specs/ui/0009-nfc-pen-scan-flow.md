@@ -76,6 +76,8 @@
 | `nfc_pen_dose_new` | new | новая | |
 | `nfc_pen_dose_air_shot` | air shot · not counted in calculations | подготовка (в воздух) · не учитывается в расчётах | |
 | `nfc_pen_dose_already` | already in the diary (%1$s) | уже есть (%1$s) | source label |
+| `nfc_pen_source_manual` | entered manually | вручную | source label for a manual dose |
+| `nfc_pen_source_other` | another source | другой источник | source label without its own name |
 | `nfc_pen_air_shot_switch` | Air shot | Подготовка (в воздух) | switch label |
 | `nfc_pen_edit_in_history` | Change time, site or delete in History | Время, место и удаление — в Истории | |
 | `nfc_pen_undo_import` | Undo import | Отменить импорт | |
