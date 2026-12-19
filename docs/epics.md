@@ -2,7 +2,7 @@
 
 Single source of truth for vertical feature delivery order and epic-to-task membership. Functional requirements live in [docs/spec.md](spec.md), architectural components (`C01`–`C11`) and module boundaries live in [docs/architecture.md](architecture.md#24-components-and-module-mapping), decisions in [docs/adr/](adr/), security boundaries in [docs/security/threat-model.md](security/threat-model.md), and individual task definitions and status in [docs/tasks/](tasks/).
 
-**Delivery order:** EP01 (done) → EP02a → EP03 → EP02b → EP04 → EP05 → Later epics, with the Level F model after real CGM data exists ([D123](journal.md)).
+**Delivery order:** EP01 (done) → EP02a → EP03 → EP02b → EP04 → then the owner's priority ([D189](journal.md)): Direct CGM (Libre 2) → Glucometer Calibration → Widget & Watch Server → NFC Smart Pen → Physiological Model → Forecast, What-if & Predictive Alerts → Additional Level A Sources & Activity → EP05 analytics. Independent epics run in parallel streams; diapilot History Import and Meals Follow-ups take a free stream. The Level F model comes after real CGM data exists ([D123](journal.md)).
 
 `docs/epics.md` is the **only** place that lists tasks per epic. Task status lives **only** in each task file under `docs/tasks/<component>/`, never here. See [docs/tasks/README.md](tasks/README.md) for the Definition of Ready and slicing rules.
 
@@ -300,24 +300,52 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
 
 ## EP05 — Full Edition (Level B Analytics & Alerts)
 
-- **Status:** open
+- **Status:** open *(on hold: after Additional Level A Sources & Activity, [D189](journal.md))*
 - **Goal:** Add `full`-only Level B capabilities to `:app-full` (which exists from EP02a) in `:insights`: glycemic analytics (TIR/TBR/TAR/GMI and 24-hour AGP), app-computed 5-minute delta/trend, threshold alerts, and the "no glucose data" staleness alert (localized in `:app-full`), while `:app-store` remains strictly Level A.
 - **Components touched:** `C07`, `C10`, `C11`
 - **Acceptance scenario:** Verify `T02.2` edition fitness check passes (`:app-store` has zero Level B/F dependencies or permissions); install `:app-full` on the phone, inspect TIR/TBR/TAR/GMI and AGP bands over stored glucose data, verify 5-minute delta/trend and chart target lines render, and trigger a threshold and no-data notification.
-- **Planning notes (audit of prototype v6):** Analytics needs its own approved prototype version before T10.14 is ready (DoR 7); `full` UI lives in `:ui-full` and each app owns its shell ([ADR 0004](adr/0004-shared-level-a-ui-and-localization.md) amendment, D121); T11.12 keeps only the Level B wiring. Level B basics for the daily build (target range, range colours, app-computed trend, TIR tile) move into EP03; the Level F model comes after EP03, once real CGM data exists. The `:insights` spec (T07.4), scaffold (T07.5), and delta and trend (T07.2) are delivered in EP03; EP05 extends T07.4's spec for its own tasks. Continuous background sync at the CGM cadence, alerts, and a current widget need the background mechanism decided at EP05 planning ([D137](journal.md)).
+- **Planning notes (audit of prototype v6):** Analytics needs its own approved prototype version before T10.14 is ready (DoR 7); `full` UI lives in `:ui-full` and each app owns its shell ([ADR 0004](adr/0004-shared-level-a-ui-and-localization.md) amendment, D121); T11.12 keeps only the Level B wiring. Level B basics for the daily build (target range, range colours, app-computed trend, TIR tile) move into EP03; the Level F model comes after EP03, once real CGM data exists. The `:insights` spec (T07.4), scaffold (T07.5), and delta and trend (T07.2) are delivered in EP03; EP05 extends T07.4's spec for its own tasks. Continuous background sync at the CGM cadence, alerts, and a current widget need the background mechanism decided at EP05 planning ([D137](journal.md)). **Re-planned 2026-12-19 ([D190](journal.md)):** T11.29 and T03.5 move to Widget & Watch Server and T07.3 to Forecast, What-if & Predictive Alerts; EP05 keeps the analytics. Planning audit: T11.12 is only the Level B wiring now (the `:app-full` scaffold is T11.27); period analytics over 90 days need a slim one-shot range read, not the full-row reactive flow (the `(timestamp_utc_ms, id)` index serves the scan).
 - **Tasks (delivery order):**
-  1. [T03.5](tasks/C03/T03.5-reactive-db-change-stream.md) — Implement reactive `:core:data` DB change stream
-  2. [T07.1](tasks/C07/T07.1-insights-tir-gmi-and-agp.md) — Scaffold `:insights` (Level B) and implement TIR/TBR/TAR/GMI and AGP analytics
-  3. [T07.3](tasks/C07/T07.3-insights-threshold-and-no-data-alerts.md) — Implement Level B threshold alerts and "no glucose data" alert in `:insights`
-  4. [T10.14](tasks/C10/T10.14-screen-spec-level-b-analytics-and-alerts.md) — Write screen spec for Level B Analytics & Alerts (`docs/specs/ui/0008-level-b-analytics-and-alerts.md`)
-  5. [T11.12](tasks/C11/T11.12-app-full-scaffold-and-level-b-wiring.md) — Scaffold `:app-full` and wire Level A + Level B analytics & alerts vertical slice
-  6. [T11.29](tasks/C11/T11.29-continuous-background-sync.md) — Keep data current in the background at the CGM cadence
+  1. [T07.1](tasks/C07/T07.1-insights-tir-gmi-and-agp.md) — Scaffold `:insights` (Level B) and implement TIR/TBR/TAR/GMI and AGP analytics
+  2. [T10.14](tasks/C10/T10.14-screen-spec-level-b-analytics-and-alerts.md) — Write screen spec for Level B Analytics & Alerts (`docs/specs/ui/0008-level-b-analytics-and-alerts.md`)
+  3. [T11.12](tasks/C11/T11.12-app-full-scaffold-and-level-b-wiring.md) — Scaffold `:app-full` and wire Level A + Level B analytics & alerts vertical slice
 
 ---
 
 ## Later Epics (Coarse — Detailed Tasks Cut Just in Time)
 
 These vertical epics stay coarse (scope bullets only) until upstream research ([docs/research/](research/)), spec open questions ([docs/spec.md Section 10](spec.md#10-open-questions-for-the-next-iteration)), dependency approvals (`D48`), and evidence audits are settled, and detailed task lists are cut just in time when an epic becomes next (`D84`).
+
+### Later: Direct CGM (Libre 2)
+
+- **Status:** open *(coarse; Level F, `full` only — independent of glucometer calibration)*
+- **Components touched:** `C08`, `C10`, `C11`
+- **Scope:**
+  - Starts with a research report, no code ([D190](journal.md)): NFC activation/readout, BLE streaming and packet decryption, licensing/IP of reverse-engineered decryption in a public repository, OOP2, sensor lifecycle, the sensor streaming BLE to one app at a time (companion and official app lose it), regional variants; the owner decides go or no-go before the ADR and tasks.
+  - Its BLE foreground service is the `full` background mechanism once it lands ([D137](journal.md)).
+  - Write direct CGM spec section and `:cgm-direct` module spec; scaffold `:data-f` isolated Level F SQLDelight database.
+  - Implement `:cgm-direct` NFC scan/activation, BLE streaming/decoding, and sensor lifecycle (warm-up, expiry, replacement).
+  - Specify and implement Direct CGM Sensor Setup & Status UI and raw storage/wiring into `:app-full`.
+
+### Later: Glucometer Calibration
+
+- **Status:** open *(coarse; Level F, `full` only)*
+- **Components touched:** `C08`, `C10`, `C11`
+- **Scope:**
+  - Implement `:calibration` WLS glucometer calibration engine (owning raw -> `:data-f` -> calibrated -> `:core:data` pipeline).
+  - Specify and implement Glucometer Calibration Flow UI and `:app-full` wiring.
+  - Verify calibration invariants and bounds against `:core:domain` and `docs/spec.md` evidence levels.
+
+### Later: Widget & Watch Server
+
+- **Status:** open *(coarse; Level A, `store` + `full`)*
+- **Components touched:** `C11`
+- **Scope:**
+  - Keep data current in the background at the CGM cadence from the local companion: [T11.29](tasks/C11/T11.29-continuous-background-sync.md), the mechanism decided at this epic's planning ([D137](journal.md), [D190](journal.md)).
+  - Typed DB change stream if the widget needs it: [T03.5](tasks/C03/T03.5-reactive-db-change-stream.md).
+  - Implement `:platform:widget` Jetpack Glance home-screen widget (reading Level A repo/change stream + `:ui-core`).
+  - Implement `:platform:watch-server` loopback `127.0.0.1` HTTP server for companion watch readout.
+  - Wire both into `:app-store` / `:app-full` composition roots with lifecycle and security checks.
 
 ### Later: NFC Smart Pen
 
@@ -329,6 +357,27 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
   - Implement NFC smart-pen import use-case with optional default injection site, automatic air-shot detection, and manual override.
   - Specify and implement the NFC scan flow UI in `:ui-core` and `:app-store` wiring.
 
+### Later: Physiological Model
+
+- **Status:** open *(coarse; Level F, `full` only)*
+- **Components touched:** `C04`, `C08`
+- **Scope:**
+  - Audit `docs/spec.md` Section 6 (and related sections) for domain-claim evidence levels (`research` / `observation` / `hypothesis`).
+  - Implement `:model` $K_{\text{carb}}$, rolling per-site ISF, IOB/COB, and 4-phase per-site personal insulin timing estimation.
+  - Define Level A history/timeline extension point for Level F events.
+  - Implement `:model` 30-minute unexplained-rise detector.
+
+### Later: Forecast, What-if & Predictive Alerts
+
+- **Status:** open *(coarse; Level F, `full` only)*
+- **Components touched:** `C09`, `C10`, `C11`
+- **Scope:**
+  - Define versioned `GlucoseForecastEngine` contract and backtesting harness.
+  - Implement baseline 3–4 h physiological forecast engine with inertia and 20–30 min predictive hypoglycemia alert evaluator.
+  - Notifications foundation (channels, permission, localized texts) with the Level B threshold and "no glucose data" alerts: [T07.3](tasks/C07/T07.3-insights-threshold-and-no-data-alerts.md) ([D190](journal.md)).
+  - Implement non-dosing What-if simulation controller (slider at `0`, band only, never copies into diary).
+  - Specify and implement Forecast & What-if Simulator Overlay UI and `:app-full` live-loop wiring.
+
 ### Later: Additional Level A Sources & Activity
 
 - **Status:** open *(coarse; Level A, `store` + `full`)*
@@ -338,25 +387,6 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
   - Implement cross-source glucose deduplication on the single write path.
   - Add `activity_sample` SQLDelight migration, `ActivityRepository`, and `:ingest:healthconnect` physical activity adapter.
   - Add physical activity line overlay to the 3-day glucose chart.
-
-### Later: Widget & Watch Server
-
-- **Status:** open *(coarse; Level A, `store` + `full`)*
-- **Components touched:** `C11`
-- **Scope:**
-  - Implement `:platform:widget` Jetpack Glance home-screen widget (reading Level A repo/change stream + `:ui-core`).
-  - Implement `:platform:watch-server` loopback `127.0.0.1` HTTP server for companion watch readout.
-  - Wire both into `:app-store` / `:app-full` composition roots with lifecycle and security checks.
-
-### Later: Direct CGM (Libre 2)
-
-- **Status:** open *(coarse; Level F, `full` only — independent of glucometer calibration)*
-- **Components touched:** `C08`, `C10`, `C11`
-- **Scope:**
-  - Complete Libre 2 research track (NFC activation/readout, BLE streaming & packet decryption, OOP2 licensing/IP, sensor lifecycle, official-app coexistence, regional variants).
-  - Write direct CGM spec section and `:cgm-direct` module spec; scaffold `:data-f` isolated Level F SQLDelight database.
-  - Implement `:cgm-direct` NFC scan/activation, BLE streaming/decoding, and sensor lifecycle (warm-up, expiry, replacement).
-  - Specify and implement Direct CGM Sensor Setup & Status UI and raw storage/wiring into `:app-full`.
 
 ### Later: diapilot History Import
 
@@ -390,35 +420,6 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
   - Offset tests: relative time and usual-time across a change of the user's UTC offset.
   - Process: re-tier a task that touches a `:core:domain` invariant to R2 with a consumer trace; batch phone-found decisions into one spec PR before the code PRs.
   - On-device multilingual semantic search over meals and foods, hybrid with the lexical search, after an offline recall experiment ([D162](journal.md), [research 0004](research/0004-semantic-meal-search.md)).
-
-### Later: Glucometer Calibration
-
-- **Status:** open *(coarse; Level F, `full` only)*
-- **Components touched:** `C08`, `C10`, `C11`
-- **Scope:**
-  - Implement `:calibration` WLS glucometer calibration engine (owning raw -> `:data-f` -> calibrated -> `:core:data` pipeline).
-  - Specify and implement Glucometer Calibration Flow UI and `:app-full` wiring.
-  - Verify calibration invariants and bounds against `:core:domain` and `docs/spec.md` evidence levels.
-
-### Later: Physiological Model
-
-- **Status:** open *(coarse; Level F, `full` only)*
-- **Components touched:** `C04`, `C08`
-- **Scope:**
-  - Audit `docs/spec.md` Section 6 (and related sections) for domain-claim evidence levels (`research` / `observation` / `hypothesis`).
-  - Implement `:model` $K_{\text{carb}}$, rolling per-site ISF, IOB/COB, and 4-phase per-site personal insulin timing estimation.
-  - Define Level A history/timeline extension point for Level F events.
-  - Implement `:model` 30-minute unexplained-rise detector.
-
-### Later: Forecast, What-if & Predictive Alerts
-
-- **Status:** open *(coarse; Level F, `full` only)*
-- **Components touched:** `C09`, `C10`, `C11`
-- **Scope:**
-  - Define versioned `GlucoseForecastEngine` contract and backtesting harness.
-  - Implement baseline 3–4 h physiological forecast engine with inertia and 20–30 min predictive hypoglycemia alert evaluator.
-  - Implement non-dosing What-if simulation controller (slider at `0`, band only, never copies into diary).
-  - Specify and implement Forecast & What-if Simulator Overlay UI and `:app-full` live-loop wiring.
 
 ---
 

@@ -1,6 +1,6 @@
 # Module Spec: `:insights` — Level B Glycemic Metrics, Trend, and Alerts (`full` only)
 
-- **Status:** Approved (2026-12-15) — EP03 part (target range, 24-hour TIR, app-computed delta and trend); EP05 adds TBR/TAR/GMI/AGP and the alerts ([T07.1](../tasks/C07/T07.1-insights-tir-gmi-and-agp.md), [T07.3](../tasks/C07/T07.3-insights-threshold-and-no-data-alerts.md))
+- **Status:** Approved (2026-12-15) — EP03 part (target range, 24-hour TIR, app-computed delta and trend); EP05 adds TBR/TAR/GMI/AGP, and the alerts come with the Forecast, What-if & Predictive Alerts epic ([D190](../journal.md); [T07.1](../tasks/C07/T07.1-insights-tir-gmi-and-agp.md), [T07.3](../tasks/C07/T07.3-insights-threshold-and-no-data-alerts.md))
 
 Level B KMP module (`com.ddiary.insights`, `full` only) depending only on `:diary`, `:core:domain`, and `:core:common` ([architecture 2.2](../architecture.md#22-module-catalog-kmp-vs-android)). It reads glucose only through `:diary` read ports and never depends on `:core:data` ([ADR 0007](../adr/0007-layered-adapters-and-per-entity-entry-services.md)). See [docs/spec.md 2.3](../spec.md#23-chart-display-current-trend-and-navigation-mixed-levels-a-b-f), [5.1](../spec.md#51-global-units-target-range-and-language-mixed-levels-a-b), and [6.9](../spec.md#69-mandatory-glycemic-analytics-tir--tbr--gmi-and-agp-level-b-full-only).
 
@@ -53,5 +53,5 @@ Level B KMP module (`com.ddiary.insights`, `full` only) depending only on `:diar
 
 ## Out of Scope
 
-- TBR/TAR/GMI/AGP, alerts, and the "no glucose data" alert (EP05: T07.1, T07.3).
+- TBR/TAR/GMI/AGP, alerts, and the "no glucose data" alert (EP05: T07.1; alerts: T07.3, D190).
 - Forecasts, What-if, and anything dose-related (Level F, `:forecast`).
