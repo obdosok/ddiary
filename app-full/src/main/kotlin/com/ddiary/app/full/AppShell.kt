@@ -16,6 +16,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.ddiary.ui.full.calibration.calibrationActions
+import com.ddiary.ui.full.calibration.calibrationSettingSection
 import com.ddiary.ui.full.cgm.directCgmSourceRow
 import com.ddiary.ui.screen.composer.ComposerViewModel
 import com.ddiary.ui.screen.composer.composerSnackbarHost
@@ -49,7 +51,6 @@ import com.ddiary.ui.screen.settings.insulinEditForm
 import com.ddiary.ui.screen.settings.settingsRouteSaver
 import com.ddiary.ui.screen.settings.settingsScreen
 import com.ddiary.ui.screen.settings.siteEditForm
-import com.ddiary.ui.shell.BottomBarConfig
 import com.ddiary.ui.shell.shellScaffold
 
 /**
@@ -68,7 +69,7 @@ internal fun appShell(
     val snackbarHostState = remember { SnackbarHostState() }
     dataSourcesHost(settings.dataSources, snackbarHostState)
     val cgm = rememberCgmDirectShell()
-    if (cgmDirectRoute(cgm)) return
+    if (cgmDirectOverlay(cgm, snackbarHostState, settings, composerViewModel)) return
     val composerState by composerViewModel.state.collectAsStateWithLifecycle()
     if (chartFullscreenRoute(chart, composerViewModel, shellViewModel, composerState.isOpen)) return
     val destination by shellViewModel.destination.collectAsStateWithLifecycle()
@@ -81,41 +82,36 @@ internal fun appShell(
     }
     composerSnackbarHost(composerViewModel, snackbarHostState)
     val backgroundSetup = backgroundSetupCard(settings.background, openSources(settingsRoute, shellViewModel))
-    shellScaffold(
-        bottomBar = BottomBarConfig(
-            selectedItem = destination.barItem,
-            items = ShellDestination.entries.map { it.barItem },
-            onItemSelected = { item ->
-                ShellDestination.entries.firstOrNull { it.barItem == item }?.let(shellViewModel::onDestinationSelected)
-            },
-            onAddClicked = composerViewModel::onOpened,
-        ),
-        snackbarHostState = snackbarHostState,
-    ) { contentPadding ->
-        saveableStateHolder.SaveableStateProvider(destination.name) {
-            when (destination) {
-                ShellDestination.HOME -> homeScreen(
-                    state = homeState,
-                    actions = HomeActions(
-                        onRetryLoad = homeViewModel::onRetryLoad,
-                        onBasalAddClick = composerViewModel::onOpenedForBasal,
-                        onRefresh = settings.dataSources::onRefresh,
-                        onOpenSources = openSources(settingsRoute, shellViewModel),
+    cgm.withHeaderSlots {
+        shellScaffold(
+            bottomBar = shellBottomBar(destination, shellViewModel, composerViewModel),
+            snackbarHostState = snackbarHostState,
+        ) { contentPadding ->
+            saveableStateHolder.SaveableStateProvider(destination.name) {
+                when (destination) {
+                    ShellDestination.HOME -> homeScreen(
+                        state = homeState,
+                        actions = HomeActions(
+                            onRetryLoad = homeViewModel::onRetryLoad,
+                            onBasalAddClick = composerViewModel::onOpenedForBasal,
+                            onRefresh = settings.dataSources::onRefresh,
+                            onOpenSources = openSources(settingsRoute, shellViewModel),
+                            onRecordClick = composerViewModel::onEditOpened,
+                            backgroundSetup = backgroundSetup,
+                        ),
+                        chart = rememberChartCard(chart, composerViewModel),
+                        contentPadding = contentPadding,
+                        slots = chart.slots,
+                    )
+                    ShellDestination.HISTORY -> historyScreen(
+                        state = historyState,
+                        actions = historyActions(historyViewModel),
+                        contentPadding = contentPadding,
                         onRecordClick = composerViewModel::onEditOpened,
-                        backgroundSetup = backgroundSetup,
-                    ),
-                    chart = rememberChartCard(chart, composerViewModel),
-                    contentPadding = contentPadding,
-                    slots = chart.slots,
-                )
-                ShellDestination.HISTORY -> historyScreen(
-                    state = historyState,
-                    actions = historyActions(historyViewModel),
-                    contentPadding = contentPadding,
-                    onRecordClick = composerViewModel::onEditOpened,
-                )
-                ShellDestination.SETTINGS ->
-                    settingsRouteContent(settingsRoute, settings, cgm, contentPadding)
+                    )
+                    ShellDestination.SETTINGS ->
+                        settingsRouteContent(settingsRoute, settings, cgm, contentPadding)
+                }
             }
         }
     }
@@ -207,6 +203,7 @@ private fun settingsDestination(
     val watchState by settings.background.watch.updates.collectAsStateWithLifecycle(WatchServerSetting())
     val nfcPensState by settings.nfcPens.state.collectAsStateWithLifecycle()
     val cgmModel = cgm.rowModel()
+    val calibrationState by cgm.calibration.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { settings.nfcPens.onResumed() }
     val context = LocalContext.current
     val application = context.applicationContext as DdiaryApplication
@@ -245,7 +242,10 @@ private fun settingsDestination(
                 appName = stringResource(R.string.app_name),
                 versionText = appVersionText(context),
             ),
-            fullSections = { targetRangeSettingsSection(settings.targetRange, state.displayUnit) },
+            fullSections = {
+                targetRangeSettingsSection(settings.targetRange, state.displayUnit)
+                calibrationSettingSection(calibrationState, calibrationActions(cgm.calibration) {})
+            },
             dataSourceRows = { directCgmSourceRow(cgmModel, onClick = cgm::open) },
         ),
         contentPadding = contentPadding,

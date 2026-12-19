@@ -4,7 +4,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
@@ -12,7 +11,6 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ddiary.common.AppLocale
-import com.ddiary.ui.extension.LocalHeaderSourceLabel
 import com.ddiary.ui.full.settings.TargetRangeViewModel
 import com.ddiary.ui.locale.resolveLocale
 import com.ddiary.ui.screen.composer.ComposerViewModel
@@ -110,9 +108,7 @@ class MainActivity : ComponentActivity() {
                         settingsDependencies, targetRangeFactory, locale, dataSources, aiSettingsFactory,
                     )
                     val chart = rememberChartDestination(application, resources, locale, unit)
-                    CompositionLocalProvider(LocalHeaderSourceLabel provides cgmDirectHeaderLabel) {
-                        appShell(home, history, composer, chart, settingsViewModels)
-                    }
+                    appShell(home, history, composer, chart, settingsViewModels)
                 }
                 penSheet(application.pen.sheet)
             }

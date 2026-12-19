@@ -13,6 +13,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -26,10 +27,19 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.ddiary.domain.glucose.DisplayUnit
+import com.ddiary.ui.extension.HeaderSourceLink
+import com.ddiary.ui.extension.LocalHeaderSourceLabel
+import com.ddiary.ui.extension.LocalHeaderSourceLink
+import com.ddiary.ui.full.calibration.CalibrationViewModel
+import com.ddiary.ui.full.calibration.calibrationCardRoute
+import com.ddiary.ui.full.calibration.calibrationSnackbars
+import com.ddiary.ui.full.cgm.DirectCgmLinks
 import com.ddiary.ui.full.cgm.DirectCgmModel
+import com.ddiary.ui.screen.composer.ComposerViewModel
 import com.ddiary.ui.full.cgm.DirectCgmSensorViewModel
 import com.ddiary.ui.full.cgm.directCgmHeaderSourceLabel
-import com.ddiary.ui.full.cgm.DirectCgmLinks
+import com.ddiary.ui.full.cgm.directCgmHeaderSourceLink
 import com.ddiary.ui.full.cgm.directCgmSensorRoute
 import com.ddiary.domain.SourceId
 import com.ddiary.ui.R as CoreR
@@ -38,6 +48,7 @@ import com.ddiary.ui.R as CoreR
 @Stable
 internal class CgmDirectShell(
     val viewModel: DirectCgmSensorViewModel,
+    val calibration: CalibrationViewModel,
     private val wiring: CgmDirectWiring,
     private val openState: MutableState<Boolean>,
 ) {
@@ -70,8 +81,10 @@ internal fun rememberCgmDirectShell(): CgmDirectShell {
     val application = LocalContext.current.applicationContext as DdiaryApplication
     val wiring = application.cgmDirect
     val viewModel: DirectCgmSensorViewModel = viewModel(key = "cgm-direct", factory = wiring.viewModelFactory)
+    val calibration: CalibrationViewModel =
+        viewModel(key = "calibration", factory = wiring.calibrationViewModelFactory)
     val open = rememberSaveable { mutableStateOf(false) }
-    val shell = remember(viewModel, wiring, open) { CgmDirectShell(viewModel, wiring, open) }
+    val shell = remember(viewModel, calibration, wiring, open) { CgmDirectShell(viewModel, calibration, wiring, open) }
     LaunchedEffect(shell) { shell.collectOpenRequests() }
     return shell
 }
@@ -80,11 +93,37 @@ internal fun rememberCgmDirectShell(): CgmDirectShell {
 @Composable
 internal fun CgmDirectShell.rowModel(): DirectCgmModel = viewModel.state.collectAsStateWithLifecycle().value.model
 
-/** Renders the sensor screen over the shell and returns true while it is open. */
+/**
+ * Everything the shell shows for Direct CGM outside the Settings rows: the calibration snackbars (one
+ * collector, shown on the shell's [snackbarHostState] whichever screen is up) and the sensor screen over
+ * the shell. Returns true while the sensor screen is open.
+ */
 @Composable
-internal fun cgmDirectRoute(shell: CgmDirectShell): Boolean {
+internal fun cgmDirectOverlay(
+    shell: CgmDirectShell,
+    snackbarHostState: SnackbarHostState,
+    settings: SettingsViewModels,
+    composer: ComposerViewModel,
+): Boolean {
+    calibrationSnackbars(shell.calibration, snackbarHostState)
+    val unit = settings.settings.state.collectAsStateWithLifecycle().value.displayUnit
+    val openFingerstick = remember(shell, composer) {
+        { recordId: String ->
+            shell.close()
+            composer.onEditOpened(recordId)
+        }
+    }
+    return cgmDirectRoute(shell, snackbarHostState, unit, openFingerstick)
+}
+
+@Composable
+private fun cgmDirectRoute(
+    shell: CgmDirectShell,
+    snackbarHostState: SnackbarHostState,
+    unit: DisplayUnit,
+    onOpenFingerstick: (String) -> Unit,
+): Boolean {
     if (!shell.isOpen) return false
-    val snackbarHostState = remember { SnackbarHostState() }
     var helpOpen by remember { mutableStateOf(false) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         shell.onBluetoothResult()
@@ -99,6 +138,7 @@ internal fun cgmDirectRoute(shell: CgmDirectShell): Boolean {
                 onOpenOop2Help = { helpOpen = true },
             ),
             modifier = Modifier.padding(padding),
+            belowSensorCard = { calibrationCardRoute(shell.calibration, unit, onOpenFingerstick) },
         )
     }
     if (helpOpen) {
@@ -117,6 +157,24 @@ private fun requestBluetooth(launch: (String) -> Unit) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) launch(Manifest.permission.BLUETOOTH_CONNECT)
 }
 
-/** The header's source line for `cgm_direct` readings (UI spec 0010 section 8). */
-internal val cgmDirectHeaderLabel: @Composable (SourceId, String) -> String? =
-    { sourceId, age -> directCgmHeaderSourceLabel(sourceId, age) }
+/**
+ * Gives the header's info popup the `cgm_direct` source line ("calibrated" while a correction applies,
+ * UI spec 0011) and its "Sensor" link to the sensor screen (UI spec 0010).
+ */
+@Composable
+internal fun CgmDirectShell.withHeaderSlots(content: @Composable () -> Unit) {
+    val calibrated = calibration.state.collectAsStateWithLifecycle().value.model.calibrated
+    val label = remember(calibrated) {
+        val slot: @Composable (SourceId, String) -> String? =
+            { sourceId, age -> directCgmHeaderSourceLabel(sourceId, age, calibrated) }
+        slot
+    }
+    val link = remember(this) {
+        val slot: @Composable (SourceId) -> HeaderSourceLink? =
+            { sourceId -> directCgmHeaderSourceLink(sourceId, ::open) }
+        slot
+    }
+    CompositionLocalProvider(LocalHeaderSourceLabel provides label, LocalHeaderSourceLink provides link) {
+        content()
+    }
+}
