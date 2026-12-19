@@ -321,7 +321,7 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
 - **Status:** open *(coarse; Level F, `full` only — independent of glucometer calibration)*
 - **Components touched:** `C08`, `C10`, `C11`
 - **Scope:**
-  - Starts with a research report, no code ([D190](journal.md)): NFC activation/readout, BLE streaming and packet decryption, licensing/IP of reverse-engineered decryption in a public repository, OOP2, sensor lifecycle, the sensor streaming BLE to one app at a time (companion and official app lose it), regional variants; the owner decides go or no-go before the ADR and tasks.
+  - Starts with a research report, no code ([D190](journal.md); first look: [research 0006](research/0006-libre2-direct-reading-feasibility.md)): NFC activation/readout, BLE streaming and packet decryption, licensing/IP of reverse-engineered decryption in a public repository, OOP2, sensor lifecycle, the sensor streaming BLE to one app at a time (companion and official app lose it), regional variants; the owner decides go or no-go before the ADR and tasks.
   - Its BLE foreground service is the `full` background mechanism once it lands ([D137](journal.md)).
   - Write direct CGM spec section and `:cgm-direct` module spec; scaffold `:data-f` isolated Level F SQLDelight database.
   - Implement `:cgm-direct` NFC scan/activation, BLE streaming/decoding, and sensor lifecycle (warm-up, expiry, replacement).
