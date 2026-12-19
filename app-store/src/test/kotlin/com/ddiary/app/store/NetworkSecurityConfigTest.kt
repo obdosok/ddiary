@@ -28,7 +28,7 @@ class NetworkSecurityConfigTest {
     }
 
     @Test
-    fun manifestReferencesTheConfigAndOnlyInternetPermission() {
+    fun manifestReferencesTheConfigAndOnlyInternetAndBackgroundPermissions() {
         val manifest = parse(manifestFile("src/main/AndroidManifest.xml"))
 
         val application = manifest.childElements().first { it.tagName == "application" }
@@ -37,7 +37,10 @@ class NetworkSecurityConfigTest {
         val permissions = manifest.childElements()
             .filter { it.tagName == "uses-permission" || it.tagName == "uses-permission-sdk-23" }
             .map { it.getAttributeNS(ANDROID_NS, "name") }
-        assertEquals(listOf("android.permission.INTERNET"), permissions)
+        // Background service permissions (ADR 0009); the edition guard in :arch-test lists the same set.
+        val expected = listOf("INTERNET", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_SPECIAL_USE",
+            "RECEIVE_BOOT_COMPLETED", "WAKE_LOCK", "POST_NOTIFICATIONS", "SCHEDULE_EXACT_ALARM")
+        assertEquals(expected.map { "android.permission.$it" }, permissions)
     }
 
     private fun xmlFile(relativePath: String): File {
