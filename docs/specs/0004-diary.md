@@ -27,7 +27,7 @@ Level A KMP module (`com.ddiary.diary`) depending only on `:core:domain` and `:c
 - A basal pen's non-air-shot dose closes the basal reminder like any basal dose (section on basal reminder state).
 
 ### 3. Automatic Air-Shot Detection (Level A data hygiene)
-- Pure rule `detectAirShots(readings, window)` in `:core:domain` (`com.ddiary.domain.insulin`): within one pen's readings ordered by time, a reading of at most 2.0 U followed by a larger reading within `window` is an air shot, and every reading of at most 2.0 U in a chain that ends in such a larger reading within `window` of each next one is too; the last reading of a scan is never an air shot ([spec 3.1.3](../spec.md#313-air-shot--priming-handling-level-a--data-hygiene), [D199](../journal.md)).
+- Pure rule `detectAirShots(readings, window)` in `:core:domain` (`com.ddiary.domain.insulin`): within one pen's readings ordered by time, a reading of at most 2.0 U followed by a larger reading within `window` is an air shot, and every reading of at most 2.0 U in a chain that ends in such a larger reading within `window` of each next one is too; the last reading of a scan is never an air shot ([spec 3.1.3](../spec.md#313-air-shot--priming-handling-level-a--data-hygiene), [D200](../journal.md)).
 - The window comes from `user_settings.air_shot_window_minutes` (1, 2, 3, or 5; default 2) through `SettingsRepository`; `ObserveAirShotWindowUseCase` and `SetAirShotWindowUseCase` read and write it.
 - All doses are saved (never silently dropped); `ToggleAirShotUseCase` overrides the flag on any insulin record, also from the result sheet.
 
