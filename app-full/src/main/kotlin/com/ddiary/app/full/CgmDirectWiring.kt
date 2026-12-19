@@ -8,7 +8,6 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.ddiary.calibration.CalibrationCoordinator
 import com.ddiary.calibration.CalibrationPorts
-import com.ddiary.calibration.CalibrationSetting
 import com.ddiary.calibration.DirectCgmPipeline
 import com.ddiary.calibration.DirectSensorStore
 import com.ddiary.cgmdirect.AndroidBluetooth
@@ -37,13 +36,12 @@ import com.ddiary.platform.background.Background
 import com.ddiary.platform.background.BackgroundPreferences
 import com.ddiary.platform.background.BoundedWakeLock
 import com.ddiary.platform.logging.LoggingComponents
+import com.ddiary.ui.full.calibration.CalibrationViewModel
 import com.ddiary.ui.full.cgm.DirectCgmSensorViewModel
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
 /** Direct CGM (Libre 2) as the shell sees it: the sensor screen's factory, the stream job and the Libre tag reader. */
@@ -52,15 +50,8 @@ internal class CgmDirectWiring(
     val job: Libre2StreamJob,
     val tagReader: NfcTagReader<Tag>,
     val viewModelFactory: ViewModelProvider.Factory,
+    val calibrationViewModelFactory: ViewModelProvider.Factory,
 )
-
-/**
- * The meter correction is always on until its Settings switch arrives with T10.43; it is not stored,
- * so there is nothing to migrate when that switch brings its own persistent setting.
- */
-private object CalibrationAlwaysOn : CalibrationSetting {
-    override fun observeEnabled(): Flow<Boolean> = flowOf(true)
-}
 
 /** What the Direct CGM wiring takes from the rest of the composition root. */
 internal class CgmDirectInputs(
@@ -70,7 +61,12 @@ internal class CgmDirectInputs(
     val offsets: LocalOffsetResolver,
 )
 
-private class LevelFPipeline(val store: DirectSensorStore, val pipe: DirectCgmEventPipe, val scope: CoroutineScope)
+private class LevelFPipeline(
+    val store: DirectSensorStore,
+    val pipe: DirectCgmEventPipe,
+    val scope: CoroutineScope,
+    val calibration: LiveCalibrationPort,
+)
 
 /** Opens `ddiary-f.db` once and runs the calibration coordinator's reconcile loop in a process-long scope. */
 private fun levelFPipeline(context: Context, inputs: CgmDirectInputs, log: CgmLog): LevelFPipeline {
@@ -80,8 +76,9 @@ private fun levelFPipeline(context: Context, inputs: CgmDirectInputs, log: CgmLo
     val readings = SqlDelightSensorReadingRepository(database, logging.clock, Dispatchers.IO)
     val checks = SqlDelightCalibrationCheckRepository(database, logging.clock, Dispatchers.IO)
     val store = DirectSensorStore(sessions, readings)
+    val setting = SharedPreferencesCalibrationSetting(context)
     val coordinator = CalibrationCoordinator(
-        ports = CalibrationPorts(store, checks, inputs.fingersticks, CalibrationAlwaysOn),
+        ports = CalibrationPorts(store, checks, inputs.fingersticks, setting),
         entries = inputs.entries,
         clock = logging.clock,
         idGenerator = logging.idGenerator,
@@ -92,7 +89,11 @@ private fun levelFPipeline(context: Context, inputs: CgmDirectInputs, log: CgmLo
     val pipeline = DirectCgmPipeline(
         store, inputs.entries, coordinator.calibration, logging.clock, logging.idGenerator, logging.logger,
     )
-    return LevelFPipeline(store, DirectCgmEventPipe(pipeline, sessions, inputs.offsets, log), scope)
+    val calibrationPort = LiveCalibrationPort(
+        sessions, checks, readings, setting,
+        CalibrationPortEnvironment(logging.clock, inputs.offsets, log, Dispatchers.IO),
+    )
+    return LevelFPipeline(store, DirectCgmEventPipe(pipeline, sessions, inputs.offsets, log), scope, calibrationPort)
 }
 
 /**
@@ -144,6 +145,11 @@ internal fun cgmDirectWiring(context: Context, inputs: CgmDirectInputs): CgmDire
         tagReader = NfcTagReader({ reader.canRead(it) }, port::onTag),
         viewModelFactory = viewModelFactory {
             initializer { DirectCgmSensorViewModel(port, logging.idGenerator, logging.clock, logging.logger) }
+        },
+        calibrationViewModelFactory = viewModelFactory {
+            initializer {
+                CalibrationViewModel(levelF.calibration, logging.idGenerator, logging.clock, logging.logger)
+            }
         },
     )
 }
