@@ -15,8 +15,16 @@ class AndroidSqliteDriverPlacementTest {
         val users = driverImportFiles(projectSources()).map { it.replace('\\', '/') }
 
         assertEquals(emptyList(), driverImportFilesOutsideAndroidMain(projectSources()))
-        assertEquals(1, users.count { it.contains(DATA_ANDROID_MAIN) }, "Expected one factory in $DATA_ANDROID_MAIN: $users")
-        assertEquals(1, users.count { it.contains(DATA_F_ANDROID_MAIN) }, "Expected one factory in $DATA_F_ANDROID_MAIN: $users")
+        assertEquals(
+            1,
+            users.count { it.contains(DATA_ANDROID_MAIN) },
+            "Expected one factory in $DATA_ANDROID_MAIN: $users",
+        )
+        assertEquals(
+            1,
+            users.count { it.contains(DATA_F_ANDROID_MAIN) },
+            "Expected one factory in $DATA_F_ANDROID_MAIN: $users",
+        )
         assertEquals(2, users.size, "Expected exactly two Android driver factories, found: $users")
     }
 
