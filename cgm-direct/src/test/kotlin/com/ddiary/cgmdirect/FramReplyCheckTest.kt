@@ -38,7 +38,7 @@ class FramReplyCheckTest {
         val newest = decoded.readings.last()
         assertEquals(600, newest.sensorMinute)
         assertEquals(CAPTURE_MS, newest.timeUtcMs)
-        assertEquals(100.5 + 4, newest.factoryMgDl)
+        assertEquals(100.5, newest.factoryMgDl) // OOP2 index 0 is the newest minute
         val older = decoded.readings.first { it.sensorMinute == 570 }
         assertEquals(CAPTURE_MS - 30 * 60_000L, older.timeUtcMs)
     }
@@ -47,7 +47,7 @@ class FramReplyCheckTest {
     fun aMinuteInBothRingsComesFromTheTrendRing() {
         val decoded = assertIs<Verdict.Accepted<DecodedFram>>(verdict(reply())).value
         val shared = decoded.readings.single { it.sensorMinute == 585 }
-        assertEquals(100.5 + (5 - 1 - 15 + 16) % 16, shared.factoryMgDl)
+        assertEquals(100.5 + 15, shared.factoryMgDl)
     }
 
     @Test
