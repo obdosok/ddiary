@@ -40,7 +40,8 @@ class Libre2Reader(
         withTag(tag) { enableStreaming(it) } ?: RefusalReason.TagReadFailed
 
     fun enableStreaming(transceiver: TagTransceiver): RefusalReason? = try {
-        StreamingSetup(bridge, transportStore, log).enable(transceiver)
+        StreamingSetup(bridge, transportStore, log)
+            .enable(transceiver, lastScans[SensorSerial.fromTagId(transceiver.tagId)])
     } catch (e: IOException) {
         log.event(CODE_TAG_FAILED, error = e)
         RefusalReason.TagReadFailed

@@ -1,5 +1,13 @@
 package com.ddiary.cgmdirect
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -72,4 +80,55 @@ class LogLeakTest {
     }
 
     private fun ByteArray.hex() = joinToString("") { "%02x".format(it) }
+
+    @Test
+    fun noStreamJobLogLineCarriesPacketsMacSerialOrGlucose() = runTest {
+        val logger = RecordingLogger()
+        val clock = VirtualClock(testScheduler)
+        val log = CgmLog(logger, clock, SeqIds())
+        val channel = FakeChannel()
+        val store = FakeTransportStore()
+        val packet = ByteArray(46) { (0x60 + it).toByte() }
+        val links = mutableListOf<FakeGattLink>()
+        val bridge = Oop2Bridge(channel, Oop2Pin(FakeSignature(), FakePinStore(), log), log, PID, timeoutMs = 50)
+        val sink = RecordingSink()
+        val parts = StreamParts(store, bridge, sink, { true }) { _, events ->
+            FakeGattLink(events).also { links += it }
+        }
+        val scope = backgroundScope.coroutineContext.let { CoroutineScope(it + SupervisorJob(it[Job])) }
+        val job = Libre2Stream(parts, clock, log, FakeWakeLock(), StandardTestDispatcher(testScheduler))
+
+        store.stored = testTransport(index = 5, base = 0, buffers = List(3) { login })
+        store.failSave = true
+        val credentials = credentialsJson(unlock = unlock, login = login, following = emptyList())
+        channel.onSend = { _, deliver -> deliver(credentials) }
+        job.start(scope)
+        runCurrent()
+        channel.onSend = { _, deliver -> deliver(bleReplyJson(trend = listOf(5000.123456))) }
+        links.last().events(BleEvent.Connected)
+        links.last().events(BleEvent.ServicesDiscovered)
+        links.last().events(BleEvent.LoginWritten(true))
+        links.last().events(BleEvent.NotificationsEnabled(true))
+        runCurrent()
+        links.last().sendPacket(packet)
+        runCurrent()
+        advanceTimeBy(200_000)
+        store.failLoad = true
+        scope.cancel()
+        runCurrent()
+        store.failLoad = true
+        Libre2Stream(parts, clock, log, FakeWakeLock()).also {
+            it.start(CoroutineScope(SupervisorJob()))
+        }
+
+        val text = logger.text().lowercase()
+        assertTrue(logger.records.isNotEmpty(), "scenario must have logged something")
+        val secrets = listOf(
+            TAG_SERIAL.value, mac.hex(), mac.reversedArray().hex(), packet.hex(), b64(packet), "5000.123456",
+            unlock.hex(), login.hex(), b64(unlock), b64(login),
+        )
+        for (secret in secrets) {
+            assertFalse(secret.lowercase() in text, "stream job log leaks a secret")
+        }
+    }
 }

@@ -9,39 +9,47 @@ internal class StreamingSetup(
     private val log: CgmLog,
 ) {
     @Throws(IOException::class)
-    fun enable(tag: TagTransceiver): RefusalReason? {
+    fun enable(tag: TagTransceiver, scan: LastScan?): RefusalReason? {
         val patchInfo = TagIo.patchInfo(tag)
         return when {
             patchInfo == null -> tagFailed()
             !patchInfo.isSupported -> RefusalReason.UnsupportedSensor
-            else -> unlock(tag, patchInfo)
+            else -> unlock(tag, patchInfo, scan)
         }
     }
 
-    private fun unlock(tag: TagTransceiver, patchInfo: PatchInfo): RefusalReason? {
+    private fun unlock(tag: TagTransceiver, patchInfo: PatchInfo, scan: LastScan?): RefusalReason? {
         val serial = SensorSerial.fromTagId(tag.tagId)
-        val index = try {
-            store.load()?.takeIf { it.serial == serial }?.connectionIndex ?: 0
+        val kept = try {
+            store.load()?.takeIf { it.serial == serial }
         } catch (e: IOException) {
             return storeFailed(e)
         }
+        val index = kept?.connectionIndex ?: 0
+        val anchor = scan ?: kept?.anchor
         val request = CredentialsRequest(serial, tag.tagId, patchInfo, index)
         return when (val outcome = bridge.requestCredentials(request)) {
             is Oop2Outcome.Refused -> outcome.reason
-            is Oop2Outcome.Ok -> start(tag, serial, index, outcome.value)
+            is Oop2Outcome.Ok -> start(tag, Enrollment(serial, patchInfo, index, anchor), outcome.value)
         }
     }
 
+    private class Enrollment(
+        val serial: SensorSerial,
+        val patchInfo: PatchInfo,
+        val index: Int,
+        val anchor: LastScan?,
+    )
+
     @Throws(IOException::class)
-    private fun start(
-        tag: TagTransceiver,
-        serial: SensorSerial,
-        index: Int,
-        credentials: Oop2Credentials,
-    ): RefusalReason? {
+    private fun start(tag: TagTransceiver, enrollment: Enrollment, credentials: Oop2Credentials): RefusalReason? {
         val reply = tag.transceive(Libre2Commands.enableStreaming(tag.tagId, credentials.nfcUnlock))
         val mac = Libre2Commands.parseMac(reply)
-        return if (mac == null) tagFailed() else save(SensorTransport(serial, mac, index, credentials.loginBuffers))
+        if (mac == null) return tagFailed()
+        val window = UnlockWindow(enrollment.index, credentials.loginBuffers)
+        val patchBytes = enrollment.patchInfo.bytes()
+        val transport = SensorTransport(enrollment.serial, tag.tagId, patchBytes, mac, enrollment.index, window)
+        return save(transport.withAnchor(enrollment.anchor))
     }
 
     private fun save(transport: SensorTransport): RefusalReason? = try {

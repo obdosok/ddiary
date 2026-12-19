@@ -7,6 +7,7 @@ enum class ReplyRejection(val code: String, val isContent: Boolean) {
     MalformedReply("cgm_direct.reply_malformed", false),
     WrongLength("cgm_direct.reply_wrong_length", true),
     BadCrc("cgm_direct.reply_bad_crc", true),
+    WrongTimestamp("cgm_direct.reply_timestamp", false),
     SensorTimeMismatch("cgm_direct.reply_sensor_time", true),
     ImplausibleValue("cgm_direct.reply_implausible", true),
 }

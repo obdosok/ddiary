@@ -44,9 +44,9 @@ class AndroidAdaptersTest {
     @Test
     fun theReceiverIsRegisteredOnlyWhileTheHandleIsOpenAndPassesTheJsonExtra() {
         val received = mutableListOf<String?>()
-        assertEquals(0, shadowOf(app).registeredReceivers.size)
+        val baseline = shadowOf(app).registeredReceivers.size
         val handle = channel.listen("reply.action") { received += it }
-        assertEquals(1, shadowOf(app).registeredReceivers.size)
+        assertEquals(baseline + 1, shadowOf(app).registeredReceivers.size)
 
         app.sendBroadcast(Intent("reply.action").putExtra("json", "{}"))
         app.sendBroadcast(Intent("reply.action"))
@@ -54,7 +54,7 @@ class AndroidAdaptersTest {
         assertEquals(listOf("{}", null), received)
 
         handle.close()
-        assertEquals(0, shadowOf(app).registeredReceivers.size)
+        assertEquals(baseline, shadowOf(app).registeredReceivers.size)
         app.sendBroadcast(Intent("reply.action").putExtra("json", "late"))
         shadowOf(android.os.Looper.getMainLooper()).idle()
         assertEquals(2, received.size)

@@ -22,7 +22,7 @@
 | OOP2 line | Read-only line | — | "OOP2 installed · signature pinned" / "OOP2 not installed" / "OOP2 signature changed" with **Review** | OOP2 package check (ADR 0011 Section 4) |
 | Sensor card | Read-only card | — | Title "Libre 2 · %serial"; status pill; "Running %d %h · ends in %d %h"; "Last NFC scan %time · +%n history points"; "Scale: factory" | `SensorScanned`, `sensor_session` |
 | Scan again | Button | — | Always enabled; shows "Hold the phone to the sensor" until a tag is read or 30 s pass | `Libre2Reader` |
-| Release sensor | Button | — | Opens the release dialog | stops `Libre2StreamJob`, ends the session |
+| Release sensor | Button | — | Opens the release dialog | stops `Libre2Stream`, ends the session |
 | New sensor | Button (ended or failed state) | — | Shows the scan hint; a new serial starts a new session | `SensorLifecycle` |
 
 - **Derived values:** age and time left from the sensor age and family lifetime (14 or 15 days); no glucose value is shown on this screen.
