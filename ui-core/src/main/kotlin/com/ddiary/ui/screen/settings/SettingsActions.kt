@@ -11,4 +11,5 @@ data class SettingsActions(
     val sites: InjectionSitesActions = InjectionSitesActions(),
     val dataSources: DataSourcesActions = DataSourcesActions(),
     val background: BackgroundActions = BackgroundActions(),
+    val nfcPens: NfcPensActions = NfcPensActions(),
 )

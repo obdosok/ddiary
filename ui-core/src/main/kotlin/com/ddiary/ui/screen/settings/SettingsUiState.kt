@@ -14,4 +14,5 @@ data class SettingsUiState(
     val dataSources: DataSourcesUiState = DataSourcesUiState(),
     val ai: AiRowSummary = AiRowSummary(),
     val background: BackgroundUiState = BackgroundUiState(),
+    val nfcPens: NfcPensUiState = NfcPensUiState(),
 )
