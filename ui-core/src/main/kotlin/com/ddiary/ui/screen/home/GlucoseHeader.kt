@@ -32,6 +32,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import com.ddiary.ui.R
 import com.ddiary.ui.component.outOfRangeMarker
+import com.ddiary.ui.extension.LocalHeaderSourceLabel
 import com.ddiary.ui.theme.DdiaryColors
 import com.ddiary.ui.theme.DdiaryDimensions
 import com.ddiary.ui.theme.DdiaryTypography
@@ -116,7 +117,7 @@ private fun readingCard(reading: HomeHeaderReading, slots: HeaderSlots) {
                     outOfRangeMarker()
                 }
             }
-            headerInfoButton(reading, slots.meta, Modifier.align(Alignment.TopEnd))
+            headerInfoButton(reading, slots, Modifier.align(Alignment.TopEnd))
         }
     }
 }
@@ -214,7 +215,7 @@ private fun sourceTrendArrow(
 @Composable
 private fun headerInfoButton(
     reading: HomeHeaderReading,
-    headerMeta: (@Composable () -> Unit)?,
+    slots: HeaderSlots,
     modifier: Modifier = Modifier,
 ) {
     var infoOpen by rememberSaveable { mutableStateOf(false) }
@@ -238,7 +239,7 @@ private fun headerInfoButton(
                 onDismissRequest = { infoOpen = false },
                 properties = PopupProperties(focusable = true),
             ) {
-                headerInfoContent(reading, headerMeta)
+                headerInfoContent(reading, slots.meta)
             }
         }
     }
@@ -255,7 +256,9 @@ private fun headerInfoContent(
     val sourceAgeText = when (reading.source) {
         HomeHeaderSource.COMPANION -> stringResource(R.string.header_source_companion, age)
         HomeHeaderSource.FINGERSTICK -> stringResource(R.string.home_header_source_fingerstick, age)
-        HomeHeaderSource.OTHER -> stringResource(R.string.home_tile_age_ago, age)
+        HomeHeaderSource.OTHER ->
+            reading.sourceId?.let { LocalHeaderSourceLabel.current?.invoke(it, age) }
+                ?: stringResource(R.string.home_tile_age_ago, age)
     }
     val showTrend = reading.sourceTrend != null && reading.freshness != HomeHeaderFreshness.NO_DATA
     Surface(

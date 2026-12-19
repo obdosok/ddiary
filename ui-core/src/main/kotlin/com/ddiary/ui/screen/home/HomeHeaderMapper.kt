@@ -37,6 +37,7 @@ internal fun mapHeaderReading(
         freshness = freshness,
         syncResult = syncResult,
         sourceTrend = sourceTrend,
+        sourceId = reading.source,
     )
 }
 

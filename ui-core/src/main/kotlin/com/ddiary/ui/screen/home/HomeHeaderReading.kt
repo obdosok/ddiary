@@ -1,5 +1,7 @@
 package com.ddiary.ui.screen.home
 
+import com.ddiary.domain.SourceId
+
 /** Formatted latest glucose reading rendered in the Home header (UI spec 0006 section 2). */
 data class HomeHeaderReading(
     val valueText: String,
@@ -10,4 +12,5 @@ data class HomeHeaderReading(
     val freshness: HomeHeaderFreshness = HomeHeaderFreshness.FRESH,
     val syncResult: HeaderSyncResult? = null,
     val sourceTrend: HeaderSourceTrend? = null,
+    val sourceId: SourceId? = null,
 )

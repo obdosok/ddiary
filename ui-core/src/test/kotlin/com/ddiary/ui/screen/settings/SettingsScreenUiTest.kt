@@ -274,6 +274,31 @@ class SettingsScreenUiTest {
     }
 
     @Test
+    fun dataSourceRowsSlotRendersAfterTheLevelARowsAndBeforeTheNfcPens() {
+        composeRule.setContent {
+            DdiaryTheme(darkTheme = false) {
+                settingsScreen(
+                    state = SettingsUiState(),
+                    actions = SettingsActions(onDisplayUnitSelected = {}),
+                    route = SettingsRoute.LIST,
+                    appInfo = SettingsAppInfo(
+                        language = SettingsLanguage("English"),
+                        about = SettingsAbout(appName = "ddiary", versionText = "0.1.0"),
+                        dataSourceRows = { Text("Extra source row") },
+                    ),
+                    contentPadding = PaddingValues(),
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Extra source row").performScrollTo().assertIsDisplayed()
+        val later = composeRule.onNodeWithText("Nightscout, xDrip+, Health Connect")
+            .fetchSemanticsNode().boundsInRoot
+        val extra = composeRule.onNodeWithText("Extra source row").fetchSemanticsNode().boundsInRoot
+        assertTrue(later.bottom <= extra.top, "slot $extra should render below $later")
+    }
+
+    @Test
     fun otherHeadingDirectlyFollowsTheAiGroupWithoutFullSections() {
         showSettings()
         composeRule.onNodeWithText("Other").performScrollTo()
