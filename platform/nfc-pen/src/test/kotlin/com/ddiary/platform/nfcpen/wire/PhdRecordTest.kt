@@ -86,7 +86,7 @@ class PhdRecordTest {
             PhdRecord.parse(hex("D1 03 00 50 48 44")),
         )
         assertEquals(
-            PhdRecord.Malformed(PhdRecord.Reason.InvalidSequenceByte),
+            PhdRecord.Malformed(PhdRecord.Reason.InvalidSequenceByte, headerNibble = 0),
             PhdRecord.parse(hex("D1 03 01 50 48 44 00")),
         )
     }

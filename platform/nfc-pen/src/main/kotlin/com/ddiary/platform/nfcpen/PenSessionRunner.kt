@@ -80,7 +80,8 @@ internal class PenSessionRunner(private val link: PenLink, private val pause: Pa
     }
 
     private fun recordCode(record: PhdRecord.Malformed): String =
-        RECORD_CODE_PREFIX + record.reason.name.replace(Regex("([a-z])([A-Z])"), "$1_$2").lowercase()
+        RECORD_CODE_PREFIX + record.reason.name.replace(Regex("([a-z])([A-Z])"), "$1_$2").lowercase() +
+            record.headerNibble?.let { "_${it.toString(HEX_RADIX)}" }.orEmpty()
 
     private fun unanswered(): PenReadResult.Failure =
         if (answered) PenReadResult.Malformed else PenReadResult.NotAPen
@@ -93,6 +94,7 @@ internal class PenSessionRunner(private val link: PenLink, private val pause: Pa
         private const val SELECT_TIMEOUT_MS = 1_000
         private const val TURN_TIMEOUT_MS = 3_000
         private const val SEQUENCE_MODULUS = 16
+        private const val HEX_RADIX = 16
         private const val RECORD_CODE_PREFIX = "nfcpen.malformed_record."
         private const val MAX_FAILED_READS = 3
         private const val MAX_EMPTY_POLLS = 40

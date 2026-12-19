@@ -4,7 +4,7 @@ package com.ddiary.platform.nfcpen.wire
 sealed interface PhdRecord {
     data class Decoded(val sequence: Int, val inner: ByteArray) : PhdRecord
 
-    data class Malformed(val reason: Reason) : PhdRecord
+    data class Malformed(val reason: Reason, val headerNibble: Int? = null) : PhdRecord
 
     enum class Reason {
         TooShort,
@@ -27,6 +27,7 @@ sealed interface PhdRecord {
         private const val SEQUENCE_PREFIX_MASK = 0xF0
         private const val SEQUENCE_FLAG = 0x80
         private const val MAX_SEQUENCE = 15
+        private const val NIBBLE_BITS = 4
         private const val ACK_HEADER = 0xD0
         private val TYPE_PHD = byteArrayOf(0x50, 0x48, 0x44)
 
@@ -91,7 +92,7 @@ sealed interface PhdRecord {
         private fun decodePayload(payload: ByteArray): PhdRecord {
             val sequenceByte = payload[0].toInt() and BYTE_MASK
             if ((sequenceByte and SEQUENCE_PREFIX_MASK) != SEQUENCE_FLAG) {
-                return Malformed(Reason.InvalidSequenceByte)
+                return Malformed(Reason.InvalidSequenceByte, sequenceByte ushr NIBBLE_BITS)
             }
             return Decoded(sequenceByte and SEQUENCE_MASK, payload.copyOfRange(1, payload.size))
         }
