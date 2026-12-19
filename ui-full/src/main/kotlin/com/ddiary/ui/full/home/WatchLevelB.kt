@@ -13,7 +13,7 @@ import kotlin.math.floor
 import kotlin.math.round
 
 private const val PERCENT_TOTAL = 100
-private const val NO_TREND = "NONE"
+internal const val NO_TREND = "NONE"
 private const val DELTA_DECIMALS_FACTOR = 10.0
 private val WATCH_TREND_NAMES = mapOf(
     TrendArrow.FALLING_VERY_FAST to "DoubleDown",
@@ -23,17 +23,6 @@ private val WATCH_TREND_NAMES = mapOf(
     TrendArrow.RISING to "FortyFiveUp",
     TrendArrow.RISING_FAST to "SingleUp",
     TrendArrow.RISING_VERY_FAST to "DoubleUp",
-)
-
-/** Level B `bg` fields of the watch feed, ready to serve (spec 8.2); empty strings mean "none". */
-data class WatchFields(
-    val delta: String = "",
-    val trend: String = NO_TREND,
-    val isHigh: Boolean = false,
-    val isLow: Boolean = false,
-    val tir: String = "",
-    val tirLow: String = "",
-    val tirHigh: String = "",
 )
 
 /**
@@ -75,7 +64,7 @@ internal fun watchDelta(deltaMgDl: Double, unit: DisplayUnit): String {
 }
 
 /** Whole percents of the three range classes; they always add up to 100. */
-data class TirPercents(val below: Int, val inRange: Int, val above: Int)
+internal data class TirPercents(val below: Int, val inRange: Int, val above: Int)
 
 /** Largest-remainder rounding of the shares in [measured] to whole percents summing to 100. */
 internal fun tirPercents(measured: TimeInRange.Measured): TirPercents {
@@ -89,12 +78,6 @@ internal fun tirPercents(measured: TimeInRange.Measured): TirPercents {
 }
 
 private const val FLOOR_EPSILON = 1e-9
-
-/** One reading for the feed graph; the caller leaves out `IMPLAUSIBLE` ones. */
-data class WatchGraphReading(val utcEpochMs: Long, val value: GlucoseValue, val status: GlucosePlausibilityStatus)
-
-/** A named graph line (`color` like `0xFFFF00`) with `[utc ms, value in the display unit]` points. */
-data class WatchGraphLine(val name: String, val color: String, val points: List<Pair<Long, Double>>)
 
 /**
  * The 3-hour graph split by the target [range] into `high`, `inRange` and `low` lines, plus the guides
