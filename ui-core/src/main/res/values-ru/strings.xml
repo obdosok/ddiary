@@ -472,6 +472,7 @@
     <string name="ai_label_photo_hint">ИИ прочитает значения на 100 г — проверьте их</string>
     <string name="ai_barcode_note">Штрихкод отправляется в Open Food Facts, чтобы найти продукт.</string>
     <string name="ai_barcode_not_found">Штрихкод %1$s не найден в Open Food Facts. Сфотографируйте таблицу пищевой ценности или введите вручную.</string>
+    <string name="ai_barcode_unreadable">Не удалось прочитать штрихкод. Сфотографируйте таблицу пищевой ценности или введите вручную.</string>
     <string name="ai_cd_label">Прочитать этикетку</string>
     <string name="meal_source_barcode">штрихкод</string>
     <string name="meal_source_label">этикетка</string>

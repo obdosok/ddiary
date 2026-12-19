@@ -5,8 +5,10 @@ data class MealBarcodeState(
     val sheetOpen: Boolean = false,
     /** A scan or lookup runs: the rows are disabled. */
     val busy: Boolean = false,
-    /** The one-time "the barcode is sent to Open Food Facts" note is shown. */
+    /** The one-time "the barcode is sent to Open Food Facts" note is on the sheet until the first lookup. */
     val noteVisible: Boolean = false,
     /** The barcode of a lookup that found nothing usable; the sheet says so and offers the photo row. */
     val notFound: String? = null,
+    /** The scanned text was no EAN/UPC barcode; nothing was sent. */
+    val unreadable: Boolean = false,
 )

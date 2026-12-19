@@ -34,6 +34,7 @@ class MealFormBarcodeTest {
         val h = createMealHarness(this).withBarcode(MealBarcodeSupport(scanner, lookup, note))
         h.controller.onOpened(showFavourites = false)
         h.controller.onLabelSheetOpened()
+        advanceUntilIdle()
         return Rig(h, scanner, lookup, note)
     }
 
@@ -51,6 +52,8 @@ class MealFormBarcodeTest {
         assertEquals(NaturalUnit.G, draft.unit)
         assertEquals("100", draft.countText)
         assertEquals(MacroSource.BARCODE, draft.macroSource)
+        assertTrue(draft.per100g)
+        assertEquals("10.6", draft.carbsText)
         assertEquals(draft.key, r.h.meal.expandedKey)
         assertTrue(abs(r.h.meal.totalMacros.carbsGrams - 10.6) < 1e-9)
         assertFalse(r.h.meal.barcode.sheetOpen)
@@ -141,32 +144,71 @@ class MealFormBarcodeTest {
         advanceUntilIdle()
 
         assertTrue(r.lookup.requested.isEmpty())
-        assertTrue(r.h.meal.barcode.notFound.orEmpty().isNotEmpty())
+        assertTrue(r.h.meal.barcode.unreadable)
+        assertNull(r.h.meal.barcode.notFound)
         assertTrue(r.h.meal.components.isEmpty())
     }
 
     @Test
-    fun theOpenFoodFactsNoteShowsOnTheFirstScanOnly() = runMealFormTest {
+    fun aThrowingScannerIsLoggedAsAScanFailureAndSendsNothing() = runMealFormTest {
         val r = rig()
-        r.lookup.gate = CompletableDeferred()
-        r.lookup.result = BarcodeLookupResult.NotFound
+        r.scanner.failure = IllegalStateException("scanner crashed")
 
         r.scan()
         advanceUntilIdle()
+
+        assertTrue(r.lookup.requested.isEmpty())
+        assertEquals(LogEventCode("ui.barcode_scan_failed"), r.h.logger.records.single().eventCode)
+        assertFalse(r.h.meal.barcode.busy)
+    }
+
+    @Test
+    fun theOpenFoodFactsNoteIsOnTheSheetBeforeTheFirstLookupAndOnlyOnce() = runMealFormTest {
+        val r = rig()
         assertTrue(r.h.meal.barcode.noteVisible)
+        assertEquals(0, r.note.marked)
+        r.lookup.gate = CompletableDeferred()
+
+        r.scan()
+        advanceUntilIdle()
+
+        assertEquals(1, r.lookup.requested.size)
         assertEquals(1, r.note.marked)
         r.lookup.gate?.complete(Unit)
         advanceUntilIdle()
 
-        r.h.controller.onLabelSheetDismissed()
         r.h.controller.onLabelSheetOpened()
+        advanceUntilIdle()
+        assertFalse(r.h.meal.barcode.noteVisible)
         r.lookup.gate = null
         r.scan()
         advanceUntilIdle()
 
-        assertFalse(r.h.meal.barcode.noteVisible)
         assertEquals(1, r.note.marked)
         assertEquals(2, r.lookup.requested.size)
+    }
+
+    @Test
+    fun aCancelledOrStaleScanDoesNotConsumeTheNote() = runMealFormTest {
+        val r = rig()
+        r.scanner.next = BarcodeScanResult.Cancelled
+        r.scan()
+        advanceUntilIdle()
+        assertEquals(0, r.note.marked)
+
+        r.scanner.next = BarcodeScanResult.Scanned(COLA_BARCODE)
+        r.scanner.gate = CompletableDeferred()
+        r.scan()
+        advanceUntilIdle()
+        r.h.controller.onLabelSheetDismissed()
+        r.scanner.gate?.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(0, r.note.marked)
+        assertTrue(r.lookup.requested.isEmpty())
+        r.h.controller.onLabelSheetOpened()
+        advanceUntilIdle()
+        assertTrue(r.h.meal.barcode.noteVisible)
     }
 
     @Test

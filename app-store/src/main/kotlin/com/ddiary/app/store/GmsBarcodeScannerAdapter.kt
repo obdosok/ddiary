@@ -16,15 +16,22 @@ import kotlinx.coroutines.suspendCancellableCoroutine
  * the value (D175). The scanned image never reaches the app.
  */
 internal class GmsBarcodeScannerAdapter(private val context: Context) : BarcodeScanner {
-    override val available: Boolean
-        get() = GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context) == ConnectionResult.SUCCESS
+    override val available: Boolean by lazy {
+        GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context) == ConnectionResult.SUCCESS
+    }
 
     override suspend fun scan(): BarcodeScanResult = suspendCancellableCoroutine { continuation ->
         val options = GmsBarcodeScannerOptions.Builder()
             .setBarcodeFormats(Barcode.FORMAT_EAN_13, Barcode.FORMAT_EAN_8, Barcode.FORMAT_UPC_A, Barcode.FORMAT_UPC_E)
             .build()
         GmsBarcodeScanning.getClient(context, options).startScan()
-            .addOnSuccessListener { continuation.resume(BarcodeScanResult.Scanned(it.rawValue.orEmpty())) }
+            .addOnSuccessListener { barcode ->
+                val value = barcode.rawValue
+                continuation.resume(
+                    if (value == null) BarcodeScanResult.Failed(IllegalStateException("no barcode value"))
+                    else BarcodeScanResult.Scanned(value),
+                )
+            }
             .addOnCanceledListener { continuation.resume(BarcodeScanResult.Cancelled) }
             .addOnFailureListener { continuation.resume(BarcodeScanResult.Failed(it)) }
     }

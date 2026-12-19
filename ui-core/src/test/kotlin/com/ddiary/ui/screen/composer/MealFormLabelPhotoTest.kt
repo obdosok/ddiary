@@ -68,6 +68,8 @@ class MealFormLabelPhotoTest {
         val draft = r.h.meal.components.single()
         assertEquals(MacroSource.LABEL, draft.macroSource)
         assertEquals("Muesli", draft.nameText)
+        assertTrue(draft.per100g)
+        assertEquals("60", draft.carbsText)
         assertTrue(r.h.meal.photos.isEmpty())
         assertTrue(r.files.files.isEmpty())
         assertFalse(r.h.meal.ai.inFlight)

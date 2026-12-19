@@ -25,9 +25,13 @@ internal fun cola() = FoodProduct(
 internal class FakeBarcodeScanner(override var available: Boolean = true) : BarcodeScanner {
     var next: BarcodeScanResult = BarcodeScanResult.Scanned(COLA_BARCODE)
     var scans = 0
+    var gate: CompletableDeferred<Unit>? = null
+    var failure: Throwable? = null
 
     override suspend fun scan(): BarcodeScanResult {
         scans++
+        gate?.await()
+        failure?.let { throw it }
         return next
     }
 }

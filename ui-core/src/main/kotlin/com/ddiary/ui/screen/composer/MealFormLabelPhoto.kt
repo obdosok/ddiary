@@ -45,7 +45,7 @@ internal fun MealFormUiState.withLabel(
     formatter: MealNumberFormatter,
 ): MealFormUiState = copy(
     components = components + result.draft.components.mapIndexed { index, component ->
-        component.toDraft(newKeys[index], formatter)
+        component.toDraft(newKeys[index], formatter).withStartingBasis(formatter)
     },
     noComponentsError = false,
     saveErrorVisible = false,

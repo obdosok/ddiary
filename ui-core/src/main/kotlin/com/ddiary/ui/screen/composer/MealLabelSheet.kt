@@ -96,6 +96,13 @@ internal fun mealLabelSheet(state: MealFormUiState, controller: MealFormControll
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
+            if (state.barcode.unreadable) {
+                Text(
+                    text = stringResource(R.string.ai_barcode_unreadable),
+                    style = typography.body,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
             state.barcode.notFound?.let {
                 Text(
                     text = stringResource(R.string.ai_barcode_not_found, it),
