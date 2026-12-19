@@ -1,0 +1,47 @@
+CREATE TABLE sensor_session (
+    id TEXT PRIMARY KEY NOT NULL,
+    serial TEXT NOT NULL UNIQUE,
+    family TEXT NOT NULL,
+    started_at_ms INTEGER NOT NULL,
+    ended_at_ms INTEGER,
+    state TEXT NOT NULL,
+    utc_offset_sec INTEGER NOT NULL,
+    updated_at_ms INTEGER NOT NULL
+);
+
+-- At most one open session; the repository also ends the old one in the same transaction.
+CREATE UNIQUE INDEX sensor_session_one_open
+ON sensor_session(ended_at_ms IS NULL)
+WHERE ended_at_ms IS NULL;
+
+selectBySerial:
+SELECT *
+FROM sensor_session
+WHERE serial = :serial;
+
+selectOpen:
+SELECT *
+FROM sensor_session
+WHERE ended_at_ms IS NULL;
+
+endOpen:
+UPDATE sensor_session
+SET ended_at_ms = :ended_at_ms,
+    updated_at_ms = :ended_at_ms
+WHERE ended_at_ms IS NULL;
+
+insert:
+INSERT INTO sensor_session(id, serial, family, started_at_ms, ended_at_ms, state, utc_offset_sec, updated_at_ms)
+VALUES (:id, :serial, :family, :started_at_ms, NULL, :state, :utc_offset_sec, :updated_at_ms);
+
+updateState:
+UPDATE sensor_session
+SET state = :state,
+    updated_at_ms = :updated_at_ms
+WHERE serial = :serial;
+
+end:
+UPDATE sensor_session
+SET ended_at_ms = :ended_at_ms,
+    updated_at_ms = :ended_at_ms
+WHERE serial = :serial AND ended_at_ms IS NULL;
