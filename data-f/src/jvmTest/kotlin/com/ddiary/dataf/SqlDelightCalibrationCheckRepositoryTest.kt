@@ -55,6 +55,26 @@ class SqlDelightCalibrationCheckRepositoryTest {
     }
 
     @Test
+    fun upsertKeepingExclusionWritesTheVerdictAndKeepsTheStoredExclusion() = runTest {
+        repository.upsert(check(verdict = CheckVerdict.PENDING).copy(offsetMgDl = null))
+        repository.setExcluded("rec-1", true)
+
+        nowMs = 6_000
+        repository.upsertKeepingExclusion(check(verdict = CheckVerdict.USED).copy(excluded = false))
+
+        val row = repository.observeSession("s1").first().single()
+        assertEquals(check(verdict = CheckVerdict.USED).copy(excluded = true), row)
+        assertEquals(6_000, database.calibrationCheckQueries.selectByRecord("rec-1").executeAsOne().updated_at_ms)
+    }
+
+    @Test
+    fun upsertKeepingExclusionOfAMissingRowStoresItAsGiven() = runTest {
+        repository.upsertKeepingExclusion(check())
+
+        assertEquals(listOf(check()), repository.observeSession("s1").first())
+    }
+
+    @Test
     fun observeSessionOrdersByCheckedAtAndReturnsOnlyItsSession() = runTest {
         repository.upsert(check(id = "b", checkedAtMs = 2_000))
         repository.upsert(check(id = "a", checkedAtMs = 1_000))
@@ -126,10 +146,11 @@ class SqlDelightCalibrationCheckRepositoryTest {
 
         val upsert = assertFailsWith<LevelFStorageException> { repository.upsert(check(id = "rec-2")) }
         val exclude = assertFailsWith<LevelFStorageException> { repository.setExcluded("rec-1", true) }
+        val keeping = assertFailsWith<LevelFStorageException> { repository.upsertKeepingExclusion(check()) }
         val delete = assertFailsWith<LevelFStorageException> { repository.deleteByRecord("rec-1") }
         val flow = assertFailsWith<LevelFStorageException> { repository.observeSession("s1").first() }
 
-        for (failure in listOf(upsert, exclude, delete, flow)) {
+        for (failure in listOf(upsert, exclude, keeping, delete, flow)) {
             assertEquals(LevelFStorageException.Reason.DATABASE_FAILURE, failure.reason)
             assertFalse(failure.cause is LevelFStorageException)
         }

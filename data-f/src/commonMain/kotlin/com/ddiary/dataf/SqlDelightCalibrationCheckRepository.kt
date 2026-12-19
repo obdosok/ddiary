@@ -20,22 +20,35 @@ class SqlDelightCalibrationCheckRepository(
 
     override suspend fun upsert(check: CalibrationCheck) {
         withContext(ioDispatcher) {
+            storageCall { write(check, check.excluded) }
+        }
+    }
+
+    override suspend fun upsertKeepingExclusion(check: CalibrationCheck) {
+        withContext(ioDispatcher) {
             storageCall {
-                queries.upsert(
-                    glucose_record_id = check.glucoseRecordId,
-                    session_id = check.sessionId,
-                    checked_at_ms = check.checkedAtMs,
-                    meter_mg_dl = check.meterMgDl,
-                    factory_mg_dl = check.factoryMgDl,
-                    rate_mg_dl_per_min = check.rateMgDlPerMin,
-                    verdict = check.verdict.code,
-                    excluded = check.excluded.toFlag(),
-                    offset_mg_dl = check.offsetMgDl,
-                    method_version = check.methodVersion.toLong(),
-                    updated_at_ms = clock.nowUtcEpochMs(),
-                )
+                database.transaction {
+                    val stored = queries.selectByRecord(check.glucoseRecordId).executeAsOneOrNull()
+                    write(check, stored?.let { it.excluded == 1L } ?: check.excluded)
+                }
             }
         }
+    }
+
+    private fun write(check: CalibrationCheck, excluded: Boolean) {
+        queries.upsert(
+            glucose_record_id = check.glucoseRecordId,
+            session_id = check.sessionId,
+            checked_at_ms = check.checkedAtMs,
+            meter_mg_dl = check.meterMgDl,
+            factory_mg_dl = check.factoryMgDl,
+            rate_mg_dl_per_min = check.rateMgDlPerMin,
+            verdict = check.verdict.code,
+            excluded = excluded.toFlag(),
+            offset_mg_dl = check.offsetMgDl,
+            method_version = check.methodVersion.toLong(),
+            updated_at_ms = clock.nowUtcEpochMs(),
+        )
     }
 
     override suspend fun setExcluded(glucoseRecordId: String, excluded: Boolean) {

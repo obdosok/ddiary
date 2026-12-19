@@ -8,6 +8,12 @@ interface CalibrationCheckRepository {
     suspend fun upsert(check: CalibrationCheck)
 
     /**
+     * Stores [check] like [upsert] but in one transaction keeps the exclusion already stored for its record
+     * (the one in [check] only counts for a new row), so a user's exclusion made meanwhile is never lost.
+     */
+    suspend fun upsertKeepingExclusion(check: CalibrationCheck)
+
+    /**
      * Sets the exclusion of [glucoseRecordId]; [UNKNOWN_CHECK][LevelFStorageException.Reason.UNKNOWN_CHECK]
      * when missing.
      */

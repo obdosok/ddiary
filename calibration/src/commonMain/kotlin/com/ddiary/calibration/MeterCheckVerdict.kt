@@ -9,14 +9,18 @@ sealed interface MeterCheckVerdict {
     /** Less than 15 minutes after the check: the rate window is not complete yet. */
     data object Pending : MeterCheckVerdict
 
-    /** No factory minute within ±5 minutes of the check, or fewer than two in the rate window. */
-    data object NoSensorData : MeterCheckVerdict
+    /**
+     * No factory minute within ±5 minutes of the check, or fewer than two in the rate window. What is known
+     * is carried for the pair log (spec 0010 item 11): [pairedFactoryMgDl] is null without a pair and
+     * [rateMgDlPerMin] without a computable rate.
+     */
+    data class NoSensorData(val pairedFactoryMgDl: Double?, val rateMgDlPerMin: Double?) : MeterCheckVerdict
 
     /** The factory value changed faster than the rate guard around the check. */
-    data object FastChange : MeterCheckVerdict
+    data class FastChange(val pairedFactoryMgDl: Double, val rateMgDlPerMin: Double) : MeterCheckVerdict
 
     /** Meter and paired factory value differ by more than the sanity limit. */
-    data object TooFar : MeterCheckVerdict
+    data class TooFar(val pairedFactoryMgDl: Double, val rateMgDlPerMin: Double) : MeterCheckVerdict
 
     /** Accepted; [offsetMgDl] is clamped and unrounded, [rateMgDlPerMin] the least-squares slope. */
     data class Used(

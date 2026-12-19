@@ -25,7 +25,14 @@ class DirectCgmPipelineTest {
     private val entries = GlucoseEntryService(glucose, clock, ids, logger)
 
     private fun pipeline(lens: CalibrationLens = IdentityCalibrationLens) =
-        DirectCgmPipeline(DirectSensorStore(sessions, readings), entries, lens, clock, ids, logger)
+        DirectCgmPipeline(
+            DirectSensorStore(sessions, readings),
+            entries,
+            SlotCalibration(lens, RevisionSource(clock)),
+            clock,
+            ids,
+            logger,
+        )
 
     private fun minute(
         sensorMinute: Int,
@@ -117,7 +124,7 @@ class DirectCgmPipelineTest {
 
     @Test
     fun theLensChangesTheShownValueButNotTheStoredFactoryValue() = runTest {
-        pipeline { factory, _ -> factory + 7.5 }.onMinutes(listOf(minute(35, 100.0)))
+        pipeline { factory, _, _ -> factory + 7.5 }.onMinutes(listOf(minute(35, 100.0)))
 
         assertEquals(107.5, checkNotNull(level(35)).value.mgDl)
         assertEquals(100.0, readings.stored.getValue(SERIAL).getValue(35).factoryMgDl)
