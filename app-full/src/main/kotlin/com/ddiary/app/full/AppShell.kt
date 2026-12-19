@@ -25,7 +25,8 @@ import com.ddiary.ui.screen.home.HomeActions
 import com.ddiary.ui.screen.home.HomeViewModel
 import com.ddiary.ui.screen.home.homeScreen
 import com.ddiary.ui.screen.settings.AiRowSummary
-import com.ddiary.ui.screen.settings.BackgroundActions
+import com.ddiary.ui.screen.settings.WatchServerSetting
+import com.ddiary.ui.screen.settings.backgroundActions
 import com.ddiary.ui.screen.settings.BasalScheduleUiState
 import com.ddiary.ui.screen.settings.BasalScheduleViewModel
 import com.ddiary.ui.screen.settings.DataSourcesActions
@@ -197,6 +198,7 @@ private fun settingsDestination(
     val dataSourcesState by settings.dataSources.state.collectAsStateWithLifecycle()
     val aiState by settings.aiSettings.state.collectAsStateWithLifecycle()
     val backgroundState by settings.background.state.collectAsStateWithLifecycle()
+    val watchState by settings.background.watch.updates.collectAsStateWithLifecycle(WatchServerSetting())
     val nfcPensState by settings.nfcPens.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { settings.nfcPens.onResumed() }
     val context = LocalContext.current
@@ -207,7 +209,7 @@ private fun settingsDestination(
             sites = sitesState,
             dataSources = dataSourcesState,
             ai = AiRowSummary(aiState.setUpProvider),
-            background = backgroundState,
+            background = backgroundState.copy(watch = watchState),
             nfcPens = nfcPensState,
         ),
         actions = SettingsActions(
@@ -226,13 +228,7 @@ private fun settingsDestination(
                 onRefresh = settings.dataSources::onRefresh,
                 onReview = settings.dataSources::onReviewClicked,
             ),
-            background = BackgroundActions(
-                onEnabledChange = settings.background::onEnabledChange,
-                onLockScreenChange = settings.background::onLockScreenChange,
-                onAllowNotifications = settings.background::onAllowNotifications,
-                onAllowExactTiming = settings.background::onAllowExactTiming,
-                onChangeBattery = settings.background::onChangeBattery,
-            ),
+            background = backgroundActions(settings.background),
             nfcPens = nfcPensActions(settings.nfcPens, application.pen.nfcPens.nfcSystem),
         ),
         route = route,

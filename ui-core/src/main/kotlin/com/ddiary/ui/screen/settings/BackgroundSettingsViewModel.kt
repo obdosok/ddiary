@@ -28,6 +28,9 @@ class BackgroundSettingsViewModel(
     val state: StateFlow<BackgroundUiState> = mutableState.asStateFlow()
     val effects: Flow<BackgroundUiEffect> = effectChannel.receiveAsFlow()
 
+    /** The Watch server row of UI spec 0015 section 2, which follows the server and not the screen's resume. */
+    val watch = WatchServerSettingsController(system.watchServer)
+
     fun onResumed() = refresh()
 
     fun onEnabledChange(enabled: Boolean) {
