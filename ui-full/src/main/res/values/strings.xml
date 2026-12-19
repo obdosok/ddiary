@@ -36,4 +36,7 @@
     <string name="full_trend_delta_description">%1$s in 5 minutes</string>
     <string name="full_trend_plus">plus %1$s</string>
     <string name="full_trend_minus">minus %1$s</string>
+    <string name="widget_in_range">in range</string>
+    <string name="widget_below_range">below range</string>
+    <string name="widget_above_range">above range</string>
 </resources>

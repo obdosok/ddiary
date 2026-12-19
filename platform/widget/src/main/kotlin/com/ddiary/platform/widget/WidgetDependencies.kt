@@ -13,5 +13,6 @@ data class WidgetDependencies(
     val clock: Clock,
     val idGenerator: IdGenerator,
     val logger: Logger,
-    val extension: WidgetExtension = WidgetExtension.EMPTY,
+    /** Called on every update, so a `full` extension follows the current reading (UI spec 0015). */
+    val extension: suspend () -> WidgetExtension = { WidgetExtension.EMPTY },
 )

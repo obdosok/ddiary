@@ -35,7 +35,7 @@ internal class MealAiAnalysisAdapter(
         val analyzer = MealVisionAnalyzer(setup.client, MealToolRegistry.forFoodDefaults(foodDefaults))
         val outcome = CachedMealAnalysis(analyzer, cache, setup.host, setup.model, reporter, nowMs)
             .analyze(input.copy(languageTag = languageTag()))
-        MealAiResponse.Done(outcome.result, outcome.requestHash, setup.providerName)
+        MealAiResponse.Done(outcome.result, outcome.requestHash, setup.providerName, setup.model)
     }
 
     override suspend fun markSaved(requestHash: String, mealId: String) = cache.markSaved(requestHash, mealId)

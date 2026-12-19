@@ -10,6 +10,8 @@ data class MealAiState(
     val gate: MealAiGate? = null,
     val error: MealAiFormError? = null,
     val providerName: String = "",
+    /** The model name the failed request used, shown only in the model error message. */
+    val model: String = "",
     /** The typed text the draft answers; refinements send it again with the current draft. */
     val sourceText: String = "",
     /** Draft versions, oldest first; the last one is current. */

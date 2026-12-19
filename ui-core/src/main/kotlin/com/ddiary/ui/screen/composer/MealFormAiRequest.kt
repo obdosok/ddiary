@@ -12,11 +12,12 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-private val MEAL_AI_FAILED = LogEventCode("ui.meal_ai_failed")
 private val MEAL_AI_SAVE_MARK_FAILED = LogEventCode("ui.meal_ai_mark_saved_failed")
 
 private const val UNAUTHORIZED = 401
 private const val FORBIDDEN = 403
+private const val PAYMENT_REQUIRED = 402
+private const val NOT_FOUND = 404
 private const val REQUEST_TIMEOUT = 408
 private const val TOO_MANY_REQUESTS = 429
 private const val FIRST_SERVER_ERROR = 500
@@ -61,6 +62,7 @@ internal fun MealFormController.startAi(turn: MealAiTurn, agreedHost: String?) {
         failure?.let { logAiFailure(MEAL_AI_FAILED, it) }
         if (token == aiToken && startSession == session) {
             val step = outcome.getOrNull()
+            step.failureOrNull()?.let { logAiResultFailure(it) }
             aiPendingTurn = turn.takeIf { step is MealAiStep.Gated }
             val newKeys = List(step.componentCount()) { nextKey++ }
             store.updateMeal { meal -> meal.withAiStep(step, turn, newKeys, environment.formatter) }
@@ -88,6 +90,9 @@ private suspend fun askAi(
     }
 }
 
+private fun MealAiStep?.failureOrNull(): MealAiError? =
+    (((this as? MealAiStep.Answered)?.response as? MealAiResponse.Done)?.result as? MealAnalysisResult.Failure)?.error
+
 private fun MealAiStep?.componentCount(): Int =
     (((this as? MealAiStep.Answered)?.response as? MealAiResponse.Done)?.result as? MealAnalysisResult.Success)
         ?.draft?.components?.size ?: 0
@@ -110,7 +115,13 @@ private fun MealFormUiState.withAiStep(
         done != null && success != null && turn.label != null -> withLabel(success, done, newKeys, formatter)
         done != null && success != null -> withDraft(success, done, turn, newKeys, formatter)
         done != null && failure != null ->
-            copy(ai = idle.copy(error = failure.error.toFormError(), providerName = done.providerName))
+            copy(
+                ai = idle.copy(
+                    error = failure.error.toFormError(),
+                    providerName = done.providerName,
+                    model = done.model,
+                ),
+            )
         else -> copy(ai = idle.copy(error = MealAiFormError.FAILED))
     }
 }
@@ -174,7 +185,9 @@ internal fun List<MealComponentDraft>.replacingAi(drafts: List<MealComponentDraf
 private fun MealAiError.toFormError(): MealAiFormError = when (this) {
     is MealAiError.TransportFailure -> when (statusCode) {
         UNAUTHORIZED, FORBIDDEN -> MealAiFormError.KEY
-        null, REQUEST_TIMEOUT, TOO_MANY_REQUESTS, in FIRST_SERVER_ERROR..LAST_SERVER_ERROR -> MealAiFormError.OFFLINE
+        NOT_FOUND -> MealAiFormError.MODEL
+        PAYMENT_REQUIRED, TOO_MANY_REQUESTS -> MealAiFormError.LIMIT
+        null, REQUEST_TIMEOUT, in FIRST_SERVER_ERROR..LAST_SERVER_ERROR -> MealAiFormError.OFFLINE
         else -> MealAiFormError.FAILED
     }
     else -> MealAiFormError.FAILED
