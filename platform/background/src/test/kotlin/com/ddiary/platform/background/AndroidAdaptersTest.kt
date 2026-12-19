@@ -85,6 +85,17 @@ class AndroidAdaptersTest {
     }
 
     @Test
+    fun notificationAndItsPublicVersionHaveAValidSmallIconWhenTheAppHasNoIcon() {
+        // An app without android:icon gives applicationInfo.icon == 0, which the system rejects in startForeground.
+        app.applicationInfo.icon = 0
+        val notifications = OngoingNotifications(app, "Background updates")
+        val built = notifications.build(OngoingNotification("5.6", "12:05", false, "ddiary · background updates"))
+
+        assertEquals(R.drawable.ddiary_ongoing_notification, built.smallIcon.resId)
+        assertEquals(R.drawable.ddiary_ongoing_notification, built.publicVersion.smallIcon.resId)
+    }
+
+    @Test
     fun hiddenLockScreenCarriesAPublicVersionWithoutTheValue() {
         val notifications = OngoingNotifications(app, "Background updates")
         val built = notifications.build(OngoingNotification("5.6", "12:05", false, "ddiary · background updates"))
