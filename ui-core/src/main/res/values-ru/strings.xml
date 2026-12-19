@@ -516,4 +516,22 @@
     <string name="background_setup_title">Обновлять данные в фоне</string>
     <string name="background_setup_action">Настроить</string>
     <string name="background_setup_later">Не сейчас</string>
+
+    <!-- Error log (T11.26) -->
+    <string name="settings_error_log">Журнал ошибок</string>
+    <string name="error_log_filter_problems">Проблемы</string>
+    <string name="error_log_filter_all">Все</string>
+    <string name="error_log_level_error">Ошибка</string>
+    <string name="error_log_level_warn">Предупреждение</string>
+    <string name="error_log_level_info">Инфо</string>
+    <string name="error_log_level_debug">Отладка</string>
+    <string name="error_log_repeat">×%1$d</string>
+    <string name="error_log_trace_id">ID цепочки</string>
+    <string name="error_log_show_trace">Показать цепочку</string>
+    <string name="error_log_trace_chip">Цепочка %1$s</string>
+    <string name="error_log_trace_clear">Сбросить фильтр цепочки</string>
+    <string name="error_log_empty">Записей нет.</string>
+    <string name="error_log_read_failed">Не удалось прочитать журнал.</string>
+    <string name="error_log_share">Поделиться</string>
+    <string name="error_log_export_failed">Не удалось подготовить файл журнала.</string>
 </resources>

@@ -30,7 +30,7 @@ This spec is the clean-room record of ADR 0011 Section 1: it states interface fa
 5. **CRC-16:** three regions — header bytes 0–23, body 24–319, footer 320–343; each region's first two bytes hold the little-endian CRC of the rest of the region (CRC-16 with the reflected polynomial `0x8408`, initial value `0xFFFF`, final bit reversal). An image with a bad CRC is rejected.
 6. **State:** byte 4: `0x01` not started, `0x02` warm-up, `0x03` active, `0x04` expired, `0x05` shut down, `0x06` failed; anything else is unknown.
 7. **Age:** bytes 316–317, little-endian, minutes since the sensor started.
-8. **Trend ring:** 16 records of 6 bytes from byte 28, the next write index at byte 26; minute values for the last 16 minutes. **History ring:** 32 records of 6 bytes from byte 124, the next write index at byte 27; one value per 15 minutes over the last 8 hours. The glucose values themselves come from OOP2's reply (below); the rings give each value its sensor minute.
+8. **Trend ring:** 16 records of 6 bytes from byte 28, the next write index at byte 26; minute values for the last 16 minutes. **History ring:** 32 records of 6 bytes from byte 124, the next write index at byte 27; one value per 15 minutes over the last 8 hours. The newest history record belongs to minute `floor((age − 3) / 15) × 15`, because the sensor writes it a few minutes after each 15-minute boundary (reference behaviour, `observation`); each earlier record is 15 minutes older. The glucose values themselves come from OOP2's reply (below); the rings give each value its sensor minute.
 
 ### Patch info and OOP2 routing
 
