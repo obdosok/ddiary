@@ -60,4 +60,15 @@ internal class SettingsFakeRepository(initial: DisplayUnit = DisplayUnit.MG_DL) 
         aiFailure?.let { throw it }
         aiSettings.value = aiSettings.value.copy(consentHost = null, consentAtMs = null)
     }
+
+    val savedAirShotWindows = mutableListOf<Int>()
+    private val airShotWindow = MutableStateFlow(2)
+
+    override fun observeAirShotWindowMinutes(): Flow<Int> = airShotWindow.asStateFlow()
+
+    override suspend fun setAirShotWindowMinutes(minutes: Int) {
+        failure?.let { throw it }
+        savedAirShotWindows += minutes
+        airShotWindow.value = minutes
+    }
 }

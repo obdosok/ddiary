@@ -1,0 +1,45 @@
+CREATE TABLE nfc_pen (
+    serial TEXT PRIMARY KEY NOT NULL,
+    model TEXT NOT NULL,
+    insulin_id TEXT NOT NULL,
+    last_read_utc_ms INTEGER NOT NULL,
+    updated_at_ms INTEGER NOT NULL,
+    deleted_at_ms INTEGER
+);
+
+CREATE TABLE user_settings_new (
+    id INTEGER PRIMARY KEY NOT NULL CHECK (id = 1),
+    display_unit TEXT NOT NULL DEFAULT 'mg_dl' CHECK (display_unit IN ('mg_dl', 'mmol_l')),
+    default_injection_site TEXT,
+    llm_provider TEXT,
+    llm_base_url TEXT,
+    llm_model TEXT,
+    llm_consent_host TEXT,
+    llm_consent_at_ms INTEGER,
+    air_shot_window_minutes INTEGER NOT NULL DEFAULT 2 CHECK (air_shot_window_minutes IN (1, 2, 3, 5))
+);
+
+INSERT INTO user_settings_new(
+    id,
+    display_unit,
+    default_injection_site,
+    llm_provider,
+    llm_base_url,
+    llm_model,
+    llm_consent_host,
+    llm_consent_at_ms
+)
+SELECT
+    id,
+    display_unit,
+    default_injection_site,
+    llm_provider,
+    llm_base_url,
+    llm_model,
+    llm_consent_host,
+    llm_consent_at_ms
+FROM user_settings;
+
+DROP TABLE user_settings;
+
+ALTER TABLE user_settings_new RENAME TO user_settings;
