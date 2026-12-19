@@ -31,7 +31,7 @@ class FramImage private constructor(
         /**
          * Checks length, the three CRC regions and the ring write indexes, then reads state, age and rings.
          *
-         * Trend: the record before the write index is the newest and belongs to [ageMinutes]; each
+         * Trend: the newest record (OOP2 array index 0) belongs to [ageMinutes]; each
          * earlier record is one minute older. History: the newest record (before the write index) is
          * placed at `floor((ageMinutes − 3) / 15) × 15`, because the sensor writes it a few minutes
          * after each 15-minute boundary; each earlier record is 15 minutes older. Slots with a
@@ -67,18 +67,18 @@ class FramImage private constructor(
 
         private fun build(image: ByteArray, captureTimeUtcMs: Long): FramImage {
             val age = image.unsignedLe16(AGE_BYTE)
-            val trend = slots(TREND_RECORDS, image[TREND_INDEX_BYTE].toUnsigned(), age, TREND_STEP_MINUTES)
+            val trend = slots(TREND_RECORDS, age, TREND_STEP_MINUTES)
             val newestHistoryMinute =
                 (age - HISTORY_WRITE_DELAY_MINUTES).coerceAtLeast(0) / HISTORY_STEP_MINUTES * HISTORY_STEP_MINUTES
-            val historyNext = image[HISTORY_INDEX_BYTE].toUnsigned()
-            val history = slots(HISTORY_RECORDS, historyNext, newestHistoryMinute, HISTORY_STEP_MINUTES)
+            val history = slots(HISTORY_RECORDS, newestHistoryMinute, HISTORY_STEP_MINUTES)
             return FramImage(SensorState.fromByte(image[STATE_BYTE]), age, captureTimeUtcMs, trend, history)
         }
 
-        private fun slots(records: Int, next: Int, newestMinute: Int, step: Int): List<RingSlot> =
+        // OOP2's TrendBg / HistoricBg are newest first, so the array index is the age rank, not the ring position.
+        private fun slots(records: Int, newestMinute: Int, step: Int): List<RingSlot> =
             (records - 1 downTo 0).mapNotNull { back ->
                 val minute = newestMinute - back * step
-                if (minute < 0) null else RingSlot(minute, ((next - 1 - back) % records + records) % records)
+                if (minute < 0) null else RingSlot(minute, back)
             }
     }
 }
