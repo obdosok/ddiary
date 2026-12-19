@@ -3,7 +3,6 @@ package com.ddiary.platform.widget
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceModifier
@@ -46,6 +45,7 @@ private data class ValueLine(
     val value: String,
     val unit: String,
     val arrow: String?,
+    val delta: String?,
     val corner: String?,
     val valueColor: ColorProvider,
     val cornerColor: ColorProvider,
@@ -57,7 +57,7 @@ internal fun widgetContent(context: Context, state: WidgetState) {
     val compact = LocalSize.current.height < FULL_SIZE.height
     val description = when (state) {
         WidgetState.Empty -> context.getString(R.string.widget_no_data_yet)
-        is WidgetState.Content -> state.summary.contentDescription(context.resources)
+        is WidgetState.Content -> state.spokenDescription(state.summary.contentDescription(context.resources))
     }
     Column(
         modifier = GlanceModifier.fillMaxSize()
@@ -76,7 +76,7 @@ internal fun widgetContent(context: Context, state: WidgetState) {
 
 @Composable
 private fun emptyContent(context: Context, compact: Boolean) {
-    valueRow(ValueLine(NO_VALUE, "", null, null, WIDGET_MUTED, WIDGET_MUTED))
+    valueRow(ValueLine(NO_VALUE, "", null, null, null, WIDGET_MUTED, WIDGET_MUTED))
     if (!compact) {
         Text(context.getString(R.string.widget_no_data_yet), style = footerStyle(WIDGET_MUTED))
         Text(context.getString(R.string.widget_tap_to_open), style = footerStyle(WIDGET_MUTED))
@@ -97,14 +97,14 @@ private fun readingContent(context: Context, state: WidgetState.Content, compact
 private fun valueLine(context: Context, state: WidgetState.Content): ValueLine {
     val summary = state.summary
     return when (summary.freshness) {
-        HomeHeaderFreshness.NO_DATA -> ValueLine(NO_VALUE, "", null, null, WIDGET_MUTED, WIDGET_MUTED)
+        HomeHeaderFreshness.NO_DATA -> ValueLine(NO_VALUE, "", null, null, null, WIDGET_MUTED, WIDGET_MUTED)
         HomeHeaderFreshness.STALE -> ValueLine(
-            summary.valueText, summary.unitText, summary.arrowText,
+            summary.valueText, summary.unitText, summary.arrowText, null,
             context.getString(UiR.string.header_stale_age, summary.ageText), WIDGET_MUTED, WIDGET_WARNING,
         )
         HomeHeaderFreshness.FRESH -> ValueLine(
-            summary.valueText, summary.unitText, summary.arrowText, summary.ageText,
-            state.extension.valueColorArgb?.let { ColorProvider(Color(it)) } ?: WIDGET_TEXT,
+            summary.valueText, summary.unitText, state.displayedArrow(), state.displayedDelta(), summary.ageText,
+            rangeColor(state.extension) ?: WIDGET_TEXT,
             WIDGET_MUTED,
         )
     }
@@ -124,6 +124,10 @@ private fun valueRow(line: ValueLine) {
         line.arrow?.let {
             Spacer(GlanceModifier.width(GAP_DP.dp))
             Text(it, style = TextStyle(color = line.valueColor, fontSize = ARROW_SIZE_SP.sp))
+        }
+        line.delta?.let {
+            Spacer(GlanceModifier.width(GAP_DP.dp))
+            Text(it, style = TextStyle(color = line.valueColor, fontSize = UNIT_SIZE_SP.sp))
         }
         line.corner?.let {
             Spacer(GlanceModifier.defaultWeight())

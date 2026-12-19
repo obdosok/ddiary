@@ -60,4 +60,45 @@ class WidgetStateTest {
     fun extensionDefaultsToEmpty() {
         assertEquals(WidgetExtension.EMPTY, content(reading(1)).extension)
     }
+
+    private val full = WidgetExtension(
+        valueColorArgb = 1,
+        appArrowText = "\u2197",
+        deltaText = "+4",
+        spokenSuffix = "in range, app-computed",
+    )
+
+    private fun withExtension(minutesAgo: Long) =
+        assertIs<WidgetState.Content>(
+            buildWidgetState(reading(minutesAgo), emptyList(), NOW, display(), full),
+        )
+
+    @Test
+    fun appArrowDeltaAndSuffixShowOnlyForAFreshReading() {
+        val fresh = withExtension(3)
+        assertEquals("\u2197", fresh.displayedArrow())
+        assertEquals("+4", fresh.displayedDelta())
+        assertEquals("120 mg/dL, in range, app-computed", fresh.spokenDescription("120 mg/dL"))
+
+        val stale = withExtension(22)
+        assertNull(stale.displayedArrow())
+        assertNull(stale.displayedDelta())
+        assertEquals("120 mg/dL", stale.spokenDescription("120 mg/dL"))
+    }
+
+    @Test
+    fun theSourceArrowWinsOverTheAppArrow() {
+        val fresh = withExtension(3)
+        val fromSource = fresh.copy(summary = fresh.summary.copy(arrowText = "\u2192"))
+        assertEquals("\u2192", fromSource.displayedArrow())
+        assertEquals("+4", fromSource.displayedDelta())
+    }
+
+    @Test
+    fun emptyExtensionChangesNothing() {
+        val state = content(reading(3))
+        assertNull(state.displayedArrow())
+        assertNull(state.displayedDelta())
+        assertEquals("120 mg/dL", state.spokenDescription("120 mg/dL"))
+    }
 }
