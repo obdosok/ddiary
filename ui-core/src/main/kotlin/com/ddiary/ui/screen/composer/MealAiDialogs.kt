@@ -65,6 +65,8 @@ internal fun aiErrorBanner(ai: MealAiState) {
     val message = when (error) {
         MealAiFormError.OFFLINE -> stringResource(R.string.ai_error_offline, ai.providerName)
         MealAiFormError.KEY -> stringResource(R.string.ai_error_key, ai.providerName)
+        MealAiFormError.MODEL -> stringResource(R.string.ai_error_model, ai.providerName, ai.model)
+        MealAiFormError.LIMIT -> stringResource(R.string.ai_error_limit, ai.providerName)
         MealAiFormError.FAILED -> stringResource(R.string.ai_error_failed)
         MealAiFormError.PHOTO -> stringResource(R.string.ai_error_photo)
     }
