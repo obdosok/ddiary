@@ -57,8 +57,8 @@ internal class PenSession(mapper: ReadingMapper) {
     private fun dispatch(message: PenMessage): SessionStep = when {
         message is PenMessage.Abort -> if (complete) finish() else malformed()
         message is PenMessage.ReleaseRequest && phase != Phase.Releasing -> release()
-        // A real pen answers the empty turn after the transfer trigger with empty turns until its data is ready (D232).
-        message is PenMessage.Empty && phase == Phase.Receiving -> SessionStep.Send(ByteArray(0))
+        // A real pen answers with empty turns while its data or its release answer is not ready (D232).
+        message is PenMessage.Empty && phase in WAITING_PHASES -> SessionStep.Send(ByteArray(0))
         else -> byPhase(message)
     }
 
@@ -71,7 +71,7 @@ internal class PenSession(mapper: ReadingMapper) {
         Phase.AwaitTransfer -> segments.confirmTrigger(message).let { next(Phase.Receiving, ByteArray(0)) }
         Phase.Receiving -> receive(message)
         Phase.AfterSegment -> nextSegmentOrRelease()
-        Phase.Releasing -> if (complete && message.endsRelease()) finish() else malformed()
+        Phase.Releasing -> if (complete && message.endsRelease()) finish() else malformed(Frames.unexpected(message))
     }
 
     private fun readAttributes(message: PenMessage): SessionStep =
@@ -101,4 +101,8 @@ internal class PenSession(mapper: ReadingMapper) {
 
     private fun finish(): SessionStep =
         SessionStep.Done(PenReadResult.Read(PenScan(handshake.model, handshake.serial, segments.readings)))
+
+    private companion object {
+        val WAITING_PHASES = setOf(Phase.Receiving, Phase.Releasing)
+    }
 }

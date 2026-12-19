@@ -187,10 +187,11 @@ class PenLinkReaderTest {
     }
 
     @Test
-    fun emptyPenTurnsBeforeTheSegmentDataAreHandedBack() {
+    fun emptyPenTurnsBeforeTheSegmentDataAndTheReleaseAnswerAreHandedBack() {
         val script = twoSegmentScript().toMutableList()
         script.add(6, PenTurn(ByteArray(0)))
         script.add(6, PenTurn(ByteArray(0)))
+        script.add(script.size - 1, PenTurn(ByteArray(0)))
         val scan = scanOf(read(FakeTag(script)))
         assertEquals(3, scan.readings.size)
         assertTrue(records.isEmpty())
