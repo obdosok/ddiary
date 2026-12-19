@@ -205,7 +205,7 @@
 
 ## 10. Error Log
 
-- **Status:** Specified for [T11.26](../../tasks/C11/T11.26-manual-log-export.md) (2026-12-19, owner, [D208](../../journal.md)); Level A, `store + full`, `:ui-core` screen over a port that `:platform:logging` implements.
+- **Status:** Implemented in [T11.26](../../tasks/C11/T11.26-manual-log-export.md) (2026-12-19, owner, [D208](../../journal.md)); Level A, `store + full`, `:ui-core` screen over a port that `:platform:logging` implements.
 - **Purpose:** the owner sees what failed on the phone without `adb`. The log holds only fixed event codes, error type names and redacted stack traces ([ADR 0008](../../adr/0008-error-logging-foundation.md)): no glucose, doses, meal text, keys or tokens.
 - **Screen:** title "Error log", a back arrow, and a "Share" action. Two filter chips, "Problems" (`WARN` and `ERROR`, the default) and "All". The list shows the newest 500 records of the kept files (14 days or 5 MB), newest first. A row shows the local date and time with seconds, the level ("Error", "Warning", "Info", "Debug"), the event code in a monospace font, "×%1$d" when the record stands for repeats, and the error type when there is one.
 - **Details:** tapping a row expands it: the trace ID, the stack trace (monospace, selectable text) and "Show this trace", which replaces the filter with the records of that trace ID (a chip "Trace %1$s" with a clear button restores the previous filter).

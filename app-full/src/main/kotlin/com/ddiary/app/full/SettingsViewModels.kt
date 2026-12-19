@@ -4,6 +4,7 @@ import com.ddiary.ui.full.settings.TargetRangeViewModel
 import com.ddiary.ui.screen.settings.AiSettingsViewModel
 import com.ddiary.ui.screen.settings.BasalScheduleViewModel
 import com.ddiary.ui.screen.settings.DataSourcesViewModel
+import com.ddiary.ui.screen.settings.ErrorLogViewModel
 import com.ddiary.ui.screen.settings.InjectionSitesViewModel
 import com.ddiary.ui.screen.settings.InsulinCatalogViewModel
 import com.ddiary.ui.screen.settings.InsulinEditViewModel
@@ -20,4 +21,5 @@ internal data class SettingsViewModels(
     val dataSources: DataSourcesViewModel,
     val targetRange: TargetRangeViewModel,
     val aiSettings: AiSettingsViewModel,
+    val errorLog: ErrorLogViewModel,
 )

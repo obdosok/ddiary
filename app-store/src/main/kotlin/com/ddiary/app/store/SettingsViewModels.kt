@@ -3,6 +3,7 @@ package com.ddiary.app.store
 import com.ddiary.ui.screen.settings.AiSettingsViewModel
 import com.ddiary.ui.screen.settings.BasalScheduleViewModel
 import com.ddiary.ui.screen.settings.DataSourcesViewModel
+import com.ddiary.ui.screen.settings.ErrorLogViewModel
 import com.ddiary.ui.screen.settings.InjectionSitesViewModel
 import com.ddiary.ui.screen.settings.InsulinCatalogViewModel
 import com.ddiary.ui.screen.settings.InsulinEditViewModel
@@ -18,4 +19,5 @@ internal data class SettingsViewModels(
     val basalSchedule: BasalScheduleViewModel,
     val dataSources: DataSourcesViewModel,
     val aiSettings: AiSettingsViewModel,
+    val errorLog: ErrorLogViewModel,
 )

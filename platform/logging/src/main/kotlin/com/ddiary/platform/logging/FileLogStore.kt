@@ -125,7 +125,7 @@ internal class FileLogStore(
 
     private class LogFile(val date: LocalDate, val sequence: Int, val file: File)
 
-    private companion object {
+    internal companion object {
         fun keyOf(record: LogRecord): AggregationKey =
             AggregationKey(record.eventCode.value, record.error?.typeName)
 
@@ -141,6 +141,7 @@ internal class FileLogStore(
         const val NEWLINE_BYTES = 1
         const val MILLIS_PER_DAY = 86_400_000L
         val DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.BASIC_ISO_DATE
+        /** Also the reader's filter, so both agree on which files are log files (T11.26). */
         val FILE_NAME = Regex("""ddiary-(\d{8})-(\d{4})\.log""")
         val NEWLINE = byteArrayOf('\n'.code.toByte())
     }
