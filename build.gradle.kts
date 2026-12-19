@@ -11,16 +11,20 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose") version "2.4.21" apply false
     id("app.cash.sqldelight") version "2.4.1" apply false
     id("io.gitlab.arturbosch.detekt") version "1.23.8" apply false
+    id("org.jetbrains.kotlinx.kover") version "0.9.11" apply false
 }
 
 apply(from = "gradle/module-graph-check.gradle.kts")
 
 subprojects {
+    // Kover measures JVM test coverage as a CI report only, with no threshold (D218).
     plugins.withId("org.jetbrains.kotlin.multiplatform") {
         apply(plugin = "io.gitlab.arturbosch.detekt")
+        apply(plugin = "org.jetbrains.kotlinx.kover")
     }
     plugins.withId("org.jetbrains.kotlin.jvm") {
         apply(plugin = "io.gitlab.arturbosch.detekt")
+        apply(plugin = "org.jetbrains.kotlinx.kover")
     }
     plugins.withId("org.jetbrains.kotlin.android") {
         apply(plugin = "io.gitlab.arturbosch.detekt")
@@ -31,6 +35,23 @@ subprojects {
     }
     plugins.withId("com.android.library") {
         apply(plugin = "io.gitlab.arturbosch.detekt")
+        apply(plugin = "org.jetbrains.kotlinx.kover")
+    }
+
+    plugins.withId("org.jetbrains.kotlinx.kover") {
+        afterEvaluate {
+            tasks.register("coverageReport") {
+                group = "verification"
+                description = "Logs coverage and writes the HTML report: the debug variant on Android, all code elsewhere."
+                dependsOn(
+                    if (tasks.findByName("koverLogDebug") != null) {
+                        listOf("koverLogDebug", "koverHtmlReportDebug")
+                    } else {
+                        listOf("koverLog", "koverHtmlReport")
+                    },
+                )
+            }
+        }
     }
 
     plugins.withId("io.gitlab.arturbosch.detekt") {
