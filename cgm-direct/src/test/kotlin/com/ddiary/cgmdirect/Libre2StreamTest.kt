@@ -1,9 +1,5 @@
 package com.ddiary.cgmdirect
 
-import android.content.Context
-import org.robolectric.RuntimeEnvironment
-import com.ddiary.platform.background.BoundedWakeLock
-import com.ddiary.platform.background.ForegroundType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -16,7 +12,6 @@ import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowPowerManager
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -25,14 +20,14 @@ import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
-class Libre2StreamJobTest {
+class Libre2StreamTest {
     private val logger = RecordingLogger()
     private val store = FakeTransportStore().apply { stored = testTransport() }
     private val channel = FakeChannel()
     private val sink = RecordingSink()
     private val links = mutableListOf<FakeGattLink>()
     private var permission = true
-    private val context = RuntimeEnvironment.getApplication()
+    private val wakeLock = FakeWakeLock()
     private val packet = ByteArray(46) { (it + 1).toByte() }
 
     private inner class Rig(scope: TestScope) {
@@ -42,19 +37,17 @@ class Libre2StreamJobTest {
             CoroutineScope(it + SupervisorJob(it[Job]))
         }
         val bridge = Oop2Bridge(channel, Oop2Pin(FakeSignature(), FakePinStore(), log), log, PID, timeoutMs = 50)
-        val parts = StreamParts(store, bridge, BLE_FIELDS, sink, { permission }) { _, events ->
+        val parts = StreamParts(store, bridge, sink, { permission }) { _, events ->
             FakeGattLink(events).also { links += it }
         }
-        val job = Libre2StreamJob(
-            parts, clock, log, BoundedWakeLock(context), StandardTestDispatcher(scope.testScheduler),
-        )
+        val job = Libre2Stream(parts, clock, log, wakeLock, StandardTestDispatcher(scope.testScheduler))
         val link get() = links.last()
     }
 
-    private fun wakeLockHeld(): Boolean = ShadowPowerManager.getLatestWakeLock()?.isHeld == true
+    private fun wakeLockHeld(): Boolean = wakeLock.held
 
     private fun TestScope.started(): Rig = Rig(this).also {
-        it.job.onStart(it.serviceScope)
+        it.job.start(it.serviceScope)
         runCurrent()
     }
 
@@ -68,11 +61,8 @@ class Libre2StreamJobTest {
     }
 
     @Test
-    fun theJobNeedsTheConnectedDeviceTypeAndTicksEveryMinute() = runTest {
-        val rig = Rig(this)
-        assertEquals(setOf(ForegroundType.CONNECTED_DEVICE), rig.job.foregroundTypes)
-        assertEquals(60_000L, rig.job.maxTickIntervalMs)
-        rig.serviceScope.cancel()
+    fun theTickIntervalIsOneMinute() {
+        assertEquals(60_000L, Libre2Stream.TICK_INTERVAL_MS)
     }
 
     @Test
@@ -139,7 +129,7 @@ class Libre2StreamJobTest {
 
     @Test
     fun aPacketIsDecodedAndEmittedOnceEvenWhenTheSensorRepeatsIt() = runTest {
-        channel.onSend = { _, deliver -> deliver(bleReplyJson(glucose = 123.456, minute = 700)) }
+        channel.onSend = { _, deliver -> deliver(bleReplyJson(trend = listOf(123.456))) }
         val rig = started()
         streaming(rig)
         rig.link.sendPacket(packet)
@@ -160,7 +150,7 @@ class Libre2StreamJobTest {
 
     @Test
     fun aRefusedDecodeIsReportedOnceUntilTheNextSuccess() = runTest {
-        channel.onSend = { _, deliver -> deliver(bleReplyJson(glucose = 5000.0)) }
+        channel.onSend = { _, deliver -> deliver(bleReplyJson(trend = listOf(5000.0))) }
         val rig = started()
         streaming(rig)
         rig.link.sendPacket(packet)
@@ -169,6 +159,21 @@ class Libre2StreamJobTest {
         runCurrent()
         assertEquals(listOf(DirectCgmEvent.Refused(RefusalReason.CorruptImage)), sink.all<DirectCgmEvent.Refused>())
         assertTrue(sink.all<DirectCgmEvent.MinuteReading>().isEmpty())
+        rig.serviceScope.cancel()
+    }
+
+    @Test
+    fun withoutAnAnchorNoPacketIsSentToOop2AndTheCodeIsLoggedOnce() = runTest {
+        store.stored = testTransport(anchor = null)
+        val rig = started()
+        streaming(rig)
+        rig.link.sendPacket(packet)
+        runCurrent()
+        rig.link.sendPacket(ByteArray(46) { (it + 9).toByte() })
+        runCurrent()
+        assertTrue(channel.sent.isEmpty())
+        assertTrue(sink.all<DirectCgmEvent.MinuteReading>().isEmpty())
+        assertEquals(1, logger.codes.count { it == "cgm_direct.stream_no_anchor" })
         rig.serviceScope.cancel()
     }
 

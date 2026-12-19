@@ -1,7 +1,6 @@
 package com.ddiary.cgmdirect
 
 import com.ddiary.common.Clock
-import com.ddiary.platform.background.BoundedWakeLock
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
@@ -21,7 +20,7 @@ private const val REFRESH_RETRY_MS = 60_000L
 internal class StreamEnv(
     val clock: Clock,
     val log: CgmLog,
-    val wakeLock: BoundedWakeLock,
+    val wakeLock: StreamWakeLock,
     val workDispatcher: CoroutineDispatcher,
 )
 

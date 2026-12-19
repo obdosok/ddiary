@@ -13,18 +13,21 @@ internal object BleReplyCheck {
         when {
             reply == null -> Verdict.Rejected(ReplyRejection.MalformedReply)
             reply.rowId != processId -> Verdict.Rejected(ReplyRejection.WrongRequestId)
-            reply.glucose == null || reply.sensorMinute == null -> Verdict.Declined
-            !SensorClock.consistent(reply.sensorMinute, request.captureTimeUtcMs, request.previous) ->
+            reply.timestampUtcMs != null && reply.timestampUtcMs != request.captureTimeUtcMs ->
+                Verdict.Rejected(ReplyRejection.WrongTimestamp)
+            reply.currentMgDl == null -> Verdict.Declined
+            else -> dated(reply.currentMgDl, request)
+        }
+
+    private fun dated(mgDl: Double, request: BleDecodeRequest): Verdict<DirectCgmEvent.MinuteReading> {
+        val minute = SensorClock.minuteAt(request.anchor, request.captureTimeUtcMs)
+        return when {
+            !SensorClock.consistent(minute, request.captureTimeUtcMs, request.previous) ->
                 Verdict.Rejected(ReplyRejection.SensorTimeMismatch)
-            reply.glucose !in MIN_PLAUSIBLE_MG_DL..MAX_PLAUSIBLE_MG_DL ->
-                Verdict.Rejected(ReplyRejection.ImplausibleValue)
+            mgDl !in MIN_PLAUSIBLE_MG_DL..MAX_PLAUSIBLE_MG_DL -> Verdict.Rejected(ReplyRejection.ImplausibleValue)
             else -> Verdict.Accepted(
-                DirectCgmEvent.MinuteReading(
-                    request.serial,
-                    reply.sensorMinute,
-                    request.captureTimeUtcMs,
-                    reply.glucose,
-                ),
+                DirectCgmEvent.MinuteReading(request.serial, minute, request.captureTimeUtcMs, mgDl),
             )
         }
+    }
 }

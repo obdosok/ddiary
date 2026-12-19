@@ -28,13 +28,16 @@ internal object Oop2ReplyParser {
         )
     }
 
-    fun ble(json: String?, fields: Oop2BleFields): Oop2BleReply? = parse(json) { root ->
+    fun ble(json: String?): Oop2BleReply? = parse(json) { root ->
         Oop2BleReply(
             rowId = root.getInt(Oop2Wire.JSON_ROW_ID),
-            glucose = root.optionalString(fields.glucose)?.let { root.getDouble(fields.glucose) },
-            sensorMinute = root.optionalString(fields.sensorMinute)?.let { root.getInt(fields.sensorMinute) },
+            timestampUtcMs = timestamp(root),
+            currentMgDl = root.optJSONArray(Oop2Wire.JSON_TREND)?.takeIf { it.length() > 0 }?.getDouble(0),
         )
     }
+
+    private fun timestamp(root: JSONObject): Long? =
+        root.optionalString(Oop2Wire.JSON_TIMESTAMP)?.let { root.getLong(Oop2Wire.JSON_TIMESTAMP) }
 
     private fun <T> parse(json: String?, build: (JSONObject) -> T): T? = try {
         json?.let { build(JSONObject(it)) }

@@ -155,19 +155,36 @@ class FakeTransportStore : SensorTransportStore {
     }
 }
 
-val BLE_FIELDS = Oop2BleFields(glucose = "test_glucose", sensorMinute = "test_minute")
+/** The anchor of the test transport: sensor minute 700 at the capture time of the first packet. */
+val TEST_ANCHOR = LastScan(ageMinutes = 700, captureTimeUtcMs = CAPTURE_MS)
 
-fun bleReplyJson(pid: Int = PID, glucose: Double? = 123.456, minute: Int? = 700): String {
-    val parts = mutableListOf("\"ROW_ID\":$pid")
-    glucose?.let { parts += "\"test_glucose\":$it" }
-    minute?.let { parts += "\"test_minute\":$it" }
+fun bleReplyJson(pid: Int = PID, trend: List<Double>? = listOf(123.456, 120.0), timestamp: Long? = null): String {
+    val parts = mutableListOf("\"ROW_ID\":$pid", "\"DecodedBuffer\":\"AAAA\"", "\"PatchUid\":\"AAAA\"")
+    trend?.let { parts += "\"TrendBg\":${it.joinToString(",", "[", "]")}" }
+    timestamp?.let { parts += "\"com.eveningoutpost.dexdrip.Extras.TIMESTAMP\":$it" }
     return "{${parts.joinToString(",")}}"
+}
+
+class FakeWakeLock : StreamWakeLock {
+    var held = false
+    var failWith: RuntimeException? = null
+
+    override suspend fun withLock(tag: String, timeoutMs: Long, block: suspend () -> Unit) {
+        failWith?.let { throw it }
+        held = true
+        try {
+            block()
+        } finally {
+            held = false
+        }
+    }
 }
 
 fun testTransport(
     index: Int = 5,
     base: Int = 0,
     buffers: List<ByteArray> = List(2000) { byteArrayOf(it.toByte(), 9) },
+    anchor: LastScan? = TEST_ANCHOR,
 ) = SensorTransport(
     serial = TAG_SERIAL,
     tagId = TAG_ID,
@@ -175,4 +192,4 @@ fun testTransport(
     mac = byteArrayOf(1, 2, 3, 4, 5, 6),
     connectionIndex = index,
     unlock = UnlockWindow(base, buffers),
-)
+).withAnchor(anchor)

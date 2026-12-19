@@ -33,6 +33,15 @@ class FileStoresTest {
     }
 
     @Test
+    fun theAnchorRoundTripsAndAbsenceStaysAbsent() {
+        val store = FileSensorTransportStore(dir)
+        store.save(testTransport(buffers = emptyList()))
+        assertEquals(TEST_ANCHOR, store.load()!!.anchor)
+        store.save(testTransport(buffers = emptyList(), anchor = null))
+        assertNull(store.load()!!.anchor)
+    }
+
+    @Test
     fun savingReplacesTheEarlierState() {
         val store = FileSensorTransportStore(dir)
         store.save(testTransport(index = 1, buffers = emptyList()))

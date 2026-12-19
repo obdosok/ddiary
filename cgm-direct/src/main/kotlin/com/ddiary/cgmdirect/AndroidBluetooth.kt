@@ -5,7 +5,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 
-/** The runtime permission check for the BLE job ([Libre2StreamJob] starts only with it). */
+/** The runtime permission check for the BLE job ([Libre2Stream] starts only with it). */
 object AndroidBluetooth {
     /** `BLUETOOTH_CONNECT` exists from Android 12; earlier releases grant Bluetooth at install. */
     fun canConnect(context: Context): Boolean =

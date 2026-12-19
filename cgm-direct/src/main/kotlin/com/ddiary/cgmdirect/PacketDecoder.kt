@@ -5,11 +5,13 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.runInterruptible
 
 private const val CODE_DECODE_REFUSED = "cgm_direct.ble_decode_refused"
+private const val CODE_NO_ANCHOR = "cgm_direct.stream_no_anchor"
 
 /**
  * Decodes delivered packets one at a time, in order, off the worker loop: the OOP2 call blocks for
  * up to 12 s. Each accepted packet becomes one [DirectCgmEvent.MinuteReading]; a refusal is reported
- * once until the next success.
+ * once until the next success. Without an anchor scan the packets cannot be dated (spec 0008 item 11):
+ * none is sent to OOP2 and a code is logged once.
  */
 internal class PacketDecoder(
     private val parts: StreamParts,
@@ -22,6 +24,7 @@ internal class PacketDecoder(
     private val packets = Channel<Packet>(Channel.UNLIMITED)
     private var previous: LastScan? = null
     private var lastRefusal: RefusalReason? = null
+    private var anchorLogged = false
 
     fun offer(packet: ByteArray, capturedAtMs: Long) {
         packets.trySend(Packet(packet, capturedAtMs))
@@ -32,8 +35,16 @@ internal class PacketDecoder(
     }
 
     private suspend fun decode(packet: Packet) {
-        val request = BleDecodeRequest(identity.serial, identity.tagId, packet.bytes, packet.capturedAtMs, previous)
-        when (val outcome = runInterruptible(dispatcher) { parts.bridge.decodeBle(request, parts.bleFields) }) {
+        val anchor = identity.anchor
+        if (anchor == null) {
+            if (!anchorLogged) log.event(CODE_NO_ANCHOR)
+            anchorLogged = true
+            return
+        }
+        val request = BleDecodeRequest(
+            identity.serial, identity.tagId, packet.bytes, packet.capturedAtMs, anchor, previous,
+        )
+        when (val outcome = runInterruptible(dispatcher) { parts.bridge.decodeBle(request) }) {
             is Oop2Outcome.Ok -> {
                 previous = LastScan(outcome.value.sensorMinute, packet.capturedAtMs)
                 lastRefusal = null

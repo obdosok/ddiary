@@ -6,7 +6,7 @@ import java.io.DataOutputStream
 import java.io.File
 import java.io.IOException
 
-private const val FORMAT_VERSION = 2
+private const val FORMAT_VERSION = 3
 private const val MAX_BUFFERS = 4096
 private const val MAX_BUFFER_SIZE = 4096
 
@@ -28,7 +28,8 @@ class FileSensorTransportStore(directory: File) : SensorTransportStore {
             val count = input.readInt()
             if (count !in 0..MAX_BUFFERS) throw IOException("bad buffer count")
             val buffers = List(count) { input.readBytes(input.readInt()) }
-            return SensorTransport(serial, tagId, patchInfo, mac, index, UnlockWindow(base, buffers))
+            val anchor = if (input.readBoolean()) LastScan(input.readInt(), input.readLong()) else null
+            return SensorTransport(serial, tagId, patchInfo, mac, index, UnlockWindow(base, buffers)).withAnchor(anchor)
         }
     }
 
@@ -47,6 +48,8 @@ class FileSensorTransportStore(directory: File) : SensorTransportStore {
             data.writeInt(transport.unlock.baseIndex)
             data.writeInt(transport.unlock.buffers.size)
             transport.unlock.buffers.forEach { data.writeInt(it.size); data.write(it) }
+            data.writeBoolean(transport.anchor != null)
+            transport.anchor?.let { data.writeInt(it.ageMinutes); data.writeLong(it.captureTimeUtcMs) }
         }
         writeAtomically(file, out.toByteArray())
     }

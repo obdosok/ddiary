@@ -1,6 +1,5 @@
 package com.ddiary.cgmdirect
 
-import com.ddiary.platform.background.BoundedWakeLock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -12,8 +11,6 @@ import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import android.content.Context
-import org.robolectric.RuntimeEnvironment
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -95,22 +92,19 @@ class LogLeakTest {
         val links = mutableListOf<FakeGattLink>()
         val bridge = Oop2Bridge(channel, Oop2Pin(FakeSignature(), FakePinStore(), log), log, PID, timeoutMs = 50)
         val sink = RecordingSink()
-        val parts = StreamParts(store, bridge, BLE_FIELDS, sink, { true }) { _, events ->
+        val parts = StreamParts(store, bridge, sink, { true }) { _, events ->
             FakeGattLink(events).also { links += it }
         }
         val scope = backgroundScope.coroutineContext.let { CoroutineScope(it + SupervisorJob(it[Job])) }
-        val job = Libre2StreamJob(
-            parts, clock, log, BoundedWakeLock(RuntimeEnvironment.getApplication()),
-            StandardTestDispatcher(testScheduler),
-        )
+        val job = Libre2Stream(parts, clock, log, FakeWakeLock(), StandardTestDispatcher(testScheduler))
 
         store.stored = testTransport(index = 5, base = 0, buffers = List(3) { login })
         store.failSave = true
         val credentials = credentialsJson(unlock = unlock, login = login, following = emptyList())
         channel.onSend = { _, deliver -> deliver(credentials) }
-        job.onStart(scope)
+        job.start(scope)
         runCurrent()
-        channel.onSend = { _, deliver -> deliver(bleReplyJson(glucose = 5000.123456, minute = 700)) }
+        channel.onSend = { _, deliver -> deliver(bleReplyJson(trend = listOf(5000.123456))) }
         links.last().events(BleEvent.Connected)
         links.last().events(BleEvent.ServicesDiscovered)
         links.last().events(BleEvent.LoginWritten(true))
@@ -123,8 +117,8 @@ class LogLeakTest {
         scope.cancel()
         runCurrent()
         store.failLoad = true
-        Libre2StreamJob(parts, clock, log, BoundedWakeLock(RuntimeEnvironment.getApplication())).also {
-            it.onStart(CoroutineScope(SupervisorJob()))
+        Libre2Stream(parts, clock, log, FakeWakeLock()).also {
+            it.start(CoroutineScope(SupervisorJob()))
         }
 
         val text = logger.text().lowercase()

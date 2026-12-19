@@ -56,15 +56,15 @@ class Oop2Bridge(
         }
     }
 
-    /** Decodes one live BLE packet into the minute reading it carries (spec 0008 item 11, T11.34). */
-    fun decodeBle(request: BleDecodeRequest, fields: Oop2BleFields): Oop2Outcome<DirectCgmEvent.MinuteReading> {
+    /** Decodes one live BLE packet into the minute reading it carries (spec 0008 items 11-12, T11.34). */
+    fun decodeBle(request: BleDecodeRequest): Oop2Outcome<DirectCgmEvent.MinuteReading> {
         val extras = mapOf(
             Oop2Wire.EXTRA_DATA_BUFFER to request.packet,
             Oop2Wire.EXTRA_TIMESTAMP to request.captureTimeUtcMs,
             Oop2Wire.EXTRA_PATCH_UID to request.tagId,
         )
         return call(Oop2Wire.ACTION_DECODE_BLE, Oop2Wire.ACTION_BLE_RESULT, extras) { json ->
-            BleReplyCheck.verify(Oop2ReplyParser.ble(json, fields), request, processId)
+            BleReplyCheck.verify(Oop2ReplyParser.ble(json), request, processId)
         }
     }
 

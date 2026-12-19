@@ -193,6 +193,25 @@ class Libre2ReaderTest {
     }
 
     @Test
+    fun enableStreamingStoresTheAnchorOfTheLastAcceptedScan() {
+        oop2Replies(framReplyJson(syntheticImage()))
+        reader.read(FakeTag())
+        oop2Replies(credentialsJson())
+        assertNull(reader.enableStreaming(FakeTag()))
+        val anchor = store.stored!!.anchor!!
+        assertEquals(CAPTURE_MS, anchor.captureTimeUtcMs)
+        assertEquals(600, anchor.ageMinutes)
+    }
+
+    @Test
+    fun enableStreamingWithoutAScanKeepsTheStoredAnchorOfTheSameSensor() {
+        store.stored = testTransport(index = 4, buffers = emptyList())
+        oop2Replies(credentialsJson())
+        assertNull(reader.enableStreaming(FakeTag()))
+        assertEquals(TEST_ANCHOR, store.stored!!.anchor)
+    }
+
+    @Test
     fun enableStreamingStartsAtIndexZeroForAnotherSensor() {
         store.stored = SensorTransport(
             SensorSerial("0OTHER"), TAG_ID, PATCH_BYTES, ByteArray(6), 4, UnlockWindow(0, emptyList()),

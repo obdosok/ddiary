@@ -30,6 +30,7 @@ internal object Oop2Wire {
 
     const val JSON_ROW_ID = "ROW_ID"
     const val JSON_DECODED_BUFFER = "DecodedBuffer"
+    const val JSON_TIMESTAMP = "$EXTRAS.TIMESTAMP"
     const val JSON_TREND = "TrendBg"
     const val JSON_HISTORY = "HistoricBg"
     const val JSON_NFC_UNLOCK = "NfcUnlockBuffer"
