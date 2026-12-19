@@ -6,10 +6,9 @@ private const val MILLIS_PER_MINUTE = 60_000L
 
 /**
  * Pure air-shot rule of docs/specs/0004-diary.md section 3: within one pen's readings ordered by
- * time, a reading of at most 2.0 U followed by a larger reading within [window] is an air shot,
- * and so is every reading of at most 2.0 U in a chain that ends in such a larger reading within
- * [window] of each next one; the last reading of a scan is never an air shot. The returned flags
- * follow the order of [readings].
+ * time, a reading of at most 2.0 U is an air shot when the next reading is within [window] and is
+ * larger or is itself an air shot (the window is measured per hop); the last reading of a scan is
+ * never an air shot. The returned flags follow the order of [readings].
  */
 fun detectAirShots(readings: List<PenDoseReading>, window: AirShotWindow): List<Boolean> {
     val windowMs = window.minutes * MILLIS_PER_MINUTE
@@ -17,15 +16,14 @@ fun detectAirShots(readings: List<PenDoseReading>, window: AirShotWindow): List<
         compareBy<Int> { readings[it].eventTime.utcEpochMs }.thenBy { readings[it].relativeSeconds },
     )
     val flags = BooleanArray(readings.size)
-    for (position in order.indices) {
+    for (position in order.size - 2 downTo 0) {
         val index = order[position]
+        val nextIndex = order[position + 1]
         val reading = readings[index]
-        if (reading.units.units > MAX_AIR_SHOT_UNITS) continue
-        flags[index] = (position + 1 until order.size).any { nextPosition ->
-            val next = readings[order[nextPosition]]
-            next.units.units > reading.units.units &&
-                next.eventTime.utcEpochMs - reading.eventTime.utcEpochMs <= windowMs
-        }
+        val next = readings[nextIndex]
+        flags[index] = reading.units.units <= MAX_AIR_SHOT_UNITS &&
+            next.eventTime.utcEpochMs - reading.eventTime.utcEpochMs <= windowMs &&
+            (next.units.units > reading.units.units || flags[nextIndex])
     }
     return flags.toList()
 }

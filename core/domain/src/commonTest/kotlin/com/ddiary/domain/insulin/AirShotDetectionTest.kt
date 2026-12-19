@@ -116,6 +116,39 @@ class AirShotDetectionTest {
         }
     }
 
+    @Test
+    fun measuresTheWindowPerHopSoALongChainIsFlagged() {
+        val readings = listOf(
+            reading(seconds = 0, units = 2.0),
+            reading(seconds = 90, units = 2.0),
+            reading(seconds = 180, units = 6.0),
+        )
+
+        assertEquals(listOf(true, true, false), detectAirShots(readings, AirShotWindow(2)))
+    }
+
+    @Test
+    fun doesNotFlagAReadingWhoseFirstHopExceedsTheWindow() {
+        val readings = listOf(
+            reading(seconds = 0, units = 1.0),
+            reading(seconds = 150, units = 2.0),
+            reading(seconds = 200, units = 6.0),
+        )
+
+        assertEquals(listOf(false, true, false), detectAirShots(readings, AirShotWindow(2)))
+    }
+
+    @Test
+    fun flagsAReadingFollowedByASmallerAirShot() {
+        val readings = listOf(
+            reading(seconds = 0, units = 2.0),
+            reading(seconds = 60, units = 1.0),
+            reading(seconds = 120, units = 6.0),
+        )
+
+        assertEquals(listOf(true, true, false), detectAirShots(readings, AirShotWindow(2)))
+    }
+
     private fun reading(seconds: Long, units: Double) = PenDoseReading(
         relativeSeconds = seconds,
         units = InsulinUnits(units),
