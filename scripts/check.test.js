@@ -310,6 +310,9 @@ describe("buildCheckPlan", () => {
     assert.equal(steps[3].cmd, "node");
     assert.deepEqual(steps[3].args, [path.join("scripts", "docs-check.js")]);
     assert.equal(steps[4].cmd, "./gradlew");
+    assert.equal(steps[4].inSlot, true);
+    assert.ok(steps.slice(0, 4).every((step) => !step.inSlot));
+    assert.ok(steps[2].args.includes(path.join("scripts", "build-slot.test.js")));
     assert.deepEqual(steps[4].args, [
       "checkModuleDependencies",
       "verifySqlDelightMigration",
