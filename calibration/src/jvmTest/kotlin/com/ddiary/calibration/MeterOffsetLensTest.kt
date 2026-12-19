@@ -53,25 +53,28 @@ class MeterOffsetLensTest {
     @Test
     fun noPairWithinFiveMinutesIsNoSensorData() {
         val minutes = listOf(FactoryMinute(at(-6), 90.0), FactoryMinute(at(6), 90.0), FactoryMinute(at(-15), 90.0))
-        assertEquals(MeterCheckVerdict.NoSensorData, evaluate(minutes))
+        assertEquals(MeterCheckVerdict.NoSensorData(pairedFactoryMgDl = null, rateMgDlPerMin = 0.0), evaluate(minutes))
     }
 
     @Test
-    fun emptyOrSingleMinuteIsNoSensorData() {
-        assertEquals(MeterCheckVerdict.NoSensorData, evaluate(emptyList()))
-        assertEquals(MeterCheckVerdict.NoSensorData, evaluate(listOf(FactoryMinute(at(0), 90.0))))
+    fun emptyOrSingleMinuteIsNoSensorDataWithWhatIsKnown() {
+        assertEquals(MeterCheckVerdict.NoSensorData(null, null), evaluate(emptyList()))
+        assertEquals(
+            MeterCheckVerdict.NoSensorData(pairedFactoryMgDl = 90.0, rateMgDlPerMin = null),
+            evaluate(listOf(FactoryMinute(at(0), 90.0))),
+        )
     }
 
     @Test
     fun minutesOutsideRateWindowDoNotCount() {
         val minutes = listOf(FactoryMinute(at(0), 90.0), FactoryMinute(at(16), 90.0), FactoryMinute(at(-16), 90.0))
-        assertEquals(MeterCheckVerdict.NoSensorData, evaluate(minutes))
+        assertEquals(MeterCheckVerdict.NoSensorData(90.0, null), evaluate(minutes))
     }
 
     @Test
     fun nonFiniteMinutesAreIgnored() {
         val minutes = listOf(FactoryMinute(at(0), Double.NaN), FactoryMinute(at(1), 90.0))
-        assertEquals(MeterCheckVerdict.NoSensorData, evaluate(minutes))
+        assertEquals(MeterCheckVerdict.NoSensorData(90.0, null), evaluate(minutes))
     }
 
     @Test
@@ -86,8 +89,12 @@ class MeterOffsetLensTest {
     fun rateGuardAboveOnePointOneIsFastChangeBothDirections() {
         val rising = listOf(FactoryMinute(at(-5), 100.0), FactoryMinute(at(5), 111.1))
         val falling = listOf(FactoryMinute(at(-5), 111.1), FactoryMinute(at(5), 100.0))
-        assertEquals(MeterCheckVerdict.FastChange, evaluate(rising))
-        assertEquals(MeterCheckVerdict.FastChange, evaluate(falling))
+        val fastUp = assertIs<MeterCheckVerdict.FastChange>(evaluate(rising))
+        val fastDown = assertIs<MeterCheckVerdict.FastChange>(evaluate(falling))
+        assertEquals(100.0, fastUp.pairedFactoryMgDl)
+        assertClose(1.11, fastUp.rateMgDlPerMin)
+        assertEquals(111.1, fastDown.pairedFactoryMgDl)
+        assertClose(-1.11, fastDown.rateMgDlPerMin)
     }
 
     @Test
@@ -108,9 +115,9 @@ class MeterOffsetLensTest {
     @Test
     fun tooFarAtNinetyBothSides() {
         assertIs<MeterCheckVerdict.Used>(evaluate(flat(100.0), meter = 190.0))
-        assertEquals(MeterCheckVerdict.TooFar, evaluate(flat(100.0), meter = 190.1))
+        assertEquals(MeterCheckVerdict.TooFar(100.0, 0.0), evaluate(flat(100.0), meter = 190.1))
         assertIs<MeterCheckVerdict.Used>(evaluate(flat(200.0), meter = 110.0))
-        assertEquals(MeterCheckVerdict.TooFar, evaluate(flat(200.0), meter = 109.9))
+        assertEquals(MeterCheckVerdict.TooFar(200.0, 0.0), evaluate(flat(200.0), meter = 109.9))
     }
 
     @Test
@@ -236,29 +243,30 @@ class MeterOffsetLensTest {
 
     @Test
     fun lensAddsOffsetToFactoryWithoutRounding() {
-        val shown = MeterOffsetCalibrationLens(listOf(used(-20.0))).apply(150.5, at(12 * 60))
+        val shown = MeterOffsetCalibrationLens(listOf(used(-20.0))).apply(150.5, at(12 * 60), SERIAL)
         assertEquals(140.5, shown)
-        assertEquals(150.5, MeterOffsetCalibrationLens(emptyList()).apply(150.5, at(0)))
+        assertEquals(150.5, MeterOffsetCalibrationLens(emptyList()).apply(150.5, at(0), SERIAL))
     }
 
     @Test
     fun lensNeverShowsBelowOneMgDl() {
         val checks = listOf(used(-60.0))
         val calibration = MeterOffsetCalibrationLens(checks)
-        assertEquals(1.0, calibration.apply(40.0, at(0)))
-        assertEquals(1.0, calibration.apply(61.0, at(0)))
-        assertEquals(1.5, calibration.apply(61.5, at(0)))
-        assertEquals(1.0, calibration.apply(Double.NaN, at(0)))
-        assertEquals(1.0, calibration.apply(Double.POSITIVE_INFINITY, at(0)))
+        assertEquals(1.0, calibration.apply(40.0, at(0), SERIAL))
+        assertEquals(1.0, calibration.apply(61.0, at(0), SERIAL))
+        assertEquals(1.5, calibration.apply(61.5, at(0), SERIAL))
+        assertEquals(1.0, calibration.apply(Double.NaN, at(0), SERIAL))
+        assertEquals(1.0, calibration.apply(Double.POSITIVE_INFINITY, at(0), SERIAL))
     }
 
     @Test
     fun sessionsAreIsolatedByTheChecksTheCallerPasses() {
         val other = MeterOffsetCalibrationLens(emptyList())
-        assertEquals(100.0, other.apply(100.0, at(60)))
+        assertEquals(100.0, other.apply(100.0, at(60), SERIAL))
     }
 
     private companion object {
         const val BASE = 1_700_000_000_000L
+        const val SERIAL = "SN1"
     }
 }

@@ -20,14 +20,14 @@ import com.ddiary.domain.DomainError
  * values or serials.
  *
  * The Level A value comes from the stored minute, not from the incoming one, so the origin priority
- * of `:data-f` also decides what Level A shows. `sourceRevision` is the import time in epoch
- * milliseconds: a later import of the same slot always replaces the earlier one, which is what the
- * meter lens needs when it re-imports a slot (spec 0010 item 9).
+ * of `:data-f` also decides what Level A shows. `sourceRevision` comes from [calibration], which the
+ * host takes from `CalibrationCoordinator`: a later import of the same slot always has a higher
+ * revision and replaces the earlier one (spec 0010 item 9).
  */
 class DirectCgmPipeline(
     private val store: DirectSensorStore,
     private val entries: GlucoseEntryService,
-    private val lens: CalibrationLens,
+    private val calibration: SlotCalibration,
     private val clock: Clock,
     private val idGenerator: IdGenerator,
     private val logger: Logger,
@@ -63,7 +63,7 @@ class DirectCgmPipeline(
 
     private suspend fun importSlots(traceId: TraceId, serial: String, slots: List<DirectMinute>) {
         if (slots.isEmpty()) return
-        val revision = clock.nowUtcEpochMs()
+        val revision = calibration.revisions.next()
         try {
             val events = slots.mapNotNull { slot -> storedSlot(serial, slot)?.let { toEvent(serial, it, revision) } }
             if (events.isNotEmpty()) entries.importBatch(events, traceId)
@@ -79,7 +79,7 @@ class DirectCgmPipeline(
             .firstOrNull { it.sensorMinute == slot.sensorMinute }
 
     private fun toEvent(serial: String, stored: SensorReading, revision: Long) =
-        directGlucoseEvent(serial, stored, revision, lens.apply(stored.factoryMgDl, stored.time))
+        directGlucoseEvent(serial, stored, revision, calibration.lens.apply(stored.factoryMgDl, stored.time, serial))
 
     private fun logFailure(traceId: TraceId, code: LogEventCode, failure: Throwable) {
         logger.log(

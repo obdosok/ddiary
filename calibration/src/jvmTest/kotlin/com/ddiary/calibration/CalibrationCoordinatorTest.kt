@@ -39,7 +39,8 @@ class CalibrationCoordinatorTest {
     private val store = DirectSensorStore(sessions, readings)
     private val ports = CalibrationPorts(store, checks, fingersticks, setting)
     private val coordinator = CalibrationCoordinator(ports, entries, clock, ids, logger)
-    private val pipeline = DirectCgmPipeline(store, entries, coordinator.lens, clock, ids, logger)
+    private val pipeline =
+        DirectCgmPipeline(store, entries, coordinator.calibration, clock, ids, logger)
 
     private fun at(minute: Int) = START + minute * MINUTE_MS
 
@@ -65,7 +66,11 @@ class CalibrationCoordinatorTest {
         pipeline.onSessionStarted(DirectSessionStart(SERIAL, "libre2", EventTime(START, OFFSET)))
         pipeline.onMinutes((0 until count).map { minute(it, mgDl) })
         clock.epochMs += 1_000
+        coordinator.reconcile()
+        clock.epochMs += 1_000
     }
+
+    private fun restartedCoordinator() = CalibrationCoordinator(ports, entries, clock, ids, logger)
 
     private fun forward(offset: Double, minutes: Int) = 120.0 + offset * 0.5.pow(minutes / 60.0 / 12.0)
 
@@ -165,12 +170,18 @@ class CalibrationCoordinatorTest {
         pipeline.onSessionStarted(DirectSessionStart(SERIAL, "libre2", EventTime(START, OFFSET)))
         pipeline.onMinutes((0..200).map { minute(it, 60.0 + it * 2.0) })
         clock.epochMs += 1_000
+        coordinator.reconcile()
+        clock.epochMs += 1_000
         val calls = glucose.importCalls
         fingersticks.put(fingerstick("f1", 120, 250.0))
 
         coordinator.reconcile()
 
-        assertEquals(CheckVerdict.FAST_CHANGE, checkNotNull(checks.row("f1")).verdict)
+        val row = checkNotNull(checks.row("f1"))
+        assertEquals(CheckVerdict.FAST_CHANGE, row.verdict)
+        assertEquals(300.0, checkNotNull(row.factoryMgDl), TOLERANCE)
+        assertEquals(2.0, checkNotNull(row.rateMgDlPerMin), TOLERANCE)
+        assertNull(row.offsetMgDl)
         assertEquals(calls, glucose.importCalls)
         assertEquals(300.0, shown(120), TOLERANCE)
     }
@@ -273,13 +284,171 @@ class CalibrationCoordinatorTest {
         val newStart = EventTime(at(210), OFFSET)
         pipeline.onSessionStarted(DirectSessionStart("OTHER", "libre2", newStart))
 
-        coordinator.reconcile()
         clock.epochMs = at(220)
         pipeline.onMinutes(listOf(DirectMinute("OTHER", 5, EventTime(at(215), OFFSET), 130.0, ReadingOrigin.BLE)))
 
         assertEquals(130.0, shown(5, "OTHER"), TOLERANCE)
         assertEquals(setOf("s-1"), checks.rows.map { it.sessionId }.toSet())
         assertEquals(110.0, shown(120), TOLERANCE)
+    }
+
+    @Test
+    fun aNewSensorShowsFactoryValuesBeforeAndAfterThePassThatSeesIt() = runTest {
+        seedFlat()
+        fingersticks.put(fingerstick("f1", 120, 80.0))
+        coordinator.reconcile()
+        assertEquals(80.0, shown(120), TOLERANCE)
+        clock.epochMs += 1_000
+        pipeline.onSessionStarted(DirectSessionStart("OTHER", "libre2", EventTime(at(210), OFFSET)))
+        clock.epochMs = at(240)
+
+        pipeline.onMinutes(
+            (0..10).map { DirectMinute("OTHER", it, EventTime(at(210 + it), OFFSET), 130.0, ReadingOrigin.BLE) },
+        )
+
+        assertEquals(130.0, shown(0, "OTHER"), TOLERANCE)
+        assertEquals(130.0, shown(5, "OTHER"), TOLERANCE)
+        assertEquals(130.0, shown(10, "OTHER"), TOLERANCE)
+        clock.epochMs += 1_000
+
+        coordinator.reconcile()
+        pipeline.onMinutes(listOf(DirectMinute("OTHER", 15, EventTime(at(225), OFFSET), 130.0, ReadingOrigin.BLE)))
+
+        assertEquals(130.0, shown(15, "OTHER"), TOLERANCE)
+        assertEquals(130.0, shown(0, "OTHER"), TOLERANCE)
+    }
+
+    @Test
+    fun theGuardedLensShowsFactoryForAnotherSerialAndNullBindsNothing() {
+        val guarded = GuardedLens(IdentityCalibrationLens, clock, ids, logger)
+        guarded.set(SERIAL) { factory, _, _ -> factory - 10.0 }
+
+        assertEquals(90.0, guarded.apply(100.0, EventTime(START, OFFSET), SERIAL))
+        assertEquals(100.0, guarded.apply(100.0, EventTime(START, OFFSET), "OTHER"))
+        guarded.set(null) { factory, _, _ -> factory - 10.0 }
+        assertEquals(100.0, guarded.apply(100.0, EventTime(START, OFFSET), SERIAL))
+    }
+
+    @Test
+    fun aDeleteMadeWhileStoppedReachesLevelAOnTheFirstPassAfterRestart() = runTest {
+        seedFlat()
+        fingersticks.put(fingerstick("f1", 120, 110.0))
+        coordinator.reconcile()
+        assertEquals(110.0, shown(120), TOLERANCE)
+        clock.epochMs += 1_000
+
+        fingersticks.remove("f1")
+        restartedCoordinator().reconcile()
+
+        assertNull(checks.row("f1"))
+        assertEquals(120.0, shown(120), TOLERANCE)
+        assertEquals(120.0, shown(60), TOLERANCE)
+        assertEquals(120.0, shown(125), TOLERANCE)
+    }
+
+    @Test
+    fun anExclusionMadeWhileStoppedReachesLevelAOnTheFirstPassAfterRestart() = runTest {
+        seedFlat()
+        fingersticks.put(fingerstick("f1", 120, 110.0))
+        coordinator.reconcile()
+        clock.epochMs += 1_000
+
+        checks.setExcluded("f1", true)
+        restartedCoordinator().reconcile()
+
+        assertEquals(120.0, shown(120), TOLERANCE)
+        assertEquals(120.0, shown(60), TOLERANCE)
+    }
+
+    @Test
+    fun aSettingChangeMadeWhileStoppedReachesLevelAOnTheFirstPassAfterRestart() = runTest {
+        seedFlat()
+        fingersticks.put(fingerstick("f1", 120, 110.0))
+        coordinator.reconcile()
+        clock.epochMs += 1_000
+
+        setting.enabled.value = false
+        val restarted = restartedCoordinator()
+        restarted.reconcile()
+
+        assertEquals(120.0, shown(120), TOLERANCE)
+        assertEquals(120.0, shown(60), TOLERANCE)
+        assertEquals(120.0, shown(125), TOLERANCE)
+        clock.epochMs += 1_000
+
+        setting.enabled.value = true
+        restartedCoordinator().reconcile()
+
+        assertEquals(110.0, shown(120), TOLERANCE)
+    }
+
+    @Test
+    fun anExclusionMadeDuringAPassIsNotLost() = runTest {
+        seedFlat()
+        fingersticks.put(fingerstick("f1", 120, 110.0))
+        coordinator.reconcile()
+        clock.epochMs += 1_000
+        fingersticks.put(fingerstick("f1", 120, 100.0))
+        checks.beforeNextWrite = { checks.markExcluded("f1") }
+
+        coordinator.reconcile()
+
+        val row = checkNotNull(checks.row("f1"))
+        assertTrue(row.excluded)
+        assertEquals(-20.0, checkNotNull(row.offsetMgDl), TOLERANCE)
+    }
+
+    @Test
+    fun aPipelineImportAndAReimportInTheSameMillisecondKeepTheLaterWrite() = runTest {
+        seedFlat()
+        fingersticks.put(fingerstick("f1", 120, 110.0))
+        pipeline.onMinutes(listOf(minute(120, 120.0)))
+        val imported = checkNotNull(level(120)).sourceRevision!!
+
+        coordinator.reconcile()
+
+        assertEquals(110.0, shown(120), TOLERANCE)
+        val reimported = checkNotNull(level(120)).sourceRevision!!
+        assertTrue(reimported > imported)
+
+        pipeline.onMinutes(listOf(minute(120, 120.0)))
+
+        assertTrue(checkNotNull(level(120)).sourceRevision!! > reimported)
+        assertEquals(110.0, shown(120), TOLERANCE)
+    }
+
+    @Test
+    fun aTooFarCheckStoresThePairedValueAndRate() = runTest {
+        seedFlat()
+        fingersticks.put(fingerstick("f1", 120, 250.0))
+
+        coordinator.reconcile()
+
+        val row = checkNotNull(checks.row("f1"))
+        assertEquals(CheckVerdict.TOO_FAR, row.verdict)
+        assertEquals(120.0, checkNotNull(row.factoryMgDl), TOLERANCE)
+        assertEquals(0.0, checkNotNull(row.rateMgDlPerMin), TOLERANCE)
+        assertNull(row.offsetMgDl)
+    }
+
+    @Test
+    fun aNoSensorDataCheckStoresWhatIsKnown() = runTest {
+        pipeline.onSessionStarted(DirectSessionStart(SERIAL, "libre2", EventTime(START, OFFSET)))
+        pipeline.onMinutes((0..100).map { minute(it, 120.0) } + minute(190, 125.0))
+        clock.epochMs = at(210)
+        fingersticks.put(fingerstick("f1", 190, 110.0))
+        fingersticks.put(fingerstick("f2", 150, 110.0))
+
+        coordinator.reconcile()
+
+        val paired = checkNotNull(checks.row("f1"))
+        assertEquals(CheckVerdict.NO_SENSOR_DATA, paired.verdict)
+        assertEquals(125.0, checkNotNull(paired.factoryMgDl), TOLERANCE)
+        assertNull(paired.rateMgDlPerMin)
+        val none = checkNotNull(checks.row("f2"))
+        assertEquals(CheckVerdict.NO_SENSOR_DATA, none.verdict)
+        assertNull(none.factoryMgDl)
+        assertNull(none.rateMgDlPerMin)
     }
 
     @Test
@@ -365,10 +534,10 @@ class CalibrationCoordinatorTest {
     @Test
     fun theGuardedLensFallsBackToFactoryOnceWhenTheLensThrows() {
         val guarded = GuardedLens(IdentityCalibrationLens, clock, ids, logger)
-        guarded.set { _, _ -> error("boom") }
+        guarded.set(SERIAL) { _, _, _ -> error("boom") }
 
-        assertEquals(123.0, guarded.apply(123.0, EventTime(START, OFFSET)))
-        assertEquals(124.0, guarded.apply(124.0, EventTime(START, OFFSET)))
+        assertEquals(123.0, guarded.apply(123.0, EventTime(START, OFFSET), SERIAL))
+        assertEquals(124.0, guarded.apply(124.0, EventTime(START, OFFSET), SERIAL))
 
         assertEquals(listOf("calibration.lens_failed"), logger.records.map { it.eventCode.value })
     }
@@ -382,7 +551,7 @@ class CalibrationCoordinatorTest {
         }
         val virtualEntries = GlucoseEntryService(glucose, virtual, ids, logger)
         val live = CalibrationCoordinator(ports, virtualEntries, virtual, ids, logger)
-        val livePipeline = DirectCgmPipeline(store, virtualEntries, live.lens, virtual, ids, logger)
+        val livePipeline = DirectCgmPipeline(store, virtualEntries, live.calibration, virtual, ids, logger)
         livePipeline.onSessionStarted(DirectSessionStart(SERIAL, "libre2", EventTime(START, OFFSET)))
         livePipeline.onMinutes((0..220).map { minute(it, 120.0) })
         backgroundScope.launch { live.run() }

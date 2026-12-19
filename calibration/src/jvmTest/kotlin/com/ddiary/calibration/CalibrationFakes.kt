@@ -14,14 +14,37 @@ internal class FakeCheckRepository : CalibrationCheckRepository {
     var failure: Throwable? = null
     var upserts = 0
 
+    /** Runs once just before the next write, as a user's action landing between a pass's read and write. */
+    var beforeNextWrite: (() -> Unit)? = null
+
     val rows: List<CalibrationCheck> get() = state.value.values.sortedBy { it.checkedAtMs }
 
     fun row(recordId: String): CalibrationCheck? = state.value[recordId]
 
     override suspend fun upsert(check: CalibrationCheck) {
         failure?.let { throw it }
+        runHook()
         upserts++
         state.value = state.value + (check.glucoseRecordId to check)
+    }
+
+    override suspend fun upsertKeepingExclusion(check: CalibrationCheck) {
+        failure?.let { throw it }
+        runHook()
+        upserts++
+        val kept = state.value[check.glucoseRecordId]?.excluded ?: check.excluded
+        state.value = state.value + (check.glucoseRecordId to check.copy(excluded = kept))
+    }
+
+    fun markExcluded(glucoseRecordId: String) {
+        state.value = state.value + (glucoseRecordId to state.value.getValue(glucoseRecordId).copy(excluded = true))
+    }
+
+    private fun runHook() {
+        beforeNextWrite?.let {
+            beforeNextWrite = null
+            it()
+        }
     }
 
     override suspend fun setExcluded(glucoseRecordId: String, excluded: Boolean) {

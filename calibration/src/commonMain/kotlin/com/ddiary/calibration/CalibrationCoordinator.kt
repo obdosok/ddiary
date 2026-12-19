@@ -27,7 +27,8 @@ import kotlinx.coroutines.sync.withLock
  * items 1-2 and 9-12). [reconcile] makes one pass: it pairs the session's active manual fingersticks with
  * `calibration_check` rows, evaluates each check once it is final (15 minutes after it) with
  * [MeterOffsetLens], builds the lens from the used, non-excluded checks (none while the setting is off),
- * and re-imports the slots whose shown value changed. [run] triggers passes from the observed data.
+ * and re-imports the slots whose shown value changed (the whole session on a process's first pass for it).
+ * [run] triggers passes from the observed data.
  *
  * Failures never reach the pipeline or the caller: each is logged once per pass, without values, and the
  * next pass retries the work; cancellation propagates. A pass that fails before its re-import keeps the
@@ -40,14 +41,19 @@ class CalibrationCoordinator(
     private val idGenerator: IdGenerator,
     private val logger: Logger,
 ) {
+    private val revisions = RevisionSource(clock)
     private val guarded = GuardedLens(IdentityCalibrationLens, clock, idGenerator, logger)
-    private val reimporter = SlotReimporter(ports.store, entries, clock)
+    private val reimporter = SlotReimporter(ports.store, entries, revisions)
     private val evaluator = CheckEvaluator(ports.store, ports.checks)
     private val mutex = Mutex()
     private var applied: Applied? = null
 
-    /** Give this to [DirectCgmPipeline]; it never throws and shows the factory value if it fails. */
-    val lens: CalibrationLens get() = guarded
+    /**
+     * Give this to [DirectCgmPipeline]. Its lens is bound to the session of the last pass and shows the
+     * factory value for any other sensor, never throws, and shows the factory value if it fails; its
+     * revisions order the pipeline's writes with the coordinator's re-imports.
+     */
+    val calibration = SlotCalibration(guarded, revisions)
 
     /**
      * One pass. Returns the time (epoch ms) at which a check becomes final, so the caller can pass again
@@ -97,7 +103,7 @@ class CalibrationCoordinator(
         val session = ports.store.sessions.observeCurrent().first()
         return if (session == null) {
             applied = null
-            guarded.set(IdentityCalibrationLens)
+            guarded.set(null, IdentityCalibrationLens)
             null
         } else {
             passFor(session, traceId)
@@ -109,15 +115,23 @@ class CalibrationCoordinator(
         val now = EventTime(clock.nowUtcEpochMs(), clock.currentUtcOffsetSeconds())
         val sticks = readFingersticks(session, now, traceId) ?: return null
         val stored = ports.checks.observeSession(session.id).first()
-        // Before the first pass nothing is known about what was shown, so the stored checks are taken as applied.
-        val baseline = applied?.takeIf { it.sessionId == session.id }
-            ?: Applied(session.id, CheckEvaluator.usedChecks(stored, enabled)).also { applied = it }
         val rows = evaluator.sync(session, sticks, stored, now)
         val newUsed = CheckEvaluator.usedChecks(rows, enabled)
-        guarded.set(usedChecksLens(newUsed))
-        if (newUsed != baseline.used && reimport(session.serial, baseline.used, newUsed, traceId)) {
-            applied = Applied(session.id, newUsed)
+        guarded.set(session.serial, usedChecksLens(newUsed))
+        // The first pass for a session in this process cannot know what Level A shows (a fingerstick or the
+        // setting may have changed while nothing ran), so it re-imports the whole session once; the setting
+        // is not persisted by this task, so there is nothing cheaper that is also correct.
+        val baseline = applied?.takeIf { it.sessionId == session.id }
+        val done = when {
+            baseline == null -> reimporting(traceId) {
+                reimporter.reimportSession(session.serial, session.startedAt.utcEpochMs, newUsed, traceId)
+            }
+            newUsed != baseline.used -> reimporting(traceId) {
+                reimporter.reimport(session.serial, baseline.used, newUsed, traceId)
+            }
+            else -> true
         }
+        if (done) applied = Applied(session.id, newUsed)
         return rows.filter { it.verdict == CheckVerdict.PENDING }
             .minOfOrNull { it.checkedAtMs + CheckEvaluator.DECISION_DELAY_MS }
     }
@@ -142,14 +156,9 @@ class CalibrationCoordinator(
         }
 
     /** True when the slots are up to date; failures are logged once here or by `GlucoseEntryService`. */
-    private suspend fun reimport(
-        serial: String,
-        old: List<UsedCheck>,
-        new: List<UsedCheck>,
-        traceId: TraceId,
-    ): Boolean =
+    private suspend fun reimporting(traceId: TraceId, work: suspend () -> Unit): Boolean =
         try {
-            reimporter.reimport(serial, old, new, traceId)
+            work()
             true
         } catch (failure: LevelFStorageException) {
             logFailure(traceId, REIMPORT_FAILED, failure)

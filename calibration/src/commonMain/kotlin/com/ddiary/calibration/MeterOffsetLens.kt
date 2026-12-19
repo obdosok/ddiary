@@ -35,9 +35,10 @@ class MeterOffsetLens {
             .filter { abs(it.time.utcEpochMs - checkMs) <= MeterOffsetMethod.RATE_WINDOW_MINUTES * MS_PER_MINUTE }
         val rate = if (window.size >= 2) slopePerMinute(window, checkMs) else null
         return when {
-            paired == null || rate == null -> MeterCheckVerdict.NoSensorData
-            abs(rate) > MeterOffsetMethod.RATE_GUARD_MG_DL_PER_MIN -> MeterCheckVerdict.FastChange
-            abs(check.meterMgDl - paired.mgDl) > MeterOffsetMethod.SANITY_LIMIT_MG_DL -> MeterCheckVerdict.TooFar
+            paired == null || rate == null -> MeterCheckVerdict.NoSensorData(paired?.mgDl, rate)
+            abs(rate) > MeterOffsetMethod.RATE_GUARD_MG_DL_PER_MIN -> MeterCheckVerdict.FastChange(paired.mgDl, rate)
+            abs(check.meterMgDl - paired.mgDl) > MeterOffsetMethod.SANITY_LIMIT_MG_DL ->
+                MeterCheckVerdict.TooFar(paired.mgDl, rate)
             else -> MeterCheckVerdict.Used(
                 offsetMgDl = (check.meterMgDl - paired.mgDl)
                     .coerceIn(MeterOffsetMethod.OFFSET_MIN_MG_DL, MeterOffsetMethod.OFFSET_MAX_MG_DL),

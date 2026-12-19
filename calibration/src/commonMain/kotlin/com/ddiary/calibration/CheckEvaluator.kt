@@ -10,7 +10,8 @@ import com.ddiary.domain.EventTime
 /**
  * Keeps the `calibration_check` rows of one session in step with its fingersticks (spec 0010 items 2, 4 and 11):
  * a new, edited or still pending check is evaluated, a settled one is left alone, and the row of a deleted
- * fingerstick is removed. An edit keeps the user's exclusion. Throws `LevelFStorageException`.
+ * fingerstick is removed. A row is written with `upsertKeepingExclusion`, so the user's exclusion is kept
+ * even when it is made during the pass. Throws `LevelFStorageException`.
  */
 internal class CheckEvaluator(
     private val store: DirectSensorStore,
@@ -28,7 +29,7 @@ internal class CheckEvaluator(
             val existing = byRecord[stick.id]
             val settled = existing != null && isSettled(existing, stick)
             val row = if (settled) checkNotNull(existing) else evaluate(session, stick, existing, now)
-            if (row != existing) checks.upsert(row)
+            if (row != existing) checks.upsertKeepingExclusion(row)
             row
         }
         val kept = sticks.map { it.id }.toSet()
@@ -70,9 +71,21 @@ internal class CheckEvaluator(
         )
         return when (verdict) {
             MeterCheckVerdict.Pending -> base
-            MeterCheckVerdict.NoSensorData -> base.copy(verdict = CheckVerdict.NO_SENSOR_DATA)
-            MeterCheckVerdict.FastChange -> base.copy(verdict = CheckVerdict.FAST_CHANGE)
-            MeterCheckVerdict.TooFar -> base.copy(verdict = CheckVerdict.TOO_FAR)
+            is MeterCheckVerdict.NoSensorData -> base.copy(
+                verdict = CheckVerdict.NO_SENSOR_DATA,
+                factoryMgDl = verdict.pairedFactoryMgDl,
+                rateMgDlPerMin = verdict.rateMgDlPerMin,
+            )
+            is MeterCheckVerdict.FastChange -> base.copy(
+                verdict = CheckVerdict.FAST_CHANGE,
+                factoryMgDl = verdict.pairedFactoryMgDl,
+                rateMgDlPerMin = verdict.rateMgDlPerMin,
+            )
+            is MeterCheckVerdict.TooFar -> base.copy(
+                verdict = CheckVerdict.TOO_FAR,
+                factoryMgDl = verdict.pairedFactoryMgDl,
+                rateMgDlPerMin = verdict.rateMgDlPerMin,
+            )
             is MeterCheckVerdict.Used -> base.copy(
                 verdict = CheckVerdict.USED,
                 factoryMgDl = verdict.pairedFactoryMgDl,
