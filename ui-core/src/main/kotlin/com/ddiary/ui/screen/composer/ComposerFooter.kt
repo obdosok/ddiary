@@ -93,7 +93,7 @@ private fun mealFooter(
                 enabled = !state.isDeleting && !state.meal.ai.inFlight,
                 onSave = viewModel.mealForm::onSaveClicked,
                 savingLabelRes = R.string.meal_saving,
-                labelRes = if (state.meal.hasAiComponent) R.string.ai_save_checked else R.string.common_save,
+                labelRes = if (state.meal.hasCheckedValue) R.string.ai_save_checked else R.string.common_save,
             ),
             onDelete = viewModel.recordActions::onDeleteRequested,
             typography = typography,

@@ -11,6 +11,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.ddiary.diary.AiAvailability
+import com.ddiary.domain.meal.MacroSource
+import com.ddiary.domain.meal.Macronutrients
+import com.ddiary.domain.meal.MealComponent
+import com.ddiary.domain.meal.NaturalUnit
 import com.ddiary.ui.photo.MealPhotoSupport
 import com.ddiary.ui.photo.MealPhotoThumbnailSource
 import com.ddiary.ui.photo.PhotoSource
@@ -33,9 +37,12 @@ class ComposerMealPhotoUiTest {
     private val files = FakeMealPhotoStore()
     private val capture = FakeMealPhotoCapture()
 
-    private fun show(ai: AiAvailability = AiAvailability.NotSetUp): ComposerViewModel {
+    private fun show(
+        ai: AiAvailability = AiAvailability.NotSetUp,
+        analysis: FakeMealAiAnalysis = FakeMealAiAnalysis(),
+    ): ComposerViewModel {
         val fakes = InsulinFakes().also {
-            it.mealAi = MealAiSupport(FakeAiAccess(ai), FakeMealAiAnalysis())
+            it.mealAi = MealAiSupport(FakeAiAccess(ai), analysis)
             it.mealPhotos = MealPhotoSupport(files, capture, MealPhotoThumbnailSource { null as ImageBitmap? })
         }
         val viewModel = createComposerViewModel(insulin = fakes).apply { onOpened() }
@@ -95,4 +102,25 @@ class ComposerMealPhotoUiTest {
         composeRule.onNodeWithText("Parse the photo with AI").assertIsDisplayed()
         composeRule.onNodeWithText("1 photo · you get a draft, nothing is saved without you").assertIsDisplayed()
     }
+
+    @Test
+    fun aLabelPhotoValueKeepsThePlainCarbsAndSaveReadsCheckedSave() {
+        val analysis = FakeMealAiAnalysis().also { it.responder = { respond(listOf(labelComponent())) } }
+        val viewModel = show(ai = AiAvailability.Ready, analysis = analysis)
+
+        viewModel.mealForm.onLabelPhotoPicked(PhotoSource("content://label", true))
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("label", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("Checked, save").assertIsDisplayed()
+        composeRule.onAllNodesWithText("AI estimate", substring = true).assertCountEquals(0)
+    }
+
+    private fun labelComponent() = MealComponent(
+        name = "Muesli",
+        naturalUnit = NaturalUnit.G,
+        unitCount = 100.0,
+        macrosPerUnit = Macronutrients(carbsGrams = 0.6, proteinGrams = 0.1, fatGrams = 0.07),
+        macroSource = MacroSource.LABEL,
+    )
 }

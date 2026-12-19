@@ -21,8 +21,11 @@ import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Opens the system camera or the system photo picker; no camera permission is needed (UI spec 0003 section 9). */
-internal class MealPhotoLauncher(val camera: () -> Unit, val gallery: () -> Unit)
+/**
+ * Opens the system camera or the system photo picker; no camera permission is needed (UI spec 0003 section 9).
+ * [label] opens the camera for a nutrition table photo, whose result goes to label mode (T04.34).
+ */
+internal class MealPhotoLauncher(val camera: () -> Unit, val gallery: () -> Unit, val label: () -> Unit)
 
 /**
  * The camera writes into a private cache file shared through the app's `FileProvider`; the picker returns a content
@@ -32,12 +35,17 @@ internal class MealPhotoLauncher(val camera: () -> Unit, val gallery: () -> Unit
 internal fun rememberMealPhotoLauncher(controller: MealFormController): MealPhotoLauncher {
     val context = LocalContext.current
     var pending by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingLabel by rememberSaveable { mutableStateOf(false) }
     val takePicture = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { taken ->
         val uri = pending
         pending = null
         if (uri != null) {
             val source = PhotoSource(uri, temporary = true)
-            if (taken) controller.onPhotoPicked(source) else controller.onPhotoDiscarded(source)
+            when {
+                !taken -> controller.onPhotoDiscarded(source)
+                pendingLabel -> controller.onLabelPhotoPicked(source)
+                else -> controller.onPhotoPicked(source)
+            }
         }
     }
     LaunchedEffect(context) {
@@ -50,22 +58,25 @@ internal fun rememberMealPhotoLauncher(controller: MealFormController): MealPhot
         if (uri != null) controller.onPhotoPicked(PhotoSource(uri.toString(), temporary = false))
     }
     return remember(takePicture, picker, context) {
+        val openCamera = { forLabel: Boolean ->
+            val folder = File(context.cacheDir, MealPhotoSupport.CACHE_FOLDER)
+            val authority = context.packageName + MealPhotoSupport.FILE_AUTHORITY_SUFFIX
+            pendingLabel = forLabel
+            val started = startCameraCapture(
+                folder = folder,
+                uriFor = { FileProvider.getUriForFile(context, authority, it).toString() },
+                launch = { takePicture.launch(Uri.parse(it)) },
+                setPending = { pending = it },
+            )
+            if (!started) controller.onPhotoUnavailable()
+        }
         MealPhotoLauncher(
-            camera = {
-                val folder = File(context.cacheDir, MealPhotoSupport.CACHE_FOLDER)
-                val authority = context.packageName + MealPhotoSupport.FILE_AUTHORITY_SUFFIX
-                val started = startCameraCapture(
-                    folder = folder,
-                    uriFor = { FileProvider.getUriForFile(context, authority, it).toString() },
-                    launch = { takePicture.launch(Uri.parse(it)) },
-                    setPending = { pending = it },
-                )
-                if (!started) controller.onPhotoUnavailable()
-            },
+            camera = { openCamera(false) },
             gallery = {
                 val request = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                 launchOrReport(controller) { picker.launch(request) }
             },
+            label = { openCamera(true) },
         )
     }
 }

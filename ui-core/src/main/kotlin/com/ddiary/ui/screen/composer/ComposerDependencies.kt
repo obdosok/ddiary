@@ -19,6 +19,7 @@ import com.ddiary.diary.RestoreRecordUseCase
 import com.ddiary.diary.SuggestMealsUseCase
 import com.ddiary.diary.SuggestQuickMealsUseCase
 import com.ddiary.diary.UndoSaveUseCase
+import com.ddiary.ui.barcode.MealBarcodeSupport
 import com.ddiary.ui.photo.MealPhotoSupport
 import com.ddiary.ui.time.LocalDateTimeConverter
 
@@ -49,4 +50,5 @@ data class ComposerDependencies(
     val localDateTimeConverter: LocalDateTimeConverter,
     val mealAi: MealAiSupport? = null,
     val mealPhotos: MealPhotoSupport? = null,
+    val mealBarcode: MealBarcodeSupport? = null,
 )

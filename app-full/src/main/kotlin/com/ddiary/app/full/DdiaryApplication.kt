@@ -132,7 +132,7 @@ class DdiaryApplication : Application() {
         )
         composerSlice = composerDependencies(
             database, composerRepositories, mealRepository, logging, localDateTimeConverter,
-        ).copy(mealAi = ai.mealSupport, mealPhotos = photos)
+        ).copy(mealAi = ai.mealSupport, mealPhotos = photos, mealBarcode = mealBarcodeSupport(this))
         chartComponents = chartSlice(
             composerRepositories, mealRepository, settingsRepository, logging, localDateTimeConverter,
         )

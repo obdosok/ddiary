@@ -443,6 +443,17 @@
     <string name="ai_photo_camera">Camera</string>
     <string name="ai_photo_gallery">Gallery</string>
     <string name="ai_quick_camera">Photograph the meal</string>
+    <string name="ai_label_sheet_title">Label</string>
+    <string name="ai_label_scan">Scan barcode</string>
+    <string name="ai_label_scan_hint">Name and macros per 100 g from Open Food Facts</string>
+    <string name="ai_label_photo">Photo of the nutrition table</string>
+    <string name="ai_label_photo_hint">AI reads the values per 100 g — check them</string>
+    <string name="ai_barcode_note">The barcode is sent to Open Food Facts to find the product.</string>
+    <string name="ai_barcode_not_found">Barcode %1$s not found in Open Food Facts. Take a photo of the nutrition table or enter it yourself.</string>
+    <string name="ai_barcode_unreadable">Couldn\'t read a barcode. Take a photo of the nutrition table or enter it yourself.</string>
+    <string name="ai_cd_label">Read nutrition label</string>
+    <string name="meal_source_barcode">barcode</string>
+    <string name="meal_source_label">label</string>
     <string name="ai_remove_photo">Remove photo</string>
     <string name="ai_add_photo">Add photo %1$d/%2$d</string>
     <string name="ai_photo_thumb">Meal photo %1$d</string>

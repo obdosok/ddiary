@@ -465,6 +465,17 @@
     <string name="ai_photo_camera">Камера</string>
     <string name="ai_photo_gallery">Галерея</string>
     <string name="ai_quick_camera">Сфотографировать еду</string>
+    <string name="ai_label_sheet_title">Этикетка</string>
+    <string name="ai_label_scan">Сканировать штрихкод</string>
+    <string name="ai_label_scan_hint">Название и БЖУ на 100 г из Open Food Facts</string>
+    <string name="ai_label_photo">Сфотографировать таблицу</string>
+    <string name="ai_label_photo_hint">ИИ прочитает значения на 100 г — проверьте их</string>
+    <string name="ai_barcode_note">Штрихкод отправляется в Open Food Facts, чтобы найти продукт.</string>
+    <string name="ai_barcode_not_found">Штрихкод %1$s не найден в Open Food Facts. Сфотографируйте таблицу пищевой ценности или введите вручную.</string>
+    <string name="ai_barcode_unreadable">Не удалось прочитать штрихкод. Сфотографируйте таблицу пищевой ценности или введите вручную.</string>
+    <string name="ai_cd_label">Прочитать этикетку</string>
+    <string name="meal_source_barcode">штрихкод</string>
+    <string name="meal_source_label">этикетка</string>
     <string name="ai_remove_photo">Убрать фото</string>
     <string name="ai_add_photo">Добавить фото %1$d/%2$d</string>
     <string name="ai_photo_thumb">Фото еды %1$d</string>

@@ -38,6 +38,7 @@ data class MealFormUiState(
     val openingPhotos: List<PhotoRef> = emptyList(),
     /** A photo is being read and stored; no other photo change or Save runs meanwhile. */
     val photoBusy: Boolean = false,
+    val barcode: MealBarcodeState = MealBarcodeState(),
 )
 
 /** The text saved for the meal and shown as the name placeholder: the typed name, else the component names. */

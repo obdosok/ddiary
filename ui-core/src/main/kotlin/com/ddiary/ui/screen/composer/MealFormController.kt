@@ -20,6 +20,8 @@ class MealFormController internal constructor(
     internal var togetherJob: Job? = null
     internal var aiJob: Job? = null
     internal var aiToken = 0L
+    internal var barcodeJob: Job? = null
+    internal var barcodeToken = 0L
     internal var aiPendingTurn: MealAiTurn? = null
     internal val favouritesInFlight = mutableSetOf<Long>()
 
@@ -28,6 +30,7 @@ class MealFormController internal constructor(
         session += 1
         stopSearch()
         stopAi()
+        stopBarcode()
         store.updateMeal { MealFormUiState() }
         if (showFavourites) {
             observeFavourites()

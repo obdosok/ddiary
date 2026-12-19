@@ -77,6 +77,10 @@ No new `:ui-core` dependency: the bottom bar and scaffold building blocks use on
 
 `androidx.activity:activity-compose` `1.12.4` joins `:ui-core` (the apps already declare it, D54, D132): `rememberLauncherForActivityResult` runs the system camera (`TakePicture` into a private cache file through the app's `FileProvider`) and the system photo picker (`PickVisualMedia`); no camera permission and no camera library. `FileProvider` itself comes from `androidx.core`, which Compose already brings. The capture step uses only the framework (`BitmapFactory`, `ExifInterface`).
 
+### Additions in T04.34 (barcode scan)
+
+No new `:ui-core` dependency: the scanner and the Ktor engine are declared in the two apps (`app-store/build.gradle.kts` and `app-full/build.gradle.kts`, inline like every coordinate; the build has no version catalog), and `:ui-core` sees only the small ports `BarcodeScanner`, `BarcodeNoteStore` and `MealBarcodeSupport` (with `BarcodeFoodLookup` from `:diary`). `com.google.android.gms:play-services-code-scanner` `16.1.0` (a new dependency group, owner-approved in [D175](../journal.md), D132) runs the Google code scanner in its own Play services screen; it needs no camera permission and returns only the barcode value, so the scanned image never reaches the app. `GmsBarcodeScannerAdapter` (per app) implements `BarcodeScanner`; `available` is false without Play services, so the "Scan barcode" row is absent. `gradle/verification-metadata.xml` carries the scanner and its transitive artifacts. The "note shown" flag lives behind the `BarcodeNoteStore` port in the private `ddiary_hints` preferences file. Each app builds the Open Food Facts adapter (`:food:openfoodfacts`, Ktor Android engine, created on the first lookup) in `BarcodeWiring.kt` and passes `MealBarcodeSupport` in `ComposerDependencies`.
+
 ### Additions in T10.28 (Compose UI tests)
 
 | Coordinate | Version | Why T10.28 needs it | Approval |

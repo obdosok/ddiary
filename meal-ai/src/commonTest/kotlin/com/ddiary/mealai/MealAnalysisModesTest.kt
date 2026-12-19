@@ -20,6 +20,16 @@ class MealAnalysisModesTest {
     private val photo = LlmImage(bytes = byteArrayOf(1, 2, 3), mimeType = "image/jpeg")
 
     @Test
+    fun labelPhotoInputIsLabelModeWithOnePhotoAndNoText() {
+        val input = MealAnalysisInput.labelPhoto(byteArrayOf(1, 2, 3))
+
+        assertEquals(MealAnalysisMode.LABEL, input.mode)
+        assertEquals(1, input.photos.size)
+        assertNull(input.text)
+        assertNull(input.previousDraft)
+    }
+
+    @Test
     fun dishFlagAndPortionUnitParseAndEveryComponentIsLlmSourced() = runTest {
         val json = draftJson(
             name = "Borscht",
