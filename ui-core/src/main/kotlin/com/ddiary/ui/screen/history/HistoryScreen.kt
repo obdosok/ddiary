@@ -156,6 +156,7 @@ private fun historyList(
                     } else {
                         null
                     },
+                    photoThumbnails = actions.photoThumbnails,
                 )
             }
         }

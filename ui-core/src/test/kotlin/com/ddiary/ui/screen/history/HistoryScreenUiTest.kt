@@ -9,7 +9,9 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
@@ -223,6 +225,31 @@ class HistoryScreenUiTest {
         )
         row.performClick()
         assertEquals(0, clicks)
+    }
+
+    @Test
+    fun aMealRowShowsItsCoverPhotoThumbnail() {
+        showHistory(
+            stateWithRows(
+                HistoryRowUi(
+                    id = "meal",
+                    kind = TimelineRecordKind.MEAL,
+                    title = "41 g carbs",
+                    subtitle = "beet soup",
+                    eventTimeText = "12:30",
+                    photoRef = com.ddiary.ui.screen.composer.photoRef(1),
+                ),
+                HistoryRowUi(
+                    id = "plain",
+                    kind = TimelineRecordKind.MEAL,
+                    title = "20 g carbs",
+                    subtitle = "toast",
+                    eventTimeText = "12:40",
+                ),
+            ),
+        )
+
+        composeRule.onAllNodesWithContentDescription("Meal photo").assertCountEquals(1)
     }
 
     @Test

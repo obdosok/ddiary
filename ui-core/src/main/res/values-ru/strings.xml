@@ -478,6 +478,7 @@
     <string name="ai_remove_photo">Убрать фото</string>
     <string name="ai_add_photo">Добавить фото %1$d/%2$d</string>
     <string name="ai_photo_thumb">Фото еды %1$d</string>
+    <string name="ai_photo_cover">Фото еды</string>
     <string name="ai_error_photo">Не удалось прочитать фото.</string>
     <string name="ai_parsing_photo">ИИ разбирает фото</string>
     <string name="ai_parse_photo">Разобрать фото с ИИ</string>

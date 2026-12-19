@@ -99,11 +99,7 @@ internal fun appShell(
                 )
                 ShellDestination.HISTORY -> historyScreen(
                     state = historyState,
-                    actions = HistoryActions(
-                        onRetryLoad = historyViewModel::onRetryLoad,
-                        onLoadEarlier = historyViewModel::onLoadEarlier,
-                        onSearchQueryChanged = historyViewModel::onSearchQueryChanged,
-                    ),
+                    actions = historyActions(historyViewModel),
                     contentPadding = contentPadding,
                     onRecordClick = composerViewModel::onEditOpened,
                 )
@@ -115,6 +111,13 @@ internal fun appShell(
     val openAi = openAiSettings(settingsRoute, shellViewModel)
     composerHost(composerState.isOpen, composerViewModel, chart.viewModel, shellViewModel, openAi)
 }
+
+private fun historyActions(viewModel: HistoryViewModel) = HistoryActions(
+    onRetryLoad = viewModel::onRetryLoad,
+    onLoadEarlier = viewModel::onLoadEarlier,
+    onSearchQueryChanged = viewModel::onSearchQueryChanged,
+    photoThumbnails = viewModel.photoThumbnails,
+)
 
 private fun openAiSettings(
     settingsRoute: MutableState<SettingsRoute>,

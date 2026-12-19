@@ -7,6 +7,10 @@ import com.ddiary.data.createAndroidMealPhotoStore
 import com.ddiary.data.db.LevelADatabase
 import com.ddiary.diary.MealPhotoStore
 import com.ddiary.platform.logging.LoggingComponents
+import com.ddiary.ui.photo.AndroidMealPhotoCapture
+import com.ddiary.ui.photo.ContentResolverPhotoSourceReader
+import com.ddiary.ui.photo.MealPhotoSupport
+import com.ddiary.ui.photo.StoreMealPhotoThumbnails
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -32,3 +36,17 @@ internal fun startMealPhotoStore(
     scope.launch(Dispatchers.IO) { sweep.run(TraceId(logging.idGenerator.nextId())) }
     return store
 }
+
+/** The form's photo collaborators over the private store: the capture step and the thumbnail decoder (T04.33). */
+internal fun mealPhotoSupport(context: Context, store: MealPhotoStore, logging: LoggingComponents): MealPhotoSupport =
+    MealPhotoSupport(
+        store = store,
+        capture = AndroidMealPhotoCapture(
+            reader = ContentResolverPhotoSourceReader(context.contentResolver),
+            logger = logging.logger,
+            idGenerator = logging.idGenerator,
+            clock = logging.clock,
+            dispatcher = Dispatchers.IO,
+        ),
+        thumbnails = StoreMealPhotoThumbnails(store, logging.idGenerator, Dispatchers.Default),
+    )

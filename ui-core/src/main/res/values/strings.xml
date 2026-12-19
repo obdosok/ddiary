@@ -456,6 +456,7 @@
     <string name="ai_remove_photo">Remove photo</string>
     <string name="ai_add_photo">Add photo %1$d/%2$d</string>
     <string name="ai_photo_thumb">Meal photo %1$d</string>
+    <string name="ai_photo_cover">Meal photo</string>
     <string name="ai_error_photo">Couldn\'t read this photo.</string>
     <string name="ai_parsing_photo">AI is parsing the photo</string>
     <string name="ai_parse_photo">Parse the photo with AI</string>

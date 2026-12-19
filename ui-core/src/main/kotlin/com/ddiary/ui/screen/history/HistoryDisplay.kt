@@ -1,5 +1,6 @@
 package com.ddiary.ui.screen.history
 
+import com.ddiary.ui.photo.MealPhotoThumbnailSource
 import com.ddiary.ui.format.GramsFormatter
 import com.ddiary.ui.format.HistoryDateFormatter
 import com.ddiary.ui.format.InsulinDoseFormatter
@@ -36,4 +37,6 @@ data class HistoryDisplay(
     val rowMealKcalTemplate: String,
     val gramsFormatter: GramsFormatter,
     val dayFormatter: HistoryDateFormatter,
+    /** Previews of the meal cover photos on History rows; null where the app has no photo wiring. */
+    val photoThumbnails: MealPhotoThumbnailSource? = null,
 )
