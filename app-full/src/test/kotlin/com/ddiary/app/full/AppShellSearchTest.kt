@@ -10,6 +10,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.AnnotatedString
 import androidx.lifecycle.ViewModelProvider
@@ -233,8 +234,9 @@ class AppShellSearchTest {
         composeRule.onNodeWithText("Settings").performClick()
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("Full edition").assertIsDisplayed()
+        composeRule.onNodeWithText("Full edition").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Target range")
+            .performScrollTo()
             .assertIsDisplayed()
             .assertTextContains("70–180 mg/dL")
     }
@@ -350,6 +352,7 @@ class AppShellSearchTest {
                     SettingsViewModels(
                         settings, catalog, edit, sites, siteEdit, basalSchedule, dataSources, targetRange,
                         notSetUpAiSettingsViewModel(deps.settings, deps.idGenerator, deps.clock, deps.logger),
+                        settledBackgroundSettingsViewModel(deps.clock),
                         emptyErrorLogViewModel(deps.idGenerator, deps.clock, deps.logger),
                     ),
                 )

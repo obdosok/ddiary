@@ -295,7 +295,7 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
   11. [T04.32](tasks/C04/T04.32-ai-draft-in-the-meal-form.md) — AI draft in the meal form: parse and refine (B, R3, L)
   12. [T04.33](tasks/C04/T04.33-meal-photo-and-label.md) — Meal photos in the meal form (B, R3, M)
   13. [T04.34](tasks/C04/T04.34-barcode-scan-in-the-meal-form.md) — Barcode scan in the meal form (B, R2, M; after the scanner dependency is approved)
-  15. [T11.26](tasks/C11/T11.26-manual-log-export.md) — Error log screen and manual log export (B, R2, M; before the phone acceptance, D208)
+  15. [T11.26](tasks/C11/T11.26-manual-log-export.md) — Error log screen and manual log export (B, R2, M; before the phone acceptance, D215)
 
 ---
 
@@ -338,12 +338,16 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
 
 ### Later: Glucometer Calibration
 
-- **Status:** open *(coarse; Level F, `full` only)*
-- **Components touched:** `C08`, `C10`, `C11`
-- **Scope:**
-  - Implement `:calibration` WLS glucometer calibration engine (owning raw -> `:data-f` -> calibrated -> `:core:data` pipeline).
-  - Specify and implement Glucometer Calibration Flow UI and `:app-full` wiring.
-  - Verify calibration invariants and bounds against `:core:domain` and `docs/spec.md` evidence levels.
+- **Status:** planned *(Level F, `full` only; plan approved by the owner, [D212](journal.md))*
+- **Goal:** a fingerstick corrects the Libre 2 values of the current sensor for a while, visibly and reversibly; the factory value stays the default scale and a new sensor starts clean.
+- **Components touched:** `C08`, `C10`
+- **Acceptance scenario:** with ddiary holding a Libre 2 that reads clearly high, log a fingerstick on a flat trend: within 15 minutes the chart lowers the last 2 hours and the following values, the header says "Libre 2 · calibrated", and the sensor screen shows the fingerstick as used; exclude it and the values return; a fingerstick during a fast change is listed as not used; a new sensor shows no correction.
+- **Planning notes:** [research 0008](research/0008-libre2-meter-calibration-backtest.md) (no method beat factory on average, persistent fits were worse); the owner keeps a correction because factory and LibreLink at times read clearly high ([D210](journal.md)); method and numbers in the [`:calibration` module spec](specs/0010-calibration.md) ([D211](journal.md)); UI in [UI spec 0011](specs/ui/0011-meter-calibration.md); the fingerstick form is unchanged. Re-run the backtest on ddiary's own pair log after about 3 months before changing a constant.
+- **Tasks (in order):**
+  1. [T08.8](tasks/C08/T08.8-data-f-calibration-check-table.md) `calibration_check` table (R3, S), after T08.2.
+  2. [T08.3](tasks/C08/T08.3-calibration-meter-offset-engine.md) meter offset lens (R3, M), after T08.7.
+  3. [T08.9](tasks/C08/T08.9-calibration-coordinator-wiring.md) coordinator and re-import (R3, M).
+  4. [T10.43](tasks/C10/T10.43-sensor-screen-meter-calibration.md) card, list and Settings switch (R3, M), after T10.42.
 
 ### Later: Widget & Watch Server
 

@@ -122,6 +122,9 @@ private fun settingsList(
                     actions = actions.dataSources,
                 )
             }
+            settingsGroup(heading = stringResource(R.string.background_section)) {
+                backgroundSection(state = state.background, actions = actions.background)
+            }
             settingsGroup(heading = stringResource(R.string.settings_ai)) {
                 aiSettingsRow(summary = state.ai, onClick = { actions.onRouteChange(SettingsRoute.AI) })
             }

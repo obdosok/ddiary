@@ -6,6 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -19,6 +20,7 @@ import com.ddiary.ui.screen.history.historyViewModelFactory
 import com.ddiary.ui.screen.home.HomeViewModel
 import com.ddiary.ui.screen.home.homeViewModelFactory
 import com.ddiary.ui.screen.settings.AiSettingsViewModel
+import com.ddiary.ui.screen.settings.BackgroundSettingsViewModel
 import com.ddiary.ui.screen.settings.BasalScheduleViewModel
 import com.ddiary.ui.screen.settings.DataSourcesViewModel
 import com.ddiary.ui.screen.settings.ErrorLogViewModel
@@ -29,6 +31,7 @@ import com.ddiary.ui.screen.settings.SettingsDependencies
 import com.ddiary.ui.screen.settings.SettingsViewModel
 import com.ddiary.ui.screen.settings.SiteEditViewModel
 import com.ddiary.ui.screen.settings.aiSettingsViewModelFactory
+import com.ddiary.ui.screen.settings.backgroundSettingsViewModelFactory
 import com.ddiary.ui.screen.settings.errorLogViewModelFactory
 import com.ddiary.ui.screen.settings.basalScheduleViewModelFactory
 import com.ddiary.ui.screen.settings.injectionSitesViewModelFactory
@@ -52,6 +55,7 @@ class MainActivity : ComponentActivity() {
         val settingsDependencies = application.settingsDependencies()
         val targetRangeFactory = application.levelB.targetRangeViewModelFactory(resources, locale)
         val dataSourcesFactory = application.dataSourcesViewModelFactory()
+        val aiSettingsFactory = aiSettingsViewModelFactory(application.ai.settingsDependencies)
         setContent {
             DdiaryTheme {
                 val displayUnit by displayUnitFlow.collectAsStateWithLifecycle(initialValue = null)
@@ -86,7 +90,7 @@ class MainActivity : ComponentActivity() {
                         factory = dataSourcesFactory,
                     )
                     val settingsViewModels = rememberSettingsViewModels(
-                        settingsDependencies, targetRangeFactory, locale, dataSources, application,
+                        settingsDependencies, targetRangeFactory, locale, dataSources, aiSettingsFactory,
                     )
                     val chart = rememberChartDestination(application, resources, locale, unit)
                     appShell(home, history, composer, chart, settingsViewModels)
@@ -102,8 +106,9 @@ private fun rememberSettingsViewModels(
     targetRangeFactory: ViewModelProvider.Factory,
     locale: Locale,
     dataSources: DataSourcesViewModel,
-    application: DdiaryApplication,
+    aiSettingsFactory: ViewModelProvider.Factory,
 ): SettingsViewModels {
+    val application = LocalContext.current.applicationContext as DdiaryApplication
     val settings: SettingsViewModel = viewModel(
         factory = remember(dependencies) { settingsViewModelFactory(dependencies) },
     )
@@ -131,9 +136,12 @@ private fun rememberSettingsViewModels(
         key = "target-range-${locale.toLanguageTag()}",
         factory = targetRangeFactory,
     )
-    val aiSettings: AiSettingsViewModel = viewModel(
-        key = "ai-settings",
-        factory = remember(application) { aiSettingsViewModelFactory(application.ai.settingsDependencies) },
+    val aiSettings: AiSettingsViewModel = viewModel(key = "ai-settings", factory = aiSettingsFactory)
+    val background: BackgroundSettingsViewModel = viewModel(
+        key = "background-settings",
+        factory = remember(application) {
+            backgroundSettingsViewModelFactory(application.backgroundSystem, application.logging.clock)
+        },
     )
     val errorLog: ErrorLogViewModel = viewModel(
         key = "error-log",
@@ -142,7 +150,8 @@ private fun rememberSettingsViewModels(
         },
     )
     return SettingsViewModels(
-        settings, catalog, edit, sites, siteEdit, basalSchedule, dataSources, targetRange, aiSettings, errorLog,
+        settings, catalog, edit, sites, siteEdit, basalSchedule, dataSources, targetRange, aiSettings, background,
+        errorLog,
     )
 }
 
