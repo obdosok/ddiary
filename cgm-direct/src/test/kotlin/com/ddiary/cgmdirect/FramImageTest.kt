@@ -82,40 +82,41 @@ class FramImageTest {
     fun trendSlotsEndAtCurrentAgeOneMinuteApart() {
         val slots = parsed(image(age = 600, trendNext = 5)).trendSlots
         assertEquals(16, slots.size)
-        assertEquals(RingSlot(585, 5), slots.first())
-        assertEquals(RingSlot(600, 4), slots.last())
+        assertEquals(RingSlot(585, 15), slots.first())
+        assertEquals(RingSlot(600, 0), slots.last())
         assertTrue(slots.zipWithNext().all { (a, b) -> b.sensorMinute - a.sensorMinute == 1 })
     }
 
     @Test
-    fun trendIndexWrapsAtZero() {
+    fun oop2ArrayIndexIsNewestFirstWhateverTheWriteIndex() {
+        // OOP2's TrendBg / HistoricBg are newest first (spec 0008 item 12), not in ring order.
         val slots = parsed(image(age = 600, trendNext = 0)).trendSlots
-        assertEquals(RingSlot(600, 15), slots.last())
-        assertEquals(RingSlot(585, 0), slots.first())
+        assertEquals(RingSlot(600, 0), slots.last())
+        assertEquals(RingSlot(585, 15), slots.first())
     }
 
     @Test
     fun historySlotsAreOnFifteenMinuteGrid() {
-        // age 610 -> newest history minute 600 (floor(607 / 15) * 15), record before index 3 is 2
+        // age 610 -> newest history minute 600 (floor(607 / 15) * 15); OOP2 index 0 is the newest
         val slots = parsed(image(age = 610, historyNext = 3)).historySlots
         assertEquals(32, slots.size)
-        assertEquals(RingSlot(600, 2), slots.last())
-        assertEquals(RingSlot(600 - 31 * 15, 3), slots.first())
+        assertEquals(RingSlot(600, 0), slots.last())
+        assertEquals(RingSlot(600 - 31 * 15, 31), slots.first())
         assertTrue(slots.zipWithNext().all { (a, b) -> b.sensorMinute - a.sensorMinute == 15 })
     }
 
     @Test
     fun newestHistoryMinuteLagsTheFifteenMinuteBoundary() {
-        assertEquals(RingSlot(585, 2), parsed(image(age = 602, historyNext = 3)).historySlots.last())
-        assertEquals(RingSlot(600, 2), parsed(image(age = 603, historyNext = 3)).historySlots.last())
-        assertEquals(RingSlot(600, 2), parsed(image(age = 610, historyNext = 3)).historySlots.last())
+        assertEquals(RingSlot(585, 0), parsed(image(age = 602, historyNext = 3)).historySlots.last())
+        assertEquals(RingSlot(600, 0), parsed(image(age = 603, historyNext = 3)).historySlots.last())
+        assertEquals(RingSlot(600, 0), parsed(image(age = 610, historyNext = 3)).historySlots.last())
     }
 
     @Test
-    fun historyIndexWrapsAtZeroAndAt31() {
-        assertEquals(31, parsed(image(age = 610, historyNext = 0)).historySlots.last().index)
+    fun historyArrayIndexIgnoresTheWriteIndex() {
+        assertEquals(0, parsed(image(age = 610, historyNext = 0)).historySlots.last().index)
         val atEnd = parsed(image(age = 610, historyNext = 31)).historySlots
-        assertEquals(30, atEnd.last().index)
+        assertEquals(0, atEnd.last().index)
         assertEquals(31, atEnd.first().index)
     }
 
@@ -123,7 +124,7 @@ class FramImageTest {
     fun youngSensorDropsNegativeMinutes() {
         val img = parsed(image(age = 5, trendNext = 6, historyNext = 1))
         assertEquals(6, img.trendSlots.size)
-        assertEquals(RingSlot(0, 0), img.trendSlots.first())
+        assertEquals(RingSlot(0, 5), img.trendSlots.first())
         assertEquals(listOf(RingSlot(0, 0)), img.historySlots)
     }
 
