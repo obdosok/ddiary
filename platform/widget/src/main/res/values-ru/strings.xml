@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">Сахар</string>
+    <string name="widget_no_data_yet">Пока нет данных</string>
+    <string name="widget_tap_to_open">Нажмите, чтобы открыть</string>
+</resources>
