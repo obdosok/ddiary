@@ -337,7 +337,7 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
 
 ### Later: Glucometer Calibration
 
-- **Status:** planned *(Level F, `full` only; plan waits for the owner's merge of PR #215)*
+- **Status:** planned *(Level F, `full` only; plan approved by the owner, [D209](journal.md))*
 - **Goal:** a fingerstick corrects the Libre 2 values of the current sensor for a while, visibly and reversibly; the factory value stays the default scale and a new sensor starts clean.
 - **Components touched:** `C08`, `C10`
 - **Acceptance scenario:** with ddiary holding a Libre 2 that reads clearly high, log a fingerstick on a flat trend: within 15 minutes the chart lowers the last 2 hours and the following values, the header says "Libre 2 · calibrated", and the sensor screen shows the fingerstick as used; exclude it and the values return; a fingerstick during a fast change is listed as not used; a new sensor shows no correction.
