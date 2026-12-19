@@ -295,6 +295,7 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
   11. [T04.32](tasks/C04/T04.32-ai-draft-in-the-meal-form.md) — AI draft in the meal form: parse and refine (B, R3, L)
   12. [T04.33](tasks/C04/T04.33-meal-photo-and-label.md) — Meal photos in the meal form (B, R3, M)
   13. [T04.34](tasks/C04/T04.34-barcode-scan-in-the-meal-form.md) — Barcode scan in the meal form (B, R2, M; after the scanner dependency is approved)
+  15. [T11.26](tasks/C11/T11.26-manual-log-export.md) — Error log screen and manual log export (B, R2, M; before the phone acceptance, D215)
 
 ---
 

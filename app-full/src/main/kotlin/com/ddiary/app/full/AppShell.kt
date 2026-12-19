@@ -39,6 +39,7 @@ import com.ddiary.ui.screen.settings.SiteEditViewModel
 import com.ddiary.ui.screen.settings.aiSettingsScreen
 import com.ddiary.ui.screen.settings.basalScheduleScreen
 import com.ddiary.ui.screen.settings.dataSourcesHost
+import com.ddiary.ui.screen.settings.errorLogScreen
 import com.ddiary.ui.screen.settings.insulinEditForm
 import com.ddiary.ui.screen.settings.settingsRouteSaver
 import com.ddiary.ui.screen.settings.settingsScreen
@@ -167,6 +168,10 @@ private fun settingsRouteContent(
             contentPadding = contentPadding,
             onNavigateBack = { route.value = SettingsRoute.LIST },
         )
+        SettingsRoute.ERROR_LOG -> errorLogScreen(
+            viewModel = settings.errorLog,
+            contentPadding = contentPadding,
+        )
         is SettingsRoute.Screen -> settingsDestination(
             settings = settings,
             route = current,
@@ -261,7 +266,7 @@ private fun rememberSettingsRoute(
                 if (!handleBasalScheduleBack(settings.basalSchedule, basalState)) {
                     settingsRoute.value = SettingsRoute.LIST
                 }
-            SettingsRoute.AI -> settingsRoute.value = SettingsRoute.LIST
+            SettingsRoute.AI, SettingsRoute.ERROR_LOG -> settingsRoute.value = SettingsRoute.LIST
             is SettingsRoute.Screen ->
                 if (route == SettingsRoute.LIST) onBack() else settingsRoute.value = SettingsRoute.LIST
         }

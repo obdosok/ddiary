@@ -10,6 +10,9 @@ import com.ddiary.diary.AiAccess
 import com.ddiary.diary.AiAvailability
 import com.ddiary.diary.SettingsRepository
 import com.ddiary.ui.screen.settings.AiSettingsViewModel
+import com.ddiary.ui.screen.settings.ErrorLogEntry
+import com.ddiary.ui.screen.settings.ErrorLogViewModel
+import com.ddiary.ui.screen.settings.LogHistory
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 
@@ -20,6 +23,16 @@ internal fun notSetUpAiSettingsViewModel(
     clock: Clock,
     logger: Logger,
 ): AiSettingsViewModel = AiSettingsViewModel(settings, NotSetUpAiAccess, idGenerator, clock, logger)
+
+/** An Error log state holder over an empty log, for shell tests that never open the screen. */
+internal fun emptyErrorLogViewModel(idGenerator: IdGenerator, clock: Clock, logger: Logger): ErrorLogViewModel =
+    ErrorLogViewModel(EmptyLogHistory, idGenerator, clock, logger, UtcOffsets)
+
+private object EmptyLogHistory : LogHistory {
+    override suspend fun readNewest(limit: Int): List<ErrorLogEntry> = emptyList()
+
+    override suspend fun export(fileName: String): java.io.File = java.io.File(fileName)
+}
 
 private object NotSetUpAiAccess : AiAccess {
     override val availability: Flow<AiAvailability> = flowOf(AiAvailability.NotSetUp)
@@ -33,4 +46,8 @@ private object NotSetUpAiAccess : AiAccess {
     override suspend fun agreeToConsent(host: String): Boolean = false
 
     override suspend fun withdrawConsent() = Unit
+}
+
+private object UtcOffsets : com.ddiary.common.LocalOffsetResolver {
+    override fun offsetSecondsAt(utcEpochMs: Long): Int = 0
 }

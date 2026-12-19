@@ -8,4 +8,5 @@ data class LoggingComponents(
     val logger: Logger,
     val clock: Clock,
     val idGenerator: IdGenerator,
+    val logReader: LogReader = LogReader.EMPTY,
 )

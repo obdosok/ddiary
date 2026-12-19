@@ -490,4 +490,22 @@
     <string name="background_setup_title">Keep data current in the background</string>
     <string name="background_setup_action">Set up</string>
     <string name="background_setup_later">Not now</string>
+
+    <!-- Error log (T11.26) -->
+    <string name="settings_error_log">Error log</string>
+    <string name="error_log_filter_problems">Problems</string>
+    <string name="error_log_filter_all">All</string>
+    <string name="error_log_level_error">Error</string>
+    <string name="error_log_level_warn">Warning</string>
+    <string name="error_log_level_info">Info</string>
+    <string name="error_log_level_debug">Debug</string>
+    <string name="error_log_repeat">×%1$d</string>
+    <string name="error_log_trace_id">Trace ID</string>
+    <string name="error_log_show_trace">Show this trace</string>
+    <string name="error_log_trace_chip">Trace %1$s</string>
+    <string name="error_log_trace_clear">Clear trace filter</string>
+    <string name="error_log_empty">No entries.</string>
+    <string name="error_log_read_failed">Couldn\'t read the log.</string>
+    <string name="error_log_share">Share</string>
+    <string name="error_log_export_failed">Couldn\'t prepare the log file.</string>
 </resources>
