@@ -524,6 +524,8 @@
     <string name="nfc_pen_dose_new">new</string>
     <string name="nfc_pen_dose_air_shot">air shot · not counted in calculations</string>
     <string name="nfc_pen_dose_already">already in the diary (%1$s)</string>
+    <string name="nfc_pen_source_manual">entered manually</string>
+    <string name="nfc_pen_source_other">another source</string>
     <string name="nfc_pen_air_shot_switch">Air shot</string>
     <string name="nfc_pen_edit_in_history">Change time, site or delete in History</string>
     <string name="nfc_pen_undo_import">Undo import</string>

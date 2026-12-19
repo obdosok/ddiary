@@ -88,7 +88,7 @@ private fun doseRow(row: PenDoseRow, enabled: Boolean, onToggle: (String) -> Uni
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = "${row.timeText} · ${stringResource(R.string.unit_insulin_value, row.doseText)}",
+                text = "${row.timeText} Â· ${stringResource(R.string.unit_insulin_value, row.doseText)}",
                 style = typography.body,
             )
             // The air shot is told by text, not colour alone (UI spec 0009 section 7).
@@ -116,17 +116,18 @@ private fun alreadyRow(row: PenAlreadyRow) {
         verticalArrangement = Arrangement.Center,
     ) {
         Text(
-            text = "${row.timeText} � ${stringResource(R.string.unit_insulin_value, row.doseText)}",
+            text = "${row.timeText} · ${stringResource(R.string.unit_insulin_value, row.doseText)}",
             style = typography.body,
         )
         Text(text = stringResource(R.string.nfc_pen_dose_already, sourceLabel(row.source)), style = typography.meta)
     }
 }
 
-/** The History source names; a source without one (manual, imports) shows its stored id. */
+/** The History source names where they exist, else "entered manually" or "another source" (UI spec 0009 section 6). */
 @Composable
 private fun sourceLabel(source: SourceId): String = when (source) {
     SourceId.NFC_PEN -> stringResource(R.string.history_source_nfc)
     SourceId.LOCAL_COMPANION -> stringResource(R.string.history_source_companion)
-    else -> source.value
+    SourceId.MANUAL -> stringResource(R.string.nfc_pen_source_manual)
+    else -> stringResource(R.string.nfc_pen_source_other)
 }
