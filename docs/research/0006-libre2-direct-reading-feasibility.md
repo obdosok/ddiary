@@ -24,6 +24,7 @@ All accessed 2026-12-19. Community and vendor pages, not peer-reviewed; none is 
 10. US Copyright Office, ninth triennial section 1201 rulemaking: [2024 Register's Recommendation](https://www.copyright.gov/1201/2024/2024_Section_1201_Registers_Recommendation.pdf) and the [2027-cycle renewal petition for medical device data](https://www.copyright.gov/1201/2027/petitions/renewal/Renewal-Pet-Medical-Device-Data-Coalition-of-Medical-Device-Patients-and-Researchers.pdf).
 11. EU: [Directive 2009/24/EC](https://eur-lex.europa.eu/eli/dir/2009/24/oj) Article 6 (decompilation for interoperability) and [Regulation (EU) 2023/2854](https://eur-lex.europa.eu/eli/reg/2023/2854/oj) (Data Act); commentary by [Taylor Wessing](https://www.taylorwessing.com/en/insights-and-events/insights/2025/01/impact-of-the-data-act-on-medical-and-health-devices) and [Matheson](https://www.matheson.com/insights/the-data-act-access-by-design-requirement-comes-into-force-for-medical-devices/).
 12. ddiary: [Research 0002](0002-store-editions-mdr.md) (MDR class and GPL notes for Level F), [D56](../journal.md) (the owner's current Libre 2 setup).
+13. The owner's private diapilot repository (the local companion), read by the lead on 2026-12-19 at the owner's request: its Libre 2 path notes, its xDrip+ source study, and its NFC, BLE, OOP2-bridge, FRAM, patch-info, and calibration code. Private; nothing from it is copied here.
 
 ## Findings
 
@@ -60,6 +61,18 @@ All accessed 2026-12-19. Community and vendor pages, not peer-reviewed; none is 
 - Community direct BLE support is European Libre 2 and 2 Plus only; US, AU, and other Gen2 variants are not supported by xDrip+ or Loop (sources 6, 8). Juggluco lists Libre 2/2+/3/3+ without a region limit (source 5).
 - Libre 2 Plus reports are mixed (OOP2 worked well on Libre 2 and badly on 2 Plus for some users; anecdotal, source 6). Libre 3 uses a different, stronger protocol and is out of scope.
 
+### 6. The owner's companion already reads the sensor directly
+
+The local companion is the owner's own private app (diapilot, source 13), and it already owns the sensor:
+
+- **Own NFC:** NfcV FRAM read (43 blocks, 344 bytes), patch info, enable-streaming command, serial decode, CRC16 and sensor state parsing; history backfill from the sensor's ~8-hour FRAM.
+- **Own BLE:** its own GATT connection with a login on connect, a 46-byte packet every minute, a watchdog and reconnect logic, in a `specialUse` foreground service with exact alarms and boot start; field-proven since 2026-07-10 (`observation` recorded in that repository).
+- **Crypto stays in OOP2:** the unlock payloads, packet decryption, and FRAM decryption go to the closed OOP2 helper over xDrip+'s broadcast contract (an IPC boundary, no Abbott code in the app). The xDrip+ source itself has no Libre 2 crypto; it delegates to OOP2 too.
+- **Glucose scale:** the decoded minute stream is on its own scale; the app fits it to the calibrated five-minute series and corrects it with fingerstick checks (a persistent per-sensor fit plus a decaying offset, with a guard against checks taken while glucose moves fast). The local events API serves only that calibrated five-minute series, not the minute stream.
+- **Variant churn is real:** new EU Libre 2 sensors of series 303 (2026-12) carry a patch-info byte the current OOP2 does not know; the app maps it the way LoopKit's LibreTransmitter did, and a CRC rejects a wrong decryption.
+- **Licensing:** its NFC and packet parsers are ported from xDrip+ (GPL-3.0, with attribution); the repository is private and has no licence. Copying them into the public ddiary repository would bring GPL with them.
+- **Planned next stage there:** own crypto from open GPL sources (Juggluco's C implementation), validated bit-exact against logged OOP2 encrypted/decoded pairs before OOP2 is retired; glucose by its own meter calibration, without Abbott's factory algorithm.
+
 ### Options for the owner
 
 | Option | What | Risk | Effort |
@@ -69,14 +82,21 @@ All accessed 2026-12-19. Community and vendor pages, not peer-reviewed; none is 
 | C. Public clean-room module | Everything in the public repository, own code, keys obtained from the user's own sensor at runtime, glucose by own fingerstick calibration | takedown risk for anything derived from Abbott binaries; needs a licence decision first | highest |
 | D. Bridge to a community app | Read Juggluco's or xDrip+'s local broadcast or web server as another Level A source (they already decrypt; the exact interface is still to verify) | low for ddiary; depends on their closed or GPL helpers | low: an `:ingest:*` adapter |
 
-**Recommendation:** decide between A and D for the near term (D gives one-minute data without ddiary touching encryption, and fits "Additional Level A Sources"), and keep B as the only direct-reading path if the owner still wants ddiary to own the sensor. C is not recommended while the repository has no licence and the glucose algorithm has no clean source.
+**Recommendation (revised after finding 6):** option B, built on the owner's own working path, not on a new one:
+
+1. Until ddiary takes the sensor, the companion keeps it and ddiary reads the calibrated five-minute series through the local events API (option A, already working).
+2. The direct reader moves from the companion into a **private** `:cgm-direct` module for `:app-full` (transport, parsers, the OOP2 bridge, later own crypto), so GPL-derived and crypto-adjacent code never enters the public repository; the public repository holds only the source port, the Level F boundary, and `:data-f`. How a private module joins the public build is an ADR decision.
+3. The glucose scale comes from the Glucometer Calibration epic (next in priority), designed in the public repository from the owner's own calibration rules, not from GPL code.
+4. Switch-over happens once: when ddiary takes the sensor, the companion stops reading it ([D122](../journal.md)); only one app owns the BLE connection.
+
+D (reading Juggluco or xDrip+) is unnecessary while the owner's companion already decodes the sensor; C stays not recommended.
 
 ## Confidence and caveats
 
-- **Confidence:** high that direct reading works for European Libre 2 (several independent apps and the owner's own use); medium on 2 Plus reliability; low on the provenance of OOP2 and Juggluco's native libraries (not documented by their authors).
+- **Confidence:** high that direct reading works for European Libre 2 (several independent apps and the owner's own companion since 2026-07-10); medium on 2 Plus reliability; low on the provenance of OOP2 and Juggluco's native libraries (not documented by their authors).
 - **Not verified:** characteristic UUIDs, NFC command bytes, packet layout, grace period, and error codes; these are the next research step only after a go decision, by reading published sources, never by copying GPL code or extracting keys from Abbott apps.
 - **Legal:** this is not legal advice. Before option B or C the owner should get a short legal opinion (EU, Article 6 and Data Act) or accept the risk explicitly.
-- **Expiry:** sensor firmware and vendor apps change; recheck before implementation. The owner confirms which sensor is worn (Libre 2 or 2 Plus, region) and which app reads it today.
+- **Expiry:** sensor firmware and vendor apps change; recheck before implementation. The owner currently wears EU Libre 2 sensors (series 303 since 2026-12), read by the companion with OOP2.
 
 ## Used by
 
