@@ -148,6 +148,10 @@ const MARKDOWN_CYRILLIC_ALLOWLIST = {
     "Screen spec `ru` copy for every string key (docs/specs/ui/TEMPLATE.md section 6, spec 8.3); localization data, not Markdown prose.",
   "docs/specs/ui/0013-home-and-app-shell.md":
     "Screen spec `ru` copy for every string key (docs/specs/ui/TEMPLATE.md section 6, spec 8.3); localization data, not Markdown prose.",
+  "docs/specs/ui/0015-background-widget-and-notification.md":
+    "Screen spec `ru` copy for every string key (docs/specs/ui/TEMPLATE.md section 6, spec 8.3); localization data, not Markdown prose.",
+  "docs/specs/ui/0010-direct-cgm-sensor.md":
+    "Screen spec `ru` copy for every string key (docs/specs/ui/TEMPLATE.md section 6, spec 8.3); localization data, not Markdown prose.",
 };
 
 function checkAdrStatus(markdown) {
