@@ -41,7 +41,9 @@ internal class PenSession(mapper: ReadingMapper) {
         turns++
         return try {
             if (turns > PenLimits.MAX_TURNS) malformed()
-            dispatch(PenMessage.parse(inner))
+            val message = PenMessage.parse(inner)
+            requester.observe(message)
+            dispatch(message)
         } catch (rejection: Rejection) {
             SessionStep.Done(rejection.result)
         }

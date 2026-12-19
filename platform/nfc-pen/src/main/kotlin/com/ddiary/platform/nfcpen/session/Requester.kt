@@ -1,8 +1,12 @@
 package com.ddiary.platform.nfcpen.session
 
-/** Numbers the manager's own requests; replies reuse the pen's invoke id instead (spec 0005 5.1). */
+/** Frames the manager's own requests with the invoke id of the last PRST the pen sent (spec 0005 5.1). */
 internal class Requester {
-    private var nextInvokeId = 1
+    private var lastPenInvokeId = 0
 
-    fun send(choice: Int, payload: ByteArray): ByteArray = PenMessage.encodeData(nextInvokeId++, choice, payload)
+    fun observe(message: PenMessage) {
+        if (message is PenMessage.Data) lastPenInvokeId = message.invokeId
+    }
+
+    fun send(choice: Int, payload: ByteArray): ByteArray = PenMessage.encodeData(lastPenInvokeId, choice, payload)
 }

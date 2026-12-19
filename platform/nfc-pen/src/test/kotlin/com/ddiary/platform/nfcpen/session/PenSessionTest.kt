@@ -58,11 +58,11 @@ class PenSessionTest {
             accept,
         )
         val get = session.sent(ByteArray(0))
-        assertContentEquals(hex("E7 00 00 0E 00 0C 00 01 01 03 00 06 00 00 00 00 00 00"), get)
+        assertContentEquals(hex("E7 00 00 0E 00 0C 0A 0B 01 03 00 06 00 00 00 00 00 00"), get)
         val info = session.sent(PenMessages.getResponse())
-        assertContentEquals(hex("E7 00 00 14 00 12 00 02 01 07 00 0C 01 00 0C 0D 00 06 00 01 00 02 00 00"), info)
+        assertContentEquals(hex("E7 00 00 14 00 12 00 03 01 07 00 0C 01 00 0C 0D 00 06 00 01 00 02 00 00"), info)
         val trigger = session.sent(PenMessages.segmentInfoResponse(listOf(5 to 1L)))
-        assertContentEquals(hex("E7 00 00 10 00 0E 00 03 01 07 00 08 01 00 0C 1C 00 02 00 05"), trigger)
+        assertContentEquals(hex("E7 00 00 10 00 0E 00 04 01 07 00 08 01 00 0C 1C 00 02 00 05"), trigger)
         assertContentEquals(ByteArray(0), session.sent(PenMessages.transferResponse(5)))
         val ack = session.sent(dataReport(9, 100, 5, 0, listOf(entry(90, 20))))
         assertContentEquals(
@@ -73,6 +73,15 @@ class PenSessionTest {
             ack,
         )
         assertContentEquals(hex("E4 00 00 02 00 00"), session.sent(ByteArray(0)))
+    }
+
+    @Test
+    fun managerRequestsReuseThePensLastInvokeId() {
+        val session = session()
+        session.sent(PenMessages.association())
+        session.sent(PenMessages.configuration(invokeId = 0x1234))
+        val get = session.sent(ByteArray(0))
+        assertContentEquals(hex("12 34"), get.copyOfRange(6, 8))
     }
 
     @Test
@@ -305,7 +314,7 @@ class PenSessionTest {
             sent(ByteArray(0))
         }
         val again = session.sent(PenMessages.getResponse(serial = null))
-        assertContentEquals(hex("E7 00 00 0E 00 0C 00 02 01 03 00 06 00 00 00 00 00 00"), again)
+        assertContentEquals(hex("E7 00 00 0E 00 0C 00 03 01 03 00 06 00 00 00 00 00 00"), again)
         assertEquals(PenReadResult.Malformed, session.result(PenMessages.getResponse(serial = null)))
     }
 
