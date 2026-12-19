@@ -15,6 +15,7 @@ const {
   resolveStepEnv,
   shouldRunScriptTests,
   buildCheckPlan,
+  coverageLines,
   getStagedSizeWarning,
   formatTail,
 } = require("./check");
@@ -429,5 +430,23 @@ describe("getStagedSizeWarning", () => {
     assert.ok(warn);
     assert.match(warn, /^WARN:/);
     assert.match(warn, /430/);
+  });
+});
+
+describe("coverageLines", () => {
+  it("pairs each Kover print task with its line coverage", () => {
+    const stdout = [
+      "> Task :calibration:koverPrintCoverage",
+      "application line coverage: 98.3193%",
+      "> Task :jvmTest UP-TO-DATE",
+      "> Task :cgm-direct:koverPrintCoverageDebug",
+      "application line coverage: 90.7197%",
+    ].join("\n");
+    assert.deepEqual(coverageLines(stdout), ["Coverage :calibration 98.3%", "Coverage :cgm-direct 90.7%"]);
+  });
+
+  it("ignores coverage lines without a Kover task and empty output", () => {
+    assert.deepEqual(coverageLines("application line coverage: 50%"), []);
+    assert.deepEqual(coverageLines(undefined), []);
   });
 });
