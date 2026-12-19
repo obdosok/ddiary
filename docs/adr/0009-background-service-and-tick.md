@@ -22,13 +22,15 @@ none (the mechanism is the one the owner's companion app runs reliably on the ow
 
 - Depends on `:core:common` only (plus AndroidX core). It knows nothing about sources, glucose or editions: it runs work the app registers.
 - Holds the foreground service (`BackgroundService`), the tick scheduler, the boot receiver, a bounded wake lock, and the notification channel and builder.
-- Port for the work: `BackgroundJob` — `onTick()` (a suspend call made on every tick while holding the wake lock) and optional `onStart(scope)` / `onStop()` for long-running work, plus the foreground-service types the job needs. The app registers its jobs once, in its composition root.
+- Port for the work: `BackgroundJob` — `onTick()` (a suspend call made on every tick while holding the wake lock), the foreground-service types the job needs, and the longest tick interval it accepts. The app registers its jobs once, in its composition root.
+- **Long-lived jobs:** a job may also implement `onStart(scope)`: it starts with the service, runs in a scope the service cancels when it stops, and keeps its own short checks (for example a BLE link check every ~20 s) inside that scope; such a job can ask for a shorter tick (at least 1 minute) as its Doze-proof recovery, since its own timers stop in deep sleep.
+- **Job wake locks:** a job may take its own partial wake lock for a bounded step such as BLE connection setup, at most 60 seconds, through a helper of this module that applies the same timeout and release rules as the tick's lock.
 - Port for the notification text: `OngoingNotificationContent` — a `Flow` of title and text that the app supplies; the module only renders it.
 
 ### 2. Foreground service type `specialUse`
 
 - Each app declares the service in its own manifest with `foregroundServiceType="specialUse"` and the `PROPERTY_SPECIAL_USE_FGS_SUBTYPE` reason "Continuous CGM data display from a local source"; `exported="false"`.
-- **Level F hook:** when `:cgm-direct` lands, `:app-full` registers its BLE work as a `BackgroundJob` that needs `connectedDevice`, adds that type to its own service declaration (`specialUse|connectedDevice`) and its permissions; the service calls `startForeground` with the union of the registered jobs' types. `:app-store` never declares `connectedDevice`. No second service.
+- **Level F hook:** in `full` the service declaration is `specialUse|connectedDevice` once `:cgm-direct` lands; `:app-full` registers the BLE work as a long-lived `BackgroundJob` that needs `connectedDevice`. The service calls `startForeground` with `specialUse` plus `connectedDevice` only while `BLUETOOTH_CONNECT` is granted (re-calling it when the grant arrives); without the grant it runs with `specialUse` alone and the BLE job does not start. `:app-store` never declares `connectedDevice`. No second service.
 
 ### 3. Tick under Doze
 
