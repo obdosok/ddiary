@@ -91,7 +91,9 @@ sealed interface PhdRecord {
 
         private fun decodePayload(payload: ByteArray): PhdRecord {
             val sequenceByte = payload[0].toInt() and BYTE_MASK
-            if ((sequenceByte and SEQUENCE_PREFIX_MASK) != SEQUENCE_FLAG) {
+            val prefix = sequenceByte and SEQUENCE_PREFIX_MASK
+            // A real pen leaves the flag clear in its own records (spec 0005, D232).
+            if (prefix != SEQUENCE_FLAG && prefix != 0) {
                 return Malformed(Reason.InvalidSequenceByte, sequenceByte ushr NIBBLE_BITS)
             }
             return Decoded(sequenceByte and SEQUENCE_MASK, payload.copyOfRange(1, payload.size))
