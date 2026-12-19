@@ -337,12 +337,16 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
 
 ### Later: Glucometer Calibration
 
-- **Status:** open *(coarse; Level F, `full` only; research done: [research 0008](research/0008-libre2-meter-calibration-backtest.md), plan waits for the owner, [D205](journal.md), [D206](journal.md))*
-- **Components touched:** `C08`, `C10`, `C11`
-- **Scope:**
-  - Implement `:calibration` WLS glucometer calibration engine (owning raw -> `:data-f` -> calibrated -> `:core:data` pipeline).
-  - Specify and implement Glucometer Calibration Flow UI and `:app-full` wiring.
-  - Verify calibration invariants and bounds against `:core:domain` and `docs/spec.md` evidence levels.
+- **Status:** planned *(Level F, `full` only; plan waits for the owner's merge of PR #215)*
+- **Goal:** a fingerstick corrects the Libre 2 values of the current sensor for a while, visibly and reversibly; the factory value stays the default scale and a new sensor starts clean.
+- **Components touched:** `C08`, `C10`
+- **Acceptance scenario:** with ddiary holding a Libre 2 that reads clearly high, log a fingerstick on a flat trend: within 15 minutes the chart lowers the last 2 hours and the following values, the header says "Libre 2 · calibrated", and the sensor screen shows the fingerstick as used; exclude it and the values return; a fingerstick during a fast change is listed as not used; a new sensor shows no correction.
+- **Planning notes:** [research 0008](research/0008-libre2-meter-calibration-backtest.md) (no method beat factory on average, persistent fits were worse); the owner keeps a correction because factory and LibreLink at times read clearly high ([D207](journal.md)); method and numbers in the [`:calibration` module spec](specs/0010-calibration.md) ([D208](journal.md)); UI in [UI spec 0011](specs/ui/0011-meter-calibration.md); the fingerstick form is unchanged. Re-run the backtest on ddiary's own pair log after about 3 months before changing a constant.
+- **Tasks (in order):**
+  1. [T08.8](tasks/C08/T08.8-data-f-calibration-check-table.md) `calibration_check` table (R3, S), after T08.2.
+  2. [T08.3](tasks/C08/T08.3-calibration-meter-offset-engine.md) meter offset lens (R3, M), after T08.7.
+  3. [T08.9](tasks/C08/T08.9-calibration-coordinator-wiring.md) coordinator and re-import (R3, M).
+  4. [T10.43](tasks/C10/T10.43-sensor-screen-meter-calibration.md) card, list and Settings switch (R3, M), after T10.42.
 
 ### Later: Widget & Watch Server
 

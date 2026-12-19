@@ -64,15 +64,13 @@ The system must support connecting multiple data sources with the ability to ext
 ### 2.4. Calibrating a New Sensor with a Glucometer *(Level F, `full` only)*
 The app allows calibrating readings of a new (or current) CGM sensor using fingerstick glucometer measurements.
 
-#### Core Calibration Principles *(preliminary research; implementation details to be finalized)*
-- **Bound to sensor session:** calibration parameters are tied to a specific sensor session/identifier and reset automatically when a new sensor is started.
-- **Mathematical model (similar to xDrip+ / WLS):** raw or factory sensor readings $x$ are mapped to calibrated values $y$ using a linear Weighted Least Squares (WLS) model:
-  $$y = \text{Slope} \cdot x + \text{Intercept}$$
-  With a single calibration point, an offset (`Intercept`) or bounded slope (`Slope = 1`) is applied; as points accumulate across different glucose ranges, both parameters are refined within safe bounds.
-- **Accounting for interstitial lag:** CGMs measure glucose in interstitial fluid with a **5–15 minute** physiological delay relative to capillary blood. Therefore:
-  - calibration is recommended only during a **flat trend** (minimal rate of glucose change);
-  - if the user attempts to calibrate during a rapid rise or drop, the app must warn the user (or down-weight / delay applying the point to account for lag) so `Slope` and `Intercept` are not distorted.
-- **Transparency and reversibility:** the original (uncalibrated) sensor value is stored in the database alongside the calibration record so any calibration can be undone or recalculated.
+#### Calibration Rules *(owner, [D205](journal.md), [D207](journal.md); [research 0008](research/0008-libre2-meter-calibration-backtest.md))*
+- **Default factory, optional meter correction:** the Libre 2 factory value is shown as is until a fingerstick corrects it; the correction is on by default and can be turned off in Settings → Sensor.
+- **Bound to the sensor session:** a new sensor starts with no correction and inherits nothing from the previous one.
+- **Offset, not a fitted line:** the latest accepted fingerstick sets an offset that fades over the following hours and also corrects the 2 hours before it; no slope is fitted (the owner's data show no slope to learn, `observation`).
+- **Interstitial lag:** CGMs measure interstitial glucose with a **5–15 minute** delay to capillary blood (`research`); a fingerstick taken during a fast rise or fall is shown but not used.
+- **Transparency and reversibility:** the factory value is kept, the sensor screen shows what each fingerstick did, and any one can be excluded, which recomputes the values it changed.
+- Numbers and rules: [`:calibration` module spec](specs/0010-calibration.md).
 
 ### 2.5. Home Screen and Navigation *(Mixed: Levels A, B, F)*
 - **Navigation *(Level A)*:** a bottom bar with Home, History, ＋ (the composer, Section 3.6), and Settings; `full` adds Analytics *(Level B)*. Home is the start screen and fits one screen without scrolling (except at large system font scales).
@@ -451,8 +449,7 @@ Direct sensor communication, calibration, and physiological modeling:
 1. **Criteria for "relatively flat" glucose (insulin onset) and "steady rise" (30 min):**
    - Numeric thresholds for flat glucose before an injection (e.g., $|\Delta BG| \le 0.1\text{ mmol/L}$ per 5 min over 15–30 min).
    - Numeric thresholds for the 30-minute unexplained rise detector (e.g., total rise $\ge 1.5\text{–}2.0\text{ mmol/L}$ with positive slope across most 5-minute intervals and no active meal).
-2. **Sensor calibration details:**
-   - Exact WLS algorithm, permissible bounds for `Slope` and `Intercept`, minimum interval between calibrations, and policy when diverging from Libre 2 factory calibration.
+2. **Sensor calibration details:** resolved — a fading meter offset instead of WLS, with its bounds, rate guard and rewrite window in the [`:calibration` module spec](specs/0010-calibration.md) ([D207](journal.md), [D208](journal.md)).
 3. **Hypoglycemia risk notification behavior:**
    - Minimum repeat interval (cooldown / snooze), Do Not Disturb override for critically low values, sound/vibration behavior.
 4. **Excluding "dirty" days from the ISF rolling window and minimum sample size for insulin timings:**

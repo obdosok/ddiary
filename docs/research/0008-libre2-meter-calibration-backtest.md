@@ -120,4 +120,4 @@ Setup: when a check arrives, the window up to N hours back is rewritten with the
 
 ## Used by
 
-- [Later: Glucometer Calibration](../epics.md#later-glucometer-calibration) planning ([D206](../journal.md)), [T08.3](../tasks/C08/T08.3-calibration-wls-engine.md).
+- [Later: Glucometer Calibration](../epics.md#later-glucometer-calibration) planning ([D206](../journal.md)–[D208](../journal.md)), [`:calibration` module spec](../specs/0010-calibration.md), [T08.3](../tasks/C08/T08.3-calibration-meter-offset-engine.md).

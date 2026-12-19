@@ -1,0 +1,38 @@
+# Module Spec: `:calibration` — Direct CGM Pipeline and Meter Offset Lens
+
+Level F KMP module, `full` only (`com.ddiary.calibration`). See [spec 2.4](../spec.md#24-calibrating-a-new-sensor-with-a-glucometer-level-f-full-only), [ADR 0011](../adr/0011-direct-libre2-reading-with-oop2.md) Sections 2–3, [spec 0009](0009-data-f.md), and [research 0008](../research/0008-libre2-meter-calibration-backtest.md).
+
+## Why
+
+- The factory value of a Libre 2 is often close to the meter, but at times it reads clearly high or low against it (owner, [D207](../journal.md)); a fingerstick should be able to correct the shown value for a while, without the persistent fits that made the companion's values read high at lows ([research 0008](../research/0008-libre2-meter-calibration-backtest.md)).
+
+## Public Types & Entrypoints
+
+- `DirectCgmPipeline` (T08.7): its own input values (session start, minute value with origin) -> `:data-f` -> lens -> `GlucoseEntryService.importBatch` for sensor minutes divisible by 5.
+- `MeterOffsetLens` (pure): `evaluate(check, minutes): CheckVerdict` and `offsetAt(time, acceptedChecks): Double` (mg/dL, 0 when none applies).
+- `CalibrationCoordinator` (T08.9): reacts to fingersticks, check exclusions, edits, deletions and the setting, and re-imports the affected Level A slots.
+
+## Behavior & Invariants
+
+1. **Scope:** only the open `ddiary` sensor session; a new sensor starts with no correction and inherits nothing (owner, [D205](../journal.md)).
+2. **Checks:** every active Level A fingerstick (source `manual`) inside the open session counts by default; the user can exclude one on the sensor screen. Editing or deleting a fingerstick re-evaluates it.
+3. **Pairing:** the factory minute nearest to the check time within ±5 minutes; none -> verdict `NoSensorData`.
+4. **Rate guard:** the slope of a least-squares line through the factory minutes within ±15 minutes of the check; |slope| > 1.1 mg/dL/min -> `FastChange`. The verdict is therefore final 15 minutes after the check; until then it is `Pending`.
+5. **Sanity:** |meter − factory| > 90 mg/dL -> `TooFar` (likely a strip or entry error).
+6. **Offset:** an accepted check gives `meter − factory`, clamped to −60…+15 mg/dL. The upper bound is small because an upward correction can hide a low; the lower bound allows the clearly high factory readings the owner sees (lead, [D208](../journal.md)).
+7. **Forward decay:** from the check on, the offset is multiplied by `0.5^(hours since check / 12)`; the next accepted check replaces it; nothing carries across sensors.
+8. **Backward fade:** an accepted check also corrects the 2 hours before it, with the weight falling linearly from 1 at the check to 0 at 2 hours before; older values stay as written ([research 0008](../research/0008-libre2-meter-calibration-backtest.md): longer rewrites made the held-out checks worse, `observation`).
+9. **Shown value:** Level A value = factory + offset at that minute, never below 1 mg/dL; plausibility follows [spec 2.2](../spec.md#22-storage-plausibility-and-refresh-frequency-level-a). Each re-import raises `sourceRevision`, so the same external ID `libre2:<serial>:<sensorMinute>` is updated, never duplicated.
+10. **Reversibility:** factory values stay in `:data-f`; excluding or deleting a check, or turning the setting off, re-imports every slot that check changed with the remaining correction (none when the setting is off).
+11. **Pair log:** every check's verdict, paired factory value, rate and method version are stored in `:data-f` (T08.8), so the method can be backtested again on `ddiary`'s own data.
+12. **No advice:** the lens never suggests when to check or what to do; texts state what was applied.
+
+## Constraints
+
+- Deterministic: the same checks and minutes give the same values; time comes from `Clock`.
+- No logging of values, serials or check times; storage failures surface once as typed errors.
+- Numbers above are constants of one `MeterOffsetMethod` version; changing one is a new version with its own backtest.
+
+## Out of Scope
+
+- Slope or multi-check fits, lag-shifted pairing, alarms, any use of the check in the forecast model.
