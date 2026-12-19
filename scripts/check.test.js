@@ -9,6 +9,7 @@ const {
   parseArgs,
   buildGradleArgs,
   findBomFiles,
+  findInvalidUtf8Files,
   findLongKotlinFiles,
   kotlinSourceKind,
   resolveAndroidSdk,
@@ -448,5 +449,28 @@ describe("coverageLines", () => {
   it("ignores coverage lines without a Kover task and empty output", () => {
     assert.deepEqual(coverageLines("application line coverage: 50%"), []);
     assert.deepEqual(coverageLines(undefined), []);
+  });
+});
+
+describe("findInvalidUtf8Files", () => {
+  const contents = {
+    "ok.md": Buffer.from("Section § and dot ·", "utf8"),
+    "latin1.md": Buffer.from([0x53, 0x65, 0x63, 0x20, 0xa7]),
+    "dot.kt": Buffer.from([0x61, 0x20, 0xb7, 0x20, 0x62]),
+    "1.db": Buffer.from([0xff, 0xfe]),
+  };
+  const readAll = (file) => {
+    const key = path.basename(file);
+    if (!(key in contents)) throw new Error("ENOENT");
+    return contents[key];
+  };
+
+  it("reports text files that are not valid UTF-8 and skips binaries", () => {
+    const files = ["ok.md", "latin1.md", "dot.kt", "1.db"];
+    assert.deepEqual(findInvalidUtf8Files({ root: "repo", files, readAll }), ["latin1.md", "dot.kt"]);
+  });
+
+  it("skips files that cannot be read", () => {
+    assert.deepEqual(findInvalidUtf8Files({ root: "repo", files: ["deleted.kt"], readAll }), []);
   });
 });

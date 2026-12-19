@@ -4,7 +4,7 @@
 /**
  * Unified deterministic verification entrypoint for ddiary.
  * Full mode (default; pre-push and CI):
- *   1. UTF-8 BOM check and Kotlin file-length limit of tracked files (a BOM makes some tooling skip a file silently)
+ *   1. UTF-8 BOM and encoding checks and Kotlin file-length limit of tracked files (a BOM makes some tooling skip a file silently)
  *   2. Secret scan of staged changes and working tree diff (gitleaks)
  *   3. Agent hook and harness script regression tests (node:test)
  *   4. Docs consistency check (scripts/docs-check.js)
@@ -17,7 +17,7 @@
  *   module graph, SQLDelight migration, detekt and :arch-test checks plus the given test tasks
  *   (touched modules and their dependents) and no Android artifacts; CI always runs full mode
  * Fast mode (--fast; pre-commit):
- *   1. UTF-8 BOM check and Kotlin file-length limit of tracked files
+ *   1. UTF-8 BOM and encoding checks and Kotlin file-length limit of tracked files
  *   2. Secret scan of staged changes (gitleaks --staged)
  *   3. Agent hook and harness script tests only when scripts/ or .githooks/ are staged
  *   4. Docs consistency check (scripts/docs-check.js)
@@ -198,6 +198,43 @@ function findBomFiles({ root = ROOT, files = [], readFirst = readFirstBytes } = 
     }
     return bytes.length >= BOM_BYTES.length && BOM_BYTES.every((byte, index) => bytes[index] === byte);
   });
+}
+
+/** Tracked text files whose bytes are not valid UTF-8 (a Latin-1 "§" or "·" slips past the BOM check). */
+function findInvalidUtf8Files({ root = ROOT, files = [], readAll = fs.readFileSync } = {}) {
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  return files.filter((file) => {
+    if (BINARY_EXTENSIONS.has(path.extname(file).toLowerCase())) {
+      return false;
+    }
+    let bytes;
+    try {
+      bytes = readAll(path.resolve(root, file));
+    } catch {
+      return false;
+    }
+    try {
+      decoder.decode(bytes);
+      return false;
+    } catch {
+      return true;
+    }
+  });
+}
+
+function runUtf8Check(options = {}) {
+  const invalid = findInvalidUtf8Files({ root: ROOT, files: getTrackedFiles(ROOT), ...options });
+  process.stdout.write("==> UTF-8 encoding check (tracked files) ... ");
+  if (invalid.length === 0) {
+    console.log("OK");
+    return;
+  }
+  console.log("FAIL");
+  console.error(
+    "FAIL [UTF-8 encoding]: tracked text files must be valid UTF-8 (D224); re-save them as UTF-8:\n" +
+      invalid.map((file) => ` - ${file}`).join("\n"),
+  );
+  process.exit(1);
 }
 
 function runBomCheck(options = {}) {
@@ -545,6 +582,7 @@ function main(argv = process.argv.slice(2)) {
 
   const stagedFiles = fast ? getStagedFiles() : [];
   runBomCheck();
+  runUtf8Check();
   runKotlinFileLengthCheck();
   const gradlewBin = process.platform === "win32" ? path.join(ROOT, "gradlew.bat") : "./gradlew";
   const steps = buildCheckPlan({
@@ -596,6 +634,7 @@ module.exports = {
   parseArgs,
   buildGradleArgs,
   findBomFiles,
+  findInvalidUtf8Files,
   findLongKotlinFiles,
   kotlinSourceKind,
   getTrackedFiles,
