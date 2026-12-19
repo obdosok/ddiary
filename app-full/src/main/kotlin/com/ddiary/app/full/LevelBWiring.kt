@@ -140,7 +140,7 @@ internal fun targetRangeSettingsSection(viewModel: TargetRangeViewModel, display
     )
 }
 
-private fun glucoseFormatter(resources: Resources, locale: Locale): GlucoseFormatter = GlucoseFormatter(
+internal fun glucoseFormatter(resources: Resources, locale: Locale): GlucoseFormatter = GlucoseFormatter(
     locale,
     UnitLabels(
         mgDl = resources.getString(CoreR.string.manual_glucose_unit_mg_dl),

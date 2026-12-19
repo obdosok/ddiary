@@ -23,3 +23,8 @@ internal fun chartColors(night: Boolean) = if (night) {
 } else {
     ChartColors(line = TEXT_DAY.toInt(), band = BAND_ARGB, marker = WARNING_DAY.toInt())
 }
+
+internal fun rangeColor(extension: WidgetExtension): androidx.glance.unit.ColorProvider? {
+    val day = extension.valueColorArgb ?: return null
+    return ColorProvider(Color(day), Color(extension.valueColorNightArgb ?: day))
+}
