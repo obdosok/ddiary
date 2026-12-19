@@ -29,7 +29,7 @@ The system must support connecting multiple data sources with the ability to ext
 1. **Google Health Connect (`BloodGlucoseRecord`) *(Level A)*:**
    - Android system health data aggregator; serves as the **primary glucose source for the `store` edition**.
 2. **Direct/companion CGM integrations *(Level F, `full` only)*:**
-   - Initial support: **FreeStyle Libre 2**.
+   - Initial support: **FreeStyle Libre 2** (EU, and Libre 2 Plus when OOP2 supports it), read by `full` itself: NFC scan, the BLE minute stream, and decryption by the external OOP2 helper app; a sensor is started in LibreLink first. While `ddiary` holds the sensor, other apps (LibreLink, the companion) lose its live values and alarms. Every minute's factory value is kept in the Level F database; one reading per 5 minutes goes to Level A as source `cgm_direct`, labelled "factory" until meter calibration applies ([ADR 0011](adr/0011-direct-libre2-reading-with-oop2.md), [UI spec 0010](specs/ui/0010-direct-cgm-sensor.md)).
    - The architecture must allow adding other CGM systems without modifying the core display and analytics layers.
 3. **Third-party services and apps *(Level A — display/storage only)*:**
    - **Local companion events API *(Level A)*:** read-only cursor-based journal served over loopback HTTP (`http://127.0.0.1:29863/api/v1/events`) by a separate local companion app on the same phone, supplying glucose, insulin, and meal events with revisions and deletions ([local-events-api-v1.md](specs/local-events-api-v1.md)).
