@@ -27,7 +27,8 @@ sealed interface CapabilityContainer {
             return when {
                 cclen == null || mappingVersion == null -> Malformed(Reason.TooShort)
                 mle == null || mlc == null -> Malformed(Reason.TooShort)
-                cclen != bytes.size || cclen < CC_READ_SIZE -> Malformed(Reason.InvalidCclen)
+                bytes.size < CC_READ_SIZE -> Malformed(Reason.TooShort)
+                cclen < CC_READ_SIZE -> Malformed(Reason.InvalidCclen)
                 mle < NLEN_READ_SIZE || mlc < MIN_WRITE_DATA_SIZE -> Malformed(Reason.InvalidMaximumSize)
                 else -> Parsed(cclen, mappingVersion, mle, mlc)
             }

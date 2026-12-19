@@ -26,16 +26,21 @@ class CapabilityContainerTest {
     }
 
     @Test
-    fun rejectsShortInputAndInconsistentCclen() {
+    fun rejectsShortInputAndCclenBelowTheHeader() {
         for (cut in 0 until valid.size) {
             assertIs<CapabilityContainer.Malformed>(CapabilityContainer.parse(valid.copyOf(cut)))
         }
         assertIs<CapabilityContainer.Malformed>(
-            CapabilityContainer.parse(hex("00 10 20 00 3B 00 34 04 06 E1 04 FF FF 00 00")),
-        )
-        assertIs<CapabilityContainer.Malformed>(
             CapabilityContainer.parse(hex("00 0E 20 00 3B 00 34 04 06 E1 04 FF FF 00")),
         )
+    }
+
+    @Test
+    fun acceptsALongerContainerOfWhichOnlyTheHeaderIsRead() {
+        val parsed = assertIs<CapabilityContainer.Parsed>(
+            CapabilityContainer.parse(hex("00 17 20 00 3B 00 34 04 06 E1 04 FF FF 00 00")),
+        )
+        assertEquals(0x17, parsed.cclen)
     }
 
     @Test
