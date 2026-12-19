@@ -46,9 +46,8 @@ fun settingsScreen(
         SettingsRoute.LIST -> settingsList(
             state = state,
             actions = actions,
-            language = appInfo.language,
+            appInfo = appInfo,
             contentPadding = contentPadding,
-            fullSections = appInfo.fullSections,
         )
         SettingsRoute.ABOUT -> aboutScreen(
             appName = appInfo.about.appName,
@@ -73,9 +72,8 @@ fun settingsScreen(
 private fun settingsList(
     state: SettingsUiState,
     actions: SettingsActions,
-    language: SettingsLanguage?,
+    appInfo: SettingsAppInfo,
     contentPadding: PaddingValues,
-    fullSections: (@Composable () -> Unit)?,
 ) {
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     val typography = DdiaryTypography.from(MaterialTheme.typography)
@@ -104,7 +102,7 @@ private fun settingsList(
                 generalSection(
                     displayUnit = state.displayUnit,
                     onDisplayUnitSelected = actions.onDisplayUnitSelected,
-                    language = language,
+                    language = appInfo.language,
                     onLanguageClick = actions.onLanguageClick,
                 )
             }
@@ -114,6 +112,7 @@ private fun settingsList(
                     state = state.dataSources,
                     actions = actions.dataSources,
                 )
+                appInfo.dataSourceRows?.invoke()
                 nfcPensSection(state = state.nfcPens, actions = actions.nfcPens)
             }
             settingsGroup(heading = stringResource(R.string.background_section)) {
@@ -122,7 +121,7 @@ private fun settingsList(
             settingsGroup(heading = stringResource(R.string.settings_ai)) {
                 aiSettingsRow(summary = state.ai, onClick = { actions.onRouteChange(SettingsRoute.AI) })
             }
-            fullSections?.invoke()
+            appInfo.fullSections?.invoke()
             settingsGroup(heading = stringResource(R.string.settings_section_other)) {
                 otherSettingsRows(actions.onRouteChange)
             }

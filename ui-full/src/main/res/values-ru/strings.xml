@@ -39,4 +39,43 @@
     <string name="widget_in_range">в диапазоне</string>
     <string name="widget_below_range">ниже диапазона</string>
     <string name="widget_above_range">выше диапазона</string>
+
+    <!-- direct CGM (UI spec 0010) -->
+    <string name="cgm_direct_row_title">Libre 2 напрямую</string>
+    <string name="cgm_direct_not_set_up">Не настроен</string>
+    <string name="cgm_direct_streaming">Поток · %1$s назад</string>
+    <string name="cgm_direct_warm_up">Прогрев · ещё %1$s</string>
+    <string name="cgm_direct_no_packets">Нет пакетов %1$s · переподключаюсь</string>
+    <string name="cgm_direct_ended">Сенсор закончился</string>
+    <string name="cgm_direct_oop2_ok">OOP2 установлен · подпись закреплена</string>
+    <string name="cgm_direct_oop2_missing">OOP2 не установлен</string>
+    <string name="cgm_direct_oop2_changed">Подпись OOP2 изменилась</string>
+    <string name="cgm_direct_card_title">Libre 2 · %1$s</string>
+    <string name="cgm_direct_running">Работает %1$s · до конца %2$s</string>
+    <string name="cgm_direct_last_scan">Последний NFC %1$s · +%2$d точек истории</string>
+    <string name="cgm_direct_scale_factory">Шкала: заводская</string>
+    <string name="cgm_direct_scan_hint">Сначала запустите сенсор в LibreLink, затем поднесите к нему телефон.</string>
+    <string name="cgm_direct_hold_phone">Поднесите телефон к сенсору</string>
+    <string name="cgm_direct_reading">Читаю сенсор…</string>
+    <string name="cgm_direct_scan_again">Сканировать снова</string>
+    <string name="cgm_direct_release">Отпустить сенсор</string>
+    <string name="cgm_direct_new_sensor">Новый сенсор</string>
+    <string name="cgm_direct_backfill_done">+%1$d точек истории</string>
+    <string name="cgm_direct_fill_hint">Поднесите телефон к сенсору, чтобы дозаполнить историю</string>
+    <string name="cgm_direct_error_oop2_timeout">OOP2 не ответил — попробуйте ещё раз</string>
+    <string name="cgm_direct_error_unsupported">Этот сенсор не поддерживается</string>
+    <string name="cgm_direct_error_not_started">Сенсор не запущен — запустите его в LibreLink</string>
+    <string name="cgm_direct_error_scan">Скан не удался — держите телефон неподвижно и повторите</string>
+    <string name="cgm_direct_permission_needed">Нужно разрешение Bluetooth</string>
+    <string name="cgm_direct_allow">Разрешить</string>
+    <string name="cgm_direct_takeover_title">Забрать сенсор?</string>
+    <string name="cgm_direct_takeover_message">ddiary станет единственным получателем Bluetooth от этого сенсора. Компаньон и LibreLink перестанут получать живые значения и тревоги. Значения — в заводской шкале, без калибровки глюкометром. Чтобы вернуть сенсор, отсканируйте его в компаньоне.</string>
+    <string name="cgm_direct_takeover_confirm">Забрать и сканировать</string>
+    <string name="cgm_direct_release_message">ddiary перестанет читать этот сенсор. Отсканируйте его в компаньоне или LibreLink, чтобы вернуть.</string>
+    <string name="cgm_direct_release_confirm">Отпустить</string>
+    <string name="cgm_direct_oop2_changed_message">OOP2 переустановлен с другой подписью. Используйте его, только если ставили сами.</string>
+    <string name="cgm_direct_oop2_trust">Доверять новой подписи</string>
+    <string name="header_source_cgm_direct">Libre 2 · заводская · %1$s назад</string>
+    <string name="cgm_direct_duration_days_hours">%1$d д %2$d ч</string>
+    <string name="cgm_direct_oop2_help">Что такое OOP2?</string>
 </resources>

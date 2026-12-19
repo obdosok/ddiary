@@ -26,6 +26,14 @@
 | New sensor | Button (ended or failed state) | — | Shows the scan hint; a new serial starts a new session | `SensorLifecycle` |
 
 - **Derived values:** age and time left from the sensor age and family lifetime (14 or 15 days); no glucose value is shown on this screen.
+- **Details settled in T10.42:**
+  - A scan reads the tag first; only when its serial is not yet confirmed does the takeover dialog open, and streaming is enabled by the one call the **Take over and scan** action makes. **Cancel** enables nothing.
+  - "Hold the phone to the sensor" ends after 30 s with no error; "Reading the sensor…" starts when a tag is read.
+  - **Scan again** with "OOP2 not installed" shows that error (with "What is OOP2?") instead of scanning; with "OOP2 signature changed" it opens the signature dialog.
+  - A failed or expired sensor shows the neutral "Sensor ended" pill with **New sensor**; **New sensor** only shows the scan hint, as **Scan again** does.
+  - Every finished scan shows the "+%n history points" snackbar, also for 0.
+  - Durations: under 1 h "42 min", under 1 day "2 h 5 min", else "3 d 4 h"; the status values are minutes as of the last live emission, so the state source re-emits each minute.
+  - The row sits right after the Level A "Data sources" rows, before the NFC pen rows. The status pill carries its words visibly; no extra content description.
 - **Submission rules:** streaming is enabled only after the takeover dialog is confirmed for that serial; a rescan of a confirmed serial needs no dialog.
 
 ## 3. States (Empty, Loading, Error, Success)
@@ -85,6 +93,8 @@
 | `cgm_direct_release_confirm` | Release | Отпустить | |
 | `cgm_direct_oop2_changed_message` | The OOP2 app was reinstalled with a different signature. Use it only if you installed it yourself. | OOP2 переустановлен с другой подписью. Используйте его, только если ставили сами. | |
 | `cgm_direct_oop2_trust` | Trust new signature | Доверять новой подписи | |
+| `cgm_direct_duration_days_hours` | %1$d d %2$d h | %1$d д %2$d ч | durations of a day or more; shorter ones reuse `age_minutes`, `age_hours`, `age_hours_minutes` |
+| `cgm_direct_oop2_help` | What is OOP2? | Что такое OOP2? | link under "OOP2 not installed" |
 | `header_source_cgm_direct` | Libre 2 · factory · %1$s ago | Libre 2 · заводская · %1$s назад | header source label in `full` |
 
 *(Level F copy lives in `:app-full` / `:ui-full` resources per [ADR 0004](../../adr/0004-shared-level-a-ui-and-localization.md); Cancel and Not now reuse the existing keys.)*
@@ -102,5 +112,5 @@
 | :--- | :---: | :---: | :--- | :--- |
 | Data sources row "Libre 2 direct" | F | `full` only | `:ui-full`, placed by `:app-full` | extra row slot after the Level A rows |
 | Sensor screen and dialogs | F | `full` only | `:ui-full` | no glucose value, no advice |
-| Header source label for `cgm_direct` | F | `full` only | `:app-full` | through the Level A header's source-label slot; says "factory" until a calibration lens applies |
+| Header source label for `cgm_direct` | F | `full` only | `:app-full` | through the Level A header's source-label slot (`LocalHeaderSourceLabel`, empty by default); says "factory" until a calibration lens applies |
 | NFC routing to this screen | F | `full` only | `:app-full` shell | Libre reader first in the shell's reader-mode switch |
