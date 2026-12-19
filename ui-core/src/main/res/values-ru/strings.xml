@@ -549,6 +549,7 @@
     <string name="nfc_pen_no_new">Новых доз нет</string>
     <string name="nfc_pen_dose_new">новая</string>
     <string name="nfc_pen_dose_air_shot">подготовка (в воздух) · не учитывается в расчётах</string>
+    <string name="nfc_pen_dose_already">уже есть (%1$s)</string>
     <string name="nfc_pen_air_shot_switch">Подготовка (в воздух)</string>
     <string name="nfc_pen_edit_in_history">Время, место и удаление — в Истории</string>
     <string name="nfc_pen_undo_import">Отменить импорт</string>

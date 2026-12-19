@@ -216,9 +216,27 @@ class PenScanImporterTest {
 
         val result = imported(scan(reading(10.0, 4.0)))
 
-        assertEquals(1, result.alreadyInDiary)
+        assertEquals(1, result.alreadyInDiary.size)
         assertTrue(result.newRecords.isEmpty())
         assertTrue(repository.importBatches.isEmpty())
+    }
+
+    @Test
+    fun listsTheMatchingDosesSourceAndReadingInTimeOrder() = runTest {
+        rememberPen()
+        companion("c-1", minutesAgo = 30.0, units = 2.0)
+        companion("c-2", minutesAgo = 10.0, units = 4.0)
+
+        val newestFirst = scan(reading(10.0, 4.0, relative = 1), reading(30.0, 2.0, relative = 2))
+        val result = imported(newestFirst)
+
+        assertEquals(
+            listOf(
+                PenAlreadyInDiary(newestFirst.readings[1].eventTime, InsulinUnits(2.0), SourceId.LOCAL_COMPANION),
+                PenAlreadyInDiary(newestFirst.readings[0].eventTime, InsulinUnits(4.0), SourceId.LOCAL_COMPANION),
+            ),
+            result.alreadyInDiary,
+        )
     }
 
     @Test
@@ -228,7 +246,7 @@ class PenScanImporterTest {
 
         val result = imported(scan(reading(10.0, 4.0)))
 
-        assertEquals(1, result.alreadyInDiary)
+        assertEquals(1, result.alreadyInDiary.size)
     }
 
     @Test
@@ -238,7 +256,7 @@ class PenScanImporterTest {
 
         val result = imported(scan(reading(10.0, 4.0)))
 
-        assertEquals(0, result.alreadyInDiary)
+        assertTrue(result.alreadyInDiary.isEmpty())
         assertEquals(1, result.newRecords.size)
     }
 
@@ -249,7 +267,7 @@ class PenScanImporterTest {
 
         val result = imported(scan(reading(10.0, 4.0)))
 
-        assertEquals(0, result.alreadyInDiary)
+        assertTrue(result.alreadyInDiary.isEmpty())
         assertEquals(1, result.newRecords.size)
     }
 
@@ -260,7 +278,7 @@ class PenScanImporterTest {
 
         val result = imported(scan(reading(10.0, 4.0)))
 
-        assertEquals(0, result.alreadyInDiary)
+        assertTrue(result.alreadyInDiary.isEmpty())
         assertEquals(1, result.newRecords.size)
     }
 
@@ -271,7 +289,7 @@ class PenScanImporterTest {
 
         val result = imported(scan(reading(10.0, 4.0)))
 
-        assertEquals(0, result.alreadyInDiary)
+        assertTrue(result.alreadyInDiary.isEmpty())
         assertEquals(1, result.newRecords.size)
     }
 
@@ -283,7 +301,7 @@ class PenScanImporterTest {
 
         val result = imported(scan(reading(10.0, 4.0)))
 
-        assertEquals(0, result.alreadyInDiary)
+        assertTrue(result.alreadyInDiary.isEmpty())
         assertEquals(1, result.newRecords.size)
     }
 

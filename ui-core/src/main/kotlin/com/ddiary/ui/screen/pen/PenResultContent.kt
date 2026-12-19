@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import com.ddiary.domain.SourceId
 import com.ddiary.ui.R
 import com.ddiary.ui.screen.settings.injectionSiteLabel
 import com.ddiary.ui.theme.DdiaryDimensions
@@ -59,6 +60,7 @@ internal fun resultContent(state: PenSheetUiState.Result, controller: PenSheetCo
             Text(text = stringResource(R.string.nfc_pen_no_new), style = typography.body)
         }
         state.doses.forEach { row -> doseRow(row, enabled = !state.isBusy, onToggle = controller::onAirShotToggled) }
+        state.alreadyRows.forEach { row -> alreadyRow(row) }
         if (state.actionFailed) {
             Text(
                 text = stringResource(R.string.nfc_pen_error_generic),
@@ -101,4 +103,30 @@ private fun doseRow(row: PenDoseRow, enabled: Boolean, onToggle: (String) -> Uni
                 .semantics { contentDescription = switchLabel },
         )
     }
+}
+
+@Composable
+private fun alreadyRow(row: PenAlreadyRow) {
+    val typography = DdiaryTypography.from(MaterialTheme.typography)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = DdiaryDimensions.listRowMinHeight)
+            .semantics(mergeDescendants = true) {},
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            text = "${row.timeText} · ${stringResource(R.string.unit_insulin_value, row.doseText)}",
+            style = typography.body,
+        )
+        Text(text = stringResource(R.string.nfc_pen_dose_already, sourceLabel(row.source)), style = typography.meta)
+    }
+}
+
+/** The History source names; a source without one (manual, imports) shows its stored id. */
+@Composable
+private fun sourceLabel(source: SourceId): String = when (source) {
+    SourceId.NFC_PEN -> stringResource(R.string.history_source_nfc)
+    SourceId.LOCAL_COMPANION -> stringResource(R.string.history_source_companion)
+    else -> source.value
 }

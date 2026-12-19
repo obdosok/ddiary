@@ -1,6 +1,7 @@
 package com.ddiary.ui.screen.pen
 
 import com.ddiary.diary.PenImportWindow
+import com.ddiary.domain.SourceId
 import com.ddiary.ui.screen.composer.FIASP
 import com.ddiary.ui.screen.composer.HUMALOG
 import com.ddiary.ui.screen.composer.LANTUS
@@ -96,6 +97,7 @@ class PenSheetControllerTest {
         assertEquals("Fiasp", result.insulinName)
         assertEquals(2, result.doses.size)
         assertEquals(0, result.alreadyInDiary)
+        assertTrue(result.alreadyRows.isEmpty())
         assertEquals(null, result.site)
     }
 
@@ -134,8 +136,25 @@ class PenSheetControllerTest {
         val result = assertIs<PenSheetUiState.Result>(harness.controller.state.value)
         assertTrue(result.doses.isEmpty())
         assertEquals(1, result.alreadyInDiary)
+        assertEquals(listOf(SourceId.MANUAL), result.alreadyRows.map { it.source })
         harness.controller.onUndoImport()
         assertIs<PenSheetUiState.Result>(harness.controller.state.value)
+    }
+
+    @Test
+    fun onlyAlreadyInDiaryDosesOfTheLast24HoursGetRowsButAllAreCounted() {
+        val harness = PenSheetHarness(pens = listOf(rememberedPen()))
+        val recent = harness.manualDose(minutesAgo = 20, units = 4.0)
+        val old = harness.manualDose(minutesAgo = 30 * 60, units = 2.0)
+        harness.insulin.seed(listOf(recent, old))
+        harness.read(
+            1,
+            penScan(penReading(minutesAgo = 20, units = 4.0), penReading(minutesAgo = 30 * 60, units = 2.0)),
+        )
+
+        val result = assertIs<PenSheetUiState.Result>(harness.controller.state.value)
+        assertEquals(2, result.alreadyInDiary)
+        assertEquals(listOf("4"), result.alreadyRows.map { it.doseText })
     }
 
     @Test
