@@ -498,4 +498,7 @@
         <item quantity="many">%1$d фото · вернётся черновик, ничего не сохранится без вас</item>
         <item quantity="other">%1$d фото · вернётся черновик, ничего не сохранится без вас</item>
     </plurals>
+    <string name="background_channel_name">Текущий сахар</string>
+    <string name="background_notification_public">ddiary · фоновое обновление</string>
+    <string name="background_waiting">ddiary · ожидаем данные</string>
 </resources>
