@@ -31,6 +31,7 @@
 | AI (EP04) | Provider and own key | Row "AI" with a summary ("Anthropic · key saved" or "Not set up") opening the AI screen | Not set up | [Section 9](#9-ai-ep04) | T10.39 |
 | `full` only (EP05) | Target range, alerts (B) · profile and model (F) | Rows | — | Rendered only in `full`, from `:ui-full` | — |
 | Other | About | Row "About ddiary" opening the version and the disclaimer "Not a medical device." | — | Level A; from EP02a | — |
+| Other | Error log | Row "Error log" after About, opening the log screen | — | Level A; [section 10](#10-error-log) | — |
 
 **Insulin catalog screen**
 
@@ -201,3 +202,26 @@
 | `ai_consent_title` | Send this meal to %1$s? | Отправить эту еду в %1$s? | Dialog |
 | `ai_consent_body` | The meal's photo and text go to %1$s (%2$s) with your own key. Glucose, insulin, and personal data are never sent. Estimates can be wrong: check them before saving. | Фото и текст этой еды уйдут в %1$s (%2$s) с вашим ключом. Глюкоза, инсулин и личные данные не отправляются. Оценка может ошибаться — проверьте её перед сохранением. | Dialog |
 | `ai_consent_agree` / `_not_now` | Agree / Not now | Согласен / Не сейчас | Dialog |
+
+## 10. Error Log
+
+- **Status:** Specified for [T11.26](../../tasks/C11/T11.26-manual-log-export.md) (2026-12-19, owner, [D208](../../journal.md)); Level A, `store + full`, `:ui-core` screen over a port that `:platform:logging` implements.
+- **Purpose:** the owner sees what failed on the phone without `adb`. The log holds only fixed event codes, error type names and redacted stack traces ([ADR 0008](../../adr/0008-error-logging-foundation.md)): no glucose, doses, meal text, keys or tokens.
+- **Screen:** title "Error log", a back arrow, and a "Share" action. Two filter chips, "Problems" (`WARN` and `ERROR`, the default) and "All". The list shows the newest 500 records of the kept files (14 days or 5 MB), newest first. A row shows the local date and time with seconds, the level ("Error", "Warning", "Info", "Debug"), the event code in a monospace font, "×%1$d" when the record stands for repeats, and the error type when there is one.
+- **Details:** tapping a row expands it: the trace ID, the stack trace (monospace, selectable text) and "Show this trace", which replaces the filter with the records of that trace ID (a chip "Trace %1$s" with a clear button restores the previous filter).
+- **States:** loading reads the files off the main thread after the logger's pending repeat record is flushed, so the newest record is there; empty: "No entries."; a read failure: "Couldn't read the log." with "Try again", logged once as `ui.log_read_failed`; a malformed line is skipped.
+- **Share:** only on the user's tap, never automatic. It writes the kept log lines, oldest first, as one plain-text file `ddiary-log-<yyyyMMdd-HHmm>.txt` in the app cache (`log-export/`, replaced by the next export and removed on the next app start) and opens the system share sheet through the app's FileProvider; nothing is sent by the app itself. A failure shows "Couldn't prepare the log file." and logs `ui.log_export_failed`.
+
+| String key | English (`en`) | Russian (`ru`) | Notes |
+| :--- | :--- | :--- | :--- |
+| `settings_error_log` | Error log | Журнал ошибок | Row and screen title |
+| `error_log_filter_problems` / `_all` | Problems / All | Проблемы / Все | Chips |
+| `error_log_level_error` / `_warn` / `_info` / `_debug` | Error / Warning / Info / Debug | Ошибка / Предупреждение / Инфо / Отладка | Level |
+| `error_log_repeat` | ×%1$d | ×%1$d | Repeats |
+| `error_log_trace_id` | Trace ID | ID цепочки | Details |
+| `error_log_show_trace` | Show this trace | Показать цепочку | Details action |
+| `error_log_trace_chip` | Trace %1$s | Цепочка %1$s | Chip, first 8 characters |
+| `error_log_empty` | No entries. | Записей нет. | Empty |
+| `error_log_read_failed` | Couldn't read the log. | Не удалось прочитать журнал. | Error, with the shared retry action |
+| `error_log_share` | Share | Поделиться | Action |
+| `error_log_export_failed` | Couldn't prepare the log file. | Не удалось подготовить файл журнала. | Error |
