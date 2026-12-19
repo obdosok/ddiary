@@ -337,7 +337,7 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
 
 ### Later: Glucometer Calibration
 
-- **Status:** open *(coarse; Level F, `full` only)*
+- **Status:** open *(coarse; Level F, `full` only; research done: [research 0008](research/0008-libre2-meter-calibration-backtest.md), plan waits for the owner, [D205](journal.md), [D206](journal.md))*
 - **Components touched:** `C08`, `C10`, `C11`
 - **Scope:**
   - Implement `:calibration` WLS glucometer calibration engine (owning raw -> `:data-f` -> calibrated -> `:core:data` pipeline).
