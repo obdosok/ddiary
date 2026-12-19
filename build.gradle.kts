@@ -1,6 +1,15 @@
 import io.gitlab.arturbosch.detekt.Detekt
 import io.gitlab.arturbosch.detekt.extensions.DetektExtension
 
+buildscript {
+    dependencies {
+        constraints {
+            // The Kover plugin brings FreeMarker 2.3.32 (GHSA-27j2-h3m2-8237); 2.3.35 is the fixed release (D220).
+            classpath("org.freemarker:freemarker:2.3.35")
+        }
+    }
+}
+
 plugins {
     kotlin("multiplatform") version "2.4.21" apply false
     kotlin("jvm") version "2.4.21" apply false
