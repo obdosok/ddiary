@@ -19,6 +19,7 @@ import com.ddiary.ui.screen.history.HistoryViewModel
 import com.ddiary.ui.screen.history.historyViewModelFactory
 import com.ddiary.ui.screen.home.HomeViewModel
 import com.ddiary.ui.screen.home.homeViewModelFactory
+import com.ddiary.ui.screen.pen.penSheet
 import com.ddiary.ui.screen.settings.AiSettingsViewModel
 import com.ddiary.ui.screen.settings.BackgroundSettingsViewModel
 import com.ddiary.ui.screen.settings.BasalScheduleViewModel
@@ -27,12 +28,14 @@ import com.ddiary.ui.screen.settings.ErrorLogViewModel
 import com.ddiary.ui.screen.settings.InjectionSitesViewModel
 import com.ddiary.ui.screen.settings.InsulinCatalogViewModel
 import com.ddiary.ui.screen.settings.InsulinEditViewModel
+import com.ddiary.ui.screen.settings.NfcPensViewModel
 import com.ddiary.ui.screen.settings.SettingsDependencies
 import com.ddiary.ui.screen.settings.SettingsViewModel
 import com.ddiary.ui.screen.settings.SiteEditViewModel
 import com.ddiary.ui.screen.settings.aiSettingsViewModelFactory
 import com.ddiary.ui.screen.settings.backgroundSettingsViewModelFactory
 import com.ddiary.ui.screen.settings.errorLogViewModelFactory
+import com.ddiary.ui.screen.settings.nfcPensViewModelFactory
 import com.ddiary.ui.screen.settings.basalScheduleViewModelFactory
 import com.ddiary.ui.screen.settings.injectionSitesViewModelFactory
 import com.ddiary.ui.screen.settings.insulinCatalogViewModelFactory
@@ -43,6 +46,18 @@ import com.ddiary.ui.theme.DdiaryTheme
 import java.util.Locale
 
 class MainActivity : ComponentActivity() {
+    private val nfcReaderMode = NfcReaderMode(this) { tag -> (application as DdiaryApplication).pen.router.onTag(tag) }
+
+    override fun onResume() {
+        super.onResume()
+        nfcReaderMode.enable()
+    }
+
+    override fun onPause() {
+        nfcReaderMode.disable()
+        super.onPause()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // The composition root resolves the device locale (docs/specs/0006-ui-core.md); view models
@@ -95,6 +110,7 @@ class MainActivity : ComponentActivity() {
                     val chart = rememberChartDestination(application, resources, locale, unit)
                     appShell(home, history, composer, chart, settingsViewModels)
                 }
+                penSheet(application.pen.sheet)
             }
         }
     }
@@ -149,9 +165,13 @@ private fun rememberSettingsViewModels(
             errorLogViewModelFactory(errorLogDependencies(application, application.logging, application.offsetResolver))
         },
     )
+    val nfcPens: NfcPensViewModel = viewModel(
+        key = "nfc-pens",
+        factory = remember(application) { nfcPensViewModelFactory(application.pen.nfcPens) },
+    )
     return SettingsViewModels(
         settings, catalog, edit, sites, siteEdit, basalSchedule, dataSources, targetRange, aiSettings, background,
-        errorLog,
+        errorLog, nfcPens,
     )
 }
 

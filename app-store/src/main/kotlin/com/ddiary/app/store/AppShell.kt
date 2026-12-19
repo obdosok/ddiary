@@ -12,6 +12,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ddiary.ui.screen.composer.ComposerViewModel
@@ -28,6 +30,7 @@ import com.ddiary.ui.screen.settings.BasalScheduleUiState
 import com.ddiary.ui.screen.settings.BasalScheduleViewModel
 import com.ddiary.ui.screen.settings.DataSourcesActions
 import com.ddiary.ui.screen.settings.InjectionSitesActions
+import com.ddiary.ui.screen.settings.NfcPensActions
 import com.ddiary.ui.screen.settings.InsulinEditUiState
 import com.ddiary.ui.screen.settings.InsulinEditViewModel
 import com.ddiary.ui.screen.settings.SettingsAbout
@@ -194,7 +197,10 @@ private fun settingsDestination(
     val dataSourcesState by settings.dataSources.state.collectAsStateWithLifecycle()
     val aiState by settings.aiSettings.state.collectAsStateWithLifecycle()
     val backgroundState by settings.background.state.collectAsStateWithLifecycle()
+    val nfcPensState by settings.nfcPens.state.collectAsStateWithLifecycle()
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { settings.nfcPens.onResumed() }
     val context = LocalContext.current
+    val application = context.applicationContext as DdiaryApplication
     settingsScreen(
         state = state.copy(
             catalog = catalogState,
@@ -202,6 +208,7 @@ private fun settingsDestination(
             dataSources = dataSourcesState,
             ai = AiRowSummary(aiState.setUpProvider),
             background = backgroundState,
+            nfcPens = nfcPensState,
         ),
         actions = SettingsActions(
             onDisplayUnitSelected = settings.settings::onDisplayUnitSelected,
@@ -226,6 +233,7 @@ private fun settingsDestination(
                 onAllowExactTiming = settings.background::onAllowExactTiming,
                 onChangeBattery = settings.background::onChangeBattery,
             ),
+            nfcPens = nfcPensActions(settings.nfcPens, application.pen.nfcPens.nfcSystem),
         ),
         route = route,
         appInfo = SettingsAppInfo(

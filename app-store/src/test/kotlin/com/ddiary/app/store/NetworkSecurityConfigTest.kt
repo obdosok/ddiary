@@ -39,7 +39,7 @@ class NetworkSecurityConfigTest {
             .map { it.getAttributeNS(ANDROID_NS, "name") }
         // Background service permissions (ADR 0009); the edition guard in :arch-test lists the same set.
         val expected = listOf("INTERNET", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_SPECIAL_USE",
-            "RECEIVE_BOOT_COMPLETED", "WAKE_LOCK", "POST_NOTIFICATIONS", "SCHEDULE_EXACT_ALARM")
+            "RECEIVE_BOOT_COMPLETED", "WAKE_LOCK", "POST_NOTIFICATIONS", "SCHEDULE_EXACT_ALARM", "NFC")
         assertEquals(expected.map { "android.permission.$it" }, permissions)
     }
 

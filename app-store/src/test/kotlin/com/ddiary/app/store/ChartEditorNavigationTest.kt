@@ -261,6 +261,7 @@ class ChartEditorNavigationTest {
                         notSetUpAiSettingsViewModel(deps.settings, deps.idGenerator, deps.clock, deps.logger),
                         settledBackgroundSettingsViewModel(deps.clock),
                         emptyErrorLogViewModel(deps.idGenerator, deps.clock, deps.logger),
+                        emptyNfcPensViewModel(deps.catalog, deps.settings, deps.idGenerator, deps.clock, deps.logger),
                     ),
                 )
             }

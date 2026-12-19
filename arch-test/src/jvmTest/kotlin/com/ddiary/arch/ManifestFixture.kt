@@ -37,6 +37,7 @@ internal val COMMON_PERMISSIONS = listOf(
     "android.permission.RECEIVE_BOOT_COMPLETED",
     "android.permission.WAKE_LOCK",
     "android.permission.POST_NOTIFICATIONS",
+    "android.permission.NFC",
 )
 
 internal fun widgetReceiver(

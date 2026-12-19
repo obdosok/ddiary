@@ -44,6 +44,7 @@ class DdiaryApplication : Application(), WidgetDependenciesProvider {
     private var chartComponents: ChartDependencies? = null
     private var offsets: LocalOffsetResolver? = null
     private var widgetComponents: WidgetDependencies? = null
+    private var penComponents: PenWiring? = null
     private var levelBComponents: LevelBWiring? = null
 
     val logging: LoggingComponents
@@ -80,6 +81,9 @@ class DdiaryApplication : Application(), WidgetDependenciesProvider {
 
     val chart: ChartDependencies
         get() = requireNotNull(chartComponents) { "The chart slice is created in onCreate" }
+
+    internal val pen: PenWiring
+        get() = requireNotNull(penComponents) { "The pen wiring is created in onCreate" }
 
     val offsetResolver: LocalOffsetResolver
         get() = requireNotNull(offsets) { "The offset resolver is created in onCreate" }
@@ -145,6 +149,21 @@ class DdiaryApplication : Application(), WidgetDependenciesProvider {
         chartComponents = chartSlice(
             composerRepositories, mealRepository, settingsRepository, logging, localDateTimeConverter,
         )
+        wireSettings(
+            settingsRepository, injectionSiteRepository, insulinCatalogRepository, insulinRepository, logging,
+        )
+        levelBComponents = levelBWiring(this, logging, glucoseRepository)
+        penComponents = penWiring(this, database, settingsRepository, insulinCatalogRepository, localOffsetResolver)
+        widgetComponents = widgetWiring(this, glucoseRepository, settingsRepository, logging)
+    }
+
+    private fun wireSettings(
+        settingsRepository: SqlDelightSettingsRepository,
+        injectionSiteRepository: SqlDelightInjectionSiteRepository,
+        insulinCatalogRepository: SqlDelightInsulinCatalogRepository,
+        insulinRepository: SqlDelightInsulinRepository,
+        logging: LoggingComponents,
+    ) {
         settingsComponents = settingsSlice(
             repository = settingsRepository,
             siteRepository = injectionSiteRepository,
@@ -152,8 +171,6 @@ class DdiaryApplication : Application(), WidgetDependenciesProvider {
             insulinRepository = insulinRepository,
             logging = logging,
         )
-        levelBComponents = levelBWiring(this, logging, glucoseRepository)
-        widgetComponents = widgetWiring(this, glucoseRepository, settingsRepository, logging)
     }
 
     private fun createLocalDateTimeConverter(): LocalDateTimeConverter =

@@ -8,7 +8,7 @@
 - **Phase:** EP04 implementation
 - **Waiting on owner:** none
 - **Next:** EP04 stream B (T04.33 photos in review, T04.34 label), then the owner's epic priority ([D189](journal.md)): first the Direct CGM (Libre 2) research report, with Widget & Watch Server planning and the NFC pen research in parallel streams; EP05 analytics comes after Additional Level A Sources; EP02b follow-ups in "Later: Meals Follow-ups"; diapilot history import is a Later epic (first look recorded); EP04 history: ([D177](journal.md); stream A done (T05.14 merged), stream B: T10.39, T03.19 and T05.15 merged, T04.32 in review, D181, D187); deferred from EP03: chart marker menu state across rotation, reading header separator cleanup, sync file de-duplication, dots vs line at high zoom; continuous background sync is in Widget & Watch Server (T11.29, [D190](journal.md))
-- **NFC Smart Pen (nfcpen lead):** in progress ([D199](journal.md), [D200](journal.md), [D213](journal.md)); done T06.7, T03.20, T06.12, T04.3, T04.2, T06.6, T10.16, T10.41, T04.44; next T11.32 (app wiring, after T02.44; owner merges), then phone acceptance
+- **NFC Smart Pen (nfcpen lead):** in progress ([D199](journal.md), [D200](journal.md), [D213](journal.md)); done T06.7, T03.20, T06.12, T04.3, T04.2, T06.6, T10.16, T10.41, T04.44, T11.32; next phone acceptance with the owner's pen
 - **Open PRs:** epic priority docs PR (D189, D190)
 
 ## References
