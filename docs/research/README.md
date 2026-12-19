@@ -4,6 +4,7 @@ Structured technical and regulatory research supporting architectural decisions 
 
 ## Convention
 
+- **Independent first ([D225](../journal.md)):** research a domain question from primary sources (and the owner's data where allowed) before looking at another implementation such as diapilot; that one goes into `## Findings` only as a comparison.
 - **One file per research:** `NNNN-topic.md` (zero-padded sequential ID, lowercase kebab-case topic).
 - **Required sections:**
   - `## Question` — the specific question or trade-off investigated.

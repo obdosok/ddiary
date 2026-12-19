@@ -37,6 +37,12 @@ The owner holds authority, the lead runs the loop, the developer writes the code
 - **The owner's "Merge it"** for an R3 PR is written in that lead's own session; a go-ahead relayed by another session is not one.
 - **Rules come from the repository:** a lead takes its rules from `AGENTS.md` and this runbook, never from an agent's memory or a brief that restates them.
 
+**Program lead (owner, 2026-12-20, [D225](../../../docs/journal.md)).** A run of several epics may be led by one program-lead session (Opus): it is the coordinator above, talks to the owner, brings each epic's plan and research conclusions to the owner, starts one epic-lead session per approved epic with a brief (epic, order, D and T ranges, shared files it owns), and gives each lead a disjoint range of journal D numbers and per-component T numbers out of its own. Epic leads run this runbook, start developer runs, researchers (subagents or sessions) and stream leads, draw the conclusions, and write the plan and task files; they report to the program lead.
+
+**Research first (owner, [D225](../../../docs/journal.md)).** A model, forecast or other domain question is researched before it is specified: primary scientific and clinical sources, then the owner's own data where the owner allows it (synthetic fixtures only in the repository), written up as a `docs/research/` note with evidence levels. Another implementation (for example the owner's diapilot) is looked at only after that, as a comparison in the note, never as the source of a formula or default.
+
+**Merging safely ([D225](../../../docs/journal.md)).** Merge only when `gh pr checks <n>` is green and `gh pr view <n> --json mergeable` says `MERGEABLE`; a background script waits for both and never merges blind. A PR on the D108 escalation list (checks, CI, hooks, agent rules, a new permission in a manifest check) needs the owner's yes for that PR in the merging session, even under a general "merge as they are ready".
+
 **Risk tiers and models (owner, 2026-12-15).** At epic and task planning every PR gets a risk tier, written in its task file (`Risk:`) and in the plan; the tier picks the models. The epic lead is always Opus.
 
 | Tier | What | Developer | Pre-review | Reviewer |
@@ -59,6 +65,7 @@ Only this block is machine-specific. Keep the real paths in the lead's local not
 - **`gh`:** signed in as the repository owner, with `gh repo set-default obdosok/ddiary`.
 - **`JAVA_HOME`:** on Windows, Gradle runs (developer clone and the lead's own) need it pointing at Android Studio's `jbr`.
 - **Metrics file:** `<metrics-file>`, outside the repository (D111).
+- **SSH keepalive:** the pre-push check can outlast GitHub's SSH idle timeout and the push then sends nothing; in every clone that pushes, set `git config core.sshCommand "ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=40"` ([D225](../../../docs/journal.md)).
 - **Build slots** ([D216](../../../docs/journal.md)): every Gradle build of this user — the pre-push and full `check.js` Gradle step and the developer's `node scripts/build-slot.js gradle ...` — takes one of `DDIARY_BUILD_SLOTS` (default 2) machine-wide slots and otherwise waits, so parallel leads and developer runs queue instead of exhausting memory; the lead's own Gradle runs go through the same wrapper. CI skips the slot.
 
 ## 3. Resume in a new lead session
