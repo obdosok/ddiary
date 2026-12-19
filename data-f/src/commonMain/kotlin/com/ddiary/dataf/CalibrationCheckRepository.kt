@@ -7,7 +7,10 @@ interface CalibrationCheckRepository {
     /** Stores [check] keyed by its glucose record, replacing any earlier check of that record. */
     suspend fun upsert(check: CalibrationCheck)
 
-    /** Sets the exclusion of [glucoseRecordId]; [UNKNOWN_CHECK][LevelFStorageException.Reason.UNKNOWN_CHECK] when missing. */
+    /**
+     * Sets the exclusion of [glucoseRecordId]; [UNKNOWN_CHECK][LevelFStorageException.Reason.UNKNOWN_CHECK]
+     * when missing.
+     */
     suspend fun setExcluded(glucoseRecordId: String, excluded: Boolean)
 
     /** The checks of [sessionId] ordered by check time; emits again on every change. */

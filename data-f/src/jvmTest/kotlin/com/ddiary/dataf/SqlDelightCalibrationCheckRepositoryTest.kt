@@ -33,12 +33,12 @@ class SqlDelightCalibrationCheckRepositoryTest {
 
     @Test
     fun upsertKeyedByGlucoseRecordIdReplacesTheRow() = runTest {
-        repository.upsert(check(verdict = CheckVerdict.PENDING, offsetMgDl = null))
+        repository.upsert(check(verdict = CheckVerdict.PENDING).copy(offsetMgDl = null))
 
-        repository.upsert(check(verdict = CheckVerdict.USED, offsetMgDl = 2.0))
+        repository.upsert(check(verdict = CheckVerdict.USED))
 
         val rows = repository.observeSession("s1").first()
-        assertEquals(listOf(check(verdict = CheckVerdict.USED, offsetMgDl = 2.0)), rows)
+        assertEquals(listOf(check(verdict = CheckVerdict.USED)), rows)
     }
 
     @Test
@@ -58,7 +58,7 @@ class SqlDelightCalibrationCheckRepositoryTest {
     fun observeSessionOrdersByCheckedAtAndReturnsOnlyItsSession() = runTest {
         repository.upsert(check(id = "b", checkedAtMs = 2_000))
         repository.upsert(check(id = "a", checkedAtMs = 1_000))
-        repository.upsert(check(id = "c", sessionId = "s2", checkedAtMs = 1_500))
+        repository.upsert(check(id = "c", checkedAtMs = 1_500).copy(sessionId = "s2"))
 
         val ids = repository.observeSession("s1").first().map { it.glucoseRecordId }
 
@@ -78,7 +78,7 @@ class SqlDelightCalibrationCheckRepositoryTest {
 
     @Test
     fun valuesAreStoredUnrounded() = runTest {
-        val value = check(
+        val value = check().copy(
             meterMgDl = 123.456789012345,
             factoryMgDl = 98.7654321987654,
             rateMgDlPerMin = -0.123456789,
@@ -92,7 +92,7 @@ class SqlDelightCalibrationCheckRepositoryTest {
 
     @Test
     fun nullableColumnsRoundTripNull() = runTest {
-        val value = check(factoryMgDl = null, rateMgDlPerMin = null, offsetMgDl = null)
+        val value = check().copy(factoryMgDl = null, rateMgDlPerMin = null, offsetMgDl = null)
 
         repository.upsert(value)
 
@@ -146,24 +146,18 @@ class SqlDelightCalibrationCheckRepositoryTest {
 
     private fun check(
         id: String = "rec-1",
-        sessionId: String = "s1",
         checkedAtMs: Long = 1_000,
-        meterMgDl: Double = 100.0,
-        factoryMgDl: Double? = 98.0,
-        rateMgDlPerMin: Double? = 0.5,
         verdict: CheckVerdict = CheckVerdict.USED,
-        excluded: Boolean = false,
-        offsetMgDl: Double? = 2.0,
     ): CalibrationCheck = CalibrationCheck(
         glucoseRecordId = id,
-        sessionId = sessionId,
+        sessionId = "s1",
         checkedAtMs = checkedAtMs,
-        meterMgDl = meterMgDl,
-        factoryMgDl = factoryMgDl,
-        rateMgDlPerMin = rateMgDlPerMin,
+        meterMgDl = 100.0,
+        factoryMgDl = 98.0,
+        rateMgDlPerMin = 0.5,
         verdict = verdict,
-        excluded = excluded,
-        offsetMgDl = offsetMgDl,
+        excluded = false,
+        offsetMgDl = 2.0,
         methodVersion = METHOD_VERSION,
     )
 
