@@ -1,0 +1,104 @@
+# UI Spec 0015: Background Updates, Ongoing Notification and Home-Screen Widget
+
+- **Status:** Approved (2026-12-19)
+- **Epic:** [Later: Widget & Watch Server](../../epics.md#later-widget--watch-server)
+- **Functional spec:** [docs/spec.md 2.2](../../spec.md#22-storage-plausibility-and-refresh-frequency-level-a), [8.1](../../spec.md#81-android-widget-mixed-levels-a-b)
+- **Module spec:** [ADR 0009](../../adr/0009-background-service-and-tick.md) (`:platform:background`), [docs/specs/0006-ui-core.md](../0006-ui-core.md)
+- **Edition / Level:** Level A (`store` + `full`); the Level B additions in Section 2 are `full` only and come from `:app-full`
+- **Prototype:** the owner approved the widget and notification mockups in the planning conversation (2026-12-19, [D194](../../journal.md)): widget 4×2 with value, unit, source arrow, age and a 4-hour line; `full` adds the range band, the range colour on the value and the app-computed delta; the notification shows "142 mg/dL ↗ · 12:05" over the source line
+
+---
+
+## 1. Purpose and Entry Points
+
+- **Purpose:** see the latest glucose reading without opening the app, and keep the app's data current while it is closed. Display only: no interpretation in `store`, no forecast or advice in either edition.
+- **Entry points:** the ongoing notification appears while "Background updates" is on; the widget is added from the launcher's widget picker; Settings → "Background updates" holds the switch and the permission rows.
+
+## 2. Fields and Validation
+
+| Element | Control | Default | Rules | Mapping |
+| :--- | :--- | :--- | :--- | :--- |
+| Background updates | Switch in Settings, section "Background updates", after "Data sources" | On | Turning it off stops the service and the notification at once; on starts them | User setting (Level A) |
+| Notifications row | Row "Notifications" with "Allowed" or "Not allowed · Allow" | — | Android 13+ only; "Allow" asks for `POST_NOTIFICATIONS`; when refused twice it opens the app's notification settings | System state |
+| Exact alarms row | Row "Exact timing" with "Allowed" or "Not allowed · Allow" | — | `store` only (`full` has `USE_EXACT_ALARM`); opens the system exact-alarm page; without it the helper reads "Updates may be late while the phone sleeps" | System state |
+| Battery row | Row "Battery optimisation" with "Not optimised" or "Optimised · Change" | — | Opens the system battery-optimisation list; helper "Some phones also need Autostart turned on for ddiary in the phone's settings" | System state |
+| Lock screen row | Switch "Show glucose on the lock screen" | On | Off sets the notification's lock-screen version to "ddiary · background updates" without the value | User setting (Level A) |
+| Notification title | "142 mg/dL ↗ · 12:05": value in the global unit, source trend arrow only when the source sent one, reading time | — | Stale and no-data states in Section 3; updated only when the text changes | `observeLatestReading` |
+| Notification text | Source label ("Companion") and "trend from source" when an arrow is shown | — | — | Reading source |
+| Widget value | Value in the global unit with the unit after it, source trend arrow, age in the corner ("3 min") | — | Same formatting and arrow as the reading header (UI spec 0006) | `observeLatestReading` |
+| Widget chart | Line of the last 4 hours, hour labels at both ends, no axes | — | `IMPLAUSIBLE` readings hidden, `LO`/`HI` as at the chart's edge markers; gaps over 15 minutes break the line | `observeReadingsBetween` |
+| Widget footer | Source label, "trend from source" when an arrow is shown | — | Replaced by the state line in the stale and no-data states | Reading source |
+| `full`: range band | Shaded band between the target bounds behind the widget line | — | Level B, UI spec 0014 colours | `:insights` target range |
+| `full`: range colour | The widget value in the low / in-range / high colour; the notification text reads "in range", "below range" or "above range" instead of the source line | — | Only for a fresh reading (at most 15 minutes old), as the Low/High badge in UI spec 0014 | `:insights` |
+| `full`: app-computed delta | Signed delta after the arrow ("+4") in the widget and the notification title, and the app-computed arrow when the source sent none | — | As UI spec 0014; the spoken label says "app-computed" | `:insights` |
+
+- **Widget sizes:** default 4×2; resizable down to 2×1, where the chart and footer are dropped and only the value, arrow and age stay.
+- **Refresh:** the widget and the notification follow the background tick and every change of the latest reading; with "Background updates" off the widget updates only while the app runs.
+
+## 3. States (Empty, Loading, Error, Success)
+
+- **Empty:** no reading yet: the widget shows "—" and "No data yet"; the notification title reads "ddiary · waiting for data".
+- **Loading:** none; the last known content stays until new data arrives.
+- **Stale:** the latest non-manual reading is older than 15 minutes: the value in the muted style and "stale · 22 min" in the warning style, the line ends where the data ends (rule of UI spec 0006).
+- **No data:** older than 1 hour: "—" instead of the value and "No CGM data for 3 h"; the notification keeps running.
+- **Success:** the normal content in Section 2.
+- **Error:** a failed sync changes nothing on screen; the age shows the problem. The Settings rows show the denied state with their action.
+
+## 4. Dialogs and Modals
+
+| Dialog | When | Content | Actions |
+| :--- | :--- | :--- | :--- |
+| Background setup card | On Home after the first start while "Background updates" is on and any of the notification, exact-timing (`store`) or battery rows is not in its good state; at most once a day until done or dismissed | Title "Keep data current in the background"; one line per missing permission | "Set up" opens Settings → Background updates; "Not now" hides it for a day |
+
+## 5. Navigation
+
+- **Inbound:** a tap on the notification or the widget opens the app on Home with the chart in its default view.
+- **Outbound:** the Settings rows open system pages and return to Settings.
+- **State preservation:** the settings save at once; no unsaved state.
+
+## 6. String Keys for Localization
+
+| Key | English | Russian | Notes |
+| :--- | :--- | :--- | :--- |
+| `background_section` | Background updates | Фоновое обновление | Settings section and switch |
+| `background_notifications` | Notifications | Уведомления | Row |
+| `background_exact_timing` | Exact timing | Точное время | Row, `store` |
+| `background_exact_timing_helper` | Updates may be late while the phone sleeps | Во сне телефона обновления могут опаздывать | Helper |
+| `background_battery` | Battery optimisation | Оптимизация батареи | Row |
+| `background_battery_helper` | Some phones also need Autostart turned on for ddiary in the phone's settings | На некоторых телефонах нужно ещё включить автозапуск ddiary в настройках телефона | Helper |
+| `background_allowed` | Allowed | Разрешено | Row state |
+| `background_not_allowed` | Not allowed | Не разрешено | Row state |
+| `background_allow` | Allow | Разрешить | Row action |
+| `background_not_optimised` | Not optimised | Не оптимизируется | Row state |
+| `background_optimised` | Optimised | Оптимизируется | Row state |
+| `background_change` | Change | Изменить | Row action |
+| `background_lock_screen` | Show glucose on the lock screen | Показывать сахар на экране блокировки | Switch |
+| `background_channel_name` | Current glucose | Текущий сахар | Notification channel |
+| `background_notification_public` | ddiary · background updates | ddiary · фоновое обновление | Lock-screen version when hidden |
+| `background_waiting` | ddiary · waiting for data | ddiary · ожидаем данные | Notification title, empty |
+| `background_setup_title` | Keep data current in the background | Обновлять данные в фоне | Setup card |
+| `background_setup_action` | Set up | Настроить | Setup card |
+| `background_setup_later` | Not now | Не сейчас | Setup card |
+| `widget_name` | Glucose | Сахар | Widget picker label |
+| `widget_no_data_yet` | No data yet | Пока нет данных | Widget empty |
+| `widget_tap_to_open` | Tap to open | Нажмите, чтобы открыть | Widget footer in the stale state |
+| `widget_in_range` | in range | в диапазоне | `full`, notification text |
+| `widget_below_range` | below range | ниже диапазона | `full` |
+| `widget_above_range` | above range | выше диапазона | `full` |
+
+The value, age, stale, no-data and trend texts reuse the reading header's keys (UI spec 0006).
+
+## 7. Accessibility
+
+- **Content descriptions:** the widget is one node read with the header's `header_content_description*` keys (value, unit, age, stale, trend from source); `full` adds the range state and "app-computed".
+- **Colour:** the range colour is never the only signal: the notification text says the range state, the widget's spoken label says it, and stale has its text.
+- **Touch targets:** the whole widget is one tap target; Settings rows are at least 48 dp.
+
+## 8. Edition Boundaries
+
+| Element | Level | Edition | Module | Notes |
+| :--- | :---: | :---: | :--- | :--- |
+| Background updates, Settings rows, setup card | A | `store + full` | `:platform:background`, `:ui-core`, apps | ADR 0009 |
+| Notification with value, time, source trend | A | `store + full` | apps through `OngoingNotificationContent` | No interpretation |
+| Widget with value, age, source trend, 4-hour line | A | `store + full` | `:platform:widget` | Extension slot for `full` |
+| Range band, range colour, range text, app-computed delta | B | `full` | `:app-full`, `:ui-full`, `:insights` | UI spec 0014 rules |

@@ -40,7 +40,7 @@ The system must support connecting multiple data sources with the ability to ext
 > **Deduplication:** when multiple sources are used simultaneously (e.g., CGM + Nightscout / xDrip+), records preserve source provenance metadata (`source`, `externalId`) and are deduplicated cleanly.
 
 ### 2.2. Storage, Plausibility, and Refresh Frequency *(Level A)*
-- **Refresh frequency:** the chart updates as frequently as the connected sensor or data source allows.
+- **Refresh frequency:** the chart updates as frequently as the connected sensor or data source allows; with "Background updates" on, both editions keep data current with the app closed: a foreground service with an ongoing notification syncs about 30 seconds after each new 5-minute reading, restarts after a reboot, and is turned off in Settings ([ADR 0009](adr/0009-background-service-and-tick.md), [UI spec 0015](specs/ui/0015-background-widget-and-notification.md)).
 - **Retention depth:** local blood glucose history is stored on the device for an **unlimited period**.
 - **Timestamps:** each reading stores the exact UTC timestamp and the local timezone offset at recording time (essential for accurate time-of-day analysis across travel and DST changes).
 - **Glucose plausibility *(Level A)*:** the plausible blood glucose range is **30–500 mg/dL**.
@@ -371,6 +371,7 @@ The user can submit any of the following to the LLM:
   - *(Level A)* compact **glucose chart for the last 4 hours**, **current glucose reading** in the app's global units (`mg/dL` or `mmol/L`), reading age, and trend/delta **only when provided by the source**;
   - *(Level B, `full` only)* target range / lower bound lines and app-computed trend/delta when not provided by the source.
 - Tapping the widget opens the main chart screen in the app.
+- The widget and the ongoing notification follow [UI spec 0015](specs/ui/0015-background-widget-and-notification.md); the notification shows the latest reading on the lock screen by default and a setting hides it there.
 
 ### 8.2. Local Server for Smartwatches (Xiaomi Amazfit / Zepp OS) *(Mixed: Levels A, B, F)*
 - *(Level A)* The app can operate as an **on-device local HTTP server** (`127.0.0.1`, configurable port — e.g., ecosystem-compatible `17580` or a dedicated port) to deliver current data to smartwatches without requiring an external cloud server.
@@ -381,6 +382,7 @@ The user can submit any of the following to the LLM:
   - *(Level F, `full` only)* optionally active insulin (IOB) and forecast points.
 - **API format:** compatibility with standard Nightscout/xDrip-style JSON (e.g., `/sgv.json`, `/status.json`) and/or a lightweight custom endpoint, simplifying integration with existing and custom Zepp OS watchfaces and future expansion to other watch platforms (Wear OS, Garmin, etc.).
 - Documentation and settings note the requirement to exclude the app from aggressive Android battery optimization so the local background server stays reliable.
+- **Timing (owner, 2026-12-19):** the owner's watch reads the WatchDrip-style `/info.json` on `127.0.0.1:29863`, the same port where the local companion serves the events API that `ddiary` imports from; `ddiary` cannot take that port while the companion is its source, so the watch server is built when `ddiary` becomes the primary source (after Direct CGM), and never takes over a busy port.
 
 ### 8.3. Multilingual Localization *(Level A)*
 - The app UI supports **localization in multiple languages** via standard string resource tables (e.g., English, Russian, and an extensible set of additional languages).

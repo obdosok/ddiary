@@ -35,7 +35,7 @@ none (the mechanism is the one the owner's companion app runs reliably on the ow
 ### 3. Tick under Doze
 
 - An `RTC_WAKEUP` alarm through `setExactAndAllowWhileIdle`, re-armed on every fire (one-shot), to an explicit, non-exported receiver with an immutable `PendingIntent`.
-- Cadence: the next tick is 5 minutes after the newest reading plus 45 seconds, so a tick lands just after the source has a new value; with no reading or a late one, a plain 5-minute tick. The cadence comes from the app's job, not from this module.
+- Cadence (owner, as in the companion app: data on the wrist and the widget within about a minute of the sensor grid): the companion's events API serves the calibrated 5-minute grid only, so the next tick is 5 minutes 30 seconds after the newest reading; a tick that finds nothing new retries every minute up to 4 times, then falls back to a plain 5-minute tick until data returns. The cadence comes from the app's job (the longest interval each job accepts), not from this module.
 - Exact-alarm permission: `:app-full` declares `USE_EXACT_ALARM` (sideloaded, granted at install); `:app-store` declares `SCHEDULE_EXACT_ALARM`, asks for it from Settings, and without it falls back to `setAndAllowWhileIdle` (the background still works, slower in deep sleep).
 - A tick takes a partial wake lock with a 60-second timeout, runs every job's `onTick()` in order, and releases the lock; a job failure is logged once with a `trace_id` ([ADR 0008](0008-error-logging-foundation.md)) and does not stop the other jobs or the next tick.
 
