@@ -6,9 +6,9 @@ Component-specific guidance for the `full`-only Android/Compose UI module. It ad
 
 - `:ui-full` holds Level B and Level F UI only: Level B/F stat tiles, range colours, the What-if control, Analytics, and `full` Settings sections. Level A screens and building blocks stay in `:ui-core`.
 - `:app-store` must never depend on `:ui-full`, directly or transitively; `:app-full` is its only app consumer. `checkModuleDependencies` and the `:arch-test` edition rule fail if `:app-store` reaches it.
-- Project dependencies are only those permitted by the [architecture 2.2 catalog row](../docs/architecture.md#22-module-catalog-kmp-vs-android): `:ui-core`, Level B and Level F modules (none exist yet), `:core:domain`, and `:core:common`.
+- Project dependencies are only those permitted by the [architecture 2.2 catalog row](../docs/architecture.md#22-module-catalog-kmp-vs-android): `:ui-core`, Level B and Level F modules, `:core:domain`, and `:core:common`.
 - Reach Level B/F data only through those modules' public use-cases and ports; never query `:core:data`, SQLDelight, database drivers, or platform/ingestion adapters.
-- No screens exist yet; the first content arrives with the EP03 Level B basics. Do not add placeholder code "for later".
+- Do not add placeholder code "for later".
 
 ## UI rules
 
