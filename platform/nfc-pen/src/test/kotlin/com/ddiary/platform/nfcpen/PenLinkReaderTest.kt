@@ -180,6 +180,13 @@ class PenLinkReaderTest {
     }
 
     @Test
+    fun aRecordThatBreaksTheFramingLogsWhichRule() {
+        val tag = FakeTag(twoSegmentScript()).apply { putRawRecord(hex("D1 03 02 50 48 44 05 00")) }
+        read(tag)
+        assertTrue(records.any { it.eventCode.value == "nfcpen.malformed_record.invalid_sequence_byte" })
+    }
+
+    @Test
     fun aTagWithoutIsoDepIsNotAPenAndNothingIsClosed() {
         assertEquals(PenReadResult.NotAPen, reader.read { null })
         assertEquals(listOf(PenLinkReader.NOT_A_PEN), records.map { it.eventCode.value })

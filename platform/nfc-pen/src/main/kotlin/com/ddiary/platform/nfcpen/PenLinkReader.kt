@@ -57,7 +57,7 @@ internal class PenLinkReader(
             PenReadResult.Unsupported -> UNSUPPORTED
             PenReadResult.Malformed -> MALFORMED
         }
-        log(Severity.WARN, code, rejection)
+        log(Severity.WARN, rejection?.code ?: code, rejection)
         return result
     }
 

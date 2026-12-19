@@ -67,12 +67,20 @@ internal class PenSessionRunner(private val link: PenLink, private val pause: Pa
         emptyPolls = if (raw == null) emptyPolls + 1 else 0
         if (emptyPolls > MAX_EMPTY_POLLS) throw Rejection(unanswered())
         val record = raw?.let(PhdRecord::parse)
-        if (record is PhdRecord.Malformed) throw Rejection(rejectedRecord(record))
+        if (record is PhdRecord.Malformed) throw rejection(record)
         val decoded = record as? PhdRecord.Decoded
         if (decoded != null && decoded.sequence != expected) failedReads++
         if (failedReads >= MAX_FAILED_READS) malformed()
         return decoded?.takeIf { it.sequence == expected }
     }
+
+    private fun rejection(record: PhdRecord.Malformed): Rejection {
+        val result = rejectedRecord(record)
+        return Rejection(result, if (result == PenReadResult.Malformed) recordCode(record) else null)
+    }
+
+    private fun recordCode(record: PhdRecord.Malformed): String =
+        RECORD_CODE_PREFIX + record.reason.name.replace(Regex("([a-z])([A-Z])"), "$1_$2").lowercase()
 
     private fun unanswered(): PenReadResult.Failure =
         if (answered) PenReadResult.Malformed else PenReadResult.NotAPen
@@ -85,6 +93,7 @@ internal class PenSessionRunner(private val link: PenLink, private val pause: Pa
         private const val SELECT_TIMEOUT_MS = 1_000
         private const val TURN_TIMEOUT_MS = 3_000
         private const val SEQUENCE_MODULUS = 16
+        private const val RECORD_CODE_PREFIX = "nfcpen.malformed_record."
         private const val MAX_FAILED_READS = 3
         private const val MAX_EMPTY_POLLS = 40
         private const val POLL_PAUSE_MS = 50L
