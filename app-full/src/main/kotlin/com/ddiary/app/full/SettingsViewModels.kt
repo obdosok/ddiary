@@ -9,6 +9,7 @@ import com.ddiary.ui.screen.settings.ErrorLogViewModel
 import com.ddiary.ui.screen.settings.InjectionSitesViewModel
 import com.ddiary.ui.screen.settings.InsulinCatalogViewModel
 import com.ddiary.ui.screen.settings.InsulinEditViewModel
+import com.ddiary.ui.screen.settings.NfcPensViewModel
 import com.ddiary.ui.screen.settings.SettingsViewModel
 import com.ddiary.ui.screen.settings.SiteEditViewModel
 
@@ -24,4 +25,5 @@ internal data class SettingsViewModels(
     val aiSettings: AiSettingsViewModel,
     val background: BackgroundSettingsViewModel,
     val errorLog: ErrorLogViewModel,
+    val nfcPens: NfcPensViewModel,
 )

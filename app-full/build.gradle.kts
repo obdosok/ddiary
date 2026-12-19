@@ -62,6 +62,7 @@ dependencies {
     implementation(project(":platform:background"))
     implementation(project(":platform:keystore"))
     implementation(project(":platform:logging"))
+    implementation(project(":platform:nfc-pen"))
     implementation(project(":platform:widget"))
     implementation(project(":ui-core"))
     implementation(project(":ui-full"))

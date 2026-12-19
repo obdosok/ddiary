@@ -20,7 +20,7 @@ Component-specific guidance for the `full` edition Android app, the owner's dail
 ## Manifest and security hygiene
 
 - No cleartext traffic (`android:usesCleartextTraffic` must be absent or `false`); the only app-declared exported components are the single launcher activity and at most one app-widget receiver (its only intent filter is `android.appwidget.action.APPWIDGET_UPDATE` and it carries `android.appwidget.provider` meta-data); every `service` is `android:exported="false"` and declares `android:foregroundServiceType`. Merged AndroidX plumbing is reviewed rather than owned here.
-- App-declared permissions are limited to `INTERNET`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE`, `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK`, `POST_NOTIFICATIONS` and `USE_EXACT_ALARM`; any other permission fails the `:arch-test` manifest check. Never add one "for later": add it only in the task that first needs it.
+- App-declared permissions are limited to `INTERNET`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE`, `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK`, `POST_NOTIFICATIONS`, `NFC` and `USE_EXACT_ALARM`; any other permission fails the `:arch-test` manifest check. Never add one "for later": add it only in the task that first needs it.
 - The `:arch-test` manifest fitness test and `checkModuleDependencies` must stay green.
 - Health data, doses, glucose values, pen reads, API keys, and tokens are never logged; all logging goes through the `Logger` port ([ADR 0008](../docs/adr/0008-error-logging-foundation.md)).
 - Keep `android:allowBackup="false"` until the diary backup/export decision ([journal D95](../docs/journal.md)) lands.
