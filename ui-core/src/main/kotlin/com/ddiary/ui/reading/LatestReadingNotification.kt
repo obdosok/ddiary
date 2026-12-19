@@ -14,19 +14,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
 import java.util.Locale
 
-/** Title and text of the ongoing notification (UI spec 0015 sections 2 and 3). */
-data class NotificationText(val title: String, val text: String)
-
-/** Localized copy of the notification that the reading summary does not already carry. */
-data class NotificationLabels(
-    val waiting: String,
-    val staleAgeTemplate: String,
-    val noDataTemplate: String,
-    val trendFromSource: String,
-    val companion: String,
-    val fingerstick: String,
-)
-
 fun notificationLabels(resources: Resources) = NotificationLabels(
     waiting = resources.getString(R.string.background_waiting),
     staleAgeTemplate = resources.getString(R.string.header_stale_age),
