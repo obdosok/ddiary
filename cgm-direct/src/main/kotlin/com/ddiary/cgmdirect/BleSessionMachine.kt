@@ -15,6 +15,8 @@ class BleSessionMachine(clock: Clock, assembler: PacketAssembler) {
     /** The connection index the next login will use. */
     val nextConnectionIndex: Int get() = state.connectionIndex
 
+    val nextLoginIndex: Int get() = state.loginIndex
+
     fun onEvent(event: BleEvent): List<BleCommand> {
         val out = mutableListOf<BleCommand>()
         when (event) {

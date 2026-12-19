@@ -175,8 +175,8 @@ class Libre2ReaderTest {
         val stored = store.stored!!
         assertEquals(TAG_SERIAL, stored.serial)
         assertContentEquals(byteArrayOf(1, 2, 3, 4, 5, 6), stored.mac)
-        assertEquals(0, stored.connectionIndex)
-        assertEquals(0, stored.unlockBaseIndex)
+        assertEquals(1, stored.connectionIndex)
+        assertEquals(1, stored.unlockBaseIndex)
         assertContentEquals(TAG_ID, stored.tagId)
         assertContentEquals(PATCH_BYTES, stored.patchInfo)
         assertEquals(2, stored.unlockBuffers.size)
@@ -184,12 +184,12 @@ class Libre2ReaderTest {
     }
 
     @Test
-    fun enableStreamingKeepsTheStoredIndexOfTheSameSensor() {
+    fun enableStreamingRestartsTheIndexAtOneEvenForTheSameSensor() {
         store.stored = testTransport(index = 4, buffers = emptyList())
         oop2Replies(credentialsJson())
         assertNull(reader.enableStreaming(FakeTag()))
-        assertEquals(4, channel.sent.single().second[Oop2Wire.EXTRA_CONNECTION_INDEX])
-        assertEquals(4, store.stored!!.connectionIndex)
+        assertEquals(1, channel.sent.single().second[Oop2Wire.EXTRA_CONNECTION_INDEX])
+        assertEquals(1, store.stored!!.connectionIndex)
     }
 
     @Test
@@ -212,13 +212,13 @@ class Libre2ReaderTest {
     }
 
     @Test
-    fun enableStreamingStartsAtIndexZeroForAnotherSensor() {
+    fun enableStreamingStartsAtIndexOneForAnotherSensor() {
         store.stored = SensorTransport(
             SensorSerial("0OTHER"), TAG_ID, PATCH_BYTES, ByteArray(6), 4, UnlockWindow(0, emptyList()),
         )
         oop2Replies(credentialsJson())
         assertNull(reader.enableStreaming(FakeTag()))
-        assertEquals(0, channel.sent.single().second[Oop2Wire.EXTRA_CONNECTION_INDEX])
+        assertEquals(1, channel.sent.single().second[Oop2Wire.EXTRA_CONNECTION_INDEX])
     }
 
     @Test

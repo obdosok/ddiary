@@ -164,11 +164,43 @@ class BleSessionMachineTest {
     }
 
     @Test
-    fun sessionDroppedBeforeAnyPacketKeepsItsIndex() {
+    fun aLoginWithoutAPacketKeepsTheStoredIndexAndProbesTheNextOneSoon() {
         start(index = 5)
         upToNotifications()
-        send(BleEvent.Disconnected)
+        val drop = send(BleEvent.Disconnected)
         assertEquals(5, machine.nextConnectionIndex)
+        assertEquals(BleSessionMachine.BACKOFF_MS.first(), backoffDelay(drop))
+        fire(BleTimer.Backoff)
+        send(BleEvent.Connected)
+        assertEquals(6, machine.nextLoginIndex)
+        assertEquals(listOf(BleCommand.WriteLogin(6)), send(BleEvent.ServicesDiscovered))
+    }
+
+    @Test
+    fun theProbeWalksPastTheStoredIndexThenBelowItAndAPacketStoresTheProbedIndexPlusOne() {
+        start(index = 5)
+        val probed = (1..9).map {
+            send(BleEvent.Connected)
+            val login = send(BleEvent.ServicesDiscovered).filterIsInstance<BleCommand.WriteLogin>().single()
+            send(BleEvent.Disconnected)
+            fire(BleTimer.Backoff)
+            login.connectionIndex
+        }
+        assertEquals(listOf(5, 6, 7, 8, 9, 10, 11, 12, 13), probed)
+        send(BleEvent.Connected)
+        assertEquals(listOf(BleCommand.WriteLogin(4)), send(BleEvent.ServicesDiscovered))
+        send(BleEvent.LoginWritten(true))
+        send(BleEvent.NotificationsEnabled(true))
+        val first = deliver(1)
+        assertTrue(BleCommand.PersistConnectionIndex(5) in first)
+        assertEquals(5, machine.nextLoginIndex)
+    }
+
+    @Test
+    fun aDropBeforeTheLoginDoesNotMoveTheProbe() {
+        start(index = 5)
+        send(BleEvent.Connected)
+        send(BleEvent.Disconnected)
         fire(BleTimer.Backoff)
         send(BleEvent.Connected)
         assertEquals(listOf(BleCommand.WriteLogin(5)), send(BleEvent.ServicesDiscovered))
