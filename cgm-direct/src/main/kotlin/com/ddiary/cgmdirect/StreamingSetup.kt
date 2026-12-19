@@ -25,7 +25,8 @@ internal class StreamingSetup(
         } catch (e: IOException) {
             return storeFailed(e)
         }
-        val index = kept?.connectionIndex ?: 0
+        // An NFC enable resets the sensor's counter; logins start at index 1 (spec 0008 item 18, D236).
+        val index = STREAMING_START_INDEX
         val anchor = scan ?: kept?.anchor
         val request = CredentialsRequest(serial, tag.tagId, patchInfo, index)
         return when (val outcome = bridge.requestCredentials(request)) {
@@ -69,3 +70,5 @@ internal class StreamingSetup(
         return RefusalReason.StorageFailed
     }
 }
+
+private const val STREAMING_START_INDEX = 1

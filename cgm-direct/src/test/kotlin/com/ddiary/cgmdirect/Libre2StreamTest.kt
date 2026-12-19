@@ -117,6 +117,7 @@ class Libre2StreamTest {
         rig.link.events(BleEvent.Connected)
         runCurrent()
         assertEquals(listOf("direct"), rig.link.commands)
+        assertContentEquals(testTransport().loginFor(5), rig.link.armed)
         rig.link.events(BleEvent.ServicesDiscovered)
         runCurrent()
         assertEquals(listOf("direct", "login"), rig.link.commands)

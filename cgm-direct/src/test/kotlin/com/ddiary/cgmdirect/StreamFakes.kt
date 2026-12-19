@@ -18,6 +18,12 @@ class FakeGattLink(val events: (BleEvent) -> Unit) : GattLink {
         commands += if (autoConnect) "auto" else "direct"
     }
 
+    var armed: ByteArray? = null
+
+    override fun armLogin(buffer: ByteArray?) {
+        armed = buffer
+    }
+
     override fun writeLogin(buffer: ByteArray) {
         commands += "login"
         login = buffer

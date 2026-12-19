@@ -34,10 +34,15 @@ class AndroidGattLink(
     private val events: (BleEvent) -> Unit,
 ) : GattLink {
     private var gatt: BluetoothGatt? = null
+
+    @Volatile private var armed: ByteArray? = null
+
+    @Volatile private var loginSent = false
     internal val callback: BluetoothGattCallback = Callback()
 
     override fun connect(autoConnect: Boolean) {
         close()
+        loginSent = false
         val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter
         val opened = try {
             adapter?.getRemoteDevice(mac.joinToString(":") { "%02X".format(it) })
@@ -49,7 +54,12 @@ class AndroidGattLink(
         if (opened == null) events(BleEvent.Disconnected)
     }
 
+    override fun armLogin(buffer: ByteArray?) {
+        armed = buffer
+    }
+
     override fun writeLogin(buffer: ByteArray) {
+        if (loginSent) return
         val characteristic = gatt?.getService(Libre2Gatt.SERVICE)?.getCharacteristic(Libre2Gatt.LOGIN)
         if (characteristic == null || !write(characteristic, buffer)) events(BleEvent.LoginWritten(false))
     }
@@ -119,7 +129,12 @@ class AndroidGattLink(
 
         override fun onServicesDiscovered(gatt: BluetoothGatt?, status: Int) {
             val found = gatt?.getService(Libre2Gatt.SERVICE)?.getCharacteristic(Libre2Gatt.LOGIN) != null
-            if (status == BluetoothGatt.GATT_SUCCESS && found) events(BleEvent.ServicesDiscovered)
+            if (status != BluetoothGatt.GATT_SUCCESS || !found) return
+            // The sensor drops an unauthenticated link fast, so the armed login goes out here, first (D236).
+            val login = armed
+            val characteristic = gatt?.getService(Libre2Gatt.SERVICE)?.getCharacteristic(Libre2Gatt.LOGIN)
+            loginSent = login != null && characteristic != null && write(characteristic, login)
+            events(BleEvent.ServicesDiscovered)
         }
 
         override fun onCharacteristicWrite(
