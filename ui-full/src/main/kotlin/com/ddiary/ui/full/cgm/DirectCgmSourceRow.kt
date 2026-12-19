@@ -1,0 +1,50 @@
+package com.ddiary.ui.full.cgm
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import com.ddiary.domain.SourceId
+import com.ddiary.ui.full.R
+import com.ddiary.ui.theme.DdiaryColors
+import com.ddiary.ui.theme.DdiaryDimensions
+import com.ddiary.ui.theme.DdiaryTypography
+
+/** The "Libre 2 direct" row after the Level A rows of Settings → Data sources (UI spec 0010 section 2). */
+@Composable
+fun directCgmSourceRow(model: DirectCgmModel, onClick: () -> Unit) {
+    val colors = DdiaryColors.from(MaterialTheme.colorScheme)
+    val typography = DdiaryTypography.from(MaterialTheme.typography)
+    val pill = model.sensor?.pill
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = DdiaryDimensions.minTouchTarget)
+            .clickable(onClick = onClick)
+            .semantics(mergeDescendants = true) {}
+            .padding(vertical = DdiaryDimensions.space2),
+    ) {
+        Text(
+            text = stringResource(R.string.cgm_direct_row_title),
+            style = typography.body,
+            color = colors.glucoseValue,
+        )
+        Text(
+            text = if (pill == null) stringResource(R.string.cgm_direct_not_set_up) else pillText(pill),
+            style = typography.meta,
+            color = colors.glucoseUnit,
+        )
+    }
+}
+
+/** The `cgm_direct` text of the header's source line; `null` for every other source (UI spec 0010 section 8). */
+@Composable
+fun directCgmHeaderSourceLabel(sourceId: SourceId, age: String): String? =
+    if (sourceId == SourceId.CGM_DIRECT) stringResource(R.string.header_source_cgm_direct, age) else null

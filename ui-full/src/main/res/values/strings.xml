@@ -39,4 +39,43 @@
     <string name="widget_in_range">in range</string>
     <string name="widget_below_range">below range</string>
     <string name="widget_above_range">above range</string>
+
+    <!-- direct CGM (UI spec 0010) -->
+    <string name="cgm_direct_row_title">Libre 2 direct</string>
+    <string name="cgm_direct_not_set_up">Not set up</string>
+    <string name="cgm_direct_streaming">Streaming · %1$s ago</string>
+    <string name="cgm_direct_warm_up">Warm-up · %1$s left</string>
+    <string name="cgm_direct_no_packets">No packets for %1$s · reconnecting</string>
+    <string name="cgm_direct_ended">Sensor ended</string>
+    <string name="cgm_direct_oop2_ok">OOP2 installed · signature pinned</string>
+    <string name="cgm_direct_oop2_missing">OOP2 not installed</string>
+    <string name="cgm_direct_oop2_changed">OOP2 signature changed</string>
+    <string name="cgm_direct_card_title">Libre 2 · %1$s</string>
+    <string name="cgm_direct_running">Running %1$s · ends in %2$s</string>
+    <string name="cgm_direct_last_scan">Last NFC scan %1$s · +%2$d history points</string>
+    <string name="cgm_direct_scale_factory">Scale: factory</string>
+    <string name="cgm_direct_scan_hint">Start the sensor in LibreLink first, then hold the phone to it.</string>
+    <string name="cgm_direct_hold_phone">Hold the phone to the sensor</string>
+    <string name="cgm_direct_reading">Reading the sensor…</string>
+    <string name="cgm_direct_scan_again">Scan again</string>
+    <string name="cgm_direct_release">Release sensor</string>
+    <string name="cgm_direct_new_sensor">New sensor</string>
+    <string name="cgm_direct_backfill_done">+%1$d history points</string>
+    <string name="cgm_direct_fill_hint">Hold the phone to the sensor to fill the history</string>
+    <string name="cgm_direct_error_oop2_timeout">OOP2 did not answer — try again</string>
+    <string name="cgm_direct_error_unsupported">This sensor is not supported</string>
+    <string name="cgm_direct_error_not_started">Sensor not started — start it in LibreLink</string>
+    <string name="cgm_direct_error_scan">Scan failed — hold the phone still and try again</string>
+    <string name="cgm_direct_permission_needed">Bluetooth permission needed</string>
+    <string name="cgm_direct_allow">Allow</string>
+    <string name="cgm_direct_takeover_title">Take over the sensor?</string>
+    <string name="cgm_direct_takeover_message">ddiary will be the only app getting this sensor\'s Bluetooth. The companion and LibreLink stop getting live values and alarms. Values use the factory scale, without meter calibration. To give the sensor back, scan it in the companion.</string>
+    <string name="cgm_direct_takeover_confirm">Take over and scan</string>
+    <string name="cgm_direct_release_message">ddiary stops reading this sensor. Scan it in the companion or LibreLink to give it back.</string>
+    <string name="cgm_direct_release_confirm">Release</string>
+    <string name="cgm_direct_oop2_changed_message">The OOP2 app was reinstalled with a different signature. Use it only if you installed it yourself.</string>
+    <string name="cgm_direct_oop2_trust">Trust new signature</string>
+    <string name="header_source_cgm_direct">Libre 2 · factory · %1$s ago</string>
+    <string name="cgm_direct_duration_days_hours">%1$d d %2$d h</string>
+    <string name="cgm_direct_oop2_help">What is OOP2?</string>
 </resources>
