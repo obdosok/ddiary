@@ -10,7 +10,7 @@ internal fun usedChecksLens(used: List<UsedCheck>): CalibrationLens =
     if (used.isEmpty()) IdentityCalibrationLens else MeterOffsetCalibrationLens(used)
 
 /**
- * Re-imports the 5-minute slots whose shown value differs between two sets of used checks
+ * Re-imports the sensor minutes whose shown value differs between two sets of used checks
  * (docs/specs/0010-calibration.md items 9-10). Only the range the changed checks can reach is read:
  * from 2 hours before the earliest changed check up to the first unchanged check after the latest
  * changed one, where the newest check alone decides; with none, up to the newest stored minute.
@@ -33,7 +33,6 @@ internal class SlotReimporter(
         val newLens = usedChecksLens(newUsed)
         val revision = revisions.next()
         val events = store.readings.readBetween(serial, fromMs, untilMs)
-            .filter { it.sensorMinute % SLOT_MINUTES == 0 }
             .mapNotNull { slotEvent(serial, it, oldLens, newLens, revision) }
         if (events.isNotEmpty()) entries.importBatch(events, traceId)
     }
@@ -48,7 +47,6 @@ internal class SlotReimporter(
         val lens = usedChecksLens(used)
         val revision = revisions.next()
         val events = store.readings.readBetween(serial, fromMs, untilMs)
-            .filter { it.sensorMinute % SLOT_MINUTES == 0 }
             .map { directGlucoseEvent(serial, it, revision, lens.apply(it.factoryMgDl, it.time, serial)) }
         if (events.isNotEmpty()) entries.importBatch(events, traceId)
     }
@@ -66,7 +64,6 @@ internal class SlotReimporter(
     }
 
     private companion object {
-        const val SLOT_MINUTES = 5
         const val FADE_MS = (MeterOffsetMethod.BACKWARD_FADE_HOURS * 3_600_000.0).toLong()
     }
 }

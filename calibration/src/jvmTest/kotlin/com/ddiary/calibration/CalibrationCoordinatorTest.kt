@@ -147,7 +147,7 @@ class CalibrationCoordinatorTest {
         assertEquals(firstValues, (0..200 step 5).associateWith { shown(it) })
         assertTrue(checkNotNull(level(120)).sourceRevision!! > excludedRevision)
         assertTrue(excludedRevision > firstRevision)
-        assertEquals(41, glucose.rows.size)
+        assertEquals(201, glucose.rows.size)
     }
 
     @Test

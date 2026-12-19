@@ -65,21 +65,12 @@ class DirectCgmPipelineTest {
     }
 
     @Test
-    fun minutesNotDivisibleByFiveStayInDataFOnly() = runTest {
-        pipeline().onMinutes(listOf(minute(1), minute(2), minute(3), minute(4), minute(6)))
-
-        assertEquals(5, readings.stored.getValue(SERIAL).size)
-        assertEquals(0, glucose.importCalls)
-        assertTrue(glucose.rows.isEmpty())
-    }
-
-    @Test
-    fun aBatchStoresEveryMinuteAndImportsOnlyTheSlots() = runTest {
+    fun aBatchStoresAndImportsEveryMinuteInOneCall() = runTest {
         pipeline().onMinutes((0..10).map { minute(it) })
 
         assertEquals(11, readings.stored.getValue(SERIAL).size)
         val ids = glucose.rows.keys.map { it.second }.toSet()
-        assertEquals(setOf("libre2:$SERIAL:0", "libre2:$SERIAL:5", "libre2:$SERIAL:10"), ids)
+        assertEquals((0..10).map { "libre2:$SERIAL:$it" }.toSet(), ids)
         assertEquals(1, glucose.importCalls)
     }
 
