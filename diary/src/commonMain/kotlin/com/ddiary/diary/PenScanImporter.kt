@@ -51,12 +51,13 @@ class PenScanImporter(
         }
         val companions = doses.filter { it.category == category && !it.isAirShot && it.source != SourceId.NFC_PEN }
         val context = PenRecordContext(scan.serial, pen.insulinId, category, site, now)
-        var alreadyInDiary = 0
+        val alreadyInDiary = mutableListOf<PenAlreadyInDiary>()
         val records = mutableListOf<InsulinRecord>()
         for (index in eligible) {
             val reading = scan.readings[index]
-            if (companions.any { matchesCompanion(it, reading) }) {
-                alreadyInDiary++
+            val match = companions.firstOrNull { matchesCompanion(it, reading) }
+            if (match != null) {
+                alreadyInDiary += PenAlreadyInDiary(reading.eventTime, reading.units, match.source)
             } else {
                 records += penRecord(context, reading, airShots[index])
             }
@@ -65,7 +66,7 @@ class PenScanImporter(
         persist(traceId) { penPorts.penRegistry.markRead(scan.serial, now) }
         return PenImportResult.Imported(
             newRecords = written.newRecords,
-            alreadyInDiary = alreadyInDiary,
+            alreadyInDiary = alreadyInDiary.sortedBy { it.eventTime.utcEpochMs },
             ignored = written.ignored,
             skipped = scan.readings.size - eligible.size,
         )

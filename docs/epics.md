@@ -385,6 +385,7 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
   8. [T10.16](tasks/C10/T10.16-screen-nfc-pen-scan-flow.md) — NFC pen sheet in `:ui-core` (A, R1, M; after 6)
   9. [T10.41](tasks/C10/T10.41-settings-nfc-pens.md) — Settings → NFC pens and the air-shot window (A, R1, M; after 3 and 5)
   10. [T11.32](tasks/C11/T11.32-app-nfc-reader-mode-wiring.md) — NFC reader-mode switch and pen wiring in both apps, NFC in the manifest check (A, R3, S; after T02.44; last; the owner merges)
+  11. [T04.44](tasks/C04/T04.44-pen-already-in-diary-rows.md) — "already in the diary" rows on the pen result sheet (A, R2, S; after 6; deferred from T10.16)
 
 ### Later: Physiological Model
 

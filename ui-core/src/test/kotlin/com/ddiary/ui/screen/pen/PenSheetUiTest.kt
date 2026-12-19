@@ -105,6 +105,7 @@ class PenSheetUiTest {
 
         composeRule.onNodeWithText("No new doses").assertIsDisplayed()
         composeRule.onNodeWithText("New doses: 0 · already in the diary: 1 · site: Not set").assertIsDisplayed()
+        composeRule.onNodeWithText("already in the diary (entered manually)").assertIsDisplayed()
         composeRule.onNodeWithText("Undo import").assertDoesNotExist()
         composeRule.onAllNodes(isToggleable()).assertCountEquals(0)
         composeRule.onNodeWithText("Done").assertIsEnabled()

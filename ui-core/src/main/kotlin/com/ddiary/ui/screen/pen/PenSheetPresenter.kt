@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.first
 
 private val PEN_FAILED = LogEventCode("ui.nfc_pen_failed")
 private const val SERIAL_TAIL_LENGTH = 4
+private const val ALREADY_ROWS_WINDOW_MS = 24L * 60L * 60L * 1_000L
 
 /** Builds the sheet states from storage reads and logs the redacted failures of the pen flow. */
 internal class PenSheetPresenter(private val dependencies: PenSheetDependencies) {
@@ -43,7 +44,16 @@ internal class PenSheetPresenter(private val dependencies: PenSheetDependencies)
                     isAirShot = it.isAirShot,
                 )
             },
-            alreadyInDiary = result.alreadyInDiary,
+            alreadyInDiary = result.alreadyInDiary.size,
+            alreadyRows = result.alreadyInDiary
+                .filter { it.eventTime.utcEpochMs >= dependencies.clock.nowUtcEpochMs() - ALREADY_ROWS_WINDOW_MS }
+                .map {
+                    PenAlreadyRow(
+                        timeText = formatter.formatTime(it.eventTime),
+                        doseText = formatter.formatDose(it.units),
+                        source = it.source,
+                    )
+                },
             site = site,
         )
     }

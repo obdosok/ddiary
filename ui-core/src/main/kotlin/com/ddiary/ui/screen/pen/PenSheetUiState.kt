@@ -23,11 +23,15 @@ sealed interface PenSheetUiState {
         val canSave: Boolean get() = selectedInsulinId != null && !isSaving
     }
 
-    /** With no [doses] this is the Nothing new state. */
+    /**
+     * With no [doses] this is the Nothing new state. [alreadyInDiary] counts every skipped reading;
+     * [alreadyRows] lists only those of the last 24 hours.
+     */
     data class Result(
         val insulinName: String,
         val doses: List<PenDoseRow>,
         val alreadyInDiary: Int,
+        val alreadyRows: List<PenAlreadyRow>,
         val site: InjectionSiteOption?,
         val actionFailed: Boolean = false,
         val isBusy: Boolean = false,
