@@ -1,6 +1,7 @@
 package com.ddiary.cgmdirect
 
 import com.ddiary.common.Clock
+import com.ddiary.common.Severity
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
@@ -38,6 +39,7 @@ internal class StreamSession(
     private val machine = BleSessionMachine(env.clock, PacketAssembler(env.clock))
     private val link = parts.linkFactory(transport.mac) { inbox.trySend(StreamInput.Radio(it)) }
     private val decoder = PacketDecoder(parts, transport, env.log, env.workDispatcher)
+    private val trace = BleCycleTrace()
     private lateinit var scope: CoroutineScope
     private lateinit var timers: StreamTimers
     private lateinit var wakeLock: WakeLockKeeper
@@ -63,7 +65,11 @@ internal class StreamSession(
 
     private fun handle(input: StreamInput) {
         when (input) {
-            is StreamInput.Radio -> execute(machine.onEvent(input.event))
+            is StreamInput.Radio -> {
+                trace.observe(input.event)
+                execute(machine.onEvent(input.event))
+                if (input.event == BleEvent.Disconnected) trace.closed()?.let { env.log.event(it, Severity.INFO) }
+            }
             is StreamInput.Refreshed -> refreshed(input)
             StreamInput.Tick -> timers.takeOverdue().forEach { execute(machine.onEvent(BleEvent.TimerFired(it))) }
         }
@@ -92,7 +98,10 @@ internal class StreamSession(
             BleCommand.RequestUnlockRefresh -> requestRefresh(machine.nextConnectionIndex)
             BleCommand.AcquireWakeLock -> wakeLock.acquire()
             BleCommand.ReleaseWakeLock -> wakeLock.release()
-            is BleCommand.DeliverPacket -> decoder.offer(command.packet, env.clock.nowUtcEpochMs())
+            is BleCommand.DeliverPacket -> {
+                trace.packetDelivered()
+                decoder.offer(command.packet, env.clock.nowUtcEpochMs())
+            }
             is BleCommand.PersistConnectionIndex -> persistIndex(command.connectionIndex)
             is BleCommand.PublishStatus ->
                 parts.sink.accept(
@@ -104,7 +113,12 @@ internal class StreamSession(
 
     private fun writeLogin(index: Int) {
         val buffer = transport.loginFor(index)
-        if (buffer == null) inbox.trySend(StreamInput.Radio(BleEvent.LoginWritten(false))) else link.writeLogin(buffer)
+        if (buffer == null) {
+            trace.noLogin(index, transport.unlock)
+            inbox.trySend(StreamInput.Radio(BleEvent.LoginWritten(false)))
+        } else {
+            link.writeLogin(buffer)
+        }
     }
 
     private fun persistIndex(index: Int) {
