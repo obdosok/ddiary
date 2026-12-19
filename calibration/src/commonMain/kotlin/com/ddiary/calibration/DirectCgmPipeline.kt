@@ -12,8 +12,6 @@ import com.ddiary.dataf.LevelFStorageException
 import com.ddiary.dataf.SensorReading
 import com.ddiary.diary.GlucoseEntryService
 import com.ddiary.domain.DomainError
-import com.ddiary.domain.SourceId
-import com.ddiary.domain.glucose.GlucoseSourceEvent
 
 /**
  * Direct CGM pipeline (docs/specs/0010-calibration.md; ADR 0011 Sections 2-3): every minute goes to
@@ -80,13 +78,8 @@ class DirectCgmPipeline(
         store.readings.readBetween(serial, slot.time.utcEpochMs, slot.time.utcEpochMs + 1)
             .firstOrNull { it.sensorMinute == slot.sensorMinute }
 
-    private fun toEvent(serial: String, stored: SensorReading, revision: Long) = GlucoseSourceEvent.Active(
-        source = SourceId.CGM_DIRECT,
-        externalId = "libre2:$serial:${stored.sensorMinute}",
-        sourceRevision = revision,
-        eventTime = stored.time,
-        mgDl = lens.apply(stored.factoryMgDl, stored.time),
-    )
+    private fun toEvent(serial: String, stored: SensorReading, revision: Long) =
+        directGlucoseEvent(serial, stored, revision, lens.apply(stored.factoryMgDl, stored.time))
 
     private fun logFailure(traceId: TraceId, code: LogEventCode, failure: Throwable) {
         logger.log(
