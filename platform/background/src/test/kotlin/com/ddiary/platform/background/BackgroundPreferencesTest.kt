@@ -5,6 +5,7 @@ import org.robolectric.RuntimeEnvironment
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -34,5 +35,17 @@ class BackgroundPreferencesTest {
         assertFalse(reopened.isEnabled)
         assertEquals(false, reopened.showOnLockScreenUpdates.first())
         assertFalse(prefs.showOnLockScreenUpdates.first())
+    }
+
+    @Test
+    fun setupCardHiddenDayPersistsAndCanBeCleared() {
+        val prefs = BackgroundPreferences.create(context)
+        assertNull(prefs.setupCardHiddenOnDay)
+
+        prefs.setupCardHiddenOnDay = 20_807L
+        assertEquals(20_807L, BackgroundPreferences.create(context).setupCardHiddenOnDay)
+
+        prefs.setupCardHiddenOnDay = null
+        assertNull(BackgroundPreferences.create(context).setupCardHiddenOnDay)
     }
 }
