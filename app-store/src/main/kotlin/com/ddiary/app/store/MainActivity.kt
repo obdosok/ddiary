@@ -17,8 +17,10 @@ import com.ddiary.ui.screen.history.historyViewModelFactory
 import com.ddiary.ui.screen.home.HomeViewModel
 import com.ddiary.ui.screen.home.homeViewModelFactory
 import com.ddiary.ui.screen.settings.AiSettingsViewModel
+import com.ddiary.ui.screen.settings.BackgroundSettingsViewModel
 import com.ddiary.ui.screen.settings.BasalScheduleViewModel
 import com.ddiary.ui.screen.settings.DataSourcesViewModel
+import com.ddiary.ui.screen.settings.ErrorLogViewModel
 import com.ddiary.ui.screen.settings.InjectionSitesViewModel
 import com.ddiary.ui.screen.settings.InsulinCatalogViewModel
 import com.ddiary.ui.screen.settings.InsulinEditViewModel
@@ -26,6 +28,8 @@ import com.ddiary.ui.screen.settings.SettingsDependencies
 import com.ddiary.ui.screen.settings.SettingsViewModel
 import com.ddiary.ui.screen.settings.SiteEditViewModel
 import com.ddiary.ui.screen.settings.aiSettingsViewModelFactory
+import com.ddiary.ui.screen.settings.backgroundSettingsViewModelFactory
+import com.ddiary.ui.screen.settings.errorLogViewModelFactory
 import com.ddiary.ui.screen.settings.basalScheduleViewModelFactory
 import com.ddiary.ui.screen.settings.injectionSitesViewModelFactory
 import com.ddiary.ui.screen.settings.insulinCatalogViewModelFactory
@@ -123,8 +127,20 @@ private fun rememberSettingsViewModels(
         key = "ai-settings",
         factory = remember(application) { aiSettingsViewModelFactory(application.ai.settingsDependencies) },
     )
+    val background: BackgroundSettingsViewModel = viewModel(
+        key = "background-settings",
+        factory = remember(application) {
+            backgroundSettingsViewModelFactory(application.backgroundSystem, application.logging.clock)
+        },
+    )
+    val errorLog: ErrorLogViewModel = viewModel(
+        key = "error-log",
+        factory = remember(application) {
+            errorLogViewModelFactory(errorLogDependencies(application, application.logging, application.offsetResolver))
+        },
+    )
     return SettingsViewModels(
-        settings, catalog, edit, sites, siteEdit, basalSchedule, dataSources, aiSettings,
+        settings, catalog, edit, sites, siteEdit, basalSchedule, dataSources, aiSettings, background, errorLog,
     )
 }
 

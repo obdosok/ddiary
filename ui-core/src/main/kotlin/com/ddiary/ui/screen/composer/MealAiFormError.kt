@@ -1,3 +1,3 @@
 package com.ddiary.ui.screen.composer
 
-enum class MealAiFormError { OFFLINE, KEY, FAILED, PHOTO }
+enum class MealAiFormError { OFFLINE, KEY, MODEL, LIMIT, FAILED, PHOTO }

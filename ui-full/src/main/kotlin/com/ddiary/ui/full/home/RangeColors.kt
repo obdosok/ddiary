@@ -8,10 +8,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import com.ddiary.ui.theme.DdiaryTheme
 
-private const val LIGHT_RANGE_LOW_ARGB = 0xFFEC4647
-private const val DARK_RANGE_LOW_ARGB = 0xFFE5484D
-private const val LIGHT_RANGE_HIGH_ARGB = 0xFFF2A600
-private const val DARK_RANGE_HIGH_ARGB = 0xFFC98E0A
+internal const val LIGHT_RANGE_LOW_ARGB = 0xFFEC4647
+internal const val DARK_RANGE_LOW_ARGB = 0xFFE5484D
+internal const val LIGHT_RANGE_HIGH_ARGB = 0xFFF2A600
+internal const val DARK_RANGE_HIGH_ARGB = 0xFFC98E0A
 private const val LIGHT_TARGET_BAND_ALPHA = 0.06f
 private const val DARK_TARGET_BAND_ALPHA = 0.08f
 private const val DARK_BACKGROUND_LUMINANCE_THRESHOLD = 0.5f

@@ -13,4 +13,5 @@ data class SettingsUiState(
     val sites: InjectionSitesUiState = InjectionSitesUiState(),
     val dataSources: DataSourcesUiState = DataSourcesUiState(),
     val ai: AiRowSummary = AiRowSummary(),
+    val background: BackgroundUiState = BackgroundUiState(),
 )

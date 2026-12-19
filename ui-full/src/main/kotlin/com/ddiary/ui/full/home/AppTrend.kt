@@ -124,7 +124,7 @@ internal fun spokenSign(
     }
 }
 
-private fun trendWordRes(arrow: TrendArrow): Int = when (arrow) {
+internal fun trendWordRes(arrow: TrendArrow): Int = when (arrow) {
     TrendArrow.FLAT -> R.string.full_trend_flat
     TrendArrow.RISING -> R.string.full_trend_rising
     TrendArrow.FALLING -> R.string.full_trend_falling
@@ -134,7 +134,7 @@ private fun trendWordRes(arrow: TrendArrow): Int = when (arrow) {
     TrendArrow.FALLING_VERY_FAST -> R.string.full_trend_falling_very_fast
 }
 
-private fun arrowGlyph(arrow: TrendArrow): String = when (arrow) {
+internal fun arrowGlyph(arrow: TrendArrow): String = when (arrow) {
     TrendArrow.FLAT -> "\u2192"
     TrendArrow.RISING -> "\u2197"
     TrendArrow.FALLING -> "\u2198"

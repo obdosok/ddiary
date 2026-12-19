@@ -458,6 +458,8 @@
     <string name="ai_save_checked">Проверил, сохранить</string>
     <string name="ai_error_offline">Нет связи с %1$s. Повторите или введите вручную.</string>
     <string name="ai_error_key">%1$s не принял ключ. Проверьте его в настройках.</string>
+    <string name="ai_error_model">%1$s не знает модель «%2$s». Проверьте название модели в настройках.</string>
+    <string name="ai_error_limit">%1$s ограничивает запросы или на счёте нет средств. Повторите позже или проверьте аккаунт.</string>
     <string name="ai_error_failed">Не удалось оценить. Введите вручную или уточните описание.</string>
     <string name="ai_setup_title">Настройте ИИ</string>
     <string name="ai_setup_body">Выберите провайдера и добавьте свой ключ в настройках, чтобы оценивать еду.</string>
@@ -499,6 +501,41 @@
     <string name="background_channel_name">Текущий сахар</string>
     <string name="background_notification_public">ddiary · фоновое обновление</string>
     <string name="background_waiting">ddiary · ожидаем данные</string>
+    <!-- Settings → Background updates and the Home setup card (UI spec 0015) -->
+    <string name="background_section">Фоновое обновление</string>
+    <string name="background_notifications">Уведомления</string>
+    <string name="background_exact_timing">Точное время</string>
+    <string name="background_exact_timing_helper">Во сне телефона обновления могут опаздывать</string>
+    <string name="background_battery">Оптимизация батареи</string>
+    <string name="background_battery_helper">На некоторых телефонах нужно ещё включить автозапуск ddiary в настройках телефона</string>
+    <string name="background_allowed">Разрешено</string>
+    <string name="background_not_allowed">Не разрешено</string>
+    <string name="background_allow">Разрешить</string>
+    <string name="background_not_optimised">Не оптимизируется</string>
+    <string name="background_optimised">Оптимизируется</string>
+    <string name="background_change">Изменить</string>
+    <string name="background_lock_screen">Показывать сахар на экране блокировки</string>
+    <string name="background_setup_title">Обновлять данные в фоне</string>
+    <string name="background_setup_action">Настроить</string>
+    <string name="background_setup_later">Не сейчас</string>
+
+    <!-- Error log (T11.26) -->
+    <string name="settings_error_log">Журнал ошибок</string>
+    <string name="error_log_filter_problems">Проблемы</string>
+    <string name="error_log_filter_all">Все</string>
+    <string name="error_log_level_error">Ошибка</string>
+    <string name="error_log_level_warn">Предупреждение</string>
+    <string name="error_log_level_info">Инфо</string>
+    <string name="error_log_level_debug">Отладка</string>
+    <string name="error_log_repeat">×%1$d</string>
+    <string name="error_log_trace_id">ID цепочки</string>
+    <string name="error_log_show_trace">Показать цепочку</string>
+    <string name="error_log_trace_chip">Цепочка %1$s</string>
+    <string name="error_log_trace_clear">Сбросить фильтр цепочки</string>
+    <string name="error_log_empty">Записей нет.</string>
+    <string name="error_log_read_failed">Не удалось прочитать журнал.</string>
+    <string name="error_log_share">Поделиться</string>
+    <string name="error_log_export_failed">Не удалось подготовить файл журнала.</string>
     <string name="nfc_pen_reading">Читаю ручку…</string>
     <string name="nfc_pen_reading_hint">Держите ручку у задней панели телефона, пока не появится результат</string>
     <string name="nfc_pen_new_title">Новая ручка</string>

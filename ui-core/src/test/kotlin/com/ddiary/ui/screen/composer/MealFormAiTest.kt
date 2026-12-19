@@ -1,6 +1,7 @@
 package com.ddiary.ui.screen.composer
 
 import com.ddiary.common.LogEventCode
+import com.ddiary.common.Severity
 import com.ddiary.diary.AiAvailability
 import com.ddiary.domain.meal.MacroSource
 import com.ddiary.mealai.MealAiError
@@ -341,22 +342,26 @@ class MealFormAiTest {
     }
 
     @Test
-    fun eachErrorKindMapsToItsBannerAndKeepsEveryFormValue() = runMealFormTest {
+    fun eachErrorKindMapsToItsBannerAndLogsItsCodeOnceWithoutTheReason() = runMealFormTest {
         val cases = listOf(
-            MealAiError.TransportFailure(null, "timeout") to MealAiFormError.OFFLINE,
-            MealAiError.TransportFailure(503, "down") to MealAiFormError.OFFLINE,
-            MealAiError.TransportFailure(429, "slow") to MealAiFormError.OFFLINE,
-            MealAiError.TransportFailure(401, "key") to MealAiFormError.KEY,
-            MealAiError.TransportFailure(403, "key") to MealAiFormError.KEY,
-            MealAiError.TransportFailure(404, "model") to MealAiFormError.FAILED,
-            MealAiError.Refusal to MealAiFormError.FAILED,
-            MealAiError.ContractViolation("schema") to MealAiFormError.FAILED,
-            MealAiError.DosingAdviceRejected("dose") to MealAiFormError.FAILED,
-            MealAiError.Truncated to MealAiFormError.FAILED,
-            MealAiError.ToolLoopLimitExceeded to MealAiFormError.FAILED,
-            MealAiError.CallBudgetExceeded to MealAiFormError.FAILED,
+            Triple(MealAiError.TransportFailure(null, "timeout"), MealAiFormError.OFFLINE, "no_response"),
+            Triple(MealAiError.TransportFailure(408, "slow"), MealAiFormError.OFFLINE, "http_408"),
+            Triple(MealAiError.TransportFailure(500, "down"), MealAiFormError.OFFLINE, "http_500"),
+            Triple(MealAiError.TransportFailure(503, "down"), MealAiFormError.OFFLINE, "http_503"),
+            Triple(MealAiError.TransportFailure(429, "slow"), MealAiFormError.LIMIT, "http_429"),
+            Triple(MealAiError.TransportFailure(402, "credit"), MealAiFormError.LIMIT, "http_402"),
+            Triple(MealAiError.TransportFailure(401, "key"), MealAiFormError.KEY, "http_401"),
+            Triple(MealAiError.TransportFailure(403, "key"), MealAiFormError.KEY, "http_403"),
+            Triple(MealAiError.TransportFailure(404, "model"), MealAiFormError.MODEL, "http_404"),
+            Triple(MealAiError.TransportFailure(400, "bad"), MealAiFormError.FAILED, "http_400"),
+            Triple(MealAiError.Refusal, MealAiFormError.FAILED, "refusal"),
+            Triple(MealAiError.ContractViolation("schema"), MealAiFormError.FAILED, "contract_violation"),
+            Triple(MealAiError.DosingAdviceRejected("dose"), MealAiFormError.FAILED, "dosing_advice_rejected"),
+            Triple(MealAiError.Truncated, MealAiFormError.FAILED, "truncated"),
+            Triple(MealAiError.ToolLoopLimitExceeded, MealAiFormError.FAILED, "tool_loop_limit"),
+            Triple(MealAiError.CallBudgetExceeded, MealAiFormError.FAILED, "call_budget"),
         )
-        for ((error, expected) in cases) {
+        for ((error, expected, kind) in cases) {
             val r = rig()
             r.analysis.responder = { failed(error) }
             r.h.controller.onComponentAdded("Toast")
@@ -366,13 +371,46 @@ class MealFormAiTest {
 
             assertEquals(expected, r.h.meal.ai.error, error.toString())
             assertEquals("Provider", r.h.meal.ai.providerName)
+            assertEquals("model-x", r.h.meal.ai.model)
             assertEquals(listOf("Toast"), r.h.meal.components.map { it.nameText })
             assertEquals("two boiled eggs", r.h.meal.search.query)
             assertFalse(r.h.meal.ai.inFlight)
-            assertTrue(r.h.logger.records.isEmpty())
+            val record = r.h.logger.records.single()
+            assertEquals(LogEventCode("ui.meal_ai_failed.$kind"), record.eventCode)
+            assertEquals(Severity.WARN, record.severity)
+            assertNull(record.error)
+            val text = record.toString()
+            listOf("timeout", "slow", "down", "credit", "schema", "dose", "model-x", "Provider").forEach {
+                assertFalse(text.contains(it), it)
+            }
 
             r.h.controller.onAiErrorDismissed()
             assertNull(r.h.meal.ai.error)
         }
+    }
+
+    @Test
+    fun aSuccessLogsNothing() = runMealFormTest {
+        val r = rig()
+        r.parse()
+        advanceUntilIdle()
+
+        assertTrue(r.h.logger.records.isEmpty())
+    }
+
+    @Test
+    fun aCancelledRequestThatWouldHaveFailedIsNotLogged() = runMealFormTest {
+        val r = rig()
+        r.analysis.gate = CompletableDeferred()
+        r.analysis.responder = { failed(MealAiError.TransportFailure(404, "model")) }
+        r.parse()
+        runCurrent()
+
+        r.h.controller.onParseCancelled()
+        r.analysis.gate?.complete(Unit)
+        advanceUntilIdle()
+
+        assertTrue(r.h.logger.records.isEmpty())
+        assertNull(r.h.meal.ai.error)
     }
 }

@@ -75,10 +75,15 @@ internal fun respond(components: List<MealComponent>, notes: String = "assumed 2
     ),
     requestHash = "hash-${hashCounter++}",
     providerName = "Provider",
+    model = "model-x",
 )
 
-internal fun failed(error: MealAiError) =
-    MealAiResponse.Done(MealAnalysisResult.Failure(error), requestHash = "failed", providerName = "Provider")
+internal fun failed(error: MealAiError) = MealAiResponse.Done(
+    MealAnalysisResult.Failure(error),
+    requestHash = "failed",
+    providerName = "Provider",
+    model = "model-x",
+)
 
 internal fun eggs(count: Double = 2.0, name: String = "Boiled egg") = MealComponent(
     name = name,

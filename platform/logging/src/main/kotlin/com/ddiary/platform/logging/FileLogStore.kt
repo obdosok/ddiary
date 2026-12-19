@@ -60,12 +60,10 @@ internal class FileLogStore(
     @Throws(IOException::class)
     private fun appendLine(record: LogRecord) {
         val line = LogLineFormat.format(record, config.maxTraceChars)
-        val bytes = line.toByteArray(Charsets.UTF_8)
-        val file = fileFor(bytes.size + NEWLINE_BYTES)
-        FileOutputStream(file, true).use { stream ->
-            stream.write(bytes)
-            stream.write(NEWLINE)
-        }
+        val bytes = (line + "\n").toByteArray(Charsets.UTF_8)
+        val file = fileFor(bytes.size)
+        // One write call, so a concurrent export never sees a line without its newline.
+        FileOutputStream(file, true).use { stream -> stream.write(bytes) }
         prune()
     }
 
@@ -125,7 +123,7 @@ internal class FileLogStore(
 
     private class LogFile(val date: LocalDate, val sequence: Int, val file: File)
 
-    private companion object {
+    internal companion object {
         fun keyOf(record: LogRecord): AggregationKey =
             AggregationKey(record.eventCode.value, record.error?.typeName)
 
@@ -138,10 +136,9 @@ internal class FileLogStore(
         const val DATE_GROUP = 1
         const val SEQUENCE_GROUP = 2
         const val SEQUENCE_DIGITS = 4
-        const val NEWLINE_BYTES = 1
         const val MILLIS_PER_DAY = 86_400_000L
         val DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.BASIC_ISO_DATE
+        /** Also the reader's filter, so both agree on which files are log files (T11.26). */
         val FILE_NAME = Regex("""ddiary-(\d{8})-(\d{4})\.log""")
-        val NEWLINE = byteArrayOf('\n'.code.toByte())
     }
 }

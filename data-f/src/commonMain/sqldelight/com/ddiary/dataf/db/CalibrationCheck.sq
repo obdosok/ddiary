@@ -1,0 +1,42 @@
+CREATE TABLE calibration_check (
+    glucose_record_id TEXT PRIMARY KEY NOT NULL,
+    session_id TEXT NOT NULL,
+    checked_at_ms INTEGER NOT NULL,
+    meter_mg_dl REAL NOT NULL,
+    factory_mg_dl REAL,
+    rate_mg_dl_per_min REAL,
+    verdict TEXT NOT NULL CHECK (verdict IN ('pending', 'used', 'fast_change', 'no_sensor_data', 'too_far')),
+    excluded INTEGER NOT NULL CHECK (excluded IN (0, 1)),
+    offset_mg_dl REAL,
+    method_version INTEGER NOT NULL,
+    updated_at_ms INTEGER NOT NULL
+);
+
+CREATE INDEX calibration_check_session_checked
+ON calibration_check(session_id, checked_at_ms);
+
+-- One row per glucose record; the check is replaced as a whole, so a re-evaluation keeps one row.
+upsert:
+INSERT OR REPLACE INTO calibration_check(glucose_record_id, session_id, checked_at_ms, meter_mg_dl, factory_mg_dl, rate_mg_dl_per_min, verdict, excluded, offset_mg_dl, method_version, updated_at_ms)
+VALUES (:glucose_record_id, :session_id, :checked_at_ms, :meter_mg_dl, :factory_mg_dl, :rate_mg_dl_per_min, :verdict, :excluded, :offset_mg_dl, :method_version, :updated_at_ms);
+
+selectByRecord:
+SELECT *
+FROM calibration_check
+WHERE glucose_record_id = :glucose_record_id;
+
+selectBySession:
+SELECT *
+FROM calibration_check
+WHERE session_id = :session_id
+ORDER BY checked_at_ms, glucose_record_id;
+
+setExcluded:
+UPDATE calibration_check
+SET excluded = :excluded,
+    updated_at_ms = :updated_at_ms
+WHERE glucose_record_id = :glucose_record_id;
+
+deleteByRecord:
+DELETE FROM calibration_check
+WHERE glucose_record_id = :glucose_record_id;

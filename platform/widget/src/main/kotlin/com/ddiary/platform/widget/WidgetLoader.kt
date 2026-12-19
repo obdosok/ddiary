@@ -18,5 +18,5 @@ internal suspend fun loadWidgetState(context: Context, dependencies: WidgetDepen
     }
     val unit = dependencies.settingsRepository.observeDisplayUnit().first()
     val display = readingSummaryDisplay(context.resources, Locale.getDefault(), unit)
-    return buildWidgetState(latest, recent, nowMs, display, dependencies.extension)
+    return buildWidgetState(latest, recent, nowMs, display, dependencies.extension())
 }

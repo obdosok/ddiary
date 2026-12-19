@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Creates the private meal photo store and sweeps unreferenced photo files once on start, off the main
- * thread (T03.18; docs/specs/0003-core-data.md).
+ * thread, and clears the last Error log export from the cache (T03.18; T11.26).
  */
 internal fun startMealPhotoStore(
     context: Context,
@@ -34,6 +34,7 @@ internal fun startMealPhotoStore(
     )
     val sweep = MealPhotoSweep(database, store, logging.clock, logging.logger, Dispatchers.IO)
     scope.launch(Dispatchers.IO) { sweep.run(TraceId(logging.idGenerator.nextId())) }
+    clearLogExport(context, scope)
     return store
 }
 

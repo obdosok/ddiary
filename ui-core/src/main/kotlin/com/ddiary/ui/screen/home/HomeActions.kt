@@ -9,4 +9,5 @@ data class HomeActions(
     val onRefresh: (() -> Unit)? = null,
     val onOpenSources: (() -> Unit)? = null,
     val onRecordClick: (String) -> Unit = {},
+    val backgroundSetup: BackgroundSetupCard? = null,
 )

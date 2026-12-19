@@ -11,7 +11,7 @@ Level F KMP module, `full` only (`com.ddiary.dataf`). See [docs/architecture.md 
 - `LevelFDatabase` (SQLDelight, file `ddiary-f.db`), with an `androidMain` driver factory as in `:core:data` ([ADR 0003 amendment](../adr/0003-storage.md#consequences)).
 - `SensorSessionRepository`: `startOrResume(serial, family, startedAt)`, `updateState(serial, state, at)`, `end(serial, at)`, `observeCurrent()`, `findBySerial(serial)`.
 - `SensorReadingRepository`: `upsertAll(serial, readings)` (idempotent), `readBetween(serial, from, to)` (one-shot range read), `latest(serial)`.
-- `LevelFStorageException(reason)`: the typed storage failure (`DATABASE_FAILURE`, `UNKNOWN_SESSION`); repositories wrap any SQLite error once, never the cancellation, and never put a serial or a value in the message.
+- `LevelFStorageException(reason)`: the typed storage failure (`DATABASE_FAILURE`, `UNKNOWN_SESSION`, `UNKNOWN_CHECK`); repositories wrap any SQLite error once, never the cancellation, and never put a serial or a value in the message.
 - Implementations `SqlDelightSensorSessionRepository` and `SqlDelightSensorReadingRepository` live in this module (no port module); `AndroidLevelFDatabaseFactory` creates `ddiary-f.db`.
 
 ## Behavior & Invariants
