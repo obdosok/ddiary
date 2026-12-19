@@ -17,6 +17,7 @@ import kotlinx.coroutines.withContext
  * row reads as defaults; each setting upserts its own column without touching the other. Stored
  * `display_unit` codes map through `DisplayUnitStorageCode.kt`, and `default_injection_site` stores
  * an `InjectionSite.value` (no SQL foreign key; validated and cleared by `:diary`).
+ * `air_shot_window_minutes` holds the air-shot window (item 5b) and reads as 2 without a row.
  */
 class SqlDelightSettingsRepository(
     private val database: LevelADatabase,
@@ -88,4 +89,19 @@ class SqlDelightSettingsRepository(
             queries.updateAiConsent(host = null, at_ms = null)
         }
     }
+
+    override fun observeAirShotWindowMinutes(): Flow<Int> =
+        queries.selectAirShotWindowMinutes().asFlow().mapToOneOrNull(ioDispatcher)
+            .map { minutes -> minutes?.toInt() ?: DEFAULT_AIR_SHOT_WINDOW_MINUTES }
+
+    override suspend fun setAirShotWindowMinutes(minutes: Int): Unit = withContext(ioDispatcher) {
+        database.transaction {
+            // Same insert-if-missing plus update upsert as the other settings columns.
+            queries.insertRowIfMissing()
+            queries.updateAirShotWindowMinutes(minutes = minutes.toLong())
+        }
+    }
 }
+
+// A missing user_settings row reads as the schema default (docs/specs/0003-core-data.md item 5b).
+private const val DEFAULT_AIR_SHOT_WINDOW_MINUTES = 2

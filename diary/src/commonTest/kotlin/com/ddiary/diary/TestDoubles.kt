@@ -576,6 +576,7 @@ internal class FixedInsulinCatalogRepository(
 internal class FakeSettingsRepository(
     initial: DisplayUnit = DisplayUnit.MG_DL,
     initialSite: InjectionSite? = null,
+    initialAirShotWindow: Int = 2,
 ) : SettingsRepository {
     val saved = mutableListOf<DisplayUnit>()
     val savedSites = mutableListOf<InjectionSite?>()
@@ -614,6 +615,17 @@ internal class FakeSettingsRepository(
 
     override suspend fun clearAiConsent() {
         aiSettings.value = aiSettings.value.copy(consentHost = null, consentAtMs = null)
+    }
+
+    val savedAirShotWindows = mutableListOf<Int>()
+    private val airShotWindow = MutableStateFlow(initialAirShotWindow)
+
+    override fun observeAirShotWindowMinutes(): Flow<Int> = airShotWindow.asStateFlow()
+
+    override suspend fun setAirShotWindowMinutes(minutes: Int) {
+        failure?.let { throw it }
+        savedAirShotWindows += minutes
+        airShotWindow.value = minutes
     }
 }
 
