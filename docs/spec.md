@@ -98,16 +98,16 @@ All events are persisted in the local database and displayed both in the history
 
 #### 3.1.2. Reading Smart Insulin Pens via NFC *(Level A, mandatory feature)*
 - The app supports direct reading of injection history from smart insulin pens via phone NFC (e.g., NovoPen 6 / NovoPen Echo Plus and other compatible models behind a platform adapter abstraction).
-- **Reading:** while ddiary is on screen, holding the pen to the phone reads its dose log (NovoPen 6 / Echo Plus keep the last 800 doses); nothing is read while ddiary is closed, and there is no tap-to-launch ([ADR 0009](adr/0009-nfc-smart-pen-reading.md), [D195](journal.md)). A dose's time is computed from the phone's clock at read time, because the pen keeps only a relative counter ([research 0007](research/0007-novopen-nfc-protocol-and-licensing.md)).
+- **Reading:** while ddiary is on screen, holding the pen to the phone reads its dose log (NovoPen 6 / Echo Plus keep the last 800 doses); nothing is read while ddiary is closed, and there is no tap-to-launch ([ADR 0010](adr/0010-nfc-smart-pen-reading.md), [D199](journal.md)). A dose's time is computed from the phone's clock at read time, because the pen keeps only a relative counter ([research 0007](research/0007-novopen-nfc-protocol-and-licensing.md)).
 - **Pen and insulin:** the pen does not know which insulin it holds. The first read of a new pen asks which catalog insulin (bolus or basal) is in it and remembers it by the pen's serial; Settings → Data sources → NFC pens changes the insulin or forgets the pen (doses already saved stay).
 - **Import window:** the first read of a new pen imports the doses of the last 7 days (default) or all doses in its memory, as the user chooses; later reads import every dose not yet in the diary.
 - **Saved at once:** doses are written when the read completes, through the single insulin write path; a result sheet lists the new doses with an air-shot switch per dose and offers "Undo import", which deletes those new doses like a delete in History, so a later read does not bring them back ([UI spec 0009](specs/ui/0009-nfc-pen-scan-flow.md)).
 - **Deduplication:** repeated reads of the same pen are deduplicated by pen serial, the pen's relative time, and dose; a pen dose the user deleted never returns on a later read (Section 4.3).
-- **Already in the diary:** a pen dose of the same units (within 0.05 U) within ±3 minutes of an active, non-air-shot dose of the same insulin category from another source (the local companion, manual entry) is not added and is shown as already in the diary, because the companion exports pen doses without the pen serial ([D195](journal.md)).
+- **Already in the diary:** a pen dose of the same units (within 0.05 U) within ±3 minutes of an active, non-air-shot dose of the same insulin category from another source (the local companion, manual entry) is not added and is shown as already in the diary, because the companion exports pen doses without the pen serial ([D199](journal.md)).
 
 #### 3.1.3. Air Shot / Priming Handling *(Level A — data hygiene)*
 - Automatic air-shot detection is **data hygiene (Level A)**: it marks priming shots that did not actually happen as patient injections rather than interpreting doses.
-- **Automatic detection (NFC pen reads):** a dose of **at most 2 U** followed by a larger dose from the same pen within the air-shot window (default **2 minutes**, settable to 1, 2, 3, or 5 minutes in Settings) is an air shot, and so is a sequence of such doses before the larger one; pens store flow checks as ordinary doses and a typical flow check is about 2 U (`research`, [research 0007](research/0007-novopen-nfc-protocol-and-licensing.md); [D195](journal.md)). Manual entries are never flagged automatically. These preliminary doses:
+- **Automatic detection (NFC pen reads):** a dose of **at most 2 U** followed by a larger dose from the same pen within the air-shot window (default **2 minutes**, settable to 1, 2, 3, or 5 minutes in Settings) is an air shot, and so is a sequence of such doses before the larger one; pens store flow checks as ordinary doses and a typical flow check is about 2 U (`research`, [research 0007](research/0007-novopen-nfc-protocol-and-licensing.md); [D199](journal.md)). Manual entries are never flagged automatically. These preliminary doses:
   - **are saved to the database** (for a complete audit trail and transparency so dispensed pen insulin is never silently lost);
   - are automatically flagged as **"Air shot"**;
   - **are excluded from all calculations** (IOB, forecasting, daily ISF, and personal timing calculations in `full`).
@@ -457,7 +457,7 @@ Direct sensor communication, calibration, and physiological modeling:
    - Behavior when a meal/bolus occurs near 04:00 or CGM data has gaps.
    - Minimum number of valid episodes required to switch from manufacturer timings to personally calculated timings.
 5. **Technical defaults and contracts:**
-   - Time window for automatic "Air shot" detection during NFC pen reads: resolved — at most 2 U before a larger dose of the same pen within 2 minutes by default, settable (Section 3.1.3, [D195](journal.md)).
+   - Time window for automatic "Air shot" detection during NFC pen reads: resolved — at most 2 U before a larger dose of the same pen within 2 minutes by default, settable (Section 3.1.3, [D199](journal.md)).
    - Population-average defaults for gastric emptying rate (kcal/hour), "carb sieve", and how the forecast confidence band width is calculated.
    - Exact JSON contract for the local watch server (Zepp OS) and JSON Schema for `MealVisionAnalyzer` responses.
 6. **Physical activity on the chart (Google Health Connect):**

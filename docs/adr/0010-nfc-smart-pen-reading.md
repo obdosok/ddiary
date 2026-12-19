@@ -1,4 +1,4 @@
-# ADR 0009: NFC Smart Pen Reading (clean protocol implementation, tap reader, per-app NFC routing)
+# ADR 0010: NFC Smart Pen Reading (clean protocol implementation, tap reader, per-app NFC routing)
 
 ## Status
 
@@ -20,7 +20,7 @@ Proposed (2026-12-19)
 
 ### 1. Clean implementation in ddiary
 
-- `:platform:nfc-pen` implements the protocol in ddiary from the protocol description in research 0007 (owner decision, [D194](../journal.md)). Developer agents get that description and the task, never xDrip+, Juggluco, `nvplib` or the companion's code.
+- `:platform:nfc-pen` implements the protocol in ddiary from the protocol description in research 0007 (owner decision, [D198](../journal.md)). Developer agents get that description and the task, never xDrip+, Juggluco, `nvplib` or the companion's code.
 - Test vectors are synthetic byte sequences built from the described structures (made-up serials and doses). A capture from the owner's real pen may be used locally for acceptance and is never committed.
 - No new dependency: Android's `android.nfc` platform API only.
 
@@ -41,7 +41,7 @@ Proposed (2026-12-19)
 
 - **Positive:** Level A stays GPL-free; no dependency; the pen reader is unit-testable as pure byte logic plus a thin `IsoDep` transport; pen and Libre share one routing point without a shared module; nothing reads NFC when ddiary is not on screen.
 - **Negative:** about 800–1,000 lines of protocol code to write and maintain; firmware variants unknown to the open projects may fail until seen; the user must open ddiary before tapping the pen.
-- **Follow-ups:** tap-to-launch with the app closed is deferred ([D195](../journal.md)); other pen makers plug in as more `PenTagReader` implementations behind the same result type.
+- **Follow-ups:** tap-to-launch with the app closed is deferred ([D199](../journal.md)); other pen makers plug in as more `PenTagReader` implementations behind the same result type.
 
 ## Rejected Alternatives
 

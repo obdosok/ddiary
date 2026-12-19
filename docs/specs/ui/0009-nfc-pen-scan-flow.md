@@ -1,6 +1,6 @@
 # UI Spec 0009: NFC Smart-Pen Scan Flow and NFC Pens Settings
 
-- **Status:** Approved (2026-12-19, [D195](../../journal.md))
+- **Status:** Approved (2026-12-19, [D199](../../journal.md))
 - **Epic:** [Later: NFC Smart Pen](../../epics.md#later-nfc-smart-pen)
 - **Functional spec:** [docs/spec.md 3.1.2](../../spec.md#312-reading-smart-insulin-pens-via-nfc-level-a-mandatory-feature), [3.1.3](../../spec.md#313-air-shot--priming-handling-level-a--data-hygiene), [5.2](../../spec.md#52-insulin-catalog-and-basal-schedule-mixed-levels-a-f)
 - **Module spec:** [docs/specs/0006-ui-core.md](../0006-ui-core.md), [docs/specs/0004-diary.md](../0004-diary.md) (section 2), [docs/specs/0005-ingestion-and-platform.md](../0005-ingestion-and-platform.md) (section 5)
@@ -12,7 +12,7 @@
 ## 1. Purpose and Entry Points
 
 - **Purpose:** log what a smart pen has dispensed by holding it to the phone, mark likely air shots, and manage the pens read so far. A dose log only: nothing here suggests, calculates or rates a dose.
-- **Entry points:** holding a NovoPen 6 / Echo Plus to the phone while ddiary is on any screen (the app shell's NFC reader-mode switch, [ADR 0009](../../adr/0009-nfc-smart-pen-reading.md)); Settings → Data sources → NFC pens. There is no scan button and no tap-to-launch.
+- **Entry points:** holding a NovoPen 6 / Echo Plus to the phone while ddiary is on any screen (the app shell's NFC reader-mode switch, [ADR 0010](../../adr/0010-nfc-smart-pen-reading.md)); Settings → Data sources → NFC pens. There is no scan button and no tap-to-launch.
 
 ## 2. Fields and Validation
 
@@ -27,7 +27,7 @@
 | Error | Title and text by failure: tag lost ("The pen was moved away too early — hold it again until the result appears; doses already read are not duplicated"), not a pen ("This NFC tag is not a supported pen"), unsupported ("This pen model or firmware is not supported yet"), malformed or storage failure ("Could not read the pen — try again") | Got it |
 
 - **Validation:** none typed by the user; dose units, times and air-shot flags come from the pen and the rule in [spec 3.1.3](../../spec.md#313-air-shot--priming-handling-level-a--data-hygiene); the switch writes through `ToggleAirShotUseCase`.
-- **Submission rules:** doses are saved when the read completes (no review step, [D195](../../journal.md)); New pen → Save remembers the pen (`PenRegistry.remember`) and runs the import with the chosen window; Undo import deletes the listed new doses like History's delete; a second tap while a sheet is open replaces it with Reading.
+- **Submission rules:** doses are saved when the read completes (no review step, [D199](../../journal.md)); New pen → Save remembers the pen (`PenRegistry.remember`) and runs the import with the chosen window; Undo import deletes the listed new doses like History's delete; a second tap while a sheet is open replaces it with Reading.
 
 **Settings → Data sources → NFC pens** (Level A):
 
