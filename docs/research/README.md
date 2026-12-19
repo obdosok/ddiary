@@ -21,6 +21,7 @@ Structured technical and regulatory research supporting architectural decisions 
 - [0004-semantic-meal-search.md](0004-semantic-meal-search.md) — On-device multilingual semantic search over meals and foods, hybrid with lexical search.
 - [0005-decision-models-meal-pre-check.md](0005-decision-models-meal-pre-check.md) — Decision-only models (System 1) as a cheap pre-check and dual-LLM layer before the meal estimate.
 - [0006-libre2-direct-reading-feasibility.md](0006-libre2-direct-reading-feasibility.md) — FreeStyle Libre 2 direct NFC/BLE reading: feasibility, IP and licensing, coexistence, variants, owner options.
+- [0007-novopen-nfc-protocol-and-licensing.md](0007-novopen-nfc-protocol-and-licensing.md) — NovoPen 6 / Echo Plus NFC reading: protocol, priming, licensing and reuse options, Android NFC, store policy.
 
 ## Evidence Levels for Domain Claims
 
