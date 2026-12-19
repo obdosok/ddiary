@@ -86,7 +86,7 @@ internal fun Application.syncSlice(
     )
 }
 
-private class ForegroundSyncLifecycleCallbacks(
+internal class ForegroundSyncLifecycleCallbacks(
     private val trigger: ForegroundSyncTrigger,
 ) : Application.ActivityLifecycleCallbacks {
     override fun onActivityStarted(activity: Activity) = trigger.onActivityStarted()

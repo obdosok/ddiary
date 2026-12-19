@@ -144,8 +144,8 @@ flowchart TD
 
     classDef implemented fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#1b5e20
     classDef planned fill:#f5f5f5,stroke:#757575,stroke-dasharray:5 5,color:#424242
-    class CORE_COMMON,CORE_DOMAIN,CORE_DATA,INGEST_LOCAL_EVENTS,FOOD_OPENFOODFACTS,DIARY,LLM,LLM_OPENAI_COMPAT,MEAL_AI,UI_CORE,PLATFORM_KEYSTORE,PLATFORM_LOGGING,PLATFORM_BACKGROUND,PLATFORM_WIDGET,INSIGHTS,CGM_DIRECT,UI_FULL,APP_STORE,APP_FULL,TOOLS_MEAL_AI_CLI,ARCH_TEST implemented
-    class INGEST_HEALTHCONNECT,INGEST_NIGHTSCOUT,INGEST_XDRIP,PLATFORM_NFC_PEN,PLATFORM_WATCH_SERVER,DATA_F,MODEL,FORECAST,CALIBRATION planned
+    class CORE_COMMON,CORE_DOMAIN,CORE_DATA,INGEST_LOCAL_EVENTS,FOOD_OPENFOODFACTS,DIARY,LLM,LLM_OPENAI_COMPAT,MEAL_AI,UI_CORE,PLATFORM_NFC_PEN,PLATFORM_KEYSTORE,PLATFORM_LOGGING,PLATFORM_BACKGROUND,PLATFORM_WIDGET,INSIGHTS,CGM_DIRECT,UI_FULL,APP_STORE,APP_FULL,TOOLS_MEAL_AI_CLI,ARCH_TEST implemented
+    class INGEST_HEALTHCONNECT,INGEST_NIGHTSCOUT,INGEST_XDRIP,PLATFORM_WATCH_SERVER,DATA_F,MODEL,FORECAST,CALIBRATION planned
 ```
 
 #### Runtime Data Flow
@@ -205,8 +205,8 @@ flowchart LR
 
     classDef implemented fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#1b5e20
     classDef planned fill:#f5f5f5,stroke:#757575,stroke-dasharray:5 5,color:#424242
-    class INGEST_LOCAL_EVENTS,DIARY,CORE_DATA,INSIGHTS,UI_CORE,UI_FULL,PLATFORM_WIDGET,MEAL_AI,LLM,LLM_OPENAI_COMPAT implemented
-    class INGEST_HEALTHCONNECT,INGEST_NIGHTSCOUT,INGEST_XDRIP,PLATFORM_NFC_PEN,PLATFORM_WATCH_SERVER planned
+    class INGEST_LOCAL_EVENTS,PLATFORM_NFC_PEN,DIARY,CORE_DATA,INSIGHTS,UI_CORE,UI_FULL,PLATFORM_WIDGET,MEAL_AI,LLM,LLM_OPENAI_COMPAT implemented
+    class INGEST_HEALTHCONNECT,INGEST_NIGHTSCOUT,INGEST_XDRIP,PLATFORM_WATCH_SERVER planned
 ```
 <!-- END GENERATED: arch-map -->
 
@@ -240,7 +240,7 @@ Feature specifications live in [docs/spec.md](spec.md); this catalog is the sing
 | `:model` | F | **KMP** | `C08` | `model` | `:data-f`, `:diary`, `:core:domain`, `:core:common` | Physiological parameters (ISF, $K_{\text{carb}}$, personal timings, IOB/COB) and rise detector (reads Level A via `:diary` ports) |
 | `:forecast` | F | **KMP** | `C09` | `model` | `:model`, `:core:domain`, `:core:common` | Versioned `GlucoseForecastEngine`, What-if simulation, predictive alerts, and backtesting |
 | `:cgm-direct` | F | **Android** | `C11` | `source-push` | `:core:domain`, `:core:common` | Direct Libre 2 NFC/BLE sensor communication with the external OOP2 decryptor (no keys or crypto), sensor lifecycle, and the long-lived BLE job of the `full` background service, emitting factory readings only (raw -> `:data-f` -> calibration -> `GlucoseEntryService` pipeline owned by `:calibration`; [ADR 0011](adr/0011-direct-libre2-reading-with-oop2.md), [spec 0008](specs/0008-cgm-direct.md)) |
-| `:calibration` | F | **KMP** | `C08` | `model` | `:data-f`, `:diary`, `:core:domain`, `:core:common` | Sensor calibration math (WLS, flat-trend and interstitial lag handling) and raw-to-calibrated CGM pipeline writing calibrated glucose via `:diary`'s `GlucoseEntryService` |
+| `:calibration` | F | **KMP** | `C08` | `model` | `:data-f`, `:diary`, `:core:domain`, `:core:common` | Direct CGM pipeline and the fading meter offset lens (rate guard, sensor-bound, reversible) writing calibrated glucose via `:diary`'s `GlucoseEntryService` ([spec 0010](specs/0010-calibration.md)) |
 | `:ui-full` | F | **Android** | `C10` | `ui` | `:ui-core`, Level B, Level F, `:core:domain`, `:core:common` | `full`-only Compose UI: Level B/F stat tiles, range colours, What-if control, Analytics, and `full` Settings sections ([ADR 0004](adr/0004-shared-level-a-ui-and-localization.md) amendment) |
 | `:app-store` | App (A) | **Android** | `C11` | `app` | `Level A` | Composition root wiring Level A modules only |
 | `:app-full` | App (A+B+F) | **Android** | `C11` | `app` | `Level A, Level B, Level F` | Composition root wiring Levels A, B, and F |
@@ -267,7 +267,7 @@ Work is organized into permanent architectural **components** (`C01`–`C11`, li
 | `C05` | Generic LLM Layer & AI Meal Analysis | `:llm`, `:llm:openai-compat`, `:meal-ai`, `:tools:meal-ai-cli` | Level A (`store` + `full`; CLI is dev-only) | [0002-meal-ai.md](specs/0002-meal-ai.md), [ADR 0001](adr/0001-architecture-and-ai-boundary.md), [ADR 0006](adr/0006-openai-compat-llm-adapter.md), [ADR 0007](adr/0007-layered-adapters-and-per-entity-entry-services.md), [threat-model.md](security/threat-model.md) |
 | `C06` | Level A Ingestion & Platform Adapters | `:ingest:local-events`, `:ingest:healthconnect`, `:ingest:nightscout`, `:ingest:xdrip`, `:food:openfoodfacts`, `:platform:nfc-pen`, `:platform:keystore`, `:platform:logging` | Level A (`store` + `full`) | [0005-ingestion-and-platform.md](specs/0005-ingestion-and-platform.md), [local-events-api-v1.md](specs/local-events-api-v1.md), [ADR 0005](adr/0005-local-companion-loopback-ingestion.md), [ADR 0008](adr/0008-error-logging-foundation.md), [threat-model.md](security/threat-model.md) |
 | `C07` | Level B Glycemic Analytics & Alerts | `:insights` | Level B (`full` only) | [ADR 0002](adr/0002-store-and-full-editions.md), [spec 6.9](spec.md#69-mandatory-glycemic-analytics-tir--tbr--gmi-and-agp-level-b-full-only) |
-| `C08` | Level F Data, Calibration & Physiological Model | `:data-f`, `:calibration`, `:model` | Level F (`full` only) | [ADR 0003](adr/0003-storage.md), [0009-data-f.md](specs/0009-data-f.md), [spec 2.4](spec.md#24-calibrating-a-new-sensor-with-a-glucometer-level-f-full-only), [spec 6.1–6.5](spec.md#61-model-goal-and-concept-level-f-full-only) |
+| `C08` | Level F Data, Calibration & Physiological Model | `:data-f`, `:calibration`, `:model` | Level F (`full` only) | [ADR 0003](adr/0003-storage.md), [0009-data-f.md](specs/0009-data-f.md), [0010-calibration.md](specs/0010-calibration.md), [spec 2.4](spec.md#24-calibrating-a-new-sensor-with-a-glucometer-level-f-full-only), [spec 6.1–6.5](spec.md#61-model-goal-and-concept-level-f-full-only) |
 | `C09` | Level F Forecast Engine, What-if & Live Alerts | `:forecast` | Level F (`full` only) | [spec 6.6–6.8](spec.md#66-forecast-curve-and-what-if-mode-insulin-injection-simulator-level-f-full-only) |
 | `C10` | Shared UI Foundations & Chart | `:ui-core`, `:ui-full` (`full` only) | Level A (`store` + `full`) | [ADR 0004](adr/0004-shared-level-a-ui-and-localization.md), [spec 2.3](spec.md#23-chart-display-current-trend-and-navigation-mixed-levels-a-b-f), [spec 8.3](spec.md#83-multilingual-localization-level-a) |
 | `C11` | Android Apps, Widget, Watch Server & Direct CGM | `:app-store`, `:app-full`, `:platform:background`, `:platform:widget`, `:platform:watch-server`, `:cgm-direct` | Mixed (Level A for `:app-store`, `:platform:background`, `:platform:widget`, `:platform:watch-server`; A + B + F for `:app-full`; Level F, `full` only for `:cgm-direct`) | [ADR 0001](adr/0001-architecture-and-ai-boundary.md), [ADR 0002](adr/0002-store-and-full-editions.md), [ADR 0009](adr/0009-background-service-and-tick.md), [spec 8](spec.md#8-widget-smartwatch-integration-and-localization-mixed-levels-a-b-f), [spec 9](spec.md#9-editions-store-and-full), [ADR 0008](adr/0008-error-logging-foundation.md), [ADR 0011](adr/0011-direct-libre2-reading-with-oop2.md), [0008-cgm-direct.md](specs/0008-cgm-direct.md) |
