@@ -11,6 +11,8 @@ internal object Oop2Wire {
     const val ACTION_FRAM_RESULT = "com.eveningoutpost.dexdrip.OOP2_DECODE_FARM_RESULT"
     const val ACTION_ENABLE_STREAMING = "com.eveningoutpost.dexdrip.BLUETOOTH_ENABLE"
     const val ACTION_STREAMING_RESULT = "com.eveningoutpost.dexdrip.OOP2_BLUETOOTH_ENABLE_RESULT"
+    const val ACTION_DECODE_BLE = "com.eveningoutpost.dexdrip.LIBRE_BLE_DATA"
+    const val ACTION_BLE_RESULT = "com.eveningoutpost.dexdrip.OOP2_DECODE_BLE_RESULT"
 
     const val EXTRA_PROCESS_ID = "$EXTRAS.LIBRE_RAW_ID"
     const val EXTRA_DATA_BUFFER = "$EXTRAS.DATA_BUFFER"
@@ -28,6 +30,7 @@ internal object Oop2Wire {
 
     const val JSON_ROW_ID = "ROW_ID"
     const val JSON_DECODED_BUFFER = "DecodedBuffer"
+    const val JSON_TIMESTAMP = "$EXTRAS.TIMESTAMP"
     const val JSON_TREND = "TrendBg"
     const val JSON_HISTORY = "HistoricBg"
     const val JSON_NFC_UNLOCK = "NfcUnlockBuffer"

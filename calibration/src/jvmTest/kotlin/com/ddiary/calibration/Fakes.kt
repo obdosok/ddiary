@@ -21,6 +21,7 @@ import com.ddiary.domain.SourceId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flow
 
 internal class FakeClock(var epochMs: Long) : Clock {
     override fun nowUtcEpochMs(): Long = epochMs
@@ -61,7 +62,7 @@ internal class FakeSessionRepository : SensorSessionRepository {
 
     override suspend fun end(serial: String, at: EventTime) = Unit
 
-    override fun observeCurrent(): Flow<SensorSession?> = emptyFlow()
+    override fun observeCurrent(): Flow<SensorSession?> = flow { emit(sessions.firstOrNull { it.endedAtMs == null }) }
 
     override suspend fun findBySerial(serial: String): SensorSession? = sessions.firstOrNull { it.serial == serial }
 }

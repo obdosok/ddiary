@@ -176,13 +176,16 @@ class Libre2ReaderTest {
         assertEquals(TAG_SERIAL, stored.serial)
         assertContentEquals(byteArrayOf(1, 2, 3, 4, 5, 6), stored.mac)
         assertEquals(0, stored.connectionIndex)
+        assertEquals(0, stored.unlockBaseIndex)
+        assertContentEquals(TAG_ID, stored.tagId)
+        assertContentEquals(PATCH_BYTES, stored.patchInfo)
         assertEquals(2, stored.unlockBuffers.size)
         assertEquals(emptyList(), logger.codes)
     }
 
     @Test
     fun enableStreamingKeepsTheStoredIndexOfTheSameSensor() {
-        store.stored = SensorTransport(TAG_SERIAL, ByteArray(6), 4, emptyList())
+        store.stored = testTransport(index = 4, buffers = emptyList())
         oop2Replies(credentialsJson())
         assertNull(reader.enableStreaming(FakeTag()))
         assertEquals(4, channel.sent.single().second[Oop2Wire.EXTRA_CONNECTION_INDEX])
@@ -190,8 +193,29 @@ class Libre2ReaderTest {
     }
 
     @Test
+    fun enableStreamingStoresTheAnchorOfTheLastAcceptedScan() {
+        oop2Replies(framReplyJson(syntheticImage()))
+        reader.read(FakeTag())
+        oop2Replies(credentialsJson())
+        assertNull(reader.enableStreaming(FakeTag()))
+        val anchor = store.stored!!.anchor!!
+        assertEquals(CAPTURE_MS, anchor.captureTimeUtcMs)
+        assertEquals(600, anchor.ageMinutes)
+    }
+
+    @Test
+    fun enableStreamingWithoutAScanKeepsTheStoredAnchorOfTheSameSensor() {
+        store.stored = testTransport(index = 4, buffers = emptyList())
+        oop2Replies(credentialsJson())
+        assertNull(reader.enableStreaming(FakeTag()))
+        assertEquals(TEST_ANCHOR, store.stored!!.anchor)
+    }
+
+    @Test
     fun enableStreamingStartsAtIndexZeroForAnotherSensor() {
-        store.stored = SensorTransport(SensorSerial("0OTHER"), ByteArray(6), 4, emptyList())
+        store.stored = SensorTransport(
+            SensorSerial("0OTHER"), TAG_ID, PATCH_BYTES, ByteArray(6), 4, UnlockWindow(0, emptyList()),
+        )
         oop2Replies(credentialsJson())
         assertNull(reader.enableStreaming(FakeTag()))
         assertEquals(0, channel.sent.single().second[Oop2Wire.EXTRA_CONNECTION_INDEX])
