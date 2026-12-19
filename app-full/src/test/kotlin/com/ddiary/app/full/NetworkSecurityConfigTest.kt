@@ -28,7 +28,7 @@ class NetworkSecurityConfigTest {
     }
 
     @Test
-    fun manifestReferencesTheConfigAndOnlyInternetAndBackgroundPermissions() {
+    fun manifestReferencesTheConfigAndOnlyTheInternetBackgroundAndDirectCgmPermissions() {
         val manifest = parse(manifestFile("src/main/AndroidManifest.xml"))
 
         val application = manifest.childElements().first { it.tagName == "application" }
@@ -39,7 +39,8 @@ class NetworkSecurityConfigTest {
             .map { it.getAttributeNS(ANDROID_NS, "name") }
         // Background service permissions (ADR 0009); the edition guard in :arch-test lists the same set.
         val expected = listOf("INTERNET", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_SPECIAL_USE",
-            "RECEIVE_BOOT_COMPLETED", "WAKE_LOCK", "POST_NOTIFICATIONS", "USE_EXACT_ALARM", "NFC")
+            "RECEIVE_BOOT_COMPLETED", "WAKE_LOCK", "POST_NOTIFICATIONS", "USE_EXACT_ALARM", "NFC",
+            "BLUETOOTH_CONNECT", "BLUETOOTH", "FOREGROUND_SERVICE_CONNECTED_DEVICE")
         assertEquals(expected.map { "android.permission.$it" }, permissions)
     }
 

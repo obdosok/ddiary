@@ -1,6 +1,7 @@
 package com.ddiary.app.full
 
 import android.app.Application
+import android.nfc.Tag
 import com.ddiary.common.LocalOffsetResolver
 import com.ddiary.data.AndroidDatabaseFactory
 import com.ddiary.data.SqlDelightBasalScheduleRepository
@@ -46,6 +47,8 @@ class DdiaryApplication : Application(), WidgetDependenciesProvider {
     private var widgetComponents: WidgetDependencies? = null
     private var penComponents: PenWiring? = null
     private var levelBComponents: LevelBWiring? = null
+    private var cgmDirectComponents: CgmDirectWiring? = null
+    private var tagRouter: NfcTagRouter<Tag>? = null
 
     val logging: LoggingComponents
         get() = requireNotNull(components) { "Logging components are created in onCreate" }
@@ -84,6 +87,12 @@ class DdiaryApplication : Application(), WidgetDependenciesProvider {
 
     internal val pen: PenWiring
         get() = requireNotNull(penComponents) { "The pen wiring is created in onCreate" }
+
+    internal val cgmDirect: CgmDirectWiring
+        get() = requireNotNull(cgmDirectComponents) { "The Direct CGM wiring is created in onCreate" }
+
+    internal val nfcRouter: NfcTagRouter<Tag>
+        get() = requireNotNull(tagRouter) { "The NFC router is created in onCreate" }
 
     val offsetResolver: LocalOffsetResolver
         get() = requireNotNull(offsets) { "The offset resolver is created in onCreate" }
@@ -154,7 +163,18 @@ class DdiaryApplication : Application(), WidgetDependenciesProvider {
         )
         levelBComponents = levelBWiring(this, logging, glucoseRepository)
         penComponents = penWiring(this, database, settingsRepository, insulinCatalogRepository, localOffsetResolver)
+        wireDirectCgm(logging, glucoseRepository, localOffsetResolver)
         widgetComponents = widgetWiring(this, glucoseRepository, settingsRepository, logging)
+    }
+
+    private fun wireDirectCgm(
+        logging: LoggingComponents,
+        glucoseRepository: SqlDelightGlucoseRepository,
+        offsets: LocalOffsetResolver,
+    ) {
+        val inputs = CgmDirectInputs(logging, composer.glucoseEntryService, glucoseRepository, offsets)
+        val cgm = cgmDirectWiring(this, inputs).also { cgmDirectComponents = it }
+        tagRouter = fullNfcRouter(cgm.tagReader, pen.reader, logging.clock)
     }
 
     private fun wireSettings(

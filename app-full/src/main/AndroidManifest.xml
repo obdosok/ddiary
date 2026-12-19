@@ -13,6 +13,17 @@
     <uses-permission android:name="android.permission.NFC" />
     <uses-feature android:name="android.hardware.nfc" android:required="false" />
 
+    <!-- Direct Libre 2 reading (ADR 0011 Section 6): the BLE session runs as a connectedDevice job of the service. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
+
+    <!-- The signature check of the OOP2 helper app needs its package to be visible (ADR 0011 Section 4). -->
+    <queries>
+        <package android:name="com.hg4.oopalgorithm.oopalgorithm2" />
+    </queries>
+
     <application
         android:name=".DdiaryApplication"
         android:networkSecurityConfig="@xml/network_security_config"
@@ -53,7 +64,7 @@
         <service
             android:name="com.ddiary.platform.background.BackgroundService"
             android:exported="false"
-            android:foregroundServiceType="specialUse">
+            android:foregroundServiceType="specialUse|connectedDevice">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Continuous CGM data display from a local source" />

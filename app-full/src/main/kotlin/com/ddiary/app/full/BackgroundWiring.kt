@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.content.ContextCompat
+import com.ddiary.cgmdirect.AndroidBluetooth
 import com.ddiary.common.TraceId
 import com.ddiary.platform.background.Background
 import com.ddiary.platform.background.BackgroundPreferences
@@ -49,12 +50,13 @@ internal fun DdiaryApplication.installBackground(logging: LoggingComponents, wid
     )
     Background.install(
         BackgroundSetup(
-            jobs = listOf(job, watch),
+            jobs = listOf(job, watch, cgmDirect.job),
             content = notificationContent(preferences, logging, widget),
             channelName = getString(R.string.background_channel_name),
             logger = logging.logger,
             clock = logging.clock,
             ids = logging.idGenerator,
+            isTypeAllowed = { foregroundTypeAllowed(it, AndroidBluetooth.canConnect(this)) },
             isEnabled = { preferences.isEnabled },
         ),
     )
