@@ -39,7 +39,7 @@ import kotlinx.coroutines.flow.first
  */
 internal fun DdiaryApplication.installBackground(logging: LoggingComponents, widget: WidgetDependencies) {
     val preferences = BackgroundPreferences.create(this)
-    val watch = watchServerJob(this, preferences, logging, widget)
+    val watch = watchServerJob(this, preferences, logging, widget, levelB)
     backgroundSystem = AndroidBackgroundSystem(this, preferences, AndroidWatchServerSystem(this, preferences, watch))
     val job = CadencedJob(
         clock = logging.clock,

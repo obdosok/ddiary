@@ -73,8 +73,25 @@ class ObserveTimeInRangeUseCaseTest {
         )
         runCurrent()
 
-        assertEquals(TimeInRange.Measured(0, 1.0 / 288), emissions.last())
+        assertEquals(TimeInRange.Measured(0, 1.0 / 288, belowShare = 1.0, aboveShare = 0.0), emissions.last())
         job.cancel()
+    }
+
+    @Test
+    fun reportsTheUnroundedSharesBelowAndAboveTheRange() = runTest {
+        val repository = FakeGlucoseRepository()
+        repository.emit(
+            listOf(
+                reading("low", base, mgDl = 60.0),
+                reading("in", base - SLOT_MS, mgDl = 100.0),
+                reading("high", base - 2 * SLOT_MS, mgDl = 200.0),
+            ),
+        )
+        val useCase = useCase(repository, FakeLevelBSettingsStore(), VirtualTimeClock(base, testScheduler))
+
+        val result = useCase().first()
+
+        assertEquals(TimeInRange.Measured(33, 3.0 / 288, belowShare = 1.0 / 3, aboveShare = 1.0 / 3), result)
     }
 
     @Test

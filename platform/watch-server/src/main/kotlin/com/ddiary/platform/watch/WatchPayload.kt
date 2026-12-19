@@ -6,7 +6,7 @@ import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import java.util.Locale
 
 internal const val STALE_AFTER_MS = 15 * 60_000L
-internal const val GRAPH_WINDOW_MS = 3 * 60 * 60_000L
+const val GRAPH_WINDOW_MS = 3 * 60 * 60_000L
 private const val NEUTRAL_LINE_NAME = "bg"
 private const val NEUTRAL_LINE_COLOR = "0xBBBBBB"
 

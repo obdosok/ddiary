@@ -45,18 +45,23 @@ internal fun watchServerJob(
     preferences: BackgroundPreferences,
     logging: LoggingComponents,
     widget: WidgetDependencies,
-): WatchServerJob = WatchServerJob(
-    host = WatchServerHost(
-        WatchServerDependencies(
-            readings = WatchReadings.from(widget.glucoseRepository, widget.settingsRepository),
-            clock = logging.clock,
-            idGenerator = logging.idGenerator,
-            logger = logging.logger,
-            batteryPercent = { batteryPercent(context) },
+    levelB: LevelBWiring,
+): WatchServerJob {
+    val readings = WatchReadings.from(widget.glucoseRepository, widget.settingsRepository)
+    return WatchServerJob(
+        host = WatchServerHost(
+            WatchServerDependencies(
+                readings = readings,
+                clock = logging.clock,
+                idGenerator = logging.idGenerator,
+                logger = logging.logger,
+                batteryPercent = { batteryPercent(context) },
+                extension = levelB.watchExtension(readings, logging.clock),
+            ),
         ),
-    ),
-    port = preferences.watchServerPortUpdates,
-)
+        port = preferences.watchServerPortUpdates,
+    )
+}
 
 /** The Settings → Watch server row's port: the preference, the server's state and the service start. */
 internal class AndroidWatchServerSystem(
