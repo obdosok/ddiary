@@ -74,7 +74,8 @@ internal class PenSession(mapper: ReadingMapper) {
         Phase.AwaitTransfer -> segments.confirmTrigger(message).let { next(Phase.Receiving, ByteArray(0)) }
         Phase.Receiving -> receive(message)
         Phase.AfterSegment -> nextSegmentOrRelease()
-        Phase.Releasing -> if (complete && message.endsRelease()) finish() else malformed(releaseCode(penReleasedIn?.name, message))
+        Phase.Releasing ->
+            if (complete && message.endsRelease()) finish() else malformed(releaseCode(penReleasedIn?.name, message))
     }
 
     private fun readAttributes(message: PenMessage): SessionStep =
