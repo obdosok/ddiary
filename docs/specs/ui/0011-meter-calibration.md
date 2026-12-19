@@ -26,13 +26,20 @@
 
 - **Derived values:** the correction shown is the offset at the current minute in the user's unit (mg/dL whole, mmol/L one decimal); values in the list use the same unit.
 - **Submission rules:** a switch change applies at once and shows a snackbar "Values updated"; there is no Save.
+- **Details settled in T10.43:**
+  - The card sits right below the sensor card and is absent without a sensor session; the list shows only the open session's fingersticks, newest first, and is hidden while the setting is off (its chips would read "Used" for values that are not applied).
+  - The correction line uses the offset of the lens at the current minute over the used, non-excluded checks, re-read each minute, and the time of the newest such check; "Factory value now" is the newest stored factory minute and is hidden when none exists. With no used check the card shows the "No fingerstick used yet" line (also when fingersticks exist but none is used) and the list.
+  - Loading: the progress dot replaces the chip of that row while the exclusion is being stored; the recomputation of the values runs afterwards in the coordinator and is not awaited. A storage failure shows "Could not update values — try again" and the switch stays where the stored state says.
+  - A row shows "Excluded" whatever its verdict while its switch is off; a row tap opens the fingerstick in the composer (edit), as a History row does.
+  - Settings → Sensor is a new group "Sensor" (`calibration_section`) with the switch; turning off asks first (dialog titled "Meter calibration"), turning on applies at once. The setting is persistent (`SharedPreferences`, on by default).
+  - The header label says "calibrated" while the correction at the current minute is at least 1 mg/dL in either direction and "factory" otherwise; it keeps the age like the factory label (`header_source_cgm_direct_calibrated` takes the age).
 
 ## 3. States (Empty, Loading, Error, Success)
 
 - **Empty:** no fingerstick in this sensor: "No fingerstick used yet. Fingersticks you log are compared with the sensor."; with the setting off: "Meter calibration is off · values use the factory scale".
 - **Loading:** recomputing after a switch: the chip of that row shows a progress dot; the rest stays readable.
 - **Error:** "Could not update values — try again" snackbar; the switch returns to its previous position.
-- **Success:** the card with the current correction and the list; the header source label reads "Libre 2 · calibrated" while the correction at the shown minute is at least 1 mg/dL, otherwise "Libre 2 · factory".
+- **Success:** the card with the current correction and the list; the header source label reads "Libre 2 · calibrated · 3 min ago" while the correction at the current minute is at least 1 mg/dL, otherwise "Libre 2 · factory · 3 min ago".
 
 ## 4. Dialogs and Modals
 
@@ -65,7 +72,14 @@
 | `calibration_update_failed` | Could not update values — try again | Не удалось обновить значения — попробуйте ещё раз | |
 | `calibration_off_dialog_text` | Values of this sensor go back to the factory scale. Fingersticks stay in your diary. | Значения этого сенсора вернутся к заводской шкале. Замеры останутся в дневнике. | |
 | `calibration_off_confirm` | Turn off | Выключить | |
-| `header_source_cgm_direct_calibrated` | Libre 2 · calibrated | Libre 2 · откалибровано | header source label |
+| `header_source_cgm_direct_calibrated` | Libre 2 · calibrated · %1$s ago | Libre 2 · откалибровано · %1$s назад | header source label; `%1$s` = age |
+| `calibration_section` | Sensor | Сенсор | Settings group heading |
+| `calibration_row_values` | %1$s · Meter %2$s · Sensor %3$s | %1$s · Глюкометр %2$s · Сенсор %3$s | time, meter, factory value |
+| `calibration_row_values_no_sensor` | %1$s · Meter %2$s | %1$s · Глюкометр %2$s | no factory value paired |
+| `calibration_spoken_row` | Fingerstick %1$s, meter %2$s, sensor %3$s, %4$s | Замер %1$s, глюкометр %2$s, сенсор %3$s, %4$s | spoken row; `%4$s` is a `calibration_spoken_*` status |
+| `calibration_spoken_row_no_sensor` | Fingerstick %1$s, meter %2$s, %3$s | Замер %1$s, глюкометр %2$s, %3$s | |
+| `calibration_spoken_used` | used, correction %1$s | учтён, поправка %1$s | `%1$s` "minus 22" / "plus 5" |
+| `calibration_spoken_pending` / `_fast_change` / `_no_sensor_data` / `_too_far` / `_excluded` | waiting 15 minutes / not used, fast change / not used, no sensor data / not used, too far from sensor / excluded | ждём 15 минут / не учтён, быстрое изменение / не учтён, нет данных сенсора / не учтён, слишком далеко от сенсора / исключён | spoken statuses |
 
 ## 7. Accessibility
 
@@ -78,5 +92,5 @@
 | :--- | :---: | :---: | :--- | :--- |
 | Calibration card and list | F | `full` only | `:ui-full` | states what was applied; no advice |
 | Settings → Sensor switch | F | `full` only | `:ui-full`, placed by `:app-full` | extra Settings slot |
-| Header label "calibrated" | F | `full` only | `:app-full` | through the Level A header's source-label slot |
+| Header label "calibrated" | F | `full` only | `:app-full` (text in `:ui-full`) | through the Level A header's source-label slot |
 | Fingerstick form | A | both | `:ui-core` | unchanged |

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
@@ -13,6 +14,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,6 +35,7 @@ import androidx.compose.ui.window.PopupProperties
 import com.ddiary.ui.R
 import com.ddiary.ui.component.outOfRangeMarker
 import com.ddiary.ui.extension.LocalHeaderSourceLabel
+import com.ddiary.ui.extension.LocalHeaderSourceLink
 import com.ddiary.ui.theme.DdiaryColors
 import com.ddiary.ui.theme.DdiaryDimensions
 import com.ddiary.ui.theme.DdiaryTypography
@@ -239,7 +242,7 @@ private fun headerInfoButton(
                 onDismissRequest = { infoOpen = false },
                 properties = PopupProperties(focusable = true),
             ) {
-                headerInfoContent(reading, slots.meta)
+                headerInfoContent(reading, slots.meta, onLinkClick = { infoOpen = false })
             }
         }
     }
@@ -249,6 +252,7 @@ private fun headerInfoButton(
 private fun headerInfoContent(
     reading: HomeHeaderReading,
     headerMeta: (@Composable () -> Unit)?,
+    onLinkClick: () -> Unit,
 ) {
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     val typography = DdiaryTypography.from(MaterialTheme.typography)
@@ -279,6 +283,19 @@ private fun headerInfoContent(
                     color = colors.glucoseUnit,
                 )
             }
+            reading.sourceId?.takeIf { reading.source == HomeHeaderSource.OTHER }
+                ?.let { LocalHeaderSourceLink.current?.invoke(it) }
+                ?.let { link ->
+                    TextButton(
+                        onClick = {
+                            onLinkClick()
+                            link.onClick()
+                        },
+                        modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),
+                    ) {
+                        Text(text = link.label, style = typography.label)
+                    }
+                }
             headerMeta?.invoke()
         }
     }
