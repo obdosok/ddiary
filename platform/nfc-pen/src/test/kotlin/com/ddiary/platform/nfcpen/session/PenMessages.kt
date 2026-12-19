@@ -9,7 +9,7 @@ internal object PenMessages {
     const val MODEL_NAME = "NovoPen 6"
     const val MANUFACTURER = "Novo Nordisk"
     const val FLAGS_OK = 0x08000000L
-    private const val PROTOCOL_20601 = 0x4E79
+    private const val PROTOCOL_20601 = 0x5079
     private const val SEGMENT_MAP = 2638
     private const val USAGE_COUNT = 2427
     private val LAYOUT = listOf(13313 to 2646, 13314 to 2662, 61440 to 2662)

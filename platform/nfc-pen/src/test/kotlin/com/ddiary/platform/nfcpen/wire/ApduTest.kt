@@ -20,16 +20,16 @@ class ApduTest {
         }
         assertContentEquals(hex("E4 00 00 00"), Apdu.encode(Apdu.Choice.RLRQ, ByteArray(0)))
         assertContentEquals(
-            hex("E3 00 00 04 00 03 4E 79"),
-            Apdu.encode(Apdu.Choice.AARE, hex("00 03 4E 79")),
+            hex("E3 00 00 04 00 03 50 79"),
+            Apdu.encode(Apdu.Choice.AARE, hex("00 03 50 79")),
         )
     }
 
     @Test
     fun parsesAndRoundTripsChoices() {
-        val decoded = assertIs<Apdu.Decoded>(Apdu.parse(hex("E3 00 00 04 00 03 4E 79")))
+        val decoded = assertIs<Apdu.Decoded>(Apdu.parse(hex("E3 00 00 04 00 03 50 79")))
         assertEquals(Apdu.Choice.AARE, decoded.choice)
-        assertContentEquals(hex("00 03 4E 79"), decoded.body)
+        assertContentEquals(hex("00 03 50 79"), decoded.body)
         for (choice in Apdu.Choice.entries) {
             val body = hex("01 02 03")
             val roundTrip = assertIs<Apdu.Decoded>(Apdu.parse(Apdu.encode(choice, body)))
@@ -44,11 +44,11 @@ class ApduTest {
         assertEquals(Apdu.Malformed(Apdu.Reason.UnknownChoice), Apdu.parse(hex("99 00 00 00")))
         assertEquals(
             Apdu.Malformed(Apdu.Reason.LengthOverrun),
-            Apdu.parse(hex("E3 00 00 05 00 03 4E 79")),
+            Apdu.parse(hex("E3 00 00 05 00 03 50 79")),
         )
         assertEquals(
             Apdu.Malformed(Apdu.Reason.TrailingBytes),
-            Apdu.parse(hex("E3 00 00 03 00 03 4E 79")),
+            Apdu.parse(hex("E3 00 00 03 00 03 50 79")),
         )
         assertFailsWith<IllegalArgumentException> { Apdu.encode(Apdu.Choice.AARE, ByteArray(0x10000)) }
     }
