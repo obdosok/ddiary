@@ -19,13 +19,18 @@ internal class PenSessionRunner(private val link: PenLink, private val pause: Pa
     private var emptyPolls = 0
     private var answered = false
 
+    /** Where the read was rejected, for the redacted failure log. */
+    var rejection: Rejection? = null
+        private set
+
     fun run(session: PenSession): PenReadResult = try {
         link.setTimeoutMs(SELECT_TIMEOUT_MS)
         channel.open()
         link.setTimeoutMs(TURN_TIMEOUT_MS)
         runTurns(session)
-    } catch (rejection: Rejection) {
-        rejection.result
+    } catch (rejected: Rejection) {
+        rejection = rejected
+        rejected.result
     }
 
     private fun runTurns(session: PenSession): PenReadResult {
@@ -39,7 +44,7 @@ internal class PenSessionRunner(private val link: PenLink, private val pause: Pa
         val record = nextRecord() ?: return pollAgain()
         channel.writeMessage(PhdRecord.acknowledgement())
         return when (val step = session.onTurn(record.inner)) {
-            is SessionStep.Done -> step.result
+            is SessionStep.Done -> step.result.also { rejection = session.rejection }
             is SessionStep.Send -> answer(step.inner)
         }
     }

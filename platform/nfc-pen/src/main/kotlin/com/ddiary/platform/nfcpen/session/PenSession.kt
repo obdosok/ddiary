@@ -37,6 +37,10 @@ internal class PenSession(mapper: ReadingMapper) {
     private var turns = 0
     private var complete = false
 
+    /** Where the session rejected the pen, for the redacted failure log (no message content). */
+    var rejection: Rejection? = null
+        private set
+
     fun onTurn(inner: ByteArray): SessionStep {
         turns++
         return try {
@@ -44,8 +48,9 @@ internal class PenSession(mapper: ReadingMapper) {
             val message = PenMessage.parse(inner)
             requester.observe(message)
             dispatch(message)
-        } catch (rejection: Rejection) {
-            SessionStep.Done(rejection.result)
+        } catch (rejected: Rejection) {
+            rejection = rejected
+            SessionStep.Done(rejected.result)
         }
     }
 
