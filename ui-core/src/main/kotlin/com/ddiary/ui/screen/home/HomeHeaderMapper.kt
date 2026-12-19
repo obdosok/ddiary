@@ -3,11 +3,20 @@ package com.ddiary.ui.screen.home
 import com.ddiary.diary.GlucoseReading
 import com.ddiary.domain.SourceId
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
+import com.ddiary.ui.screen.manualglucose.ManualGlucoseDisplay
 
 internal fun mapHeaderReading(
     reading: GlucoseReading,
     nowMs: Long,
     display: HomeDisplay,
+    syncResult: HeaderSyncResult? = null,
+    sourceTrend: HeaderSourceTrend? = null,
+): HomeHeaderReading = mapHeaderReading(reading, nowMs, display.glucose, syncResult, sourceTrend)
+
+internal fun mapHeaderReading(
+    reading: GlucoseReading,
+    nowMs: Long,
+    glucose: ManualGlucoseDisplay,
     syncResult: HeaderSyncResult? = null,
     sourceTrend: HeaderSourceTrend? = null,
 ): HomeHeaderReading {
@@ -20,8 +29,8 @@ internal fun mapHeaderReading(
         else -> HomeHeaderFreshness.NO_DATA
     }
     return HomeHeaderReading(
-        valueText = display.glucose.formatter.formatValue(reading.value, display.glucose.unit),
-        unitText = display.glucose.formatter.formatUnit(display.glucose.unit),
+        valueText = glucose.formatter.formatValue(reading.value, glucose.unit),
+        unitText = glucose.formatter.formatUnit(glucose.unit),
         age = ageBetweenUtcMs(reading.eventTime.utcEpochMs, nowMs),
         isOutOfRange = reading.status == GlucosePlausibilityStatus.OUT_OF_RANGE,
         source = source,
