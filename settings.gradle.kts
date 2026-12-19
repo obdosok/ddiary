@@ -17,6 +17,7 @@ rootProject.name = "ddiary"
 include(":core:common")
 include(":core:domain")
 include(":core:data")
+include(":data-f")
 include(":diary")
 include(":insights")
 include(":app-store")

@@ -11,12 +11,16 @@ Level F KMP module, `full` only (`com.ddiary.dataf`). See [docs/architecture.md 
 - `LevelFDatabase` (SQLDelight, file `ddiary-f.db`), with an `androidMain` driver factory as in `:core:data` ([ADR 0003 amendment](../adr/0003-storage.md#consequences)).
 - `SensorSessionRepository`: `startOrResume(serial, family, startedAt)`, `updateState(serial, state, at)`, `end(serial, at)`, `observeCurrent()`, `findBySerial(serial)`.
 - `SensorReadingRepository`: `upsertAll(serial, readings)` (idempotent), `readBetween(serial, from, to)` (one-shot range read), `latest(serial)`.
+- `LevelFStorageException(reason)`: the typed storage failure (`DATABASE_FAILURE`, `UNKNOWN_SESSION`); repositories wrap any SQLite error once, never the cancellation, and never put a serial or a value in the message.
+- Implementations `SqlDelightSensorSessionRepository` and `SqlDelightSensorReadingRepository` live in this module (no port module); `AndroidLevelFDatabaseFactory` creates `ddiary-f.db`.
 
 ## Behavior & Invariants
 
 1. **`sensor_session`:** `id` (client UUID), `serial` (unique), `family`, `started_at_ms` (from the sensor's age), `ended_at_ms` (nullable), `state`, `utc_offset_sec`, `updated_at_ms`. Starting a new serial ends the open session in the same transaction; at most one session is open.
+   `startOrResume` of a known serial returns it unchanged (an ended session is never reopened); a new session starts in state `started`, and `family` and `state` are opaque codes owned by `:cgm-direct`. A partial unique index on `ended_at_ms IS NULL` enforces one open session in the database too. `ended_at_ms` has no offset column of its own.
 2. **`sensor_reading`:** one row per sensor minute: `session_id`, `sensor_minute`, `timestamp_utc_ms`, `utc_offset_sec`, `factory_mg_dl` (REAL, as OOP2 reported it, never rounded for display), `origin` (`ble`, `nfc_trend`, `nfc_history`), `updated_at_ms`; unique `(session_id, sensor_minute)`; index `(session_id, timestamp_utc_ms)`.
 3. **Upsert:** a value from `ble` wins over `nfc_trend`, which wins over `nfc_history`, for the same minute; an equal or lower origin never overwrites; `upsertAll` runs in one transaction.
+   `readBetween` returns `from <= timestamp_utc_ms < to`, oldest first; `latest` is the newest timestamp. `upsertAll` inserts missing minutes and overwrites an existing one only from a strictly higher origin; `updated_at_ms` comes from the injected `Clock`.
 4. **Isolation:** no table or query of `:core:data`; Level A data is read only through `:diary` ports by `:calibration` and later `:model`.
 5. **Migrations:** numbered SQLDelight migrations verified by `verifySqlDelightMigration`, owned by the libre2 lead in this period.
 6. **Retention:** unlimited, as Level A glucose ([spec 2.2](../spec.md#22-storage-plausibility-and-refresh-frequency-level-a)); backup coordination of the two files stays [D51](../journal.md).
