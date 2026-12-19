@@ -5,7 +5,7 @@
 - **Functional spec:** [docs/spec.md 2.4](../../spec.md#24-calibrating-a-new-sensor-with-a-glucometer-level-f-full-only)
 - **Module spec:** [docs/specs/0010-calibration.md](../0010-calibration.md), [UI spec 0010](0010-direct-cgm-sensor.md), [UI spec 0001](0001-manual-glucose.md)
 - **Edition / Level:** Level F (`full` only); every element here is absent from `:app-store`
-- **Mockup:** the calibration card and Settings switch approved by the owner with the epic plan ([D209](../../journal.md))
+- **Mockup:** the calibration card and Settings switch approved by the owner with the epic plan ([D212](../../journal.md))
 
 ---
 

@@ -337,11 +337,11 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
 
 ### Later: Glucometer Calibration
 
-- **Status:** planned *(Level F, `full` only; plan approved by the owner, [D209](journal.md))*
+- **Status:** planned *(Level F, `full` only; plan approved by the owner, [D212](journal.md))*
 - **Goal:** a fingerstick corrects the Libre 2 values of the current sensor for a while, visibly and reversibly; the factory value stays the default scale and a new sensor starts clean.
 - **Components touched:** `C08`, `C10`
 - **Acceptance scenario:** with ddiary holding a Libre 2 that reads clearly high, log a fingerstick on a flat trend: within 15 minutes the chart lowers the last 2 hours and the following values, the header says "Libre 2 · calibrated", and the sensor screen shows the fingerstick as used; exclude it and the values return; a fingerstick during a fast change is listed as not used; a new sensor shows no correction.
-- **Planning notes:** [research 0008](research/0008-libre2-meter-calibration-backtest.md) (no method beat factory on average, persistent fits were worse); the owner keeps a correction because factory and LibreLink at times read clearly high ([D207](journal.md)); method and numbers in the [`:calibration` module spec](specs/0010-calibration.md) ([D208](journal.md)); UI in [UI spec 0011](specs/ui/0011-meter-calibration.md); the fingerstick form is unchanged. Re-run the backtest on ddiary's own pair log after about 3 months before changing a constant.
+- **Planning notes:** [research 0008](research/0008-libre2-meter-calibration-backtest.md) (no method beat factory on average, persistent fits were worse); the owner keeps a correction because factory and LibreLink at times read clearly high ([D210](journal.md)); method and numbers in the [`:calibration` module spec](specs/0010-calibration.md) ([D211](journal.md)); UI in [UI spec 0011](specs/ui/0011-meter-calibration.md); the fingerstick form is unchanged. Re-run the backtest on ddiary's own pair log after about 3 months before changing a constant.
 - **Tasks (in order):**
   1. [T08.8](tasks/C08/T08.8-data-f-calibration-check-table.md) `calibration_check` table (R3, S), after T08.2.
   2. [T08.3](tasks/C08/T08.3-calibration-meter-offset-engine.md) meter offset lens (R3, M), after T08.7.

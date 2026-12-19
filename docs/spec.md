@@ -64,7 +64,7 @@ The system must support connecting multiple data sources with the ability to ext
 ### 2.4. Calibrating a New Sensor with a Glucometer *(Level F, `full` only)*
 The app allows calibrating readings of a new (or current) CGM sensor using fingerstick glucometer measurements.
 
-#### Calibration Rules *(owner, [D205](journal.md), [D207](journal.md); [research 0008](research/0008-libre2-meter-calibration-backtest.md))*
+#### Calibration Rules *(owner, [D205](journal.md), [D210](journal.md); [research 0008](research/0008-libre2-meter-calibration-backtest.md))*
 - **Default factory, optional meter correction:** the Libre 2 factory value is shown as is until a fingerstick corrects it; the correction is on by default and can be turned off in Settings → Sensor.
 - **Bound to the sensor session:** a new sensor starts with no correction and inherits nothing from the previous one.
 - **Offset, not a fitted line:** the latest accepted fingerstick sets an offset that fades over the following hours and also corrects the 2 hours before it; no slope is fitted (the owner's data show no slope to learn, `observation`).
@@ -449,7 +449,7 @@ Direct sensor communication, calibration, and physiological modeling:
 1. **Criteria for "relatively flat" glucose (insulin onset) and "steady rise" (30 min):**
    - Numeric thresholds for flat glucose before an injection (e.g., $|\Delta BG| \le 0.1\text{ mmol/L}$ per 5 min over 15–30 min).
    - Numeric thresholds for the 30-minute unexplained rise detector (e.g., total rise $\ge 1.5\text{–}2.0\text{ mmol/L}$ with positive slope across most 5-minute intervals and no active meal).
-2. **Sensor calibration details:** resolved — a fading meter offset instead of WLS, with its bounds, rate guard and rewrite window in the [`:calibration` module spec](specs/0010-calibration.md) ([D207](journal.md), [D208](journal.md)).
+2. **Sensor calibration details:** resolved — a fading meter offset instead of WLS, with its bounds, rate guard and rewrite window in the [`:calibration` module spec](specs/0010-calibration.md) ([D210](journal.md), [D211](journal.md)).
 3. **Hypoglycemia risk notification behavior:**
    - Minimum repeat interval (cooldown / snooze), Do Not Disturb override for critically low values, sound/vibration behavior.
 4. **Excluding "dirty" days from the ISF rolling window and minimum sample size for insulin timings:**

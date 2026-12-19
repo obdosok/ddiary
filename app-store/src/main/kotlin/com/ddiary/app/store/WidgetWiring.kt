@@ -21,5 +21,7 @@ internal fun widgetWiring(
         logger = logging.logger,
     )
     startWidgetRefreshOnLatestReading(app, dependencies, app.sync.backgroundScope)
+    // The background service refreshes this widget after each tick, so it is wired right after it.
+    app.installBackground(logging, dependencies)
     return dependencies
 }
