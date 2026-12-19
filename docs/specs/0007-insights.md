@@ -26,7 +26,7 @@ Level B KMP module (`com.ddiary.insights`, `full` only) depending only on `:diar
 - Window: the last 24 hours ending now, recomputed when readings change and every 5 minutes.
 - Readings: automatic standard-visible readings from `:diary` (`IMPLAUSIBLE` and deleted excluded); fingersticks do not count. `LO` counts as below the range, `HI` as above.
 - **Time weighting:** the window is cut into 288 five-minute slots; a slot with at least one reading takes the newest one (overlapping channels count once, [D142](../journal.md)). TIR = slots with `low ≤ value ≤ high` ÷ slots with a reading, rounded to a whole percent (bounds inclusive as in the consensus definition, `research`, same source).
-- **Coverage** = slots with a reading ÷ 288. Result: `TimeInRange(percent, coverage)`, or `NoData` when no slot has a reading.
+- **Coverage** = slots with a reading ÷ 288. Result: `TimeInRange(percent, coverage, belowShare, aboveShare)` (the unrounded shares of slots with a reading below and above the range, for the watch feed's `tirLow`/`tirHigh`, T11.35), or `NoData` when no slot has a reading.
 - TBR/TAR, GMI, AGP, and longer windows come in EP05 (T07.1).
 
 ### 3. App-computed delta and trend (`ObserveGlucoseTrendUseCase`)

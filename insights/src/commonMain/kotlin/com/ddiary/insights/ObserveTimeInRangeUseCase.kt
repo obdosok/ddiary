@@ -69,11 +69,14 @@ internal fun computeTimeInRange(
         }
     }
     if (newestBySlot.isEmpty()) return TimeInRange.NoData
-    val inRangeCount = newestBySlot.values.count { range.statusOf(it.value, it.status) == RangeStatus.IN_RANGE }
+    val counts = newestBySlot.values.groupingBy { range.statusOf(it.value, it.status) }.eachCount()
+    val inRangeCount = counts[RangeStatus.IN_RANGE] ?: 0
     val percent = floor(inRangeCount * PERCENT_SCALE / newestBySlot.size + ROUNDING_OFFSET).toInt()
     return TimeInRange.Measured(
         percent = percent,
         coverage = newestBySlot.size.toDouble() / SLOT_COUNT.toDouble(),
+        belowShare = (counts[RangeStatus.BELOW] ?: 0).toDouble() / newestBySlot.size,
+        aboveShare = (counts[RangeStatus.ABOVE] ?: 0).toDouble() / newestBySlot.size,
     )
 }
 

@@ -6,7 +6,12 @@ package com.ddiary.insights
  * reading. [NoData] means no slot had a reading (docs/specs/0007-insights.md §2).
  */
 sealed interface TimeInRange {
-    data class Measured(val percent: Int, val coverage: Double) : TimeInRange
+    data class Measured(
+        val percent: Int,
+        val coverage: Double,
+        val belowShare: Double = 0.0,
+        val aboveShare: Double = 0.0,
+    ) : TimeInRange
 
     data object NoData : TimeInRange
 }
