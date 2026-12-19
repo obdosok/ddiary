@@ -318,15 +318,22 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
 
 ### Later: Direct CGM (Libre 2)
 
-- **Status:** open *(coarse; Level F, `full` only — independent of glucometer calibration)*
+- **Status:** in progress *(Level F, `full` only; plan approved by the owner, [D202](journal.md))*
+- **Goal:** `full` reads the owner's EU Libre 2 itself (NFC scan, BLE minute stream, decryption by the external OOP2 app, no keys in `ddiary`), keeps every minute's factory value in `:data-f`, and writes one reading per 5 minutes to Level A as source `cgm_direct`, labelled "factory" until the Glucometer Calibration epic ([ADR 0011](adr/0011-direct-libre2-reading-with-oop2.md), [research 0006](research/0006-libre2-direct-reading-feasibility.md)).
 - **Components touched:** `C08`, `C10`, `C11`
-- **Scope:**
-  - Starts with a research report, no code ([D190](journal.md); first look: [research 0006](research/0006-libre2-direct-reading-feasibility.md)): NFC activation/readout, BLE streaming and packet decryption, licensing/IP of reverse-engineered decryption in a public repository, OOP2, sensor lifecycle, the sensor streaming BLE to one app at a time (companion and official app lose it), regional variants; the owner decides go or no-go before the ADR and tasks.
-  - Its BLE foreground service is the `full` background mechanism once it lands ([D137](journal.md)).
-  - Owner decision ([D191](journal.md)): keep the external OOP2 helper as the decryptor and build `:cgm-direct` in this repository on the companion's proven path (own NFC and BLE, OOP2 bridge); the module licence (GPL-3.0 or clean rewrite) is settled in its ADR; own crypto only as a fallback.
-  - Write direct CGM spec section and `:cgm-direct` module spec; scaffold `:data-f` isolated Level F SQLDelight database.
-  - Implement `:cgm-direct` NFC scan/activation, BLE streaming/decoding, and sensor lifecycle (warm-up, expiry, replacement).
-  - Specify and implement Direct CGM Sensor Setup & Status UI and raw storage/wiring into `:app-full`.
+- **Acceptance scenario (trial, [D203](journal.md)):** in the daytime with a meter at hand, install `:app-full`, check that `:app-store` has no Level F module or Bluetooth permission, scan the running sensor, confirm the takeover, see the warm-up or streaming state and a new Level A reading every 5 minutes on Home with the "factory" label, turn Bluetooth off for 15 minutes and back on, rescan to fill the gap, release the sensor and give it back to the companion by a companion scan. The final switch from the companion comes after Glucometer Calibration.
+- **Planning notes:** every PR is R3 and waits for the owner's "Merge it". Developers work only from [spec 0008](specs/0008-cgm-direct.md) (clean rewrite, ADR 0011 Section 1). The BLE job runs in the single `full` foreground service ([ADR 0009](adr/0009-background-service-and-tick.md)), and NFC tags go through the app shell's reader-mode switch from the NFC pen plan; T11.34 and T11.23 wait for both. The libre2 lead owns the `:data-f` migrations.
+- **Tasks (delivery order):**
+  1. [T11.19](tasks/C11/T11.19-spec-direct-cgm.md) — ADR 0011, spec 2.1, module specs, threat model (with [T10.18](tasks/C10/T10.18-screen-spec-direct-cgm-sensor.md), UI spec 0010, and the research tasks T11.13–T11.18)
+  2. [T08.2](tasks/C08/T08.2-data-f-level-f-storage.md) — `:data-f` sessions and minute readings
+  3. [T11.20](tasks/C11/T11.20-cgm-direct-nfc-scan-and-activation.md) — `:cgm-direct` scaffold and parsing
+  4. [T11.22](tasks/C11/T11.22-cgm-direct-sensor-lifecycle.md) — sensor lifecycle
+  5. [T11.21](tasks/C11/T11.21-cgm-direct-ble-streaming.md) — BLE session state machine and packet assembly
+  6. [T11.33](tasks/C11/T11.33-cgm-direct-nfc-reader-and-oop2-bridge.md) — NFC reader and OOP2 bridge
+  7. [T08.7](tasks/C08/T08.7-calibration-scaffold-and-direct-cgm-pipeline.md) — `:calibration` pipeline with the identity lens
+  8. [T10.42](tasks/C10/T10.42-direct-cgm-sensor-screen.md) — sensor screen, Data sources row, header source label
+  9. [T11.34](tasks/C11/T11.34-cgm-direct-gatt-adapter-and-stream-job.md) — GATT adapter and the stream job
+  10. [T11.23](tasks/C11/T11.23-cgm-direct-raw-storage-and-wiring.md) — `:app-full` wiring
 
 ### Later: Glucometer Calibration
 
@@ -339,24 +346,39 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
 
 ### Later: Widget & Watch Server
 
-- **Status:** open *(coarse; Level A, `store` + `full`)*
-- **Components touched:** `C11`
-- **Scope:**
-  - Keep data current in the background at the CGM cadence from the local companion: [T11.29](tasks/C11/T11.29-continuous-background-sync.md), the mechanism decided at this epic's planning ([D137](journal.md), [D190](journal.md)).
-  - Typed DB change stream if the widget needs it: [T03.5](tasks/C03/T03.5-reactive-db-change-stream.md).
-  - Implement `:platform:widget` Jetpack Glance home-screen widget (reading Level A repo/change stream + `:ui-core`).
-  - Implement `:platform:watch-server` loopback `127.0.0.1` HTTP server for companion watch readout.
-  - Wire both into `:app-store` / `:app-full` composition roots with lifecycle and security checks.
+- **Status:** in progress *(Level A, `store` + `full`; Level B additions in `full`)*
+- **Goal:** keep data current with the app closed through one background service per app, show the latest reading in an ongoing notification and a home-screen widget; the watch server follows once `ddiary` is the primary source.
+- **Components touched:** `C10`, `C11` (`C07` for the `full` additions)
+- **Acceptance scenario:** Install `:app-full` next to the local companion; with Background updates on, lock the phone overnight: in the morning the chart has every companion reading, each arrived within about a minute of the companion's grid; the notification shows the latest value on the lock screen and hides it when the switch is off; the widget shows the value, age, source arrow and the last 4 hours, goes stale after 15 minutes without data, and opens Home on tap; after a reboot the service runs without opening the app; turning Background updates off removes the notification. `full` adds the range band, range colour and app-computed delta. `:app-store` builds and shows the Level A parts.
+- **Planning notes:** plan approved by the owner on 2026-12-19 ([D194](journal.md)–[D197](journal.md)): mechanism [ADR 0009](adr/0009-background-service-and-tick.md) (Proposed; accepted after T11.29's overnight phone check), UI in [UI spec 0015](specs/ui/0015-background-widget-and-notification.md), threat model updated. The Libre 2 BLE work later joins the same service as a long-lived job with `connectedDevice` (Direct CGM). The typed change stream T03.5 is not needed and moves to Forecast, What-if & Predictive Alerts. Streams: background (T11.30 → T11.29 → T10.40) and widget (T11.2 in parallel with T11.30), then T11.31. Shared files: this epic owns the foreground-service block in both app manifests, `:platform:background` and `:platform:widget`; strings in the `background_` and `widget_` blocks. Risk tiers: R2 for the service and sync, R1 for the widget and Settings, R3 for the Level B additions (owner gate).
+- **Tasks (delivery order):**
+
+  1. [T02.44](tasks/C02/T02.44-manifest-rules-background-and-widget.md) — Manifest rules for the background service and the widget (R3, S; the owner merges)
+  2. [T11.30](tasks/C11/T11.30-platform-background-service-and-tick.md) — Create `:platform:background`: foreground service, sync tick, boot start, notification (R2, M)
+  3. [T11.2](tasks/C11/T11.2-platform-widget-glance.md) — Implement the `:platform:widget` Glance widget, Level A (R1, M)
+  4. [T11.29](tasks/C11/T11.29-continuous-background-sync.md) — Keep data current in the background in both apps; overnight phone check (R2, M)
+  5. [T10.40](tasks/C10/T10.40-settings-background-updates.md) — Settings → Background updates and the Home setup card (R1, M)
+  6. [T11.31](tasks/C11/T11.31-level-b-widget-and-notification.md) — Level B in `full`: range band, colour and app-computed delta (R3, S)
+  7. [T11.3](tasks/C11/T11.3-platform-watch-server.md) — `:platform:watch-server` loopback server, after `ddiary` becomes the primary source ([D196](journal.md))
 
 ### Later: NFC Smart Pen
 
-- **Status:** open *(coarse; Level A, `store` + `full`)*
-- **Components touched:** `C04`, `C06`, `C10`, `C11`
-- **Scope:**
-  - Research NovoPen 6 / Echo Plus NFC protocol and store-policy feasibility.
-  - Implement `:platform:nfc-pen` Android NFC `PushSource` adapter.
-  - Implement NFC smart-pen import use-case with optional default injection site, automatic air-shot detection, and manual override.
-  - Specify and implement the NFC scan flow UI in `:ui-core` and `:app-store` wiring.
+- **Status:** in progress *(Level A, `store` + `full`)*
+- **Goal:** Holding a NovoPen 6 / Echo Plus to the phone while ddiary is open logs what the pen dispensed: the insulin is asked once per pen, likely air shots are marked and switchable, doses already in the diary are skipped, and a result sheet offers Undo. A dose log only, never dose advice.
+- **Components touched:** `C01`, `C03`, `C04`, `C06`, `C10`, `C11`
+- **Acceptance scenario:** Install `:app-store` on the phone; open ddiary and hold a pen to the phone: the New pen sheet shows the model and dose count; choose its insulin and "last 7 days", Save: the result lists the new doses with a 2 U flow check marked as an air shot; switch one air shot off and on; History and the chart show the doses with the default site; hold the pen again: "No new doses"; delete one pen dose in History and read again: it stays deleted; doses the companion already imported show as already in the diary; a basal pen closes the basal reminder; Settings → NFC pens shows the pen, Forget keeps the doses and the next read asks for the insulin again.
+- **Planning notes (2026-12-19 on main `6c4f0c16`; breakdown approved by the owner on 2026-12-19, [D199](journal.md), [D200](journal.md)):** research [0007](research/0007-novopen-nfc-protocol-and-licensing.md); clean implementation and tap reader in [ADR 0010](adr/0010-nfc-smart-pen-reading.md) (Proposed); [UI spec 0009](specs/ui/0009-nfc-pen-scan-flow.md) and prototype v12; this epic owns the Level A migrations of the period (`17.sqm`). Streams: A = T06.12 → T06.6 (protocol); B = T03.20 → T04.3 + T04.2 (one PR) → T10.16 → T10.41; T11.32 joins them. T06.6 needs the `PenScan` types from T04.2. NFC dispatch with the Libre reader follows ADR 0010 Decision 3.
+- **Tasks (delivery order):**
+  1. [T06.7](tasks/C06/T06.7-research-novopen-nfc-protocol.md) — Research NovoPen 6 / Echo Plus NFC protocol and store-policy feasibility (done)
+  2. [T10.15](tasks/C10/T10.15-screen-spec-nfc-pen-scan-flow.md) — Screen spec for the NFC pen scan flow (done)
+  3. [T03.20](tasks/C03/T03.20-nfc-pen-registry-storage.md) — Store remembered NFC pens and the air-shot window, `17.sqm` (A, R2, M; stream B)
+  4. [T06.12](tasks/C06/T06.12-nfc-pen-module-and-framing.md) — `:platform:nfc-pen` module and Type 4 / PHD / 11073 codecs (A, R2, M; stream A, parallel with 3)
+  5. [T04.3](tasks/C04/T04.3-air-shot-detection-and-override.md) — Air-shot rule and window setting (A, R2, S; one PR with 6)
+  6. [T04.2](tasks/C04/T04.2-nfc-pen-import-and-default-site.md) — Import an NFC pen scan through `InsulinEntryService` (A, R2, M)
+  7. [T06.6](tasks/C06/T06.6-platform-nfc-pen-adapter.md) — NFC pen session, `IsoDep` transport and `PenTagReader` (A, R2, M; after 4 and 6)
+  8. [T10.16](tasks/C10/T10.16-screen-nfc-pen-scan-flow.md) — NFC pen sheet in `:ui-core` (A, R1, M; after 6)
+  9. [T10.41](tasks/C10/T10.41-settings-nfc-pens.md) — Settings → NFC pens and the air-shot window (A, R1, M; after 3 and 5)
+  10. [T11.32](tasks/C11/T11.32-app-nfc-reader-mode-wiring.md) — NFC reader-mode switch and pen wiring in both apps, NFC in the manifest check (A, R3, S; after T02.44; last; the owner merges)
 
 ### Later: Physiological Model
 
@@ -376,6 +398,7 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
   - Define versioned `GlucoseForecastEngine` contract and backtesting harness.
   - Implement baseline 3–4 h physiological forecast engine with inertia and 20–30 min predictive hypoglycemia alert evaluator.
   - Notifications foundation (channels, permission, localized texts) with the Level B threshold and "no glucose data" alerts: [T07.3](tasks/C07/T07.3-insights-threshold-and-no-data-alerts.md) ([D190](journal.md)).
+  - Typed DB change stream for the alert and model consumers: [T03.5](tasks/C03/T03.5-reactive-db-change-stream.md) ([D197](journal.md)).
   - Implement non-dosing What-if simulation controller (slider at `0`, band only, never copies into diary).
   - Specify and implement Forecast & What-if Simulator Overlay UI and `:app-full` live-loop wiring.
 

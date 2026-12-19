@@ -29,7 +29,7 @@ The system must support connecting multiple data sources with the ability to ext
 1. **Google Health Connect (`BloodGlucoseRecord`) *(Level A)*:**
    - Android system health data aggregator; serves as the **primary glucose source for the `store` edition**.
 2. **Direct/companion CGM integrations *(Level F, `full` only)*:**
-   - Initial support: **FreeStyle Libre 2**.
+   - Initial support: **FreeStyle Libre 2** (EU, and Libre 2 Plus when OOP2 supports it), read by `full` itself: NFC scan, the BLE minute stream, and decryption by the external OOP2 helper app; a sensor is started in LibreLink first. While `ddiary` holds the sensor, other apps (LibreLink, the companion) lose its live values and alarms. Every minute's factory value is kept in the Level F database; one reading per 5 minutes goes to Level A as source `cgm_direct`, labelled "factory" until meter calibration applies ([ADR 0011](adr/0011-direct-libre2-reading-with-oop2.md), [UI spec 0010](specs/ui/0010-direct-cgm-sensor.md)).
    - The architecture must allow adding other CGM systems without modifying the core display and analytics layers.
 3. **Third-party services and apps *(Level A — display/storage only)*:**
    - **Local companion events API *(Level A)*:** read-only cursor-based journal served over loopback HTTP (`http://127.0.0.1:29863/api/v1/events`) by a separate local companion app on the same phone, supplying glucose, insulin, and meal events with revisions and deletions ([local-events-api-v1.md](specs/local-events-api-v1.md)).
@@ -40,7 +40,7 @@ The system must support connecting multiple data sources with the ability to ext
 > **Deduplication:** when multiple sources are used simultaneously (e.g., CGM + Nightscout / xDrip+), records preserve source provenance metadata (`source`, `externalId`) and are deduplicated cleanly.
 
 ### 2.2. Storage, Plausibility, and Refresh Frequency *(Level A)*
-- **Refresh frequency:** the chart updates as frequently as the connected sensor or data source allows.
+- **Refresh frequency:** the chart updates as frequently as the connected sensor or data source allows; with "Background updates" on, both editions keep data current with the app closed: a foreground service with an ongoing notification syncs about 30 seconds after each new 5-minute reading, restarts after a reboot, and is turned off in Settings ([ADR 0009](adr/0009-background-service-and-tick.md), [UI spec 0015](specs/ui/0015-background-widget-and-notification.md)).
 - **Retention depth:** local blood glucose history is stored on the device for an **unlimited period**.
 - **Timestamps:** each reading stores the exact UTC timestamp and the local timezone offset at recording time (essential for accurate time-of-day analysis across travel and DST changes).
 - **Glucose plausibility *(Level A)*:** the plausible blood glucose range is **30–500 mg/dL**.
@@ -98,17 +98,22 @@ All events are persisted in the local database and displayed both in the history
 
 #### 3.1.2. Reading Smart Insulin Pens via NFC *(Level A, mandatory feature)*
 - The app supports direct reading of injection history from smart insulin pens via phone NFC (e.g., NovoPen 6 / NovoPen Echo Plus and other compatible models behind a platform adapter abstraction).
-- Repeated scans of the same pen are deduplicated by pen identifier, timestamp, and dose.
+- **Reading:** while ddiary is on screen, holding the pen to the phone reads its dose log (NovoPen 6 / Echo Plus keep the last 800 doses); nothing is read while ddiary is closed, and there is no tap-to-launch ([ADR 0010](adr/0010-nfc-smart-pen-reading.md), [D200](journal.md)). A dose's time is computed from the phone's clock at read time, because the pen keeps only a relative counter ([research 0007](research/0007-novopen-nfc-protocol-and-licensing.md)).
+- **Pen and insulin:** the pen does not know which insulin it holds. The first read of a new pen asks which catalog insulin (bolus or basal) is in it and remembers it by the pen's serial; Settings → Data sources → NFC pens changes the insulin or forgets the pen (doses already saved stay).
+- **Import window:** the first read of a new pen imports the doses of the last 7 days (default) or all doses in its memory, as the user chooses; later reads import every dose not yet in the diary.
+- **Saved at once:** doses are written when the read completes, through the single insulin write path; a result sheet lists the new doses with an air-shot switch per dose and offers "Undo import", which deletes those new doses like a delete in History, so a later read does not bring them back ([UI spec 0009](specs/ui/0009-nfc-pen-scan-flow.md)).
+- **Deduplication:** repeated reads of the same pen are deduplicated by pen serial, the pen's relative time, and dose; a pen dose the user deleted never returns on a later read (Section 4.3).
+- **Already in the diary:** a pen dose of the same units (within 0.05 U) within ±3 minutes of an active, non-air-shot dose of the same insulin category from another source (the local companion, manual entry) is not added and is shown as already in the diary, because the companion exports pen doses without the pen serial ([D200](journal.md)).
 
 #### 3.1.3. Air Shot / Priming Handling *(Level A — data hygiene)*
 - Automatic air-shot detection is **data hygiene (Level A)**: it marks priming shots that did not actually happen as patient injections rather than interpreting doses.
-- **Automatic detection:** if a small dose of **0.5–1 U** (or a sequence of such small doses) is recorded closely before a main injection ($\ge 2\text{ U}$), these preliminary doses:
+- **Automatic detection (NFC pen reads):** a dose of **at most 2 U** followed by a larger dose from the same pen within the air-shot window (default **2 minutes**, settable to 1, 2, 3, or 5 minutes in Settings) is an air shot, and so is a sequence of such doses before the larger one; pens store flow checks as ordinary doses and a typical flow check is about 2 U (`research`, [research 0007](research/0007-novopen-nfc-protocol-and-licensing.md); [D200](journal.md)). Manual entries are never flagged automatically. These preliminary doses:
   - **are saved to the database** (for a complete audit trail and transparency so dispensed pen insulin is never silently lost);
   - are automatically flagged as **"Air shot"**;
   - **are excluded from all calculations** (IOB, forecasting, daily ISF, and personal timing calculations in `full`).
 - **Manual override:** for any insulin injection (whether read via NFC, imported from the local companion app, or entered manually), the user can manually toggle the **"Air shot"** flag on or off.
 - **Imported priming records:** `prime` insulin events from the local companion events API ([local-events-api-v1.md](specs/local-events-api-v1.md)) are stored with `is_air_shot = true`; all calculations exclude priming shots solely via `is_air_shot` (`PRIME` category is informational).
-- *Implementation note:* the maximum time window between priming and the main injection (e.g., 2–5 minutes) is exposed as an algorithm constant/setting.
+- *Implementation note:* the air-shot window is a Level A setting (`user_settings`); the detection rule is a pure `:core:domain` function with the window as a parameter.
 
 #### 3.1.4. Basal Insulin and Persistent Reminder Button *(Level A)*
 - One of the supported insulin types is **basal insulin**.
@@ -223,6 +228,7 @@ The app includes a dedicated Settings screen managing units, the insulin catalog
 - *(Level A)* Support for **basal insulins** (e.g., Lantus, Toujeo, Tresiba, Protaphane, Levemir) with frequency configuration (1 or 2 times per day), scheduled injection time(s), and standard dose for the reminder button (see Section 3.1.4).
 - *(Level A)* Users can **add custom insulin types** and manually set or edit their timings.
 - *(Level A)* **Injection sites:** users can define custom injection sites, mark zones with lipodystrophy (e.g., part of the abdomen) as separate sites, and optionally configure a **Default injection site** for NFC pen imports (unset by default).
+- *(Level A)* **NFC pens:** the pens read so far (model, the last digits of the serial, the insulin, the last read time), with change insulin and forget pen; and the **air-shot window** (Section 3.1.3).
 - *(Level F, `full` only)* For each bolus insulin, personally calculated timings are displayed alongside manufacturer/manual values.
 
 ### 5.3. User Profile, Model Parameters, and Integrations *(Mixed: Levels A, F)*
@@ -371,6 +377,7 @@ The user can submit any of the following to the LLM:
   - *(Level A)* compact **glucose chart for the last 4 hours**, **current glucose reading** in the app's global units (`mg/dL` or `mmol/L`), reading age, and trend/delta **only when provided by the source**;
   - *(Level B, `full` only)* target range / lower bound lines and app-computed trend/delta when not provided by the source.
 - Tapping the widget opens the main chart screen in the app.
+- The widget and the ongoing notification follow [UI spec 0015](specs/ui/0015-background-widget-and-notification.md); the notification shows the latest reading on the lock screen by default and a setting hides it there.
 
 ### 8.2. Local Server for Smartwatches (Xiaomi Amazfit / Zepp OS) *(Mixed: Levels A, B, F)*
 - *(Level A)* The app can operate as an **on-device local HTTP server** (`127.0.0.1`, configurable port — e.g., ecosystem-compatible `17580` or a dedicated port) to deliver current data to smartwatches without requiring an external cloud server.
@@ -381,6 +388,7 @@ The user can submit any of the following to the LLM:
   - *(Level F, `full` only)* optionally active insulin (IOB) and forecast points.
 - **API format:** compatibility with standard Nightscout/xDrip-style JSON (e.g., `/sgv.json`, `/status.json`) and/or a lightweight custom endpoint, simplifying integration with existing and custom Zepp OS watchfaces and future expansion to other watch platforms (Wear OS, Garmin, etc.).
 - Documentation and settings note the requirement to exclude the app from aggressive Android battery optimization so the local background server stays reliable.
+- **Timing (owner, 2026-12-19):** the owner's watch reads the WatchDrip-style `/info.json` on `127.0.0.1:29863`, the same port where the local companion serves the events API that `ddiary` imports from; `ddiary` cannot take that port while the companion is its source, so the watch server is built when `ddiary` becomes the primary source (after Direct CGM), and never takes over a busy port.
 
 ### 8.3. Multilingual Localization *(Level A)*
 - The app UI supports **localization in multiple languages** via standard string resource tables (e.g., English, Russian, and an extensible set of additional languages).
@@ -451,7 +459,7 @@ Direct sensor communication, calibration, and physiological modeling:
    - Behavior when a meal/bolus occurs near 04:00 or CGM data has gaps.
    - Minimum number of valid episodes required to switch from manufacturer timings to personally calculated timings.
 5. **Technical defaults and contracts:**
-   - Time window for automatic "Air shot" detection during NFC pen reads (e.g., 2–5 min).
+   - Time window for automatic "Air shot" detection during NFC pen reads: resolved — at most 2 U before a larger dose of the same pen within 2 minutes by default, settable (Section 3.1.3, [D200](journal.md)).
    - Population-average defaults for gastric emptying rate (kcal/hour), "carb sieve", and how the forecast confidence band width is calculated.
    - Exact JSON contract for the local watch server (Zepp OS) and JSON Schema for `MealVisionAnalyzer` responses.
 6. **Physical activity on the chart (Google Health Connect):**
