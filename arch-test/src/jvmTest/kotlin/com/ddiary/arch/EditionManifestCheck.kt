@@ -20,6 +20,7 @@ internal object EditionManifestCheck {
         "android.permission.RECEIVE_BOOT_COMPLETED",
         "android.permission.WAKE_LOCK",
         "android.permission.POST_NOTIFICATIONS",
+        "android.permission.NFC",
     )
 
     private fun allowedPermissions(edition: Edition): Set<String> = commonPermissions + when (edition) {
