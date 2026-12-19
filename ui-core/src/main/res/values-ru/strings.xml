@@ -536,4 +536,27 @@
     <string name="error_log_read_failed">Не удалось прочитать журнал.</string>
     <string name="error_log_share">Поделиться</string>
     <string name="error_log_export_failed">Не удалось подготовить файл журнала.</string>
+    <string name="nfc_pen_reading">Читаю ручку…</string>
+    <string name="nfc_pen_reading_hint">Держите ручку у задней панели телефона, пока не появится результат</string>
+    <string name="nfc_pen_new_title">Новая ручка</string>
+    <string name="nfc_pen_new_subtitle">%1$s · № …%2$s · в памяти доз: %3$d</string>
+    <string name="nfc_pen_which_insulin">Какой инсулин в этой ручке?</string>
+    <string name="nfc_pen_import_window">Импортировать дозы</string>
+    <string name="nfc_pen_window_7_days">последних 7 дней</string>
+    <string name="nfc_pen_window_all">все в памяти</string>
+    <string name="nfc_pen_result_title">Ручка %1$s прочитана</string>
+    <string name="nfc_pen_result_subtitle">Новых доз: %1$d · уже в дневнике: %2$d · место: %3$s</string>
+    <string name="nfc_pen_no_new">Новых доз нет</string>
+    <string name="nfc_pen_dose_new">новая</string>
+    <string name="nfc_pen_dose_air_shot">подготовка (в воздух) · не учитывается в расчётах</string>
+    <string name="nfc_pen_air_shot_switch">Подготовка (в воздух)</string>
+    <string name="nfc_pen_edit_in_history">Время, место и удаление — в Истории</string>
+    <string name="nfc_pen_undo_import">Отменить импорт</string>
+    <string name="nfc_pen_done">Готово</string>
+    <string name="nfc_pen_error_lost_title">Ручку убрали слишком рано</string>
+    <string name="nfc_pen_error_lost_text">Приложите ручку ещё раз и держите до результата. Уже прочитанные дозы не продублируются.</string>
+    <string name="nfc_pen_error_not_pen">Эта NFC-метка — не поддерживаемая ручка</string>
+    <string name="nfc_pen_error_unsupported">Эта модель или прошивка ручки пока не поддерживается</string>
+    <string name="nfc_pen_error_generic">Не удалось прочитать ручку — попробуйте ещё раз</string>
+    <string name="nfc_pen_got_it">Понятно</string>
 </resources>
