@@ -12,20 +12,21 @@ class AppStoreManifestTest {
     @Test
     fun shippedManifestPassesAllRules() {
         val manifest = manifestFile()
-        val violations = EditionManifestCheck.violations(manifest.readText())
+        val violations = EditionManifestCheck.violations(manifest.readText(), Edition.STORE)
         assertEquals(emptyList(), violations, "Manifest ${manifest.path} violated app-store rules:\n$violations")
     }
 
     @Test
     fun flagsAnyDeclaredPermissionOtherThanLoopbackInternet() {
         val manifest = validManifest(permission = "android.permission.BLUETOOTH_SCAN")
-        val violations = EditionManifestCheck.violations(manifest)
+        val violations = EditionManifestCheck.violations(manifest, Edition.STORE)
         assertTrue(violations.any { "permission" in it && "BLUETOOTH_SCAN" in it }, "Got: $violations")
     }
 
     @Test
     fun allowsInternetPermissionForTheLoopbackCompanionSource() {
-        val violations = EditionManifestCheck.violations(validManifest(permission = "android.permission.INTERNET"))
+        val manifest = validManifest(permission = "android.permission.INTERNET")
+        val violations = EditionManifestCheck.violations(manifest, Edition.STORE)
         assertEquals(emptyList(), violations)
     }
 
@@ -33,6 +34,7 @@ class AppStoreManifestTest {
     fun flagsASecondExportedComponent() {
         val violations = EditionManifestCheck.violations(
             validManifest(extraExported = """<service android:name=".SyncService" android:exported="true" />"""),
+            Edition.STORE,
         )
         assertTrue(violations.any { "SyncService" in it && "exported" in it }, "Got: $violations")
     }
@@ -47,6 +49,7 @@ class AppStoreManifestTest {
                     """<category android:name="android.intent.category.LAUNCHER" />""" +
                     """</intent-filter></activity>""",
             ),
+            Edition.STORE,
         )
         assertTrue(secondLauncher.any { "Exactly one launcher" in it }, "Got: $secondLauncher")
 
@@ -59,31 +62,32 @@ class AppStoreManifestTest {
                     """<category android:name="android.intent.category.LAUNCHER" />""" +
                     """</intent-filter></activity-alias>""",
             ),
+            Edition.STORE,
         )
         assertTrue(exportedAlias.any { "Alias" in it }, "Got: $exportedAlias")
     }
 
     @Test
     fun flagsCleartextTraffic() {
-        val violations = EditionManifestCheck.violations(validManifest(cleartext = true))
+        val violations = EditionManifestCheck.violations(validManifest(cleartext = true), Edition.STORE)
         assertTrue(violations.any { "cleartext" in it }, "Got: $violations")
     }
 
     @Test
     fun flagsEnabledAutoBackup() {
-        val violations = EditionManifestCheck.violations(validManifest(allowBackup = true))
+        val violations = EditionManifestCheck.violations(validManifest(allowBackup = true), Edition.STORE)
         assertTrue(violations.any { "allowBackup" in it }, "Got: $violations")
     }
 
     @Test
     fun flagsMissingAutoBackupAttributeBecauseThePlatformDefaultIsTrue() {
-        val violations = EditionManifestCheck.violations(validManifest(allowBackup = null))
+        val violations = EditionManifestCheck.violations(validManifest(allowBackup = null), Edition.STORE)
         assertTrue(violations.any { "allowBackup" in it }, "Got: $violations")
     }
 
     @Test
     fun allowsCleartextFalseAndOneExportedLauncher() {
-        assertEquals(emptyList(), EditionManifestCheck.violations(validManifest(cleartext = false)))
+        assertEquals(emptyList(), EditionManifestCheck.violations(validManifest(cleartext = false), Edition.STORE))
     }
 
     private fun manifestFile(): File {
@@ -95,126 +99,60 @@ class AppStoreManifestTest {
             ?: error("Could not locate the :app-store AndroidManifest.xml from ${File(".").absolutePath}")
     }
 
-    private fun validManifest(
-        permission: String? = null,
-        extraExported: String? = null,
-        cleartext: Boolean = false,
-        allowBackup: Boolean? = false,
-    ): String = buildString {
-        append("""<manifest xmlns:android="http://schemas.android.com/apk/res/android">""")
-        if (permission != null) {
-            append("""<uses-permission android:name="$permission" />""")
-        }
-        append("""<application""")
-        if (allowBackup != null) {
-            append(""" android:allowBackup="$allowBackup"""")
-        }
-        append(""" android:usesCleartextTraffic="$cleartext">""")
-        append("""<activity android:name=".MainActivity" android:exported="true">""")
-        append("""<intent-filter>""")
-        append("""<action android:name="android.intent.action.MAIN" />""")
-        append("""<category android:name="android.intent.category.LAUNCHER" />""")
-        append("""</intent-filter>""")
-        append("""</activity>""")
-        if (extraExported != null) {
-            append(extraExported)
-        }
-        append("""</application>""")
-        append("""</manifest>""")
-    }
-}
-
-internal object EditionManifestCheck {
-    private const val ANDROID_NS = "http://schemas.android.com/apk/res/android"
-    private const val MAIN_ACTION = "android.intent.action.MAIN"
-    private const val LAUNCHER_CATEGORY = "android.intent.category.LAUNCHER"
-
-    fun violations(manifestXml: String): List<String> {
-        val root = parse(manifestXml)
-        return buildList {
-            addAll(permissionViolations(root))
-            addAll(exportViolations(root))
-            addAll(cleartextViolations(root))
-            addAll(backupViolations(root))
+    @Test
+    fun allowsEveryPermissionOfTheStoreList() {
+        STORE_PERMISSIONS.forEach { permission ->
+            val violations = EditionManifestCheck.violations(validManifest(permission = permission), Edition.STORE)
+            assertEquals(emptyList(), violations, permission)
         }
     }
 
-    private fun permissionViolations(root: Element): List<String> =
-        listOf("uses-permission", "uses-permission-sdk-23").flatMap { tag ->
-            root.getElementsByTagName(tag).asElements()
-                .map { element -> element.getAttributeNS(ANDROID_NS, "name") }
-                .filterNot { it == "android.permission.INTERNET" }
-                .map { name ->
-                    "Manifest declares permission '$name' ($tag)."
-                }
-        }
-
-    private fun exportViolations(root: Element): List<String> {
-        val componentTags = listOf("activity", "activity-alias", "service", "receiver", "provider")
-        val exported = componentTags.flatMap { tag ->
-            root.getElementsByTagName(tag).asElements().filter { element ->
-                element.getAttributeNS(ANDROID_NS, "exported") == "true"
-            }
-        }
-        val launcherTags = listOf("activity", "activity-alias")
-        val exportedLaunchers = exported.filter { it.tagName in launcherTags && it.isLauncher() }
-        return buildList {
-            exported.filterNot { it in exportedLaunchers }.forEach { element ->
-                add(
-                    "Component '${element.getAttributeNS(ANDROID_NS, "name")}' (${element.tagName}) is exported " +
-                        "but is not the launcher activity.",
-                )
-            }
-            when (exportedLaunchers.size) {
-                0 -> add("The launcher activity must be exported.")
-                1 -> Unit
-                else -> add(
-                    "Exactly one launcher activity may be exported; found ${exportedLaunchers.size}: " +
-                        exportedLaunchers.joinToString { it.getAttributeNS(ANDROID_NS, "name") } + ".",
-                )
-            }
+    @Test
+    fun flagsUseExactAlarmAndBluetoothScanInStore() {
+        listOf("android.permission.USE_EXACT_ALARM", "android.permission.BLUETOOTH_SCAN").forEach { permission ->
+            val violations = EditionManifestCheck.violations(validManifest(permission = permission), Edition.STORE)
+            assertTrue(violations.any { permission in it }, "Got: $violations")
         }
     }
 
-    private fun cleartextViolations(root: Element): List<String> {
-        val application = root.getElementsByTagName("application").item(0) as? Element ?: return emptyList()
-        return if (application.getAttributeNS(ANDROID_NS, "usesCleartextTraffic") == "true") {
-            listOf("Manifest enables cleartext traffic (android:usesCleartextTraffic=\"true\").")
-        } else {
-            emptyList()
+    @Test
+    fun allowsOneWidgetReceiverAndAForegroundSpecialUseService() {
+        val extra = widgetReceiver() + service(type = "specialUse")
+        assertEquals(emptyList(), EditionManifestCheck.violations(validManifest(extraExported = extra), Edition.STORE))
+    }
+
+    @Test
+    fun flagsWidgetReceiverWithAnotherIntentFilterOrWithoutProviderMetaData() {
+        val otherAction = widgetReceiver(actions = listOf("android.intent.action.BOOT_COMPLETED"))
+        val extraAction = widgetReceiver(actions = listOf(WIDGET_UPDATE, "android.intent.action.BOOT_COMPLETED"))
+        val noMeta = widgetReceiver(provider = false)
+        listOf(otherAction, extraAction, noMeta).forEach { receiver ->
+            val violations = EditionManifestCheck.violations(validManifest(extraExported = receiver), Edition.STORE)
+            assertTrue(violations.any { "WidgetReceiver" in it }, "Got: $violations")
         }
     }
 
-    private fun backupViolations(root: Element): List<String> {
-        val application = root.getElementsByTagName("application").item(0) as? Element ?: return emptyList()
-        return if (application.getAttributeNS(ANDROID_NS, "allowBackup") != "false") {
-            listOf("Manifest must set android:allowBackup=\"false\" (journal D95); the platform default is true.")
-        } else {
-            emptyList()
+    @Test
+    fun flagsASecondWidgetReceiver() {
+        val extra = widgetReceiver() + widgetReceiver(name = ".OtherWidgetReceiver")
+        val violations = EditionManifestCheck.violations(validManifest(extraExported = extra), Edition.STORE)
+        assertTrue(violations.any { "At most one app-widget receiver" in it }, "Got: $violations")
+    }
+
+    @Test
+    fun flagsExportedOrUntypedServicesAndNonSpecialUseTypesInStore() {
+        val exported = service(exported = "true", type = "specialUse")
+        val missingExported = service(exported = null, type = "specialUse")
+        val untyped = service(type = null)
+        val connectedDevice = service(type = "connectedDevice")
+        val mixed = service(type = "specialUse|connectedDevice")
+        listOf(exported, missingExported, untyped, connectedDevice, mixed).forEach { extra ->
+            val violations = EditionManifestCheck.violations(validManifest(extraExported = extra), Edition.STORE)
+            assertTrue(violations.any { "SyncService" in it }, "Got: $violations for $extra")
         }
     }
 
-    private fun Element.isLauncher(): Boolean {
-        val intentFilters = getElementsByTagName("intent-filter").asElements()
-        return intentFilters.any { filter ->
-            val actions = filter.getElementsByTagName("action").asElements()
-                .map { it.getAttributeNS(ANDROID_NS, "name") }
-            val categories = filter.getElementsByTagName("category").asElements()
-                .map { it.getAttributeNS(ANDROID_NS, "name") }
-            MAIN_ACTION in actions && LAUNCHER_CATEGORY in categories
-        }
-    }
-
-    private fun org.w3c.dom.NodeList.asElements(): List<Element> =
-        (0 until length).mapNotNull { item(it) as? Element }
-
-    private fun parse(xml: String): Element {
-        val factory = DocumentBuilderFactory.newInstance().apply {
-            isNamespaceAware = true
-            setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
-            setFeature("http://xml.org/sax/features/external-general-entities", false)
-            setFeature("http://xml.org/sax/features/external-parameter-entities", false)
-        }
-        return factory.newDocumentBuilder().parse(xml.byteInputStream()).documentElement
+    private companion object {
+        val STORE_PERMISSIONS = COMMON_PERMISSIONS + "android.permission.SCHEDULE_EXACT_ALARM"
     }
 }
