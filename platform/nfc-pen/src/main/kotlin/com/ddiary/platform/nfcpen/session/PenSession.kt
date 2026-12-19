@@ -74,7 +74,7 @@ internal class PenSession(mapper: ReadingMapper) {
         Phase.AwaitTransfer -> segments.confirmTrigger(message).let { next(Phase.Receiving, ByteArray(0)) }
         Phase.Receiving -> receive(message)
         Phase.AfterSegment -> nextSegmentOrRelease()
-        Phase.Releasing -> if (complete && message.endsRelease()) finish() else malformed(releaseCode(message))
+        Phase.Releasing -> if (complete && message.endsRelease()) finish() else malformed(releaseCode(penReleasedIn, message))
     }
 
     private fun readAttributes(message: PenMessage): SessionStep =
@@ -107,11 +107,11 @@ internal class PenSession(mapper: ReadingMapper) {
 
     private var penReleasedIn: Phase? = null
 
-    /** Which phase the pen gave up in, or what arrived instead of the release answer; no content (D232). */
-    private fun releaseCode(message: PenMessage): String =
-        penReleasedIn?.let { "nfcpen.pen_released_in.${it.name.lowercase()}" } ?: Frames.unexpected(message)
-
     private companion object {
         val WAITING_PHASES = setOf(Phase.Receiving, Phase.Releasing)
     }
 }
+
+/** Which phase the pen gave up in, or what arrived instead of the release answer; no content (D232). */
+private fun releaseCode(releasedIn: Phase?, message: PenMessage): String =
+    releasedIn?.let { "nfcpen.pen_released_in.${it.name.lowercase()}" } ?: Frames.unexpected(message)
