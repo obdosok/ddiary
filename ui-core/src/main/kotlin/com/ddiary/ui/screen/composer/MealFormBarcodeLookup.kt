@@ -59,7 +59,7 @@ private suspend fun MealFormController.lookupFood(support: MealBarcodeSupport, b
 
 /**
  * One `g` component: the per-100 g macros as per-gram values; the count is the package serving when known, else 100
- * (journal D191).
+ * (journal D192).
  */
 private fun FoodProduct.toComponent(): MealComponent = MealComponent(
     name = name.ifBlank { brand.orEmpty() },

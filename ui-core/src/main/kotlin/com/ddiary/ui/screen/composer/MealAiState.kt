@@ -37,6 +37,6 @@ data class MealAiState(
 val MealFormUiState.hasAiComponent: Boolean
     get() = components.any { it.macroSource == MacroSource.LLM }
 
-/** Save reads "Checked, save" while an AI or label-photo value is in the meal (UI spec 0003, D192). */
+/** Save reads "Checked, save" while an AI or label-photo value is in the meal (UI spec 0003, D193). */
 val MealFormUiState.hasCheckedValue: Boolean
     get() = components.any { it.macroSource == MacroSource.LLM || it.macroSource == MacroSource.LABEL }
