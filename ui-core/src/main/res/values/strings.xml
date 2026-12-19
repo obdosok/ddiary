@@ -470,4 +470,7 @@
         <item quantity="one">%1$d photo · you get a draft, nothing is saved without you</item>
         <item quantity="other">%1$d photos · you get a draft, nothing is saved without you</item>
     </plurals>
+    <string name="background_channel_name">Current glucose</string>
+    <string name="background_notification_public">ddiary · background updates</string>
+    <string name="background_waiting">ddiary · waiting for data</string>
 </resources>
