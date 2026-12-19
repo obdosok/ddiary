@@ -56,7 +56,10 @@ internal class PenSession(mapper: ReadingMapper) {
 
     private fun dispatch(message: PenMessage): SessionStep = when {
         message is PenMessage.Abort -> if (complete) finish() else malformed()
-        message is PenMessage.ReleaseRequest && phase != Phase.Releasing -> releasedIn(phase).let { release() }
+        message is PenMessage.ReleaseRequest && phase != Phase.Releasing -> run {
+            penReleasedIn = phase
+            release()
+        }
         // A real pen answers with empty turns while its data or its release answer is not ready (D232).
         message is PenMessage.Empty && phase in WAITING_PHASES -> SessionStep.Send(ByteArray(0))
         else -> byPhase(message)
@@ -103,10 +106,6 @@ internal class PenSession(mapper: ReadingMapper) {
         SessionStep.Done(PenReadResult.Read(PenScan(handshake.model, handshake.serial, segments.readings)))
 
     private var penReleasedIn: Phase? = null
-
-    private fun releasedIn(at: Phase) {
-        penReleasedIn = at
-    }
 
     /** Which phase the pen gave up in, or what arrived instead of the release answer; no content (D232). */
     private fun releaseCode(message: PenMessage): String =
