@@ -356,13 +356,22 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
 
 ### Later: NFC Smart Pen
 
-- **Status:** open *(coarse; Level A, `store` + `full`)*
-- **Components touched:** `C04`, `C06`, `C10`, `C11`
-- **Scope:**
-  - Research NovoPen 6 / Echo Plus NFC protocol and store-policy feasibility.
-  - Implement `:platform:nfc-pen` Android NFC `PushSource` adapter.
-  - Implement NFC smart-pen import use-case with optional default injection site, automatic air-shot detection, and manual override.
-  - Specify and implement the NFC scan flow UI in `:ui-core` and `:app-store` wiring.
+- **Status:** in progress *(Level A, `store` + `full`)*
+- **Goal:** Holding a NovoPen 6 / Echo Plus to the phone while ddiary is open logs what the pen dispensed: the insulin is asked once per pen, likely air shots are marked and switchable, doses already in the diary are skipped, and a result sheet offers Undo. A dose log only, never dose advice.
+- **Components touched:** `C01`, `C03`, `C04`, `C06`, `C10`, `C11`
+- **Acceptance scenario:** Install `:app-store` on the phone; open ddiary and hold a pen to the phone: the New pen sheet shows the model and dose count; choose its insulin and "last 7 days", Save: the result lists the new doses with a 2 U flow check marked as an air shot; switch one air shot off and on; History and the chart show the doses with the default site; hold the pen again: "No new doses"; delete one pen dose in History and read again: it stays deleted; doses the companion already imported show as already in the diary; a basal pen closes the basal reminder; Settings → NFC pens shows the pen, Forget keeps the doses and the next read asks for the insulin again.
+- **Planning notes (2026-12-19 on main `6c4f0c16`; breakdown approved by the owner on 2026-12-19, [D199](journal.md), [D200](journal.md)):** research [0007](research/0007-novopen-nfc-protocol-and-licensing.md); clean implementation and tap reader in [ADR 0010](adr/0010-nfc-smart-pen-reading.md) (Proposed); [UI spec 0009](specs/ui/0009-nfc-pen-scan-flow.md) and prototype v12; this epic owns the Level A migrations of the period (`17.sqm`). Streams: A = T06.12 → T06.6 (protocol); B = T03.20 → T04.3 + T04.2 (one PR) → T10.16 → T10.41; T11.32 joins them. T06.6 needs the `PenScan` types from T04.2. NFC dispatch with the Libre reader follows ADR 0010 Decision 3.
+- **Tasks (delivery order):**
+  1. [T06.7](tasks/C06/T06.7-research-novopen-nfc-protocol.md) — Research NovoPen 6 / Echo Plus NFC protocol and store-policy feasibility (done)
+  2. [T10.15](tasks/C10/T10.15-screen-spec-nfc-pen-scan-flow.md) — Screen spec for the NFC pen scan flow (done)
+  3. [T03.20](tasks/C03/T03.20-nfc-pen-registry-storage.md) — Store remembered NFC pens and the air-shot window, `17.sqm` (A, R2, M; stream B)
+  4. [T06.12](tasks/C06/T06.12-nfc-pen-module-and-framing.md) — `:platform:nfc-pen` module and Type 4 / PHD / 11073 codecs (A, R2, M; stream A, parallel with 3)
+  5. [T04.3](tasks/C04/T04.3-air-shot-detection-and-override.md) — Air-shot rule and window setting (A, R2, S; one PR with 6)
+  6. [T04.2](tasks/C04/T04.2-nfc-pen-import-and-default-site.md) — Import an NFC pen scan through `InsulinEntryService` (A, R2, M)
+  7. [T06.6](tasks/C06/T06.6-platform-nfc-pen-adapter.md) — NFC pen session, `IsoDep` transport and `PenTagReader` (A, R2, M; after 4 and 6)
+  8. [T10.16](tasks/C10/T10.16-screen-nfc-pen-scan-flow.md) — NFC pen sheet in `:ui-core` (A, R1, M; after 6)
+  9. [T10.41](tasks/C10/T10.41-settings-nfc-pens.md) — Settings → NFC pens and the air-shot window (A, R1, M; after 3 and 5)
+  10. [T11.32](tasks/C11/T11.32-app-nfc-reader-mode-wiring.md) — NFC reader-mode switch and pen wiring in both apps, NFC in the manifest check (A, R3, S; after T02.44; last; the owner merges)
 
 ### Later: Physiological Model
 

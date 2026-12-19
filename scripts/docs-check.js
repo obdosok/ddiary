@@ -144,6 +144,8 @@ const MARKDOWN_CYRILLIC_ALLOWLIST = {
     "Screen spec `ru` copy for every string key (docs/specs/ui/TEMPLATE.md section 6, spec 8.3); localization data, not Markdown prose.",
   "docs/specs/ui/0006-glucose-chart.md":
     "Screen spec `ru` copy for every string key (docs/specs/ui/TEMPLATE.md section 6, spec 8.3); localization data, not Markdown prose.",
+  "docs/specs/ui/0009-nfc-pen-scan-flow.md":
+    "Screen spec `ru` copy for every string key (docs/specs/ui/TEMPLATE.md section 6, spec 8.3); localization data, not Markdown prose.",
   "docs/specs/ui/0014-level-b-basics.md":
     "Screen spec `ru` copy for every string key (docs/specs/ui/TEMPLATE.md section 6, spec 8.3); localization data, not Markdown prose.",
   "docs/specs/ui/0013-home-and-app-shell.md":
