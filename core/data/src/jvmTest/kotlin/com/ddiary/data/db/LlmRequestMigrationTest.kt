@@ -33,8 +33,11 @@ class LlmRequestMigrationTest {
             0,
         )
         driver.execute(null, "DROP TABLE llm_request", 0)
+        // Version 15 predates meal_photo and nfc_pen; the fresh schema already has them.
+        driver.execute(null, "DROP TABLE meal_photo", 0)
+        driver.execute(null, "DROP TABLE nfc_pen", 0)
 
-        LevelADatabase.Schema.migrate(driver, oldVersion = 15, newVersion = 16).value
+        LevelADatabase.Schema.migrate(driver, oldVersion = 15, newVersion = LevelADatabase.Schema.version).value
 
         val freshDriver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         try {
@@ -80,7 +83,7 @@ class LlmRequestMigrationTest {
         assertEquals(
             setOf(
                 "id", "display_unit", "default_injection_site", "llm_provider", "llm_base_url", "llm_model",
-                "llm_consent_host", "llm_consent_at_ms",
+                "llm_consent_host", "llm_consent_at_ms", "air_shot_window_minutes",
             ),
             columnsOf(driver, "user_settings"),
         )

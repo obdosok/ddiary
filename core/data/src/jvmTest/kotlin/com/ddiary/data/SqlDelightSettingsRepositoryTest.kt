@@ -165,6 +165,83 @@ class SqlDelightSettingsRepositoryTest {
         assertTrue(dispatcher.dispatchCount > dispatchesAfterWrite, "observeDisplayUnit() must use it too")
     }
 
+    @Test
+    fun observesTheAirShotWindowDefaultTwoAndPersistsEveryAllowedValue() = runTest {
+        val repository = SqlDelightSettingsRepository(database, UnconfinedTestDispatcher(testScheduler))
+        assertEquals(2, repository.observeAirShotWindowMinutes().first())
+
+        listOf(1, 3, 5, 2).forEach { minutes ->
+            repository.setAirShotWindowMinutes(minutes)
+            assertEquals(minutes, repository.observeAirShotWindowMinutes().first())
+            assertEquals(minutes.toLong(), storedAirShotWindowMinutes())
+        }
+
+        val reopened = SqlDelightSettingsRepository(database, StandardTestDispatcher(testScheduler))
+        reopened.setAirShotWindowMinutes(3)
+        assertEquals(3, repository.observeAirShotWindowMinutes().first())
+    }
+
+    @Test
+    fun airShotWindowWriteEmitsAndLeavesTheOtherSettingsUntouched() = runTest {
+        val repository = SqlDelightSettingsRepository(database, UnconfinedTestDispatcher(testScheduler))
+        repository.setDisplayUnit(DisplayUnit.MMOL_L)
+        repository.setDefaultInjectionSite(InjectionSite.THIGH)
+        val emissions = Channel<Int>(Channel.UNLIMITED)
+        backgroundScope.launch {
+            repository.observeAirShotWindowMinutes().collect { emissions.send(it) }
+        }
+        runCurrent()
+        assertEquals(2, emissions.receive())
+
+        repository.setAirShotWindowMinutes(5)
+        runCurrent()
+
+        assertEquals(5, emissions.receive())
+        assertEquals("mmol_l", storedDisplayUnit())
+        assertEquals("thigh", storedDefaultInjectionSite())
+
+        repository.setDisplayUnit(DisplayUnit.MG_DL)
+        repository.setDefaultInjectionSite(null)
+        assertEquals(5L, storedAirShotWindowMinutes())
+    }
+
+    @Test
+    fun missingRowReadsTheAirShotWindowAsTwoAndIsRecreatedByAWindowWrite() = runTest {
+        val repository = SqlDelightSettingsRepository(database, UnconfinedTestDispatcher(testScheduler))
+        driver.execute(null, "DELETE FROM user_settings", 0)
+
+        assertEquals(2, repository.observeAirShotWindowMinutes().first())
+
+        repository.setAirShotWindowMinutes(1)
+        assertEquals(1, repository.observeAirShotWindowMinutes().first())
+        assertEquals("mg_dl", storedDisplayUnit())
+        assertEquals(1L, storedSettingsRowCount())
+    }
+
+    @Test
+    fun airShotWindowOutsideTheAllowedSetIsRejectedAndLeavesTheStoredValue() = runTest {
+        val repository = SqlDelightSettingsRepository(database, UnconfinedTestDispatcher(testScheduler))
+
+        val rejected = runCatching { repository.setAirShotWindowMinutes(4) }.isFailure
+
+        assertTrue(rejected, "the CHECK constraint must reject 4 minutes")
+        assertEquals(2, repository.observeAirShotWindowMinutes().first())
+    }
+
+    private fun storedAirShotWindowMinutes(): Long? {
+        var value: Long? = null
+        driver.executeQuery(
+            identifier = null,
+            sql = "SELECT air_shot_window_minutes FROM user_settings WHERE id = 1",
+            mapper = { cursor ->
+                if (cursor.next().value) value = cursor.getLong(0)
+                QueryResult.Unit
+            },
+            parameters = 0,
+        ).value
+        return value
+    }
+
     private fun storedDisplayUnit(): String? = querySingleString("SELECT display_unit FROM user_settings WHERE id = 1")
 
     private fun storedDefaultInjectionSite(): String? =

@@ -736,5 +736,13 @@ class ChartEditorNavigationTest {
         override suspend fun clearAiConsent() {
             aiSettings.value = aiSettings.value.copy(consentHost = null, consentAtMs = null)
         }
+
+        private val airShotWindow = MutableStateFlow(2)
+
+        override fun observeAirShotWindowMinutes(): Flow<Int> = airShotWindow
+
+        override suspend fun setAirShotWindowMinutes(minutes: Int) {
+            airShotWindow.value = minutes
+        }
     }
 }
