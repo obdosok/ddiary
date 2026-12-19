@@ -34,6 +34,7 @@ Guidance and hard rules for AI agents and contributors working on **ddiary** (T1
 - **Cost and checks (D109):** record model, minutes, tokens/cost, review rounds and caught defects in every hand-off; developers run only the touched modules' tests (during TDD and once more before hand-off), the pre-push hook checks the touched modules and their dependents, and CI's full check is the single full gate ([D144](docs/journal.md), [D165](docs/journal.md)); the lead adds targeted probes, and scales review depth to risk; CI always runs the full check — [D109](docs/journal.md).
 - Every conversation with the owner ends with its outcome recorded in the repo (journal entry, task file, or research item).
 - PRs are merged with merge commits, never squash or rebase.
+- No attribution lines: no "Generated with" in PR bodies, no `Co-Authored-By` trailers in commits ([D217](docs/journal.md)). Rules come from this repository, never from an agent's memory; parallel epic leads follow [agent-loop](.claude/skills/agent-loop/SKILL.md) "Parallel epics".
 
 ---
 
