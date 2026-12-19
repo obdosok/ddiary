@@ -3,9 +3,9 @@
 - **Status:** Approved (2026-12-19)
 - **Epic:** [Later: Direct CGM (Libre 2)](../../epics.md#later-direct-cgm-libre-2)
 - **Functional spec:** [docs/spec.md 2.1](../../spec.md#21-glucose-data-sources-mixed-levels-a-f), [9.3](../../spec.md#93-level-f--full-only)
-- **Module spec:** [docs/specs/0008-cgm-direct.md](../0008-cgm-direct.md), [docs/specs/0009-data-f.md](../0009-data-f.md), [ADR 0010](../../adr/0010-direct-libre2-reading-with-oop2.md)
+- **Module spec:** [docs/specs/0008-cgm-direct.md](../0008-cgm-direct.md), [docs/specs/0009-data-f.md](../0009-data-f.md), [ADR 0011](../../adr/0011-direct-libre2-reading-with-oop2.md)
 - **Edition / Level:** Level F (`full` only); every element here is absent from `:app-store`
-- **Mockup:** the owner approved the four-panel mockup (Data sources row, takeover dialog, active sensor, warm-up / lost link / ended) with the epic plan ([D198](../../journal.md)); the prototype gets these panels when T10.41 is built
+- **Mockup:** the owner approved the four-panel mockup (Data sources row, takeover dialog, active sensor, warm-up / lost link / ended) with the epic plan ([D202](../../journal.md)); the prototype gets these panels when T10.42 is built
 
 ---
 
@@ -19,7 +19,7 @@
 | Field | Input Type / Control | Default | Validation & Constraints | Domain Type / Mapping |
 | :--- | :--- | :--- | :--- | :--- |
 | Data sources row | Status row | "Not set up" | Status line: "Not set up" / "Streaming · %s ago" / "Warm-up · %s left" / "No packets for %s" / "Sensor ended" | `LinkState`, `SensorLifecycle` |
-| OOP2 line | Read-only line | — | "OOP2 installed · signature pinned" / "OOP2 not installed" / "OOP2 signature changed" with **Review** | OOP2 package check (ADR 0010 Section 4) |
+| OOP2 line | Read-only line | — | "OOP2 installed · signature pinned" / "OOP2 not installed" / "OOP2 signature changed" with **Review** | OOP2 package check (ADR 0011 Section 4) |
 | Sensor card | Read-only card | — | Title "Libre 2 · %serial"; status pill; "Running %d %h · ends in %d %h"; "Last NFC scan %time · +%n history points"; "Scale: factory" | `SensorScanned`, `sensor_session` |
 | Scan again | Button | — | Always enabled; shows "Hold the phone to the sensor" until a tag is read or 30 s pass | `Libre2Reader` |
 | Release sensor | Button | — | Opens the release dialog | stops `Libre2StreamJob`, ends the session |

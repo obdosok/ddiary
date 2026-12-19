@@ -1,4 +1,4 @@
-# ADR 0010: Direct Libre 2 Reading with the External OOP2 Decryptor (`:cgm-direct`, `:data-f`)
+# ADR 0011: Direct Libre 2 Reading with the External OOP2 Decryptor (`:cgm-direct`, `:data-f`)
 
 ## Status
 
@@ -36,14 +36,14 @@ Proposed (2026-12-19)
 ### 3. Level A records
 
 - Source `SourceId.CGM_DIRECT`, external ID `libre2:<serial>:<sensorMinute>` for the sensor minutes divisible by 5, so BLE, NFC trend and NFC history values of the same slot are one record and a backfill never duplicates.
-- The factory value is labelled "Libre 2 · factory scale" wherever the source is named until a calibration lens applies (owner, [D198](../journal.md)); plausibility and `LO`/`HI` follow [spec 2.2](../spec.md#22-storage-plausibility-and-refresh-frequency-level-a).
+- The factory value is labelled "Libre 2 · factory scale" wherever the source is named until a calibration lens applies (owner, [D202](../journal.md)); plausibility and `LO`/`HI` follow [spec 2.2](../spec.md#22-storage-plausibility-and-refresh-frequency-level-a).
 - No cross-source deduplication: when `ddiary` takes the sensor, the companion stops producing glucose, so the two sources do not overlap in time.
 
 ### 4. OOP2 trust boundary
 
 - OOP2 is called only by explicit broadcasts with `setPackage` to its package, after checking that the package is installed and its signing-certificate SHA-256 matches the digest pinned at setup (trust on first use, shown in the setup screen; a changed digest stops the stream until the user confirms again, as source pinning in [ADR 0005](0005-local-companion-loopback-ingestion.md)).
 - A reply is accepted only if: it arrives while a request of that kind is pending (receivers are registered for the request or for the active BLE session only); it echoes our process id; its decrypted buffer has the expected length and valid CRCs; its serial and capture time match the request; and every glucose value passes Level A plausibility. A rejected reply is logged once with a code, never with its content.
-- Residual risk, accepted for the personal sideloaded `full` (owner, D198): Android cannot tell us the sender of OOP2's replies, so another app on the phone could forge a reply with valid CRCs; OOP2 also broadcasts its decoded results to every listener, as with xDrip+.
+- Residual risk, accepted for the personal sideloaded `full` (owner, D202): Android cannot tell us the sender of OOP2's replies, so another app on the phone could forge a reply with valid CRCs; OOP2 also broadcasts its decoded results to every listener, as with xDrip+.
 - Logs carry event codes and counts only: no buffers, unlock data, MAC addresses, serials or glucose values ([ADR 0008](0008-error-logging-foundation.md)).
 
 ### 5. Sensor transport state
@@ -59,7 +59,7 @@ Proposed (2026-12-19)
 ### 7. Scope
 
 - EU Libre 2 and, when OOP2 knows it, Libre 2 Plus; series 303 sensors are routed to OOP2 as described in the module spec. Libre 3, other regions and second-generation Libre 2 are refused with a clear state.
-- No sensor start: a new sensor is started in LibreLink (or the reader) and then scanned in `ddiary` (owner, D198).
+- No sensor start: a new sensor is started in LibreLink (or the reader) and then scanned in `ddiary` (owner, D202).
 - No alarms: hypoglycaemia and no-data alerts belong to the Forecast, What-if and Predictive Alerts epic.
 
 ## Consequences

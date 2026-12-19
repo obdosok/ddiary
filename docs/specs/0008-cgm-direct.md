@@ -1,8 +1,8 @@
 # Module Spec: `:cgm-direct` — FreeStyle Libre 2 Direct Reading
 
-Level F Android module, `full` only (`com.ddiary.cgmdirect`). See [docs/spec.md 2.1](../spec.md#21-glucose-data-sources-mixed-levels-a-f), [ADR 0010](../adr/0010-direct-libre2-reading-with-oop2.md), and [docs/architecture.md 3.3](../architecture.md#33-data-sources-pullsource--pushsource-and-single-write-path).
+Level F Android module, `full` only (`com.ddiary.cgmdirect`). See [docs/spec.md 2.1](../spec.md#21-glucose-data-sources-mixed-levels-a-f), [ADR 0011](../adr/0011-direct-libre2-reading-with-oop2.md), and [docs/architecture.md 3.3](../architecture.md#33-data-sources-pullsource--pushsource-and-single-write-path).
 
-This spec is the clean-room record of ADR 0010 Section 1: it states interface facts in our own words. Developers implement from it alone.
+This spec is the clean-room record of ADR 0011 Section 1: it states interface facts in our own words. Developers implement from it alone.
 
 ## Why
 
@@ -13,7 +13,7 @@ This spec is the clean-room record of ADR 0010 Section 1: it states interface fa
 - `DirectCgmEvent` (sealed): `SensorScanned(serial, family, state, sensorAgeMinutes, captureTime)`, `MinuteReading(serial, sensorMinute, time, factoryMgDl)`, `Backfill(serial, readings)`, `LinkState(serial, status, lastPacketTime)`, `Refused(reason)`.
 - `Libre2Reader`: `canRead(tag)` (`NfcV` in the tech list) and `read(tag)`, called from the app shell's reader-mode switch on its binder thread.
 - `Libre2StreamJob`: the long-lived `BackgroundJob` of ADR 0009 that holds the BLE session.
-- `Oop2Bridge`: the three request/reply pairs below, with the trust checks of ADR 0010 Section 4.
+- `Oop2Bridge`: the three request/reply pairs below, with the trust checks of ADR 0011 Section 4.
 - Pure, JVM-tested parts: `PatchInfo` (family, region, OOP2 routing), `FramImage` (CRCs, state, age, trend and history rings), `SensorSerial` (UID to serial), `PacketAssembler`, `BleSessionMachine`, `SensorLifecycle`.
 
 ## Behavior & Invariants
@@ -52,7 +52,7 @@ This spec is the clean-room record of ADR 0010 Section 1: it states interface fa
 15. A packet is 46 bytes in fragments (20, 18, 8); a gap over 3 seconds discards a partial packet; the sensor repeats each packet a few seconds later and an identical packet is forwarded once.
 16. Reconnect backoff 15 s, 30 s, 1 min, 2 min, 5 min (cap), reset after a session that delivered packets; after a direct connect times out, wait with `autoConnect` until the sensor advertises.
 17. Watchdog every 20 s: no packet within 45 s of a connect attempt, or none for 150 s in a live session, forces a reconnect (a forced disconnect without a callback within 5 s closes the GATT); a passive `autoConnect` wait is recycled after 10 minutes. Connection setup holds a wake lock of at most 60 s.
-18. The connection index advances only after a session that delivered a packet (ADR 0010 Section 5); the unlock array is refreshed from OOP2 before it runs out.
+18. The connection index advances only after a session that delivered a packet (ADR 0011 Section 5); the unlock array is refreshed from OOP2 before it runs out.
 
 ### Lifecycle
 
@@ -60,7 +60,7 @@ This spec is the clean-room record of ADR 0010 Section 1: it states interface fa
 
 ## Constraints
 
-- No decryption keys, no crypto code, no Abbott software; no GPL code ([ADR 0010](../adr/0010-direct-libre2-reading-with-oop2.md)).
+- No decryption keys, no crypto code, no Abbott software; no GPL code ([ADR 0011](../adr/0011-direct-libre2-reading-with-oop2.md)).
 - Depends on `:core:domain` and `:core:common` only; never on `:data-f`, `:diary` or `:core:data`.
 - Logs: codes and counts only, never buffers, unlock data, MAC, serial or glucose values.
 - Times: capture times are UTC instants from the injected `Clock`; a reading's time is the capture time minus the minutes between its sensor minute and the current sensor minute.

@@ -1,6 +1,6 @@
 # Module Spec: `:data-f` — Level F Database
 
-Level F KMP module, `full` only (`com.ddiary.dataf`). See [docs/architecture.md 4](../architecture.md#4-storage-principles-sqldelight--sqlite), [ADR 0003](../adr/0003-storage.md), and [ADR 0010](../adr/0010-direct-libre2-reading-with-oop2.md).
+Level F KMP module, `full` only (`com.ddiary.dataf`). See [docs/architecture.md 4](../architecture.md#4-storage-principles-sqldelight--sqlite), [ADR 0003](../adr/0003-storage.md), and [ADR 0011](../adr/0011-direct-libre2-reading-with-oop2.md).
 
 ## Why
 
@@ -28,4 +28,4 @@ Level F KMP module, `full` only (`com.ddiary.dataf`). See [docs/architecture.md 
 
 ## Out of Scope
 
-- Calibration points (Glucometer Calibration epic), unexplained-rise events and model snapshots (their epics), transport state of `:cgm-direct` (ADR 0010 Section 5).
+- Calibration points (Glucometer Calibration epic), unexplained-rise events and model snapshots (their epics), transport state of `:cgm-direct` (ADR 0011 Section 5).

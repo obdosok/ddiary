@@ -23,4 +23,4 @@ ADRs record significant architectural choices for `ddiary`.
 - [ADR 0006: OpenAI-Compatible LLM Adapter, Streaming Port, and Dev CLI (`:meal-ai:openai-compat`)](0006-openai-compat-llm-adapter.md)
 - [ADR 0007: Layered Adapters and Per-Entity Entry Services](0007-layered-adapters-and-per-entity-entry-services.md)
 - [ADR 0008: Error Logging Foundation (`Logger` port, `trace_id`, redaction, rotating files)](0008-error-logging-foundation.md)
-- [ADR 0010: Direct Libre 2 Reading with the External OOP2 Decryptor (`:cgm-direct`, `:data-f`)](0010-direct-libre2-reading-with-oop2.md)
+- [ADR 0011: Direct Libre 2 Reading with the External OOP2 Decryptor (`:cgm-direct`, `:data-f`)](0011-direct-libre2-reading-with-oop2.md)

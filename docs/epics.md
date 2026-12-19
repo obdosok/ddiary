@@ -318,21 +318,21 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
 
 ### Later: Direct CGM (Libre 2)
 
-- **Status:** in progress *(Level F, `full` only; plan approved by the owner, [D198](journal.md))*
-- **Goal:** `full` reads the owner's EU Libre 2 itself (NFC scan, BLE minute stream, decryption by the external OOP2 app, no keys in `ddiary`), keeps every minute's factory value in `:data-f`, and writes one reading per 5 minutes to Level A as source `cgm_direct`, labelled "factory" until the Glucometer Calibration epic ([ADR 0010](adr/0010-direct-libre2-reading-with-oop2.md), [research 0006](research/0006-libre2-direct-reading-feasibility.md)).
+- **Status:** in progress *(Level F, `full` only; plan approved by the owner, [D202](journal.md))*
+- **Goal:** `full` reads the owner's EU Libre 2 itself (NFC scan, BLE minute stream, decryption by the external OOP2 app, no keys in `ddiary`), keeps every minute's factory value in `:data-f`, and writes one reading per 5 minutes to Level A as source `cgm_direct`, labelled "factory" until the Glucometer Calibration epic ([ADR 0011](adr/0011-direct-libre2-reading-with-oop2.md), [research 0006](research/0006-libre2-direct-reading-feasibility.md)).
 - **Components touched:** `C08`, `C10`, `C11`
-- **Acceptance scenario (trial, [D199](journal.md)):** in the daytime with a meter at hand, install `:app-full`, check that `:app-store` has no Level F module or Bluetooth permission, scan the running sensor, confirm the takeover, see the warm-up or streaming state and a new Level A reading every 5 minutes on Home with the "factory" label, turn Bluetooth off for 15 minutes and back on, rescan to fill the gap, release the sensor and give it back to the companion by a companion scan. The final switch from the companion comes after Glucometer Calibration.
-- **Planning notes:** every PR is R3 and waits for the owner's "Merge it". Developers work only from [spec 0008](specs/0008-cgm-direct.md) (clean rewrite, ADR 0010 Section 1). The BLE job runs in the single `full` foreground service (ADR 0009 (PR #210)), and NFC tags go through the app shell's reader-mode switch from the NFC pen plan; T11.33 and T11.23 wait for both. The libre2 lead owns the `:data-f` migrations.
+- **Acceptance scenario (trial, [D203](journal.md)):** in the daytime with a meter at hand, install `:app-full`, check that `:app-store` has no Level F module or Bluetooth permission, scan the running sensor, confirm the takeover, see the warm-up or streaming state and a new Level A reading every 5 minutes on Home with the "factory" label, turn Bluetooth off for 15 minutes and back on, rescan to fill the gap, release the sensor and give it back to the companion by a companion scan. The final switch from the companion comes after Glucometer Calibration.
+- **Planning notes:** every PR is R3 and waits for the owner's "Merge it". Developers work only from [spec 0008](specs/0008-cgm-direct.md) (clean rewrite, ADR 0011 Section 1). The BLE job runs in the single `full` foreground service (ADR 0009 (PR #210)), and NFC tags go through the app shell's reader-mode switch from the NFC pen plan; T11.34 and T11.23 wait for both. The libre2 lead owns the `:data-f` migrations.
 - **Tasks (delivery order):**
-  1. [T11.19](tasks/C11/T11.19-spec-direct-cgm.md) — ADR 0010, spec 2.1, module specs, threat model (with [T10.18](tasks/C10/T10.18-screen-spec-direct-cgm-sensor.md), UI spec 0010, and the research tasks T11.13–T11.18)
+  1. [T11.19](tasks/C11/T11.19-spec-direct-cgm.md) — ADR 0011, spec 2.1, module specs, threat model (with [T10.18](tasks/C10/T10.18-screen-spec-direct-cgm-sensor.md), UI spec 0010, and the research tasks T11.13–T11.18)
   2. [T08.2](tasks/C08/T08.2-data-f-level-f-storage.md) — `:data-f` sessions and minute readings
   3. [T11.20](tasks/C11/T11.20-cgm-direct-nfc-scan-and-activation.md) — `:cgm-direct` scaffold and parsing
   4. [T11.22](tasks/C11/T11.22-cgm-direct-sensor-lifecycle.md) — sensor lifecycle
   5. [T11.21](tasks/C11/T11.21-cgm-direct-ble-streaming.md) — BLE session state machine and packet assembly
-  6. [T11.32](tasks/C11/T11.32-cgm-direct-nfc-reader-and-oop2-bridge.md) — NFC reader and OOP2 bridge
+  6. [T11.33](tasks/C11/T11.33-cgm-direct-nfc-reader-and-oop2-bridge.md) — NFC reader and OOP2 bridge
   7. [T08.7](tasks/C08/T08.7-calibration-scaffold-and-direct-cgm-pipeline.md) — `:calibration` pipeline with the identity lens
-  8. [T10.41](tasks/C10/T10.41-direct-cgm-sensor-screen.md) — sensor screen, Data sources row, header source label
-  9. [T11.33](tasks/C11/T11.33-cgm-direct-gatt-adapter-and-stream-job.md) — GATT adapter and the stream job
+  8. [T10.42](tasks/C10/T10.42-direct-cgm-sensor-screen.md) — sensor screen, Data sources row, header source label
+  9. [T11.34](tasks/C11/T11.34-cgm-direct-gatt-adapter-and-stream-job.md) — GATT adapter and the stream job
   10. [T11.23](tasks/C11/T11.23-cgm-direct-raw-storage-and-wiring.md) — `:app-full` wiring
 
 ### Later: Glucometer Calibration
