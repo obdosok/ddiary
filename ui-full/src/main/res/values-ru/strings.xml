@@ -36,4 +36,7 @@
     <string name="full_trend_delta_description">%1$s за 5 минут</string>
     <string name="full_trend_plus">плюс %1$s</string>
     <string name="full_trend_minus">минус %1$s</string>
+    <string name="widget_in_range">в диапазоне</string>
+    <string name="widget_below_range">ниже диапазона</string>
+    <string name="widget_above_range">выше диапазона</string>
 </resources>

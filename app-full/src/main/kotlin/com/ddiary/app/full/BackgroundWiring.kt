@@ -23,7 +23,6 @@ import com.ddiary.platform.widget.WidgetDependencies
 import com.ddiary.platform.widget.refreshWidget
 import com.ddiary.ui.R
 import com.ddiary.ui.reading.notificationLabels
-import com.ddiary.ui.reading.observeNotificationText
 import com.ddiary.ui.reading.readingSummaryDisplay
 import com.ddiary.ui.screen.settings.BackgroundSystem
 import com.ddiary.ui.screen.settings.BackgroundSystemState
@@ -68,12 +67,16 @@ private fun DdiaryApplication.notificationContent(
     widget: WidgetDependencies,
 ): OngoingNotificationContent {
     val publicTitle = { getString(R.string.background_notification_public) }
-    val texts = observeNotificationText(
+    val unit = widget.settingsRepository.observeDisplayUnit()
+    val texts = observeLevelBNotificationText(
         latest = widget.glucoseRepository.observeLatestReading(),
-        unit = widget.settingsRepository.observeDisplayUnit(),
-        nowMs = logging.clock::nowUtcEpochMs,
-        displayFor = { readingSummaryDisplay(resources, Locale.getDefault(), it) },
-        labels = { notificationLabels(resources) },
+        unit = unit,
+        glance = levelB.observeGlance(unit, resources),
+        environment = NotificationEnvironment(
+            nowMs = logging.clock::nowUtcEpochMs,
+            displayFor = { readingSummaryDisplay(resources, Locale.getDefault(), it) },
+            labels = { notificationLabels(resources) },
+        ),
     )
     return object : OngoingNotificationContent {
         override val initial = OngoingNotification(
