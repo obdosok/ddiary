@@ -37,7 +37,7 @@ The system must support connecting multiple data sources with the ability to ext
    - **Android broadcast channels:** receiving data from apps that support broadcasting readings (e.g., **xDrip+**).
 4. **Manual entry *(Level A)*:** fingerstick readings from a blood glucose meter (see Section 3.3).
 
-> **Deduplication:** when multiple sources are used simultaneously (e.g., CGM + Nightscout / xDrip+), records preserve source provenance metadata (`source`, `externalId`) and are deduplicated cleanly.
+> **Deduplication:** when multiple sources are used simultaneously (e.g., CGM + Nightscout / xDrip+), records preserve source provenance metadata (`source`, `externalId`) and are deduplicated cleanly. Display and analytics use one source at a time: the highest-priority automatic source, with another source filling only gaps of more than 15 minutes ([D233](journal.md)); all readings stay stored.
 
 ### 2.2. Storage, Plausibility, and Refresh Frequency *(Level A)*
 - **Refresh frequency:** the chart updates as frequently as the connected sensor or data source allows; with "Background updates" on, both editions keep data current with the app closed: a foreground service with an ongoing notification syncs about 30 seconds after each new 5-minute reading, restarts after a reboot, and is turned off in Settings ([ADR 0009](adr/0009-background-service-and-tick.md), [UI spec 0015](specs/ui/0015-background-widget-and-notification.md)).
