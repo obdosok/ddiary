@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed (2026-12-19)
+Accepted (2026-12-19)
 
 ## Based on research
 
@@ -29,7 +29,7 @@ Proposed (2026-12-19)
 - `:platform:nfc-pen` exposes `PenTagReader` with `canRead(tag)` (the tag offers `IsoDep`) and `read(tag): PenReadResult`, a blocking call run off the main thread by the caller: `Read(PenScan)` (model, serial, the pen's dose entries as `:core:domain` `PenDoseReading`s with their instants already mapped from the pen's relative clock to the phone's clock) or a typed failure (`TagLost`, `NotAPen`, `Unsupported`, `Malformed`).
 - The session is bounded: at most a fixed number of turns and segments, bounded entry counts, fixed per-command timeouts; anything not understood is rejected, never guessed.
 - `PushSource` stays unintroduced until a real stream (xDrip+ broadcast or the Libre BLE service) needs it; architecture 3.3 is updated to name the pen a tap reader.
-- `:diary` turns a `PenScan` into insulin records through `InsulinEntryService.importPenScan` (the single write path, ADR 0007); `:platform:nfc-pen` depends only on `:core:domain` and `:core:common`, as its catalog row already says.
+- `:diary` turns a `PenScan` into insulin records through `PenScanImporter.importPenScan` in `:diary`, which shares the insulin write rules and `InsulinRepository.importBatch` with `InsulinEntryService`, so insulin keeps one write path (ADR 0007 amendment, [D213](../journal.md)); `:platform:nfc-pen` depends only on `:core:domain` and `:core:common`, as its catalog row already says.
 
 ### 3. One reader-mode switch per app
 
