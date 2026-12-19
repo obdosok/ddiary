@@ -9,6 +9,9 @@ internal class Rejection(
 
 internal fun malformed(): Nothing = throw Rejection(PenReadResult.Malformed)
 
+/** Malformed with a content-free log code naming what arrived instead (D232). */
+internal fun malformed(code: String): Nothing = throw Rejection(PenReadResult.Malformed, code)
+
 internal fun unsupported(): Nothing = throw Rejection(PenReadResult.Unsupported)
 
 internal fun notAPen(): Nothing = throw Rejection(PenReadResult.NotAPen)
