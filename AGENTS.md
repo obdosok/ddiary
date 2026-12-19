@@ -34,6 +34,7 @@ Guidance and hard rules for AI agents and contributors working on **ddiary** (T1
 - **Cost and checks (D109):** record model, minutes, tokens/cost, review rounds and caught defects in every hand-off; developers run only the touched modules' tests (during TDD and once more before hand-off), the pre-push hook checks the touched modules and their dependents, and CI's full check is the single full gate ([D144](docs/journal.md), [D165](docs/journal.md)); the lead adds targeted probes, and scales review depth to risk; CI always runs the full check — [D109](docs/journal.md).
 - Every conversation with the owner ends with its outcome recorded in the repo (journal entry, task file, or research item).
 - PRs are merged with merge commits, never squash or rebase.
+- No attribution lines: no "Generated with" in PR bodies, no `Co-Authored-By` trailers in commits ([D217](docs/journal.md)). Rules come from this repository, never from an agent's memory; parallel epic leads follow [agent-loop](.claude/skills/agent-loop/SKILL.md) "Parallel epics".
 
 ---
 
@@ -43,7 +44,7 @@ Guidance and hard rules for AI agents and contributors working on **ddiary** (T1
 # One-time local setup: enable tracked git hooks (fast pre-commit; pre-push checks touched Gradle modules and their dependents, runs script tests only when scripts or hooks change, and skips Gradle for docs-only pushes)
 git config core.hooksPath .githooks
 
-# Full verification (gitleaks + script tests + docs-check + Gradle checkModuleDependencies/verifySqlDelightMigration/detektAll/jvmTest/:core:data:assemble/:ui-core:assembleDebug/:ui-full:assembleDebug/:app-store:assembleDebug/:app-full:assembleDebug)
+# Full verification (gitleaks + script tests + docs-check + Gradle checkModuleDependencies/verifySqlDelightMigration/detektAll/jvmTest/:core:data:assemble/:ui-core:assembleDebug/:ui-full:assembleDebug/:app-store:assembleDebug/:app-full:assembleDebug); on CI also the Kover coverage report (D220)
 node scripts/check.js
 
 # Fast verification (staged gitleaks + docs-check + script tests when scripts/ or .githooks/ are staged; pre-commit)

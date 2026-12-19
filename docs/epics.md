@@ -365,7 +365,8 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
   4. [T11.29](tasks/C11/T11.29-continuous-background-sync.md) — Keep data current in the background in both apps; overnight phone check (R2, M)
   5. [T10.40](tasks/C10/T10.40-settings-background-updates.md) — Settings → Background updates and the Home setup card (R1, M)
   6. [T11.31](tasks/C11/T11.31-level-b-widget-and-notification.md) — Level B in `full`: range band, colour and app-computed delta (R3, S)
-  7. [T11.3](tasks/C11/T11.3-platform-watch-server.md) — `:platform:watch-server` loopback server, after `ddiary` becomes the primary source ([D196](journal.md))
+  7. [T11.3](tasks/C11/T11.3-platform-watch-server.md) — `:platform:watch-server` loopback server, off by default, `/info.json` Level A (R3, M; [D218](journal.md))
+  8. [T11.35](tasks/C11/T11.35-watch-server-level-b.md) — Level B fields of the watch feed in `full` (R3, S)
 
 ### Later: NFC Smart Pen
 
@@ -406,6 +407,7 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
   - Implement baseline 3–4 h physiological forecast engine with inertia and 20–30 min predictive hypoglycemia alert evaluator.
   - Notifications foundation (channels, permission, localized texts) with the Level B threshold and "no glucose data" alerts: [T07.3](tasks/C07/T07.3-insights-threshold-and-no-data-alerts.md) ([D190](journal.md)).
   - Typed DB change stream for the alert and model consumers: [T03.5](tasks/C03/T03.5-reactive-db-change-stream.md) ([D197](journal.md)).
+  - [T11.36](tasks/C11/T11.36-watch-server-level-f.md) — Level F fields of the watch feed in `full`: insulin on board, forecast line, the watch hint (never a dose; [D219](journal.md)).
   - Implement non-dosing What-if simulation controller (slider at `0`, band only, never copies into diary).
   - Specify and implement Forecast & What-if Simulator Overlay UI and `:app-full` live-loop wiring.
 
