@@ -62,6 +62,22 @@ class MealFormBarcodeTest {
     }
 
     @Test
+    fun aFoundProductWithAPackageServingPrefillsThatServingAndKeepsMacrosPer100Grams() = runMealFormTest {
+        val r = rig()
+        r.lookup.result = BarcodeLookupResult.Found(cola().copy(servingSizeGrams = 30.0))
+
+        r.scan()
+        advanceUntilIdle()
+
+        val draft = r.h.meal.components.single()
+        assertEquals("30", draft.countText)
+        assertEquals(NaturalUnit.G, draft.unit)
+        assertTrue(draft.per100g)
+        assertEquals("10.6", draft.carbsText)
+        assertTrue(abs(r.h.meal.totalMacros.carbsGrams - 3.18) < 1e-9)
+    }
+
+    @Test
     fun anIncompleteOrUnknownProductShowsTheNotFoundNoteAndAddsNothing() = runMealFormTest {
         val r = rig()
         for (result in listOf(BarcodeLookupResult.Incomplete, BarcodeLookupResult.NotFound)) {

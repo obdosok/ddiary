@@ -57,11 +57,14 @@ private suspend fun MealFormController.lookupFood(support: MealBarcodeSupport, b
     return outcome.getOrNull() ?: BarcodeStep.Missing(barcode.value)
 }
 
-/** One `g` component: the per-100 g macros as per-gram values and the count 100, so the user sets the weight eaten. */
+/**
+ * One `g` component: the per-100 g macros as per-gram values; the count is the package serving when known, else 100
+ * (journal D191).
+ */
 private fun FoodProduct.toComponent(): MealComponent = MealComponent(
     name = name.ifBlank { brand.orEmpty() },
     naturalUnit = NaturalUnit.G,
-    unitCount = PER_100_G,
+    unitCount = servingSizeGrams?.takeIf { it.isFinite() && it > 0.0 } ?: PER_100_G,
     macrosPerUnit = Macronutrients(
         carbsGrams = per100g.carbsGrams / PER_100_G,
         proteinGrams = per100g.proteinGrams / PER_100_G,
