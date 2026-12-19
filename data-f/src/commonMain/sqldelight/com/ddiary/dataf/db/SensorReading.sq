@@ -1,0 +1,45 @@
+CREATE TABLE sensor_reading (
+    session_id TEXT NOT NULL,
+    sensor_minute INTEGER NOT NULL,
+    timestamp_utc_ms INTEGER NOT NULL,
+    utc_offset_sec INTEGER NOT NULL,
+    factory_mg_dl REAL NOT NULL,
+    origin TEXT NOT NULL CHECK (origin IN ('ble', 'nfc_trend', 'nfc_history')),
+    updated_at_ms INTEGER NOT NULL,
+    PRIMARY KEY (session_id, sensor_minute)
+);
+
+CREATE INDEX sensor_reading_session_timestamp
+ON sensor_reading(session_id, timestamp_utc_ms);
+
+insertIfMissing:
+INSERT OR IGNORE INTO sensor_reading(session_id, sensor_minute, timestamp_utc_ms, utc_offset_sec, factory_mg_dl, origin, updated_at_ms)
+VALUES (:session_id, :sensor_minute, :timestamp_utc_ms, :utc_offset_sec, :factory_mg_dl, :origin, :updated_at_ms);
+
+-- Origin priority: ble (3) > nfc_trend (2) > nfc_history (1); an equal or lower origin never overwrites.
+overwriteIfHigherOrigin:
+UPDATE sensor_reading
+SET timestamp_utc_ms = :timestamp_utc_ms,
+    utc_offset_sec = :utc_offset_sec,
+    factory_mg_dl = :factory_mg_dl,
+    origin = :origin,
+    updated_at_ms = :updated_at_ms
+WHERE session_id = :session_id
+  AND sensor_minute = :sensor_minute
+  AND (CASE :origin WHEN 'ble' THEN 3 WHEN 'nfc_trend' THEN 2 ELSE 1 END)
+    > (CASE origin WHEN 'ble' THEN 3 WHEN 'nfc_trend' THEN 2 ELSE 1 END);
+
+selectBetween:
+SELECT *
+FROM sensor_reading
+WHERE session_id = :session_id
+  AND timestamp_utc_ms >= :from_ms
+  AND timestamp_utc_ms < :to_ms
+ORDER BY timestamp_utc_ms, sensor_minute;
+
+selectLatest:
+SELECT *
+FROM sensor_reading
+WHERE session_id = :session_id
+ORDER BY timestamp_utc_ms DESC, sensor_minute DESC
+LIMIT 1;
