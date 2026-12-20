@@ -67,6 +67,7 @@ fun chartReadout(
     modifier: Modifier = Modifier,
     navigation: ChartNavigationCallbacks = ChartNavigationCallbacks(),
     onOpenRecord: (ChartRecordRef) -> Unit = {},
+    activity: ChartActivityCallbacks = ChartActivityCallbacks(),
 ) {
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     val density = LocalDensity.current
@@ -133,7 +134,18 @@ fun chartReadout(
         }
         chartMealReadoutOverlay(markerTap.mealEvent, content, geometry, gutters, canvasSize)
     }
+    chartReadoutDialogs(markerTap, content, onOpenRecord, activity)
+}
+
+@Composable
+private fun chartReadoutDialogs(
+    markerTap: ChartMarkerTapController,
+    content: ChartCanvasState,
+    onOpenRecord: (ChartRecordRef) -> Unit,
+    activity: ChartActivityCallbacks,
+) {
     chartMarkerMenuHost(markerTap, content, onOpenRecord)
+    chartActivityMenuHost(markerTap, content, activity)
 }
 
 @Composable
