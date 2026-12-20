@@ -1,16 +1,31 @@
 package com.ddiary.app.full
 
 import com.ddiary.ui.screen.composer.ComposerViewModel
+import androidx.lifecycle.ViewModelProvider
+import com.ddiary.ui.full.R
 import com.ddiary.ui.shell.BottomBarConfig
 import com.ddiary.ui.shell.BottomBarItem
 import com.ddiary.ui.shell.LevelABottomBarItems
 
-/** Destinations of the full shell; Analytics joins in EP05 (docs/specs/ui/0013-home-and-app-shell.md). */
+/** Destinations of the full shell in bar order (docs/specs/ui/0013-home-and-app-shell.md). */
 internal enum class ShellDestination(val barItem: BottomBarItem) {
     HOME(LevelABottomBarItems.home),
     HISTORY(LevelABottomBarItems.history),
+    ANALYTICS(
+        BottomBarItem(
+            key = "analytics",
+            labelRes = R.string.analytics_title,
+            iconRes = R.drawable.ic_nav_analytics,
+        ),
+    ),
     SETTINGS(LevelABottomBarItems.settings),
 }
+
+/** Per-feature destinations the full shell composes beside the Level A view models. */
+internal data class ShellDestinations(
+    val chart: ChartDestination,
+    val analyticsFactory: ViewModelProvider.Factory,
+)
 
 internal fun shellBottomBar(
     selected: ShellDestination,
