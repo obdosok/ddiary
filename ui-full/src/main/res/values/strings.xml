@@ -147,4 +147,19 @@
     <string name="alert_settings_background_off">Alerts need Background updates</string>
     <string name="alert_settings_turn_on">Turn on</string>
     <string name="alert_settings_row_description">%1$s: %2$s. Choose</string>
+
+    <!-- forecast overlay (UI spec 0016); no dose, timing or advice wording -->
+    <string name="full_forecast_chip">Forecast</string>
+    <string name="full_forecast_caption">Forecast · model %1$s v%2$d · a picture, not advice</string>
+    <string name="full_forecast_low_confidence">Less certain</string>
+    <string name="full_forecast_insulin_default">Using the default insulin curve (%1$d h). A shorter curve can miss a late low.</string>
+    <string name="full_forecast_no_model_inputs">No forecast yet: insulin sensitivity and carbohydrate factor are not set</string>
+    <string name="full_forecast_stale">No forecast: the latest reading is %1$d min old</string>
+    <string name="full_forecast_stale_unknown">No forecast: the latest reading is more than 20 min old</string>
+    <string name="full_forecast_unavailable">Forecast unavailable</string>
+    <string name="full_forecast_line_description">Forecast, %1$d hours, estimated range between %2$s and %3$s at %4$s</string>
+    <string name="full_forecast_info_button">About the insulin curve</string>
+    <string name="full_forecast_info_title">Default insulin curve</string>
+    <string name="full_forecast_info_body">The default curve is a generic %1$d h action curve for rapid insulin. A personal curve will replace it after a backtest on your own history. The forecast is a picture of what the model expects, not advice.</string>
+    <string name="full_forecast_info_close">Close</string>
 </resources>

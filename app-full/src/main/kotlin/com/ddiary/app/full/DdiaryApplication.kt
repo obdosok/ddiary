@@ -110,6 +110,11 @@ class DdiaryApplication : Application(), WidgetDependenciesProvider {
     /** The live forecast job (T09.13); registered with the background service. */
     internal lateinit var forecast: ForecastProvider
 
+    /** The remembered Forecast chip of the chart (T10.67). */
+    internal val forecastOverlaySetting: SharedPreferencesForecastSetting by lazy {
+        SharedPreferencesForecastSetting(this)
+    }
+
     /** The Background updates port, set by `installBackground` while the application is created. */
     internal lateinit var backgroundSystem: BackgroundSystem
 
