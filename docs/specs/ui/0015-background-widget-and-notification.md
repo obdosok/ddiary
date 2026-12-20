@@ -33,7 +33,8 @@
 | `full`: range colour | The widget value in the low / in-range / high colour; the notification text reads "in range", "below range" or "above range" instead of the source line | — | Only for a fresh reading (at most 15 minutes old), as the Low/High badge in UI spec 0014 | `:insights` |
 | `full`: app-computed delta | Signed delta after the arrow ("+4") in the widget and the notification title, and the app-computed arrow when the source sent none | — | As UI spec 0014; the spoken label says "app-computed" | `:insights` |
 
-- **Widget sizes:** default 4×2; resizable down to 2×1, where the chart and footer are dropped and only the value, arrow and age stay.
+- **Widget sizes:** default 4×2; at every size from 2×2 up the widget keeps all its elements (value, unit, arrow, delta, age, chart with hour labels, footer) and scales them instead of dropping any; the chart takes all the height the other elements leave, so a taller widget gets a taller chart; below 180 dp wide the value row splits in two lines (value, arrow and delta, then unit and age) and the value text shrinks to fit; 2×1, the one size with no room for a chart, keeps only the value row (D250).
+- **Tap:** a tap on the widget or the notification brings the running app to the front as the launcher icon does, never a second copy of it over the first (D250).
 - **Refresh:** the widget and the notification follow the background tick and every change of the latest reading; with "Background updates" off the widget updates only while the app runs.
 
 ## 3. States (Empty, Loading, Error, Success)

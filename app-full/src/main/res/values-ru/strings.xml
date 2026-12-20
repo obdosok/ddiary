@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="cgm_direct_oop2_help_text">OOP2 — отдельное приложение-помощник, которое расшифровывает данные Libre 2 на этом телефоне. Ключей в самом ddiary нет. Установите OOP2 и отсканируйте сенсор снова.</string>
+    <string name="health_connect_rationale_text">ddiary читает пульс, шаги и тренировки из Health Connect, чтобы рисовать их под графиком глюкозы. Данные остаются на этом телефоне.</string>
+    <string name="health_connect_rationale_close">Закрыть</string>
 </resources>

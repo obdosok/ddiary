@@ -12,6 +12,7 @@ data class SettingsUiState(
     val catalog: InsulinCatalogUiState = InsulinCatalogUiState(),
     val sites: InjectionSitesUiState = InjectionSitesUiState(),
     val dataSources: DataSourcesUiState = DataSourcesUiState(),
+    val healthConnect: HealthConnectSourceUiState = HealthConnectSourceUiState(),
     val ai: AiRowSummary = AiRowSummary(),
     val background: BackgroundUiState = BackgroundUiState(),
     val nfcPens: NfcPensUiState = NfcPensUiState(),

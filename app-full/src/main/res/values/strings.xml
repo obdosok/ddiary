@@ -2,4 +2,6 @@
 <resources>
     <string name="app_name">ddiary full</string>
     <string name="cgm_direct_oop2_help_text">OOP2 is a separate helper app that decrypts the Libre 2 data on this phone. ddiary holds no keys itself. Install OOP2, then scan the sensor again.</string>
+    <string name="health_connect_rationale_text">ddiary reads heart rate, steps and exercise sessions from Health Connect to draw them under the glucose chart. The data stays on this phone.</string>
+    <string name="health_connect_rationale_close">Close</string>
 </resources>

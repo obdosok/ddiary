@@ -9,15 +9,17 @@ private const val LIGHT_DATA_GLUCOSE_ARGB = 0xFF2B3036
 private const val LIGHT_DATA_FINGERSTICK_ARGB = 0xFF2B3036
 private const val LIGHT_DATA_INSULIN_ARGB = 0xFF257DE0
 private const val LIGHT_DATA_MEAL_ARGB = 0xFF00B894
+private const val LIGHT_DATA_ACTIVITY_ARGB = 0xFF9059AF
 
 private const val DARK_DATA_GLUCOSE_ARGB = 0xFFE6E8EA
 private const val DARK_DATA_FINGERSTICK_ARGB = 0xFFE6E8EA
 private const val DARK_DATA_INSULIN_ARGB = 0xFF338CED
 private const val DARK_DATA_MEAL_ARGB = 0xFF00A888
+private const val DARK_DATA_ACTIVITY_ARGB = 0xFF9E70BA
 
 /**
  * Level A data colours (design system 2.2). Each colour is always paired with its mark shape or
- * label; `dataActivity` is reserved and not part of the theme yet.
+ * label (activity: the band's heart rate or steps line and the session spans with their type glyph).
  */
 @Immutable
 data class DdiaryDataColors(
@@ -25,6 +27,7 @@ data class DdiaryDataColors(
     val dataFingerstick: Color,
     val dataInsulin: Color,
     val dataMeal: Color,
+    val dataActivity: Color,
 ) {
     companion object {
         internal val light: DdiaryDataColors = DdiaryDataColors(
@@ -32,6 +35,7 @@ data class DdiaryDataColors(
             dataFingerstick = Color(LIGHT_DATA_FINGERSTICK_ARGB),
             dataInsulin = Color(LIGHT_DATA_INSULIN_ARGB),
             dataMeal = Color(LIGHT_DATA_MEAL_ARGB),
+            dataActivity = Color(LIGHT_DATA_ACTIVITY_ARGB),
         )
 
         internal val dark: DdiaryDataColors = DdiaryDataColors(
@@ -39,6 +43,7 @@ data class DdiaryDataColors(
             dataFingerstick = Color(DARK_DATA_FINGERSTICK_ARGB),
             dataInsulin = Color(DARK_DATA_INSULIN_ARGB),
             dataMeal = Color(DARK_DATA_MEAL_ARGB),
+            dataActivity = Color(DARK_DATA_ACTIVITY_ARGB),
         )
 
         internal fun forDarkTheme(darkTheme: Boolean): DdiaryDataColors = if (darkTheme) dark else light

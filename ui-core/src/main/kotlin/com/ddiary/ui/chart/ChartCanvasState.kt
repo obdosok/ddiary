@@ -3,7 +3,7 @@ package com.ddiary.ui.chart
 /**
  * Immutable render input of the chart canvas and readout: the chart window points and events,
  * visible viewport, span, display formatting, UTC-offset lookup, and the empty state of the
- * chart area (UI spec 0006; docs/specs/0006-ui-core.md).
+ * chart area, and the loaded range's activity for the band (UI spec 0006, 0018; docs/specs/0006-ui-core.md).
  */
 data class ChartCanvasState(
     val points: List<ChartPoint>,
@@ -13,4 +13,5 @@ data class ChartCanvasState(
     val offsetSecondsAt: (Long) -> Int,
     val emptyState: ChartEmptyState? = null,
     val events: List<ChartEvent> = emptyList(),
+    val activity: ChartActivityData = ChartActivityData(),
 )

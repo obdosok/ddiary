@@ -3,6 +3,7 @@ package com.ddiary.ui.screen.home
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ddiary.ui.chart.ChartActivityCallbacks
 import com.ddiary.ui.chart.ChartDisplay
 import com.ddiary.ui.chart.ChartNavigationCallbacks
 import com.ddiary.ui.chart.ChartRecordRef
@@ -38,6 +39,7 @@ fun rememberHomeChart(
     display: ChartDisplay,
     onFullscreen: () -> Unit,
     onOpenRecord: (ChartRecordRef) -> Unit = {},
+    activity: ChartActivityCallbacks = ChartActivityCallbacks(),
 ): HomeChart {
     val state by viewModel.state.collectAsStateWithLifecycle()
     return HomeChart(
@@ -46,5 +48,6 @@ fun rememberHomeChart(
         display = display,
         onFullscreen = onFullscreen,
         onOpenRecord = onOpenRecord,
+        activity = activity,
     )
 }

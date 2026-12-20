@@ -152,6 +152,7 @@ class ChartViewModelExistenceReadTest {
             ),
             glucoseRepository = repository,
             observeDisplayUnit = ObserveDisplayUnitUseCase(SettingsFakeRepository()),
+            observeActivityWindow = FakeChartActivityRepository().useCase(),
             idGenerator = FakeIdGenerator(),
             logger = logger,
             clock = clock,
