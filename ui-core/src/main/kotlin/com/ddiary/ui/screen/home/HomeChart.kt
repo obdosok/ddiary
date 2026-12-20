@@ -84,6 +84,7 @@ fun homeChartCard(
         offsetSecondsAt = chart.display.offsetSecondsAt,
         emptyState = state.emptyState,
         events = state.events,
+        activity = state.activity,
     )
     val loadedRange = state.navigation.loadedRange
         ?: ChartLoadedRange(viewport.startUtcMs, viewport.endUtcMs)

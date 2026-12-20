@@ -14,7 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.ddiary.diary.MealRepository
+import com.ddiary.diary.ObserveActivityWindowUseCase
 import com.ddiary.diary.ObserveChartWindowUseCase
 import com.ddiary.diary.ObserveDisplayUnitUseCase
 import com.ddiary.diary.SettingsRepository
@@ -54,14 +54,15 @@ data class ChartDestination(
 /** Assembles the chart slice around the process repositories and logging ports (ADR 0007). */
 internal fun chartSlice(
     repositories: ComposerRepositories,
-    mealRepository: MealRepository,
+    diary: DiaryRepositories,
     settingsRepository: SettingsRepository,
     logging: LoggingComponents,
     localDateTimeConverter: LocalDateTimeConverter,
 ): ChartDependencies = ChartDependencies(
-    observeChartWindow = ObserveChartWindowUseCase(repositories.glucose, repositories.insulin, mealRepository),
+    observeChartWindow = ObserveChartWindowUseCase(repositories.glucose, repositories.insulin, diary.meals),
     glucoseRepository = repositories.glucose,
     observeDisplayUnit = ObserveDisplayUnitUseCase(settingsRepository),
+    observeActivityWindow = ObserveActivityWindowUseCase(diary.activity),
     idGenerator = logging.idGenerator,
     logger = logging.logger,
     clock = logging.clock,

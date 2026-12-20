@@ -4,10 +4,8 @@ import android.app.Activity
 import android.app.Application
 import android.os.Bundle
 import com.ddiary.common.LocalOffsetResolver
-import com.ddiary.data.SqlDelightActivityRepository
 import com.ddiary.data.SqlDelightSyncCursorRepository
 import com.ddiary.data.db.LevelADatabase
-import com.ddiary.diary.MealRepository
 import com.ddiary.ingest.healthconnect.HealthConnectActivitySource
 import com.ddiary.ingest.healthconnect.HealthConnectClientReader
 import com.ddiary.ingest.localevents.LocalEventsSource
@@ -22,14 +20,13 @@ import kotlinx.coroutines.SupervisorJob
 internal fun Application.syncSlice(
     database: LevelADatabase,
     repositories: ComposerRepositories,
-    mealRepository: MealRepository,
+    diary: DiaryRepositories,
     logging: LoggingComponents,
     localOffsetResolver: LocalOffsetResolver,
 ): SyncComponents {
     val cursorRepository = SqlDelightSyncCursorRepository(database, Dispatchers.IO)
-    val activityRepository = SqlDelightActivityRepository(database, logging.clock, Dispatchers.IO)
     val wiring = buildSyncWiring(
-        router = buildIngestionRouter(repositories, mealRepository, activityRepository, logging),
+        router = buildIngestionRouter(repositories, diary.meals, diary.activity, logging),
         cursorRepository = cursorRepository,
         sources = SyncSources(
             localCompanion = LocalEventsSource(HttpClient(Android), localOffsetResolver),

@@ -25,7 +25,7 @@
 | Steps fallback | When the visible window holds no heart rate, the band draws steps per minute instead, fixed scale 0–160, as a line with the same gap rule; never both lines at once |
 | Scale label | One small label at the band's top-left: "180 bpm" or "160 steps/min", so the scale is always readable |
 | Sessions | Each session is a span behind the band from start to end, `dataActivity` at low alpha, with its type glyph at the start; manual and imported sessions look the same, the source is in the marker menu |
-| Marker menu | Tapping a span opens the chart marker menu ([UI spec 0006](0006-glucose-chart.md)) with type, time range, duration, intensity if set, the source, and Edit / Delete for a manual session (Delete only hides an imported one, spec 4.3) |
+| Marker menu | Tapping a span opens the chart marker menu ([UI spec 0006](0006-glucose-chart.md)) with type, time range, duration, intensity if set, the source, and Edit / Delete for a manual session (Delete only hides an imported one, spec 4.3); a tap that hits a glucose or record marker goes to that marker, and the span's touch area (48 dp tall, at least 48 dp wide) starts at the band's top edge; Edit and Delete appear only when the host provides them (T10.75) |
 
 **Sleep strip** (`ChartSleepStrip`, its own file in `:ui-core` chart; T10.76; UI prototype update first)
 
@@ -121,6 +121,14 @@
 | `chart_activity_scale_bpm` | 180 bpm | 180 уд/мин | Band scale label |
 | `chart_activity_scale_steps` | 160 steps/min | 160 шаг/мин | Band scale label |
 | `chart_activity_session_description` | %1$s, %2$s to %3$s | %1$s, с %2$s до %3$s | Span content description: type, start, end |
+| `chart_activity_source_manual` | Manual | Вручную | Source line of the marker menu for a manual session; an imported session shows its source name (`source_health_connect_title`) |
+| `chart_marker_menu_activity` | %1$s · %2$s | %1$s · %2$s | Line in the multi-marker menu: `%1$s` type, `%2$s` time range |
+| `chart_activity_range` | %1$s to %2$s | с %1$s до %2$s | Time range of a session |
+| `chart_activity_menu_intensity` | Intensity: %1$s | Интенсивность: %1$s | Marker menu line, shown only when the intensity is set |
+| `chart_activity_menu_source` | Source: %1$s | Источник: %1$s | Marker menu line |
+| `chart_activity_band_heart_rate` | Heart rate, %1$d to %2$d bpm | Пульс, от %1$d до %2$d уд/мин | Band content description: lowest and highest value of the visible window |
+| `chart_activity_band_steps` | Steps, %1$d to %2$d per minute | Шаги, от %1$d до %2$d в минуту | Same, for the steps fallback |
+| `chart_activity_band_empty` | No heart rate or steps in this window | Нет пульса и шагов в этом окне | Band content description when the visible window holds neither |
 
 ## 7. Accessibility
 

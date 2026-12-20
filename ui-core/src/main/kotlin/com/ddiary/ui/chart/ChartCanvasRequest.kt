@@ -10,4 +10,5 @@ internal data class ChartCanvasRequest(
     val onOpenSources: (() -> Unit)?,
     val navigation: ChartNavigationCallbacks,
     val onOpenRecord: (ChartRecordRef) -> Unit,
+    val activity: ChartActivityCallbacks = ChartActivityCallbacks(),
 )
