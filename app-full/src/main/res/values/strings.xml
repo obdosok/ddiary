@@ -2,4 +2,13 @@
 <resources>
     <string name="app_name">ddiary full</string>
     <string name="cgm_direct_oop2_help_text">OOP2 is a separate helper app that decrypts the Libre 2 data on this phone. ddiary holds no keys itself. Install OOP2, then scan the sensor again.</string>
+    <string name="alert_channel_low">Low glucose alerts</string>
+    <string name="alert_channel_high">High glucose alerts</string>
+    <string name="alert_channel_no_data">No glucose data alerts</string>
+    <string name="alert_low_title">Glucose below your low bound</string>
+    <string name="alert_high_title">Glucose above your high bound</string>
+    <string name="alert_value_text">%1$s at %2$s</string>
+    <string name="alert_no_data_title">No glucose data for %1$d min</string>
+    <string name="alert_no_data_text">Last reading at %1$s</string>
+    <string name="alert_action_ok">OK</string>
 </resources>

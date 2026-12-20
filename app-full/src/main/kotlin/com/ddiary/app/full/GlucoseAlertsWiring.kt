@@ -1,0 +1,22 @@
+package com.ddiary.app.full
+
+import com.ddiary.insights.RunGlucoseAlertsUseCase
+import com.ddiary.platform.logging.LoggingComponents
+import com.ddiary.platform.widget.WidgetDependencies
+import kotlinx.coroutines.flow.first
+
+/** The Level B glucose alerts as a background job; `full` only, `store` has no such job (T11.50). */
+internal fun DdiaryApplication.glucoseAlertJob(
+    logging: LoggingComponents,
+    widget: WidgetDependencies,
+): GlucoseAlertJob {
+    val run = RunGlucoseAlertsUseCase(widget.glucoseRepository, levelB.observeTargetRange, logging.clock)
+    glucoseAlerts = run
+    val failures = AlertFailureLog(logging.logger, logging.clock, logging.idGenerator)
+    return GlucoseAlertJob(
+        changes = dataChanges.observeChanges(),
+        alerts = run::invoke,
+        notifier = AndroidAlertNotifier(this, failures) { widget.settingsRepository.observeDisplayUnit().first() },
+        failures = failures,
+    )
+}

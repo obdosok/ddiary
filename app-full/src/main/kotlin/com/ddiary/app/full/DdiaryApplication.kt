@@ -12,8 +12,10 @@ import com.ddiary.data.SqlDelightInsulinRepository
 import com.ddiary.data.SqlDelightMealRepository
 import com.ddiary.data.SqlDelightSettingsRepository
 import com.ddiary.data.db.LevelADatabase
+import com.ddiary.diary.DataChangeStream
 import com.ddiary.diary.ObserveHomeUseCase
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
+import com.ddiary.insights.RunGlucoseAlertsUseCase
 import com.ddiary.platform.logging.Logging
 import com.ddiary.platform.logging.LoggingComponents
 import com.ddiary.platform.widget.WidgetDependencies
@@ -99,6 +101,12 @@ class DdiaryApplication : Application(), WidgetDependenciesProvider {
     val levelB: LevelBWiring
         get() = requireNotNull(levelBComponents) { "The Level B wiring is created in onCreate" }
 
+    /** The change signals of the one database driver, set while the application is created. */
+    internal lateinit var dataChanges: DataChangeStream
+
+    /** The glucose alert use case; its acknowledgements arrive from the notification receiver. */
+    internal lateinit var glucoseAlerts: RunGlucoseAlertsUseCase
+
     /** The Background updates port, set by `installBackground` while the application is created. */
     internal lateinit var backgroundSystem: BackgroundSystem
 
@@ -112,7 +120,9 @@ class DdiaryApplication : Application(), WidgetDependenciesProvider {
         val logging = Logging.create(this, SystemClock(), UuidIdGenerator()).also { components = it }
         // One SQLite driver and repository per process, so every screen action reaches the same
         // database (docs/architecture.md Section 6; ADR 0007).
-        val database = AndroidDatabaseFactory(this).create()
+        val databaseWithChanges = AndroidDatabaseFactory(this).createWithChangeStream()
+        val database = databaseWithChanges.database
+        dataChanges = databaseWithChanges.changeStream
         val glucoseRepository = SqlDelightGlucoseRepository(database, Dispatchers.IO)
         val insulinRepository = SqlDelightInsulinRepository(database, Dispatchers.IO)
         val mealRepository = SqlDelightMealRepository(database, Dispatchers.IO)

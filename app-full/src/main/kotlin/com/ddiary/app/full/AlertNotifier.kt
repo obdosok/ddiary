@@ -1,0 +1,151 @@
+package com.ddiary.app.full
+
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import com.ddiary.domain.glucose.DisplayUnit
+import com.ddiary.insights.AlertCommand
+import com.ddiary.insights.AlertKind
+import com.ddiary.insights.AlertParams
+import com.ddiary.platform.background.R as BackgroundR
+import java.text.DateFormat
+import java.util.Date
+import java.util.Locale
+
+/** Turns the evaluator's commands into notifications; the only place that knows Android (T11.50). */
+internal fun interface AlertNotifier {
+    suspend fun apply(command: AlertCommand)
+}
+
+private const val NOTIFICATION_ID_BASE = 4111
+
+// The monochrome ongoing icon: the launcher icon shows as a grey square in the status bar (spec 0015 §3).
+private val alertSmallIcon = BackgroundR.drawable.ddiary_ongoing_notification
+
+internal fun alertNotificationId(kind: AlertKind): Int = NOTIFICATION_ID_BASE + kind.ordinal
+
+internal fun alertChannelId(kind: AlertKind): String = when (kind) {
+    AlertKind.LOW -> "alert_low"
+    AlertKind.HIGH -> "alert_high"
+    AlertKind.NO_DATA -> "alert_no_data"
+}
+
+private fun AlertKind.bypassesDnd() = this != AlertKind.HIGH
+
+private data class AlertText(val title: String, val text: String)
+
+internal class AndroidAlertNotifier(
+    private val context: Context,
+    private val failures: AlertFailureLog,
+    private val displayUnit: suspend () -> DisplayUnit,
+) : AlertNotifier {
+    private val manager = context.getSystemService(NotificationManager::class.java)
+
+    init {
+        AlertKind.entries.forEach(::createChannel)
+    }
+
+    override suspend fun apply(command: AlertCommand) {
+        when (command) {
+            is AlertCommand.Clear -> manager.cancel(alertNotificationId(command.kind))
+            is AlertCommand.Post -> if (postingAllowed()) {
+                post(command, displayUnit())
+            } else {
+                failures.warn(AlertFailureLog.POST_SKIPPED_NO_PERMISSION)
+            }
+        }
+    }
+
+    /** The user owns a channel once it exists, so DND bypass is decided only here and only with policy access. */
+    private fun createChannel(kind: AlertKind) {
+        val name = when (kind) {
+            AlertKind.LOW -> R.string.alert_channel_low
+            AlertKind.HIGH -> R.string.alert_channel_high
+            AlertKind.NO_DATA -> R.string.alert_channel_no_data
+        }
+        val channel = NotificationChannel(
+            alertChannelId(kind),
+            context.getString(name),
+            NotificationManager.IMPORTANCE_HIGH,
+        )
+        if (kind.bypassesDnd() && manager.isNotificationPolicyAccessGranted) channel.setBypassDnd(true)
+        manager.createNotificationChannel(channel)
+    }
+
+    private fun postingAllowed(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+        PackageManager.PERMISSION_GRANTED
+
+    private fun post(command: AlertCommand.Post, unit: DisplayUnit) {
+        val kind = command.kind
+        val text = alertText(command, unit)
+        val acknowledgement = AlertAcknowledgement(kind, command.postId)
+        val builder = NotificationCompat.Builder(context, alertChannelId(kind))
+            .setSmallIcon(alertSmallIcon)
+            .setContentTitle(text.title)
+            .setContentText(text.text)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(publicVersion(kind, text.title))
+            .setContentIntent(openApp())
+            .setDeleteIntent(acknowledge(acknowledgement, kind.ordinal * 2 + 1))
+            .addAction(0, context.getString(R.string.alert_action_ok), acknowledge(acknowledgement, kind.ordinal * 2))
+        if (kind.bypassesDnd()) builder.setCategory(NotificationCompat.CATEGORY_ALARM)
+        manager.notify(alertNotificationId(kind), builder.build())
+    }
+
+    private fun publicVersion(kind: AlertKind, title: String) =
+        NotificationCompat.Builder(context, alertChannelId(kind))
+            .setSmallIcon(alertSmallIcon)
+            .setContentTitle(title)
+            .build()
+
+    private fun alertText(command: AlertCommand.Post, unit: DisplayUnit): AlertText {
+        val params = command.params
+        return when {
+            params is AlertParams.Threshold && command.kind == AlertKind.LOW ->
+                thresholdText(R.string.alert_low_title, params, unit)
+            params is AlertParams.Threshold && command.kind == AlertKind.HIGH ->
+                thresholdText(R.string.alert_high_title, params, unit)
+            params is AlertParams.NoData && command.kind == AlertKind.NO_DATA -> AlertText(
+                context.getString(R.string.alert_no_data_title, params.minutesWithoutData),
+                context.getString(R.string.alert_no_data_text, timeText(params.lastReadingUtcEpochMs)),
+            )
+            else -> throw IllegalArgumentException("The alert kind does not match its parameters")
+        }
+    }
+
+    private fun thresholdText(title: Int, params: AlertParams.Threshold, unit: DisplayUnit): AlertText {
+        val value = glucoseFormatter(context.resources, Locale.getDefault()).format(params.current, unit)
+        return AlertText(
+            context.getString(title),
+            context.getString(R.string.alert_value_text, value, timeText(params.readingUtcEpochMs)),
+        )
+    }
+
+    private fun timeText(utcEpochMs: Long): String =
+        DateFormat.getTimeInstance(DateFormat.SHORT, Locale.getDefault()).format(Date(utcEpochMs))
+
+    private fun openApp(): PendingIntent = PendingIntent.getActivity(
+        context,
+        0,
+        Intent(context, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
+    private fun acknowledge(acknowledgement: AlertAcknowledgement, requestCode: Int): PendingIntent =
+        PendingIntent.getBroadcast(
+            context,
+            requestCode,
+            acknowledgement.toIntent(context),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+}
