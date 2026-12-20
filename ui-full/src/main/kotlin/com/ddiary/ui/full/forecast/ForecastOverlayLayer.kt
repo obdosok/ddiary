@@ -16,8 +16,8 @@ import com.ddiary.ui.extension.ChartBackgroundLayer
 import kotlin.math.abs
 
 private const val MS_PER_MINUTE = 60_000L
-private const val ANCHOR_TOLERANCE_MS = 15 * MS_PER_MINUTE
-private const val FAR_RIGHT_PX = 100_000f
+internal const val ANCHOR_TOLERANCE_MS = 15 * MS_PER_MINUTE
+internal const val FAR_RIGHT_PX = 100_000f
 private const val LINE_WIDTH_DP = 2
 private const val DASH_DP = 8
 private const val GAP_DP = 5

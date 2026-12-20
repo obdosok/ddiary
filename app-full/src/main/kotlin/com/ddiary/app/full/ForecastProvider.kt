@@ -11,8 +11,10 @@ import com.ddiary.forecast.ForecastReading
 import com.ddiary.forecast.ForecastResult
 import com.ddiary.forecast.GlucoseForecastEngine
 import com.ddiary.forecast.SpeedClassPolicy
+import com.ddiary.forecast.WhatIfSimulation
 import com.ddiary.model.ModelSnapshot
 import com.ddiary.platform.background.BackgroundJob
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -48,9 +50,24 @@ internal class ForecastProvider(
     private val triggers = Channel<Unit>(Channel.CONFLATED)
     private val latest = MutableStateFlow<ForecastResult?>(null)
     private var collector: Job? = null
+    private val latestContext = AtomicReference<ForecastContext?>(null)
+    private val whatIf = WhatIfSimulation(engine)
 
     /** The latest forecast; `null` until the first run and after a failed run. */
     val forecast: StateFlow<ForecastResult?> = latest
+
+    /**
+     * One What-if run of [units] over the same [ForecastContext] as the live forecast (module spec 0012 rule 2);
+     * `null` while there is no live forecast. It reads and returns values only: nothing is stored.
+     */
+    fun simulate(units: Double): ForecastResult? {
+        val context = latestContext.get() ?: return null
+        val outcome = runCatching { whatIf.simulate(context, units, whatIfInsulinId(context)) }
+        val failure = outcome.exceptionOrNull()
+        if (failure is CancellationException || failure is Error) throw failure
+        if (failure != null) failures.error(WHAT_IF_FAILED, failure)
+        return outcome.getOrNull()
+    }
 
     // Longer than the cadence job's slowest tick, so this job never shortens the cadence.
     override val maxTickIntervalMs: Long = MAX_TICK_INTERVAL_MS
@@ -73,9 +90,19 @@ internal class ForecastProvider(
         val outcome = runCatching { compute() }
         val failure = outcome.exceptionOrNull()
         if (failure is CancellationException || failure is Error) throw failure
-        if (failure != null) failures.error(RUN_FAILED, failure)
+        if (failure != null) {
+            failures.error(RUN_FAILED, failure)
+            latestContext.set(null)
+        }
         latest.value = outcome.getOrNull()
     }
+
+    /**
+     * The insulin of the newest bolus in the context, else the id of the default rapid curve, which any id without a
+     * manual timing resolves to (spec 0011 `DefaultInsulinCurves`), so the What-if curve matches the forecast caveat.
+     */
+    private fun whatIfInsulinId(context: ForecastContext): String =
+        context.snapshot.bolusDoses.maxByOrNull { it.timeMs }?.insulinId ?: DEFAULT_WHAT_IF_INSULIN_ID
 
     private suspend fun compute(): ForecastResult {
         val nowMs = clock.nowUtcEpochMs()
@@ -88,6 +115,7 @@ internal class ForecastProvider(
             snapshot = snapshot,
             meals = meals.mapNotNull(::forecastMeal),
         )
+        latestContext.set(context)
         return engine.forecast(context)
     }
 
@@ -104,6 +132,8 @@ internal class ForecastProvider(
 
     internal companion object {
         val RUN_FAILED = LogEventCode("forecast.run_failed")
+        val WHAT_IF_FAILED = LogEventCode("forecast.what_if_failed")
+        const val DEFAULT_WHAT_IF_INSULIN_ID = "default_rapid"
         private val TRIGGERS = setOf(DataChange.GLUCOSE, DataChange.MEAL, DataChange.INSULIN)
         private const val MAX_TICK_INTERVAL_MS = 6 * 60_000L
         private const val READINGS_WINDOW_MS = 60 * 60_000L

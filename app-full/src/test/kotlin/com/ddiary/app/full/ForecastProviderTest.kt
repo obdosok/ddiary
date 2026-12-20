@@ -15,6 +15,8 @@ import com.ddiary.domain.meal.MealRecord
 import com.ddiary.forecast.BaselineForecastEngine
 import com.ddiary.forecast.ForecastContext
 import com.ddiary.forecast.ForecastHealth
+import com.ddiary.forecast.ForecastPoint
+import com.ddiary.forecast.HypotheticalDose
 import com.ddiary.forecast.ForecastResult
 import com.ddiary.forecast.GlucoseForecastEngine
 import com.ddiary.forecast.MealSpeedClass
@@ -218,6 +220,75 @@ class ForecastProviderTest {
         assertTrue(logged.isEmpty())
     }
 
+    @Test
+    fun theWhatIfRunsOverTheLiveContextAndZeroIsTheLiveRun() = runBlocking {
+        val provider = provider()
+        assertNull(provider.simulate(0.0))
+        provider.run()
+
+        provider.simulate(0.0)
+        provider.simulate(WHAT_IF_MAX_UNITS)
+
+        val (live, zero, ten) = contexts
+        assertEquals(live, zero)
+        assertEquals(live, ten.copy(hypotheticalDoses = emptyList()))
+        assertEquals(
+            listOf(HypotheticalDose(NOW, WHAT_IF_MAX_UNITS, ForecastProvider.DEFAULT_WHAT_IF_INSULIN_ID)),
+            ten.hypotheticalDoses,
+        )
+    }
+
+    @Test
+    fun aFailedLiveRunLeavesNoContextToSimulateFrom() = runBlocking {
+        val provider = provider()
+        provider.run()
+        engineFailure = IllegalStateException("boom")
+        provider.run()
+
+        assertNull(provider.simulate(1.0))
+    }
+
+    @Test
+    fun anOutOfRangeAmountIsLoggedAndGivesNothing() = runBlocking {
+        val provider = provider()
+        provider.run()
+
+        assertNull(provider.simulate(WHAT_IF_MAX_UNITS + 0.5))
+        assertEquals(ForecastProvider.WHAT_IF_FAILED, logged.single().eventCode)
+    }
+
+    @Test
+    fun theSimulatorMapsTheEndsOfTheSliderAndReturnsTheChartState() = runBlocking {
+        val provider = provider(pointEngine)
+        provider.run()
+        val simulator = provider.whatIfSimulator()
+
+        val atZero = simulator.simulate(0.0)
+        val atTen = simulator.simulate(WHAT_IF_MAX_UNITS)
+
+        val simulated = contexts.drop(1).map { context -> context.hypotheticalDoses.map { it.units } }
+        assertEquals(listOf(emptyList(), listOf(WHAT_IF_MAX_UNITS)), simulated)
+        assertEquals(1, atZero?.points?.size)
+        assertEquals(1, atTen?.points?.size)
+    }
+
+    private val pointEngine = object : GlucoseForecastEngine {
+        override val modelId = "points"
+        override val modelVersion = 1
+
+        override fun forecast(context: ForecastContext): ForecastResult {
+            synchronized(contexts) { contexts += context }
+            return ForecastResult(
+                listOf(ForecastPoint(NOW, 100.0, 90.0, 110.0)),
+                modelId,
+                modelVersion,
+                emptyList(),
+                ForecastHealth.OK,
+                null,
+            )
+        }
+    }
+
     private fun snapshot() =
         ModelSnapshot(NOW, ModelParameterSet(null, null), { error("unused") }, emptyList(), 0.0, 0.0)
 
@@ -252,6 +323,7 @@ class ForecastProviderTest {
         const val POLL_MS = 5L
         const val SETTLE_MS = 300L
         const val BURST = 5
+        const val WHAT_IF_MAX_UNITS = 10.0
         val clock = object : Clock {
             override fun nowUtcEpochMs() = NOW
 

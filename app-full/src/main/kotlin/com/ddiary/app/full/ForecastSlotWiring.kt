@@ -25,5 +25,6 @@ internal fun rememberForecastSlot(
     val state = remember(result) { result.toForecastUiState() }
     val formatter = remember(resources, locale) { glucoseFormatter(resources, locale) }
     val chip = remember(overlayOn, setting) { ForecastChipControl(overlayOn, setting::set) }
-    return rememberForecastChartSlot(state, chip, formatter, displayUnit)
+    val whatIf = remember(application.forecast) { application.forecast.whatIfSimulator() }
+    return rememberForecastChartSlot(state, chip, formatter, displayUnit, whatIf)
 }
