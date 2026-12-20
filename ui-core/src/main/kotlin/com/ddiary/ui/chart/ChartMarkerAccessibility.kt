@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
@@ -36,7 +35,7 @@ internal fun BoxScope.chartMarkerAccessibilityNodes(
     val labels = chartEventLabels()
     val editLabel = stringResource(R.string.chart_marker_edit)
     val density = LocalDensity.current
-    val gutters = remember(density) { chartGutters(density) }
+    val gutters = rememberChartGutters(boxSize, content)
     val nodeSizePx = with(density) { DdiaryDimensions.minTouchTarget.toPx() }.roundToInt()
     val halfPx = with(density) { CHART_MARKER_TOUCH_HALF_DP.dp.toPx() }
     for (target in targets) {

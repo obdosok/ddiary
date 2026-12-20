@@ -70,8 +70,8 @@ fun chartReadout(
 ) {
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     val density = LocalDensity.current
-    val gutters = remember(density) { chartGutters(density) }
     var canvasSize by remember { mutableStateOf(IntSize.Zero) }
+    val gutters = rememberChartGutters(canvasSize, content)
     val geometry = remember(canvasSize, gutters, content) { chartGeometry(canvasSize, gutters, content) }
     var snapshot by remember { mutableStateOf<ChartReadoutSnapshot?>(null) }
     val loLabel = stringResource(R.string.chart_lo)

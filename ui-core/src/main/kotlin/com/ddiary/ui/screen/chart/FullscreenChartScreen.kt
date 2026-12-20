@@ -101,6 +101,7 @@ internal fun fullscreenChart(request: FullscreenChartRequest) {
         offsetSecondsAt = display.offsetSecondsAt,
         emptyState = state.emptyState,
         events = state.events,
+        forecastExtendMs = request.slots.forecast?.extendMs ?: 0L,
     )
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -170,6 +171,8 @@ private fun fullscreenChartContent(request: FullscreenChartRequest, content: Cha
                 chartDayLoadError(onRetry = actions.onRetryLoad)
             }
         }
+        request.slots.forecast?.controls?.invoke()
+        request.slots.forecast?.caption?.invoke()
         fullscreenChartMinimap(state, viewport, loadedRange, actions, request)
     }
 }

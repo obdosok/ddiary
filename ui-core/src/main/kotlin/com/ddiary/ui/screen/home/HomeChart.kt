@@ -84,6 +84,7 @@ fun homeChartCard(
         offsetSecondsAt = chart.display.offsetSecondsAt,
         emptyState = state.emptyState,
         events = state.events,
+        forecastExtendMs = slots.forecast?.extendMs ?: 0L,
     )
     val loadedRange = state.navigation.loadedRange
         ?: ChartLoadedRange(viewport.startUtcMs, viewport.endUtcMs)
@@ -197,8 +198,27 @@ private fun homeChartCanvas(
     slots: ChartSlots,
     onOpenSources: (() -> Unit)?,
 ) {
+    val caption = slots.forecast?.caption
+    if (caption == null) {
+        homeChartCanvasBox(chart, content, slots, onOpenSources, Modifier)
+        return
+    }
+    Column {
+        homeChartCanvasBox(chart, content, slots, onOpenSources, Modifier.weight(1f))
+        Box(Modifier.padding(horizontal = DdiaryDimensions.space3)) { caption() }
+    }
+}
+
+@Composable
+private fun homeChartCanvasBox(
+    chart: HomeChart,
+    content: ChartCanvasState,
+    slots: ChartSlots,
+    onOpenSources: (() -> Unit)?,
+    modifier: Modifier,
+) {
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .heightIn(min = CHART_CANVAS_MIN_HEIGHT_DP.dp)
             .padding(horizontal = DdiaryDimensions.space3),
