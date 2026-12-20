@@ -426,7 +426,12 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
 
 - **Status:** in progress *(Level A, `store` + `full`; research 0013 first, epic branch `epic/activity`, [D385](journal.md))*
 - **Components touched:** `C03`, `C06`, `C10`
-- **Scope:** the `activity_sample` migration and `ActivityRepository`, the `:ingest:healthconnect` activity adapter, the activity line on the chart ([spec 10.6](spec.md#10-open-questions-for-the-next-iteration)), and the manual activity record ([spec 10.11](spec.md#10-open-questions-for-the-next-iteration)).
+- **Scope** ([research 0013](research/0013-physical-activity-metric-and-insulin-sensitivity.md), [UI spec 0018](specs/ui/0018-activity-band-and-manual-activity.md), [D354](journal.md)):
+  - [T01.40](tasks/C01/T01.40-activity-domain-types.md) activity domain types and [T04.70](tasks/C04/T04.70-activity-ports-entry-service-and-router.md) ports, entry service and router route (one PR).
+  - [T03.10](tasks/C03/T03.10-activity-sample-schema-and-repository.md) `activity_sample` and `activity_session` (`18.sqm`) and the repository.
+  - [T06.20](tasks/C06/T06.20-ingest-healthconnect-module-scaffold.md) `:ingest:healthconnect` scaffold (owner), then [T06.4](tasks/C06/T06.4-ingest-healthconnect-activity.md) the Health Connect activity adapter.
+  - [T10.17](tasks/C10/T10.17-chart-physical-activity-overlay.md) the chart activity band and [T10.75](tasks/C10/T10.75-composer-activity-tab.md) the composer Activity tab.
+  - [T11.60](tasks/C11/T11.60-healthconnect-app-wiring-and-permissions.md) app wiring and Health Connect permissions (owner).
 
 ### Later: diapilot History Import
 

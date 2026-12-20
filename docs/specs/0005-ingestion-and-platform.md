@@ -35,7 +35,7 @@ Level A adapter modules implementing `:core:domain` ports (`PullSource`, `PushSo
 ### 3. `:ingest:healthconnect` (Level A, **Android**)
 - Implements `PullSource` adapters for Google Health Connect:
   - **Glucose (`BloodGlucoseRecord`):** primary glucose source for `store` edition ([spec 2.1](../spec.md#21-glucose-data-sources-mixed-levels-a-f)), mapping `metadata.id` to `externalId` with `SourceId.HEALTH_CONNECT` and preserving original zone offset.
-  - **Physical activity:** reads activity records (heart rate, steps, exercise sessions) for the chart activity line ([spec 3.5](../spec.md#35-physical-activity-level-a)); primary plotted metric is open ([spec Section 10.6](../spec.md#10-open-questions-for-the-next-iteration)).
+  - **Physical activity ([T06.4](../tasks/C06/T06.4-ingest-healthconnect-activity.md), [spec 3.5](../spec.md#35-physical-activity-level-a)):** reads `HeartRateRecord` samples averaged per minute, steps as per-minute `aggregateGroupByDuration` buckets of `StepsRecord.COUNT_TOTAL` (de-duplicated by Health Connect, never summed from raw records, [D352](../journal.md)), and `ExerciseSessionRecord` sessions (exercise type mapped to `ActivityType`, `metadata.id` as `externalId`), emitting `ActivitySourceEvent`s ([T01.40](../tasks/C01/T01.40-activity-domain-types.md)) with `SourceId.HEALTH_CONNECT`, the record's zone offset and its `dataOrigin.packageName` as the source channel. Incremental sync uses a Health Connect changes token per record type in the sync cursor; an expired token falls back to re-reading the last 30 days, de-duplicated by external ID. Library `androidx.health.connect:connect-client` (AndroidX).
 - Handles Health Connect availability/permission errors via typed `DomainError` results without crashing.
 
 ### 4. `:ingest:xdrip` (Level A, **Android**)
@@ -80,7 +80,7 @@ Written by the epic lead from research 0007's sources as a description of facts 
 - All modules are **Level A**: zero dependencies on Level B (`:insights`) or Level F (`:data-f`, `:calibration`, `:model`, `:forecast`, `:cgm-direct`).
 - Adapters **never write directly to SQLite**; all readings pass through `:diary`'s entry services (`raw -> plausibility -> dedup -> write`).
 - Zero logging of health data, raw payloads, or secrets.
-- Every new external dependency (Ktor, `kotlinx-serialization`, Health Connect SDK, AndroidX Security/NFC) requires explicit owner approval before implementation.
+- Every new external dependency (Ktor, `kotlinx-serialization`, Health Connect SDK, AndroidX Security/NFC) is approved before implementation as [D132](../journal.md) sets out (the Health Connect client is AndroidX, approved by the activity lead, [D352](../journal.md)).
 
 ## Out of Scope
 - Direct BLE/NFC CGM sensor communication (`:cgm-direct`, Level F, C11).

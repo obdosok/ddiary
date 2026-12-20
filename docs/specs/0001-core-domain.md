@@ -35,6 +35,9 @@ Machine-readable ownership registry for canonical domain types (enforced by `:ar
 | `GlucoseSourceEvent` | `:core:domain` | [T01.7](../tasks/C01/T01.7-core-port-interfaces.md) | `GlucoseSourceEvent` |
 | `InsulinSourceEvent` | `:core:domain` | [T01.7](../tasks/C01/T01.7-core-port-interfaces.md) | `InsulinSourceEvent`, `InsulinKind` |
 | `MealSourceEvent` | `:core:domain` | [T01.7](../tasks/C01/T01.7-core-port-interfaces.md) | `MealSourceEvent` |
+| `ActivitySample` | `:core:domain` | [T01.40](../tasks/C01/T01.40-activity-domain-types.md) | `ActivitySample`, `ActivityMetric` |
+| `ActivitySession` | `:core:domain` | [T01.40](../tasks/C01/T01.40-activity-domain-types.md) | `ActivitySession`, `ActivityType`, `ActivityIntensity` |
+| `ActivitySourceEvent` | `:core:domain` | [T01.40](../tasks/C01/T01.40-activity-domain-types.md) | `ActivitySourceEvent` |
 | `PushSource` | `:core:domain` | [T06.5](../tasks/C06/T06.5-ingest-xdrip-adapter.md) | `PushSource` |
 | `SecureSecretStore` | `:core:common` | [T06.2](../tasks/C06/T06.2-platform-keystore-adapter.md) | `SecureSecretStore` |
 | `InjectionSite` | `:core:domain` | [T01.9](../tasks/C01/T01.9-add-injection-site.md) | `InjectionSite` |

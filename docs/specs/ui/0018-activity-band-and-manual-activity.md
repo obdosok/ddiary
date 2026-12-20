@@ -1,0 +1,99 @@
+# UI Spec 0018: Activity Band on the Chart and the Manual Activity Record
+
+- **Status:** Approved (2026-12-20, [D354](../../journal.md); reported to the owner after the fact under [D389](../../journal.md))
+- **Epic:** [Later: Activity](../../epics.md#later-activity)
+- **Functional spec:** [docs/spec.md 2.3](../../spec.md#23-chart-display-current-trend-and-navigation-mixed-levels-a-b-f), [3.5](../../spec.md#35-physical-activity-level-a), [3.6](../../spec.md#36-composer--level-a)
+- **Module spec:** [docs/specs/0006-ui-core.md](../0006-ui-core.md), [docs/specs/0004-diary.md](../0004-diary.md)
+- **Edition / Level:** Level A (`store` + `full`)
+- **Research:** [research 0013](../../research/0013-physical-activity-metric-and-insulin-sensitivity.md)
+
+---
+
+## 1. Purpose and Entry Points
+
+- **Purpose:** see heart rate, steps and exercise sessions on the same timeline as glucose, and record a session by hand. The band shows recorded data only: it never labels an effect on glucose, never shows zones, and never suggests anything.
+- **Entry points:** the activity band is part of the Home chart card and the fullscreen chart ([UI spec 0006](0006-glucose-chart.md)); the manual record is the **Activity** tab of the composer (＋, [UI spec 0013](0013-home-and-app-shell.md)), which joins the tabs as **Meal · Insulin · Glucose · Activity**; editing a session opens the same form from History or a span's marker menu.
+
+## 2. Fields and Validation
+
+**Activity band** (`ChartActivityBand`, its own file in `:ui-core` chart; T10.17)
+
+| Element | Rule |
+| :--- | :--- |
+| Band | A strip of 40 dp under the glucose plot and above the time axis, sharing its viewport, zoom and pan; shown only when the loaded range has any activity data, otherwise absent (no empty strip) |
+| Heart rate line | One point per minute (bpm averaged over the minute), fixed scale 40–180 bpm (values outside are clamped to the edge), a gap where two points are more than 5 minutes apart; colour `dataActivity` |
+| Steps fallback | When the visible window holds no heart rate, the band draws steps per minute instead, fixed scale 0–160, as a line with the same gap rule; never both lines at once |
+| Scale label | One small label at the band's top-left: "180 bpm" or "160 steps/min", so the scale is always readable |
+| Sessions | Each session is a span behind the band from start to end, `dataActivity` at low alpha, with its type glyph at the start; manual and imported sessions look the same, the source is in the marker menu |
+| Marker menu | Tapping a span opens the chart marker menu ([UI spec 0006](0006-glucose-chart.md)) with type, time range, duration, intensity if set, the source, and Edit / Delete for a manual session (Delete only hides an imported one, spec 4.3) |
+
+**Activity tab** (`ActivityForm`, T10.75)
+
+| Field | Input Type / Control | Default | Validation & Constraints | Domain Type / Mapping |
+| :--- | :--- | :--- | :--- | :--- |
+| Type | Chip row: Walking, Running, Cycling, Swimming, Strength, Interval training, Other | Walking | Required | `ActivityType` |
+| Start | `TimeChip` ([UI spec 0013](0013-home-and-app-shell.md)) | Now minus the duration ("finished now") | Never in the future | `EventTime` through the injected converter |
+| Duration | Chips 15 · 30 · 45 · 60 · 90 · 120 min plus a minutes field | 30 min | 1–720 min; start + duration never in the future | `ActivitySession` end time |
+| Intensity | Chip row: Light, Moderate, Vigorous; tapping the selected chip clears it | Not set | Optional | `ActivityIntensity?` |
+| Note | Single-line text field | Empty | Optional, at most 200 characters, stored verbatim | `ActivitySession.note` |
+
+- **Derived values:** the end time shown under Duration ("until 14:30"), computed from start and duration.
+- **Submission rules:** Save is enabled when type, start and duration are valid; saving writes one session through `ActivityEntryService` with provenance `manual`. No glucose, trend or insulin values are read or shown by the form.
+
+## 3. States (Empty, Loading, Error, Success)
+
+- **Empty:** no activity data in the loaded range → no band. A new form has Walking, 30 min, start "finished now", intensity not set, an empty note.
+- **Loading:** the band appears with the chart's own loading; the form's Save shows progress and locks the footer.
+- **Error:** inline duration and time errors under their fields (text plus error colour, announced); storage failure shows "Couldn't save. Your entry is still here." above the footer and keeps every value. `ActivityEntryService` logs write failures as `diary.activity_write_failed`, never with times, type or note.
+- **Success:** the sheet closes with the composer's Save undo ([UI spec 0013](0013-home-and-app-shell.md)); the span appears on the chart through the change stream.
+
+## 4. Dialogs and Modals
+
+- Discard changes, date and time pickers: as [UI spec 0013](0013-home-and-app-shell.md).
+- Delete a manual session: the record editor's delete with undo ([UI spec 0004](0004-history-and-edit.md)).
+
+## 5. Navigation
+
+- **Inbound:** composer tab `activity`; editor route with a session id.
+- **Outbound:** Save or Cancel close the sheet; a span's "Show on chart" keeps the chart at the span's time.
+- **State preservation:** form values survive rotation and process death like the other composer tabs.
+
+## 6. String Keys for Localization
+
+| String Key | English (`en`) | Russian (`ru`) | Notes / Placeholders |
+| :--- | :--- | :--- | :--- |
+| `composer_tab_activity` | Activity | Активность | Tab label |
+| `activity_type_walking` | Walking | Ходьба | |
+| `activity_type_running` | Running | Бег | |
+| `activity_type_cycling` | Cycling | Велосипед | |
+| `activity_type_swimming` | Swimming | Плавание | |
+| `activity_type_strength` | Strength | Силовая | |
+| `activity_type_interval` | Interval training | Интервальная | |
+| `activity_type_other` | Other | Другое | |
+| `activity_duration_label` | Duration | Длительность | |
+| `activity_duration_minutes` | %1$d min | %1$d мин | `%1$d` minutes |
+| `activity_until` | until %1$s | до %1$s | `%1$s` end time |
+| `activity_intensity_label` | Intensity | Интенсивность | |
+| `activity_intensity_light` | Light | Лёгкая | |
+| `activity_intensity_moderate` | Moderate | Средняя | |
+| `activity_intensity_vigorous` | Vigorous | Высокая | |
+| `activity_note_label` | Note | Заметка | |
+| `activity_error_duration` | Enter 1 to 720 minutes | Введите от 1 до 720 минут | |
+| `activity_error_future` | The activity can't end in the future | Активность не может закончиться в будущем | |
+| `chart_activity_scale_bpm` | 180 bpm | 180 уд/мин | Band scale label |
+| `chart_activity_scale_steps` | 160 steps/min | 160 шаг/мин | Band scale label |
+| `chart_activity_session_description` | %1$s, %2$s to %3$s | %1$s, с %2$s до %3$s | Span content description: type, start, end |
+
+## 7. Accessibility
+
+- **Content descriptions:** the band reads "Heart rate, 62 to 141 bpm" (or steps) for the visible window; each span reads its type and time range; type glyphs are never the only cue.
+- **Touch targets:** spans and chips at least 48 dp tall in their touch area.
+- **Dynamic text & layout:** chips wrap at `fontScale >= 1.5`; the band height stays fixed and its label may be hidden when it does not fit.
+- **Contrast & semantics:** `dataActivity` is validated against both surfaces when it is added to the design system (T10.17); the line is never the only cue for a session.
+
+## 8. Edition and Level of Every Element
+
+| UI Element / Slot | Level | Edition | Owner Module | Notes / Safety Constraint |
+| :--- | :---: | :---: | :--- | :--- |
+| Activity band, sessions, marker menu | A | `store + full` | `:ui-core` | Data only: no zones, no effect labels |
+| Activity tab form | A | `store + full` | `:ui-core` | No glucose, insulin or dose content of any kind |
