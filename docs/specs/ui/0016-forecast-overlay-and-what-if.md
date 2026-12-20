@@ -67,7 +67,7 @@
 | String Key | English (`en`) | Russian (`ru`) | Notes / Placeholders |
 | :--- | :--- | :--- | :--- |
 | `forecast_chip` | Forecast | Прогноз | Fullscreen span chip |
-| `forecast_caption` | Forecast · model %1$s %2$s · a picture, not advice | Прогноз · модель %1$s %2$s · картинка, не совет | model id, version |
+| `forecast_caption` | Forecast · model %1$s v%2$d · a picture, not advice | Прогноз · модель %1$s v%2$d · картинка, не совет | model id, version number (the "v" is part of the text) |
 | `forecast_low_confidence` | Less certain | Менее уверенно | Legend for the lighter part |
 | `forecast_insulin_default` | Using the default insulin curve (%1$d h). A shorter curve can miss a late low. | Используется стандартная кривая инсулина (%1$d ч). Более короткая кривая может пропустить поздний минимум. | Info line |
 | `forecast_no_model_inputs` | No forecast yet: insulin sensitivity and carbohydrate factor are not set | Прогноза пока нет: не заданы чувствительность к инсулину и углеводный коэффициент | Insufficient data |
@@ -75,6 +75,7 @@
 | `forecast_unavailable` | Forecast unavailable | Прогноз недоступен | Error |
 | `forecast_readout` | forecast %1$s · %2$s (%3$s–%4$s) | прогноз %1$s · %2$s (%3$s–%4$s) | time, value, band |
 | `whatif_label` | What if | Что если | Stacked label of the icon row |
+| `whatif_amount` | %1$s U | %1$s ЕД | The always-visible value of the icon row, including "0.0 U"; `whatif_value` is the simulated-curve label |
 | `whatif_value` | +%1$s U (simulation) | +%1$s ЕД (симуляция) | Slider label |
 | `whatif_simulation_label` | simulation | симуляция | Drawn on the curve |
 | `whatif_note` | Simulation only. Nothing is saved. | Только симуляция. Ничего не сохраняется. | Info text of the label (tap) |
