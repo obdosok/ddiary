@@ -394,11 +394,18 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
 - **Components touched:** `C04`, `C08`
 - **Scope:**
   - Audit `docs/spec.md` Section 6 (and related sections) for domain-claim evidence levels (`research` / `observation` / `hypothesis`).
-  - Implement `:model` $K_{\text{carb}}$, rolling per-site ISF, IOB/COB, and 4-phase per-site personal insulin timing estimation.
+  - Implement `:model` default insulin action curves, IOB/COB, default ISF and $K_{\text{carb}}$ with manual priority; then the experimental personal insulin curve and ISF from correction episodes ([research 0009](research/0009-personal-insulin-action-timing.md), [research 0010](research/0010-isf-carb-factor-iob-cob.md)).
   - Define Level A history/timeline extension point for Level F events.
   - Implement `:model` 30-minute unexplained-rise detector.
 - **Tasks (delivery order):**
   1. [T08.20](tasks/C08/T08.20-model-module-scaffold.md) — `:model` scaffold with the `ModelVersion` tag (R3, S)
+  2. [T08.21](tasks/C08/T08.21-model-insulin-action-curve-and-iob.md) — insulin action curve and IOB (R3, M)
+  3. [T08.22](tasks/C08/T08.22-model-default-isf-carb-factor-and-manual-priority.md) — default ISF and $K_{\text{carb}}$, manual priority (R3, M)
+  4. [T08.23](tasks/C08/T08.23-model-carbs-on-board.md) — carbs on board (R3, S); after 2–4 `epic/model` merges into main for the Forecast epic ([D297](journal.md))
+  5. [T08.5](tasks/C08/T08.5-model-personal-insulin-timings.md) — experimental personal insulin curve (R3, sliced later)
+  6. [T08.4](tasks/C08/T08.4-model-kcarb-isf-and-iob-cob.md) — experimental personal ISF (R3, sliced later)
+  7. [T08.6](tasks/C08/T08.6-model-unexplained-rise-detector.md) — unexplained-rise detector (after T03.5 reaches main)
+  8. [T08.1](tasks/C08/T08.1-audit-spec-section-6-evidence-levels.md) — evidence-level audit of the rest of spec Section 6
 
 ### Later: Forecast, What-if & Predictive Alerts
 
