@@ -98,7 +98,7 @@ class AppStoreManifestTest {
         }
         val build = listOf(File("../app-store/build.gradle.kts"), File("app-store/build.gradle.kts"))
             .first { it.isFile }.readText()
-        listOf(":cgm-direct", ":data-f", ":calibration", ":model").forEach { project ->
+        listOf(":cgm-direct", ":data-f", ":calibration", ":model", ":forecast").forEach { project ->
             assertTrue("project(\"$project\")" !in build, "The store build must not depend on $project.")
         }
     }
