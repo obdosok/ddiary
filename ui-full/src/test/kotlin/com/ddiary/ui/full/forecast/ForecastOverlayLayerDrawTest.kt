@@ -73,6 +73,18 @@ class ForecastOverlayLayerDrawTest {
     }
 
     @Test
+    fun aForecastStartingJustBeforeNowIsStillClippedToTheRightOfNow() {
+        val viewport = ChartViewport(FORECAST_NOW_MS - sixHoursMs, FORECAST_NOW_MS)
+        val early = (0..24).map {
+            ForecastUiPoint(FORECAST_NOW_MS - EARLY_START_MS + it * FORECAST_STEP_MS, 100.0, 60.0, 140.0)
+        }
+        val (_, bitmap) = render(viewport, forecastSuccess(points = early))
+
+        val leftOfNow = (0 until PLOT_WIDTH).any { x -> (0 until HEIGHT).any { y -> alphaAt(bitmap, x, y) > 0 } }
+        assertTrue(!leftOfNow, "the clip keeps the overlay off the recorded readings")
+    }
+
+    @Test
     fun aViewportPannedAwayFromNowDrawsNothing() {
         val viewport = ChartViewport(FORECAST_NOW_MS - 2 * sixHoursMs, FORECAST_NOW_MS - sixHoursMs)
         val (_, bitmap) = render(viewport, forecastSuccess())
@@ -86,5 +98,6 @@ class ForecastOverlayLayerDrawTest {
         const val PANE_WIDTH = 150
         const val HEIGHT = 260
         const val BAND_OFFSET_PX = 12
+        const val EARLY_START_MS = 10 * 60_000L
     }
 }
