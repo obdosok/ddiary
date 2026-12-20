@@ -38,6 +38,8 @@ Machine-readable ownership registry for canonical domain types (enforced by `:ar
 | `ActivitySample` | `:core:domain` | [T01.40](../tasks/C01/T01.40-activity-domain-types.md) | `ActivitySample`, `ActivityMetric` |
 | `ActivitySession` | `:core:domain` | [T01.40](../tasks/C01/T01.40-activity-domain-types.md) | `ActivitySession`, `ActivityType`, `ActivityIntensity` |
 | `ActivitySourceEvent` | `:core:domain` | [T01.40](../tasks/C01/T01.40-activity-domain-types.md) | `ActivitySourceEvent` |
+| `SleepSession` | `:core:domain` | [T01.41](../tasks/C01/T01.41-sleep-domain-types.md) | `SleepSession`, `SleepStage`, `SleepStageSpan` |
+| `SleepSourceEvent` | `:core:domain` | [T01.41](../tasks/C01/T01.41-sleep-domain-types.md) | `SleepSourceEvent` |
 | `PushSource` | `:core:domain` | [T06.5](../tasks/C06/T06.5-ingest-xdrip-adapter.md) | `PushSource` |
 | `SecureSecretStore` | `:core:common` | [T06.2](../tasks/C06/T06.2-platform-keystore-adapter.md) | `SecureSecretStore` |
 | `InjectionSite` | `:core:domain` | [T01.9](../tasks/C01/T01.9-add-injection-site.md) | `InjectionSite` |

@@ -27,6 +27,15 @@
 | Sessions | Each session is a span behind the band from start to end, `dataActivity` at low alpha, with its type glyph at the start; manual and imported sessions look the same, the source is in the marker menu |
 | Marker menu | Tapping a span opens the chart marker menu ([UI spec 0006](0006-glucose-chart.md)) with type, time range, duration, intensity if set, the source, and Edit / Delete for a manual session (Delete only hides an imported one, spec 4.3); a tap that hits a glucose or record marker goes to that marker, and the span's touch area (48 dp tall, at least 48 dp wide) starts at the band's top edge; Edit and Delete appear only when the host provides them (T10.75) |
 
+**Sleep strip** (`ChartSleepStrip`, its own file in `:ui-core` chart; T10.76; UI prototype update first)
+
+| Element | Rule |
+| :--- | :--- |
+| Strip | A strip of 24 dp directly under the activity band (or under the glucose plot when there is no band), sharing the viewport, zoom and pan; shown only when the loaded range has a sleep session, otherwise absent |
+| Session | A bar from start to end in `dataSleep`; a session without stages is one flat bar |
+| Stages | When the source gives stages, four levels from top to bottom: awake, REM, light, deep; generic "sleeping" and "out of bed" are drawn on the light and awake levels; a legend of the four names appears as the accessibility text, not as drawn labels |
+| Marker menu | Tapping a bar opens the chart marker menu with start–end, total duration, minutes per stage when present, and the source; no score, no zone words, no effect text |
+
 **Activity tab** (`ActivityForm`, T10.75)
 
 | Field | Input Type / Control | Default | Validation & Constraints | Domain Type / Mapping |
@@ -101,8 +110,14 @@
 | `source_health_connect_never_synced` | Never synced | Ещё не синхронизировано | |
 | `source_health_connect_failed` | Couldn't read Health Connect. Try again. | Не удалось прочитать Health Connect. Повторите. | |
 | `source_health_connect_install` | Install | Установить | Button |
+| `source_health_connect_update_action` | Update | Обновить | Button |
 | `source_health_connect_allow` | Allow | Разрешить | Button |
 | `source_health_connect_open_settings` | Open settings | Открыть настройки | Button |
+| `chart_sleep_stage_awake` | Awake | Бодрствование | Stage name (marker menu, accessibility) |
+| `chart_sleep_stage_rem` | REM | REM | |
+| `chart_sleep_stage_light` | Light | Лёгкий | |
+| `chart_sleep_stage_deep` | Deep | Глубокий | |
+| `chart_sleep_duration` | Slept %1$s | Сон %1$s | `%1$s` duration, e.g. "7 h 20 min" |
 | `chart_activity_scale_bpm` | 180 bpm | 180 уд/мин | Band scale label |
 | `chart_activity_scale_steps` | 160 steps/min | 160 шаг/мин | Band scale label |
 | `chart_activity_session_description` | %1$s, %2$s to %3$s | %1$s, с %2$s до %3$s | Span content description: type, start, end |
@@ -128,4 +143,5 @@
 | :--- | :---: | :---: | :--- | :--- |
 | Activity band, sessions, marker menu | A | `store + full` | `:ui-core` | Data only: no zones, no effect labels |
 | Activity tab form | A | `store + full` | `:ui-core` | No glucose, insulin or dose content of any kind |
+| Sleep strip and marker menu | A | `store + full` | `:ui-core` | Data only: no sleep score, no effect text |
 | Health Connect row | A | `store + full` | `:ui-core` (state), apps (permission screen) | Reads activity only, never writes; no history or background permission |

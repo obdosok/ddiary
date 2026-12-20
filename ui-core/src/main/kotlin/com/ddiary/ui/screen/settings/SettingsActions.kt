@@ -10,6 +10,7 @@ data class SettingsActions(
     val onInsulinEdit: (String?) -> Unit = {},
     val sites: InjectionSitesActions = InjectionSitesActions(),
     val dataSources: DataSourcesActions = DataSourcesActions(),
+    val healthConnect: HealthConnectSourceActions = HealthConnectSourceActions(),
     val background: BackgroundActions = BackgroundActions(),
     val nfcPens: NfcPensActions = NfcPensActions(),
 )
