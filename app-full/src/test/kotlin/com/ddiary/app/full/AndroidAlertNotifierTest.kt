@@ -3,8 +3,10 @@ package com.ddiary.app.full
 import android.Manifest
 import android.app.Application
 import android.app.Notification
+import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
+import android.media.AudioAttributes
 import com.ddiary.common.Severity
 import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
@@ -54,6 +56,18 @@ class AndroidAlertNotifierTest {
         postId = postId,
     )
 
+    private fun persistentLow(postId: Long, minutes: Int) = AlertCommand.Post(
+        kind = AlertKind.LOW,
+        params = AlertParams.Threshold(
+            current = GlucoseValue.fromMgDl(54.0),
+            status = GlucosePlausibilityStatus.OK,
+            readingUtcEpochMs = 1_000_000L,
+            bound = GlucoseValue.fromMgDl(70.0),
+            persistentMinutes = minutes,
+        ),
+        postId = postId,
+    )
+
     private fun noData(postId: Long) = AlertCommand.Post(
         kind = AlertKind.NO_DATA,
         params = AlertParams.NoData(lastReadingUtcEpochMs = 1_000_000L, minutesWithoutData = 25L),
@@ -75,9 +89,9 @@ class AndroidAlertNotifierTest {
         notifier.apply(threshold(AlertKind.HIGH, 2L))
         notifier.apply(noData(3L))
 
-        assertEquals("alert_low", posted(AlertKind.LOW)?.channelId)
-        assertEquals("alert_high", posted(AlertKind.HIGH)?.channelId)
-        assertEquals("alert_no_data", posted(AlertKind.NO_DATA)?.channelId)
+        assertEquals("alert_low_v2", posted(AlertKind.LOW)?.channelId)
+        assertEquals("alert_high_v2", posted(AlertKind.HIGH)?.channelId)
+        assertEquals("alert_no_data_v2", posted(AlertKind.NO_DATA)?.channelId)
         assertEquals(3, AlertKind.entries.map(::alertNotificationId).toSet().size)
     }
 
@@ -89,7 +103,6 @@ class AndroidAlertNotifierTest {
 
         val notification = assertNotNull(posted(AlertKind.LOW))
         assertEquals(BackgroundR.drawable.ddiary_ongoing_notification, notification.smallIcon.resId)
-        assertEquals(BackgroundR.drawable.ddiary_ongoing_notification, notification.publicVersion?.smallIcon?.resId)
     }
 
     @Test
@@ -221,9 +234,9 @@ class AndroidAlertNotifierTest {
 
         notifier()
 
-        assertTrue(manager.getNotificationChannel("alert_low").canBypassDnd())
-        assertTrue(manager.getNotificationChannel("alert_no_data").canBypassDnd())
-        assertFalse(manager.getNotificationChannel("alert_high").canBypassDnd())
+        assertTrue(manager.getNotificationChannel("alert_low_v2").canBypassDnd())
+        assertTrue(manager.getNotificationChannel("alert_no_data_v2").canBypassDnd())
+        assertFalse(manager.getNotificationChannel("alert_high_v2").canBypassDnd())
     }
 
     @Test
@@ -240,7 +253,7 @@ class AndroidAlertNotifierTest {
     }
 
     @Test
-    fun thePublicVersionHasOnlyTheNeutralTitleAndNoAlertText() = runBlocking {
+    fun theLockScreenShowsTheFullAlertWithNoPublicVersion() = runBlocking {
         allow()
         val notifier = notifier()
 
@@ -248,12 +261,57 @@ class AndroidAlertNotifierTest {
 
         AlertKind.entries.forEach {
             val notification = assertNotNull(posted(it))
-            assertEquals(Notification.VISIBILITY_PRIVATE, notification.visibility)
-            val public = assertNotNull(notification.publicVersion)
-            assertEquals("ddiary: alert", public.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString())
-            assertNull(public.extras.getCharSequence(Notification.EXTRA_TEXT))
-            assertEquals(BackgroundR.drawable.ddiary_ongoing_notification, public.smallIcon?.resId)
+            assertEquals(Notification.VISIBILITY_PUBLIC, notification.visibility)
+            assertNull(notification.publicVersion)
+            assertNotNull(notification.extras.getCharSequence(Notification.EXTRA_TEXT))
         }
+    }
+
+    @Test
+    fun thePersistentLowHasItsOwnTitleOnTheLowChannelAndId() = runBlocking {
+        allow()
+
+        notifier().apply(persistentLow(2L, minutes = 25))
+
+        val notification = assertNotNull(posted(AlertKind.LOW))
+        assertEquals(
+            "Glucose below your low bound for 25 min",
+            notification.extras.getString(Notification.EXTRA_TITLE),
+        )
+        assertNotNull(notification.extras.getCharSequence(Notification.EXTRA_TEXT))
+        assertEquals("alert_low_v2", notification.channelId)
+    }
+
+    @Test
+    fun soundChannelsPlayTheAlarmSoundOnTheAlarmStreamAndVibrateChannelsHaveNoSound() {
+        notifier()
+
+        AlertKind.entries.forEach {
+            val sound = assertNotNull(manager.getNotificationChannel(alertChannelId(it)))
+            assertNotNull(sound.sound)
+            assertEquals(AudioAttributes.USAGE_ALARM, sound.audioAttributes?.usage)
+            assertTrue(sound.shouldVibrate())
+            val vibrate = assertNotNull(manager.getNotificationChannel(alertChannelId(it, vibrationOnly = true)))
+            assertNull(vibrate.sound)
+            assertEquals(AudioAttributes.USAGE_ALARM, vibrate.audioAttributes?.usage)
+            assertTrue(vibrate.shouldVibrate())
+        }
+    }
+
+    @Test
+    fun theSixFormerChannelIdsAreDeleted() {
+        val former = AlertKind.entries.flatMap {
+            listOf(legacyAlertChannelId(it), legacyAlertChannelId(it, vibrationOnly = true))
+        }
+        former.forEach {
+            manager.createNotificationChannel(NotificationChannel(it, it, NotificationManager.IMPORTANCE_HIGH))
+        }
+        assertTrue(former.all { manager.getNotificationChannel(it) != null })
+
+        notifier()
+
+        assertTrue(former.all { manager.getNotificationChannel(it) == null })
+        assertEquals(6, manager.notificationChannels.count { it.id.endsWith("_v2") })
     }
 
     @Test
@@ -264,9 +322,9 @@ class AndroidAlertNotifierTest {
 
         AlertKind.entries.forEach { notifier.apply(command(it, 1L)) }
 
-        assertEquals("alert_low_vibrate", posted(AlertKind.LOW)?.channelId)
-        assertEquals("alert_high_vibrate", posted(AlertKind.HIGH)?.channelId)
-        assertEquals("alert_no_data_vibrate", posted(AlertKind.NO_DATA)?.channelId)
+        assertEquals("alert_low_vibrate_v2", posted(AlertKind.LOW)?.channelId)
+        assertEquals("alert_high_vibrate_v2", posted(AlertKind.HIGH)?.channelId)
+        assertEquals("alert_no_data_vibrate_v2", posted(AlertKind.NO_DATA)?.channelId)
         AlertKind.entries.forEach {
             val channel = assertNotNull(manager.getNotificationChannel(alertChannelId(it, vibrationOnly = true)))
             assertNull(channel.sound)
@@ -278,8 +336,8 @@ class AndroidAlertNotifierTest {
         vibrationOnly = false
         notifier.apply(command(AlertKind.LOW, 2L))
 
-        assertEquals("alert_low", posted(AlertKind.LOW)?.channelId)
-        assertEquals(1, shadowOf(manager).allNotifications.count { it.channelId.startsWith("alert_low") })
+        assertEquals("alert_low_v2", posted(AlertKind.LOW)?.channelId)
+        assertEquals(1, shadowOf(manager).allNotifications.count { it.channelId.startsWith("alert_low_v2") })
     }
 
     @Test
@@ -288,9 +346,9 @@ class AndroidAlertNotifierTest {
 
         notifier()
 
-        assertTrue(manager.getNotificationChannel("alert_low_vibrate").canBypassDnd())
-        assertTrue(manager.getNotificationChannel("alert_no_data_vibrate").canBypassDnd())
-        assertFalse(manager.getNotificationChannel("alert_high_vibrate").canBypassDnd())
+        assertTrue(manager.getNotificationChannel("alert_low_vibrate_v2").canBypassDnd())
+        assertTrue(manager.getNotificationChannel("alert_no_data_vibrate_v2").canBypassDnd())
+        assertFalse(manager.getNotificationChannel("alert_high_vibrate_v2").canBypassDnd())
     }
 
     @Test
