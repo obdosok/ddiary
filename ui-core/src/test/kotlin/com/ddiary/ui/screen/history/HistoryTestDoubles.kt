@@ -1,5 +1,8 @@
 package com.ddiary.ui.screen.history
 
+import com.ddiary.diary.ActivityImportWrite
+import com.ddiary.diary.ActivityImportWriteResult
+import com.ddiary.diary.ActivityRepository
 import com.ddiary.diary.GlucoseImportWrite
 import com.ddiary.diary.GlucoseImportWriteResult
 import com.ddiary.diary.GlucoseReading
@@ -17,6 +20,8 @@ import com.ddiary.diary.MealImportWriteResult
 import com.ddiary.diary.MealReading
 import com.ddiary.diary.MealRepository
 import com.ddiary.domain.SourceId
+import com.ddiary.domain.activity.ActivitySample
+import com.ddiary.domain.activity.ActivitySession
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.insulin.InsulinCatalogEntry
 import com.ddiary.domain.insulin.InsulinCategory
@@ -388,3 +393,30 @@ internal fun historyCatalog(): List<InsulinCatalogEntry> = listOf(
     InsulinCatalogEntry("fiasp", "Fiasp", InsulinCategory.BOLUS, null, null, null, true),
     InsulinCatalogEntry("lantus", "Lantus", InsulinCategory.BASAL, null, null, null, true),
 )
+
+/** Observable in-memory activity port for the History feed; reads follow the overlap rule of the adapter. */
+internal class HistoryFakeActivityRepository : ActivityRepository {
+    private val sessions = MutableStateFlow<Map<String, ActivitySession>>(emptyMap())
+
+    fun emit(vararg values: ActivitySession) {
+        sessions.value = values.associateBy { it.id }
+    }
+
+    override suspend fun saveSession(session: ActivitySession, updatedAtMs: Long) = error("not used")
+
+    override suspend fun findActiveById(id: String): ActivitySession? = sessions.value[id]
+
+    override suspend fun updateSession(session: ActivitySession, updatedAtMs: Long) = error("not used")
+
+    override suspend fun deleteSession(id: String, deletedAtMs: Long): Boolean = error("not used")
+
+    override suspend fun restoreSession(id: String): Boolean = error("not used")
+
+    override suspend fun importBatch(writes: List<ActivityImportWrite>): ActivityImportWriteResult =
+        error("not used")
+
+    override fun observeSamples(fromUtcMs: Long, toUtcMs: Long): Flow<List<ActivitySample>> = flowOf(emptyList())
+
+    override fun observeSessions(fromUtcMs: Long, toUtcMs: Long): Flow<List<ActivitySession>> =
+        sessions.map { all -> all.values.filter { it.start.utcEpochMs <= toUtcMs && it.endUtcMs >= fromUtcMs } }
+}

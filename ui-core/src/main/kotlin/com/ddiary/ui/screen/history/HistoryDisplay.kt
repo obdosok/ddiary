@@ -37,6 +37,7 @@ data class HistoryDisplay(
     val rowMealKcalTemplate: String,
     val gramsFormatter: GramsFormatter,
     val dayFormatter: HistoryDateFormatter,
+    val activity: HistoryActivityDisplay,
     /** Previews of the meal cover photos on History rows; null where the app has no photo wiring. */
     val photoThumbnails: MealPhotoThumbnailSource? = null,
 )

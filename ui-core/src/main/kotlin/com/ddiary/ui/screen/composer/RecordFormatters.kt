@@ -26,4 +26,5 @@ internal fun HistoryRecord.toDeletePrompt(
         timeText = formatters.insulin.formatTime(meal.eventTime),
         source = meal.source,
     )
+    is HistoryRecord.Activity -> null
 }
