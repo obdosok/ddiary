@@ -58,8 +58,7 @@ internal fun BoxScope.chartMarkerLayer(
     markerTap: ChartMarkerTapController,
     onOpenRecord: (ChartRecordRef) -> Unit,
 ) {
-    val density = LocalDensity.current
-    val gutters = remember(density) { chartGutters(density) }
+    val gutters = rememberChartGutters(boxSize, content)
     chartMarkerAccessibilityNodes(
         targets = rememberChartMarkerTargets(content, geometry),
         geometry = geometry,

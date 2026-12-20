@@ -72,8 +72,8 @@ internal fun chartCanvas(request: ChartCanvasRequest) {
     val navigation = request.navigation
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     val density = LocalDensity.current
-    val gutters = remember(density) { chartGutters(density) }
     var canvasSize by remember { mutableStateOf(IntSize.Zero) }
+    val gutters = rememberChartGutters(canvasSize, content)
     val geometry = remember(canvasSize, gutters, content) { chartGeometry(canvasSize, gutters, content) }
     val (summary, accessibilityActions) = chartAccessibility(content, navigation)
     val palette = chartCanvasPalette()
