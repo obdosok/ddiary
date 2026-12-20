@@ -170,9 +170,20 @@ class DdiaryApplication : Application(), WidgetDependenciesProvider {
         )
         levelBComponents = levelBWiring(this, logging, glucoseRepository)
         penComponents = penWiring(this, database, settingsRepository, insulinCatalogRepository, localOffsetResolver)
-        wireDirectCgm(logging, glucoseRepository, localOffsetResolver)
-        wireModelParameters(logging, insulinRepository, mealRepository, insulinCatalogRepository, localOffsetResolver)
+        wireLevelF(logging, glucoseRepository, insulinRepository, mealRepository, insulinCatalogRepository)
         widgetComponents = widgetWiring(this, glucoseRepository, settingsRepository, logging)
+    }
+
+    /** The Level F slices: the direct sensor first, because the model reuses its Level F database. */
+    private fun wireLevelF(
+        logging: LoggingComponents,
+        glucoseRepository: SqlDelightGlucoseRepository,
+        insulinRepository: SqlDelightInsulinRepository,
+        mealRepository: SqlDelightMealRepository,
+        insulinCatalogRepository: SqlDelightInsulinCatalogRepository,
+    ) {
+        wireDirectCgm(logging, glucoseRepository, offsetResolver)
+        wireModelParameters(logging, insulinRepository, mealRepository, insulinCatalogRepository, offsetResolver)
     }
 
     private fun wireDirectCgm(
