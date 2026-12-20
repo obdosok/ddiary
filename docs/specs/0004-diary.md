@@ -100,6 +100,11 @@ Level A KMP module (`com.ddiary.diary`) depending only on `:core:domain` and `:c
 - **Import:** `ActivityEntryService.importBatch` takes `ActivitySourceEvent`s (samples and sessions) in one repository transaction; samples with a non-finite or negative value, a minute that is not minute-aligned (`utcEpochMs % 60000 != 0`) or not positive, heart rate outside 20–250 bpm, or more than 300 steps per minute are skipped as invalid, and samples more than 60 seconds in the future as future; a session whose end is not after its start or that is longer than 24 hours is skipped as invalid, one whose start or end is more than 60 seconds in the future as future; an imported session note is trimmed, a blank one becomes none and one over 200 characters is cut to 200. Counts as for the other imports; values are never logged. `IngestionRouter` gains an optional `activity` service and routes `ActivitySourceEvent`s to it.
 - **Read:** `ObserveActivityWindowUseCase(range: LongRange)` returns samples and sessions for the chart window; it never interprets them.
 
+### 13. Sleep (`SleepEntryService`, `SleepRepository`, `ObserveSleepWindowUseCase`, Later: Activity, [D356](../journal.md))
+- **Port ([T04.71](../tasks/C04/T04.71-sleep-ports-entry-service-and-router.md)):** `SleepRepository` (implemented in `:core:data`, T03.36) with one-transaction `importBatch`, `deleteSession(id, deletedAtMs)` and `observeSessions(from, to)` by overlap; a session deleted at its source is restored on re-import, one the user deleted never is.
+- **Import:** `SleepEntryService.importBatch` takes `SleepSourceEvent`s (session with optional stages, session deleted); bounds: end after start, at most 24 h, not more than 60 s in the future, stages inside the session and not overlapping; a rejected event logs `diary.sleep_write_failed` once and never reaches the repository. There is no manual sleep entry.
+- **Read:** `ObserveSleepWindowUseCase(range: LongRange)` returns sessions with stages for the chart; it never interprets them. `IngestionRouter` gets an optional `sleep` service like `activity`.
+
 ## Constraints
 - Pure KMP Level A module: zero Android imports, zero Level B/F dependencies, zero system clock calls (uses `Clock` from `:core:common`), zero health-data logging.
 
