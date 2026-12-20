@@ -4,6 +4,7 @@ import com.ddiary.common.Clock
 import com.ddiary.common.IdGenerator
 import com.ddiary.common.LogRecord
 import com.ddiary.common.Logger
+import com.ddiary.insights.AlertSettings
 import com.ddiary.insights.LevelBSettingsStore
 import com.ddiary.insights.ObserveTargetRangeUseCase
 import com.ddiary.insights.TargetRange
@@ -30,6 +31,14 @@ internal class FakeLevelBSettingsStore(initial: TargetRange? = null) : LevelBSet
         failure?.let { throw it }
         saved += range
         this.range.value = range
+    }
+
+    private val alertSettings = MutableStateFlow(AlertSettings())
+
+    override fun observeAlertSettings(): Flow<AlertSettings> = alertSettings
+
+    override suspend fun saveAlertSettings(settings: AlertSettings) {
+        alertSettings.value = settings
     }
 
     fun emit(range: TargetRange?) {

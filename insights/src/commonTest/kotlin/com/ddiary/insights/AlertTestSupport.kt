@@ -32,10 +32,10 @@ internal fun alertReading(
 
 /** Feeds an evaluator the way the use case does: the recent window and readings up to 60 s ahead. */
 internal class AlertHarness(
-    settings: AlertSettings = AlertSettings(),
+    var settings: AlertSettings = AlertSettings(),
     var range: TargetRange = TargetRange.DEFAULT,
 ) {
-    private val evaluator = GlucoseAlertEvaluator(settings)
+    private val evaluator = GlucoseAlertEvaluator()
     private val readings = mutableListOf<GlucoseReading>()
 
     fun add(minute: Int, mgDl: Double, status: GlucosePlausibilityStatus = GlucosePlausibilityStatus.OK) {
@@ -55,7 +55,7 @@ internal class AlertHarness(
         val nowMs = alertMinute(minute)
         val known = readings.filter { it.eventTime.utcEpochMs <= nowMs + FUTURE_READING_TOLERANCE_MS }
         val window = known.filter { it.eventTime.utcEpochMs >= nowMs - ALERT_WINDOW_MS }
-        return evaluator.evaluate(window, known.maxByOrNull { it.eventTime.utcEpochMs }, range, nowMs)
+        return evaluator.evaluate(window, known.maxByOrNull { it.eventTime.utcEpochMs }, range, settings, nowMs)
     }
 
     fun acknowledge(kind: AlertKind, postId: Long, minute: Int) =

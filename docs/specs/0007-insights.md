@@ -59,7 +59,8 @@ Rules and defaults follow [research 0012 Part A](../research/0012-glucose-alerts
 - Staleness: a low or high alert posts or repeats only while the newest standard-visible reading is at most 20 minutes old at `nowMs` and is outside the bound; when it is older, nothing is posted or repeated and nothing is cleared (the no-data alert covers the gap), so after a restart an old outside reading never posts.
 - Re-arm: an episode ends when in-range readings (no value margin) cover at least 15 minutes with no gap above 10 minutes between consecutive readings of that run; a gap restarts the run, so a shorter dip back, or sparse readings, do not end it. The notification is cleared when a posted episode ends.
 - No data: when the newest reading is older than `noDataMinutes` (15–60 or off, default 20; [spec 5.1](../spec.md#51-global-units-target-range-and-language-mixed-levels-a-b)) it posts, re-posts every 5 minutes until acknowledged, then every 30 minutes after the acknowledgement while the gap lasts, and clears on the next reading. It is evaluated on every trigger.
-- `AlertSettings` holds these values with their defaults; its storage and screen come with UI spec 0017.
+- `AlertSettings` holds these values with their defaults and two switches, `lowEnabled` (default on) and `highEnabled` (default off, D326); a disabled bound posts nothing and emits one `Clear` if it had posted, and re-enabling it posts again only while the condition still holds. The settings are an input of every `evaluate`, so a change applies at the next trigger and keeps the episode state of every kind.
+- Storage (T07.20, D322): `LevelBSettingsStore.observeAlertSettings()` / `saveAlertSettings()`, appended after the target-range members; `:app-full` keeps them in the Level B preferences file under `alert_` keys (`alert_low_enabled`, `alert_high_enabled`, `alert_low_realert_minutes`, `alert_high_realert_minutes`, `alert_high_first_delay_minutes`, `alert_no_data_minutes`), an "off" minutes value as `-1`; missing or invalid keys read as the `AlertSettings()` defaults, and the first out-of-range value per store instance logs one WARN `alerts.settings_invalid_fallback` (code and trace id only, no stored values). `RunGlucoseAlertsUseCase` reads the current settings on every trigger. The screen comes with UI spec 0017.
 - State lives in memory only: after a process restart an ongoing episode starts again (at most one extra alert).
 
 ## Constraints
@@ -69,5 +70,5 @@ Rules and defaults follow [research 0012 Part A](../research/0012-glucose-alerts
 
 ## Out of Scope
 
-- TBR/TAR/GMI/AGP (EP05: T07.1); alert settings storage and screen (UI spec 0017); notification posting (T11.50).
+- TBR/TAR/GMI/AGP (EP05: T07.1); alert settings screen (UI spec 0017); notification posting (T11.50).
 - Forecasts, What-if, and anything dose-related (Level F, `:forecast`).

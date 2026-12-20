@@ -13,6 +13,8 @@ private const val NO_DATA_MAX = 60
  * settings screen come with UI spec 0017 (docs/specs/0007-insights.md §5).
  */
 data class AlertSettings(
+    val lowEnabled: Boolean = true,
+    val highEnabled: Boolean = false,
     val lowRealertMinutes: Int? = 20,
     val highRealertMinutes: Int? = null,
     val highFirstAlertDelayMinutes: Int = 0,

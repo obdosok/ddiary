@@ -8,7 +8,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class GlucoseAlertThresholdTest {
-    private val noNoData = AlertSettings(noDataMinutes = null)
+    private val noNoData = AlertSettings(highEnabled = true, noDataMinutes = null)
 
     @Test
     fun firstReadingBelowPostsLowWithTypedParams() {
@@ -124,7 +124,7 @@ class GlucoseAlertThresholdTest {
 
     @Test
     fun highWaitsForTheFirstAlertDelay() {
-        val h = AlertHarness(AlertSettings(highFirstAlertDelayMinutes = 30, noDataMinutes = null))
+        val h = AlertHarness(AlertSettings(highEnabled = true, highFirstAlertDelayMinutes = 30, noDataMinutes = null))
         h.feed(0, 30, 200.0)
 
         assertTrue((0..25 step 5).all { h.at(it).isEmpty() })
@@ -133,7 +133,7 @@ class GlucoseAlertThresholdTest {
 
     @Test
     fun highDelayRestartsAfterADipBackIntoRange() {
-        val h = AlertHarness(AlertSettings(highFirstAlertDelayMinutes = 30, noDataMinutes = null))
+        val h = AlertHarness(AlertSettings(highEnabled = true, highFirstAlertDelayMinutes = 30, noDataMinutes = null))
         h.add(0, 200.0)
         h.add(20, 150.0)
         h.add(25, 200.0)
@@ -156,7 +156,7 @@ class GlucoseAlertThresholdTest {
 
     @Test
     fun acknowledgedHighRealertsWhenConfigured() {
-        val h = AlertHarness(AlertSettings(highRealertMinutes = 60, noDataMinutes = null))
+        val h = AlertHarness(AlertSettings(highEnabled = true, highRealertMinutes = 60, noDataMinutes = null))
         h.feed(0, 60, 200.0)
         val postId = h.at(0).posts(AlertKind.HIGH).single().postId
         h.acknowledge(AlertKind.HIGH, postId, 0)
