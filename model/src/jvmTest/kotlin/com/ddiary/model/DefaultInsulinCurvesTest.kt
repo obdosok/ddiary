@@ -6,15 +6,31 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class DefaultInsulinCurvesTest {
-    private val ultraRapid = ExponentialInsulinCurve(90.0, 360.0, 0.0)
-    private val rapid = ExponentialInsulinCurve(105.0, 360.0, 0.0)
+    private val ultraRapid = ExponentialInsulinCurve(55.0, 300.0, 0.0)
+    private val rapid = ExponentialInsulinCurve(75.0, 300.0, 0.0)
 
     private fun assertSameCurve(expected: ExponentialInsulinCurve, actual: InsulinActionCurve) {
         assertEquals(expected.version, actual.version)
-        for (t in listOf(0.0, 30.0, 90.0, 105.0, 180.0, 300.0, 359.0)) {
+        for (t in listOf(0.0, 30.0, 55.0, 75.0, 180.0, 299.0, 300.0)) {
             assertEquals(expected.activity(t), actual.activity(t), 1e-12)
             assertEquals(expected.remaining(t), actual.remaining(t), 1e-12)
         }
+    }
+
+    @Test
+    fun ultraRapidDefaultsMatchSpecValues() {
+        val curve = DefaultInsulinCurves.forCatalogId("fiasp", InsulinCategory.BOLUS)
+        assertEquals(0.09, curve.remaining(180.0), 0.01)
+        assertEquals(0.18, 1 - curve.remaining(40.0), 0.01)
+        assertEquals(0.0, curve.remaining(300.0), 1e-12)
+    }
+
+    @Test
+    fun rapidDefaultsMatchSpecValues() {
+        val curve = DefaultInsulinCurves.forCatalogId("novorapid", InsulinCategory.BOLUS)
+        assertEquals(0.16, curve.remaining(180.0), 0.01)
+        assertEquals(0.12, 1 - curve.remaining(40.0), 0.01)
+        assertEquals(0.0, curve.remaining(300.0), 1e-12)
     }
 
     @Test
