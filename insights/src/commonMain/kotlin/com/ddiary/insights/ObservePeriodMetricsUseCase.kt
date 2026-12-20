@@ -16,7 +16,8 @@ import kotlinx.coroutines.withContext
 /**
  * Period analytics for the chosen [AnalyticsPeriod] (docs/specs/0007-insights.md §5): one
  * read and one computation per collect, per period change, per target-range change and per
- * [refresh]; a newer trigger cancels an older computation. Storage failures propagate.
+ * [refresh]; a newer trigger cancels an older read, and the result of an older computation is
+ * dropped. Storage failures propagate.
  */
 class ObservePeriodMetricsUseCase(
     private val glucoseRepository: GlucoseRepository,

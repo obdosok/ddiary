@@ -3,6 +3,7 @@ package com.ddiary.insights
 import com.ddiary.diary.GlucoseSample
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.glucose.GlucoseValue
+import kotlin.math.min
 import kotlin.math.sqrt
 
 private const val VERY_LOW_MG_DL = 54.0
@@ -45,7 +46,7 @@ internal fun computePeriodMetrics(
         windowEndUtcMs = nowUtcEpochMs,
         sufficiency = sufficiencyOf(coverage, period),
         coverage = coverage,
-        daysWithData = ownSamples.map(::localDay).toSet().size,
+        daysWithData = min(ownSamples.map(::localDay).toSet().size, period.days),
         filledSlots = filled.size,
         inRange = bands.inRange,
         below = bands.below,

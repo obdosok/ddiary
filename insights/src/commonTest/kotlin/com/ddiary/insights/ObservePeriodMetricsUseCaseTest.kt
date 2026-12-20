@@ -10,6 +10,7 @@ import com.ddiary.domain.glucose.GlucoseValue
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertSame
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -121,6 +122,19 @@ class ObservePeriodMetricsUseCaseTest {
 
         assertEquals(listOf(AnalyticsPeriod.DAYS_90), emissions.map { it.period })
         job.cancel()
+    }
+
+    @Test
+    fun aFailingPeriodSaveSurfacesFromSelectPeriodUnchanged() = runTest {
+        val cause = IllegalStateException("store")
+        val store = FakeLevelBSettingsStore().apply { failure = cause }
+
+        val thrown = assertFailsWith<IllegalStateException> {
+            useCase(FakeGlucoseRepository(), store).selectPeriod(AnalyticsPeriod.DAYS_30)
+        }
+
+        assertSame(cause, thrown)
+        assertEquals(emptyList(), store.savedPeriods)
     }
 
     @Test
