@@ -1,5 +1,6 @@
 package com.ddiary.data
 
+import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.ddiary.data.db.LevelADatabase
 import com.ddiary.diary.DataChange
@@ -20,7 +21,9 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -88,6 +91,60 @@ class SqlDelightDataChangeStreamTest {
     }
 
     @Test
+    fun nestedTransactionEmitsOnceAfterOuterCommit() = runTest {
+        val seen = mutableListOf<DataChange>()
+        val job = collect(seen)
+
+        database.transaction {
+            insertGlucose("g1")
+            database.transaction { insertGlucose("g2") }
+            assertEquals(emptyList(), seen)
+        }
+
+        assertEquals(listOf(DataChange.GLUCOSE), seen)
+        job.cancel()
+    }
+
+    @Test
+    fun nestedTransactionRolledBackByOuterEmitsNothing() = runTest {
+        val seen = mutableListOf<DataChange>()
+        val job = collect(seen)
+
+        assertFailsWith<IllegalStateException> {
+            database.transaction {
+                database.transaction { insertGlucose("g1") }
+                error("boom")
+            }
+        }
+
+        assertEquals(emptyList(), seen)
+        job.cancel()
+    }
+
+    @Test
+    fun everyMappedTableEmitsItsOwnKind() = runTest {
+        for ((table, kind) in SqlDelightDataChangeStream.TABLE_KINDS) {
+            val seen = mutableListOf<DataChange>()
+            val job = collect(seen)
+
+            driver.notifyListeners(table)
+
+            assertEquals(listOf(kind), seen, table)
+            job.cancel()
+        }
+    }
+
+    @Test
+    fun everySchemaTableIsMappedOrExplicitlyUnmapped() {
+        val tables = schemaTables()
+        val mapped = SqlDelightDataChangeStream.TABLE_KINDS.map { it.first }.toSet()
+
+        assertEquals(emptySet(), mapped - tables, "mapped tables missing from the schema")
+        assertEquals(emptySet(), UNMAPPED - tables, "unmapped tables missing from the schema")
+        assertEquals(emptySet(), tables - mapped - UNMAPPED, "schema tables neither mapped nor unmapped")
+    }
+
+    @Test
     fun unmappedTableEmitsNothing() = runTest {
         val seen = mutableListOf<DataChange>()
         val job = collect(seen)
@@ -124,8 +181,8 @@ class SqlDelightDataChangeStreamTest {
     fun subscriberThatNeverCollectsDoesNotBlockTheWriter() = runTest {
         val idle = stream.observeChanges()
         val dispatcher = UnconfinedTestDispatcher(testScheduler)
-        val job = backgroundScope.launch(dispatcher, start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
-            idle.collect { kotlinx.coroutines.awaitCancellation() }
+        val job = backgroundScope.launch(dispatcher, start = CoroutineStart.UNDISPATCHED) {
+            idle.collect { awaitCancellation() }
         }
 
         repeat(50) { database.transaction { insertGlucose("g$it") } }
@@ -138,6 +195,22 @@ class SqlDelightDataChangeStreamTest {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             stream.observeChanges().collect { into += it }
         }
+
+    private fun schemaTables(): Set<String> {
+        val names = mutableSetOf<String>()
+        driver.executeQuery(
+            identifier = null,
+            sql = "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
+            mapper = { cursor ->
+                while (cursor.next().value) {
+                    cursor.getString(0)?.let(names::add)
+                }
+                QueryResult.Unit
+            },
+            parameters = 0,
+        ).value
+        return names
+    }
 
     private fun insertGlucose(id: String) {
         database.glucoseReadingQueries.insert(
@@ -189,4 +262,16 @@ class SqlDelightDataChangeStreamTest {
         externalId = null,
         updatedAtMs = 1_700_000_001_000,
     )
+
+    private companion object {
+        /** Tables that deliberately emit nothing; a new table must be mapped or listed here. */
+        val UNMAPPED = setOf(
+            "favourite",
+            "favourite_component",
+            "food_default",
+            "llm_request",
+            "nfc_pen",
+            "sync_cursor",
+        )
+    }
 }

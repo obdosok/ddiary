@@ -24,11 +24,12 @@ class SqlDelightDataChangeStream(private val driver: SqlDriver) : DataChangeStre
         awaitClose { registrations.forEach { (table, listener) -> driver.removeListener(table, listener = listener) } }
     }.buffer(Channel.UNLIMITED)
 
-    private companion object {
-        val TABLE_KINDS: List<Pair<String, DataChange>> = listOf(
+    internal companion object {
+        internal val TABLE_KINDS: List<Pair<String, DataChange>> = listOf(
             "glucose_reading" to DataChange.GLUCOSE,
             "insulin_dose" to DataChange.INSULIN,
             "meal" to DataChange.MEAL,
+            "meal_component" to DataChange.MEAL,
             "meal_photo" to DataChange.MEAL,
             "user_settings" to DataChange.SETTINGS,
             "basal_schedule" to DataChange.SETTINGS,
