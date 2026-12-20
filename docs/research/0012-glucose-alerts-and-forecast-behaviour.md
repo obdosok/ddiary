@@ -4,11 +4,11 @@
 
 **Part A (alerts, 2026-12-20):** how often should ddiary's Level B low, high and "no glucose data" notifications repeat, when do they re-arm, should they override Do Not Disturb, and how is alarm fatigue kept low ([spec 10.3](../spec.md#10-open-questions-for-the-next-iteration))?
 
-**Part B (forecast, pending):** forecast curve inertia, the confidence band and the 20–30 minute predictive low alert ([spec 10.7](../spec.md#10-open-questions-for-the-next-iteration), [6.6](../spec.md#66-forecast-curve-and-what-if-mode-insulin-injection-simulator-level-f-full-only), [6.7](../spec.md#67-live-analysis-and-hypoglycemia-risk-notifications-level-f-full-only)); written after the model epic's research 0009 and 0010.
+**Part B (forecast, literature 2026-12-20; calibration pending):** forecast curve inertia, the confidence band and the 20–30 minute predictive low alert ([spec 10.7](../spec.md#10-open-questions-for-the-next-iteration), [6.6](../spec.md#66-forecast-curve-and-what-if-mode-insulin-injection-simulator-level-f-full-only), [6.7](../spec.md#67-live-analysis-and-hypoglycemia-risk-notifications-level-f-full-only)). The literature part is below; the numbers that need ddiary's own model (band width, slope cap, alert trade-off) are calibrated by backtest after the model epic's research 0009 and 0010.
 
 ## Date
 
-2026-12-20 (Part A)
+2026-12-20 (Part A; Part B literature)
 
 ## Sources
 
@@ -31,6 +31,22 @@ All accessed 2026-12-20. Primary clinical, regulatory, manufacturer and platform
 15. Android reference: NotificationManager and NotificationChannel. https://developer.android.com/reference/android/app/NotificationManager , https://developer.android.com/reference/android/app/NotificationChannel
 16. Android guide: create a notification. https://developer.android.com/develop/ui/views/notifications/build-notification
 17. Android 14 behaviour changes (full-screen intent). https://developer.android.com/about/versions/14/behavior-changes-14
+18. Sparacino G et al. Glucose concentration can be predicted ahead in time from CGM sensor time-series. IEEE TBME 2007;54:931. doi:10.1109/TBME.2006.889774
+19. Palerm CC, Bequette BW. Hypoglycemia detection and prediction using CGM: a study on hypoglycemic clamp data. J Diabetes Sci Technol 2007;1:624. https://pmc.ncbi.nlm.nih.gov/articles/PMC2769657
+20. Facchinetti A, Sparacino G, Cobelli C. An online self-tunable method to denoise CGM sensor data. IEEE TBME 2010 (bibliographic details not verified). https://www.research.unipd.it/handle/11577/2468222
+21. LoopDocs: Algorithm, Prediction (project documentation, not code). https://loopkit.github.io/loopdocs/operation/algorithm/prediction
+22. Zecchin C et al. How much is short-term glucose prediction in T1D improved by adding insulin delivery and food intake information? J Diabetes Sci Technol 2016;10:1149. doi:10.1177/1932296816654161
+23. Prendin F et al. Forecasting of glucose levels and hypoglycemic events: linear vs nonlinear data-driven algorithms on CGM data only. Sensors 2021;21:1647. https://pmc.ncbi.nlm.nih.gov/articles/PMC7956406
+24. De Bois M, Ammi M, El Yacoubi MA. GLYFE: review and benchmark of personalized glucose predictive models in T1D. arXiv:2006.15946 (2020). https://arxiv.org/abs/2006.15946
+25. Sivananthan S et al. Assessment of blood glucose predictors: the prediction-error grid analysis. Diabetes Technol Ther 2011 (details not verified). https://pubmed.ncbi.nlm.nih.gov/21612393/
+26. Del Favero S, Facchinetti A, Cobelli C. A glucose-specific metric to assess predictors and identify models. IEEE TBME 2012;59:1281. doi:10.1109/TBME.2012.2185234
+27. Dassau E et al. Real-time hypoglycemia prediction suite using continuous glucose monitoring. Diabetes Care 2010;33:1249. https://pmc.ncbi.nlm.nih.gov/articles/PMC2875433
+28. Spiegelhalter D, Pearson M, Short I. Visualizing uncertainty about the future. Science 2011;333:1393. doi:10.1126/science.1191181
+29. Ruginski IT et al. Non-expert interpretations of hurricane forecast uncertainty visualizations. Spatial Cognition and Computation 2016;16:154. doi:10.1080/13875868.2015.1137577
+30. Abraham SB et al. Improved real-world glycemic control with CGM system predictive alerts. J Diabetes Sci Technol 2021;15:91. https://pmc.ncbi.nlm.nih.gov/articles/PMC7783013
+31. Medtronic MiniMed 780G pediatric protocol NCT05574062 (Suspend before low criteria). https://cdn.clinicaltrials.gov/large-docs/62/NCT05574062/Prot_000.pdf
+32. Forlenza GP et al. Predictive low-glucose suspend reduces hypoglycemia: PROLOG trial. Diabetes Care 2018;41:2155 (PMCID not verified). https://pmc.ncbi.nlm.nih.gov/articles/PMC6150433
+33. Tashman LJ. Out-of-sample tests of forecasting accuracy: an analysis and review. Int J Forecast 2000;16:437. doi:10.1016/S0169-2070(00)00065-0
 
 ## Findings
 
@@ -77,7 +93,15 @@ All accessed 2026-12-20. Primary clinical, regulatory, manufacturer and platform
 
 ### Part B: forecast inertia, band and predictive low
 
-Pending (after research 0009 and 0010). The predictive low alert is shown instead of, never together with, the low alert within one fall, as Dexcom does [6], and starts opt-in per ISPAD [4].
+Literature only; the ddiary values marked "backtest" are set after research 0009 and 0010 on the owner's own history, never from this table alone.
+
+- **Inertia** (`research`): trend extrapolation fitted on recent readings anticipates threshold crossings by about 20 minutes at a 30-minute horizon [18]; a Kalman estimate of level and rate predicts better with the acceleration term left out [19] and lags less than a moving average [20]. Loop's documented blend gives the momentum (linear fit over the last 15 minutes) full weight at 5 minutes fading to zero by 20 minutes, ramps the insulin and carb effects to full weight by 20 minutes, and fades a retrospective correction to zero by 60 minutes [21]. Adding carb and insulin data helps mostly after meals (about 10–15% lower error at 30–60 minutes) [22]. No source caps how fast the predicted slope may change.
+- **Accuracy by horizon** (`research`): good CGM-based models reach roughly 20 / 32 / 46 mg/dL RMSE at 30 / 60 / 120 minutes against 28 / 41 / 58 for repeating the current value [23], [24]; the real time gain at 30 minutes is only 5–10 minutes [23], [24]. Nothing reports accuracy beyond 120 minutes. Prediction-specific metrics are PRED-EGA [25] and gRMSE [26], always beside the repeat-current-value baseline.
+- **Band** (`research`): Kalman or statistical predictors give error bounds [27]; empirical error quantiles per horizon from a backtest are the direct alternative. Lay readers misread a widening cone as the danger growing [28], [29]. No T1D study checks band coverage by horizon or how patients read a glucose band.
+- **Predictive low** (`research`): Dexcom Urgent Low Soon fires at a predicted 55 mg/dL within 20 minutes, about 0.6–0.9 times a day, and mutes other low alerts for 30 minutes [8]; Medtronic acts only when glucose is within 70 mg/dL of the limit and predicted to reach limit + 20 mg/dL within 30 minutes [31]; Tandem Basal-IQ suspends on a predicted 80 mg/dL within 30 minutes and cut readings below 70 mg/dL by 31% in an RCT [32]. Guardian Connect's predictive alerts were not followed by an excursion in about 59% of cases [30]. Research algorithms reach about 80–90% recall at about 60–65% precision and 0.76 false alarms a day [19], [23]; requiring the prediction to cross twice within 10 minutes adds persistence [27]. No manufacturer publishes sensitivity or false-alert rates, and no peer-reviewed rule suppresses the alert after carbs.
+- **Backtest protocol** (`research`): split by time and test on the most recent days [23], [24], [33]; an event is CGM below 70 mg/dL after six readings above, a hit is an alert 5–45 minutes before it, and an alert with no event within 40 minutes is false [23].
+- **ddiary proposal** (`hypothesis`, for the `:forecast` module spec 0012): a Kalman-smoothed start, Loop-style momentum fading by 20 minutes into the model forecast, no acceleration term; a slope-change cap set by backtest; a band from the owner's own per-horizon error percentiles (backtest), drawn as a fading fan with a caption that it shows uncertainty, not risk, and the tail past 120 minutes shown as low confidence; a predictive low when the forecast reaches the low bound within 20 minutes, current glucose is within 70 mg/dL of it, on two consecutive evaluations, then 30 minutes muted; observational wording only ("forecast reaches X in about N minutes"), no treatment text; released only if a backtest on the owner's history reaches at least 80% recall and at most one false alert a day.
+- The predictive low alert is shown instead of, never together with, the low alert within one fall, as Dexcom does [6], [8], and starts opt-in per ISPAD [4].
 
 ## Confidence and caveats
 
@@ -85,8 +109,10 @@ Pending (after research 0009 and 0010). The predictive low alert is shown instea
 - Dexcom's urgent-low repeat after acknowledgement, the full Libre 3 manual, the full ADA 2026 section 7 text and the 2023 consensus wording on episode ends were not read.
 - Android: Doze and exact-alarm behaviour of the no-data timer rely on the existing tick ([ADR 0009](../adr/0009-background-service-and-tick.md)); Android 15 DND "Modes" and vendor battery killers were not researched.
 - The alert defaults are product settings for self-monitoring, not clinical advice.
+- Part B: bibliographic details of [20], [25] and [32] were not opened in full text; Loop is cited from its documentation, not code; the trial and manufacturer results in [8], [30], [31] and [32] concern pumps or CGM apps, not a visual-only forecast.
 
 ## Used by
 
 - [spec 10.3](../spec.md#10-open-questions-for-the-next-iteration) (settled by Part A)
+- [spec 6.6](../spec.md#66-forecast-curve-and-what-if-mode-insulin-injection-simulator-level-f-full-only), [6.7](../spec.md#67-live-analysis-and-hypoglycemia-risk-notifications-level-f-full-only) and the `:forecast` module spec 0012 (Part B, to be written)
 - [T07.3](../tasks/C07/T07.3-insights-threshold-and-no-data-alerts.md), [T11.50](../tasks/C11/T11.50-app-full-glucose-alert-notifications.md)
