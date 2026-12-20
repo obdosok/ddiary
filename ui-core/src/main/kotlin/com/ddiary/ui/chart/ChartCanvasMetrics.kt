@@ -15,15 +15,24 @@ private const val BOTTOM_GUTTER_GAP_DP = 6f
 internal const val CHART_MIN_HEIGHT_DP = 160
 
 /** Pixel gutters around the plot area for axis and edge labels. */
-internal data class ChartGutters(val left: Float, val top: Float, val right: Float, val bottom: Float)
+/** [bottom] includes the [band] strip of the activity band (0 when absent), which sits above the axis labels. */
+internal data class ChartGutters(
+    val left: Float,
+    val top: Float,
+    val right: Float,
+    val bottom: Float,
+    val band: Float = 0f,
+)
 
-internal fun chartGutters(density: Density): ChartGutters = with(density) {
+internal fun chartGutters(density: Density, bandPresent: Boolean = false): ChartGutters = with(density) {
     val scale = fontScale
+    val band = if (bandPresent) CHART_ACTIVITY_BAND_HEIGHT_DP.dp.toPx() else 0f
     ChartGutters(
         left = (LEFT_GUTTER_BASE_DP * scale + LEFT_GUTTER_GAP_DP).dp.toPx(),
         top = (TOP_GUTTER_BASE_DP * scale + TOP_GUTTER_GAP_DP).dp.toPx(),
         right = RIGHT_GUTTER_DP.dp.toPx(),
-        bottom = (BOTTOM_GUTTER_BASE_DP * scale + BOTTOM_GUTTER_GAP_DP).dp.toPx(),
+        bottom = (BOTTOM_GUTTER_BASE_DP * scale + BOTTOM_GUTTER_GAP_DP).dp.toPx() + band,
+        band = band,
     )
 }
 

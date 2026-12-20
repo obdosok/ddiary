@@ -37,14 +37,23 @@ internal fun rememberChartMarkerTapHandler(
 ): (Offset) -> Unit {
     val density = LocalDensity.current
     val halfExtentPx = with(density) { CHART_MARKER_TOUCH_HALF_DP.dp.toPx() }
+    val activityTouchPx = with(density) { CHART_ACTIVITY_TOUCH_DP.dp.toPx() }
+    val activityBandHeightPx = with(density) { CHART_ACTIVITY_BAND_HEIGHT_DP.dp.toPx() }
     val targets = rememberChartMarkerTargets(content, geometry)
+    val activityBand = rememberChartActivityBand(content)
     val latestOnOpenRecord by rememberUpdatedState(onOpenRecord)
     return { offset ->
-        val hits = chartMarkerHits(
-            targets = targets,
-            x = offset.x - gutters.left,
-            y = offset.y - gutters.top,
-            halfExtentPx = halfExtentPx,
+        val hits = chartTapHits(
+            markerTargets = targets,
+            activity = activityBand,
+            geometry = geometry,
+            point = ChartTapPoint(
+                x = offset.x - gutters.left,
+                y = offset.y - gutters.top,
+                markerHalfExtentPx = halfExtentPx,
+                activityTouchPx = activityTouchPx,
+                activityBandHeightPx = activityBandHeightPx,
+            ),
         )
         markerTap.onTap(hits, latestOnOpenRecord)
     }
@@ -52,16 +61,16 @@ internal fun rememberChartMarkerTapHandler(
 
 @Composable
 internal fun BoxScope.chartMarkerLayer(
-    content: ChartCanvasState,
+    request: ChartCanvasRequest,
     geometry: ChartGeometry?,
     boxSize: IntSize,
     markerTap: ChartMarkerTapController,
-    onOpenRecord: (ChartRecordRef) -> Unit,
 ) {
-    val density = LocalDensity.current
-    val gutters = remember(density) { chartGutters(density) }
+    val content = request.content
+    val onOpenRecord = request.onOpenRecord
+    val gutters = rememberChartGutters(content)
     chartMarkerAccessibilityNodes(
-        targets = rememberChartMarkerTargets(content, geometry),
+        targets = rememberChartMarkerTargets(content, geometry) + rememberChartActivityTargets(content, geometry),
         geometry = geometry,
         boxSize = boxSize,
         content = content,
@@ -69,6 +78,7 @@ internal fun BoxScope.chartMarkerLayer(
     )
     chartMealReadoutOverlay(markerTap.mealEvent, content, geometry, gutters, boxSize)
     chartMarkerMenuHost(markerTap, content, onOpenRecord)
+    chartActivityMenuHost(markerTap, content, request.activity)
 }
 
 @Composable
