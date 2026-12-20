@@ -1,11 +1,11 @@
 # UI Spec 0019: Model Parameters
 
-- **Status:** Draft
+- **Status:** Approved (2026-12-20)
 - **Epic:** [Later: Physiological Model](../../epics.md#later-physiological-model)
 - **Functional spec:** [docs/spec.md 6.2–6.4](../../spec.md#62-automatic-personal-insulin-timing-estimation-level-f-full-only), [6.6](../../spec.md#66-forecast-curve-and-what-if-mode-insulin-injection-simulator-level-f-full-only)
 - **Module spec:** [docs/specs/0011-model.md](../0011-model.md), [docs/specs/0009-data-f.md 3b](../0009-data-f.md), [UI spec 0005](0005-settings-and-basal-reminder.md)
 - **Edition / Level:** Level F (`full` only); every element here is absent from `:app-store`
-- **Mockup:** none yet; the screen is added to the prototype before its implementation task becomes `ready` ([README rule 1](README.md#rules))
+- **Mockup:** none; the owner approved the screen from this text without a prototype version ([D316](../../journal.md))
 
 ---
 
