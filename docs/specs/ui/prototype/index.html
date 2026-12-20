@@ -65,6 +65,7 @@ body.nolv .lv{display:none}
 .sp{flex:1}
 .wi{display:flex;align-items:center;gap:10px;background:var(--sc);border-radius:12px;padding:6px 10px;margin:8px 0 4px}
 .wi input{flex:1;accent-color:var(--pr)}
+.cr{flex-wrap:nowrap;gap:2px;padding:2px 2px 6px}.cr .wi{flex:1;min-width:0;margin:0;padding:0 4px 0 8px;min-height:44px;gap:6px;border-radius:12px}.cr .wi input{min-width:0;height:44px;margin:0}.cr .chip.ic{min-width:44px;min-height:44px;justify-content:center}.cr .chip.ic .i{width:20px;height:20px}.wh{display:flex;align-items:center;gap:3px}.wl{display:flex;flex-direction:column;align-items:flex-start;font-size:11px;line-height:1.15;white-space:nowrap;color:var(--mut)}.wl b{font-size:14px;font-weight:500;color:var(--ink)}
 .chartbox{position:relative}
 svg.chart{display:block;width:100%;touch-action:pan-y}
 .ccard{background:var(--sc);border:0;border-radius:16px}
@@ -294,8 +295,7 @@ function feed(list,limit){if(!list.length)return '<div class="empty">Запис�
  return '<button class="row" data-ev="'+e.id+'"><span class="g">'+GL[e.type]+'</span><span class="t">'+tx+'</span>'+(e.photo?THUMB():'')+'<span class="tm">'+tm(e.t)+'</span></button>'}).join('')}
 function chartCard(){
  return '<div class="card ccard" style="padding:10px 8px">'+
- (S.ed==='full'?'<div class="wi"'+(S.end===NOW&&S.ds==='ok'?'':' title="Нет прогноза — симуляция недоступна"')+'><span class="meta" style="white-space:nowrap">Что если'+lv('F')+'</span><input type="range" id="wi" min="0" max="10" step="0.5" value="'+S.wi+'"'+(S.end===NOW&&S.ds==='ok'?'':' disabled')+' aria-label="Симуляция дозы, единиц"><b class="num" style="font-weight:500;width:52px;text-align:right">'+S.wi.toFixed(1).replace('.',',')+' ед</b></div>':'')+
- '<div class="chips" style="padding:2px 4px 6px"><span class="sp"></span><button class="chip ic" data-act="now" aria-label="К текущему времени">'+I.now+'</button><button class="chip ic" data-act="cal" aria-label="Перейти к дате">'+I.cal+'</button><button class="chip ic" data-act="fs" aria-label="На весь экран">'+I.exp+'</button></div>'+
+ '<div class="chips cr">'+(S.ed==='full'?'<div class="wi"'+(S.end===NOW&&S.ds==='ok'?'':' title="Нет прогноза — симуляция недоступна"')+'><span class="wl"><span class="wh">Что если</span><b class="num">'+S.wi.toFixed(1).replace('.',',')+' ед</b></span><input type="range" id="wi" min="0" max="10" step="0.5" value="'+S.wi+'"'+(S.end===NOW&&S.ds==='ok'?'':' disabled')+' aria-label="Симуляция дозы, единиц"></div>':'<span class="sp"></span>')+'<button class="chip ic" data-act="now" aria-label="К текущему времени">'+I.now+'</button><button class="chip ic" data-act="cal" aria-label="Перейти к дате">'+I.cal+'</button><button class="chip ic" data-act="fs" aria-label="На весь экран">'+I.exp+'</button></div>'+
  '<div class="chartbox"><svg class="chart" id="ch" role="img" aria-label="'+chartSum()+'"></svg><div class="ro" id="ro"></div></div>'+
  '<svg class="mini" id="mini" role="img" aria-label="Обзор 3 дней, нажмите чтобы перейти"></svg>'+
  (S.ed==='full'&&S.end===NOW&&S.ds==='ok'?'<div class="fc" id="fc">'+fcT()+'</div>':'')+'</div>';}
@@ -520,7 +520,7 @@ function render(){
  $('#phone').classList.toggle('open',!!S.sheet);if(S.sheet)sheet();else $('#sheet').innerHTML='';
  draw('ch');draw('ch2',1);mini();agpDraw();penSheet();
  const q=$('#q');if(q){q.oninput=()=>{S.q=q.value;const p=q.selectionStart;render();const n=$('#q');n.focus();n.setSelectionRange(p,p)}}
- const wi=$('#wi');if(wi)wi.oninput=()=>{S.wi=+wi.value;wi.nextElementSibling.textContent=S.wi.toFixed(1).replace('.',',')+' ед';draw('ch');const fc=$('#fc');if(fc)fc.innerHTML=fcT()};
+ const wi=$('#wi');if(wi)wi.oninput=()=>{S.wi=+wi.value;wi.parentNode.querySelector('.wl b').textContent=S.wi.toFixed(1).replace('.',',')+' ед';draw('ch');const fc=$('#fc');if(fc)fc.innerHTML=fcT()};
  document.querySelectorAll('#sUn button').forEach(b=>b.onclick=()=>{S.unit=b.dataset.v;render()});
  if(location.hash.slice(1)!==S.tab)history_replace();}
 function history_replace(){try{history.replaceState(null,'','#'+S.tab)}catch(e){}}
