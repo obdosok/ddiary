@@ -27,12 +27,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.ddiary.ui.R
+import com.ddiary.ui.chart.ChartActivityCallbacks
 import com.ddiary.ui.chart.ChartCanvasState
 import com.ddiary.ui.chart.ChartDisplay
+import com.ddiary.ui.chart.chartCanvasMinHeightDp
 import com.ddiary.ui.chart.ChartEmptyState
-import com.ddiary.ui.chart.ChartOpenCallbacks
 import com.ddiary.ui.chart.ChartLoadedRange
 import com.ddiary.ui.chart.ChartMinimapState
+import com.ddiary.ui.chart.ChartOpenCallbacks
 import com.ddiary.ui.chart.ChartRangeBarActions
 import com.ddiary.ui.chart.ChartRecordRef
 import com.ddiary.ui.chart.ChartSpan
@@ -52,7 +54,6 @@ import kotlin.math.abs
 
 private const val LOADING_BAR_HEIGHT_DP = 4
 internal const val HOME_CHART_MIN_HEIGHT_DP = 160
-private const val CHART_CANVAS_MIN_HEIGHT_DP = 160
 
 /** Render inputs of the Home chart card: the chart state holder's state, actions, and display. */
 data class HomeChart(
@@ -61,6 +62,7 @@ data class HomeChart(
     val display: ChartDisplay,
     val onFullscreen: () -> Unit,
     val onOpenRecord: (ChartRecordRef) -> Unit = {},
+    val activity: ChartActivityCallbacks = ChartActivityCallbacks(),
 )
 
 /**
@@ -86,7 +88,9 @@ fun homeChartCard(
         emptyState = state.emptyState,
         events = state.events,
         forecastExtendMs = cardSlots.forecast?.extendMs ?: 0L,
+        activity = state.activity,
     )
+    val bandPresent = !content.activity.isEmpty
     val loadedRange = state.navigation.loadedRange
         ?: ChartLoadedRange(viewport.startUtcMs, viewport.endUtcMs)
     homeCard(modifier = modifier.fillMaxWidth()) {
@@ -119,7 +123,7 @@ fun homeChartCard(
                 )
             },
         ) { measurables, constraints ->
-            measureChartCardLayout(measurables, constraints)
+            measureChartCardLayout(measurables, constraints, bandPresent)
         }
     }
     homeChartDatePicker(chart)
@@ -154,12 +158,13 @@ private fun homeChartTop(state: ChartUiState, chart: HomeChart, leading: (@Compo
 private fun MeasureScope.measureChartCardLayout(
     measurables: List<Measurable>,
     constraints: Constraints,
+    bandPresent: Boolean,
 ): MeasureResult {
     val width = constraints.maxWidth
     val gap = DdiaryDimensions.space2.roundToPx()
     val top = measurables[0].measure(Constraints(minWidth = width, maxWidth = width))
     val minimap = measurables[2].measure(Constraints(minWidth = width, maxWidth = width))
-    val canvasMinHeight = CHART_CANVAS_MIN_HEIGHT_DP.dp.roundToPx()
+    val canvasMinHeight = chartCanvasMinHeightDp(bandPresent).dp.roundToPx()
     val fixedHeight = top.height + gap + gap + minimap.height
     val naturalHeight = fixedHeight + canvasMinHeight
     val maxHeight = if (constraints.hasBoundedHeight) constraints.maxHeight else Int.MAX_VALUE
@@ -222,7 +227,7 @@ private fun homeChartCanvasBox(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = CHART_CANVAS_MIN_HEIGHT_DP.dp)
+            .heightIn(min = chartCanvasMinHeightDp(!content.activity.isEmpty).dp)
             .padding(horizontal = DdiaryDimensions.space3),
     ) {
         glucoseChartCanvas(
@@ -232,6 +237,7 @@ private fun homeChartCanvasBox(
             callbacks = ChartOpenCallbacks(
                 onOpenSources = onOpenSources,
                 onOpenRecord = chart.onOpenRecord,
+                activity = chart.activity,
             ),
             navigation = chart.actions.navigation,
         )
@@ -241,6 +247,7 @@ private fun homeChartCanvasBox(
                 modifier = Modifier.matchParentSize(),
                 navigation = chart.actions.navigation,
                 onOpenRecord = chart.onOpenRecord,
+                activity = chart.activity,
             )
         }
         if (chart.state.loadError) {

@@ -17,7 +17,7 @@ private data class Acknowledgement(val kind: AlertKind, val postId: Long, val at
 
 /**
  * Turns triggers (glucose data changes and background ticks, mapped by the app) into alert
- * commands (docs/specs/0007-insights.md §5). Collect one flow at a time; acknowledgements are
+ * commands (docs/specs/0007-insights.md §6). Collect one flow at a time; acknowledgements are
  * applied at the next trigger. Failures propagate; cancellation is never swallowed.
  */
 class RunGlucoseAlertsUseCase(

@@ -6,7 +6,7 @@ import android.content.Context
 import android.content.Intent
 import com.ddiary.insights.AlertKind
 
-/** One acknowledgement of a posted glucose alert, carried by the notification's actions (spec 0007 §5). */
+/** One acknowledgement of a posted glucose alert, carried by the notification's actions (spec 0007 §6). */
 internal data class AlertAcknowledgement(val kind: AlertKind, val postId: Long) {
     fun toIntent(context: Context): Intent = Intent(context, AlertAcknowledgeReceiver::class.java)
         .putExtra(EXTRA_KIND, kind.name)

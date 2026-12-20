@@ -1,0 +1,139 @@
+CREATE TABLE activity_sample (
+    id TEXT PRIMARY KEY NOT NULL,
+    timestamp_utc_ms INTEGER NOT NULL,
+    utc_offset_sec INTEGER NOT NULL,
+    source TEXT NOT NULL,
+    external_id TEXT,
+    source_revision INTEGER,
+    updated_at_ms INTEGER NOT NULL,
+    deleted_at_ms INTEGER,
+    deleted_by TEXT,
+    metric TEXT NOT NULL CHECK (metric IN ('heart_rate', 'steps')),
+    value REAL NOT NULL,
+    source_channel TEXT
+);
+
+CREATE UNIQUE INDEX activity_sample_source_metric_minute
+ON activity_sample(source, metric, timestamp_utc_ms);
+
+CREATE INDEX activity_sample_timestamp_utc_ms
+ON activity_sample(timestamp_utc_ms);
+
+CREATE TABLE activity_session (
+    id TEXT PRIMARY KEY NOT NULL,
+    timestamp_utc_ms INTEGER NOT NULL,
+    utc_offset_sec INTEGER NOT NULL,
+    source TEXT NOT NULL,
+    external_id TEXT,
+    source_revision INTEGER,
+    updated_at_ms INTEGER NOT NULL,
+    deleted_at_ms INTEGER,
+    deleted_by TEXT,
+    end_utc_ms INTEGER NOT NULL CHECK (end_utc_ms > timestamp_utc_ms),
+    type TEXT NOT NULL,
+    intensity TEXT CHECK (intensity IN ('light', 'moderate', 'vigorous')),
+    note TEXT
+);
+
+CREATE UNIQUE INDEX activity_session_source_external_id
+ON activity_session(source, external_id)
+WHERE external_id IS NOT NULL;
+
+CREATE INDEX activity_session_timestamp_utc_ms
+ON activity_session(timestamp_utc_ms, id);
+
+CREATE INDEX activity_session_end_utc_ms
+ON activity_session(end_utc_ms);
+
+insertSample:
+INSERT OR REPLACE INTO activity_sample(
+    id, timestamp_utc_ms, utc_offset_sec, source, external_id, source_revision,
+    updated_at_ms, deleted_at_ms, deleted_by, metric, value, source_channel
+)
+VALUES (:id, :timestamp_utc_ms, :utc_offset_sec, :source, NULL, NULL, :updated_at_ms, NULL, NULL, :metric, :value, :source_channel);
+
+selectSamplesInRange:
+SELECT *
+FROM activity_sample
+WHERE timestamp_utc_ms >= :from_utc_ms
+  AND timestamp_utc_ms <= :to_utc_ms
+  AND deleted_at_ms IS NULL
+ORDER BY timestamp_utc_ms ASC, metric ASC;
+
+insertSession:
+INSERT INTO activity_session(
+    id, timestamp_utc_ms, utc_offset_sec, source, external_id, source_revision,
+    updated_at_ms, deleted_at_ms, deleted_by, end_utc_ms, type, intensity, note
+)
+VALUES (:id, :timestamp_utc_ms, :utc_offset_sec, :source, :external_id, :source_revision, :updated_at_ms, NULL, NULL, :end_utc_ms, :type, :intensity, :note);
+
+selectActiveById:
+SELECT *
+FROM activity_session
+WHERE id = :id
+  AND deleted_at_ms IS NULL;
+
+selectBySourceAndExternalId:
+SELECT *
+FROM activity_session
+WHERE source = :source
+  AND external_id = :external_id;
+
+selectSessionsOverlapping:
+SELECT *
+FROM activity_session
+WHERE timestamp_utc_ms <= :to_utc_ms
+  AND end_utc_ms >= :from_utc_ms
+  AND deleted_at_ms IS NULL
+ORDER BY timestamp_utc_ms ASC, id ASC;
+
+updateManual:
+UPDATE activity_session
+SET timestamp_utc_ms = :timestamp_utc_ms,
+    utc_offset_sec = :utc_offset_sec,
+    end_utc_ms = :end_utc_ms,
+    type = :type,
+    intensity = :intensity,
+    note = :note,
+    updated_at_ms = :updated_at_ms
+WHERE id = :id
+  AND deleted_at_ms IS NULL;
+
+updateImported:
+UPDATE activity_session
+SET timestamp_utc_ms = :timestamp_utc_ms,
+    utc_offset_sec = :utc_offset_sec,
+    end_utc_ms = :end_utc_ms,
+    type = :type,
+    intensity = :intensity,
+    note = :note,
+    source_revision = :source_revision,
+    updated_at_ms = :updated_at_ms,
+    deleted_at_ms = NULL,
+    deleted_by = NULL
+WHERE id = :id;
+
+applySourceDelete:
+UPDATE activity_session
+SET deleted_at_ms = :deleted_at_ms,
+    deleted_by = 'source',
+    source_revision = :source_revision,
+    updated_at_ms = :updated_at_ms
+WHERE id = :id
+  AND deleted_at_ms IS NULL;
+
+restoreUserDeleted:
+UPDATE activity_session
+SET deleted_at_ms = NULL,
+    deleted_by = NULL,
+    updated_at_ms = :updated_at_ms
+WHERE id = :id
+  AND deleted_by = 'user';
+
+softDeleteActive:
+UPDATE activity_session
+SET deleted_at_ms = :deleted_at_ms,
+    deleted_by = 'user',
+    updated_at_ms = :deleted_at_ms
+WHERE id = :id
+  AND deleted_at_ms IS NULL;

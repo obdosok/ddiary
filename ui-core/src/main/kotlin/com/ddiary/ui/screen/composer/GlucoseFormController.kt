@@ -186,6 +186,9 @@ class GlucoseFormController internal constructor(
                 DomainError.Field.MEAL_COMPONENTS,
                 DomainError.Field.PORTION_FACTOR,
                 DomainError.Field.MEAL_SOURCE,
+                DomainError.Field.ACTIVITY_DURATION,
+                DomainError.Field.ACTIVITY_NOTE,
+                DomainError.Field.ACTIVITY_SOURCE,
                 -> updateGlucose { it.copy(saveErrorVisible = true) }
             }
 

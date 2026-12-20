@@ -436,6 +436,7 @@ class ChartNavigationControllerTest {
             observeChartWindow = ObserveChartWindowUseCase(repository, deps.insulin, deps.meals),
             glucoseRepository = repository,
             observeDisplayUnit = ObserveDisplayUnitUseCase(SettingsFakeRepository()),
+            observeActivityWindow = FakeChartActivityRepository().useCase(),
             idGenerator = deps.idGenerator,
             logger = deps.logger,
             clock = clock,

@@ -13,12 +13,14 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.ddiary.domain.glucose.DisplayUnit
@@ -103,6 +105,25 @@ internal fun alertsRow(host: AlertSettingsHost) {
         onClick = { host.open.value = true },
     )
 }
+
+/** The alert settings overlay of the shell, in the Settings screen's display unit. */
+@Composable
+internal fun alertSettingsOverlay(settings: SettingsViewModels): Boolean {
+    if (!settings.alerts.open.value) return false
+    val unit = settings.settings.state.collectAsStateWithLifecycle().value.displayUnit
+    return alertSettingsOverlay(settings.alerts, unit)
+}
+
+/** The alert settings host of the shell: its state holder, the system status port and whether it is open. */
+@Composable
+internal fun rememberAlertSettingsHost(application: DdiaryApplication) = AlertSettingsHost(
+    viewModel = viewModel(
+        key = "alert-settings",
+        factory = remember(application) { application.alertSettingsViewModelFactory() },
+    ),
+    system = remember(application) { AndroidAlertSettingsSystem(application, application.backgroundSystem) },
+    open = rememberSaveable { mutableStateOf(false) },
+)
 
 /**
  * The alert settings screen over the shell, opened from the Settings row. The system status is read again

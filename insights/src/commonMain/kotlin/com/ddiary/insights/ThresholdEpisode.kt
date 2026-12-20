@@ -6,7 +6,7 @@ internal const val REARM_MAX_GAP_MS = 10L * MINUTE_MS
 
 /**
  * One low or high episode computed from the whole window: it starts at the first reading outside the
- * bound and ends only after a continuous in-range run (docs/specs/0007-insights.md §5).
+ * bound and ends only after a continuous in-range run (docs/specs/0007-insights.md §6).
  */
 internal data class ThresholdEpisode(
     val startMs: Long,

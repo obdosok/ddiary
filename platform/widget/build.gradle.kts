@@ -16,6 +16,12 @@ android {
         }
     }
 
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -30,4 +36,5 @@ dependencies {
     implementation(project(":diary"))
     implementation(project(":ui-core"))
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit:2.4.21")
+    testImplementation("org.robolectric:robolectric:4.18.1")
 }

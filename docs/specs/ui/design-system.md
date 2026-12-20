@@ -46,7 +46,7 @@ Measured contrast (WCAG): `warning` is 4.97:1 on light `surfaceContainer` (5.57:
 | `dataFingerstick` | `#2B3036` | `#E6E8EA` | Hollow diamond on the line |
 | `dataInsulin` | `#257DE0` | `#338CED` | Bolus: filled down-triangle; basal: hollow down-triangle; label "4 U" |
 | `dataMeal` | `#00B894` | `#00A888` | Filled circle; label "45 g" |
-| `dataActivity` | reserved | reserved | Reserved for the Later activity epic; validated when it is added |
+| `dataActivity` | `#9059AF` | `#9E70BA` | Activity band: heart rate or steps line, session spans at low alpha with the type glyph at the start; scale label "180 bpm" or "160 steps/min" |
 
 The glucose line is neutral ink in both editions: in `store` the app does not interpret glucose, so a reading has no range colour.
 
@@ -58,7 +58,7 @@ Owned by `:app-full` (not `:ui-core`); applied to the glucose line, the header v
 | :--- | :--- | :--- | :--- |
 | `rangeLow` | `#EC4647` | `#E5484D` | Down-chevron glyph and "Low" text on the value; line segment below target |
 | `rangeHigh` | `#F2A600` | `#C98E0A` | Up-chevron glyph and "High" text on the value; line segment above target |
-| `rangeInTarget` | `dataGlucose` | `dataGlucose` | In target is neutral ink, never green or "good" |
+| `rangeInTarget` | `dataGlucose` | `dataGlucose` | In target is neutral ink, never green or "good"; in the analytics stacked bar `dataGlucose` at 30% over the card surface, so a full-strength block does not hide the small ends ([D371](../../journal.md)) |
 | `targetBand` | `onSurface` at 6% | `onSurface` at 8% | Neutral band between the target bounds, bounds labelled on the axis |
 
 Forecast (Level F, `full` only) uses `dataGlucose` dashed with a `targetBand`-style neutral confidence band; What-if draws only a second dashed band in `primary` at 40%.
@@ -69,6 +69,8 @@ The data and range hues were validated together, all pairs, with the dataviz pal
 
 - Light (`#257DE0`, `#00B894`, `#EC4647`, `#F2A600` on `#FBFBFA`): pass; worst colour-vision-deficiency pair ΔE 10.2, worst normal-vision pair ΔE 21.8. `dataMeal` and `rangeHigh` are below 3:1 against the light surface, so they always carry a visible label or glyph and the history list is the table view.
 - Dark (`#338CED`, `#00A888`, `#E5484D`, `#C98E0A` on `#14171A`): pass; worst pair `rangeLow`/`rangeHigh` ΔE 7.6 (deuteranopia), which is legal only with secondary encoding — the chevrons and text above are therefore mandatory, not decorative.
+
+- `dataActivity` (2026-12-20, T10.17): the first proposal `#8E5CD9` / `#A37BEA` failed the colour-vision check against `dataInsulin` (ΔE 1.7 deuteranopia light, 1.1 protanopia dark), so the hue moved towards magenta-purple. Light `#9059AF`: contrast 4.8:1 on `#FBFBFA`, worst pair ΔE 8.4 across normal, protanopia, deuteranopia and tritanopia against `dataGlucose`, `dataInsulin` and `dataMeal`. Dark `#9E70BA`: 4.7:1 on `#14171A`, worst pair ΔE 8.5. `DdiaryDataColorsTest` re-checks both (at least 3:1 on the surface, ΔE at least 8); the line is never the only cue because the session span carries a type glyph.
 
 Any change to these hues re-runs the validator and updates this record.
 

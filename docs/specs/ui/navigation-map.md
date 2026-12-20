@@ -33,7 +33,7 @@ Home                                              EP02 (manual data) → EP03 (r
 └─ no Today feed: the list of events lives in History
 
 ＋ Composer (bottom sheet; GlucoseHeader stays visible above it)
-├─ TypeTabs: Meal · Insulin · Glucose · Activity (reserved, spec Q11); opens on Meal  A
+├─ TypeTabs: Meal · Insulin · Glucose · Activity ([UI spec 0018](0018-activity-band-and-manual-activity.md), T10.75); opens on Meal  A
 ├─ Insulin: dose, bolus/basal, insulin type, injection site and side, TimeChip  A  EP02
 ├─ Meal: FavouriteChips and RepeatChips on an empty form, description with   A  EP02b
 │    autocomplete (past meals, past components, food library), components as one-line

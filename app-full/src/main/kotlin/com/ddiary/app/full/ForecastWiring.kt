@@ -1,12 +1,14 @@
 package com.ddiary.app.full
 
-import com.ddiary.dataf.ModelProfileRepository
+import com.ddiary.dataf.SqlDelightModelProfileRepository
+import com.ddiary.dataf.db.LevelFDatabase
 import com.ddiary.diary.GlucoseRepository
 import com.ddiary.diary.InsulinRangeReadRepository
 import com.ddiary.diary.MealRepository
 import com.ddiary.forecast.BaselineForecastEngine
 import com.ddiary.model.ModelSnapshotService
 import com.ddiary.platform.logging.LoggingComponents
+import kotlinx.coroutines.Dispatchers
 
 /** The live forecast as a background job; `full` only, `store` has no forecast (T09.13, ADR 0014 Section 5). */
 internal fun DdiaryApplication.forecastProvider(
@@ -14,12 +16,12 @@ internal fun DdiaryApplication.forecastProvider(
     glucoseRepository: GlucoseRepository,
     mealRepository: MealRepository,
     insulinRepository: InsulinRangeReadRepository,
-    modelProfile: ModelProfileRepository,
+    levelFDatabase: LevelFDatabase,
 ): ForecastProvider {
     val snapshots = ModelSnapshotService(
         insulinRepository,
         mealRepository,
-        modelProfile,
+        SqlDelightModelProfileRepository(levelFDatabase, logging.clock, Dispatchers.IO),
         logging.logger,
         logging.idGenerator,
     )

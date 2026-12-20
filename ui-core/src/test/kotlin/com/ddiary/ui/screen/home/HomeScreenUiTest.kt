@@ -15,6 +15,7 @@ import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -24,10 +25,15 @@ import androidx.compose.ui.unit.dp
 import com.ddiary.diary.GlucoseReading
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
+import com.ddiary.domain.activity.ActivityMetric
+import com.ddiary.domain.activity.ActivityType
 import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.glucose.GlucoseValue
 import com.ddiary.domain.insulin.InsulinUnits
+import com.ddiary.ui.chart.ChartActivityData
+import com.ddiary.ui.chart.ChartActivitySample
+import com.ddiary.ui.chart.ChartActivitySession
 import com.ddiary.ui.chart.ChartDisplay
 import com.ddiary.ui.chart.ChartEmptyState
 import com.ddiary.ui.chart.ChartFormatting
@@ -37,6 +43,8 @@ import com.ddiary.ui.chart.ChartNavigationState
 import com.ddiary.ui.chart.ChartPoint
 import com.ddiary.ui.chart.ChartSpan
 import com.ddiary.ui.chart.ChartViewport
+import com.ddiary.ui.chart.chartGutters
+import com.ddiary.ui.chart.chartXFor
 import com.ddiary.ui.extension.ChartSlots
 import com.ddiary.ui.format.GlucoseFormatter
 import com.ddiary.ui.format.UnitLabels
@@ -537,6 +545,51 @@ class HomeScreenUiTest {
         }
     }
 
+    @Test
+    fun theHomeChartCardDrawsTheActivityBandWhenTheChartHasActivity() {
+        val samples = listOf(62.0, 141.0).mapIndexed { index, bpm ->
+            ChartActivitySample(ActivityMetric.HEART_RATE, CHART_NOW - (index + 1) * 60_000L, bpm)
+        }
+        showHome(emptyState(), sampleChart(chartState(activity = ChartActivityData(samples = samples))))
+        composeRule.onAllNodesWithContentDescription("Heart rate, 62 to 141 bpm", substring = true)
+            .assertCountEquals(1)
+    }
+
+    @Test
+    fun theHomeChartCardHasNoBandTextWithoutActivity() {
+        showHome(emptyState())
+        composeRule.onAllNodesWithContentDescription("bpm", substring = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun tappingASpanOnTheHomeChartOpensDetailsWithoutEditOrDelete() {
+        val start = CHART_NOW - 3 * HOUR_MS
+        val session = ChartActivitySession(
+            id = "hc", startUtcMs = start, endUtcMs = start + HOUR_MS, type = ActivityType.RUNNING,
+            intensity = null, source = SourceId.HEALTH_CONNECT,
+        )
+        val sample = ChartActivitySample(ActivityMetric.HEART_RATE, CHART_NOW - 60_000L, 90.0)
+        showHome(
+            emptyState(),
+            sampleChart(chartState(activity = ChartActivityData(samples = listOf(sample), sessions = listOf(session)))),
+        )
+        val node = composeRule.onNodeWithContentDescription("Heart rate", substring = true).fetchSemanticsNode()
+        val gutters = chartGutters(composeRule.density, bandPresent = true)
+        val plotWidth = node.size.width - gutters.left - gutters.right
+        val plotHeight = node.size.height - gutters.top - gutters.bottom
+        val viewport = ChartViewport.endingAt(CHART_NOW, ChartSpan.SIX_HOURS)
+        val x = gutters.left + plotWidth * chartXFor(start + HOUR_MS / 2, viewport, 1f)
+        val y = gutters.top + plotHeight + with(composeRule.density) { 20.dp.toPx() }
+        composeRule.onNodeWithContentDescription("Heart rate", substring = true).performTouchInput {
+            down(Offset(x, y))
+            up()
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Source: Health Connect").assertExists()
+        composeRule.onNodeWithText("Edit").assertDoesNotExist()
+        composeRule.onNodeWithText("Delete").assertDoesNotExist()
+    }
+
     private fun tilesWithMeal(meal: HomeMealTileUi): HomeTilesUi = emptyState().tiles.copy(meal = meal)
 
     private fun emptyState(): HomeUiState = HomeUiState(
@@ -617,6 +670,7 @@ class HomeScreenUiTest {
             ),
         ),
         emptyState: ChartEmptyState? = null,
+        activity: ChartActivityData = ChartActivityData(),
     ): ChartUiState = ChartUiState(
         span = ChartSpan.SIX_HOURS,
         viewport = ChartViewport.endingAt(CHART_NOW, ChartSpan.SIX_HOURS),
@@ -624,6 +678,7 @@ class HomeScreenUiTest {
         displayUnit = DisplayUnit.MG_DL,
         points = points,
         emptyState = emptyState,
+        activity = activity,
         isLoading = false,
         loadError = false,
         navigation = ChartNavigationState(

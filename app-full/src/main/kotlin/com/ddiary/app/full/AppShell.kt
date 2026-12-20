@@ -20,6 +20,7 @@ import com.ddiary.ui.full.calibration.calibrationActions
 import com.ddiary.ui.full.calibration.calibrationSettingSection
 import com.ddiary.ui.full.cgm.directCgmSourceRow
 import com.ddiary.ui.screen.composer.ComposerViewModel
+import com.ddiary.ui.screen.composer.activityDeleteDialogHost
 import com.ddiary.ui.screen.composer.composerSnackbarHost
 import com.ddiary.ui.screen.history.HistoryActions
 import com.ddiary.ui.screen.history.HistoryViewModel
@@ -33,7 +34,6 @@ import com.ddiary.ui.screen.settings.backgroundActions
 import com.ddiary.ui.screen.settings.BasalScheduleUiState
 import com.ddiary.ui.screen.settings.BasalScheduleViewModel
 import com.ddiary.ui.screen.settings.DataSourcesActions
-import com.ddiary.ui.screen.settings.InjectionSitesActions
 import com.ddiary.ui.screen.settings.NfcPensActions
 import com.ddiary.ui.screen.settings.InsulinEditUiState
 import com.ddiary.ui.screen.settings.InsulinEditViewModel
@@ -62,17 +62,15 @@ internal fun appShell(
     homeViewModel: HomeViewModel,
     historyViewModel: HistoryViewModel,
     composerViewModel: ComposerViewModel,
-    chart: ChartDestination,
+    destinations: ShellDestinations,
     settings: SettingsViewModels,
 ) {
+    val chart = destinations.chart
     val shellViewModel: ShellViewModel = viewModel()
     val snackbarHostState = remember { SnackbarHostState() }
     dataSourcesHost(settings.dataSources, snackbarHostState)
     val cgm = rememberCgmDirectShell()
-    val settingsState by settings.settings.state.collectAsStateWithLifecycle()
-    val overlayOpen = cgmDirectOverlay(cgm, snackbarHostState, settings, composerViewModel) ||
-        alertSettingsOverlay(settings.alerts, settingsState.displayUnit)
-    if (overlayOpen) return
+    if (shellOverlayOpen(cgm, snackbarHostState, settings, composerViewModel)) return
     val composerState by composerViewModel.state.collectAsStateWithLifecycle()
     if (chartFullscreenRoute(chart, composerViewModel, shellViewModel, composerState.isOpen)) return
     val destination by shellViewModel.destination.collectAsStateWithLifecycle()
@@ -84,6 +82,7 @@ internal fun appShell(
         shellViewModel.onBack()
     }
     composerSnackbarHost(composerViewModel, snackbarHostState)
+    activityDeleteDialogHost(composerViewModel)
     val backgroundSetup = backgroundSetupCard(settings.background, openSources(settingsRoute, shellViewModel))
     cgm.withHeaderSlots {
         shellScaffold(
@@ -112,6 +111,7 @@ internal fun appShell(
                         contentPadding = contentPadding,
                         onRecordClick = composerViewModel::onEditOpened,
                     )
+                    ShellDestination.ANALYTICS -> analyticsDestination(destinations, contentPadding)
                     ShellDestination.SETTINGS ->
                         settingsRouteContent(settingsRoute, settings, cgm, contentPadding)
                 }
@@ -215,6 +215,7 @@ private fun settingsDestination(
             catalog = catalogState,
             sites = sitesState,
             dataSources = dataSourcesState,
+            healthConnect = settings.healthConnect.state,
             ai = AiRowSummary(aiState.setUpProvider),
             background = backgroundState.copy(watch = watchState),
             nfcPens = nfcPensState,
@@ -224,17 +225,12 @@ private fun settingsDestination(
             onLanguageClick = { openAppLanguageSettings(context) },
             onRouteChange = onRouteChange,
             onInsulinEdit = { onRouteChange(SettingsRoute.InsulinEdit(it)) },
-            sites = InjectionSitesActions(
-                onAddClick = { onRouteChange(SettingsRoute.SiteEdit(null)) },
-                onSiteClick = { id -> onRouteChange(SettingsRoute.SiteEdit(id)) },
-                onDefaultRowClick = settings.sites::onDefaultRowClick,
-                onDefaultSelected = settings.sites::onDefaultSelected,
-                onDefaultDismiss = settings.sites::onDefaultPickerDismissed,
-            ),
+            sites = injectionSitesActions(settings.sites, onRouteChange),
             dataSources = DataSourcesActions(
                 onRefresh = settings.dataSources::onRefresh,
                 onReview = settings.dataSources::onReviewClicked,
             ),
+            healthConnect = settings.healthConnect.actions,
             background = backgroundActions(settings.background),
             nfcPens = nfcPensActions(settings.nfcPens, application.pen.nfcPens.nfcSystem),
         ),
@@ -248,6 +244,7 @@ private fun settingsDestination(
             fullSections = {
                 targetRangeSettingsSection(settings.targetRange, state.displayUnit) { alertsRow(settings.alerts) }
                 calibrationSettingSection(calibrationState, calibrationActions(cgm.calibration) {})
+                modelParametersSettingRow()
             },
             dataSourceRows = { directCgmSourceRow(cgmModel, onClick = cgm::open) },
         ),

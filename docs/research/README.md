@@ -28,6 +28,8 @@ Structured technical and regulatory research supporting architectural decisions 
 - [0010-isf-carb-factor-iob-cob.md](0010-isf-carb-factor-iob-cob.md) — ISF, carbohydrate impact factor, IOB and COB: apparent $K_{\text{carb}}$ prior, correction-episode ISF with dirty-day rules, the daily balance as a consistency check, bolus-only IOB, Hovorka gut model for COB.
 - [0011-meal-absorption-for-the-forecast.md](0011-meal-absorption-for-the-forecast.md) — Meal absorption for the forecast rise: carbohydrate timing classes, fat and protein, the kcal queue and carb sieve, texture and duration, no glycaemic index from the LLM; primary sources, the owner's data, diapilot as comparison.
 - [0012-glucose-alerts-and-forecast-behaviour.md](0012-glucose-alerts-and-forecast-behaviour.md) — Glucose alert repeat, re-arm and Do Not Disturb behaviour from consensus, manufacturer and Android sources (Part A); forecast inertia, band and predictive low (Part B, pending).
+- [0013-physical-activity-metric-and-insulin-sensitivity.md](0013-physical-activity-metric-and-insulin-sensitivity.md) — Physical activity: the chart activity line and its scale, manual activity record fields, and how activity changes insulin sensitivity in T1D (owner observation D388, owner data, diapilot as comparison).
+- [0014-glycemic-metrics-and-agp.md](0014-glycemic-metrics-and-agp.md) — TIR/TBR/TAR/GMI and AGP definitions, data sufficiency, 1-minute and 15-minute data and gaps; owner-data check.
 
 ## Evidence Levels for Domain Claims
 

@@ -13,7 +13,9 @@ import androidx.glance.appwidget.cornerRadius
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
+import androidx.glance.layout.ColumnScope
 import androidx.glance.layout.Row
+import androidx.glance.layout.RowScope
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
@@ -32,13 +34,11 @@ import com.ddiary.ui.screen.home.HomeHeaderFreshness
 import com.ddiary.ui.screen.home.HomeHeaderSource
 
 private const val NO_VALUE = "\u2014"
-private const val VALUE_SIZE_SP = 34
 private const val ARROW_SIZE_SP = 24
 private const val UNIT_SIZE_SP = 13
 private const val CAPTION_SIZE_SP = 12
 private const val FOOTER_SIZE_SP = 11
 private const val CORNER_RADIUS_DP = 16
-private const val PADDING_DP = 8
 private const val GAP_DP = 4
 
 private data class ValueLine(
@@ -54,7 +54,8 @@ private data class ValueLine(
 /** Whole widget in one tap target that opens the app on Home (UI spec 0015 sections 3 and 7). */
 @Composable
 internal fun widgetContent(context: Context, state: WidgetState) {
-    val compact = LocalSize.current.height < FULL_SIZE.height
+    val extraLines = if ((state as? WidgetState.Content)?.extension?.extraText != null) 1 else 0
+    val layout = widgetLayout(LocalSize.current, extraLines)
     val description = when (state) {
         WidgetState.Empty -> context.getString(R.string.widget_no_data_yet)
         is WidgetState.Content -> state.spokenDescription(state.summary.contentDescription(context.resources))
@@ -68,27 +69,27 @@ internal fun widgetContent(context: Context, state: WidgetState) {
             .semantics { contentDescription = description },
     ) {
         when (state) {
-            WidgetState.Empty -> emptyContent(context, compact)
-            is WidgetState.Content -> readingContent(context, state, compact)
+            WidgetState.Empty -> emptyContent(context, layout)
+            is WidgetState.Content -> readingContent(context, state, layout)
         }
     }
 }
 
 @Composable
-private fun emptyContent(context: Context, compact: Boolean) {
-    valueRow(ValueLine(NO_VALUE, "", null, null, null, WIDGET_MUTED, WIDGET_MUTED))
-    if (!compact) {
+private fun emptyContent(context: Context, layout: WidgetLayout) {
+    valueRow(ValueLine(NO_VALUE, "", null, null, null, WIDGET_MUTED, WIDGET_MUTED), layout)
+    if (!layout.compact) {
         Text(context.getString(R.string.widget_no_data_yet), style = footerStyle(WIDGET_MUTED))
         Text(context.getString(R.string.widget_tap_to_open), style = footerStyle(WIDGET_MUTED))
     }
 }
 
 @Composable
-private fun readingContent(context: Context, state: WidgetState.Content, compact: Boolean) {
-    valueRow(valueLine(context, state))
-    if (compact) return
+private fun ColumnScope.readingContent(context: Context, state: WidgetState.Content, layout: WidgetLayout) {
+    valueRow(valueLine(context, state), layout)
+    if (layout.compact) return
     val noData = state.summary.freshness == HomeHeaderFreshness.NO_DATA
-    if (!noData) chartBlock(context, state)
+    if (!noData) chartBlock(context, state, layout.chartHeightDp)
     val footerColor = if (noData) WIDGET_WARNING else WIDGET_MUTED
     Text(footerText(context, state.summary), style = footerStyle(footerColor), maxLines = 1)
     state.extension.extraText?.let { Text(it, style = footerStyle(WIDGET_MUTED), maxLines = 1) }
@@ -111,16 +112,13 @@ private fun valueLine(context: Context, state: WidgetState.Content): ValueLine {
 }
 
 @Composable
-private fun valueRow(line: ValueLine) {
+private fun valueRow(line: ValueLine, layout: WidgetLayout) {
+    val valueText = TextStyle(
+        color = line.valueColor, fontSize = layout.valueSizeSp.sp, fontWeight = FontWeight.Bold,
+    )
     Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-        Text(
-            line.value,
-            style = TextStyle(color = line.valueColor, fontSize = VALUE_SIZE_SP.sp, fontWeight = FontWeight.Bold),
-        )
-        if (line.unit.isNotEmpty()) {
-            Spacer(GlanceModifier.width(GAP_DP.dp))
-            Text(line.unit, style = TextStyle(color = WIDGET_MUTED, fontSize = UNIT_SIZE_SP.sp))
-        }
+        Text(line.value, style = valueText)
+        if (!layout.twoLineValue) unitText(line.unit)
         line.arrow?.let {
             Spacer(GlanceModifier.width(GAP_DP.dp))
             Text(it, style = TextStyle(color = line.valueColor, fontSize = ARROW_SIZE_SP.sp))
@@ -129,10 +127,28 @@ private fun valueRow(line: ValueLine) {
             Spacer(GlanceModifier.width(GAP_DP.dp))
             Text(it, style = TextStyle(color = line.valueColor, fontSize = UNIT_SIZE_SP.sp))
         }
-        line.corner?.let {
-            Spacer(GlanceModifier.defaultWeight())
-            Text(it, style = TextStyle(color = line.cornerColor, fontSize = CAPTION_SIZE_SP.sp), maxLines = 1)
+        if (!layout.twoLineValue) cornerText(line)
+    }
+    if (layout.twoLineValue && (line.unit.isNotEmpty() || line.corner != null)) {
+        Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+            unitText(line.unit)
+            cornerText(line)
         }
+    }
+}
+
+@Composable
+private fun unitText(unit: String) {
+    if (unit.isEmpty()) return
+    Spacer(GlanceModifier.width(GAP_DP.dp))
+    Text(unit, style = TextStyle(color = WIDGET_MUTED, fontSize = UNIT_SIZE_SP.sp))
+}
+
+@Composable
+private fun RowScope.cornerText(line: ValueLine) {
+    line.corner?.let {
+        Spacer(GlanceModifier.defaultWeight())
+        Text(it, style = TextStyle(color = line.cornerColor, fontSize = CAPTION_SIZE_SP.sp), maxLines = 1)
     }
 }
 
@@ -152,7 +168,7 @@ private fun footerText(context: Context, summary: LatestReadingSummary): String 
     }
 }
 
-private fun openAppIntent(context: Context): Intent =
-    requireNotNull(context.packageManager.getLaunchIntentForPackage(context.packageName)) {
+internal fun openAppIntent(context: Context): Intent =
+    requireNotNull(launcherTapIntent(context)) {
         "The app has no launcher activity"
     }

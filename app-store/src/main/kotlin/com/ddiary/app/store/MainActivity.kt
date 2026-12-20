@@ -161,6 +161,7 @@ private fun rememberSettingsViewModels(
     )
     return SettingsViewModels(
         settings, catalog, edit, sites, siteEdit, basalSchedule, dataSources, aiSettings, background, errorLog, nfcPens,
+        healthConnect = rememberHealthConnectSource(),
     )
 }
 

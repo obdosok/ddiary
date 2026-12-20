@@ -3,7 +3,7 @@ package com.ddiary.insights
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.glucose.GlucoseValue
 
-/** Typed values the app formats into an alert; never display text (docs/specs/0007-insights.md §5). */
+/** Typed values the app formats into an alert; never display text (docs/specs/0007-insights.md §6). */
 sealed interface AlertParams {
     /**
      * The newest reading outside [bound] of the target range; [persistentMinutes] is set only on the

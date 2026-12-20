@@ -3,6 +3,7 @@ package com.ddiary.ui.screen.composer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -18,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -113,7 +115,12 @@ internal fun aiChangedRow(changed: Boolean, content: @Composable () -> Unit) {
 
 /** The last line of the Added block: the refine input, the last turn with "Undo", or the wait (B2, B3). */
 @Composable
-internal fun aiRefineLine(ai: MealAiState, controller: MealFormController, enabled: Boolean) {
+internal fun aiRefineLine(
+    ai: MealAiState,
+    controller: MealFormController,
+    enabled: Boolean,
+    hasPhotos: Boolean,
+) {
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     val turn = ai.current?.turn
     if (ai.inFlight) {
@@ -139,18 +146,27 @@ internal fun aiRefineLine(ai: MealAiState, controller: MealFormController, enabl
         }
     }
     if (ai.canRefine) {
-        OutlinedTextField(
-            value = ai.refineText,
-            onValueChange = controller::onRefineTextChanged,
-            enabled = enabled,
-            singleLine = true,
-            placeholder = {
-                Text(text = stringResource(R.string.ai_refine_hint), style = typography.meta, maxLines = 1)
-            },
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-            keyboardActions = KeyboardActions(onSend = { controller.onRefineSent() }),
-            modifier = Modifier.fillMaxWidth().padding(DdiaryDimensions.space2),
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                value = ai.refineText,
+                onValueChange = controller::onRefineTextChanged,
+                enabled = enabled,
+                singleLine = true,
+                placeholder = {
+                    Text(text = stringResource(R.string.ai_refine_hint), style = typography.meta, maxLines = 1)
+                },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                keyboardActions = KeyboardActions(onSend = { controller.onRefineSent() }),
+                modifier = Modifier.weight(1f).padding(DdiaryDimensions.space2),
+            )
+            TextButton(
+                onClick = controller::onRefineSent,
+                enabled = enabled && ai.canSend(ai.refineText.trim(), hasPhotos),
+                modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),
+            ) {
+                Text(text = stringResource(R.string.ai_refine_send), style = typography.label)
+            }
+        }
     }
 }
 
