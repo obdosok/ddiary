@@ -18,6 +18,7 @@ const {
   runWithLadder,
   killTree,
   checkIntegrity,
+  startProblem,
   ownRemoteRefs,
   formatMetricsRow,
   startAttempt,
@@ -184,6 +185,18 @@ describe("checkIntegrity", () => {
     const problems = checkIntegrity(clean, after, expected);
     assert.equal(problems.length, 5);
     assert.match(problems.join("\n"), /core.bare[\s\S]*Test <test@example.com>[\s\S]*branch changed[\s\S]*remote-tracking[\s\S]*other authors/);
+  });
+
+  it("reports a detached HEAD after the run even when it was detached before", () => {
+    const detached = { ...clean, branch: "" };
+    assert.deepEqual(checkIntegrity(detached, detached, expected), ["HEAD is detached: the run's commits are on no branch"]);
+  });
+});
+
+describe("startProblem", () => {
+  it("refuses a clone with a detached HEAD and accepts one on a branch", () => {
+    assert.match(startProblem({ branch: "" }), /detached HEAD/);
+    assert.equal(startProblem({ branch: "feature/x" }), null);
   });
 });
 
