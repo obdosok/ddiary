@@ -263,7 +263,11 @@ class ChartEditorNavigationTest {
                     home,
                     history,
                     composer,
-                    ShellDestinations(chart, testAnalyticsFactory(deps.clock, deps.logger, deps.idGenerator)),
+                    ShellDestinations(
+                        chart,
+                        testAnalyticsFactory(deps.clock, deps.logger, deps.idGenerator),
+                        DisplayUnit.MG_DL,
+                    ),
                     SettingsViewModels(
                         settings, catalog, edit, sites, siteEdit, basalSchedule, dataSources, targetRange,
                         notSetUpAiSettingsViewModel(deps.settings, deps.idGenerator, deps.clock, deps.logger),

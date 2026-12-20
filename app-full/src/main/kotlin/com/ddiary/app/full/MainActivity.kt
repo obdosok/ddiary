@@ -109,7 +109,8 @@ class MainActivity : ComponentActivity() {
                         settingsDependencies, targetRangeFactory, locale, dataSources, aiSettingsFactory,
                     )
                     val chart = rememberChartDestination(application, resources, locale, unit)
-                    appShell(home, history, composer, ShellDestinations(chart, analyticsFactory), settingsViewModels)
+                    val destinations = ShellDestinations(chart, analyticsFactory, unit)
+                    appShell(home, history, composer, destinations, settingsViewModels)
                 }
                 penSheet(application.pen.sheet)
             }

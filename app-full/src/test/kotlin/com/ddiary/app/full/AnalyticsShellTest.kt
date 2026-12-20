@@ -20,7 +20,10 @@ import com.ddiary.common.IdGenerator
 import com.ddiary.common.LogRecord
 import com.ddiary.common.Logger
 import com.ddiary.diary.GlucoseRepository
+import com.ddiary.diary.GlucoseSample
 import com.ddiary.domain.glucose.DisplayUnit
+import com.ddiary.domain.glucose.GlucosePlausibilityStatus
+import com.ddiary.domain.glucose.GlucoseValue
 import com.ddiary.insights.LevelBSettingsStore
 import com.ddiary.insights.ObserveGlucoseTrendUseCase
 import com.ddiary.insights.ObserveLatestRangeStatusUseCase
@@ -48,10 +51,14 @@ internal fun testPeriodMetrics(
     clock: Clock,
 ) = ObservePeriodMetricsUseCase(glucose, store, target, clock, Dispatchers.Unconfined)
 
-internal fun testAnalyticsFactory(clock: Clock, logger: Logger, idGenerator: IdGenerator): ViewModelProvider.Factory {
+internal fun testAnalyticsFactory(
+    clock: Clock,
+    logger: Logger,
+    idGenerator: IdGenerator,
+    glucose: GlucoseRepository = AppShellFakeGlucoseRepository(),
+): ViewModelProvider.Factory {
     val store = FakeLevelBSettingsStore()
     val target = ObserveTargetRangeUseCase(store)
-    val glucose = AppShellFakeGlucoseRepository()
     return LevelBWiring(
         observeTargetRange = target,
         updateTargetRange = UpdateTargetRangeUseCase(store, clock, logger),
@@ -122,6 +129,26 @@ class AnalyticsShellTest {
         composeRule.onAllNodesWithText("Analytics").assertCountEquals(1)
     }
 
+    @Test
+    fun analyticsContentShowsTheBandsTitleInTheGivenUnit() {
+        val samples = (1..SAMPLE_COUNT).map {
+            GlucoseSample(NOW_MS - it * SAMPLE_STEP_MS, 0, GlucoseValue.fromMgDl(120.0), GlucosePlausibilityStatus.OK)
+        }
+        val glucose = object : GlucoseRepository by AppShellFakeGlucoseRepository() {
+            override suspend fun readAutomaticSamplesBetween(
+                fromUtcEpochMs: Long,
+                toUtcEpochMs: Long,
+            ): List<GlucoseSample> = samples
+        }
+        val factory = testAnalyticsFactory(clock, logger, ids, glucose)
+        composeRule.setContent {
+            DdiaryTheme(darkTheme = false) { analyticsContent(factory, DisplayUnit.MMOL_L, PaddingValues()) }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Time in ranges, mmol/L").assertExists()
+    }
+
     private fun showShell() {
         val factory = testAnalyticsFactory(clock, logger, ids)
         composeRule.setContent {
@@ -152,6 +179,8 @@ class AnalyticsShellTest {
 
     private companion object {
         const val NOW_MS: Long = 1_765_724_400_000L
+        const val SAMPLE_COUNT = 20
+        const val SAMPLE_STEP_MS: Long = 300_000L
     }
 }
 

@@ -5,22 +5,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.ui.full.analytics.AnalyticsViewModel
 import com.ddiary.ui.full.analytics.analyticsRoute
-import com.ddiary.ui.screen.settings.SettingsViewModel
 
-/** Shell entry: the display unit follows the Settings state, like the Settings branch. */
+/** Shell entry: the display unit is the shell's already-loaded one, so the first frame is correct. */
 @Composable
-internal fun analyticsDestination(
-    destinations: ShellDestinations,
-    settings: SettingsViewModel,
-    contentPadding: PaddingValues,
-) {
-    val unit = settings.state.collectAsStateWithLifecycle().value.displayUnit
-    analyticsContent(destinations.analyticsFactory, unit, contentPadding)
+internal fun analyticsDestination(destinations: ShellDestinations, contentPadding: PaddingValues) {
+    analyticsContent(destinations.analyticsFactory, destinations.displayUnit, contentPadding)
 }
 
 /** Analytics destination of the full shell (UI spec 0008, 0013); the screen owns its formatter. */

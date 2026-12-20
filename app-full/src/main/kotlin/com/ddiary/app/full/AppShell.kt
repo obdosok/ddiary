@@ -110,7 +110,7 @@ internal fun appShell(
                         contentPadding = contentPadding,
                         onRecordClick = composerViewModel::onEditOpened,
                     )
-                    ShellDestination.ANALYTICS -> analyticsDestination(destinations, settings.settings, contentPadding)
+                    ShellDestination.ANALYTICS -> analyticsDestination(destinations, contentPadding)
                     ShellDestination.SETTINGS ->
                         settingsRouteContent(settingsRoute, settings, cgm, contentPadding)
                 }
