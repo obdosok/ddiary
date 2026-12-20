@@ -24,7 +24,12 @@ internal fun DdiaryApplication.glucoseAlertJob(
     return GlucoseAlertJob(
         changes = dataChanges.observeChanges(),
         alerts = run::invoke,
-        notifier = AndroidAlertNotifier(this, failures) { widget.settingsRepository.observeDisplayUnit().first() },
+        notifier = AndroidAlertNotifier(
+            this,
+            failures,
+            vibrationOnly = { settings.observeAlertSettings().first().vibrationOnly },
+            displayUnit = { widget.settingsRepository.observeDisplayUnit().first() },
+        ),
         failures = failures,
     )
 }
