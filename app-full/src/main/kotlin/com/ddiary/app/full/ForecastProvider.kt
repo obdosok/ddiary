@@ -22,6 +22,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -46,6 +47,8 @@ internal class ForecastProvider(
     private val engine: GlucoseForecastEngine,
     private val clock: Clock,
     private val failures: AlertFailureLog,
+    /** Emits whenever the model profile or a manual insulin timing changes (they live outside the diary stream). */
+    private val modelChanges: Flow<Unit> = emptyFlow(),
 ) : BackgroundJob {
     private val triggers = Channel<Unit>(Channel.CONFLATED)
     private val latest = MutableStateFlow<ForecastResult?>(null)
@@ -80,6 +83,7 @@ internal class ForecastProvider(
         if (collector?.isActive == true) return
         collector = scope.launch {
             launch { changes.filter { it in TRIGGERS }.collect { triggers.trySend(Unit) } }
+            launch { modelChanges.collect { triggers.trySend(Unit) } }
             triggers.trySend(Unit)
             // One conflated queue: a burst during a run leaves one pending run, and runs never overlap.
             triggers.receiveAsFlow().collect { run() }
