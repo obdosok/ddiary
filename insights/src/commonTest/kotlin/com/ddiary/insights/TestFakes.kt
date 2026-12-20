@@ -123,8 +123,20 @@ internal class FakeLevelBSettingsStore(initial: TargetRange? = null) : LevelBSet
         targetRange.value = range
     }
 
+    private val alertSettings = MutableStateFlow(AlertSettings())
+
+    override fun observeAlertSettings(): Flow<AlertSettings> = alertSettings
+
+    override suspend fun saveAlertSettings(settings: AlertSettings) {
+        alertSettings.value = settings
+    }
+
     fun emit(range: TargetRange?) {
         targetRange.value = range
+    }
+
+    fun emitAlertSettings(settings: AlertSettings) {
+        alertSettings.value = settings
     }
 }
 

@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.os.Looper
 import com.ddiary.domain.glucose.GlucoseValue
+import com.ddiary.insights.AlertSettings
 import com.ddiary.insights.TargetRange
 import java.lang.reflect.Proxy
 import kotlin.test.BeforeTest
@@ -116,5 +117,52 @@ class SharedPreferencesLevelBSettingsStoreTest {
         }.exceptionOrNull()
 
         assertTrue(failure is IllegalStateException, "expected IllegalStateException, got $failure")
+    }
+
+    @Test
+    fun missingAlertKeysReadAsTheDefaults() = runBlocking {
+        assertEquals(AlertSettings(), store.observeAlertSettings().first())
+        assertTrue(!AlertSettings().highEnabled)
+    }
+
+    @Test
+    fun alertSettingsRoundTripEveryFieldIncludingOffValues() = runBlocking {
+        val settings = AlertSettings(
+            lowEnabled = false,
+            highEnabled = true,
+            lowRealertMinutes = null,
+            highRealertMinutes = 90,
+            highFirstAlertDelayMinutes = 30,
+            noDataMinutes = null,
+        )
+
+        store.saveAlertSettings(settings)
+
+        assertEquals(settings, store.observeAlertSettings().first())
+        assertEquals(-1, preferences.getInt("alert_low_realert_minutes", 0))
+        assertEquals(90, preferences.getInt("alert_high_realert_minutes", 0))
+    }
+
+    @Test
+    fun anOutOfRangeStoredAlertValueReadsAsTheDefaults() = runBlocking {
+        preferences.edit().putInt("alert_no_data_minutes", 5).commit()
+
+        assertEquals(AlertSettings(), store.observeAlertSettings().first())
+    }
+
+    @Test
+    fun alertSettingChangesEmitTheCurrentSettings() = runBlocking {
+        val emissions = mutableListOf<AlertSettings>()
+        val changed = AlertSettings(highEnabled = true)
+        val job = launch(Dispatchers.Unconfined) {
+            store.observeAlertSettings().collect { emissions += it }
+        }
+
+        store.saveAlertSettings(changed)
+        shadowOf(Looper.getMainLooper()).idle()
+        yield()
+
+        assertEquals(listOf(AlertSettings(), changed), emissions)
+        job.cancel()
     }
 }

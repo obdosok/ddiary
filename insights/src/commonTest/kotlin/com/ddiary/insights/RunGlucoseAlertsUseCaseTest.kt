@@ -13,7 +13,12 @@ class RunGlucoseAlertsUseCaseTest {
     private val repository = FakeGlucoseRepository()
     private val store = FakeLevelBSettingsStore(TargetRange.DEFAULT)
     private val clock = FixedClock(alertMinute(0))
-    private val useCase = RunGlucoseAlertsUseCase(repository, ObserveTargetRangeUseCase(store), clock)
+    private val useCase = RunGlucoseAlertsUseCase(
+        repository,
+        ObserveTargetRangeUseCase(store),
+        store::observeAlertSettings,
+        clock,
+    )
 
     @Test
     fun triggerReadsRecentReadingsAndEmitsAPost() = runTest {
@@ -71,9 +76,25 @@ class RunGlucoseAlertsUseCaseTest {
                 override fun observeLatestReading() = error("boom")
             },
             ObserveTargetRangeUseCase(store),
+            store::observeAlertSettings,
             clock,
         )
 
         assertFailsWith<IllegalStateException> { failing(flowOf(Unit)).toList() }
+    }
+
+    @Test
+    fun storedSettingChangeAppliesAtTheNextTriggerAndKeepsTheEpisode() = runTest {
+        repository.emit(listOf(alertReading(0, 60.0)))
+        assertEquals(listOf(AlertKind.LOW), useCase(flowOf(Unit)).toList().map { it.kind })
+
+        store.emitAlertSettings(AlertSettings(lowEnabled = false))
+        clock.epochMs = alertMinute(5)
+        val disabled = useCase(flowOf(Unit)).toList()
+        assertEquals(listOf<AlertCommand>(AlertCommand.Clear(AlertKind.LOW)), disabled)
+
+        store.emitAlertSettings(AlertSettings())
+        clock.epochMs = alertMinute(10)
+        assertEquals(listOf(AlertKind.LOW), useCase(flowOf(Unit)).toList().map { it.kind })
     }
 }

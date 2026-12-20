@@ -10,7 +10,12 @@ internal fun DdiaryApplication.glucoseAlertJob(
     logging: LoggingComponents,
     widget: WidgetDependencies,
 ): GlucoseAlertJob {
-    val run = RunGlucoseAlertsUseCase(widget.glucoseRepository, levelB.observeTargetRange, logging.clock)
+    val run = RunGlucoseAlertsUseCase(
+        widget.glucoseRepository,
+        levelB.observeTargetRange,
+        SharedPreferencesLevelBSettingsStore(this)::observeAlertSettings,
+        logging.clock,
+    )
     glucoseAlerts = run
     val failures = AlertFailureLog(logging.logger, logging.clock, logging.idGenerator)
     return GlucoseAlertJob(

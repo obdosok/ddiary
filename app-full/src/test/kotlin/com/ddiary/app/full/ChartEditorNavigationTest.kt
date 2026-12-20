@@ -66,6 +66,7 @@ import com.ddiary.domain.insulin.InsulinCatalogEntry
 import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.domain.insulin.InsulinUnits
 import com.ddiary.domain.meal.EmptyFoodDefaultsSource
+import com.ddiary.insights.AlertSettings
 import com.ddiary.insights.LevelBSettingsStore
 import com.ddiary.insights.ObserveGlucoseTrendUseCase
 import com.ddiary.insights.ObserveLatestRangeStatusUseCase
@@ -456,6 +457,14 @@ class ChartEditorNavigationTest {
 
         override suspend fun saveTargetRange(range: TargetRange) {
             this.range.value = range
+        }
+
+        private val alertSettings = MutableStateFlow(AlertSettings())
+
+        override fun observeAlertSettings(): Flow<AlertSettings> = alertSettings
+
+        override suspend fun saveAlertSettings(settings: AlertSettings) {
+            alertSettings.value = settings
         }
     }
 

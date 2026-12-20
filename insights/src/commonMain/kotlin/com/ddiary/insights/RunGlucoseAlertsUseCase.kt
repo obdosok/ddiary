@@ -22,6 +22,7 @@ private data class Acknowledgement(val kind: AlertKind, val postId: Long, val at
 class RunGlucoseAlertsUseCase(
     private val glucoseRepository: GlucoseRepository,
     private val observeTargetRange: ObserveTargetRangeUseCase,
+    private val observeAlertSettings: () -> Flow<AlertSettings>,
     private val clock: Clock,
     private val evaluator: GlucoseAlertEvaluator = GlucoseAlertEvaluator(),
 ) {
@@ -33,8 +34,9 @@ class RunGlucoseAlertsUseCase(
         val window = glucoseRepository.observeReadingsBetween(nowMs - ALERT_WINDOW_MS, to).first()
         val latest = glucoseRepository.observeLatestReading().first()
         val range = observeTargetRange().first()
+        val settings = observeAlertSettings().first()
         applyAcknowledgements()
-        evaluator.evaluate(window, latest, range, nowMs).forEach { emit(it) }
+        evaluator.evaluate(window, latest, range, settings, nowMs).forEach { emit(it) }
     }
 
     /** Records the user's acknowledgement of post [postId] of [kind]; safe to call from any thread. */

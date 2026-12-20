@@ -3,6 +3,7 @@ package com.ddiary.app.full
 import android.content.Context
 import android.content.SharedPreferences
 import com.ddiary.domain.glucose.GlucoseValue
+import com.ddiary.insights.AlertSettings
 import com.ddiary.insights.LevelBSettingsStore
 import com.ddiary.insights.TargetRange
 import kotlinx.coroutines.Dispatchers
@@ -55,9 +56,68 @@ internal class SharedPreferencesLevelBSettingsStore(
         }
     }
 
+    // Every key is read on each change so the flow emits the state; missing keys read as the AlertSettings
+    // defaults. A nullable "off" Int is stored as OFF (-1), never a valid minutes value (spec 0007 section 5).
+    override fun observeAlertSettings(): Flow<AlertSettings> = callbackFlow {
+        trySend(storedAlertSettings())
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == null || key.startsWith(ALERT_PREFIX)) {
+                trySend(storedAlertSettings())
+            }
+        }
+        preferences.registerOnSharedPreferenceChangeListener(listener)
+        awaitClose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
+    }.distinctUntilChanged()
+
+    private fun storedAlertSettings(): AlertSettings {
+        val defaults = AlertSettings()
+        // An out-of-range stored value falls back to the defaults rather than failing the alert job.
+        return try {
+            AlertSettings(
+                lowEnabled = preferences.getBoolean(KEY_LOW_ENABLED, defaults.lowEnabled),
+                highEnabled = preferences.getBoolean(KEY_HIGH_ENABLED, defaults.highEnabled),
+                lowRealertMinutes = storedMinutes(KEY_LOW_REALERT, defaults.lowRealertMinutes),
+                highRealertMinutes = storedMinutes(KEY_HIGH_REALERT, defaults.highRealertMinutes),
+                highFirstAlertDelayMinutes = preferences.getInt(
+                    KEY_HIGH_DELAY,
+                    defaults.highFirstAlertDelayMinutes,
+                ),
+                noDataMinutes = storedMinutes(KEY_NO_DATA, defaults.noDataMinutes),
+            )
+        } catch (_: IllegalArgumentException) {
+            defaults
+        }
+    }
+
+    private fun storedMinutes(key: String, default: Int?): Int? {
+        val stored = preferences.getInt(key, default ?: OFF)
+        return if (stored == OFF) null else stored
+    }
+
+    override suspend fun saveAlertSettings(settings: AlertSettings) {
+        withContext(Dispatchers.IO) {
+            val editor = preferences.edit()
+            editor.putBoolean(KEY_LOW_ENABLED, settings.lowEnabled)
+            editor.putBoolean(KEY_HIGH_ENABLED, settings.highEnabled)
+            editor.putInt(KEY_LOW_REALERT, settings.lowRealertMinutes ?: OFF)
+            editor.putInt(KEY_HIGH_REALERT, settings.highRealertMinutes ?: OFF)
+            editor.putInt(KEY_HIGH_DELAY, settings.highFirstAlertDelayMinutes)
+            editor.putInt(KEY_NO_DATA, settings.noDataMinutes ?: OFF)
+            check(editor.commit()) { "Level B settings commit failed" }
+        }
+    }
+
     private companion object {
         const val FILE_NAME = "level_b_settings"
         const val KEY_LOW = "target_low_mg_dl"
         const val KEY_HIGH = "target_high_mg_dl"
+        const val ALERT_PREFIX = "alert_"
+        const val KEY_LOW_ENABLED = "alert_low_enabled"
+        const val KEY_HIGH_ENABLED = "alert_high_enabled"
+        const val KEY_LOW_REALERT = "alert_low_realert_minutes"
+        const val KEY_HIGH_REALERT = "alert_high_realert_minutes"
+        const val KEY_HIGH_DELAY = "alert_high_first_delay_minutes"
+        const val KEY_NO_DATA = "alert_no_data_minutes"
+        const val OFF = -1
     }
 }

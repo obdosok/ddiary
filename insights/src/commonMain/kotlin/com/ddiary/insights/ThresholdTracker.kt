@@ -7,6 +7,9 @@ internal const val UNACKNOWLEDGED_REPEAT_MS = 5L * MINUTE_MS
 internal const val REARM_MS = 15L * MINUTE_MS
 internal const val STALE_MS = 20L * MINUTE_MS
 
+/** Per-trigger settings of one bound: a disabled bound posts nothing and clears what it posted. */
+internal data class ThresholdConfig(val enabled: Boolean, val firstDelayMinutes: Int, val realertMinutes: Int?)
+
 /**
  * Posting state of one bound, keyed by the start of the episode [foldEpisode] computes on every
  * trigger; [side] is the status that counts as outside the bound.
@@ -14,8 +17,6 @@ internal const val STALE_MS = 20L * MINUTE_MS
 internal class ThresholdTracker(
     private val kind: AlertKind,
     private val side: RangeStatus,
-    private val firstDelayMinutes: Int,
-    private val realertMinutes: Int?,
     private val nextPostId: () -> Long,
 ) {
     private var startMs: Long? = null
@@ -26,7 +27,21 @@ internal class ThresholdTracker(
     private var postId = 0L
 
     /** [sorted] holds the standard-visible readings ordered by event time and id. */
-    fun update(sorted: List<GlucoseReading>, range: TargetRange, nowMs: Long): List<AlertCommand> {
+    fun update(
+        sorted: List<GlucoseReading>,
+        range: TargetRange,
+        nowMs: Long,
+        config: ThresholdConfig,
+    ): List<AlertCommand> {
+        return if (config.enabled) track(sorted, range, nowMs, config) else endStored()
+    }
+
+    private fun track(
+        sorted: List<GlucoseReading>,
+        range: TargetRange,
+        nowMs: Long,
+        config: ThresholdConfig,
+    ): List<AlertCommand> {
         val episode = foldEpisode(sorted, range, side)
         val commands = mutableListOf<AlertCommand>()
         val stored = startMs
@@ -35,7 +50,7 @@ internal class ThresholdTracker(
         }
         if (episode == null) return commands
         startMs = episode.startMs
-        if (isDue(episode, sorted.last().eventTime.utcEpochMs, nowMs)) commands += post(episode, range, nowMs)
+        if (isDue(episode, sorted.last().eventTime.utcEpochMs, nowMs, config)) commands += post(episode, range, nowMs)
         return commands
     }
 
@@ -59,11 +74,12 @@ internal class ThresholdTracker(
         return AlertCommand.Post(kind, params, postId)
     }
 
-    private fun isDue(episode: ThresholdEpisode, newestMs: Long, nowMs: Long): Boolean = when {
+    private fun isDue(episode: ThresholdEpisode, newestMs: Long, nowMs: Long, config: ThresholdConfig): Boolean = when {
         !episode.outsideNow || nowMs - newestMs > STALE_MS -> false
-        !posted -> maxOf(0L, nowMs - episode.outsideRunStartMs) >= firstDelayMinutes * MINUTE_MS
+        !posted -> maxOf(0L, nowMs - episode.outsideRunStartMs) >= config.firstDelayMinutes * MINUTE_MS
         !acknowledged -> nowMs - lastPostMs >= UNACKNOWLEDGED_REPEAT_MS
-        realertMinutes != null -> nowMs - maxOf(lastPostMs, acknowledgedMs) >= realertMinutes * MINUTE_MS
+        config.realertMinutes != null ->
+            nowMs - maxOf(lastPostMs, acknowledgedMs) >= config.realertMinutes * MINUTE_MS
         else -> false
     }
 
