@@ -24,6 +24,7 @@ Structured technical and regulatory research supporting architectural decisions 
 - [0006-libre2-direct-reading-feasibility.md](0006-libre2-direct-reading-feasibility.md) — FreeStyle Libre 2 direct NFC/BLE reading: feasibility, IP and licensing, coexistence, variants, owner options.
 - [0007-novopen-nfc-protocol-and-licensing.md](0007-novopen-nfc-protocol-and-licensing.md) — NovoPen 6 / Echo Plus NFC reading: protocol, priming, licensing and reuse options, Android NFC, store policy.
 - [0008-libre2-meter-calibration-backtest.md](0008-libre2-meter-calibration-backtest.md) — Libre 2 meter calibration methods backtested on the owner's data: factory OOP2 values vs MeterCal, xDrip+ and decaying offsets; history rewrite; why the companion's calibration diverged.
+- [0013-physical-activity-metric-and-insulin-sensitivity.md](0013-physical-activity-metric-and-insulin-sensitivity.md) — Physical activity: the chart activity line and its scale, manual activity record fields, and how activity changes insulin sensitivity in T1D (owner observation D388, owner data, diapilot as comparison).
 
 ## Evidence Levels for Domain Claims
 

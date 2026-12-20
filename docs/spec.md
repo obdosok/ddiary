@@ -173,7 +173,10 @@ Multiple ways of entering nutritional information (macros and calories) are supp
 ### 3.5. Physical Activity *(Level A)*
 - Physical activity data (from Google Health Connect — heart rate, steps, workouts, etc.) is collected into the local database and displayed as a **line on the chart** synchronized with the glucose curve.
 - This allows visually assessing how exercise affects glucose drops/rises and shifts in insulin sensitivity (ISF).
-- The composer keeps a reserved **Activity** tab for manual activity records; their fields, and any use of activity in the Level F model, are open question 11.
+- **Activity line ([research 0013](research/0013-physical-activity-metric-and-insulin-sensitivity.md), [D350](journal.md)):** heart rate in bpm, one point per minute (the source's samples averaged per minute), drawn in its own band below the glucose plot on a fixed 40–180 bpm scale, with a gap where samples are missing for more than 5 minutes. When the visible window has no heart rate, the band shows steps per minute on a fixed 0–160 scale instead. Exercise sessions, imported or manual, are drawn as spans behind the band. The band shows data only: no zones, no labels of effect on glucose.
+- **Steps from Health Connect** are read as per-minute aggregates, which Health Connect de-duplicates across apps by the user's priority, never by summing raw records from several apps ([D352](journal.md)).
+- **Manual activity record ([D351](journal.md)):** the composer's **Activity** tab records a session: start time (with the local UTC offset), duration in minutes, type (walking, running, cycling, swimming, strength, interval training, other), an optional intensity (light, moderate, vigorous) and an optional note; provenance `manual`. Glucose, trend or insulin around the session are not stored with it and not shown in Level A.
+- **Activity in the Level F model:** no default change of ISF or insulin action from activity; any activity term stays a `hypothesis` until backtested on ddiary's own session records ([research 0013](research/0013-physical-activity-metric-and-insulin-sensitivity.md), [D353](journal.md)).
 
 ### 3.6. Composer (＋) *(Level A)*
 - One composer sheet records a meal, insulin, or a manual glucose reading; it opens on Meal. Each record type has one form, used both for new records and for editing from History.
@@ -460,8 +463,7 @@ Direct sensor communication, calibration, and physiological modeling:
    - Time window for automatic "Air shot" detection during NFC pen reads: resolved — at most 2 U before a larger dose of the same pen within 2 minutes by default, settable (Section 3.1.3, [D200](journal.md)).
    - Population-average defaults for gastric emptying rate (kcal/hour), "carb sieve", and how the forecast confidence band width is calculated.
    - Exact JSON contract for the local watch server (Zepp OS) and JSON Schema for `MealVisionAnalyzer` responses.
-6. **Physical activity on the chart (Google Health Connect):**
-   - Which primary metric is plotted as the main activity line on the chart (heart rate, intensity/steps per minute, or a switchable layer) and on what scale?
+6. **Physical activity on the chart (Google Health Connect):** resolved — heart rate per minute on a fixed 40–180 bpm band, steps per minute as the fallback, sessions as spans (Section 3.5, [D350](journal.md)).
 7. **Forecast curve inertia:**
    - Limits on how fast the forecast slope may change, transition duration, and how the observed CGM trend is weighted against the physiological model over time; to be settled by a dedicated research.
 8. **Injection site modeling:**
@@ -469,5 +471,4 @@ Direct sensor communication, calibration, and physiological modeling:
 9. **Deleting imported records:** resolved — a local deletion marker by source and external ID keeps a user-deleted imported record from returning; only Undo restores it (Section 4.3, [D135](journal.md)).
 10. **Meal duration and texture in the model:**
    - Whether and how the Level F model uses meal duration and component texture (for example a slower or faster absorption profile) needs research or backtesting before it leaves `hypothesis`; until then the fields are recorded only.
-11. **Manual activity records:**
-   - Which fields a manual activity record holds (type, duration, intensity) and how activity could adjust ISF in the Level F model; the composer keeps the Activity tab reserved until this is decided.
+11. **Manual activity records:** resolved — start, duration, type, optional intensity and note (Section 3.5, [D351](journal.md)); activity in the Level F model stays a `hypothesis` for the model epic ([D353](journal.md)).
