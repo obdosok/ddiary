@@ -116,6 +116,67 @@ class SqlDelightActivityRepositoryTest {
     }
 
     @Test
+    fun restoreBringsAUserDeletedSessionBackAndClearsOnlyTheUserMarker() = runTest {
+        repository.saveSession(manual("a", 1_000, 5_000), updatedAtMs = 10)
+        repository.deleteSession("a", deletedAtMs = 20)
+
+        assertTrue(repository.restoreSession("a"))
+
+        assertEquals(manual("a", 1_000, 5_000), repository.findActiveById("a"))
+        assertEquals(listOf("a"), repository.observeSessions(0, 100_000).first().map { it.id })
+        assertNull(storedDeletedAt("a"))
+        assertNull(storedDeletedBy("a"))
+        assertEquals(5_000L, rowLong("SELECT updated_at_ms FROM activity_session WHERE id = 'a'"))
+    }
+
+    @Test
+    fun restoreOfANeverDeletedUnknownOrAlreadyRestoredSessionIsFalse() = runTest {
+        repository.saveSession(manual("a", 1_000, 5_000), updatedAtMs = 10)
+
+        assertFalse(repository.restoreSession("a"))
+        assertFalse(repository.restoreSession("missing"))
+        repository.deleteSession("a", deletedAtMs = 20)
+        assertTrue(repository.restoreSession("a"))
+        assertFalse(repository.restoreSession("a"))
+        assertEquals(10L, rowLong("SELECT COUNT(*) * 10 FROM activity_session WHERE deleted_at_ms IS NULL"))
+    }
+
+    @Test
+    fun restoreDoesNotResurrectASessionDeletedAtItsSource() = runTest {
+        repository.importBatch(listOf(session(imported("src", "e-src", 1_000, 5_000), revision = 1)))
+        repository.importBatch(
+            listOf(ActivityImportWrite.SessionDeleted(SOURCE, "e-src", 2, updatedAtMs = 60, deletedAtMs = 60)),
+        )
+
+        assertFalse(repository.restoreSession("src"))
+
+        assertNull(repository.findActiveById("src"))
+        assertEquals("source", storedDeletedBy("src"))
+        assertEquals(60L, storedDeletedAt("src"))
+    }
+
+    @Test
+    fun hiddenImportedSessionStaysHiddenAfterAnUnchangedReimportAndIsVisibleAfterRestore() = runTest {
+        val write = session(imported("imp", "e-imp", 1_000, 5_000), revision = 1)
+        repository.importBatch(listOf(write))
+        repository.deleteSession("imp", deletedAtMs = 20)
+
+        val resent = repository.importBatch(listOf(write))
+
+        val newer = repository.importBatch(listOf(session(imported("imp", "e-imp", 1_000, 6_000), revision = 2)))
+
+        assertEquals(ActivityImportWriteResult(written = 0, ignored = 1), resent)
+        assertEquals(ActivityImportWriteResult(written = 0, ignored = 1), newer)
+        assertTrue(repository.observeSessions(0, 100_000).first().isEmpty())
+        assertTrue(repository.restoreSession("imp"))
+        assertEquals(listOf("imp"), repository.observeSessions(0, 100_000).first().map { it.id })
+        assertEquals(5_000L, repository.findActiveById("imp")?.endUtcMs)
+        val afterRestore = repository.importBatch(listOf(session(imported("imp", "e-imp", 1_000, 7_000), revision = 3)))
+        assertEquals(1, afterRestore.written)
+        assertEquals(7_000L, repository.findActiveById("imp")?.endUtcMs)
+    }
+
+    @Test
     fun reimportKeepsTheSessionIdAndUpdatesItsFields() = runTest {
         repository.importBatch(listOf(session(imported("first", "ext-1", 1_000, 5_000), revision = 1)))
         repository.importBatch(

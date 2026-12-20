@@ -71,6 +71,10 @@ class ActivityEntryService(
         if (!persist(traceId) { repository.deleteSession(id, now) }) throw DomainError.NotFound()
     }
 
+    suspend fun restore(id: String, traceId: TraceId) {
+        if (!persist(traceId) { repository.restoreSession(id) }) throw DomainError.NotFound()
+    }
+
     suspend fun importBatch(events: List<ActivitySourceEvent>, traceId: TraceId): ActivityImportResult {
         val now = clock.nowUtcEpochMs()
         var skippedInvalid = 0

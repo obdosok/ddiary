@@ -62,6 +62,12 @@ class SqlDelightActivityRepository(
         }
     }
 
+    override suspend fun restoreSession(id: String): Boolean = withContext(ioDispatcher) {
+        database.transactionWithResult {
+            queries.restoreUserDeleted(updated_at_ms = clock.nowUtcEpochMs(), id = id).value > 0L
+        }
+    }
+
     override suspend fun importBatch(writes: List<ActivityImportWrite>): ActivityImportWriteResult =
         withContext(ioDispatcher) {
             database.transactionWithResult {

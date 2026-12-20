@@ -50,6 +50,14 @@ internal class FakeActivityRepository : ActivityRepository {
         return true
     }
 
+    override suspend fun restoreSession(id: String): Boolean {
+        failure?.let { throw it }
+        if (id !in userDeletedIds || id !in deletedIds.value) return false
+        deletedIds.value = deletedIds.value - id
+        userDeletedIds -= id
+        return true
+    }
+
     override suspend fun importBatch(writes: List<ActivityImportWrite>): ActivityImportWriteResult {
         failure?.let { throw it }
         importBatches += writes
