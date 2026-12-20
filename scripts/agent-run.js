@@ -274,12 +274,17 @@ function checkIntegrity(before, after, expected) {
   if (after.userName !== expected.userName || after.userEmail !== expected.userEmail) {
     problems.push(`local identity is ${after.userName} <${after.userEmail}>`);
   }
-  if (after.branch !== before.branch) problems.push(`branch changed from ${before.branch} to ${after.branch}`);
+  if (after.branch === "") problems.push("HEAD is detached: the run's commits are on no branch");
+  else if (after.branch !== before.branch) problems.push(`branch changed from ${before.branch} to ${after.branch}`);
   if (after.remoteRefs !== before.remoteRefs) problems.push("the run branch's remote-tracking ref changed (push or fetch during the run)");
   const identity = `${expected.userName} <${expected.userEmail}>`;
   const strangers = [...new Set(after.authors.filter((author) => author !== identity))];
   if (strangers.length > 0) problems.push(`commits by other authors: ${strangers.join(", ")}`);
   return problems;
+}
+
+function startProblem(before) {
+  return before.branch === "" ? "the clone has a detached HEAD; switch to the run branch first" : null;
 }
 
 function formatTokens(count) {
@@ -367,6 +372,11 @@ async function main(argv = process.argv.slice(2)) {
   const prompt = fs.readFileSync(options.promptFile, "utf8");
   const git = makeGit(options.clone);
   const before = snapshotClone(git, options.base);
+  const refused = startProblem(before);
+  if (refused) {
+    console.error(`agent-run: ${refused}`);
+    return EXIT.integrity;
+  }
   const startedAt = Date.now();
   const result = await runWithLadder({
     ladder: options.ladder,
@@ -414,6 +424,7 @@ module.exports = {
   killTree,
   makeGit,
   checkIntegrity,
+  startProblem,
   ownRemoteRefs,
   formatMetricsRow,
   startAttempt,
