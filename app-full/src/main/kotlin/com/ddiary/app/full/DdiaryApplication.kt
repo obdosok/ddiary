@@ -4,6 +4,7 @@ import android.app.Application
 import android.nfc.Tag
 import com.ddiary.common.LocalOffsetResolver
 import com.ddiary.data.AndroidDatabaseFactory
+import com.ddiary.data.SqlDelightActivityRepository
 import com.ddiary.data.SqlDelightBasalScheduleRepository
 import com.ddiary.data.SqlDelightGlucoseRepository
 import com.ddiary.data.SqlDelightInjectionSiteRepository
@@ -142,7 +143,9 @@ class DdiaryApplication : Application(), WidgetDependenciesProvider {
             glucoseRepository, insulinRepository, insulinCatalogRepository, injectionSiteRepository,
         )
         val ai = AiWiring(this, settingsRepository, logging, database).also { aiComponents = it }
-        syncComponents = syncSlice(database, composerRepositories, mealRepository, logging, localOffsetResolver)
+        val activity = SqlDelightActivityRepository(database, logging.clock, Dispatchers.IO)
+        val diary = DiaryRepositories(mealRepository, activity)
+        syncComponents = syncSlice(database, composerRepositories, diary, logging, localOffsetResolver)
         val syncScope = requireNotNull(syncComponents).backgroundScope
         startMealSearchKeyBackfill(database, syncScope)
         val photos = mealPhotoSupport(this, startMealPhotoStore(this, database, logging, syncScope), logging)
@@ -156,7 +159,7 @@ class DdiaryApplication : Application(), WidgetDependenciesProvider {
             database, composerRepositories, mealRepository, logging, localDateTimeConverter,
         ).copy(mealAi = ai.mealSupport, mealPhotos = photos, mealBarcode = mealBarcodeSupport(this))
         chartComponents = chartSlice(
-            composerRepositories, mealRepository, settingsRepository, logging, localDateTimeConverter,
+            composerRepositories, diary, settingsRepository, logging, localDateTimeConverter,
         )
         wireSettings(
             settingsRepository, injectionSiteRepository, insulinCatalogRepository, insulinRepository, logging,
