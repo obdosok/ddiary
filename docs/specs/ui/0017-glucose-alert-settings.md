@@ -56,35 +56,35 @@
 
 | String Key | English (`en`) | Russian (`ru`) | Notes |
 | :--- | :--- | :--- | :--- |
-| `alert_settings_title` | Glucose alerts | (at approval) | Row and screen title |
-| `alert_settings_low` | Low alert | (at approval) | |
-| `alert_settings_low_bound` | Below %1$s | (at approval) | value with unit |
-| `alert_settings_low_realert` | Alert again if still low | (at approval) | |
-| `alert_settings_high` | High alert | (at approval) | |
-| `alert_settings_high_bound` | Above %1$s | (at approval) | value with unit |
-| `alert_settings_high_delay` | Alert only after | (at approval) | |
-| `alert_settings_high_realert` | Alert again if still high | (at approval) | |
-| `alert_settings_no_data` | No glucose data | (at approval) | |
-| `alert_settings_off` | Off | (at approval) | |
-| `alert_settings_at_once` | At once | (at approval) | |
-| `alert_settings_minutes` | %1$d min | (at approval) | |
-| `alert_settings_hours` | %1$d h | (at approval) | |
-| `alert_settings_silence` | Silence alerts | (at approval) | |
-| `alert_settings_silenced_until` | Silenced until %1$s | (at approval) | local time |
-| `alert_settings_silence_end` | End now | (at approval) | |
-| `alert_settings_sound` | Alert sound | (at approval) | |
-| `alert_settings_sound_on` | Sound and vibration | (at approval) | |
-| `alert_settings_vibration_only` | Vibration only | (at approval) | |
-| `alert_lock_screen_title` | ddiary: alert | (at approval) | Lock-screen public version, no value |
-| `alert_settings_dnd` | Override Do Not Disturb | (at approval) | Low and no-data alerts only |
-| `alert_settings_dnd_allowed` | Allowed | (at approval) | |
-| `alert_settings_dnd_not_allowed` | Not allowed | (at approval) | |
-| `alert_settings_open_settings` | Open settings | (at approval) | |
-| `alert_settings_notifications_off` | Notifications are off for ddiary, so alerts can't be shown | (at approval) | |
-| `alert_settings_background_off` | Alerts need Background updates | (at approval) | |
-| `alert_settings_turn_on` | Turn on | (at approval) | |
+| `alert_settings_title` | Glucose alerts | Оповещения о глюкозе | Row and screen title |
+| `alert_settings_low` | Low alert | Оповещение о низкой | |
+| `alert_settings_low_bound` | Below %1$s | Ниже %1$s | value with unit |
+| `alert_settings_low_realert` | Alert again if still low | Повторить, если всё ещё низкая | |
+| `alert_settings_high` | High alert | Оповещение о высокой | |
+| `alert_settings_high_bound` | Above %1$s | Выше %1$s | value with unit |
+| `alert_settings_high_delay` | Alert only after | Оповещать только через | |
+| `alert_settings_high_realert` | Alert again if still high | Повторить, если всё ещё высокая | |
+| `alert_settings_no_data` | No glucose data | Нет данных глюкозы | |
+| `alert_settings_off` | Off | Выкл. | |
+| `alert_settings_at_once` | At once | Сразу | |
+| `alert_settings_minutes` | %1$d min | %1$d мин | |
+| `alert_settings_hours` | %1$d h | %1$d ч | |
+| `alert_settings_silence` | Silence alerts | Отключить оповещения | |
+| `alert_settings_silenced_until` | Silenced until %1$s | Отключены до %1$s | local time |
+| `alert_settings_silence_end` | End now | Включить сейчас | |
+| `alert_settings_sound` | Alert sound | Звук оповещений | |
+| `alert_settings_sound_on` | Sound and vibration | Звук и вибрация | |
+| `alert_settings_vibration_only` | Vibration only | Только вибрация | |
+| `alert_lock_screen_title` | ddiary: alert | ddiary: оповещение | Lock-screen public version, no value |
+| `alert_settings_dnd` | Override Do Not Disturb | Обходить режим «Не беспокоить» | Low and no-data alerts only |
+| `alert_settings_dnd_allowed` | Allowed | Разрешено | |
+| `alert_settings_dnd_not_allowed` | Not allowed | Не разрешено | |
+| `alert_settings_open_settings` | Open settings | Открыть настройки | |
+| `alert_settings_notifications_off` | Notifications are off for ddiary, so alerts can't be shown | Уведомления ddiary выключены, оповещения не будут показаны | |
+| `alert_settings_background_off` | Alerts need Background updates | Для оповещений нужны фоновые обновления | |
+| `alert_settings_turn_on` | Turn on | Включить | |
 
-*(The `ru` copy is added when the owner approves this draft, together with this file's entry in the docs-check Cyrillic allowlist, which is a check change for the owner ([AGENTS.md](../../../AGENTS.md#workflow)). Level B copy lives in `:app-full` per [ADR 0004](../../adr/0004-shared-level-a-ui-and-localization.md); `:ui-full` receives the texts as parameters, as for the other Level B rows.)*
+*(The `ru` copy and this file's docs-check allowlist entry were approved by the owner ([D329](../../journal.md)). Level B copy lives in `:app-full` per [ADR 0004](../../adr/0004-shared-level-a-ui-and-localization.md); `:ui-full` receives the texts as parameters, as for the other Level B rows.)*
 
 ## 7. Accessibility
 
