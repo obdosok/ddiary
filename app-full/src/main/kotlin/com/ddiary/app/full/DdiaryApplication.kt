@@ -4,6 +4,7 @@ import android.app.Application
 import android.nfc.Tag
 import com.ddiary.common.LocalOffsetResolver
 import com.ddiary.data.AndroidDatabaseFactory
+import com.ddiary.data.SqlDelightActivityRepository
 import com.ddiary.data.SqlDelightBasalScheduleRepository
 import com.ddiary.data.SqlDelightGlucoseRepository
 import com.ddiary.data.SqlDelightInjectionSiteRepository
@@ -142,11 +143,13 @@ class DdiaryApplication : Application(), WidgetDependenciesProvider {
             clock = logging.clock,
             localDateTimeConverter = localDateTimeConverter,
         )
+        val activity = SqlDelightActivityRepository(database, logging.clock, Dispatchers.IO)
         val composerRepositories = ComposerRepositories(
-            glucoseRepository, insulinRepository, insulinCatalogRepository, injectionSiteRepository,
+            glucoseRepository, insulinRepository, insulinCatalogRepository, injectionSiteRepository, activity,
         )
         val ai = AiWiring(this, settingsRepository, logging, database).also { aiComponents = it }
-        syncComponents = syncSlice(database, composerRepositories, mealRepository, logging, localOffsetResolver)
+        val diary = DiaryRepositories(mealRepository, activity)
+        syncComponents = syncSlice(database, composerRepositories, diary, logging, localOffsetResolver)
         val syncScope = requireNotNull(syncComponents).backgroundScope
         startMealSearchKeyBackfill(database, syncScope)
         val photos = mealPhotoSupport(this, startMealPhotoStore(this, database, logging, syncScope), logging)
@@ -160,16 +163,27 @@ class DdiaryApplication : Application(), WidgetDependenciesProvider {
             database, composerRepositories, mealRepository, logging, localDateTimeConverter,
         ).copy(mealAi = ai.mealSupport, mealPhotos = photos, mealBarcode = mealBarcodeSupport(this))
         chartComponents = chartSlice(
-            composerRepositories, mealRepository, settingsRepository, logging, localDateTimeConverter,
+            composerRepositories, diary, settingsRepository, logging, localDateTimeConverter,
         )
         wireSettings(
             settingsRepository, injectionSiteRepository, insulinCatalogRepository, insulinRepository, logging,
         )
         levelBComponents = levelBWiring(this, logging, glucoseRepository)
         penComponents = penWiring(this, database, settingsRepository, insulinCatalogRepository, localOffsetResolver)
-        wireDirectCgm(logging, glucoseRepository, localOffsetResolver)
-        wireModelParameters(logging, insulinRepository, mealRepository, insulinCatalogRepository, localOffsetResolver)
+        wireLevelF(logging, glucoseRepository, insulinRepository, mealRepository, insulinCatalogRepository)
         widgetComponents = widgetWiring(this, glucoseRepository, settingsRepository, logging)
+    }
+
+    /** The Level F slices: the direct sensor first, because the model reuses its Level F database. */
+    private fun wireLevelF(
+        logging: LoggingComponents,
+        glucoseRepository: SqlDelightGlucoseRepository,
+        insulinRepository: SqlDelightInsulinRepository,
+        mealRepository: SqlDelightMealRepository,
+        insulinCatalogRepository: SqlDelightInsulinCatalogRepository,
+    ) {
+        wireDirectCgm(logging, glucoseRepository, offsetResolver)
+        wireModelParameters(logging, insulinRepository, mealRepository, insulinCatalogRepository, offsetResolver)
     }
 
     private fun wireDirectCgm(

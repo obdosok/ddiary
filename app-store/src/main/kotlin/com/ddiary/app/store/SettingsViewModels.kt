@@ -24,4 +24,5 @@ internal data class SettingsViewModels(
     val background: BackgroundSettingsViewModel,
     val errorLog: ErrorLogViewModel,
     val nfcPens: NfcPensViewModel,
+    val healthConnect: HealthConnectSourceBinding = HealthConnectSourceBinding(),
 )

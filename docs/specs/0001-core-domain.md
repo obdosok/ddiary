@@ -35,6 +35,11 @@ Machine-readable ownership registry for canonical domain types (enforced by `:ar
 | `GlucoseSourceEvent` | `:core:domain` | [T01.7](../tasks/C01/T01.7-core-port-interfaces.md) | `GlucoseSourceEvent` |
 | `InsulinSourceEvent` | `:core:domain` | [T01.7](../tasks/C01/T01.7-core-port-interfaces.md) | `InsulinSourceEvent`, `InsulinKind` |
 | `MealSourceEvent` | `:core:domain` | [T01.7](../tasks/C01/T01.7-core-port-interfaces.md) | `MealSourceEvent` |
+| `ActivitySample` | `:core:domain` | [T01.40](../tasks/C01/T01.40-activity-domain-types.md) | `ActivitySample`, `ActivityMetric` |
+| `ActivitySession` | `:core:domain` | [T01.40](../tasks/C01/T01.40-activity-domain-types.md) | `ActivitySession`, `ActivityType`, `ActivityIntensity` |
+| `ActivitySourceEvent` | `:core:domain` | [T01.40](../tasks/C01/T01.40-activity-domain-types.md) | `ActivitySourceEvent` |
+| `SleepSession` | `:core:domain` | [T01.41](../tasks/C01/T01.41-sleep-domain-types.md) | `SleepSession`, `SleepStage`, `SleepStageSpan` |
+| `SleepSourceEvent` | `:core:domain` | [T01.41](../tasks/C01/T01.41-sleep-domain-types.md) | `SleepSourceEvent` |
 | `PushSource` | `:core:domain` | [T06.5](../tasks/C06/T06.5-ingest-xdrip-adapter.md) | `PushSource` |
 | `SecureSecretStore` | `:core:common` | [T06.2](../tasks/C06/T06.2-platform-keystore-adapter.md) | `SecureSecretStore` |
 | `InjectionSite` | `:core:domain` | [T01.9](../tasks/C01/T01.9-add-injection-site.md) | `InjectionSite` |
@@ -109,7 +114,7 @@ Machine-readable ownership registry for canonical domain types (enforced by `:ar
 - `enum class DisplayUnit { MG_DL, MMOL_L }` (`com.ddiary.domain.glucose`) — global display unit preference ([spec 5.1](../spec.md#51-global-units-target-range-and-language-mixed-levels-a-b)).
 - `AppLocale` — sealed hierarchy (`SystemDefault`, `Explicit(val languageTag: String)` with non-blank validation) for UI and `:meal-ai` prompt localization ([spec 8.3](../spec.md#83-multilingual-localization-level-a)).
 - `DomainError` (root package) — sealed class extending `Exception` for typed domain/port failures with seven subtypes (validation, not-found, duplicate, storage, network, unauthorized, unavailable) and static messages:
-  - validation carries a field identifier (`DomainError.Field`: `GLUCOSE_VALUE`, `EVENT_TIME`, `OUT_OF_RANGE_CONFIRMATION`, `INSULIN_UNITS`, `INSULIN_ID`, `INJECTION_SIDE`, `AIR_SHOT`, `MEAL_COMPONENTS`, `PORTION_FACTOR`, `MEAL_SOURCE`; never the value), so the UI can tell bad value, bad time, unconfirmed out-of-range, invalid insulin input, empty meal components, bad portion factor, and a non-editable imported meal apart;
+  - validation carries a field identifier (`DomainError.Field`: `GLUCOSE_VALUE`, `EVENT_TIME`, `OUT_OF_RANGE_CONFIRMATION`, `INSULIN_UNITS`, `INSULIN_ID`, `INJECTION_SIDE`, `AIR_SHOT`, `MEAL_COMPONENTS`, `PORTION_FACTOR`, `MEAL_SOURCE`, `ACTIVITY_DURATION`, `ACTIVITY_NOTE`, `ACTIVITY_SOURCE`; never the value), so the UI can tell bad value, bad time, unconfirmed out-of-range, invalid insulin input, empty meal components, bad portion factor, a non-editable imported meal, a bad activity duration or note, and an edit of an imported activity session apart;
   - storage, network, and unavailable keep the original exception as `cause`, so the stack trace is preserved;
   - `message` and `toString()` never include the cause's message, any value, health data, or secrets.
 - `interface Clock { fun nowUtcEpochMs(): Long; fun currentUtcOffsetSeconds(): Int }`, `interface LocalOffsetResolver { fun offsetSecondsAt(utcEpochMs: Long): Int }`, and `interface IdGenerator { fun nextId(): String }` — **pure interfaces only** in `:core:common`. `LocalOffsetResolver` is intentionally separate from `Clock` so UTC-only external sources (such as `:ingest:local-events`, [ADR 0005](../adr/0005-local-companion-loopback-ingestion.md)) can resolve historical local offsets for `occurred_at` without mixing timezone-database lookup into `Clock`. No system clock (`System.currentTimeMillis()`, `Clock.System`), system timezone lookup, or platform UUID implementation may live in `:core:common` or `:core:domain` (enforced by `:arch-test` Konsist rules).

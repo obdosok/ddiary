@@ -36,6 +36,7 @@ import com.ddiary.diary.InsulinImportWriteResult
 import com.ddiary.diary.InsulinRecord
 import com.ddiary.diary.InsulinRepository
 import com.ddiary.diary.ObserveBasalScheduleUseCase
+import com.ddiary.diary.ObserveActivityWindowUseCase
 import com.ddiary.diary.ObserveChartWindowUseCase
 import com.ddiary.diary.ObserveDefaultInjectionSiteUseCase
 import com.ddiary.diary.ObserveDisplayUnitUseCase
@@ -387,6 +388,7 @@ class AppShellSearchTest {
                 observeChartWindow = ObserveChartWindowUseCase(deps.glucose, deps.insulin, deps.meal),
                 glucoseRepository = deps.glucose,
                 observeDisplayUnit = ObserveDisplayUnitUseCase(deps.settings),
+                observeActivityWindow = ObserveActivityWindowUseCase(EmptyActivityRepository()),
                 idGenerator = deps.idGenerator,
                 logger = deps.logger,
                 clock = deps.clock,
@@ -437,7 +439,9 @@ class AppShellSearchTest {
             composerViewModelFactory(
                 deps.resources,
                 composerDependencies(
-                    ComposerRepositories(deps.glucose, deps.insulin, deps.catalog, deps.sites),
+                    ComposerRepositories(
+                        deps.glucose, deps.insulin, deps.catalog, deps.sites, EmptyActivityRepository(),
+                    ),
                     deps.meal,
                     MealUseCases(
                         favouritesUseCase(deps.favourites, deps.meal, logging),

@@ -59,6 +59,7 @@ fun glucoseChartCanvas(
             callbacks.onOpenSources,
             navigation,
             callbacks.onOpenRecord,
+            callbacks.activity,
         ),
     )
 }
@@ -72,14 +73,14 @@ internal fun chartCanvas(request: ChartCanvasRequest) {
     val navigation = request.navigation
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     val density = LocalDensity.current
-    val gutters = remember(density) { chartGutters(density) }
+    val gutters = rememberChartGutters(content)
     var canvasSize by remember { mutableStateOf(IntSize.Zero) }
     val geometry = remember(canvasSize, gutters, content) { chartGeometry(canvasSize, gutters, content) }
     val (summary, accessibilityActions) = chartAccessibility(content, navigation)
+    val activity = rememberChartActivityRender(content)
     val palette = chartCanvasPalette()
     val labels = chartCanvasLabels(colors.glucoseUnit)
-    val labelsForEvents = chartEventLabels()
-    val markers = chartMarkers(content, geometry, labelsForEvents, labels, density)
+    val markers = chartMarkers(content, geometry, chartEventLabels(), labels, density)
     val markerTap = remember { ChartMarkerTapController() }
     val onTap = rememberChartMarkerTapHandler(content, geometry, gutters, markerTap, request.onOpenRecord)
     val panZoomModifier = rememberChartPanZoomModifier(
@@ -101,7 +102,7 @@ internal fun chartCanvas(request: ChartCanvasRequest) {
                 .matchParentSize()
                 .then(panZoomModifier)
                 .semantics {
-                    contentDescription = summary
+                    contentDescription = summary + activity.summary
                     if (accessibilityActions.isNotEmpty()) {
                         customActions = accessibilityActions
                     }
@@ -113,10 +114,10 @@ internal fun chartCanvas(request: ChartCanvasRequest) {
                 gutters = gutters,
                 content = content,
                 slots = slots,
-                visuals = ChartCanvasVisuals(palette = palette, labels = labels, markers = markers),
+                visuals = ChartCanvasVisuals(palette, labels, markers, activity.visual),
             ).paint(this)
         }
-        chartMarkerLayer(content, geometry, canvasSize, markerTap, request.onOpenRecord)
+        chartMarkerLayer(request, geometry, canvasSize, markerTap)
         content.emptyState?.let { empty ->
             chartEmptyState(empty = empty, onOpenSources = onOpenSources)
         }

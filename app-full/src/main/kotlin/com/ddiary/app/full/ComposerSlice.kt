@@ -2,6 +2,8 @@ package com.ddiary.app.full
 
 import com.ddiary.data.SqlDelightFavouriteRepository
 import com.ddiary.data.db.LevelADatabase
+import com.ddiary.diary.ActivityEntryService
+import com.ddiary.diary.ActivityRepository
 import com.ddiary.diary.DeleteRecordUseCase
 import com.ddiary.diary.GlucoseEntryService
 import com.ddiary.diary.InsulinEntryService
@@ -14,6 +16,7 @@ import com.ddiary.diary.RestoreRecordUseCase
 import com.ddiary.diary.SuggestQuickMealsUseCase
 import com.ddiary.diary.UndoSaveUseCase
 import com.ddiary.platform.logging.LoggingComponents
+import com.ddiary.ui.screen.composer.ComposerActivityPorts
 import com.ddiary.ui.screen.composer.ComposerDependencies
 import com.ddiary.ui.screen.composer.ComposerRepositories
 import com.ddiary.ui.time.LocalDateTimeConverter
@@ -58,9 +61,9 @@ internal fun composerDependencies(
             logger = logging.logger,
         ),
         mealEntryService = mealEntryService(mealRepository, logging),
+        activity = activityPorts(repositories.activity, logging),
         favourites = mealUseCases.favourites, suggestMeals = mealUseCases.suggestMeals,
-        repeatMeal = mealUseCases.repeatMeal,
-        quickMeals = mealUseCases.quickMeals,
+        repeatMeal = mealUseCases.repeatMeal, quickMeals = mealUseCases.quickMeals,
         observeInsulinCatalog = ObserveInsulinCatalogUseCase(insulinCatalogRepository),
         observeInjectionSites = ObserveInjectionSitesUseCase(repositories.injectionSites),
         resolveDefaultInsulin = resolveDefaultInsulin,
@@ -118,3 +121,13 @@ private fun mealUseCases(
         quickMeals = SuggestQuickMealsUseCase(favouriteRepository, mealRepository, logging.clock),
     )
 }
+
+private fun activityPorts(repository: ActivityRepository, logging: LoggingComponents) = ComposerActivityPorts(
+    entryService = ActivityEntryService(
+        repository = repository,
+        clock = logging.clock,
+        idGenerator = logging.idGenerator,
+        logger = logging.logger,
+    ),
+    repository = repository,
+)
