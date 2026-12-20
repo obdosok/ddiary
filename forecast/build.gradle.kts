@@ -33,7 +33,9 @@ kotlin {
     }
 }
 
-// Dev command, never part of an app: `./gradlew :forecast:runBacktest --args="--readings r.csv ..."` (T09.14).
+// Dev command, never part of an app (T09.14). Run it through `node scripts/build-slot.js gradle -q :forecast:runBacktest`
+// with `-PbacktestArgs=--readings;r.csv;--meals;m.csv;...`: the slot script splits `--args` at spaces, so the arguments
+// are separated by `;` instead (paths without `;` or spaces).
 tasks.register<JavaExec>("runBacktest") {
     group = "application"
     description = "Runs the forecast backtest CLI on exported CSV files and prints aggregates only."
@@ -41,4 +43,5 @@ tasks.register<JavaExec>("runBacktest") {
     dependsOn(jvmCompilation.compileTaskProvider)
     classpath(jvmCompilation.output.allOutputs, jvmCompilation.runtimeDependencyFiles)
     mainClass.set("com.ddiary.forecast.cli.BacktestCli")
+    providers.gradleProperty("backtestArgs").orNull?.let { args(it.split(";")) }
 }
