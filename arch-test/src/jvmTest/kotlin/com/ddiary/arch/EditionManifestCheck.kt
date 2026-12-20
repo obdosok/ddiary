@@ -12,6 +12,10 @@ internal object EditionManifestCheck {
     private const val WIDGET_UPDATE_ACTION = "android.appwidget.action.APPWIDGET_UPDATE"
     private const val WIDGET_PROVIDER_META = "android.appwidget.provider"
     private const val SPECIAL_USE = "specialUse"
+    private const val RATIONALE_ACTION = "androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE"
+    private const val USAGE_ACTION = "android.intent.action.VIEW_PERMISSION_USAGE"
+    private const val USAGE_CATEGORY = "android.intent.category.HEALTH_PERMISSIONS"
+    private const val USAGE_PERMISSION = "android.permission.START_VIEW_PERMISSION_USAGE"
 
     private val commonPermissions = setOf(
         "android.permission.INTERNET",
@@ -23,6 +27,13 @@ internal object EditionManifestCheck {
         "android.permission.NFC",
     )
 
+    // Health Connect activity reads (D355): read-only, no history or background access.
+    private val healthConnectPermissions = setOf(
+        "android.permission.health.READ_HEART_RATE",
+        "android.permission.health.READ_STEPS",
+        "android.permission.health.READ_EXERCISE",
+    )
+
     // Direct Libre 2 (ADR 0011 Section 6); BLUETOOTH is install-time and capped at API 30 by the manifest.
     private val FULL_ONLY_PERMISSIONS = setOf(
         "android.permission.USE_EXACT_ALARM",
@@ -31,7 +42,7 @@ internal object EditionManifestCheck {
         "android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE",
     )
 
-    private fun allowedPermissions(edition: Edition): Set<String> = commonPermissions + when (edition) {
+    private fun allowedPermissions(edition: Edition): Set<String> = commonPermissions + healthConnectPermissions + when (edition) {
         Edition.STORE -> setOf("android.permission.SCHEDULE_EXACT_ALARM")
         Edition.FULL -> FULL_ONLY_PERMISSIONS
     }
@@ -67,8 +78,11 @@ internal object EditionManifestCheck {
         val launcherTags = listOf("activity", "activity-alias")
         val exportedLaunchers = exported.filter { it.tagName in launcherTags && it.isLauncher() }
         val widgetReceivers = exported.filter { it.tagName == "receiver" && it !in exportedLaunchers }
+        val others = exported.filterNot { it in exportedLaunchers || it in widgetReceivers }
+        val rationales = others.filter { it.isRationaleActivity() }
+        val usageAliases = others.filter { it.isPermissionUsageAlias() }
         return buildList {
-            exported.filterNot { it in exportedLaunchers || it in widgetReceivers }.forEach { element ->
+            others.filterNot { it in rationales || it in usageAliases }.forEach { element ->
                 add(
                     "Component '${element.name()}' (${element.tagName}) is exported " +
                         "but is not the launcher activity.",
@@ -81,6 +95,18 @@ internal object EditionManifestCheck {
                             "filter must be $WIDGET_UPDATE_ACTION and it needs $WIDGET_PROVIDER_META meta-data.",
                     )
                 }
+            }
+            if (rationales.size > 1) {
+                add(
+                    "At most one exported permissions-rationale activity may exist; found ${rationales.size}: " +
+                        rationales.joinToString { it.name() } + ".",
+                )
+            }
+            if (usageAliases.size > 1) {
+                add(
+                    "At most one exported permission-usage alias may exist; found ${usageAliases.size}: " +
+                        usageAliases.joinToString { it.name() } + ".",
+                )
             }
             if (widgetReceivers.size > 1) {
                 add(
@@ -157,6 +183,22 @@ internal object EditionManifestCheck {
             filters.single().getElementsByTagName("data").length == 0
         val hasProvider = getElementsByTagName("meta-data").asElements().any { it.name() == WIDGET_PROVIDER_META }
         return onlyUpdate && hasProvider
+    }
+
+    private fun Element.isRationaleActivity(): Boolean =
+        tagName == "activity" && onlyFilter(RATIONALE_ACTION, category = null)
+
+    private fun Element.isPermissionUsageAlias(): Boolean =
+        tagName == "activity-alias" &&
+            getAttributeNS(ANDROID_NS, "permission") == USAGE_PERMISSION &&
+            onlyFilter(USAGE_ACTION, USAGE_CATEGORY)
+
+    private fun Element.onlyFilter(action: String, category: String?): Boolean {
+        val filters = getElementsByTagName("intent-filter").asElements()
+        val filter = filters.singleOrNull() ?: return false
+        return filter.getElementsByTagName("action").asElements().map { it.name() } == listOf(action) &&
+            filter.getElementsByTagName("category").asElements().map { it.name() } == listOfNotNull(category) &&
+            filter.getElementsByTagName("data").length == 0
     }
 
     private fun org.w3c.dom.NodeList.asElements(): List<Element> =
