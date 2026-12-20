@@ -31,10 +31,13 @@ private val alertSmallIcon = BackgroundR.drawable.ddiary_ongoing_notification
 
 internal fun alertNotificationId(kind: AlertKind): Int = NOTIFICATION_ID_BASE + kind.ordinal
 
-internal fun alertChannelId(kind: AlertKind): String = when (kind) {
-    AlertKind.LOW -> "alert_low"
-    AlertKind.HIGH -> "alert_high"
-    AlertKind.NO_DATA -> "alert_no_data"
+internal fun alertChannelId(kind: AlertKind, vibrationOnly: Boolean = false): String {
+    val base = when (kind) {
+        AlertKind.LOW -> "alert_low"
+        AlertKind.HIGH -> "alert_high"
+        AlertKind.NO_DATA -> "alert_no_data"
+    }
+    return if (vibrationOnly) "${base}_vibrate" else base
 }
 
 private fun AlertKind.bypassesDnd() = this != AlertKind.HIGH
@@ -44,19 +47,23 @@ private data class AlertText(val title: String, val text: String)
 internal class AndroidAlertNotifier(
     private val context: Context,
     private val failures: AlertFailureLog,
+    private val vibrationOnly: suspend () -> Boolean = { false },
     private val displayUnit: suspend () -> DisplayUnit,
 ) : AlertNotifier {
     private val manager = context.getSystemService(NotificationManager::class.java)
 
     init {
-        AlertKind.entries.forEach(::createChannel)
+        AlertKind.entries.forEach {
+            createChannel(it, vibrationOnly = false)
+            createChannel(it, vibrationOnly = true)
+        }
     }
 
     override suspend fun apply(command: AlertCommand) {
         when (command) {
             is AlertCommand.Clear -> manager.cancel(alertNotificationId(command.kind))
             is AlertCommand.Post -> if (postingAllowed()) {
-                post(command, displayUnit())
+                post(command, displayUnit(), vibrationOnly())
             } else {
                 failures.warn(AlertFailureLog.POST_SKIPPED_NO_PERMISSION)
             }
@@ -64,17 +71,22 @@ internal class AndroidAlertNotifier(
     }
 
     /** The user owns a channel once it exists, so DND bypass is decided only here and only with policy access. */
-    private fun createChannel(kind: AlertKind) {
+    private fun createChannel(kind: AlertKind, vibrationOnly: Boolean) {
         val name = when (kind) {
-            AlertKind.LOW -> R.string.alert_channel_low
-            AlertKind.HIGH -> R.string.alert_channel_high
-            AlertKind.NO_DATA -> R.string.alert_channel_no_data
+            AlertKind.LOW -> if (vibrationOnly) R.string.alert_channel_low_vibrate else R.string.alert_channel_low
+            AlertKind.HIGH -> if (vibrationOnly) R.string.alert_channel_high_vibrate else R.string.alert_channel_high
+            AlertKind.NO_DATA ->
+                if (vibrationOnly) R.string.alert_channel_no_data_vibrate else R.string.alert_channel_no_data
         }
         val channel = NotificationChannel(
-            alertChannelId(kind),
+            alertChannelId(kind, vibrationOnly),
             context.getString(name),
             NotificationManager.IMPORTANCE_HIGH,
         )
+        if (vibrationOnly) {
+            channel.setSound(null, null)
+            channel.enableVibration(true)
+        }
         if (kind.bypassesDnd() && manager.isNotificationPolicyAccessGranted) channel.setBypassDnd(true)
         manager.createNotificationChannel(channel)
     }
@@ -83,17 +95,18 @@ internal class AndroidAlertNotifier(
         ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
         PackageManager.PERMISSION_GRANTED
 
-    private fun post(command: AlertCommand.Post, unit: DisplayUnit) {
+    private fun post(command: AlertCommand.Post, unit: DisplayUnit, vibrationOnly: Boolean) {
         val kind = command.kind
+        val channelId = alertChannelId(kind, vibrationOnly)
         val text = alertText(command, unit)
         val acknowledgement = AlertAcknowledgement(kind, command.postId)
-        val builder = NotificationCompat.Builder(context, alertChannelId(kind))
+        val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(alertSmallIcon)
             .setContentTitle(text.title)
             .setContentText(text.text)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            .setPublicVersion(publicVersion(kind, text.title))
+            .setPublicVersion(publicVersion(channelId))
             .setContentIntent(openApp())
             .setDeleteIntent(acknowledge(acknowledgement, kind.ordinal * 2 + 1))
             .addAction(0, context.getString(R.string.alert_action_ok), acknowledge(acknowledgement, kind.ordinal * 2))
@@ -101,10 +114,11 @@ internal class AndroidAlertNotifier(
         manager.notify(alertNotificationId(kind), builder.build())
     }
 
-    private fun publicVersion(kind: AlertKind, title: String) =
-        NotificationCompat.Builder(context, alertChannelId(kind))
+    // The lock screen shows no kind, value or time (UI spec 0015 section 3, D328).
+    private fun publicVersion(channelId: String) =
+        NotificationCompat.Builder(context, channelId)
             .setSmallIcon(alertSmallIcon)
-            .setContentTitle(title)
+            .setContentTitle(context.getString(R.string.alert_lock_screen_title))
             .build()
 
     private fun alertText(command: AlertCommand.Post, unit: DisplayUnit): AlertText {

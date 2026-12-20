@@ -19,6 +19,8 @@ data class AlertSettings(
     val highRealertMinutes: Int? = null,
     val highFirstAlertDelayMinutes: Int = 0,
     val noDataMinutes: Int? = 20,
+    val silencedUntilUtcMs: Long? = null,
+    val vibrationOnly: Boolean = false,
 ) {
     init {
         require(lowRealertMinutes == null || lowRealertMinutes in LOW_REALERT_MIN..LOW_REALERT_MAX) {

@@ -35,9 +35,10 @@ class AndroidAlertNotifierTest {
     private val context: Context = RuntimeEnvironment.getApplication()
     private val manager = context.getSystemService(NotificationManager::class.java)
     private var unit = DisplayUnit.MG_DL
+    private var vibrationOnly = false
     private val log = RecordingAlertLog()
 
-    private fun notifier() = AndroidAlertNotifier(context, log.failures) { unit }
+    private fun notifier() = AndroidAlertNotifier(context, log.failures, { vibrationOnly }) { unit }
 
     private fun command(kind: AlertKind, postId: Long): AlertCommand.Post =
         if (kind == AlertKind.NO_DATA) noData(postId) else threshold(kind, postId)
@@ -235,6 +236,71 @@ class AndroidAlertNotifierTest {
             val channel = assertNotNull(manager.getNotificationChannel(alertChannelId(it)))
             assertFalse(channel.canBypassDnd())
             assertEquals(NotificationManager.IMPORTANCE_HIGH, channel.importance)
+        }
+    }
+
+    @Test
+    fun thePublicVersionHasOnlyTheNeutralTitleAndNoAlertText() = runBlocking {
+        allow()
+        val notifier = notifier()
+
+        AlertKind.entries.forEach { notifier.apply(command(it, 1L)) }
+
+        AlertKind.entries.forEach {
+            val notification = assertNotNull(posted(it))
+            assertEquals(Notification.VISIBILITY_PRIVATE, notification.visibility)
+            val public = assertNotNull(notification.publicVersion)
+            assertEquals("ddiary: alert", public.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString())
+            assertNull(public.extras.getCharSequence(Notification.EXTRA_TEXT))
+            assertEquals(BackgroundR.drawable.ddiary_ongoing_notification, public.smallIcon?.resId)
+        }
+    }
+
+    @Test
+    fun vibrationOnlyPostsToTheVibrateChannelOfEachKindAndSwitchingBackUsesTheSoundChannel() = runBlocking {
+        allow()
+        val notifier = notifier()
+        vibrationOnly = true
+
+        AlertKind.entries.forEach { notifier.apply(command(it, 1L)) }
+
+        assertEquals("alert_low_vibrate", posted(AlertKind.LOW)?.channelId)
+        assertEquals("alert_high_vibrate", posted(AlertKind.HIGH)?.channelId)
+        assertEquals("alert_no_data_vibrate", posted(AlertKind.NO_DATA)?.channelId)
+        AlertKind.entries.forEach {
+            val channel = assertNotNull(manager.getNotificationChannel(alertChannelId(it, vibrationOnly = true)))
+            assertNull(channel.sound)
+            assertTrue(channel.shouldVibrate())
+            assertEquals(NotificationManager.IMPORTANCE_HIGH, channel.importance)
+            assertNotNull(manager.getNotificationChannel(alertChannelId(it))?.sound)
+        }
+
+        vibrationOnly = false
+        notifier.apply(command(AlertKind.LOW, 2L))
+
+        assertEquals("alert_low", posted(AlertKind.LOW)?.channelId)
+        assertEquals(1, shadowOf(manager).allNotifications.count { it.channelId.startsWith("alert_low") })
+    }
+
+    @Test
+    fun doNotDisturbIsBypassedOnTheVibrateChannelsOfLowAndNoDataWithPolicyAccess() {
+        shadowOf(manager).setNotificationPolicyAccessGranted(true)
+
+        notifier()
+
+        assertTrue(manager.getNotificationChannel("alert_low_vibrate").canBypassDnd())
+        assertTrue(manager.getNotificationChannel("alert_no_data_vibrate").canBypassDnd())
+        assertFalse(manager.getNotificationChannel("alert_high_vibrate").canBypassDnd())
+    }
+
+    @Test
+    fun noVibrateChannelBypassesDoNotDisturbWithoutPolicyAccess() {
+        shadowOf(manager).setNotificationPolicyAccessGranted(false)
+
+        notifier()
+
+        AlertKind.entries.forEach {
+            assertFalse(manager.getNotificationChannel(alertChannelId(it, vibrationOnly = true)).canBypassDnd())
         }
     }
 }

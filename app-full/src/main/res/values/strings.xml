@@ -5,6 +5,10 @@
     <string name="alert_channel_low">Low glucose alerts</string>
     <string name="alert_channel_high">High glucose alerts</string>
     <string name="alert_channel_no_data">No glucose data alerts</string>
+    <string name="alert_channel_low_vibrate">Low glucose alerts (vibration only)</string>
+    <string name="alert_channel_high_vibrate">High glucose alerts (vibration only)</string>
+    <string name="alert_channel_no_data_vibrate">No glucose data alerts (vibration only)</string>
+    <string name="alert_lock_screen_title">ddiary: alert</string>
     <string name="alert_low_title">Glucose below your low bound</string>
     <string name="alert_high_title">Glucose above your high bound</string>
     <string name="alert_value_text">%1$s at %2$s</string>

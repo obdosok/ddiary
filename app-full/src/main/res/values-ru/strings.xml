@@ -4,6 +4,10 @@
     <string name="alert_channel_low">Оповещения о низкой глюкозе</string>
     <string name="alert_channel_high">Оповещения о высокой глюкозе</string>
     <string name="alert_channel_no_data">Оповещения об отсутствии данных глюкозы</string>
+    <string name="alert_channel_low_vibrate">Оповещения о низкой глюкозе (только вибрация)</string>
+    <string name="alert_channel_high_vibrate">Оповещения о высокой глюкозе (только вибрация)</string>
+    <string name="alert_channel_no_data_vibrate">Оповещения об отсутствии данных глюкозы (только вибрация)</string>
+    <string name="alert_lock_screen_title">ddiary: оповещение</string>
     <string name="alert_low_title">Глюкоза ниже вашей нижней границы</string>
     <string name="alert_high_title">Глюкоза выше вашей верхней границы</string>
     <string name="alert_value_text">%1$s в %2$s</string>
