@@ -47,7 +47,7 @@ How should `:insights` compute TIR, TBR, TAR, GMI and the 24-hour AGP over 7, 14
 3. **Coverage and sufficiency:** report the covered share and the number of days with any data. Mark a period "not enough data" below 70 % coverage. Mark 7 days as shorter than the 14 days recommended. GMI needs at least 10 days with data, and the app never calls it A1C.
 4. **Also report:** mean glucose and CV.
 5. **AGP:** use local time of day from each reading's stored UTC offset. Use the 5th/25th/50th/75th/95th percentiles in 15-minute time-of-day bins pooled over the period, with no clinical smoothing claim. Leave a bin empty when it has fewer than 5 days of values. The bin width and the minimum count are design choices for the prototype, not research.
-6. **Not shown:** consensus goals (for example ">70 %") next to the numbers. Showing goals reads closer to advice, so it is an open question for the owner. Events, LBGI/HBGI and time in tight range 70–140 are also left out.
+6. **Not shown:** consensus goals (for example ">70 %") next to the numbers. Showing goals reads closer to advice, so it was an open question for the owner. Owner 2026-12-20 (D367): show them small and grey as consensus references, and use 5–95 for the AGP outer band. Events, LBGI/HBGI and time in tight range 70–140 are also left out.
 
 ## Confidence and caveats
 
