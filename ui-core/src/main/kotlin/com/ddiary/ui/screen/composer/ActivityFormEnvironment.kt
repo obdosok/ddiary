@@ -19,6 +19,7 @@ internal data class ActivityFormEnvironment(
     val scope: CoroutineScope,
     val effectChannel: Channel<ComposerUiEffect>,
     val onSaved: (String, ActivitySession?) -> Unit,
+    val onDeleted: (String) -> Unit,
     val editorHooks: ActivityEditorHooks,
 )
 

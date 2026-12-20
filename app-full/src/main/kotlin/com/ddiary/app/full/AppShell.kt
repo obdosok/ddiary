@@ -20,6 +20,7 @@ import com.ddiary.ui.full.calibration.calibrationActions
 import com.ddiary.ui.full.calibration.calibrationSettingSection
 import com.ddiary.ui.full.cgm.directCgmSourceRow
 import com.ddiary.ui.screen.composer.ComposerViewModel
+import com.ddiary.ui.screen.composer.activityDeleteDialogHost
 import com.ddiary.ui.screen.composer.composerSnackbarHost
 import com.ddiary.ui.screen.history.HistoryActions
 import com.ddiary.ui.screen.history.HistoryViewModel
@@ -80,6 +81,7 @@ internal fun appShell(
         shellViewModel.onBack()
     }
     composerSnackbarHost(composerViewModel, snackbarHostState)
+    activityDeleteDialogHost(composerViewModel)
     val backgroundSetup = backgroundSetupCard(settings.background, openSources(settingsRoute, shellViewModel))
     cgm.withHeaderSlots {
         shellScaffold(

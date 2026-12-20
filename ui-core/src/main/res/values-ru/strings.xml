@@ -354,6 +354,8 @@
     <string name="delete_message_source_nfc">Она пришла с NFC-ручки и не вернётся при следующем считывании.</string>
     <string name="delete_message_source_companion">Она пришла из приложения-компаньона и не вернётся при следующей синхронизации.</string>
     <string name="delete_confirm">Удалить</string>
+    <string name="delete_record_activity">%1$s, %2$s</string>
+    <string name="delete_message_activity_imported">Она пришла из другого приложения. Удаление только скрывает её здесь, и она не вернётся при следующей синхронизации.</string>
     <string name="delete_done">Запись удалена</string>
     <string name="delete_error">Не удалось удалить запись.</string>
     <string name="chart_range_3h">3 ч</string>

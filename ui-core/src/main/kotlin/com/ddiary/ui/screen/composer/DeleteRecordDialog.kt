@@ -32,24 +32,12 @@ internal fun deleteRecordDialog(
 ) {
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     val cancelFocus = remember { FocusRequester() }
-    val recordText = when (prompt) {
-        is DeleteRecordPrompt.Glucose -> prompt.valueText
-        is DeleteRecordPrompt.Meal -> prompt.carbsText?.let { stringResource(R.string.delete_record_meal, it) }
-            ?: stringResource(R.string.delete_record_meal_no_carbs)
-        is DeleteRecordPrompt.Insulin -> stringResource(
-            R.string.delete_record_insulin,
-            stringResource(
-                when (prompt.category) {
-                    InsulinCategory.BOLUS -> R.string.insulin_type_bolus
-                    InsulinCategory.BASAL -> R.string.insulin_type_basal
-                },
-            ),
-            stringResource(R.string.unit_insulin_value, prompt.doseText),
-        )
-    }
-    val sourceNote = when (prompt.source) {
-        SourceId.NFC_PEN -> R.string.delete_message_source_nfc
-        SourceId.LOCAL_COMPANION -> R.string.delete_message_source_companion
+    val recordText = recordText(prompt)
+    val sourceNote = when {
+        prompt is DeleteRecordPrompt.Activity ->
+            R.string.delete_message_activity_imported.takeIf { prompt.source != SourceId.MANUAL }
+        prompt.source == SourceId.NFC_PEN -> R.string.delete_message_source_nfc
+        prompt.source == SourceId.LOCAL_COMPANION -> R.string.delete_message_source_companion
         else -> null
     }
     AlertDialog(
@@ -81,4 +69,26 @@ internal fun deleteRecordDialog(
         },
     )
     LaunchedEffect(cancelFocus) { cancelFocus.requestFocus() }
+}
+
+@Composable
+private fun recordText(prompt: DeleteRecordPrompt): String = when (prompt) {
+    is DeleteRecordPrompt.Glucose -> prompt.valueText
+    is DeleteRecordPrompt.Meal -> prompt.carbsText?.let { stringResource(R.string.delete_record_meal, it) }
+        ?: stringResource(R.string.delete_record_meal_no_carbs)
+    is DeleteRecordPrompt.Activity -> stringResource(
+        R.string.delete_record_activity,
+        stringResource(prompt.type.labelRes),
+        stringResource(R.string.activity_duration_minutes, prompt.minutes),
+    )
+    is DeleteRecordPrompt.Insulin -> stringResource(
+        R.string.delete_record_insulin,
+        stringResource(
+            when (prompt.category) {
+                InsulinCategory.BOLUS -> R.string.insulin_type_bolus
+                InsulinCategory.BASAL -> R.string.insulin_type_basal
+            },
+        ),
+        stringResource(R.string.unit_insulin_value, prompt.doseText),
+    )
 }

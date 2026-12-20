@@ -1,19 +1,22 @@
 package com.ddiary.ui.screen.composer
 
+import com.ddiary.domain.EventTime
 import com.ddiary.domain.activity.ActivityIntensity
 import com.ddiary.domain.activity.ActivityType
 
 /**
  * Activity-form field actions of the composer sheet: chips, the minutes field and validation
- * against the clock; saving and opening an existing session are [saving] and [editing]
+ * against the clock; saving, opening and deleting a session are [saving], [editing] and [deleting]
  * (docs/specs/ui/0018-activity-band-and-manual-activity.md sections 2 and 3).
  */
 class ActivityFormController internal constructor(
     private val store: ComposerStateStore,
     private val environment: ActivityFormEnvironment,
+    formatTime: (EventTime) -> String,
 ) {
     val saving = ActivityFormSaveActions(store, environment)
     val editing = ActivityFormEditActions(store, environment)
+    val deleting = ActivityFormDeleteActions(store, environment, formatTime)
 
     fun onTypeSelected(type: ActivityType) {
         updateValues { it.copy(type = type) }
