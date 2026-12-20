@@ -1,6 +1,6 @@
 # UI Spec 0017: Glucose Alert Settings (`full`)
 
-- **Status:** Draft
+- **Status:** Approved (2026-12-20, [D331](../../journal.md); revised by [D330](../../journal.md))
 - **Epic:** [Later: Forecast, What-if & Predictive Alerts](../../epics.md#later-forecast-what-if--predictive-alerts)
 - **Functional spec:** [spec 5.1](../../spec.md#51-global-units-target-range-and-language-mixed-levels-a-b), [spec 10.3](../../spec.md#10-open-questions-for-the-next-iteration) (settled by [research 0012 Part A](../../research/0012-glucose-alerts-and-forecast-behaviour.md))
 - **Module spec:** [docs/specs/0007-insights.md §5](../0007-insights.md)

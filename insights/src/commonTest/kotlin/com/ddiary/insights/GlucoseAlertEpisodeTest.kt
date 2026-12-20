@@ -7,8 +7,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class GlucoseAlertEpisodeTest {
-    private val noNoData = AlertSettings(noDataMinutes = null)
-    private val noRealert = AlertSettings(lowRealertMinutes = null, noDataMinutes = null)
+    private val noNoData = AlertSettings(noDataMinutes = 60)
+    private val noRealert = AlertSettings(lowRealertMinutes = null, noDataMinutes = 60)
 
     @Test
     fun episodeEndsAfterFifteenMinutesInRangeAndClears() {
@@ -87,7 +87,7 @@ class GlucoseAlertEpisodeTest {
 
     @Test
     fun episodeThatNeverPostedEndsWithoutClear() {
-        val h = AlertHarness(AlertSettings(highFirstAlertDelayMinutes = 60, noDataMinutes = null))
+        val h = AlertHarness(AlertSettings(highFirstAlertDelayMinutes = 60, noDataMinutes = 60))
         h.add(0, 200.0)
         h.feed(1, 16, 100.0)
 

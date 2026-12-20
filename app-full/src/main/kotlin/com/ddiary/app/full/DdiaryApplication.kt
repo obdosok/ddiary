@@ -174,7 +174,7 @@ class DdiaryApplication : Application(), WidgetDependenciesProvider {
         levelBComponents = levelBWiring(this, logging, glucoseRepository)
         penComponents = penWiring(this, database, settingsRepository, insulinCatalogRepository, localOffsetResolver)
         wireDirectCgm(logging, glucoseRepository, localOffsetResolver)
-        widgetComponents = widgetWiring(this, glucoseRepository, settingsRepository, logging)
+        widgetComponents = widgetWiring(this, glucoseRepository, mealRepository, settingsRepository, logging)
     }
 
     private fun wireDirectCgm(

@@ -88,13 +88,12 @@ internal class SharedPreferencesLevelBSettingsStore(
                     KEY_HIGH_DELAY,
                     defaults.highFirstAlertDelayMinutes,
                 ),
-                noDataMinutes = storedMinutes(KEY_NO_DATA, defaults.noDataMinutes),
-                silencedUntilUtcMs = if (preferences.contains(KEY_SILENCED_UNTIL)) {
-                    preferences.getLong(KEY_SILENCED_UNTIL, 0L)
-                } else {
-                    null
-                },
+                // A stored off (-1) of the former no-data setting reads as the default.
+                noDataMinutes = preferences.getInt(KEY_NO_DATA, defaults.noDataMinutes)
+                    .takeIf { it != OFF } ?: defaults.noDataMinutes,
                 vibrationOnly = preferences.getBoolean(KEY_VIBRATION_ONLY, defaults.vibrationOnly),
+                rescuePauseMinutes = storedMinutes(KEY_RESCUE_PAUSE, defaults.rescuePauseMinutes),
+                persistentLowMinutes = preferences.getInt(KEY_PERSISTENT_LOW, defaults.persistentLowMinutes),
             )
         } catch (_: IllegalArgumentException) {
             if (invalidAlertSettingsReported.compareAndSet(false, true)) onInvalidAlertSettings()
@@ -115,14 +114,10 @@ internal class SharedPreferencesLevelBSettingsStore(
             editor.putInt(KEY_LOW_REALERT, settings.lowRealertMinutes ?: OFF)
             editor.putInt(KEY_HIGH_REALERT, settings.highRealertMinutes ?: OFF)
             editor.putInt(KEY_HIGH_DELAY, settings.highFirstAlertDelayMinutes)
-            editor.putInt(KEY_NO_DATA, settings.noDataMinutes ?: OFF)
-            val silencedUntil = settings.silencedUntilUtcMs
-            if (silencedUntil == null) {
-                editor.remove(KEY_SILENCED_UNTIL)
-            } else {
-                editor.putLong(KEY_SILENCED_UNTIL, silencedUntil)
-            }
+            editor.putInt(KEY_NO_DATA, settings.noDataMinutes)
             editor.putBoolean(KEY_VIBRATION_ONLY, settings.vibrationOnly)
+            editor.putInt(KEY_RESCUE_PAUSE, settings.rescuePauseMinutes ?: OFF)
+            editor.putInt(KEY_PERSISTENT_LOW, settings.persistentLowMinutes)
             check(editor.commit()) { "Level B settings commit failed" }
         }
     }
@@ -138,8 +133,9 @@ internal class SharedPreferencesLevelBSettingsStore(
         const val KEY_HIGH_REALERT = "alert_high_realert_minutes"
         const val KEY_HIGH_DELAY = "alert_high_first_delay_minutes"
         const val KEY_NO_DATA = "alert_no_data_minutes"
-        const val KEY_SILENCED_UNTIL = "alert_silenced_until_utc_ms"
         const val KEY_VIBRATION_ONLY = "alert_vibration_only"
+        const val KEY_RESCUE_PAUSE = "alert_rescue_pause_minutes"
+        const val KEY_PERSISTENT_LOW = "alert_persistent_low_minutes"
         const val OFF = -1
     }
 }

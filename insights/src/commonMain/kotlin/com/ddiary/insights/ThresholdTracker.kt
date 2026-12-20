@@ -6,9 +6,21 @@ internal const val MINUTE_MS = 60_000L
 internal const val UNACKNOWLEDGED_REPEAT_MS = 5L * MINUTE_MS
 internal const val REARM_MS = 15L * MINUTE_MS
 internal const val STALE_MS = 20L * MINUTE_MS
+internal const val PERSISTENT_REPEAT_MS = 10L * MINUTE_MS
 
-/** Per-trigger settings of one bound: a disabled bound posts nothing and clears what it posted. */
-internal data class ThresholdConfig(val enabled: Boolean, val firstDelayMinutes: Int, val realertMinutes: Int?)
+/**
+ * Per-trigger settings of one bound: a disabled bound posts nothing and clears what it posted. The low bound
+ * also carries the pause after a carbohydrate meal ([rescueMealTimesMs], [pauseMinutes]) and the persistent alarm
+ * ([persistentMinutes]); both stay unset for the high bound.
+ */
+internal data class ThresholdConfig(
+    val enabled: Boolean,
+    val firstDelayMinutes: Int,
+    val realertMinutes: Int?,
+    val pauseMinutes: Int? = null,
+    val rescueMealTimesMs: List<Long> = emptyList(),
+    val persistentMinutes: Int? = null,
+)
 
 /**
  * Posting state of one bound, keyed by the start of the episode [foldEpisode] computes on every
@@ -25,6 +37,7 @@ internal class ThresholdTracker(
     private var lastPostMs = 0L
     private var acknowledgedMs = 0L
     private var postId = 0L
+    private var lastPersistentPostMs: Long? = null
 
     /** [sorted] holds the standard-visible readings ordered by event time and id. */
     fun update(
@@ -50,16 +63,35 @@ internal class ThresholdTracker(
         }
         if (episode == null) return commands
         startMs = episode.startMs
-        if (isDue(episode, sorted.last().eventTime.utcEpochMs, nowMs, config)) commands += post(episode, range, nowMs)
-        return commands
+        return commands + episodeCommands(episode, range, sorted.last().eventTime.utcEpochMs, nowMs, config)
     }
 
-    val isPosted: Boolean get() = posted
+    private fun episodeCommands(
+        episode: ThresholdEpisode,
+        range: TargetRange,
+        newestMs: Long,
+        nowMs: Long,
+        config: ThresholdConfig,
+    ): List<AlertCommand> {
+        if (config.isPersistent(episode, nowMs)) {
+            val last = lastPersistentPostMs
+            val due = nowMs - newestMs <= STALE_MS && (last == null || nowMs - last >= PERSISTENT_REPEAT_MS)
+            return if (due) listOf(post(episode, range, nowMs, persistent = true)) else emptyList()
+        }
+        lastPersistentPostMs = null
+        return when {
+            config.isPaused(episode, nowMs) -> pause()
+            isDue(episode, newestMs, nowMs, config) -> listOf(post(episode, range, nowMs, persistent = false))
+            else -> emptyList()
+        }
+    }
 
-    /** Drops the posting state without a `Clear`, so a post suppressed by a silence leaves no trace. */
-    fun forgetPost() {
+    // The pause starts with a Clear of what was shown; afterwards the bound posts as a new alert.
+    private fun pause(): List<AlertCommand> {
+        val clear = if (posted) listOf(AlertCommand.Clear(kind)) else emptyList()
         posted = false
         acknowledged = false
+        return clear
     }
 
     fun acknowledge(postId: Long, nowMs: Long) {
@@ -72,13 +104,15 @@ internal class ThresholdTracker(
     private fun continues(episode: ThresholdEpisode, stored: Long, first: GlucoseReading): Boolean =
         episode.startMs <= stored || episode.startMs == first.eventTime.utcEpochMs
 
-    private fun post(episode: ThresholdEpisode, range: TargetRange, nowMs: Long): AlertCommand {
+    private fun post(episode: ThresholdEpisode, range: TargetRange, nowMs: Long, persistent: Boolean): AlertCommand {
         posted = true
         lastPostMs = nowMs
         postId = nextPostId()
+        if (persistent) lastPersistentPostMs = nowMs
         val reading = episode.lastOutside
         val bound = if (side == RangeStatus.BELOW) range.low else range.high
-        val params = AlertParams.Threshold(reading.value, reading.status, reading.eventTime.utcEpochMs, bound)
+        val minutes = if (persistent) ((nowMs - episode.outsideRunStartMs) / MINUTE_MS).toInt() else null
+        val params = AlertParams.Threshold(reading.value, reading.status, reading.eventTime.utcEpochMs, bound, minutes)
         return AlertCommand.Post(kind, params, postId)
     }
 
@@ -96,6 +130,7 @@ internal class ThresholdTracker(
         startMs = null
         posted = false
         acknowledged = false
+        lastPersistentPostMs = null
         return clear
     }
 }

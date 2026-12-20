@@ -6,7 +6,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class GlucoseAlertEnableTest {
-    private val noNoData = AlertSettings(noDataMinutes = null)
+    private val noNoData = AlertSettings(noDataMinutes = 60)
 
     @Test
     fun highIsOffAndLowIsOnByDefault() {

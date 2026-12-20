@@ -8,7 +8,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class GlucoseAlertThresholdTest {
-    private val noNoData = AlertSettings(highEnabled = true, noDataMinutes = null)
+    private val noNoData = AlertSettings(highEnabled = true, noDataMinutes = 60, persistentLowMinutes = 60)
 
     @Test
     fun firstReadingBelowPostsLowWithTypedParams() {
@@ -87,12 +87,12 @@ class GlucoseAlertThresholdTest {
 
     @Test
     fun acknowledgedLowWithRealertOffNeverPostsAgain() {
-        val h = AlertHarness(AlertSettings(lowRealertMinutes = null, noDataMinutes = null))
-        h.feed(0, 120, 60.0)
+        val h = AlertHarness(AlertSettings(lowRealertMinutes = null, noDataMinutes = 60, persistentLowMinutes = 60))
+        h.feed(0, 55, 60.0)
         val postId = h.at(0).posts(AlertKind.LOW).single().postId
         h.acknowledge(AlertKind.LOW, postId, 0)
 
-        assertTrue((5..120 step 5).all { h.at(it).isEmpty() })
+        assertTrue((5..55 step 5).all { h.at(it).isEmpty() })
     }
 
     @Test
@@ -124,7 +124,7 @@ class GlucoseAlertThresholdTest {
 
     @Test
     fun highWaitsForTheFirstAlertDelay() {
-        val h = AlertHarness(AlertSettings(highEnabled = true, highFirstAlertDelayMinutes = 30, noDataMinutes = null))
+        val h = AlertHarness(AlertSettings(highEnabled = true, highFirstAlertDelayMinutes = 30, noDataMinutes = 60))
         h.feed(0, 30, 200.0)
 
         assertTrue((0..25 step 5).all { h.at(it).isEmpty() })
@@ -133,7 +133,7 @@ class GlucoseAlertThresholdTest {
 
     @Test
     fun highDelayRestartsAfterADipBackIntoRange() {
-        val h = AlertHarness(AlertSettings(highEnabled = true, highFirstAlertDelayMinutes = 30, noDataMinutes = null))
+        val h = AlertHarness(AlertSettings(highEnabled = true, highFirstAlertDelayMinutes = 30, noDataMinutes = 60))
         h.add(0, 200.0)
         h.add(20, 150.0)
         h.add(25, 200.0)
@@ -156,7 +156,7 @@ class GlucoseAlertThresholdTest {
 
     @Test
     fun acknowledgedHighRealertsWhenConfigured() {
-        val h = AlertHarness(AlertSettings(highEnabled = true, highRealertMinutes = 60, noDataMinutes = null))
+        val h = AlertHarness(AlertSettings(highEnabled = true, highRealertMinutes = 60, noDataMinutes = 60))
         h.feed(0, 60, 200.0)
         val postId = h.at(0).posts(AlertKind.HIGH).single().postId
         h.acknowledge(AlertKind.HIGH, postId, 0)

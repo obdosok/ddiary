@@ -7,6 +7,8 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioAttributes
+import android.media.RingtoneManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
@@ -31,7 +33,11 @@ private val alertSmallIcon = BackgroundR.drawable.ddiary_ongoing_notification
 
 internal fun alertNotificationId(kind: AlertKind): Int = NOTIFICATION_ID_BASE + kind.ordinal
 
-internal fun alertChannelId(kind: AlertKind, vibrationOnly: Boolean = false): String {
+// A channel's sound cannot change after creation, so the alarm-stream channels have new ids and the old ones go.
+internal fun alertChannelId(kind: AlertKind, vibrationOnly: Boolean = false): String =
+    "${legacyAlertChannelId(kind, vibrationOnly)}_v2"
+
+internal fun legacyAlertChannelId(kind: AlertKind, vibrationOnly: Boolean = false): String {
     val base = when (kind) {
         AlertKind.LOW -> "alert_low"
         AlertKind.HIGH -> "alert_high"
@@ -54,6 +60,8 @@ internal class AndroidAlertNotifier(
 
     init {
         AlertKind.entries.forEach {
+            manager.deleteNotificationChannel(legacyAlertChannelId(it))
+            manager.deleteNotificationChannel(legacyAlertChannelId(it, vibrationOnly = true))
             createChannel(it, vibrationOnly = false)
             createChannel(it, vibrationOnly = true)
         }
@@ -83,10 +91,17 @@ internal class AndroidAlertNotifier(
             context.getString(name),
             NotificationManager.IMPORTANCE_HIGH,
         )
+        // Alarm usage plays through the alarm stream, so the alert is heard when the ringer is silent.
+        val alarmUsage = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_ALARM)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
         if (vibrationOnly) {
-            channel.setSound(null, null)
-            channel.enableVibration(true)
+            channel.setSound(null, alarmUsage)
+        } else {
+            channel.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM), alarmUsage)
         }
+        channel.enableVibration(true)
         if (kind.bypassesDnd() && manager.isNotificationPolicyAccessGranted) channel.setBypassDnd(true)
         manager.createNotificationChannel(channel)
     }
@@ -105,8 +120,7 @@ internal class AndroidAlertNotifier(
             .setContentTitle(text.title)
             .setContentText(text.text)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            .setPublicVersion(publicVersion(channelId))
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setContentIntent(openApp())
             .setDeleteIntent(acknowledge(acknowledgement, kind.ordinal * 2 + 1))
             .addAction(0, context.getString(R.string.alert_action_ok), acknowledge(acknowledgement, kind.ordinal * 2))
@@ -114,20 +128,13 @@ internal class AndroidAlertNotifier(
         manager.notify(alertNotificationId(kind), builder.build())
     }
 
-    // The lock screen shows no kind, value or time (UI spec 0015 section 3, D328).
-    private fun publicVersion(channelId: String) =
-        NotificationCompat.Builder(context, channelId)
-            .setSmallIcon(alertSmallIcon)
-            .setContentTitle(context.getString(R.string.alert_lock_screen_title))
-            .build()
-
     private fun alertText(command: AlertCommand.Post, unit: DisplayUnit): AlertText {
         val params = command.params
         return when {
             params is AlertParams.Threshold && command.kind == AlertKind.LOW ->
-                thresholdText(R.string.alert_low_title, params, unit)
+                thresholdText(lowTitle(params), params, unit)
             params is AlertParams.Threshold && command.kind == AlertKind.HIGH ->
-                thresholdText(R.string.alert_high_title, params, unit)
+                thresholdText(context.getString(R.string.alert_high_title), params, unit)
             params is AlertParams.NoData && command.kind == AlertKind.NO_DATA -> AlertText(
                 context.getString(R.string.alert_no_data_title, params.minutesWithoutData),
                 context.getString(R.string.alert_no_data_text, timeText(params.lastReadingUtcEpochMs)),
@@ -136,10 +143,14 @@ internal class AndroidAlertNotifier(
         }
     }
 
-    private fun thresholdText(title: Int, params: AlertParams.Threshold, unit: DisplayUnit): AlertText {
+    private fun lowTitle(params: AlertParams.Threshold): String = params.persistentMinutes
+        ?.let { context.getString(R.string.alert_low_persistent_title, it) }
+        ?: context.getString(R.string.alert_low_title)
+
+    private fun thresholdText(title: String, params: AlertParams.Threshold, unit: DisplayUnit): AlertText {
         val value = glucoseFormatter(context.resources, Locale.getDefault()).format(params.current, unit)
         return AlertText(
-            context.getString(title),
+            title,
             context.getString(R.string.alert_value_text, value, timeText(params.readingUtcEpochMs)),
         )
     }

@@ -11,10 +11,12 @@ import kotlinx.coroutines.test.runTest
 
 class RunGlucoseAlertsUseCaseTest {
     private val repository = FakeGlucoseRepository()
+    private val meals = FakeMealRepository()
     private val store = FakeLevelBSettingsStore(TargetRange.DEFAULT)
     private val clock = FixedClock(alertMinute(0))
     private val useCase = RunGlucoseAlertsUseCase(
         repository,
+        meals,
         ObserveTargetRangeUseCase(store),
         store::observeAlertSettings,
         clock,
@@ -75,6 +77,7 @@ class RunGlucoseAlertsUseCaseTest {
             object : com.ddiary.diary.GlucoseRepository by repository {
                 override fun observeLatestReading() = error("boom")
             },
+            meals,
             ObserveTargetRangeUseCase(store),
             store::observeAlertSettings,
             clock,
@@ -96,5 +99,16 @@ class RunGlucoseAlertsUseCaseTest {
         store.emitAlertSettings(AlertSettings())
         clock.epochMs = alertMinute(10)
         assertEquals(listOf(AlertKind.LOW), useCase(flowOf(Unit)).toList().map { it.kind })
+    }
+
+    @Test
+    fun carbMealOfTheWindowPausesTheLowAndMealsWithoutCarbsDoNot() = runTest {
+        repository.emit(listOf(alertReading(0, 60.0)))
+        meals.emit(listOf(alertMeal(alertMinute(0), 0.0), alertMeal(alertMinute(0), null)))
+        assertEquals(listOf(AlertKind.LOW), useCase(flowOf(Unit)).toList().map { it.kind })
+
+        meals.emit(listOf(alertMeal(alertMinute(0), 15.0)))
+        clock.epochMs = alertMinute(5)
+        assertEquals(listOf<AlertCommand>(AlertCommand.Clear(AlertKind.LOW)), useCase(flowOf(Unit)).toList())
     }
 }
