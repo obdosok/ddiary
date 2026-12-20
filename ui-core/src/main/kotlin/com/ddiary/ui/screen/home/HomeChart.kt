@@ -27,12 +27,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.ddiary.ui.R
+import com.ddiary.ui.chart.ChartActivityCallbacks
 import com.ddiary.ui.chart.ChartCanvasState
 import com.ddiary.ui.chart.ChartDisplay
 import com.ddiary.ui.chart.ChartEmptyState
-import com.ddiary.ui.chart.ChartOpenCallbacks
 import com.ddiary.ui.chart.ChartLoadedRange
 import com.ddiary.ui.chart.ChartMinimapState
+import com.ddiary.ui.chart.ChartOpenCallbacks
 import com.ddiary.ui.chart.ChartRangeBarActions
 import com.ddiary.ui.chart.ChartRecordRef
 import com.ddiary.ui.chart.ChartSpan
@@ -61,6 +62,7 @@ data class HomeChart(
     val display: ChartDisplay,
     val onFullscreen: () -> Unit,
     val onOpenRecord: (ChartRecordRef) -> Unit = {},
+    val activity: ChartActivityCallbacks = ChartActivityCallbacks(),
 )
 
 /**
@@ -211,6 +213,7 @@ private fun homeChartCanvas(
             callbacks = ChartOpenCallbacks(
                 onOpenSources = onOpenSources,
                 onOpenRecord = chart.onOpenRecord,
+                activity = chart.activity,
             ),
             navigation = chart.actions.navigation,
         )
@@ -220,6 +223,7 @@ private fun homeChartCanvas(
                 modifier = Modifier.matchParentSize(),
                 navigation = chart.actions.navigation,
                 onOpenRecord = chart.onOpenRecord,
+                activity = chart.activity,
             )
         }
         if (chart.state.loadError) {

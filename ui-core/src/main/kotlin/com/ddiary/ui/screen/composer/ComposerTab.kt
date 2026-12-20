@@ -8,4 +8,5 @@ enum class ComposerTab {
     MEAL,
     INSULIN,
     GLUCOSE,
+    ACTIVITY,
 }

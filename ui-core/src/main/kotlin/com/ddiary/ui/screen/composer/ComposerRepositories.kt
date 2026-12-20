@@ -1,5 +1,6 @@
 package com.ddiary.ui.screen.composer
 
+import com.ddiary.diary.ActivityRepository
 import com.ddiary.diary.GlucoseRepository
 import com.ddiary.diary.InjectionSiteRepository
 import com.ddiary.diary.InsulinCatalogRepository
@@ -11,4 +12,5 @@ data class ComposerRepositories(
     val insulin: InsulinRepository,
     val insulinCatalog: InsulinCatalogRepository,
     val injectionSites: InjectionSiteRepository,
+    val activity: ActivityRepository,
 )

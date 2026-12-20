@@ -104,6 +104,7 @@ internal fun sheetContent(
         ComposerTab.MEAL -> state.meal.isSaving
         ComposerTab.INSULIN -> state.insulin.isSaving
         ComposerTab.GLUCOSE -> state.glucose.isSaving
+        ComposerTab.ACTIVITY -> state.activity.isSaving
     }
     Column(
         modifier = Modifier
@@ -201,6 +202,12 @@ private fun ColumnScope.sheetScrollBody(
             ComposerTab.GLUCOSE -> glucoseForm(
                 state = state.glucose,
                 onValueChange = viewModel.glucoseForm::onValueChanged,
+            )
+
+            ComposerTab.ACTIVITY -> activityForm(
+                state = state,
+                validation = viewModel.activityForm.validationOf(state),
+                controller = viewModel.activityForm,
             )
         }
     }

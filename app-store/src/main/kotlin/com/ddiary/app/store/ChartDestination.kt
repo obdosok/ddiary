@@ -21,6 +21,7 @@ import com.ddiary.diary.SettingsRepository
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.platform.logging.LoggingComponents
+import com.ddiary.ui.chart.ChartActivityCallbacks
 import com.ddiary.ui.chart.ChartDisplay
 import com.ddiary.ui.chart.ChartOpenCallbacks
 import com.ddiary.ui.chart.ChartRecordRef
@@ -103,6 +104,7 @@ internal fun chartFullscreenDestination(
     composerOpen: Boolean,
     onOpenSources: () -> Unit,
     onOpenRecord: (ChartRecordRef) -> Unit,
+    activity: ChartActivityCallbacks = ChartActivityCallbacks(),
 ): Boolean {
     val state by chart.viewModel.state.collectAsStateWithLifecycle()
     if (!state.navigation.fullscreen) return false
@@ -120,6 +122,7 @@ internal fun chartFullscreenDestination(
                 onOpenSources()
             },
             onOpenRecord = onOpenRecord,
+            activity = activity,
         ),
     )
     return true
@@ -127,9 +130,18 @@ internal fun chartFullscreenDestination(
 
 @Composable
 internal fun rememberChartCard(chart: ChartDestination, composerViewModel: ComposerViewModel): HomeChart =
-    rememberHomeChart(chart.viewModel, chart.display, chart::openFullscreen) { ref ->
-        composerViewModel.onEditOpened(ref.id)
-    }
+    rememberHomeChart(
+        viewModel = chart.viewModel,
+        display = chart.display,
+        onFullscreen = chart::openFullscreen,
+        onOpenRecord = { ref -> composerViewModel.onEditOpened(ref.id) },
+        activity = activityCallbacks(composerViewModel),
+    )
+
+/** Edit of a tapped manual session opens the composer editor; Delete follows the editor's delete flow. */
+private fun activityCallbacks(composerViewModel: ComposerViewModel) = ChartActivityCallbacks(
+    onEditActivity = composerViewModel.activityForm.editing::onEditOpened,
+)
 
 /** Renders the fullscreen route with the editor shell; a marker tap keeps fullscreen behind it. */
 @Composable
@@ -149,6 +161,7 @@ internal fun chartFullscreenRoute(
             composerOpen = composerOpen,
             onOpenSources = { shellViewModel.onDestinationSelected(ShellDestination.SETTINGS) },
             onOpenRecord = { composerViewModel.onEditOpened(it.id) },
+            activity = activityCallbacks(composerViewModel),
         )
         SnackbarHost(
             hostState = snackbarHostState,

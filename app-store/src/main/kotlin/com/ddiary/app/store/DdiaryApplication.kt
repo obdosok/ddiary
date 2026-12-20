@@ -128,11 +128,11 @@ class DdiaryApplication : Application(), WidgetDependenciesProvider {
             clock = logging.clock,
             localDateTimeConverter = localDateTimeConverter,
         )
+        val activity = SqlDelightActivityRepository(database, logging.clock, Dispatchers.IO)
         val composerRepositories = ComposerRepositories(
-            glucoseRepository, insulinRepository, insulinCatalogRepository, injectionSiteRepository,
+            glucoseRepository, insulinRepository, insulinCatalogRepository, injectionSiteRepository, activity,
         )
         val ai = AiWiring(this, settingsRepository, logging, database).also { aiComponents = it }
-        val activity = SqlDelightActivityRepository(database, logging.clock, Dispatchers.IO)
         val diary = DiaryRepositories(mealRepository, activity)
         syncComponents = syncSlice(database, composerRepositories, diary, logging, localOffsetResolver)
         val syncScope = requireNotNull(syncComponents).backgroundScope

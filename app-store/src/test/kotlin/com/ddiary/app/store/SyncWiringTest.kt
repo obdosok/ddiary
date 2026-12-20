@@ -63,7 +63,7 @@ class SyncWiringTest {
         },
     )
     private val router = buildIngestionRouter(
-        repositories = ComposerRepositories(unused(), unused(), unused(), unused()),
+        repositories = ComposerRepositories(unused(), unused(), unused(), unused(), unused()),
         mealRepository = unused<MealRepository>(),
         activityRepository = activityRepository,
         logging = logging,

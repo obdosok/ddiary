@@ -109,6 +109,30 @@ class ComposerViewModel(
             onSaved = recordActions::onSaved,
         ),
     )
+    val activityForm = ActivityFormController(
+        store = store,
+        environment = ActivityFormEnvironment(
+            ports = dependencies.activity,
+            idGenerator = dependencies.idGenerator,
+            logger = dependencies.logger,
+            time = time,
+            scope = viewModelScope,
+            effectChannel = effectChannel,
+            onSaved = { id, previous -> recordActions.pendingUndo = activityUndo(dependencies.activity, id, previous) },
+            editorHooks = ActivityEditorHooks(
+                onOpening = {
+                    loadJob?.cancel()
+                    repeatMeal.invalidate()
+                    mealForm.onOpened(showFavourites = false)
+                },
+                onLoaded = {
+                    glucoseForm.clearPendingSave()
+                    recordActions.onEditorOpened(null)
+                },
+                freshState = { anchor -> freshState(anchor = anchor, isOpen = true, display = display) },
+            ),
+        ),
+    )
     val mealForm: MealFormController = MealFormController(
         store = store,
         environment = MealFormEnvironment(
@@ -132,6 +156,7 @@ class ComposerViewModel(
 
     fun onOpened() {
         loadJob?.cancel()
+        activityForm.editing.cancelLoad()
         repeatMeal.invalidate()
         glucoseForm.clearPendingSave()
         recordActions.onEditorOpened(null)
@@ -162,6 +187,7 @@ class ComposerViewModel(
 
     fun onEditOpened(recordId: String) {
         loadJob?.cancel()
+        activityForm.editing.cancelLoad()
         repeatMeal.invalidate()
         mealForm.onOpened(showFavourites = false)
         loadJob = viewModelScope.launch {
@@ -188,7 +214,7 @@ class ComposerViewModel(
 
     fun onTabSelected(tab: ComposerTab) {
         if (store.current().editingRecordId != null) return
-        store.update { it.copy(selectedTab = tab) }
+        store.update { it.withTab(tab) }
     }
 
     /** Returns true when the sheet must stay open, because the discard dialog took over the close. */
@@ -294,12 +320,13 @@ class ComposerViewModel(
 }
 
 internal fun ComposerUiState.isBusy(): Boolean =
-    glucose.isSaving || insulin.isSaving || meal.isSaving || isDeleting
+    glucose.isSaving || insulin.isSaving || meal.isSaving || activity.isSaving || isDeleting
 
 internal fun ComposerUiState.isDirty(): Boolean =
     importedMeal == null && (glucose.valueText != glucose.openingValueText ||
         insulin.differsFromOpening() ||
         meal.differsFromOpening() ||
+        activity.differsFromOpening() ||
         time.selected != time.opening)
 
 private fun freshState(
