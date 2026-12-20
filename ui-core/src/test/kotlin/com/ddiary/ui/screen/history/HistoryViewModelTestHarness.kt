@@ -8,6 +8,9 @@ import com.ddiary.diary.ObserveInjectionSitesUseCase
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
+import com.ddiary.domain.activity.ActivityIntensity
+import com.ddiary.domain.activity.ActivitySession
+import com.ddiary.domain.activity.ActivityType
 import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.glucose.GlucoseValue
@@ -41,6 +44,7 @@ internal data class HistoryFakes(
     val glucose: HistoryFakeGlucoseRepository = HistoryFakeGlucoseRepository(),
     val insulin: HistoryFakeInsulinRepository = HistoryFakeInsulinRepository(),
     val meal: HistoryFakeMealRepository = HistoryFakeMealRepository(),
+    val activity: HistoryFakeActivityRepository = HistoryFakeActivityRepository(),
     val catalog: HistoryFakeCatalogRepository = HistoryFakeCatalogRepository(),
     val sites: HistoryFakeSiteRepository = HistoryFakeSiteRepository(),
 )
@@ -58,7 +62,7 @@ internal fun createHistoryViewModel(
     idGenerator: FakeIdGenerator = FakeIdGenerator(),
     render: HistoryRenderOptions = HistoryRenderOptions(),
 ): HistoryViewModel = HistoryViewModel(
-    observeHistory = ObserveHistoryUseCase(fakes.glucose, fakes.insulin, fakes.meal, clock),
+    observeHistory = ObserveHistoryUseCase(fakes.glucose, fakes.insulin, fakes.meal, fakes.activity, clock),
     observations = HistoryObservations(
         insulinCatalog = ObserveInsulinCatalogUseCase(fakes.catalog),
         injectionSites = ObserveInjectionSitesUseCase(fakes.sites),
@@ -106,6 +110,21 @@ internal fun historyDisplay(
     rowMealKcalTemplate = "%1\$s kcal",
     gramsFormatter = GramsFormatter(locale),
     dayFormatter = HistoryDateFormatter(locale),
+    activity = HistoryActivityDisplay(
+        types = ActivityType.entries.associateWith { it.code.replaceFirstChar(Char::uppercase) },
+        intensities = mapOf(
+            ActivityIntensity.LIGHT to "Light",
+            ActivityIntensity.MODERATE to "Moderate",
+            ActivityIntensity.VIGOROUS to "Vigorous",
+        ),
+        durationTemplate = "%1\$d min",
+        rowRangeTemplate = "%1\$s–%2\$s",
+        detailRangeTemplate = "%1\$s to %2\$s",
+        detailIntensityTemplate = "Intensity: %1\$s",
+        detailSourceTemplate = "Source: %1\$s",
+        sourceManual = "Manual",
+        sourceHealthConnect = "Health Connect",
+    ),
 )
 
 internal fun historyGlucose(
@@ -173,3 +192,20 @@ internal fun runHistoryTest(block: suspend TestScope.() -> Unit) = runTest {
         Dispatchers.resetMain()
     }
 }
+
+internal fun historyActivity(
+    id: String,
+    utcEpochMs: Long,
+    type: ActivityType = ActivityType.RUNNING,
+    intensity: ActivityIntensity? = null,
+    source: SourceId = SourceId.MANUAL,
+): ActivitySession = ActivitySession(
+    id = id,
+    start = EventTime(utcEpochMs, 0),
+    endUtcMs = utcEpochMs + 30 * 60_000L,
+    type = type,
+    intensity = intensity,
+    note = null,
+    source = source,
+    externalId = if (source == SourceId.MANUAL) null else "ext-$id",
+)

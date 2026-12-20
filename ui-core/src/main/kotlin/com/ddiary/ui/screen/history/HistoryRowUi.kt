@@ -13,4 +13,6 @@ data class HistoryRowUi(
     val editable: Boolean = true,
     /** The meal's cover photo, the first in capture order (UI spec 0004). */
     val photoRef: PhotoRef? = null,
+    /** Set for an activity session row; routes the tap to the editor or the read-only details. */
+    val activity: HistoryActivityUi? = null,
 )

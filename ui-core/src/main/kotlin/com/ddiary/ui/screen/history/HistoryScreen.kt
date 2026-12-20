@@ -18,6 +18,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -134,6 +138,18 @@ private fun historyList(
     listState: LazyListState,
     onRecordClick: ((String) -> Unit)?,
 ) {
+    var detailsId by rememberSaveable { mutableStateOf<String?>(null) }
+    val details = detailsId?.let { id ->
+        state.days.firstNotNullOfOrNull { day -> day.rows.firstOrNull { it.id == id && it.activity != null } }
+    }
+    val onDelete = actions.activity?.onDelete
+    if (details != null && onDelete != null) {
+        historyActivityDetailsDialog(
+            lines = details.activity?.detailLines.orEmpty(),
+            onDelete = { onDelete(details.id) },
+            onDismiss = { detailsId = null },
+        )
+    }
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
@@ -151,11 +167,7 @@ private fun historyList(
             items(day.rows, key = { "${it.kind}-${it.id}" }) { row ->
                 historyRow(
                     row = row,
-                    onClick = if (row.editable) {
-                        onRecordClick?.let { click -> { click(row.id) } }
-                    } else {
-                        null
-                    },
+                    onClick = rowClick(row, onRecordClick, actions.activity) { detailsId = row.id },
                     photoThumbnails = actions.photoThumbnails,
                 )
             }
@@ -179,4 +191,18 @@ private fun historyList(
             }
         }
     }
+}
+
+/** Manual session: composer form; imported: read-only details; other rows follow [onRecordClick]. */
+private fun rowClick(
+    row: HistoryRowUi,
+    onRecordClick: ((String) -> Unit)?,
+    activity: HistoryActivityActions?,
+    onShowDetails: () -> Unit,
+): (() -> Unit)? = when {
+    row.activity != null -> activity?.let { actions ->
+        if (row.activity.isManual) ({ actions.onEdit(row.id) }) else onShowDetails
+    }
+    row.editable -> onRecordClick?.let { click -> { click(row.id) } }
+    else -> null
 }

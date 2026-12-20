@@ -69,8 +69,9 @@ internal class RecordActionsController(
     fun onDeleteConfirmed() {
         val snapshot = store.current()
         if (snapshot.isDeleting || snapshot.deletePrompt == null) return
-        val record = editingRecord ?: return
-        val type = record.type()
+        val record = editingRecord
+        val type = record?.type()
+        if (record == null || type == null) return
         val traceId = TraceId(idGenerator.nextId())
         val operation = ++deleteSequence
         activeDelete = operation
@@ -153,10 +154,11 @@ internal class RecordActionsController(
     }
 }
 
-private fun HistoryRecord.type(): RecordType = when (this) {
+private fun HistoryRecord.type(): RecordType? = when (this) {
     is HistoryRecord.Glucose -> RecordType.GLUCOSE
     is HistoryRecord.Insulin -> RecordType.INSULIN
     is HistoryRecord.Meal -> RecordType.MEAL
+    is HistoryRecord.Activity -> null
 }
 
 private fun ComposerUiState.anyFormSaving(): Boolean =

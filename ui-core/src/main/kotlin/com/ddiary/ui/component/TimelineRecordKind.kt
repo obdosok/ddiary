@@ -6,4 +6,5 @@ enum class TimelineRecordKind {
     INSULIN_BOLUS,
     INSULIN_BASAL,
     MEAL,
+    ACTIVITY,
 }
