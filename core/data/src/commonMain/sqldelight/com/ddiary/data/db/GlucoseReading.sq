@@ -78,6 +78,16 @@ WHERE plausibility_status IN ('OK', 'OUT_OF_RANGE', 'LO', 'HI')
   AND timestamp_utc_ms < :to_utc_ms
 ORDER BY timestamp_utc_ms ASC, id ASC;
 
+selectAutomaticSamplesBetween:
+SELECT timestamp_utc_ms, utc_offset_sec, mg_dl, plausibility_status
+FROM glucose_reading
+WHERE plausibility_status IN ('OK', 'OUT_OF_RANGE', 'LO', 'HI')
+  AND deleted_at_ms IS NULL
+  AND source <> 'manual'
+  AND timestamp_utc_ms >= :from_utc_ms
+  AND timestamp_utc_ms < :to_utc_ms
+ORDER BY timestamp_utc_ms ASC, id ASC;
+
 selectLatestVisibleReading:
 SELECT *
 FROM glucose_reading

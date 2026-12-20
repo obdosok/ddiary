@@ -109,7 +109,8 @@ class ComputeTimeInRangeTest {
         )
 
         assertEquals(0, result.percent)
-        assertEquals(1.0 / SLOT_COUNT, result.coverage)
+        // the automatic reading of slot 1 is carried into slot 0, where only the ignored fingerstick sits
+        assertEquals(2.0 / SLOT_COUNT, result.coverage)
     }
 
     @Test

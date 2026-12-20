@@ -3,6 +3,8 @@ package com.ddiary.ui.screen.composer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -24,6 +26,7 @@ import com.ddiary.ui.theme.DdiaryTypography
  * The read-only view scrolls like the forms do, so a long text keeps the chart chip reachable;
  * Delete stays pinned below it.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ColumnScope.importedMealBody(
     meal: ImportedMealUi,
@@ -40,18 +43,24 @@ internal fun ColumnScope.importedMealBody(
     ) {
         importedMealView(meal = meal, time = state.time)
         if (state.editingRecordId != null) {
-            repeatMealChip(
-                enabled = !state.meal.isSaving && !state.isDeleting,
-                onClick = viewModel.repeatMeal::onRequested,
-                typography = typography,
-            )
-        }
-        if (state.editingRecordId != null && onShowOnChart != null) {
-            showOnChartChip(
-                enabled = !state.meal.isSaving && !state.isDeleting,
-                onClick = { viewModel.onShowOnChart()?.let(onShowOnChart) },
-                typography = typography,
-            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
+                verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
+            ) {
+                val chipsEnabled = !state.meal.isSaving && !state.isDeleting
+                repeatMealChip(
+                    enabled = chipsEnabled,
+                    onClick = viewModel.repeatMeal::onRequested,
+                    typography = typography,
+                )
+                if (onShowOnChart != null) {
+                    showOnChartChip(
+                        enabled = chipsEnabled,
+                        onClick = { viewModel.onShowOnChart()?.let(onShowOnChart) },
+                        typography = typography,
+                    )
+                }
+            }
         }
     }
     saveErrorBanner(visible = state.deleteErrorVisible, messageRes = R.string.delete_error)

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -206,6 +207,7 @@ private fun ColumnScope.sheetScrollBody(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun editorChips(
     state: ComposerUiState,
@@ -214,16 +216,22 @@ private fun editorChips(
     enabled: Boolean,
 ) {
     if (state.editingRecordId == null) return
+    if (state.selectedTab != ComposerTab.MEAL && onShowOnChart == null) return
     val typography = DdiaryTypography.from(MaterialTheme.typography)
-    if (state.selectedTab == ComposerTab.MEAL) {
-        repeatMealChip(enabled = enabled, onClick = viewModel.repeatMeal::onRequested, typography = typography)
-    }
-    if (onShowOnChart != null) {
-        showOnChartChip(
-            enabled = enabled,
-            onClick = { viewModel.onShowOnChart()?.let(onShowOnChart) },
-            typography = typography,
-        )
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
+        verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
+    ) {
+        if (state.selectedTab == ComposerTab.MEAL) {
+            repeatMealChip(enabled = enabled, onClick = viewModel.repeatMeal::onRequested, typography = typography)
+        }
+        if (onShowOnChart != null) {
+            showOnChartChip(
+                enabled = enabled,
+                onClick = { viewModel.onShowOnChart()?.let(onShowOnChart) },
+                typography = typography,
+            )
+        }
     }
 }
 
