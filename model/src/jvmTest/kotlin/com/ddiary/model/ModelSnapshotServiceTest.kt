@@ -142,6 +142,23 @@ class ModelSnapshotServiceTest {
     }
 
     @Test
+    fun defaultsKeepTheDefaultValuesWhileTheParametersAreManual() = runTest {
+        profile.profile = ModelProfile(80.0, 45.0, 3.0, 1L)
+        insulin.records = (17L..19L).map { insulinRecord(localDayStart(it) + hour, 10.0) }
+        val result = snapshot()
+        assertEquals(ParameterOrigin.MANUAL, result.parameters.isf?.origin)
+        assertEquals(ParameterOrigin.DEFAULT, result.defaults.isf?.origin)
+        assertEquals(196.0, result.defaults.isf?.value ?: Double.NaN, tolerance)
+        assertEquals(274.0 / 80.0, result.defaults.carbFactor?.value ?: Double.NaN, tolerance)
+    }
+
+    @Test
+    fun withoutBodyWeightTheCarbFactorDefaultIsNull() = runTest {
+        profile.profile = ModelProfile(null, null, 3.0, 1L)
+        assertNull(snapshot().defaults.carbFactor)
+    }
+
+    @Test
     fun bodyWeightGivesTheDefaultCarbFactorAndNoWeightGivesNone() = runTest {
         assertNull(snapshot().parameters.carbFactor)
         profile.profile = ModelProfile(80.0, null, null, 1L)

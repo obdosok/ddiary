@@ -39,7 +39,7 @@ class ModelSnapshotService(
                 reading.meal.carbsGrams?.let { MealCarbs(reading.eventTime.utcEpochMs, it, absorptionTauFor(reading)) }
             }
         }
-        val (parameters, curveFor) = guarded(
+        val (parameters, defaults, curveFor) = guarded(
             traceId,
             timeMs,
             PROFILE_READ_FAILED,
@@ -47,7 +47,8 @@ class ModelSnapshotService(
         ) {
             val stored = profile.observe().first()
             val timings = profile.observeManualTimings().first()
-            resolveParameters(stored, records, timeMs, utcOffsetSeconds) to curves(timings)
+            val (resolved, defaultSet) = resolveParameters(stored, records, timeMs, utcOffsetSeconds)
+            Triple(resolved, defaultSet, curves(timings))
         }
         val bolusDoses = records
             .filter { it.category == InsulinCategory.BOLUS && !it.isAirShot }
@@ -60,6 +61,7 @@ class ModelSnapshotService(
             iobUnits = InsulinOnBoard.at(timeMs, bolusDoses, curveFor),
             cobGrams = CarbsOnBoard.at(timeMs, mealCarbs),
             meals = mealCarbs,
+            defaults = defaults,
         )
     }
 
@@ -68,14 +70,14 @@ class ModelSnapshotService(
         records: List<InsulinRecord>,
         timeMs: Long,
         utcOffsetSeconds: Int,
-    ): ModelParameterSet {
+    ): Pair<ModelParameterSet, ModelParameterSet> {
         val doses = records.map { InsulinDose(it.eventTime.utcEpochMs, it.dose.units, it.isAirShot) }
         val defaults = ModelParameterSet(
             isf = IsfDefaults.fromTotalDailyDose(doses, timeMs, utcOffsetSeconds),
             carbFactor = CarbFactorDefaults.fromBodyWeight(stored.bodyWeightKg),
         )
         val manual = ManualParameters(stored.manualIsfMgDlPerU, stored.manualCarbFactorMgDlPerG)
-        return ModelParameters.resolve(manual, defaults)
+        return ModelParameters.resolve(manual, defaults) to defaults
     }
 
     /** Doses are bolus by their record category; the catalog category never reaches a curve (spec 0011 B11). */
