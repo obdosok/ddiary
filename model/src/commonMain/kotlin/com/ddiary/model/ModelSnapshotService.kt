@@ -37,8 +37,8 @@ class ModelSnapshotService(
         val mealRecords = guarded(traceId, timeMs, DIARY_READ_FAILED, ModelSnapshotException.Reason.DIARY_READ_FAILED) {
             meals.observeMealsBetween(timeMs - MEAL_WINDOW_MS, timeMs + 1).first()
         }
-        val categories = guarded(traceId, timeMs, DIARY_READ_FAILED, ModelSnapshotException.Reason.DIARY_READ_FAILED) {
-            catalog.observeEntries().first().associate { it.id to it.category }
+        guarded(traceId, timeMs, DIARY_READ_FAILED, ModelSnapshotException.Reason.DIARY_READ_FAILED) {
+            catalog.observeEntries().first()
         }
         val (parameters, curveFor) = guarded(
             traceId,
@@ -48,7 +48,7 @@ class ModelSnapshotService(
         ) {
             val stored = profile.observe().first()
             val timings = profile.observeManualTimings().first()
-            resolveParameters(stored, records, timeMs, utcOffsetSeconds) to curves(timings, categories)
+            resolveParameters(stored, records, timeMs, utcOffsetSeconds) to curves(timings)
         }
         val bolusDoses = records
             .filter { it.category == InsulinCategory.BOLUS && !it.isAirShot }
@@ -81,15 +81,13 @@ class ModelSnapshotService(
         return ModelParameters.resolve(manual, defaults)
     }
 
-    private fun curves(
-        timings: List<ManualInsulinTiming>,
-        categories: Map<String, InsulinCategory>,
-    ): (String) -> InsulinActionCurve {
+    /** Doses are bolus by their record category; the catalog category never reaches a curve (spec 0011 B11). */
+    private fun curves(timings: List<ManualInsulinTiming>): (String) -> InsulinActionCurve {
         val manual = timings.associate {
             it.insulinId to ExponentialInsulinCurve(it.peakMinutes, it.durationMinutes, delayMinutes = 0.0)
         }
         return { id ->
-            manual[id] ?: DefaultInsulinCurves.forCatalogId(id, categories[id] ?: InsulinCategory.BOLUS)
+            manual[id] ?: DefaultInsulinCurves.forCatalogId(id, InsulinCategory.BOLUS)
         }
     }
 

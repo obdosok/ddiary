@@ -107,6 +107,24 @@ class ModelSnapshotServiceTest {
     }
 
     @Test
+    fun aBolusDoseOfAnInsulinNowCatalogedAsBasalStillCountsAsBolus() = runTest {
+        catalog.entries = listOf(catalogEntry("custom-1", InsulinCategory.BASAL))
+        insulin.records = listOf(insulinRecord(now - hour, 4.0, "custom-1"))
+        val result = snapshot()
+        assertEquals(listOf(BolusDose(now - hour, 4.0, "custom-1")), result.bolusDoses)
+        val curve = assertIs<ExponentialInsulinCurve>(result.curveFor("custom-1"))
+        assertEquals(105.0, curve.peakMinutes, tolerance)
+        assertTrue(result.iobUnits > 0.0)
+    }
+
+    @Test
+    fun curveForNeverThrowsForABasalCatalogId() = runTest {
+        catalog.entries = listOf(catalogEntry("lantus", InsulinCategory.BASAL))
+        val curve = assertIs<ExponentialInsulinCurve>(snapshot().curveFor("lantus"))
+        assertEquals(105.0, curve.peakMinutes, tolerance)
+    }
+
+    @Test
     fun manualIsfAndCarbFactorWinOverDefaults() = runTest {
         profile.profile = ModelProfile(
             bodyWeightKg = 70.0,
