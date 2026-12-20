@@ -20,6 +20,8 @@ Level F KMP module, `full` only (`com.ddiary.model`). See [spec 6.1–6.6](../sp
 - `MealCarbs(timeMs, carbsGrams, absorptionTauMinutes = null)` (T08.23): `carbsGrams` finite and not negative; `absorptionTauMinutes` finite and positive, null means the default 40 min; the caller sets the tau from the [spec 6.5](../spec.md#65-gastric-emptying-rate-and-carb-sieve-level-f-full-only) speed class.
 - `CarbsOnBoard.at(timeMs, meals): Double` (T08.23): grams still to be absorbed; `CarbsOnBoard.appearanceRate(timeMs, meals): Double` (T08.23): grams per minute from the gut; plus `CarbsOnBoard.version`.
 
+- `ModelSnapshotService(insulin, meals, catalog, profile)` (T08.25): `snapshotAt(timeMs, utcOffsetSeconds): ModelSnapshot`, one read of the `:diary` insulin and meal range ports, the insulin catalog and the `:data-f` `ModelProfileRepository`. `ModelSnapshot(timeMs, parameters: ModelParameterSet, curveFor: (insulinId) -> InsulinActionCurve, bolusDoses, iobUnits, cobGrams)`: the inputs the `:forecast` engine and the views need ([spec 6.8](../spec.md#68-architectural-extensibility-of-the-forecast-model-level-f-full-only)).
+
 ## Behavior & Invariants
 
 1. **Isolation:** Level A data is read only through `:diary` ports; model state is stored only in `:data-f`. T08.21–T08.23 are pure functions over input values.
@@ -33,6 +35,8 @@ Level F KMP module, `full` only (`com.ddiary.model`). See [spec 6.1–6.6](../sp
 9. **Manual priority:** a manual ISF, $K_{\text{carb}}$ or insulin timing always wins and is reported with origin `MANUAL` ([D295](../journal.md)).
 10. **COB (`carb-absorption-hovorka`, version 1, `research`):** the Hovorka gut appearance $U(t) = D\, t\, e^{-t/\tau}/\tau^2$ per meal ([research 0010](../research/0010-isf-carb-factor-iob-cob.md) S1); carbs on board $= D\,(1 + t/\tau)\, e^{-t/\tau}$; bioavailability is part of $K_{\text{carb}}$, not of COB; $\tau$ defaults to 40 min when the caller gives none.
 
+11. **Snapshot (T08.25):** bolus doses are the non-air-shot `BOLUS` records of the last 7 complete local days plus the current day and up to 24 h ahead; TDD uses all non-air-shot records (bolus and basal) of the complete days; meals are those of the last 6 h with their carbs and the default absorption time; a manual timing for an insulin replaces its default curve by `ExponentialInsulinCurve(peak, duration, 0)` (version `insulin-action-exponential` 1, origin manual, [D295](../journal.md)); body weight and manual ISF and $K_{\text{carb}}$ come from `model_profile`. A storage or read failure is logged once without values and surfaces as a typed error; cancellation is rethrown.
+
 ## Constraints
 
 - Deterministic: the same inputs give the same values; time comes from `Clock` or from the inputs.
@@ -42,4 +46,4 @@ Level F KMP module, `full` only (`com.ddiary.model`). See [spec 6.1–6.6](../sp
 ## Out of Scope
 
 - The forecast engine and What-if simulation (`:forecast`), the speed-class mapping ([spec 6.5](../spec.md#65-gastric-emptying-rate-and-carb-sieve-level-f-full-only)), alerts, and UI.
-- Personal estimators (T08.5, T08.4), the `:diary` read ports and the `:data-f` parameter tables (later tasks of the epic).
+- Personal estimators (T08.5, T08.4) and the settings UI ([UI spec 0019](ui/README.md), later).
