@@ -23,7 +23,7 @@
 | Period line | One meta line: "1 Dec – 14 Dec · sensor 84% of the time · 13 days with data" | — | Dates are the local dates of the window start and of now; percentages whole | `windowStartUtcMs`, `windowEndUtcMs`, `coverage`, `daysWithData` |
 | Low-data card | Card on the high container colour | Hidden | Only for `LOW_COVERAGE`: "Not enough data: the sensor ran 63% of the period; reliable metrics need at least 70%. The numbers below use what there is." | `Sufficiency.LOW_COVERAGE` |
 | Short-period card | Card on the surface container colour | Hidden | Only for `SHORT_PERIOD`: "7 days is shorter than the recommended 14; the metrics can change a lot from week to week." | `Sufficiency.SHORT_PERIOD` |
-| Range bands | Card "Time in ranges, {unit}": a vertical stacked bar (very high on top, very low at the bottom) and five rows, each with name, range, and share | — | Rows: Very high "> 250", High "> {high}", In range "{low}–{high}", Low "< {low}", Very low "< 54" in the display unit, with the user's target range. Shares: very high = `veryHigh`; high = `above − veryHigh`; in range = `inRange`; low = `below − veryLow`; very low = `veryLow`. Each share is rounded on its own to whole percent; a share above 0 that rounds to 0 shows "<1%". A segment of 0 is not drawn; any other segment is at least 2 dp high | `PeriodMetrics` bands, `TargetRange` |
+| Range bands | Card "Time in ranges, {unit}": a vertical stacked bar (very high on top, very low at the bottom) and five rows, each with name, range, and share | — | Rows: Very high "> 250", High "> {high}", In range "{low}–{high}", Low "< {low}", Very low "< 54" in the display unit, with the user's target range. Shares: very high = `veryHigh`; high = `above − veryHigh`; in range = `inRange`; low = `below − veryLow`; very low = `veryLow`. Each share is rounded on its own to whole percent; a share above 0 that rounds to 0 shows "<1%". A segment of 0 is not drawn; any other segment is at least 4 dp high. Segment colours: very high and very low `rangeHigh`/`rangeLow`, high and low the same at 55%, in range `dataGlucose` at 30% over the card surface ([D371](../../journal.md)) | `PeriodMetrics` bands, `TargetRange` |
 | Consensus goals | Small grey text under each row's share and in the CV tile: "goal > 70%" (in range), "goal < 4% together" (low and very low), "goal < 1%" (very low), "goal < 25% together" (high and very high), "goal < 5%" (very high), "goal ≤ 36%" (CV) | Shown | Shown always: references from the consensus for most adults with type 1 diabetes ([research 0014](../../research/0014-glycemic-metrics-and-agp.md), `research`; owner [D367](../../journal.md)). The three goals tied to 70–180 (in range, low together, high together) are shown only when the target range is 70–180 mg/dL; the very low, very high and CV goals always. Never coloured as pass or fail, never a call to act | Constants in `:ui-full` |
 | Mean tile | Tile "Mean", value in the display unit, unit in the meta line | — | mg/dL whole, mmol/L one decimal | `meanMgDl` |
 | GMI tile | Tile "GMI", "7.1%" and "54 mmol/mol" in the meta line | — | `%` one decimal, mmol/mol whole; when `gmiPercent` is `null`: "—" and "needs 10 days of data". Never called A1C or HbA1c | `gmiPercent`, `gmiMmolPerMol` |
@@ -97,7 +97,7 @@ None.
 | `analytics_gmi_mmol_mol` | %1$d mmol/mol | %1$d ммоль/моль | Tile meta |
 | `analytics_gmi_needs_days` | needs 10 days of data | нужно 10 дн данных | Tile meta when `null` |
 | `analytics_no_value` | — | — | Tile value when `null` |
-| `analytics_cv` | Variability | Вариабельность | Tile |
+| `analytics_cv` | Variability | Колебания | Tile; the meta line keeps "CV" ([D372](../../journal.md)) |
 | `analytics_cv_meta` | CV | CV | Tile meta |
 | `analytics_agp_title` | AGP: all days of the period on one 24 hours | Профиль AGP: все дни периода на одних сутках | Card |
 | `analytics_agp_median` | median | медиана | Legend |
@@ -115,7 +115,7 @@ None.
 
 - **Content descriptions:** each band row reads as one item, for example "In range, 70 to 180 mg/dL, 69 percent, goal more than 70 percent"; the stacked bar is not focusable (the rows carry it); the AGP chart reads `analytics_agp_description`; tiles read title, value and meta.
 - **Touch targets:** chips and Retry at least 48 dp.
-- **Dynamic text:** at `fontScale >= 1.5` the three tiles stack into one column, row ranges wrap under the names, and the AGP keeps its height.
+- **Dynamic text:** at `fontScale >= 1.3` the three tiles stack (above it a label or value no longer fits a third of a 360 dp screen, [D372](../../journal.md)) into one column, row ranges wrap under the names, and the AGP keeps its height.
 - **Semantics:** the heading is a heading; the low-data and short-period cards and the error banner are announced (live region); bands are named in text, never by colour alone.
 
 ## 8. Edition and Level of Every Element

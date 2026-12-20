@@ -55,9 +55,9 @@ class AnalyticsFormatTest {
         val heights = barSegmentHeights(listOf(0.06, 0.20, 0.69, 0.04, 0.0), total = 200f, minHeight = 2f)
         assertEquals(0f, heights[4])
         assertEquals(200f, heights.sum(), 0.01f)
-        val tiny = barSegmentHeights(listOf(0.001, 0.999), total = 200f, minHeight = 2f)
-        assertEquals(2f, tiny[0])
-        assertEquals(198f, tiny[1], 0.01f)
+        val tiny = barSegmentHeights(listOf(0.001, 0.999), total = 200f, minHeight = 4f)
+        assertEquals(4f, tiny[0])
+        assertEquals(196f, tiny[1], 0.01f)
     }
 
     @Test

@@ -23,6 +23,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -42,7 +43,7 @@ import com.ddiary.ui.theme.DdiaryTypography
 
 private val BAR_WIDTH = 26.dp
 private val BAR_MIN_HEIGHT = 200.dp
-private val SEGMENT_MIN_HEIGHT = 2.dp
+private val SEGMENT_MIN_HEIGHT = 4.dp
 private val SEGMENT_GAP = 2.dp
 private val BAR_CORNER = 8.dp
 
@@ -102,7 +103,7 @@ private data class BandContext(
 
 @Composable
 private fun stackedBar(shares: Map<Band, Double>, modifier: Modifier = Modifier) {
-    val colors = bandSegmentColors(rememberRangeColors())
+    val colors = bandSegmentColors(rememberRangeColors(), MaterialTheme.colorScheme.surface)
     Canvas(modifier = modifier.clip(RoundedCornerShape(BAR_CORNER))) {
         val gap = SEGMENT_GAP.toPx()
         val ordered = Band.entries.map { shares.getValue(it) }
@@ -119,16 +120,20 @@ private fun stackedBar(shares: Map<Band, Double>, modifier: Modifier = Modifier)
     }
 }
 
-/** Segment colours from the shared Level B range colours (design system 2.1, 2.3). */
-internal fun bandSegmentColors(range: RangeColors): Map<Band, Color> = mapOf(
+/**
+ * Segment colours from the shared Level B range colours (design system 2.1, 2.3); in range is
+ * tinted over the card [surface] so a full-strength block does not hide the small ends (D371).
+ */
+internal fun bandSegmentColors(range: RangeColors, surface: Color): Map<Band, Color> = mapOf(
     Band.VERY_HIGH to range.high,
     Band.HIGH to range.high.copy(alpha = HIGH_ALPHA),
-    Band.IN_RANGE to range.inTarget,
+    Band.IN_RANGE to range.inTarget.copy(alpha = IN_RANGE_ALPHA).compositeOver(surface),
     Band.LOW to range.low.copy(alpha = HIGH_ALPHA),
     Band.VERY_LOW to range.low,
 )
 
 private const val HIGH_ALPHA = 0.55f
+private const val IN_RANGE_ALPHA = 0.30f
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

@@ -2,6 +2,7 @@ package com.ddiary.app.full
 
 import com.ddiary.ui.screen.composer.ComposerViewModel
 import androidx.lifecycle.ViewModelProvider
+import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.ui.full.R
 import com.ddiary.ui.shell.BottomBarConfig
 import com.ddiary.ui.shell.BottomBarItem
@@ -25,6 +26,7 @@ internal enum class ShellDestination(val barItem: BottomBarItem) {
 internal data class ShellDestinations(
     val chart: ChartDestination,
     val analyticsFactory: ViewModelProvider.Factory,
+    val displayUnit: DisplayUnit,
 )
 
 internal fun shellBottomBar(
