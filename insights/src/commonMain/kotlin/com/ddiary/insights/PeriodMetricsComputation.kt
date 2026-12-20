@@ -34,7 +34,7 @@ internal fun computePeriodMetrics(
     val totalSlots = own.size
     val coverage = filled.size.toDouble() / totalSlots
     if (filled.isEmpty()) {
-        return emptyMetrics(period, windowStart, nowUtcEpochMs)
+        return emptyMetrics(period, range, windowStart, nowUtcEpochMs)
     }
     val bands = bandsOf(filled, range)
     val mean = filled.sumOf { it.value.mgDl } / filled.size
@@ -42,6 +42,7 @@ internal fun computePeriodMetrics(
     val hasGmi = filled.size >= MIN_GMI_SLOTS
     return PeriodMetrics(
         period = period,
+        targetRange = range,
         windowStartUtcMs = windowStart,
         windowEndUtcMs = nowUtcEpochMs,
         sufficiency = sufficiencyOf(coverage, period),
@@ -120,8 +121,14 @@ private fun bandsOf(filled: List<GlucoseSample>, range: TargetRange): Bands {
     return Bands(inRange / count, below / count, veryLow / count, above / count, veryHigh / count)
 }
 
-private fun emptyMetrics(period: AnalyticsPeriod, windowStart: Long, windowEnd: Long) = PeriodMetrics(
+private fun emptyMetrics(
+    period: AnalyticsPeriod,
+    range: TargetRange,
+    windowStart: Long,
+    windowEnd: Long,
+) = PeriodMetrics(
     period = period,
+    targetRange = range,
     windowStartUtcMs = windowStart,
     windowEndUtcMs = windowEnd,
     sufficiency = Sufficiency.NO_DATA,

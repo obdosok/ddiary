@@ -7,6 +7,7 @@ package com.ddiary.insights
  */
 data class PeriodMetrics(
     val period: AnalyticsPeriod,
+    val targetRange: TargetRange,
     val windowStartUtcMs: Long,
     val windowEndUtcMs: Long,
     val sufficiency: Sufficiency,

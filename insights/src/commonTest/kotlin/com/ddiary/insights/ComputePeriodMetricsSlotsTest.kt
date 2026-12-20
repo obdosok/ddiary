@@ -1,12 +1,21 @@
 package com.ddiary.insights
 
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
+import com.ddiary.domain.glucose.GlucoseValue
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 class ComputePeriodMetricsSlotsTest {
+    @Test
+    fun resultCarriesTheRangeItWasComputedAgainst() {
+        val range = TargetRange(GlucoseValue.fromMgDl(80.0), GlucoseValue.fromMgDl(160.0))
+
+        assertEquals(range, metricsOf(listOf(slotSample(0, 100.0)), range = range).targetRange)
+        assertEquals(range, metricsOf(emptyList(), range = range).targetRange)
+    }
+
     @Test
     fun noSamplesAreNoData() {
         val result = metricsOf(emptyList())

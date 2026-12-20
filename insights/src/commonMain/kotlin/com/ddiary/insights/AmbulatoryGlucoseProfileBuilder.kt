@@ -5,7 +5,7 @@ import kotlin.math.ceil
 import kotlin.math.floor
 
 /** The outer AGP percentile pair is this and `100 - this` (owner D367; 10/90 is a one-line change). */
-internal const val AGP_OUTER_PERCENTILE = 5
+const val AGP_OUTER_PERCENTILE = 5
 internal const val MS_PER_DAY = 86_400_000L
 private const val MS_PER_AGP_BIN = 900_000L
 private const val MS_PER_SECOND = 1_000L

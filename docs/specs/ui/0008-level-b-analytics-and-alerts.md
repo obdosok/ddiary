@@ -38,9 +38,9 @@
 ## 3. States (Empty, Loading, Error, Success)
 
 - **Empty (`NO_DATA`):** chips, then one card "No sensor data in the last {N} days" with "Analytics appears once CGM readings arrive."; no period line, bands, tiles or AGP.
-- **Loading:** on first open, the chips and a linear progress indicator under them, nothing else. On a period or target range change, the previous result stays visible with the indicator until the new result replaces it. Chips stay enabled; a newer choice replaces the pending computation.
-- **Error:** a failed read shows the banner "Couldn't load analytics." with "Retry" (calls `refresh()`) and keeps the last result if there was one.
-- **Success:** the elements of section 2 in that order. The use case recomputes on each return to the screen (`refresh()` on resume), so a new day of readings appears without a restart.
+- **Loading:** on first open, the chips and a linear progress indicator under them, nothing else. On a period change, the previous result stays visible with the indicator until the new result replaces it. Chips stay enabled; a newer choice replaces the pending computation.
+- **Error:** a failed read shows the banner "Couldn't load analytics." with "Retry" (collects the result again, which recomputes) and keeps the last result if there was one.
+- **Success:** the elements of section 2 in that order. The use case recomputes on each return to the screen (`refresh()` on resume, not on the first resume, which the first collection already covers), so a new day of readings appears without a restart.
 
 ## 4. Dialogs and Modals
 
@@ -57,7 +57,7 @@ None.
 | Module | File responsibility |
 | :--- | :--- |
 | `:insights` | `AnalyticsPeriod`, `PeriodMetrics`, `AmbulatoryGlucoseProfile`, `ObservePeriodMetricsUseCase` and the `LevelBSettingsStore` period methods (T07.1) |
-| `:ui-full` | `AnalyticsScreen` (layout and states), `PeriodChips`, `RangeBandsCard` (bar, rows and goals), `AnalyticsTiles`, `AgpChart` (Canvas drawing), `analytics_` strings (T10.80) |
+| `:ui-full` | `AnalyticsViewModel` and `AnalyticsUiState`, `AnalyticsSource` (port over the `:insights` use cases) and its adapter `InsightsAnalyticsSource`, `AnalyticsScreen` (layout and states), `PeriodChips`, `RangeBandsCard` (bar, rows and goals), `AnalyticsTiles`, `AgpChart` and `AgpDrawing` (Canvas drawing), `AnalyticsFormat` and `AgpFormat` (pure helpers), `analytics_` strings (T10.80) |
 | `:app-full` | the use case construction, the `SharedPreferencesLevelBSettingsStore` period methods, and the Analytics destination in the shell (T11.12) |
 | tests | `:insights` JVM tests; Compose UI tests in `:ui-full` for each sufficiency state, an empty AGP bin, the goals rule, and both units |
 
