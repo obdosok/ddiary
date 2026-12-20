@@ -21,6 +21,7 @@
 | Element | Rule |
 | :--- | :--- |
 | Band | A strip of 40 dp under the glucose plot and above the time axis, sharing its viewport, zoom and pan; shown only when the loaded range has any activity data, otherwise absent (no empty strip) |
+| Height budget (Home card) | The Home card's chart canvas keeps its 160 dp minimum for the glucose plot and grows by the band's 40 dp when the band is present, so the plot keeps at least 124 dp (at font scale 1); the card never shrinks the plot to make room. Y-axis labels keep at least 26 dp between them: a label that would overlap the previous one is dropped. Both rules also hold on the fullscreen chart (D358) |
 | Heart rate line | One point per minute (bpm averaged over the minute), fixed scale 40–180 bpm (values outside are clamped to the edge), a gap where two points are more than 5 minutes apart; colour `dataActivity` |
 | Steps fallback | When the visible window holds no heart rate, the band draws steps per minute instead, fixed scale 0–160, as a line with the same gap rule; never both lines at once |
 | Scale label | One small label at the band's top-left: "180 bpm" or "160 steps/min", so the scale is always readable |
@@ -31,6 +32,7 @@
 
 | Element | Rule |
 | :--- | :--- |
+| Where | Fullscreen chart only; the Home card shows the activity band but never the sleep strip, so the glucose plot keeps its height (D358) |
 | Strip | A strip of 24 dp directly under the activity band (or under the glucose plot when there is no band), sharing the viewport, zoom and pan; shown only when the loaded range has a sleep session, otherwise absent |
 | Session | A bar from start to end in `dataSleep`; a session without stages is one flat bar |
 | Stages | When the source gives stages, four levels from top to bottom: awake, REM, light, deep; generic "sleeping" and "out of bed" are drawn on the light and awake levels; a legend of the four names appears as the accessibility text, not as drawn labels |

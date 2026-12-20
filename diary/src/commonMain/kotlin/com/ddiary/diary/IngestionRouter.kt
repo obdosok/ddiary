@@ -6,6 +6,7 @@ import com.ddiary.domain.activity.ActivitySourceEvent
 import com.ddiary.domain.glucose.GlucoseSourceEvent
 import com.ddiary.domain.insulin.InsulinSourceEvent
 import com.ddiary.domain.meal.MealSourceEvent
+import com.ddiary.domain.sleep.SleepSourceEvent
 
 /**
  * Splits a page of source-neutral events by entity and sends each non-empty batch through that
@@ -17,12 +18,14 @@ class IngestionRouter(
     private val insulin: InsulinEntryService,
     private val meal: MealEntryService,
     private val activity: ActivityEntryService? = null,
+    private val sleep: SleepEntryService? = null,
 ) {
     suspend fun route(events: List<SourceEvent>, traceId: TraceId): RouteResult {
         val glucoseEvents = mutableListOf<GlucoseSourceEvent>()
         val insulinEvents = mutableListOf<InsulinSourceEvent>()
         val mealEvents = mutableListOf<MealSourceEvent>()
         val activityEvents = mutableListOf<ActivitySourceEvent>()
+        val sleepEvents = mutableListOf<SleepSourceEvent>()
         var skipped = 0
         for (event in events) {
             when (event) {
@@ -30,6 +33,7 @@ class IngestionRouter(
                 is InsulinSourceEvent -> insulinEvents += event
                 is MealSourceEvent -> mealEvents += event
                 is ActivitySourceEvent -> if (activity == null) skipped++ else activityEvents += event
+                is SleepSourceEvent -> if (sleep == null) skipped++ else sleepEvents += event
                 else -> skipped++
             }
         }
@@ -55,17 +59,38 @@ class IngestionRouter(
             ignored += result.ignored
             skipped += result.skippedInvalid + result.skippedFuture
         }
-        if (activity != null && activityEvents.isNotEmpty()) {
-            val result = activity.importBatch(activityEvents, traceId)
-            written += result.written
-            ignored += result.ignored
-            skipped += result.skippedInvalid + result.skippedFuture
-        }
+        val optional = routeOptional(activityEvents, sleepEvents, traceId)
+        written += optional.written
+        ignored += optional.ignored
+        skipped += optional.skipped
         return RouteResult(
             written = written,
             ignored = ignored,
             skipped = skipped,
             unmatchedProduct = unmatchedProduct,
         )
+    }
+
+    private suspend fun routeOptional(
+        activityEvents: List<ActivitySourceEvent>,
+        sleepEvents: List<SleepSourceEvent>,
+        traceId: TraceId,
+    ): RouteResult {
+        var written = 0
+        var ignored = 0
+        var skipped = 0
+        if (activity != null && activityEvents.isNotEmpty()) {
+            val result = activity.importBatch(activityEvents, traceId)
+            written += result.written
+            ignored += result.ignored
+            skipped += result.skippedInvalid + result.skippedFuture
+        }
+        if (sleep != null && sleepEvents.isNotEmpty()) {
+            val result = sleep.importBatch(sleepEvents, traceId)
+            written += result.written
+            ignored += result.ignored
+            skipped += result.skippedInvalid + result.skippedFuture
+        }
+        return RouteResult(written = written, ignored = ignored, skipped = skipped, unmatchedProduct = 0)
     }
 }
