@@ -21,18 +21,18 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-private const val CHART_HEIGHT_DP = 48
 private const val MIN_BITMAP_PX = 200
 private const val MAX_BITMAP_PX = 720
+private const val MAX_BITMAP_HEIGHT_PX = 720
 private const val MIN_BITMAP_HEIGHT_PX = 50
 private const val LABEL_SIZE_SP = 10
 
 /** The 4-hour line as an image with the hour labels at both ends, no axes (UI spec 0015 section 2). */
 @Composable
-internal fun chartBlock(context: Context, state: WidgetState.Content) {
+internal fun chartBlock(context: Context, state: WidgetState.Content, chartHeightDp: Int) {
     val density = context.resources.displayMetrics.density
     val widthPx = (LocalSize.current.width.value * density).toInt().coerceIn(MIN_BITMAP_PX, MAX_BITMAP_PX)
-    val heightPx = (CHART_HEIGHT_DP * density).toInt().coerceAtLeast(MIN_BITMAP_HEIGHT_PX)
+    val heightPx = (chartHeightDp * density).toInt().coerceIn(MIN_BITMAP_HEIGHT_PX, MAX_BITMAP_HEIGHT_PX)
     val night = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
         Configuration.UI_MODE_NIGHT_YES
     val chart = buildWidgetChart(
@@ -46,7 +46,7 @@ internal fun chartBlock(context: Context, state: WidgetState.Content) {
         provider = ImageProvider(renderChartBitmap(chart, widthPx, heightPx, chartColors(night))),
         contentDescription = null,
         contentScale = ContentScale.FillBounds,
-        modifier = GlanceModifier.fillMaxWidth().height(CHART_HEIGHT_DP.dp),
+        modifier = GlanceModifier.fillMaxWidth().height(chartHeightDp.dp),
     )
     val format = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withZone(ZoneId.systemDefault())
     val style = TextStyle(color = WIDGET_MUTED, fontSize = LABEL_SIZE_SP.sp)
