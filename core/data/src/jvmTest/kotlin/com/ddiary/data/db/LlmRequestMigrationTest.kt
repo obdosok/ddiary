@@ -33,9 +33,11 @@ class LlmRequestMigrationTest {
             0,
         )
         driver.execute(null, "DROP TABLE llm_request", 0)
-        // Version 15 predates meal_photo and nfc_pen; the fresh schema already has them.
+        // Version 15 predates meal_photo, nfc_pen and the activity tables; the fresh schema already has them.
         driver.execute(null, "DROP TABLE meal_photo", 0)
         driver.execute(null, "DROP TABLE nfc_pen", 0)
+        driver.execute(null, "DROP TABLE activity_sample", 0)
+        driver.execute(null, "DROP TABLE activity_session", 0)
 
         LevelADatabase.Schema.migrate(driver, oldVersion = 15, newVersion = LevelADatabase.Schema.version).value
 
