@@ -4,6 +4,7 @@ import com.ddiary.diary.GlucoseImportWrite
 import com.ddiary.diary.GlucoseImportWriteResult
 import com.ddiary.diary.GlucoseReading
 import com.ddiary.diary.GlucoseRepository
+import com.ddiary.diary.GlucoseSample
 import com.ddiary.diary.HistorySearchFilter
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
@@ -43,6 +44,11 @@ internal class AppShellFakeGlucoseRepository : GlucoseRepository {
     override suspend fun softDelete(id: String, deletedAtMs: Long): Boolean = false
 
     override suspend fun restore(id: String): Boolean = false
+
+    override suspend fun readAutomaticSamplesBetween(
+        fromUtcEpochMs: Long,
+        toUtcEpochMs: Long,
+    ): List<GlucoseSample> = readings.value.automaticSamplesBetween(fromUtcEpochMs, toUtcEpochMs)
 
     override fun observeReadings(): Flow<List<GlucoseReading>> = readings
 

@@ -7,6 +7,7 @@ import com.ddiary.diary.GlucoseImportWrite
 import com.ddiary.diary.GlucoseImportWriteResult
 import com.ddiary.diary.GlucoseReading
 import com.ddiary.diary.GlucoseRepository
+import com.ddiary.diary.GlucoseSample
 import com.ddiary.diary.HistorySearchFilter
 import com.ddiary.domain.SourceId
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
@@ -46,6 +47,20 @@ internal class FakeGlucoseRepository : GlucoseRepository {
         deletedIds.value = deletedIds.value - id
         return true
     }
+
+    override suspend fun readAutomaticSamplesBetween(
+        fromUtcEpochMs: Long,
+        toUtcEpochMs: Long,
+    ): List<GlucoseSample> = readings.value
+        .filter {
+            it.id !in deletedIds.value &&
+                it.source != SourceId.MANUAL &&
+                it.status != GlucosePlausibilityStatus.IMPLAUSIBLE &&
+                it.eventTime.utcEpochMs >= fromUtcEpochMs &&
+                it.eventTime.utcEpochMs < toUtcEpochMs
+        }
+        .sortedWith(compareBy<GlucoseReading> { it.eventTime.utcEpochMs }.thenBy { it.id })
+        .map { GlucoseSample(it.eventTime.utcEpochMs, it.eventTime.utcOffsetSeconds, it.value, it.status) }
 
     override fun observeReadings(): Flow<List<GlucoseReading>> =
         combine(readings, deletedIds) { list, deleted -> visible(list, deleted) }
