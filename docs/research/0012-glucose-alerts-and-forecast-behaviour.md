@@ -89,7 +89,7 @@ All accessed 2026-12-20. Primary clinical, regulatory, manufacturer and platform
 - **No glucose data:** after N minutes (default 20, 15–60 or off, [spec 5.1](../spec.md#51-global-units-target-range-and-language-mixed-levels-a-b)) as Dexcom and Libre [6][10]; repeats every 5 minutes until acknowledged, then every 30 minutes while the gap lasts (`hypothesis`); cleared when data returns.
 - **Do Not Disturb:** override is per alert and needs the user's notification-policy access, asked with an explanation and never required; when granted, default on for low and no data, off for high (`hypothesis`). Alert channels use `CATEGORY_ALARM` for low and no data. No full-screen intent in the first version.
 - **Channels:** separate channels for low, high and no data (later predictive low), apart from the silent ongoing channel ([ADR 0009](../adr/0009-background-service-and-tick.md)); new defaults go to new channel ids.
-- **Deferred to the owner** (medical safety): a fixed level-2 low alert at 3.0 mmol/L that cannot be turned off; a global "silence up to 6 hours" and whether it also covers no data; escalation of an unacknowledged alert to a louder channel.
+- **Owner decisions** ([D328](../journal.md)): no fixed alert that cannot be turned off, every alert can be switched off; a global silence of up to 6 hours covers all alerts, low and no data included; no escalation to a louder channel, instead a setting plays the alerts with vibration only, without sound; the lock screen shows a neutral title only, details after unlock; the default bounds are 70–180 mg/dL until the user sets a target range.
 
 ### Part B: forecast inertia, band and predictive low
 
