@@ -144,8 +144,8 @@ flowchart TD
 
     classDef implemented fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#1b5e20
     classDef planned fill:#f5f5f5,stroke:#757575,stroke-dasharray:5 5,color:#424242
-    class CORE_COMMON,CORE_DOMAIN,CORE_DATA,INGEST_LOCAL_EVENTS,FOOD_OPENFOODFACTS,DIARY,LLM,LLM_OPENAI_COMPAT,MEAL_AI,UI_CORE,PLATFORM_NFC_PEN,PLATFORM_KEYSTORE,PLATFORM_LOGGING,PLATFORM_BACKGROUND,PLATFORM_WIDGET,PLATFORM_WATCH_SERVER,INSIGHTS,DATA_F,CGM_DIRECT,CALIBRATION,UI_FULL,APP_STORE,APP_FULL,TOOLS_MEAL_AI_CLI,ARCH_TEST implemented
-    class INGEST_HEALTHCONNECT,INGEST_NIGHTSCOUT,INGEST_XDRIP,MODEL,FORECAST planned
+    class CORE_COMMON,CORE_DOMAIN,CORE_DATA,INGEST_LOCAL_EVENTS,FOOD_OPENFOODFACTS,DIARY,LLM,LLM_OPENAI_COMPAT,MEAL_AI,UI_CORE,PLATFORM_NFC_PEN,PLATFORM_KEYSTORE,PLATFORM_LOGGING,PLATFORM_BACKGROUND,PLATFORM_WIDGET,PLATFORM_WATCH_SERVER,INSIGHTS,DATA_F,MODEL,CGM_DIRECT,CALIBRATION,UI_FULL,APP_STORE,APP_FULL,TOOLS_MEAL_AI_CLI,ARCH_TEST implemented
+    class INGEST_HEALTHCONNECT,INGEST_NIGHTSCOUT,INGEST_XDRIP,FORECAST planned
 ```
 
 #### Runtime Data Flow
@@ -237,7 +237,7 @@ Feature specifications live in [docs/spec.md](spec.md); this catalog is the sing
 | `:platform:watch-server` | A | **Android** | `C11` | `watch` | `:diary`, `:core:domain`, `:core:common` | On-device local HTTP server adapter for smartwatches (reads `:diary` repository & change-stream ports only; never depends on `:core:data`) |
 | `:insights` | B | **KMP** | `C07` | `use-case` | `:diary`, `:core:domain`, `:core:common` | Glycemic metrics (TIR/TBR/GMI, AGP), app-computed delta/trend, threshold alerts, and "no glucose data" alert (`full` only; reads `:diary` ports & change streams) |
 | `:data-f` | F | **KMP** | `C08` | `storage` | `:core:domain`, `:core:common` | Level F SQLDelight database (sensor sessions and per-minute factory readings from the Libre 2 epic; calibration points, unexplained rises, model snapshots with their epics; [spec 0009](specs/0009-data-f.md)) |
-| `:model` | F | **KMP** | `C08` | `model` | `:data-f`, `:diary`, `:core:domain`, `:core:common` | Physiological parameters (ISF, $K_{\text{carb}}$, personal timings, IOB/COB) and rise detector (reads Level A via `:diary` ports) |
+| `:model` | F | **KMP** | `C08` | `model` | `:data-f`, `:diary`, `:core:domain`, `:core:common` | Physiological parameters (ISF, $K_{\text{carb}}$, personal timings, IOB/COB) and rise detector (reads Level A via `:diary` ports; [spec 0011](specs/0011-model.md)) |
 | `:forecast` | F | **KMP** | `C09` | `model` | `:model`, `:core:domain`, `:core:common` | Versioned `GlucoseForecastEngine`, What-if simulation, predictive alerts, and backtesting |
 | `:cgm-direct` | F | **Android** | `C11` | `source-push` | `:core:domain`, `:core:common` | Direct Libre 2 NFC/BLE sensor communication with the external OOP2 decryptor (no keys or crypto), sensor lifecycle, and the long-lived BLE job of the `full` background service, emitting factory readings only (raw -> `:data-f` -> calibration -> `GlucoseEntryService` pipeline owned by `:calibration`; [ADR 0011](adr/0011-direct-libre2-reading-with-oop2.md), [spec 0008](specs/0008-cgm-direct.md)) |
 | `:calibration` | F | **KMP** | `C08` | `model` | `:data-f`, `:diary`, `:core:domain`, `:core:common` | Direct CGM pipeline and the fading meter offset lens (rate guard, sensor-bound, reversible) writing calibrated glucose via `:diary`'s `GlucoseEntryService` ([spec 0010](specs/0010-calibration.md)) |
