@@ -129,6 +129,8 @@ internal class FakeLevelBSettingsStore(initial: TargetRange? = null) : LevelBSet
     val saved = mutableListOf<TargetRange>()
     var failure: Throwable? = null
     private val targetRange = MutableStateFlow(initial)
+    private val analyticsPeriod = MutableStateFlow<AnalyticsPeriod?>(null)
+    val savedPeriods = mutableListOf<AnalyticsPeriod>()
 
     override fun observeTargetRange(): Flow<TargetRange?> = targetRange
 
@@ -136,6 +138,14 @@ internal class FakeLevelBSettingsStore(initial: TargetRange? = null) : LevelBSet
         failure?.let { throw it }
         saved += range
         targetRange.value = range
+    }
+
+    override fun observeAnalyticsPeriod(): Flow<AnalyticsPeriod?> = analyticsPeriod
+
+    override suspend fun saveAnalyticsPeriod(period: AnalyticsPeriod) {
+        failure?.let { throw it }
+        savedPeriods += period
+        analyticsPeriod.value = period
     }
 
     fun emit(range: TargetRange?) {

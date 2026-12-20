@@ -4,6 +4,7 @@ import com.ddiary.common.Clock
 import com.ddiary.common.IdGenerator
 import com.ddiary.common.LogRecord
 import com.ddiary.common.Logger
+import com.ddiary.insights.AnalyticsPeriod
 import com.ddiary.insights.LevelBSettingsStore
 import com.ddiary.insights.ObserveTargetRangeUseCase
 import com.ddiary.insights.TargetRange
@@ -21,6 +22,7 @@ internal class FakeLevelBSettingsStore(initial: TargetRange? = null) : LevelBSet
     var saveGate: CompletableDeferred<Unit>? = null
     var attempts = 0
     private val range = MutableStateFlow(initial)
+    private val period = MutableStateFlow<AnalyticsPeriod?>(null)
 
     override fun observeTargetRange(): Flow<TargetRange?> = range
 
@@ -30,6 +32,12 @@ internal class FakeLevelBSettingsStore(initial: TargetRange? = null) : LevelBSet
         failure?.let { throw it }
         saved += range
         this.range.value = range
+    }
+
+    override fun observeAnalyticsPeriod(): Flow<AnalyticsPeriod?> = period
+
+    override suspend fun saveAnalyticsPeriod(period: AnalyticsPeriod) {
+        this.period.value = period
     }
 
     fun emit(range: TargetRange?) {

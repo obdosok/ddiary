@@ -67,12 +67,10 @@ import com.ddiary.domain.insulin.InsulinCatalogEntry
 import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.domain.insulin.InsulinUnits
 import com.ddiary.domain.meal.EmptyFoodDefaultsSource
-import com.ddiary.insights.LevelBSettingsStore
 import com.ddiary.insights.ObserveGlucoseTrendUseCase
 import com.ddiary.insights.ObserveLatestRangeStatusUseCase
 import com.ddiary.insights.ObserveTargetRangeUseCase
 import com.ddiary.insights.ObserveTimeInRangeUseCase
-import com.ddiary.insights.TargetRange
 import com.ddiary.insights.UpdateTargetRangeUseCase
 import com.ddiary.platform.logging.LoggingComponents
 import com.ddiary.ui.extension.ChartSlots
@@ -449,16 +447,6 @@ class ChartEditorNavigationTest {
         val chart: ChartViewModel,
         val composer: ComposerViewModel,
     )
-
-    private class FakeLevelBSettingsStore : LevelBSettingsStore {
-        private val range = MutableStateFlow<TargetRange?>(null)
-
-        override fun observeTargetRange(): Flow<TargetRange?> = range
-
-        override suspend fun saveTargetRange(range: TargetRange) {
-            this.range.value = range
-        }
-    }
 
     private class FakeBasalScheduleRepository : BasalScheduleRepository {
         private val schedule = MutableStateFlow<BasalSchedule?>(null)
