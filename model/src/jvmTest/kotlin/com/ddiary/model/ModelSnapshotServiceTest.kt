@@ -26,6 +26,9 @@ class ModelSnapshotServiceTest {
 
     private fun localDayStart(index: Long) = index * day - 5 * hour
 
+    private fun defaultCurve(id: String) =
+        assertIs<ExponentialInsulinCurve>(DefaultInsulinCurves.forCatalogId(id, InsulinCategory.BOLUS))
+
     private suspend fun snapshot() = service.snapshotAt(now, offsetSeconds)
 
     @Test
@@ -92,15 +95,17 @@ class ModelSnapshotServiceTest {
         assertEquals(240.0, manual.durationMinutes, tolerance)
         assertEquals(0.0, manual.delayMinutes, tolerance)
         val other = assertIs<ExponentialInsulinCurve>(result.curveFor("humalog"))
-        assertEquals(105.0, other.peakMinutes, tolerance)
+        assertEquals(defaultCurve("humalog").peakMinutes, other.peakMinutes, tolerance)
+        assertEquals(defaultCurve("humalog").durationMinutes, other.durationMinutes, tolerance)
         val ultra = assertIs<ExponentialInsulinCurve>(result.curveFor("fiasp"))
-        assertEquals(90.0, ultra.peakMinutes, tolerance)
+        assertEquals(defaultCurve("fiasp").peakMinutes, ultra.peakMinutes, tolerance)
+        assertEquals(defaultCurve("fiasp").durationMinutes, ultra.durationMinutes, tolerance)
     }
 
     @Test
     fun anUnknownInsulinIdGetsTheRapidDefault() = runTest {
         val curve = assertIs<ExponentialInsulinCurve>(snapshot().curveFor("custom-unknown"))
-        assertEquals(105.0, curve.peakMinutes, tolerance)
+        assertEquals(defaultCurve("novorapid").peakMinutes, curve.peakMinutes, tolerance)
     }
 
     @Test
@@ -109,14 +114,14 @@ class ModelSnapshotServiceTest {
         val result = snapshot()
         assertEquals(listOf(BolusDose(now - hour, 4.0, "custom-1")), result.bolusDoses)
         val curve = assertIs<ExponentialInsulinCurve>(result.curveFor("custom-1"))
-        assertEquals(105.0, curve.peakMinutes, tolerance)
+        assertEquals(defaultCurve("novorapid").peakMinutes, curve.peakMinutes, tolerance)
         assertTrue(result.iobUnits > 0.0)
     }
 
     @Test
     fun curveForNeverThrowsForABasalInsulinId() = runTest {
         val curve = assertIs<ExponentialInsulinCurve>(snapshot().curveFor("lantus"))
-        assertEquals(105.0, curve.peakMinutes, tolerance)
+        assertEquals(defaultCurve("novorapid").peakMinutes, curve.peakMinutes, tolerance)
     }
 
     @Test
