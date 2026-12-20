@@ -25,10 +25,11 @@ class SpeedClassPolicyTest {
     }
 
     @Test
-    fun missingMacroIsFast() {
+    fun missingMacroCountsAsZero() {
         assertEquals(MealSpeedClass.FAST, SpeedClassPolicy.classify(null, null))
-        assertEquals(MealSpeedClass.FAST, SpeedClassPolicy.classify(fatGrams = 80.0, proteinGrams = null))
-        assertEquals(MealSpeedClass.FAST, SpeedClassPolicy.classify(fatGrams = null, proteinGrams = 80.0))
+        assertEquals(MealSpeedClass.SLOW, SpeedClassPolicy.classify(fatGrams = 80.0, proteinGrams = null))
+        assertEquals(MealSpeedClass.SLOW, SpeedClassPolicy.classify(fatGrams = null, proteinGrams = 80.0))
+        assertEquals(MealSpeedClass.FAST, SpeedClassPolicy.classify(fatGrams = 10.0, proteinGrams = null))
     }
 
     @Test

@@ -2,7 +2,8 @@ package com.ddiary.forecast
 
 /**
  * Policy `speed-class-v1` of spec 6.5: a meal with enough fat and protein is `SLOW`, any other meal, including one
- * without macros, is `FAST`. It maps a meal to a class only and never touches grams or amplitude.
+ * without macros, is `FAST`; a macro that is not logged counts as 0. It maps a meal to a class only and never
+ * touches grams or amplitude.
  */
 object SpeedClassPolicy {
     const val VERSION_ID = "speed-class-v1"
@@ -22,8 +23,8 @@ object SpeedClassPolicy {
         require(proteinGrams == null || (proteinGrams.isFinite() && proteinGrams >= 0.0)) {
             "proteinGrams must be finite and not negative"
         }
-        if (fatGrams == null || proteinGrams == null) return MealSpeedClass.FAST
-        val units = (KCAL_PER_FAT_GRAM * fatGrams + KCAL_PER_PROTEIN_GRAM * proteinGrams) / KCAL_PER_UNIT
+        val kcal = KCAL_PER_FAT_GRAM * (fatGrams ?: 0.0) + KCAL_PER_PROTEIN_GRAM * (proteinGrams ?: 0.0)
+        val units = kcal / KCAL_PER_UNIT
         return if (units >= SLOW_FAT_PROTEIN_UNITS) MealSpeedClass.SLOW else MealSpeedClass.FAST
     }
 }
