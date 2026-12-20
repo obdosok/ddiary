@@ -147,4 +147,18 @@
     <string name="alert_settings_background_off">Для оповещений нужны фоновые обновления</string>
     <string name="alert_settings_turn_on">Включить</string>
     <string name="alert_settings_row_description">%1$s: %2$s. Выбрать</string>
+
+    <!-- forecast overlay and what-if control (UI spec 0016 section 6) -->
+    <string name="full_forecast_chip">Прогноз</string>
+    <string name="full_forecast_caption">Прогноз · модель %1$s v%2$d · картинка, не совет</string>
+    <string name="full_forecast_low_confidence">Менее уверенно</string>
+    <string name="full_forecast_insulin_default">Используется стандартная кривая инсулина (%1$d ч). Более короткая кривая может пропустить поздний минимум.</string>
+    <string name="full_forecast_no_model_inputs">Прогноза пока нет: не заданы чувствительность к инсулину и углеводный коэффициент</string>
+    <string name="full_forecast_stale">Прогноза нет: последнее измерение было %1$d мин назад</string>
+    <string name="full_forecast_unavailable">Прогноз недоступен</string>
+    <string name="full_whatif_label">Что если</string>
+    <string name="full_whatif_amount">%1$s ЕД</string>
+    <string name="full_whatif_value">+%1$s ЕД (симуляция)</string>
+    <string name="full_whatif_simulation_label">симуляция</string>
+    <string name="full_whatif_note">Только симуляция. Ничего не сохраняется.</string>
 </resources>

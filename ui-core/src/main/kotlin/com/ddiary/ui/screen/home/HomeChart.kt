@@ -74,6 +74,7 @@ fun homeChartCard(
     onOpenSources: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
+    val cardSlots = slots.forHome()
     val state = chart.state
     val viewport = state.viewport ?: return
     val content = ChartCanvasState(
@@ -84,7 +85,7 @@ fun homeChartCard(
         offsetSecondsAt = chart.display.offsetSecondsAt,
         emptyState = state.emptyState,
         events = state.events,
-        forecastExtendMs = slots.forecast?.extendMs ?: 0L,
+        forecastExtendMs = cardSlots.forecast?.extendMs ?: 0L,
     )
     val loadedRange = state.navigation.loadedRange
         ?: ChartLoadedRange(viewport.startUtcMs, viewport.endUtcMs)
@@ -94,11 +95,11 @@ fun homeChartCard(
                 .fillMaxWidth()
                 .padding(vertical = HomeCardPadding.calculateTopPadding()),
             content = {
-                homeChartTop(state, chart)
+                homeChartTop(state, chart, cardSlots.forecast?.iconRowControl)
                 homeChartCanvas(
                     chart = chart,
                     content = content,
-                    slots = slots,
+                    slots = cardSlots,
                     onOpenSources = onOpenSources,
                 )
                 chartMinimap(
@@ -113,7 +114,7 @@ fun homeChartCard(
                     ),
                     onTap = chart.actions.onMinimapTap,
                     onPan = chart.actions.navigation.onPan,
-                    lineStyle = slots.lineStyle,
+                    lineStyle = cardSlots.lineStyle,
                     modifier = Modifier.padding(horizontal = DdiaryDimensions.space3),
                 )
             },
@@ -125,7 +126,7 @@ fun homeChartCard(
 }
 
 @Composable
-private fun homeChartTop(state: ChartUiState, chart: HomeChart) {
+private fun homeChartTop(state: ChartUiState, chart: HomeChart, leading: (@Composable () -> Unit)?) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
@@ -136,6 +137,7 @@ private fun homeChartTop(state: ChartUiState, chart: HomeChart) {
                 onNow = chart.actions.onNow,
                 onJumpToDate = chart.actions.onJumpToDate,
                 onFullscreen = chart.onFullscreen,
+                leading = leading,
             ),
         )
         if (state.isLoadingDay) {

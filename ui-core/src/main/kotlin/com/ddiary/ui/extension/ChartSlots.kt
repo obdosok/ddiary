@@ -24,4 +24,7 @@ class ChartSlots(
     fun withForecast(slot: ChartForecastSlot?): ChartSlots =
         ChartSlots(lineStyle, background, headerTrailing, headerDelta, headerMeta, extraTiles)
             .also { it.forecast = slot }
+
+    /** The slots the Home chart card draws: the forecast slot's Home variant when it has one. */
+    fun forHome(): ChartSlots = forecast?.home?.let { withForecast(it) } ?: this
 }
