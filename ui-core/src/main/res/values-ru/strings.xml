@@ -491,6 +491,7 @@
     <string name="ai_confidence_medium">Уверенность: средняя</string>
     <string name="ai_confidence_low">Уверенность: низкая</string>
     <string name="ai_refine_hint">Не так? Например: «порция меньше, сок без сахара»</string>
+    <string name="ai_refine_send">Отправить</string>
     <string name="ai_refine_undo">Отменить</string>
     <string name="ai_refine_you">Вы: «%1$s»</string>
     <string name="ai_summary_was">было ~%1$s</string>

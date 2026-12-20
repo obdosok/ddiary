@@ -155,6 +155,13 @@ internal class FakeGlucoseRepository : GlucoseRepository {
         return true
     }
 
+    override suspend fun readAutomaticSamplesBetween(
+        fromUtcEpochMs: Long,
+        toUtcEpochMs: Long,
+    ): List<GlucoseSample> = readings.value
+        .filter { it.id !in deletedIds }
+        .automaticSamplesBetween(fromUtcEpochMs, toUtcEpochMs)
+
     override fun observeReadings(): Flow<List<GlucoseReading>> =
         combine(readings, deletedRevision) { list, _ ->
             list.filter { it.id !in deletedIds && it.status != GlucosePlausibilityStatus.IMPLAUSIBLE }
@@ -257,6 +264,11 @@ internal class FixedGlucoseRepository(
     override suspend fun softDelete(id: String, deletedAtMs: Long): Boolean = false
 
     override suspend fun restore(id: String): Boolean = false
+
+    override suspend fun readAutomaticSamplesBetween(
+        fromUtcEpochMs: Long,
+        toUtcEpochMs: Long,
+    ): List<GlucoseSample> = readings.automaticSamplesBetween(fromUtcEpochMs, toUtcEpochMs)
 
     override fun observeReadings(): Flow<List<GlucoseReading>> = flowOf(readings)
 

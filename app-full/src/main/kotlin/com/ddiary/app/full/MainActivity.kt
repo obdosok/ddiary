@@ -69,6 +69,7 @@ class MainActivity : ComponentActivity() {
         val displayUnitFlow = application.settings.observeDisplayUnit()
         val settingsDependencies = application.settingsDependencies()
         val targetRangeFactory = application.levelB.targetRangeViewModelFactory(resources, locale)
+        val analyticsFactory = application.levelB.analyticsViewModelFactory()
         val dataSourcesFactory = application.dataSourcesViewModelFactory()
         val aiSettingsFactory = aiSettingsViewModelFactory(application.ai.settingsDependencies)
         setContent {
@@ -108,7 +109,8 @@ class MainActivity : ComponentActivity() {
                         settingsDependencies, targetRangeFactory, locale, dataSources, aiSettingsFactory,
                     )
                     val chart = rememberChartDestination(application, resources, locale, unit)
-                    appShell(home, history, composer, chart, settingsViewModels)
+                    val destinations = ShellDestinations(chart, analyticsFactory, unit)
+                    appShell(home, history, composer, destinations, settingsViewModels)
                 }
                 penSheet(application.pen.sheet)
             }

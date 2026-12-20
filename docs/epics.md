@@ -297,6 +297,7 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
   13. [T04.34](tasks/C04/T04.34-barcode-scan-in-the-meal-form.md) — Barcode scan in the meal form (B, R2, M; after the scanner dependency is approved)
   14. [T04.43](tasks/C04/T04.43-ai-error-messages-and-logging.md) — AI error messages and failure logging (B, R1, S; from the phone run, D214)
   15. [T11.26](tasks/C11/T11.26-manual-log-export.md) — Error log screen and manual log export (B, R2, M; before the phone acceptance, D215)
+  16. [T04.45](tasks/C04/T04.45-meal-form-acceptance-polish.md) — Refine Send button, refine in the editor, editor chip rows (B, R1, M; from the phone acceptance)
 
 ---
 
@@ -305,12 +306,14 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
 - **Status:** in progress *(runs in parallel with the model epics, epic branch `epic/ep05`, [D385](journal.md))*
 - **Goal:** Add `full`-only Level B capabilities to `:app-full` (which exists from EP02a) in `:insights`: glycemic analytics (TIR/TBR/TAR/GMI and 24-hour AGP), app-computed 5-minute delta/trend, threshold alerts, and the "no glucose data" staleness alert (localized in `:app-full`), while `:app-store` remains strictly Level A.
 - **Components touched:** `C07`, `C10`, `C11`
-- **Acceptance scenario:** Verify `T02.2` edition fitness check passes (`:app-store` has zero Level B/F dependencies or permissions); install `:app-full` on the phone, inspect TIR/TBR/TAR/GMI and AGP bands over stored glucose data, verify 5-minute delta/trend and chart target lines render, and trigger a threshold and no-data notification.
+- **Acceptance scenario:** the edition check passes (`:app-store` has no Level B dependency and no Analytics tab); install `:app-full` on the phone over the owner's stored glucose data, open Analytics from the bottom bar, switch 7, 14, 30 and 90 days and see the five range bands with grey consensus goals, mean, GMI (from 10 days of data), CV, sensor coverage and days with data, and the 24-hour AGP; switch the unit to mmol/L and see the values follow; change the target range in Settings and see the bands follow; a period with under 70 % coverage shows the "not enough data" card. Alerts and their notifications are the Forecast epic's ([D190](journal.md)); delta, trend and target lines were accepted in EP03.
 - **Planning notes (audit of prototype v6):** Analytics needs its own approved prototype version before T10.14 is ready (DoR 7); `full` UI lives in `:ui-full` and each app owns its shell ([ADR 0004](adr/0004-shared-level-a-ui-and-localization.md) amendment, D121); T11.12 keeps only the Level B wiring. Level B basics for the daily build (target range, range colours, app-computed trend, TIR tile) move into EP03; the Level F model comes after EP03, once real CGM data exists. The `:insights` spec (T07.4), scaffold (T07.5), and delta and trend (T07.2) are delivered in EP03; EP05 extends T07.4's spec for its own tasks. Continuous background sync at the CGM cadence, alerts, and a current widget need the background mechanism decided at EP05 planning ([D137](journal.md)). **Re-planned 2026-12-19 ([D190](journal.md)):** T11.29 and T03.5 move to Widget & Watch Server and T07.3 to Forecast, What-if & Predictive Alerts; EP05 keeps the analytics. Planning audit: T11.12 is only the Level B wiring now (the `:app-full` scaffold is T11.27); period analytics over 90 days need a slim one-shot range read, not the full-row reactive flow (the `(timestamp_utc_ms, id)` index serves the scan).
 - **Tasks (delivery order):**
-  1. [T07.1](tasks/C07/T07.1-insights-tir-gmi-and-agp.md) — Scaffold `:insights` (Level B) and implement TIR/TBR/TAR/GMI and AGP analytics
-  2. [T10.14](tasks/C10/T10.14-screen-spec-level-b-analytics-and-alerts.md) — Write screen spec for Level B Analytics & Alerts (`docs/specs/ui/0008-level-b-analytics-and-alerts.md`)
-  3. [T11.12](tasks/C11/T11.12-app-full-scaffold-and-level-b-wiring.md) — Scaffold `:app-full` and wire Level A + Level B analytics & alerts vertical slice
+  1. [T04.75](tasks/C04/T04.75-diary-period-sample-read.md) — One-shot period sample read (R2, S; [D366](journal.md))
+  2. [T07.1](tasks/C07/T07.1-insights-tir-gmi-and-agp.md) — Period analytics and AGP in `:insights` (R3, M), with [T07.10](tasks/C07/T07.10-tir-tile-carry-forward.md) — 24-hour tile carry-forward (R3, S)
+  3. [T10.14](tasks/C10/T10.14-screen-spec-level-b-analytics-and-alerts.md) — Analytics prototype version and UI spec 0008, analytics only (R3, M; in parallel with 1–2)
+  4. [T10.80](tasks/C10/T10.80-ui-full-analytics-screen.md) — Analytics screen in `:ui-full` (R3, M)
+  5. [T11.12](tasks/C11/T11.12-app-full-scaffold-and-level-b-wiring.md) — Level B analytics wiring in `:app-full` (R3, S)
 
 ---
 
@@ -367,6 +370,8 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
   6. [T11.31](tasks/C11/T11.31-level-b-widget-and-notification.md) — Level B in `full`: range band, colour and app-computed delta (R3, S)
   7. [T11.3](tasks/C11/T11.3-platform-watch-server.md) — `:platform:watch-server` loopback server, off by default, `/info.json` Level A (R3, M; [D218](journal.md))
   8. [T11.35](tasks/C11/T11.35-watch-server-level-b.md) — Level B fields of the watch feed in `full` (R3, S)
+  9. [T11.37](tasks/C11/T11.37-widget-resize-keeps-all-elements.md) — Widget keeps all elements when resized, chart grows with height (R1, S; [D250](journal.md))
+  10. [T11.38](tasks/C11/T11.38-widget-and-notification-tap-opens-once.md) — A widget or notification tap opens the app once (R1, XS; [D250](journal.md))
 
 ### Later: NFC Smart Pen
 
@@ -394,9 +399,21 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
 - **Components touched:** `C04`, `C08`
 - **Scope:**
   - Audit `docs/spec.md` Section 6 (and related sections) for domain-claim evidence levels (`research` / `observation` / `hypothesis`).
-  - Implement `:model` $K_{\text{carb}}$, rolling per-site ISF, IOB/COB, and 4-phase per-site personal insulin timing estimation.
+  - Implement `:model` default insulin action curves, IOB/COB, default ISF and $K_{\text{carb}}$ with manual priority; then the experimental personal insulin curve and ISF from correction episodes ([research 0009](research/0009-personal-insulin-action-timing.md), [research 0010](research/0010-isf-carb-factor-iob-cob.md)).
   - Define Level A history/timeline extension point for Level F events.
   - Implement `:model` 30-minute unexplained-rise detector.
+- **Tasks (delivery order):**
+  1. [T08.20](tasks/C08/T08.20-model-module-scaffold.md) — `:model` scaffold with the `ModelVersion` tag (R3, S)
+  2. [T08.21](tasks/C08/T08.21-model-insulin-action-curve-and-iob.md) — insulin action curve and IOB (R3, M)
+  3. [T08.22](tasks/C08/T08.22-model-default-isf-carb-factor-and-manual-priority.md) — default ISF and $K_{\text{carb}}$, manual priority (R3, M)
+  4. [T08.23](tasks/C08/T08.23-model-carbs-on-board.md) — carbs on board (R3, S); after 2–4 `epic/model` merges into main for the Forecast epic ([D297](journal.md))
+  5. [T08.24](tasks/C08/T08.24-data-f-model-profile.md) — `:data-f` model profile and manual timings, migration 3 (R2, M)
+  6. [T08.25](tasks/C08/T08.25-model-snapshot-service.md) — `:model` snapshot service (R3, M)
+  7. [T08.5](tasks/C08/T08.5-model-personal-insulin-timings.md) — experimental personal insulin curve fitted from the user's history, backtested before use (R3, sliced later)
+  8. [T08.4](tasks/C08/T08.4-model-kcarb-isf-and-iob-cob.md) — experimental personal ISF fitted from the user's correction episodes, backtested before use (R3, sliced later)
+  9. [T08.26](tasks/C08/T08.26-model-daily-balance-isf-and-drift.md) — experimental daily-balance ISF and its drift over time (R3, sliced later)
+  10. [T08.6](tasks/C08/T08.6-model-unexplained-rise-detector.md) — unexplained-rise detector (after T03.5 reaches main)
+  11. [T08.1](tasks/C08/T08.1-audit-spec-section-6-evidence-levels.md) — evidence-level audit of the rest of spec Section 6
 
 ### Later: Forecast, What-if & Predictive Alerts
 

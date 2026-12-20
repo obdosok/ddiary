@@ -1,0 +1,20 @@
+CREATE TABLE manual_insulin_timing (
+    insulin_id TEXT PRIMARY KEY NOT NULL,
+    peak_minutes REAL NOT NULL CHECK (peak_minutes > 0),
+    duration_minutes REAL NOT NULL CHECK (peak_minutes < duration_minutes / 2),
+    updated_at_ms INTEGER NOT NULL
+);
+
+-- One row per insulin catalog id; a new value replaces the whole row.
+upsert:
+INSERT OR REPLACE INTO manual_insulin_timing(insulin_id, peak_minutes, duration_minutes, updated_at_ms)
+VALUES (:insulin_id, :peak_minutes, :duration_minutes, :updated_at_ms);
+
+selectAll:
+SELECT *
+FROM manual_insulin_timing
+ORDER BY insulin_id;
+
+deleteById:
+DELETE FROM manual_insulin_timing
+WHERE insulin_id = :insulin_id;
