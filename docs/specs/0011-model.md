@@ -14,9 +14,9 @@ Level F KMP module, `full` only (`com.ddiary.model`). See [spec 6.1–6.6](../sp
 - `ExponentialInsulinCurve(peakMinutes, durationMinutes, delayMinutes)` (T08.21): the curve family below; `0 < peak < duration / 2`, `delay >= 0`.
 - `DefaultInsulinCurves.forCatalogId(id, category): InsulinActionCurve` (T08.21): the default curve per built-in catalog insulin, the rapid default for any other bolus insulin.
 - `InsulinOnBoard.at(time, doses, curveFor): Double` (T08.21): units of bolus insulin still to act; `doses` are the bolus doses with their catalog id, air shots excluded by the caller ([spec 6.6](../spec.md#66-forecast-curve-and-what-if-mode-insulin-injection-simulator-level-f-full-only)).
-- `ParameterValue<T>(value, origin)` with `ParameterOrigin` `DEFAULT`, `MANUAL` (and later `PERSONAL_EXPERIMENTAL`) (T08.22).
-- `CarbFactorDefaults.fromBodyWeight(kg): ParameterValue<Double>` and `IsfDefaults.fromTotalDailyDose(units): ParameterValue<Double>` (T08.22), both in mg/dL per g and mg/dL per U.
-- `ModelParameters.resolve(manual, defaults): ModelParameterSet` (T08.22): a manual value wins over every other origin; the set carries the `ModelVersion` of each value.
+- `ParameterValue<T>(value, origin, version)` with `ParameterOrigin` `DEFAULT`, `MANUAL` (and later `PERSONAL_EXPERIMENTAL`) (T08.22).
+- `CarbFactorDefaults.fromBodyWeight(kg: Double?): ParameterValue<Double>?` and `IsfDefaults.fromTotalDailyDose(doses: List<InsulinDose>, evaluationTimeMs, utcOffsetSeconds): ParameterValue<Double>?` (T08.22), in mg/dL per g and mg/dL per U; `null` is "no default". `InsulinDose(timeMs, units, isAirShot)` covers bolus and basal; a complete day is a local calendar day fully before the evaluation day.
+- `ModelParameters.resolve(manual: ManualParameters, defaults: ModelParameterSet): ModelParameterSet` (T08.22): a manual value wins over every other origin and carries `ModelVersion("manual", 1)`; `ModelParameterSet(isf, carbFactor)` holds nullable values, each with its own `ModelVersion`.
 - `CarbsOnBoard.at(time, meals): Double` (T08.23): grams still to be absorbed; each meal carries its carbs and its absorption time constant, which the caller sets from the [spec 6.5](../spec.md#65-gastric-emptying-rate-and-carb-sieve-level-f-full-only) speed class.
 
 ## Behavior & Invariants
