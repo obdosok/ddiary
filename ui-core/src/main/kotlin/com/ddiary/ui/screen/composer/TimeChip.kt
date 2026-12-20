@@ -2,6 +2,9 @@ package com.ddiary.ui.screen.composer
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.heightIn
@@ -10,8 +13,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -19,6 +24,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import com.ddiary.ui.R
 import com.ddiary.ui.theme.DdiaryDimensions
 import com.ddiary.ui.theme.DdiaryTypography
@@ -27,6 +33,9 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
 
+/** Test tag of the group holding the offset buttons. */
+internal const val TIME_OFFSETS_TAG = "time_offsets"
+private val OFFSET_CHIP_PADDING = 8.dp
 private const val MINUS_SIGN = "\u2212"
 private const val PLUS_SIGN = "+"
 private const val CARET = "\u25BE"
@@ -57,44 +66,50 @@ internal fun timeChip(state: TimeChipState, enabled: Boolean, controller: TimeCh
                 label = { Text(text = chipLabel(state), style = typography.label) },
                 trailingIcon = { chipCaret(typography) },
             )
-            val earlierMinutes = if (state.editing) EDITOR_EARLIER_MINUTES else EARLIER_OFFSETS_MINUTES
-            earlierMinutes.forEach { minutes ->
-                offsetChip(
-                    label = MINUS_SIGN + minutes,
-                    description = pluralStringResource(
-                        R.plurals.composer_time_earlier_content_description,
-                        minutes,
-                        minutes,
-                    ),
-                    enabled = enabled,
-                    typography = typography,
-                    onClick = { controller.onEarlierClicked(minutes) },
-                )
-            }
-            if (state.editing) {
-                EDITOR_LATER_MINUTES.forEach { minutes ->
-                    offsetChip(
-                        label = PLUS_SIGN + minutes,
-                        description = pluralStringResource(
-                            R.plurals.composer_time_later_content_description,
-                            minutes,
-                            minutes,
-                        ),
-                        enabled = enabled,
-                        typography = typography,
-                        onClick = { controller.onLaterClicked(minutes) },
-                    )
-                }
-            } else if (state.changed) {
-                AssistChip(
-                    onClick = controller::onNowClicked,
-                    enabled = enabled,
-                    modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),
-                    label = { Text(text = stringResource(R.string.composer_time_now), style = typography.label) },
-                )
-            }
+            Row(
+                modifier = Modifier.testTag(TIME_OFFSETS_TAG),
+                verticalAlignment = Alignment.CenterVertically,
+            ) { offsetButtons(state, enabled, controller, typography) }
         }
         if (state.futureClamped) clampMessage(typography)
+    }
+}
+
+/** The offset buttons (and "Now" of a new record) form one group, so the flow wraps it as a whole. */
+@Composable
+private fun offsetButtons(
+    state: TimeChipState,
+    enabled: Boolean,
+    controller: TimeChipController,
+    typography: DdiaryTypography,
+) {
+    val earlierMinutes = if (state.editing) EDITOR_EARLIER_MINUTES else EARLIER_OFFSETS_MINUTES
+    earlierMinutes.forEach { minutes ->
+        offsetChip(
+            label = MINUS_SIGN + minutes,
+            description = pluralStringResource(R.plurals.composer_time_earlier_content_description, minutes, minutes),
+            enabled = enabled,
+            typography = typography,
+            onClick = { controller.onEarlierClicked(minutes) },
+        )
+    }
+    if (state.editing) {
+        EDITOR_LATER_MINUTES.forEach { minutes ->
+            offsetChip(
+                label = PLUS_SIGN + minutes,
+                description = pluralStringResource(R.plurals.composer_time_later_content_description, minutes, minutes),
+                enabled = enabled,
+                typography = typography,
+                onClick = { controller.onLaterClicked(minutes) },
+            )
+        }
+    } else if (state.changed) {
+        AssistChip(
+            onClick = controller::onNowClicked,
+            enabled = enabled,
+            modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),
+            label = { Text(text = stringResource(R.string.composer_time_now), style = typography.label) },
+        )
     }
 }
 
@@ -128,8 +143,10 @@ private fun offsetChip(
     TextButton(
         onClick = onClick,
         enabled = enabled,
+        contentPadding = PaddingValues(horizontal = OFFSET_CHIP_PADDING),
         modifier = Modifier
             .heightIn(min = DdiaryDimensions.minTouchTarget)
+            .widthIn(min = DdiaryDimensions.minTouchTarget)
             .semantics { contentDescription = description },
     ) {
         Text(text = label, style = typography.label)
