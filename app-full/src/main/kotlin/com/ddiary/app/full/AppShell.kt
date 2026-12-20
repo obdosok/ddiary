@@ -33,7 +33,6 @@ import com.ddiary.ui.screen.settings.backgroundActions
 import com.ddiary.ui.screen.settings.BasalScheduleUiState
 import com.ddiary.ui.screen.settings.BasalScheduleViewModel
 import com.ddiary.ui.screen.settings.DataSourcesActions
-import com.ddiary.ui.screen.settings.InjectionSitesActions
 import com.ddiary.ui.screen.settings.NfcPensActions
 import com.ddiary.ui.screen.settings.InsulinEditUiState
 import com.ddiary.ui.screen.settings.InsulinEditViewModel
@@ -212,6 +211,7 @@ private fun settingsDestination(
             catalog = catalogState,
             sites = sitesState,
             dataSources = dataSourcesState,
+            healthConnect = settings.healthConnect.state,
             ai = AiRowSummary(aiState.setUpProvider),
             background = backgroundState.copy(watch = watchState),
             nfcPens = nfcPensState,
@@ -221,17 +221,12 @@ private fun settingsDestination(
             onLanguageClick = { openAppLanguageSettings(context) },
             onRouteChange = onRouteChange,
             onInsulinEdit = { onRouteChange(SettingsRoute.InsulinEdit(it)) },
-            sites = InjectionSitesActions(
-                onAddClick = { onRouteChange(SettingsRoute.SiteEdit(null)) },
-                onSiteClick = { id -> onRouteChange(SettingsRoute.SiteEdit(id)) },
-                onDefaultRowClick = settings.sites::onDefaultRowClick,
-                onDefaultSelected = settings.sites::onDefaultSelected,
-                onDefaultDismiss = settings.sites::onDefaultPickerDismissed,
-            ),
+            sites = injectionSitesActions(settings.sites, onRouteChange),
             dataSources = DataSourcesActions(
                 onRefresh = settings.dataSources::onRefresh,
                 onReview = settings.dataSources::onReviewClicked,
             ),
+            healthConnect = settings.healthConnect.actions,
             background = backgroundActions(settings.background),
             nfcPens = nfcPensActions(settings.nfcPens, application.pen.nfcPens.nfcSystem),
         ),
