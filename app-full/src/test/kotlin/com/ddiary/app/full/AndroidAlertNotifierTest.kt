@@ -5,12 +5,14 @@ import android.app.Application
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
+import com.ddiary.common.Severity
 import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.glucose.GlucoseValue
 import com.ddiary.insights.AlertCommand
 import com.ddiary.insights.AlertKind
 import com.ddiary.insights.AlertParams
+import com.ddiary.platform.background.R as BackgroundR
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -33,8 +35,12 @@ class AndroidAlertNotifierTest {
     private val context: Context = RuntimeEnvironment.getApplication()
     private val manager = context.getSystemService(NotificationManager::class.java)
     private var unit = DisplayUnit.MG_DL
+    private val log = RecordingAlertLog()
 
-    private fun notifier() = AndroidAlertNotifier(context) { unit }
+    private fun notifier() = AndroidAlertNotifier(context, log.failures) { unit }
+
+    private fun command(kind: AlertKind, postId: Long): AlertCommand.Post =
+        if (kind == AlertKind.NO_DATA) noData(postId) else threshold(kind, postId)
 
     private fun threshold(kind: AlertKind, postId: Long) = AlertCommand.Post(
         kind = kind,
@@ -72,6 +78,34 @@ class AndroidAlertNotifierTest {
         assertEquals("alert_high", posted(AlertKind.HIGH)?.channelId)
         assertEquals("alert_no_data", posted(AlertKind.NO_DATA)?.channelId)
         assertEquals(3, AlertKind.entries.map(::alertNotificationId).toSet().size)
+    }
+
+    @Test
+    fun aPostUsesTheMonochromeIconNotTheLauncherIcon() = runBlocking {
+        allow()
+
+        notifier().apply(threshold(AlertKind.LOW, 1L))
+
+        val notification = assertNotNull(posted(AlertKind.LOW))
+        assertEquals(BackgroundR.drawable.ddiary_ongoing_notification, notification.smallIcon.resId)
+        assertEquals(BackgroundR.drawable.ddiary_ongoing_notification, notification.publicVersion?.smallIcon?.resId)
+    }
+
+    @Test
+    fun theOkActionAndTheDismissalOfEveryKindHaveDistinctRequestCodes() = runBlocking {
+        allow()
+        val notifier = notifier()
+        AlertKind.entries.forEachIndexed { index, kind -> notifier.apply(command(kind, index + 1L)) }
+
+        val codes = AlertKind.entries.flatMap { kind ->
+            val notification = assertNotNull(posted(kind))
+            listOf(
+                shadowOf(notification.actions.single().actionIntent).requestCode,
+                shadowOf(notification.deleteIntent).requestCode,
+            )
+        }
+
+        assertEquals(AlertKind.entries.size * 2, codes.toSet().size, "request codes: $codes")
     }
 
     @Test
@@ -163,6 +197,11 @@ class AndroidAlertNotifierTest {
         notifier().apply(threshold(AlertKind.LOW, 1L))
 
         assertNull(posted(AlertKind.LOW))
+        val record = synchronized(log.records) { log.records.single() }
+        assertEquals("alerts.post_skipped_no_permission", record.eventCode.value)
+        assertEquals(Severity.WARN, record.severity)
+        assertNull(record.error)
+        assertEquals("trace-1", record.traceId.value)
     }
 
     @Test

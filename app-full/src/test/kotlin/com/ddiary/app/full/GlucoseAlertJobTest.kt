@@ -131,16 +131,15 @@ class GlucoseAlertJobTest {
     }
 
     @Test
-    fun aFailingRunIsLoggedAndTheCollectionRestartsWithTheNextTrigger() = runBlocking {
+    fun aFailingRunIsLoggedAndTheRestartEvaluatesWithoutWaitingForATick() = runBlocking {
         failRuns = 1
         val job = job()
         job.onStart(scope)
 
-        withTimeout(5_000) { while (subscribed < 2) kotlinx.coroutines.delay(10) }
-        awaitSubscribers()
-        job.onTick()
+        // No tick is sent: the restart after the failed run evaluates on its own.
         withTimeout(5_000) { applied.receive() }
 
+        assertEquals(2, subscribed)
         assertEquals("alerts.run_failed", synchronized(logged) { logged.single() }.eventCode.value)
         scope.cancel()
     }

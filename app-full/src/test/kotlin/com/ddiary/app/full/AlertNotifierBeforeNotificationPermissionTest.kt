@@ -30,7 +30,7 @@ class AlertNotifierBeforeNotificationPermissionTest {
             postId = 1L,
         )
 
-        AndroidAlertNotifier(context) { DisplayUnit.MG_DL }.apply(command)
+        AndroidAlertNotifier(context, RecordingAlertLog().failures) { DisplayUnit.MG_DL }.apply(command)
 
         val manager = context.getSystemService(NotificationManager::class.java)
         assertNotNull(shadowOf(manager).getNotification(alertNotificationId(AlertKind.NO_DATA)))

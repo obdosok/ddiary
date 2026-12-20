@@ -14,6 +14,7 @@ import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.insights.AlertCommand
 import com.ddiary.insights.AlertKind
 import com.ddiary.insights.AlertParams
+import com.ddiary.platform.background.R as BackgroundR
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
@@ -24,6 +25,9 @@ internal fun interface AlertNotifier {
 }
 
 private const val NOTIFICATION_ID_BASE = 4111
+
+// The monochrome ongoing icon: the launcher icon shows as a grey square in the status bar (spec 0015 §3).
+private val alertSmallIcon = BackgroundR.drawable.ddiary_ongoing_notification
 
 internal fun alertNotificationId(kind: AlertKind): Int = NOTIFICATION_ID_BASE + kind.ordinal
 
@@ -39,6 +43,7 @@ private data class AlertText(val title: String, val text: String)
 
 internal class AndroidAlertNotifier(
     private val context: Context,
+    private val failures: AlertFailureLog,
     private val displayUnit: suspend () -> DisplayUnit,
 ) : AlertNotifier {
     private val manager = context.getSystemService(NotificationManager::class.java)
@@ -50,7 +55,11 @@ internal class AndroidAlertNotifier(
     override suspend fun apply(command: AlertCommand) {
         when (command) {
             is AlertCommand.Clear -> manager.cancel(alertNotificationId(command.kind))
-            is AlertCommand.Post -> if (postingAllowed()) post(command, displayUnit())
+            is AlertCommand.Post -> if (postingAllowed()) {
+                post(command, displayUnit())
+            } else {
+                failures.warn(AlertFailureLog.POST_SKIPPED_NO_PERMISSION)
+            }
         }
     }
 
@@ -79,7 +88,7 @@ internal class AndroidAlertNotifier(
         val text = alertText(command, unit)
         val acknowledgement = AlertAcknowledgement(kind, command.postId)
         val builder = NotificationCompat.Builder(context, alertChannelId(kind))
-            .setSmallIcon(context.applicationInfo.icon)
+            .setSmallIcon(alertSmallIcon)
             .setContentTitle(text.title)
             .setContentText(text.text)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -94,7 +103,7 @@ internal class AndroidAlertNotifier(
 
     private fun publicVersion(kind: AlertKind, title: String) =
         NotificationCompat.Builder(context, alertChannelId(kind))
-            .setSmallIcon(context.applicationInfo.icon)
+            .setSmallIcon(alertSmallIcon)
             .setContentTitle(title)
             .build()
 

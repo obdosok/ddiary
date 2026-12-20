@@ -29,14 +29,19 @@ internal class AlertFailureLog(
     private val clock: Clock,
     private val ids: IdGenerator,
 ) {
-    fun error(code: LogEventCode, throwable: Throwable) {
+    fun error(code: LogEventCode, throwable: Throwable) =
+        log(Severity.ERROR, code, RedactedError.from(throwable))
+
+    fun warn(code: LogEventCode) = log(Severity.WARN, code, error = null)
+
+    private fun log(severity: Severity, code: LogEventCode, error: RedactedError?) {
         logger.log(
             LogRecord(
                 traceId = TraceId(ids.nextId()),
                 utcEpochMs = clock.nowUtcEpochMs(),
-                severity = Severity.ERROR,
+                severity = severity,
                 eventCode = code,
-                error = RedactedError.from(throwable),
+                error = error,
             ),
         )
     }
@@ -44,6 +49,7 @@ internal class AlertFailureLog(
     companion object {
         val POST_FAILED = LogEventCode("alerts.post_failed")
         val RUN_FAILED = LogEventCode("alerts.run_failed")
+        val POST_SKIPPED_NO_PERMISSION = LogEventCode("alerts.post_skipped_no_permission")
     }
 }
 
@@ -82,6 +88,8 @@ internal class GlucoseAlertJob(
             rethrowFatal(failure)
             failures.error(AlertFailureLog.RUN_FAILED, failure)
             delay(restartDelayMs)
+            // The failed run may have used the trigger that starts the next one: evaluate after the restart.
+            ticks.trySend(Unit)
         }
     }
 
@@ -97,6 +105,6 @@ internal class GlucoseAlertJob(
 
     private companion object {
         const val MAX_TICK_INTERVAL_MS = 6 * 60_000L
-        const val RESTART_DELAY_MS = 5 * 60_000L
+        const val RESTART_DELAY_MS = 30_000L
     }
 }
