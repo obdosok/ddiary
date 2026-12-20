@@ -145,7 +145,7 @@ Multiple ways of entering nutritional information (macros and calories) are supp
   - each component's unit size can be changed to grams per unit, and its macros per unit rescale proportionally; small, medium, and large sizes are offered only where the food source gives grams for them ([D119](journal.md));
   - each component keeps where its macros came from (manual, history, library, barcode, LLM, or label), and a mixed dish such as soup can be one component marked as a dish;
   - the meal description and the component search suggest past meals (a pick copies every component), past components, and the embedded library, so macros fill in without typing; an LLM estimate of a single component (text only, Section 7) is the fallback when nothing matches;
-  - optional **eating details**, hidden by default: how long the meal lasted (at once, about 15, about 30, or 45+ minutes) and each component's texture (liquid, soft, or solid; prefilled from the library when known). Not set means unknown and is never filled with a default; imported meals have none. Both may change how fast carbohydrates raise glucose (`hypothesis`); recording them is Level A, and any use in the model is Level F (open question 10);
+  - optional **eating details**, hidden by default: how long the meal lasted (at once, about 15, about 30, or 45+ minutes) and each component's texture (liquid, soft, or solid; prefilled from the library when known). Not set means unknown and is never filled with a default; imported meals have none. Liquids raise glucose faster and solids with a lag (`research`, [research 0011](research/0011-meal-absorption-for-the-forecast.md)); the size of that shift and any duration effect are `hypothesis`, and the model uses them only after the T09.1 backtest ([D330](journal.md)); recording them is Level A, and any use in the model is Level F (open question 10);
   - a **whole-meal portion factor** (for example ×1.5) scales every component with proportional recalculation of macros; the factor is stored with the meal, shown in History, and kept by Repeat;
    - whenever macros are edited manually (as a whole, per component, or via the portion slider), calories are **recalculated automatically** using the deterministic formula: `kcal = carbs × 4 + protein × 4 + fat × 9`.
 
@@ -209,7 +209,7 @@ The app includes a dedicated Settings screen managing units, the insulin catalog
 ### 5.1. Global Units, Target Range, and Language *(Mixed: Levels A, B)*
 - **`mg/dL` ↔ `mmol/L` toggle *(Level A)*:** conversion factor `1 mmol/L = 18.0182 mg/dL` (as in `GlucoseValue`). Applies **globally** across the entire app: chart, history feed, manual input fields, widget, and (in `full`) model parameters and forecasts.
 - **Target range and thresholds *(Level B, `full` only)*:** configuration of target level (reference ~100 mg/dL), **lower bound (hypoglycemia threshold)** for alerts, and upper bound.
-- **"No glucose data" alert *(Level B, `full` only)*:** fires a local notification when no new glucose reading arrives for `N` minutes. Default `N` is **20 minutes**, user-configurable from **15 to 60 minutes** or disabled. Kept in Level B (`full` only) for now; moving it to Level A depends on the store/MDR research ([Research 0002](research/0002-store-editions-mdr.md)).
+- **"No glucose data" alert *(Level B, `full` only)*:** fires a local notification when no new glucose reading arrives for `N` minutes. Default `N` is **20 minutes**, user-configurable from **15 to 60 minutes**; it cannot be turned off or paused and repeats at most every 45 minutes ([D330](journal.md)). Kept in Level B (`full` only) for now; moving it to Level A depends on the store/MDR research ([Research 0002](research/0002-store-editions-mdr.md)).
 - **Interface language *(Level A)*:** app language selection (see Section 8.3).
 
 ### 5.2. Insulin Catalog and Basal Schedule *(Mixed: Levels A, F)*
@@ -307,11 +307,13 @@ ISF indicates how much blood glucose is lowered by **1 U of rapid-acting insulin
   - An interactive simulation control on the chart presented as a **slider from 0 to 10 U of insulin** that **always starts at 0**.
   - Moving the slider recalculates and draws only the hypothetical forecast curve band in real time using the currently active model and user parameters (ISF, insulin timings, current IOB/COB).
   - **Hard safety limits:** the UI never highlights or selects a "best" dose, never recommends a dose, and **never copies the slider value into the diary**.
+- **Slow-meal dip:** with a slow meal (e.g. 80 g carbohydrate of buckwheat with fatty chicken and salad) insulin given at once outpaces the carbohydrates and glucose dips to a hypo after about 40 minutes (`observation`, owner, [D330](journal.md)). The forecast and What-if must show such a dip from the meal's speed class and the insulin curve, visually only, with no dose or timing advice; the curve side is coordinated with the model lead (open question 10.12).
 - Both the forecast model and "What-if" mode are strictly for visual modeling and retrospective self-analysis and are not a bolus calculator or medical recommendation.
 
 ### 6.7. Live Analysis and Hypoglycemia Risk Notifications *(Level F, `full` only)*
 - Data is analyzed **in real time** as each new CGM reading arrives.
 - **Predictive hypoglycemia notification:** if the forecast curve crosses the user's configured **lower bound** within the next **20–30 minutes**, the app sends a system notification warning of impending hypoglycemia risk (showing current glucose, forecasted level, and time until threshold crossing).
+- **Night gentle mode:** between 0 and 7 h local time the predictive alert first vibrates briefly and escalates to the full alarm if not acknowledged within 5 minutes, as in diapilot ([D330](journal.md)); a confirmed low is always the full Level B low alert.
 - The 30-minute unexplained rise detector runs in the same live loop (see Section 3.4).
 
 ### 6.8. Architectural Extensibility of the Forecast Model *(Level F, `full` only)*
@@ -417,7 +419,7 @@ Analytics, range interpretation, and threshold notifications:
 - **TIR / TBR / GMI** and **AGP** (see Section 6.9);
 - target range lines on the chart and widget;
 - delta and trend when computed by the app rather than provided by the source;
-- threshold alerts and the "no glucose data for N minutes" alert (default 20 min, configurable 15–60 min or disabled; moving it to Level A depends on [Research 0002](research/0002-store-editions-mdr.md)).
+- threshold alerts and the "no glucose data for N minutes" alert (default 20 min, configurable 15–60 min, cannot be turned off, [D330](journal.md); moving it to Level A depends on [Research 0002](research/0002-store-editions-mdr.md)).
 
 ### 9.3. Level F — `full` Only
 Direct sensor communication, calibration, and physiological modeling:
@@ -452,7 +454,7 @@ Direct sensor communication, calibration, and physiological modeling:
    - Numeric thresholds for flat glucose before an injection (e.g., $|\Delta BG| \le 0.1\text{ mmol/L}$ per 5 min over 15–30 min).
    - Numeric thresholds for the 30-minute unexplained rise detector (e.g., total rise $\ge 1.5\text{–}2.0\text{ mmol/L}$ with positive slope across most 5-minute intervals and no active meal).
 2. **Sensor calibration details:** resolved — a fading meter offset instead of WLS, with its bounds, rate guard and rewrite window in the [`:calibration` module spec](specs/0010-calibration.md) ([D210](journal.md), [D211](journal.md)).
-3. **Hypoglycemia risk notification behavior:** resolved for the Level B low, high and no-data alerts — repeat every 5 minutes until acknowledged, then once per episode (low re-alerts after 20 minutes still below, settable; high once, optional first-alert delay), re-arm after 15 minutes back in range, opt-in Do Not Disturb override for low and no data ([research 0012](research/0012-glucose-alerts-and-forecast-behaviour.md), [D323](journal.md)); owner decisions [D328](journal.md): every alert can be turned off (no forced level-2 alert), a silence of up to 6 hours covers all alerts, a vibration-only setting instead of escalation, a neutral lock-screen title; and the predictive low alert is settled with research 0012 Part B.
+3. **Hypoglycemia risk notification behavior:** resolved for the Level B low, high and no-data alerts — repeat every 5 minutes until acknowledged, then once per episode (low re-alerts after 20 minutes still below, settable; high once, optional first-alert delay), re-arm after 15 minutes back in range, opt-in Do Not Disturb override for low and no data ([research 0012](research/0012-glucose-alerts-and-forecast-behaviour.md), [D323](journal.md)); owner decisions [D328](journal.md) as revised by [D330](journal.md) (as in diapilot): the low and high alerts can be turned off, the no-data alert cannot; no global silence, only a pause after a carb logged during a low; a low lasting 25 minutes escalates; vibration only as a sound setting; the full alert on the lock screen; and the predictive low alert is settled with research 0012 Part B.
 4. **Excluding "dirty" days from the ISF rolling window and minimum sample size for insulin timings:**
    - Behavior when a meal/bolus occurs near 04:00 or CGM data has gaps.
    - Minimum number of valid episodes required to switch from manufacturer timings to personally calculated timings.

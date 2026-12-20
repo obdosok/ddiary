@@ -74,6 +74,8 @@ From about 160 days with about 85 % CGM coverage and 734 meals (96 % with fat an
 - A late fat-protein rise is mostly hidden by later correction boluses (81 % of high fat-protein meals had one); in the few meals without one (n = 6–8) glucose stayed flat or rose from 2 to 5 hours, with a second peak in most. This is consistent with [6][7] at low confidence.
 - Texture and duration are too sparsely recorded to test (liquid meals n = 2–3).
 
+- **Owner observation** (`observation`, [D330](../journal.md)): with a slow meal (e.g. 80 g carbohydrate of buckwheat with fatty chicken and salad) insulin given at once outpaces the carbohydrates and leads to a hypo after about 40 minutes; the forecast must be able to show this dip from the speed class and the insulin curve.
+
 ### Comparison: the owner's earlier app (diapilot)
 
 Described, not copied [24]:
@@ -87,7 +89,7 @@ Described, not copied [24]:
 1. **Amplitude** comes only from carbohydrate grams and the model's `K_carb`; no separate fat or protein amplitude term by default.
 2. **Timing:** a carbohydrate appearance curve with a per-meal speed class. The defaults are the measured T1D curves of [4] (fast: half by about 100 minutes; slow: half by about 175 minutes) `research`; a meal with at least two fat-protein units (100 kcal of fat and protein each) uses the slow class `hypothesis`, to be checked by the backtest. A dish's own curve replaces the class once it has enough clean episodes (T09.1 backtest).
 3. **Late fat-protein effect** and the **kcal queue with carb sieve** of spec 6.5 are optional experimental engine variants (`hypothesis`), compared in the backtest, never default parameters until the backtest and the owner approve. The spec 6.5 population default for liquid carbohydrate is 120–180 kcal/hour `research`.
-4. **Texture:** liquids faster and solids with a lag is supported by research; the size of the shift for the owner's meals is not. Duration stays `hypothesis`. Both enter only as backtested modifiers (open question 10.10 stays open until T09.1). Raising spec 3.2's texture claim from `hypothesis` is the owner's decision.
+4. **Texture:** liquids faster and solids with a lag is supported by research; the size of the shift for the owner's meals is not. Duration stays `hypothesis`. Both enter only as backtested modifiers (open question 10.10 stays open until T09.1). Owner decision ([D330](../journal.md)): the direction is `research`, the size stays `hypothesis`, and the model uses texture only after the T09.1 backtest.
 5. **No glycaemic index from the LLM:** not pursued, because mixed-meal values are biased and no LLM estimate is validated; the threat model is unchanged. Speed class comes from the logged macros and texture.
 6. **Backtest needs** (T09.1): an insulin-activity model so meal effects are not confounded by boluses; all meals, not only isolated ones; a fitted meal-start offset; forecast error at 30–300 minutes split by fat-protein units and texture; a held-out period. The band widens for slow meals and for meals eaten when glucose is high [21][22].
 

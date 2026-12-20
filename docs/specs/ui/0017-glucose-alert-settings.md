@@ -23,15 +23,16 @@
 | High alert | Switch | Off ([D326](../../journal.md)) | — | `AlertSettings.highEnabled` |
 | High: alert only after | Picker: at once, 15, 30, 45, 60 min | At once | 0–60 | `highFirstAlertDelayMinutes` |
 | High: alert again if still high | Picker: Off, 1 h, 2 h, 3 h | Off | 60–180 min or off | `highRealertMinutes` |
-| No glucose data | Picker: Off, 15, 20, 30, 45, 60 min | 20 min | 15–60 or off (spec 5.1) | `noDataMinutes` |
-| Silence all alerts | Row: "Silence for…" picker 30 min, 1, 2, 4, 6 h; while active it shows "Silenced until 14:30" and "End now" | Not silenced | at most 6 h ([D328](../../journal.md)) | `AlertSettings.silencedUntilUtcMs` |
+| No glucose data | Picker: 15, 20, 30, 45, 60 min | 20 min | 15–60; cannot be turned off ([D330](../../journal.md)) | `noDataMinutes` |
+| Low: pause after a carb | Switch, then picker 5, 10, 15, 20, 30, 45 min | On, 20 min | 5–45 ([D330](../../journal.md)) | `rescuePauseMinutes` (null = off) |
+| Low: alarm if low for | Picker 10, 15, 20, 25, 30, 45, 60 min | 25 min | 10–60 ([D330](../../journal.md)) | `persistentLowMinutes` |
 | Alert sound | Picker: Sound and vibration, Vibration only | Sound and vibration | — | `AlertSettings.vibrationOnly` ([D328](../../journal.md)) |
 | Override Do Not Disturb | Row with status ("Allowed" / "Not allowed") and an "Open settings" action | Not allowed | Opens the system notification-policy access screen; never required | Android notification-policy access |
 
 - The low and high rows show their bound from the target range in the global unit ("below 3.9 mmol/L", "above 10.0 mmol/L"); the bound is changed only in the Target range dialog.
 - The dependent pickers are hidden while their switch is off.
-- **Silence** covers the low, high and no-data alerts alike; when it ends, a condition still present alerts at the next check ([T07.21](../../tasks/C07/T07.21-alert-silence-and-vibration-only.md)). Every alert can be turned off; none is forced on ([D328](../../journal.md)).
-- **Lock screen:** an alert shows only the neutral title "ddiary: alert" until the phone is unlocked ([T11.51](../../tasks/C11/T11.51-alert-lock-screen-and-vibration-only.md)).
+- **No global silence** ([D330](../../journal.md)): after a meal with carbohydrate is logged during a low, the low alert pauses for the set minutes; if the low lasts the "alarm if low for" time, an alarm repeats every 10 minutes whatever was paused or acknowledged ([T07.22](../../tasks/C07/T07.22-alerts-as-diapilot.md)). The low and high alerts can be turned off; the no-data alert cannot and repeats at most every 45 minutes.
+- **Lock screen:** the full alert shows, as in diapilot ([D330](../../journal.md), [T11.52](../../tasks/C11/T11.52-alert-escalation-and-lock-screen.md)).
 - **Saving:** every change saves at once (no Save button); `:app-full` stores the values through `LevelBSettingsStore` (SharedPreferences, [D143](../../journal.md), shared with the EP05 lead, [D322](../../journal.md)).
 - **Do Not Disturb:** when access is granted after the alert channels exist, `:app-full` recreates the low and no-data channels under new ids with the bypass, because a channel's bypass cannot change after creation (research 0012 Part A).
 
@@ -69,13 +70,11 @@
 | `alert_settings_at_once` | At once | Сразу | |
 | `alert_settings_minutes` | %1$d min | %1$d мин | |
 | `alert_settings_hours` | %1$d h | %1$d ч | |
-| `alert_settings_silence` | Silence alerts | Отключить оповещения | |
-| `alert_settings_silenced_until` | Silenced until %1$s | Отключены до %1$s | local time |
-| `alert_settings_silence_end` | End now | Включить сейчас | |
+| `alert_settings_rescue_pause` | Pause after a carb | Пауза после углеводов | |
+| `alert_settings_persistent_low` | Alarm if low for | Тревога, если низкая дольше | |
 | `alert_settings_sound` | Alert sound | Звук оповещений | |
 | `alert_settings_sound_on` | Sound and vibration | Звук и вибрация | |
 | `alert_settings_vibration_only` | Vibration only | Только вибрация | |
-| `alert_lock_screen_title` | ddiary: alert | ddiary: оповещение | Lock-screen public version, no value |
 | `alert_settings_dnd` | Override Do Not Disturb | Обходить режим «Не беспокоить» | Low and no-data alerts only |
 | `alert_settings_dnd_allowed` | Allowed | Разрешено | |
 | `alert_settings_dnd_not_allowed` | Not allowed | Не разрешено | |
