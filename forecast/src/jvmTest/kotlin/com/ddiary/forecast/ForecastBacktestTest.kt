@@ -35,6 +35,18 @@ class ForecastBacktestTest {
     }
 
     @Test
+    fun bandCoverageIsTheShareOfActualsBetweenTheBandEdges() {
+        val cases = listOf(
+            backtestCase(actual = mapOf(30 to 100.5)),
+            backtestCase(actual = mapOf(30 to 105.0)),
+            backtestCase(actual = mapOf(30 to 99.0)),
+            backtestCase(actual = mapOf(30 to 98.9)),
+        )
+        val stats = ForecastBacktest.run(ConstantEngine(100.0), cases).stats(BacktestGroup.ALL, 30)!!
+        assertEquals(0.5, stats.bandCoverage!!, EPS)
+    }
+
+    @Test
     fun biasIsPredictedMinusActual() {
         val report = ForecastBacktest.run(ConstantEngine(120.0), listOf(backtestCase(actual = mapOf(30 to 100.0))))
         assertEquals(20.0, report.stats(BacktestGroup.ALL, 30)!!.engine.bias, EPS)

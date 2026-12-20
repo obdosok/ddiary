@@ -15,7 +15,13 @@ private const val ACTUAL_TOLERANCE_MS = 5 * MS_PER_MINUTE
 /** Meals this far before the origin set the group of a case. Evidence `hypothesis`; research 0011 absorption span. */
 private const val MEAL_WINDOW_MS = 4 * 60 * MS_PER_MINUTE
 
-private data class Sample(val group: BacktestGroup, val horizonMinutes: Int, val engine: Double, val baseline: Double)
+private data class Sample(
+    val group: BacktestGroup,
+    val horizonMinutes: Int,
+    val engine: Double,
+    val baseline: Double,
+    val inBand: Boolean,
+)
 
 /** Rolling-origin replay of an engine against the repeat-the-current-value baseline (spec 0012 rule 10). */
 object ForecastBacktest {
@@ -36,7 +42,7 @@ object ForecastBacktest {
     }
 
     private fun samples(case: BacktestCase, result: ForecastResult, current: Double): List<Sample> {
-        val predictions = result.points.associate { it.timeMs to it.mgDl }
+        val predictions = result.points.associateBy { it.timeMs }
         val group = mealGroup(case.context)
         return BACKTEST_HORIZONS_MINUTES.mapNotNull { horizon ->
             val target = case.context.nowMs + horizon * MS_PER_MINUTE
@@ -45,7 +51,8 @@ object ForecastBacktest {
             if (predicted == null || actual == null) {
                 null
             } else {
-                Sample(group, horizon, predicted - actual, current - actual)
+                val inBand = actual in predicted.lowMgDl..predicted.highMgDl
+                Sample(group, horizon, predicted.mgDl - actual, current - actual, inBand)
             }
         }
     }
@@ -72,6 +79,11 @@ object ForecastBacktest {
         if (samples.isEmpty()) {
             null
         } else {
-            HorizonStats(horizon, ErrorStats.of(samples.map { it.engine }), ErrorStats.of(samples.map { it.baseline }))
+            HorizonStats(
+                horizon,
+                ErrorStats.of(samples.map { it.engine }),
+                ErrorStats.of(samples.map { it.baseline }),
+                samples.count { it.inBand }.toDouble() / samples.size,
+            )
         }
 }

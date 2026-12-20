@@ -29,7 +29,7 @@ class BandTableFromBacktestTest {
         )!!
         assertEquals(version, table.version)
         assertEquals(
-            listOf(BandAnchor(0, 0.0, 0.0), BandAnchor(30, -10.0, 12.0), BandAnchor(60, -25.0, 30.0)),
+            listOf(BandAnchor(0, 0.0, 0.0), BandAnchor(30, -12.0, 10.0), BandAnchor(60, -30.0, 25.0)),
             table.anchors,
         )
     }
@@ -47,7 +47,7 @@ class BandTableFromBacktestTest {
             version,
         )!!
         assertEquals(
-            listOf(BandAnchor(30, -20.0, 25.0), BandAnchor(60, -20.0, 30.0), BandAnchor(90, -40.0, 30.0)),
+            listOf(BandAnchor(30, -25.0, 20.0), BandAnchor(60, -30.0, 20.0), BandAnchor(90, -30.0, 40.0)),
             table.anchors.drop(1),
         )
     }
@@ -88,7 +88,15 @@ class BandTableFromBacktestTest {
         assertEquals(ForecastHealth.OK, result.health)
         assertTrue(version in result.parameterVersions)
         val atThirty = result.points.first { it.timeMs == NOW_MS + 30 * MINUTE_MS }
-        assertEquals(atThirty.mgDl - 10.0, atThirty.lowMgDl, 1e-9)
-        assertEquals(atThirty.mgDl + 12.0, atThirty.highMgDl, 1e-9)
+        assertEquals(atThirty.mgDl - 12.0, atThirty.lowMgDl, 1e-9)
+        assertEquals(atThirty.mgDl + 10.0, atThirty.highMgDl, 1e-9)
+    }
+
+    @Test
+    fun aPredictionThatIsTooLowGetsABandAboveIt() {
+        // errors are predicted minus actual: -80 and -20 mean the actual lay 20 to 80 mg/dL above the prediction
+        val rows = report(Triple(30, 40, -50.0 to -10.0), Triple(60, 40, -80.0 to -20.0))
+        val table = BandTable.fromBacktest(rows, version)!!
+        assertEquals(BandAnchor(60, 0.0, 80.0), table.anchors.last())
     }
 }

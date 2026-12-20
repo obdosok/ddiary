@@ -6,9 +6,11 @@ import com.ddiary.model.ModelVersion
 private const val DEFAULT_MIN_SAMPLES = 30
 
 /**
- * Builds a personal table from the ALL group of a backtest: errors are the 10th and 90th percentiles, widened to a
- * running maximum so the band never narrows with the horizon. Stops at the first horizon below [minSamples]; null when
- * no horizon qualifies (the caller keeps [BandTable.population]).
+ * Builds a personal table from the ALL group of a backtest. A backtest error is predicted minus actual and the
+ * band holds the actual around the prediction, so its edges are the negated 90th and 10th percentiles: a
+ * prediction that is too low gets a band above it. Edges widen to a running maximum so the band never narrows
+ * with the horizon. Stops at the first horizon below [minSamples]; null when no horizon qualifies (the caller
+ * keeps [BandTable.population]).
  */
 fun BandTable.Companion.fromBacktest(
     report: BacktestReport,
@@ -21,8 +23,8 @@ fun BandTable.Companion.fromBacktest(
     var low = 0.0
     var high = 0.0
     val anchors = qualified.map {
-        low = minOf(low, it.engine.p10)
-        high = maxOf(high, it.engine.p90)
+        low = minOf(low, -it.engine.p90)
+        high = maxOf(high, -it.engine.p10)
         BandAnchor(it.horizonMinutes, low, high)
     }
     return if (anchors.isEmpty()) null else BandTable(version, listOf(BandAnchor(0, 0.0, 0.0)) + anchors)
