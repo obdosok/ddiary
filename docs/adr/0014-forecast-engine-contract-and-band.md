@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed (2026-12-20)
+Accepted (2026-12-20)
 
 ## Based on research
 
