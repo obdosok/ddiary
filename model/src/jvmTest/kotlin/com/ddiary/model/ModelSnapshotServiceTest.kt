@@ -19,10 +19,9 @@ class ModelSnapshotServiceTest {
 
     private val insulin = FakeInsulinRange()
     private val meals = FakeMeals()
-    private val catalog = FakeCatalog()
     private val profile = FakeProfile()
     private val service = ModelSnapshotService(
-        insulin, meals, catalog, profile, RecordingLogger(), CountingIdGenerator(),
+        insulin, meals, profile, RecordingLogger(), CountingIdGenerator(),
     )
 
     private fun localDayStart(index: Long) = index * day - 5 * hour
@@ -31,7 +30,6 @@ class ModelSnapshotServiceTest {
 
     @Test
     fun airShotsAndBasalNeverEnterBolusDosesOrIob() = runTest {
-        catalog.entries = listOf(catalogEntry("lantus", InsulinCategory.BASAL))
         insulin.records = listOf(
             insulinRecord(now - hour, 4.0),
             insulinRecord(now - hour, 2.0, isAirShot = true),
@@ -58,7 +56,6 @@ class ModelSnapshotServiceTest {
 
     @Test
     fun basalIsCountedInTheTotalDailyDoseButAirShotsAreNot() = runTest {
-        catalog.entries = listOf(catalogEntry("lantus", InsulinCategory.BASAL))
         insulin.records = (17L..19L).flatMap { d ->
             val start = localDayStart(d) + hour
             listOf(
@@ -101,14 +98,13 @@ class ModelSnapshotServiceTest {
     }
 
     @Test
-    fun anIdMissingFromTheCatalogGetsTheRapidDefault() = runTest {
+    fun anUnknownInsulinIdGetsTheRapidDefault() = runTest {
         val curve = assertIs<ExponentialInsulinCurve>(snapshot().curveFor("custom-unknown"))
         assertEquals(105.0, curve.peakMinutes, tolerance)
     }
 
     @Test
-    fun aBolusDoseOfAnInsulinNowCatalogedAsBasalStillCountsAsBolus() = runTest {
-        catalog.entries = listOf(catalogEntry("custom-1", InsulinCategory.BASAL))
+    fun aBolusRecordCountsAsBolusWhateverItsInsulinId() = runTest {
         insulin.records = listOf(insulinRecord(now - hour, 4.0, "custom-1"))
         val result = snapshot()
         assertEquals(listOf(BolusDose(now - hour, 4.0, "custom-1")), result.bolusDoses)
@@ -118,8 +114,7 @@ class ModelSnapshotServiceTest {
     }
 
     @Test
-    fun curveForNeverThrowsForABasalCatalogId() = runTest {
-        catalog.entries = listOf(catalogEntry("lantus", InsulinCategory.BASAL))
+    fun curveForNeverThrowsForABasalInsulinId() = runTest {
         val curve = assertIs<ExponentialInsulinCurve>(snapshot().curveFor("lantus"))
         assertEquals(105.0, curve.peakMinutes, tolerance)
     }

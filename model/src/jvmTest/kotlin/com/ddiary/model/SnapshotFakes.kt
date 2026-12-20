@@ -6,7 +6,6 @@ import com.ddiary.common.Logger
 import com.ddiary.dataf.ManualInsulinTiming
 import com.ddiary.dataf.ModelProfile
 import com.ddiary.dataf.ModelProfileRepository
-import com.ddiary.diary.InsulinCatalogRepository
 import com.ddiary.diary.InsulinRangeReadRepository
 import com.ddiary.diary.InsulinRecord
 import com.ddiary.diary.MealImportWrite
@@ -15,7 +14,6 @@ import com.ddiary.diary.MealReading
 import com.ddiary.diary.MealRepository
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
-import com.ddiary.domain.insulin.InsulinCatalogEntry
 import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.domain.insulin.InsulinUnits
 import com.ddiary.domain.meal.MealComponent
@@ -87,19 +85,6 @@ internal class FakeMeals : MealRepository {
     override suspend fun restore(id: String): Boolean = false
 }
 
-internal class FakeCatalog : InsulinCatalogRepository {
-    var entries: List<InsulinCatalogEntry> = emptyList()
-    var failure: Throwable? = null
-
-    override fun observeEntries(): Flow<List<InsulinCatalogEntry>> = flowOrFailure(failure) { entries }
-
-    override suspend fun insertCustom(entry: InsulinCatalogEntry) = Unit
-
-    override suspend fun updateCustom(entry: InsulinCatalogEntry, changeCategory: Boolean) = Unit
-
-    override suspend fun setHidden(id: String, hidden: Boolean) = Unit
-}
-
 internal class FakeProfile : ModelProfileRepository {
     var profile = ModelProfile(null, null, null, null)
     var timings: List<ManualInsulinTiming> = emptyList()
@@ -147,14 +132,4 @@ internal fun mealReading(timeMs: Long, carbsGrams: Double?) = MealReading(
     eventTime = EventTime(timeMs, 0),
     externalId = null,
     updatedAtMs = timeMs,
-)
-
-internal fun catalogEntry(id: String, category: InsulinCategory) = InsulinCatalogEntry(
-    id = id,
-    name = id,
-    category = category,
-    onset = null,
-    peak = null,
-    totalDuration = null,
-    isBuiltIn = true,
 )

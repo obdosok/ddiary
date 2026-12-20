@@ -13,10 +13,9 @@ class ModelSnapshotFailureTest {
     private val now = 1_800_000_000_000L
     private val insulin = FakeInsulinRange()
     private val meals = FakeMeals()
-    private val catalog = FakeCatalog()
     private val profile = FakeProfile()
     private val logger = RecordingLogger()
-    private val service = ModelSnapshotService(insulin, meals, catalog, profile, logger, CountingIdGenerator())
+    private val service = ModelSnapshotService(insulin, meals, profile, logger, CountingIdGenerator())
 
     private suspend fun failure(): ModelSnapshotException =
         assertFailsWith<ModelSnapshotException> { service.snapshotAt(now, 0) }
@@ -39,13 +38,6 @@ class ModelSnapshotFailureTest {
     @Test
     fun aMealReadFailureIsLoggedOnceAndSurfacesTyped() = runTest {
         meals.failure = IllegalStateException("x")
-        assertEquals(ModelSnapshotException.Reason.DIARY_READ_FAILED, failure().reason)
-        assertLoggedOnce("model.diary_read_failed")
-    }
-
-    @Test
-    fun aCatalogReadFailureIsLoggedOnceAndSurfacesTyped() = runTest {
-        catalog.failure = IllegalStateException("x")
         assertEquals(ModelSnapshotException.Reason.DIARY_READ_FAILED, failure().reason)
         assertLoggedOnce("model.diary_read_failed")
     }

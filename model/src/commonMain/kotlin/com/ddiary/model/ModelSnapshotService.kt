@@ -10,7 +10,6 @@ import com.ddiary.common.TraceId
 import com.ddiary.dataf.ManualInsulinTiming
 import com.ddiary.dataf.ModelProfile
 import com.ddiary.dataf.ModelProfileRepository
-import com.ddiary.diary.InsulinCatalogRepository
 import com.ddiary.diary.InsulinRangeReadRepository
 import com.ddiary.diary.InsulinRecord
 import com.ddiary.diary.MealRepository
@@ -22,7 +21,6 @@ import kotlinx.coroutines.flow.first
 class ModelSnapshotService(
     private val insulin: InsulinRangeReadRepository,
     private val meals: MealRepository,
-    private val catalog: InsulinCatalogRepository,
     private val profile: ModelProfileRepository,
     private val logger: Logger,
     private val idGenerator: IdGenerator,
@@ -36,9 +34,6 @@ class ModelSnapshotService(
         }
         val mealRecords = guarded(traceId, timeMs, DIARY_READ_FAILED, ModelSnapshotException.Reason.DIARY_READ_FAILED) {
             meals.observeMealsBetween(timeMs - MEAL_WINDOW_MS, timeMs + 1).first()
-        }
-        guarded(traceId, timeMs, DIARY_READ_FAILED, ModelSnapshotException.Reason.DIARY_READ_FAILED) {
-            catalog.observeEntries().first()
         }
         val (parameters, curveFor) = guarded(
             traceId,
