@@ -430,7 +430,6 @@
     <string name="sources_review">Проверить</string>
     <string name="sources_later">Nightscout, xDrip+, Health Connect</string>
     <string name="sources_later_status">Позже</string>
-    <string name="source_health_connect_title">Health Connect</string>
     <string name="source_health_connect_not_installed">Health Connect не установлен</string>
     <string name="source_health_connect_update">Обновите Health Connect, чтобы читать активность</string>
     <string name="source_health_connect_needs_access">Разрешите пульс, шаги и тренировки</string>

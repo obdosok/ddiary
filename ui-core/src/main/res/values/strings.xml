@@ -410,7 +410,6 @@
     <string name="sources_review">Review</string>
     <string name="sources_later">Nightscout, xDrip+, Health Connect</string>
     <string name="sources_later_status">Later</string>
-    <string name="source_health_connect_title">Health Connect</string>
     <string name="source_health_connect_not_installed">Health Connect is not installed</string>
     <string name="source_health_connect_update">Update Health Connect to read activity</string>
     <string name="source_health_connect_needs_access">Allow heart rate, steps and exercise</string>
