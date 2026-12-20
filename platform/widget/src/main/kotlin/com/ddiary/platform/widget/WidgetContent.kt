@@ -13,6 +13,7 @@ import androidx.glance.appwidget.cornerRadius
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
+import androidx.glance.layout.ColumnScope
 import androidx.glance.layout.Row
 import androidx.glance.layout.RowScope
 import androidx.glance.layout.Spacer
@@ -84,7 +85,7 @@ private fun emptyContent(context: Context, layout: WidgetLayout) {
 }
 
 @Composable
-private fun readingContent(context: Context, state: WidgetState.Content, layout: WidgetLayout) {
+private fun ColumnScope.readingContent(context: Context, state: WidgetState.Content, layout: WidgetLayout) {
     valueRow(valueLine(context, state), layout)
     if (layout.compact) return
     val noData = state.summary.freshness == HomeHeaderFreshness.NO_DATA

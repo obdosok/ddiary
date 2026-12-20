@@ -9,11 +9,11 @@ import androidx.glance.GlanceModifier
 import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalSize
+import androidx.glance.layout.ColumnScope
 import androidx.glance.layout.ContentScale
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxWidth
-import androidx.glance.layout.height
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import java.time.Instant
@@ -27,9 +27,12 @@ private const val MAX_BITMAP_HEIGHT_PX = 720
 private const val MIN_BITMAP_HEIGHT_PX = 50
 private const val LABEL_SIZE_SP = 10
 
-/** The 4-hour line as an image with the hour labels at both ends, no axes (UI spec 0015 section 2). */
+/**
+ * The 4-hour line as an image with the hour labels at both ends, no axes (UI spec 0015 section 2); the image
+ * takes the height the other rows leave, [chartHeightDp] only sizes its bitmap.
+ */
 @Composable
-internal fun chartBlock(context: Context, state: WidgetState.Content, chartHeightDp: Int) {
+internal fun ColumnScope.chartBlock(context: Context, state: WidgetState.Content, chartHeightDp: Int) {
     val density = context.resources.displayMetrics.density
     val widthPx = (LocalSize.current.width.value * density).toInt().coerceIn(MIN_BITMAP_PX, MAX_BITMAP_PX)
     val heightPx = (chartHeightDp * density).toInt().coerceIn(MIN_BITMAP_HEIGHT_PX, MAX_BITMAP_HEIGHT_PX)
@@ -46,7 +49,7 @@ internal fun chartBlock(context: Context, state: WidgetState.Content, chartHeigh
         provider = ImageProvider(renderChartBitmap(chart, widthPx, heightPx, chartColors(night))),
         contentDescription = null,
         contentScale = ContentScale.FillBounds,
-        modifier = GlanceModifier.fillMaxWidth().height(chartHeightDp.dp),
+        modifier = GlanceModifier.fillMaxWidth().defaultWeight(),
     )
     val format = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withZone(ZoneId.systemDefault())
     val style = TextStyle(color = WIDGET_MUTED, fontSize = LABEL_SIZE_SP.sp)
