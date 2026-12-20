@@ -83,7 +83,7 @@
 | `alert_settings_background_off` | Alerts need Background updates | Для оповещений нужны фоновые обновления | |
 | `alert_settings_turn_on` | Turn on | Включить | |
 
-*(The `ru` copy and this file's docs-check allowlist entry were approved by the owner ([D329](../../journal.md)). Level B copy lives in `:app-full` per [ADR 0004](../../adr/0004-shared-level-a-ui-and-localization.md); `:ui-full` receives the texts as parameters, as for the other Level B rows.)*
+*(The `ru` copy and this file's docs-check allowlist entry were approved by the owner ([D329](../../journal.md)). The `alert_settings_*` strings of this screen live in `:ui-full` resources next to the target-range strings of [UI spec 0014](0014-level-b-basics.md) (as built in [T10.65](../../tasks/C10/T10.65-glucose-alert-settings-screen.md)); the notification texts of the alerts themselves live in `:app-full` per [ADR 0004](../../adr/0004-shared-level-a-ui-and-localization.md).)*
 
 ## 7. Accessibility
 
@@ -95,7 +95,7 @@
 
 | UI Element / Slot | Level | Edition | Owner Module | Notes / Safety Constraint |
 | :--- | :---: | :---: | :--- | :--- |
-| Glucose alerts row and screen | B | `full` only | `:ui-full` (UI), `:app-full` (texts, storage, system screens) | No suggested values, no dose or treatment wording |
+| Glucose alerts row and screen | B | `full` only | `:ui-full` (UI and its texts), `:app-full` (notification texts, storage, system screens) | No suggested values, no dose or treatment wording |
 | Alert evaluation | B | `full` only | `:insights` | [spec 0007 §5](../0007-insights.md) |
 
 **Planned files (D124)**
@@ -103,5 +103,5 @@
 | Module | File responsibility |
 | :--- | :--- |
 | `:insights` | `AlertSettings` enable flags; `LevelBSettingsStore` alert methods appended at the end ([D322](../../journal.md)); `RunGlucoseAlertsUseCase` reads stored settings, silence ([T07.21](../../tasks/C07/T07.21-alert-silence-and-vibration-only.md)) ([T07.20](../../tasks/C07/T07.20-alert-settings-storage.md)) |
-| `:app-full` | SharedPreferences alert keys, channel recreation on DND access and vibration only, lock-screen public version ([T11.51](../../tasks/C11/T11.51-alert-lock-screen-and-vibration-only.md)), texts ([T07.20](../../tasks/C07/T07.20-alert-settings-storage.md), [T10.65](../../tasks/C10/T10.65-glucose-alert-settings-screen.md)) |
+| `:app-full` | SharedPreferences alert keys, lazy `_dnd` channels, vibration only, the full lock-screen alert ([T11.51](../../tasks/C11/T11.51-alert-lock-screen-and-vibration-only.md), [T11.52](../../tasks/C11/T11.52-alert-escalation-and-lock-screen.md)), notification texts, system screens ([T07.20](../../tasks/C07/T07.20-alert-settings-storage.md), [T10.65](../../tasks/C10/T10.65-glucose-alert-settings-screen.md)) |
 | `:ui-full` | `GlucoseAlertsRow`, `GlucoseAlertSettingsScreen` ([T10.65](../../tasks/C10/T10.65-glucose-alert-settings-screen.md)) |
