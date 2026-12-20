@@ -16,7 +16,7 @@ Level F KMP module, `full` only (`com.ddiary.forecast`). See [ADR 0014](../adr/0
 - `BaselineForecastEngine` (T09.2): the first engine (`modelId = "baseline-physiological"`, version 1).
 - `BandTable` (T09.2): versioned per-horizon error percentiles; `BandTable.population` is the fallback.
 - `ForecastBacktest` (T09.12): rolling-origin replay of an engine over a list of historical contexts; reports error by horizon and by speed class, and the alert metrics of [research 0012 Part B](../research/0012-glucose-alerts-and-forecast-behaviour.md).
-- `WhatIfSimulation` (T09.3): `simulate(context, units: Double): ForecastResult`; accepts `0.0..10.0` and rejects anything else.
+- `WhatIfSimulation` (T09.3): `simulate(context, units: Double, insulinId: String): ForecastResult`; accepts `0.0..10.0` and rejects anything else.
 - `PredictiveLowEvaluator` (T09.4): `evaluate(result, lowBound, nowMs, state): PredictiveLowDecision` (a typed decision with the forecast value and the minutes to the crossing; no text).
 
 ## Behavior & Invariants
