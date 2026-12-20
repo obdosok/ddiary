@@ -40,6 +40,19 @@
 - **Derived values:** the end time shown under Duration ("until 14:30"), computed from start and duration.
 - **Submission rules:** Save is enabled when type, start and duration are valid; saving writes one session through `ActivityEntryService` with provenance `manual`. No glucose, trend or insulin values are read or shown by the form.
 
+**Health Connect row** (Settings → Data sources, below the local companion row; `store` and `full`; T11.61)
+
+| State | Shows | Action |
+| :--- | :--- | :--- |
+| Not installed | "Health Connect is not installed" | **Install** opens the Health Connect page of the store |
+| Needs an update | "Update Health Connect to read activity" | **Update** opens the same page |
+| Access needed | "Allow heart rate, steps and exercise" | **Allow** opens the system permission screen for the three read permissions; after a refusal the row offers **Open settings** |
+| Connected | "Last sync 5 min ago" (the age updates every minute; "Never synced" before the first sync) | **Refresh** syncs now and shows progress in the row |
+| Failed | "Couldn't read Health Connect. Try again." under the last-sync line | **Refresh** |
+
+- The row reads activity only; it never writes to Health Connect. It asks for no history or background permission: the first sync reads the last 30 days.
+- A change in the system permission or in the installed app is picked up when the app returns to the foreground.
+
 ## 3. States (Empty, Loading, Error, Success)
 
 - **Empty:** no activity data in the loaded range → no band. A new form has Walking, 30 min, start "finished now", intensity not set, an empty note.
@@ -80,6 +93,16 @@
 | `activity_note_label` | Note | Заметка | |
 | `activity_error_duration` | Enter 1 to 720 minutes | Введите от 1 до 720 минут | |
 | `activity_error_future` | The activity can't end in the future | Активность не может закончиться в будущем | |
+| `source_health_connect_title` | Health Connect | Health Connect | Row title |
+| `source_health_connect_not_installed` | Health Connect is not installed | Health Connect не установлен | |
+| `source_health_connect_update` | Update Health Connect to read activity | Обновите Health Connect, чтобы читать активность | |
+| `source_health_connect_needs_access` | Allow heart rate, steps and exercise | Разрешите пульс, шаги и тренировки | |
+| `source_health_connect_connected` | Last sync %1$s | Последняя синхронизация %1$s | `%1$s` age, e.g. "5 min ago" |
+| `source_health_connect_never_synced` | Never synced | Ещё не синхронизировано | |
+| `source_health_connect_failed` | Couldn't read Health Connect. Try again. | Не удалось прочитать Health Connect. Повторите. | |
+| `source_health_connect_install` | Install | Установить | Button |
+| `source_health_connect_allow` | Allow | Разрешить | Button |
+| `source_health_connect_open_settings` | Open settings | Открыть настройки | Button |
 | `chart_activity_scale_bpm` | 180 bpm | 180 уд/мин | Band scale label |
 | `chart_activity_scale_steps` | 160 steps/min | 160 шаг/мин | Band scale label |
 | `chart_activity_session_description` | %1$s, %2$s to %3$s | %1$s, с %2$s до %3$s | Span content description: type, start, end |
@@ -97,3 +120,4 @@
 | :--- | :---: | :---: | :--- | :--- |
 | Activity band, sessions, marker menu | A | `store + full` | `:ui-core` | Data only: no zones, no effect labels |
 | Activity tab form | A | `store + full` | `:ui-core` | No glucose, insulin or dose content of any kind |
+| Health Connect row | A | `store + full` | `:ui-core` (state), apps (permission screen) | Reads activity only, never writes; no history or background permission |
