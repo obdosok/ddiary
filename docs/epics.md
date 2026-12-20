@@ -432,6 +432,7 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
   - [T06.20](tasks/C06/T06.20-ingest-healthconnect-module-scaffold.md) `:ingest:healthconnect` scaffold (owner), then [T06.4](tasks/C06/T06.4-ingest-healthconnect-activity.md) the Health Connect activity adapter.
   - [T10.17](tasks/C10/T10.17-chart-physical-activity-overlay.md) the chart activity band and [T10.75](tasks/C10/T10.75-composer-activity-tab.md) the composer Activity tab.
   - [T11.60](tasks/C11/T11.60-healthconnect-app-wiring-and-permissions.md) app wiring and Health Connect permissions (owner).
+  - [T11.61](tasks/C11/T11.61-health-connect-data-sources-row.md) Health Connect row in Settings → Data sources.
 
 ### Later: diapilot History Import
 
