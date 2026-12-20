@@ -1,11 +1,11 @@
 # UI Spec 0008: Level B Analytics (Period Metrics and AGP)
 
-- **Status:** Draft
+- **Status:** Approved (2026-12-20)
 - **Epic:** [EP05](../../epics.md#ep05--full-edition-level-b-analytics--alerts)
 - **Functional spec:** [docs/spec.md 6.9](../../spec.md#69-mandatory-glycemic-analytics-tir--tbr--gmi-and-agp-level-b-full-only), [5.1](../../spec.md#51-global-units-target-range-and-language-mixed-levels-a-b)
 - **Module spec:** [`:insights` spec §5](../0007-insights.md), [docs/specs/0006-ui-core.md](../0006-ui-core.md)
 - **Edition / Level:** Level B (`full` only); the screen and its bottom-bar destination are absent from `:app-store` at build time
-- **Prototype:** [UI prototype v13](prototype/README.md) (draft until the owner approves it), edition `full`, the Analytics tab, with the bar switches for analytics data (full, sparse, none), consensus goals and the AGP outer band. Alert and notification settings are not here: they belong to the Forecast epic's UI spec 0017 ([D190](../../journal.md)). The file name keeps "alerts" so that existing links stay valid ([D366](../../journal.md)).
+- **Prototype:** [UI prototype v13](prototype/README.md) (approved 2026-12-20, [D369](../../journal.md)), edition `full`, the Analytics tab, with the bar switches for analytics data (full, sparse, none), consensus goals and the AGP outer band. Alert and notification settings are not here: they belong to the Forecast epic's UI spec 0017 ([D190](../../journal.md)). The file name keeps "alerts" so that existing links stay valid ([D366](../../journal.md)).
 
 ---
 
