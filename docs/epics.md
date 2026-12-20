@@ -397,6 +397,8 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
   - Implement `:model` $K_{\text{carb}}$, rolling per-site ISF, IOB/COB, and 4-phase per-site personal insulin timing estimation.
   - Define Level A history/timeline extension point for Level F events.
   - Implement `:model` 30-minute unexplained-rise detector.
+- **Tasks (delivery order):**
+  1. [T08.20](tasks/C08/T08.20-model-module-scaffold.md) — `:model` scaffold with the `ModelVersion` tag (R3, S)
 
 ### Later: Forecast, What-if & Predictive Alerts
 
