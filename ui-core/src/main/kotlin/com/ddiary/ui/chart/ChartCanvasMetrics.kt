@@ -14,6 +14,10 @@ private const val BOTTOM_GUTTER_GAP_DP = 6f
 
 internal const val CHART_MIN_HEIGHT_DP = 160
 
+/** Canvas minimum: the band's strip is added so the glucose plot keeps 124 dp (UI spec 0018, Height budget). */
+internal fun chartCanvasMinHeightDp(bandPresent: Boolean): Int =
+    CHART_MIN_HEIGHT_DP + if (bandPresent) CHART_ACTIVITY_BAND_HEIGHT_DP else 0
+
 /** Pixel gutters around the plot area for axis and edge labels. */
 /** [bottom] includes the [band] strip of the activity band (0 when absent), which sits above the axis labels. */
 internal data class ChartGutters(

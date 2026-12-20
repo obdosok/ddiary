@@ -222,7 +222,7 @@ internal class ChartCanvasPainter(
         val gap = LABEL_GAP_DP.dp.toPx()
         val rightEdge = -gap
         var lastBottom = Float.NEGATIVE_INFINITY
-        for (tick in geometry.axes.yTicks.sortedBy { it.y }) {
+        for (tick in thinYTickLabels(geometry.axes.yTicks, this).sortedBy { it.y }) {
             val layout = labels.textMeasurer.measure(text = tick.label, style = labels.style)
             val height = layout.size.height.toFloat()
             val top = tick.y - height / 2f
