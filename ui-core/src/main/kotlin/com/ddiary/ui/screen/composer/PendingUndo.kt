@@ -27,6 +27,10 @@ internal fun activityUndo(ports: ComposerActivityPorts, id: String, previous: Ac
         }
     }
 
+/** Undo of an activity delete: the session comes back through the entry service. */
+internal fun activityRestoreUndo(ports: ComposerActivityPorts, id: String): PendingUndo =
+    PendingUndo.Activity { traceId -> ports.entryService.restore(id, traceId) }
+
 internal suspend fun ComposerDependencies.perform(undo: PendingUndo, traceId: TraceId) {
     when (undo) {
         is PendingUndo.SaveNew -> undoSave.undoNew(undo.type, undo.id, traceId)

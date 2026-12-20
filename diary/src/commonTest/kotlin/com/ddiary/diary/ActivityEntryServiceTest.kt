@@ -169,6 +169,53 @@ class ActivityEntryServiceTest {
     }
 
     @Test
+    fun restoreBringsADeletedSessionBackAndRejectsAnActiveOrMissingOne() = runTest {
+        val saved = service.save(input(), traceId)
+        assertFailsWith<DomainError.NotFound> { service.restore(saved.id, traceId) }
+        assertFailsWith<DomainError.NotFound> { service.restore("nope", traceId) }
+
+        service.delete(saved.id, traceId)
+        service.restore(saved.id, traceId)
+
+        assertEquals(saved, repository.findActiveById(saved.id))
+        assertFailsWith<DomainError.NotFound> { service.restore(saved.id, traceId) }
+    }
+
+    @Test
+    fun hiddenImportedSessionStaysHiddenOnReimportAndRestoreShowsIt() = runTest {
+        val write = ActivityImportWrite.Session(
+            ActivitySession(
+                "imp", EventTime(now - 7_200_000L, 0), now - 3_600_000L, ActivityType.WALKING, null, null,
+                SourceId("health_connect"), "e-1",
+            ),
+            sourceRevision = 1,
+            updatedAtMs = now,
+        )
+        repository.importBatch(listOf(write))
+        service.delete("imp", traceId)
+
+        repository.importBatch(listOf(write))
+        assertNull(repository.findActiveById("imp"))
+
+        service.restore("imp", traceId)
+        assertEquals("imp", repository.findActiveById("imp")?.id)
+    }
+
+    @Test
+    fun restoreStorageFailureIsLoggedOnceWithoutHealthData() = runTest {
+        val saved = service.save(input(note = "secret note"), traceId)
+        service.delete(saved.id, traceId)
+        logger.records.clear()
+        repository.failure = IllegalStateException("disk full")
+
+        assertFailsWith<DomainError.Storage> { service.restore(saved.id, traceId) }
+
+        assertEquals(1, logger.records.size)
+        assertEquals("diary.activity_write_failed", logger.records.single().eventCode.value)
+        assertTrue(!logger.records.single().toString().contains("secret note"))
+    }
+
+    @Test
     fun storageFailureIsLoggedOnceWithoutHealthDataForEveryWrite() = runTest {
         val saved = service.save(input(note = "secret note"), traceId)
         logger.records.clear()

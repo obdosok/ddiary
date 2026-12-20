@@ -122,6 +122,14 @@ SET deleted_at_ms = :deleted_at_ms,
 WHERE id = :id
   AND deleted_at_ms IS NULL;
 
+restoreUserDeleted:
+UPDATE activity_session
+SET deleted_at_ms = NULL,
+    deleted_by = NULL,
+    updated_at_ms = :updated_at_ms
+WHERE id = :id
+  AND deleted_by = 'user';
+
 softDeleteActive:
 UPDATE activity_session
 SET deleted_at_ms = :deleted_at_ms,

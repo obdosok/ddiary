@@ -187,6 +187,8 @@ class SyncWiringTest {
 
         override suspend fun deleteSession(id: String, deletedAtMs: Long): Boolean = error("unused")
 
+        override suspend fun restoreSession(id: String): Boolean = error("unused")
+
         override fun observeSamples(fromUtcMs: Long, toUtcMs: Long): Flow<List<ActivitySample>> = error("unused")
 
         override fun observeSessions(fromUtcMs: Long, toUtcMs: Long): Flow<List<ActivitySession>> = error("unused")

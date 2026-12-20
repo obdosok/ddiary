@@ -18,7 +18,8 @@ import kotlinx.coroutines.flow.Flow
  * and read by their minute in `[fromUtcMs, toUtcMs]`, edges included; sessions are ordered by start
  * time then id and read by overlap, so a session is returned when `start <= toUtcMs` and
  * `end >= fromUtcMs` (one starting before the window and running into it, or touching an edge, is
- * included). Soft-deleted sessions are hidden.
+ * included). Soft-deleted sessions are hidden. [restoreSession] clears only the user deletion
+ * marker and returns false for an unknown, active or source-deleted session.
  */
 interface ActivityRepository {
     suspend fun saveSession(session: ActivitySession, updatedAtMs: Long)
@@ -28,6 +29,8 @@ interface ActivityRepository {
     suspend fun updateSession(session: ActivitySession, updatedAtMs: Long)
 
     suspend fun deleteSession(id: String, deletedAtMs: Long): Boolean
+
+    suspend fun restoreSession(id: String): Boolean
 
     suspend fun importBatch(writes: List<ActivityImportWrite>): ActivityImportWriteResult
 

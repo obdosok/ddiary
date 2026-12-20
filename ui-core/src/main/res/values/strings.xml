@@ -336,6 +336,8 @@
     <string name="delete_message_source_nfc">It came from the NFC pen and won\'t come back on the next read.</string>
     <string name="delete_message_source_companion">It came from the companion app and won\'t come back on the next sync.</string>
     <string name="delete_confirm">Delete</string>
+    <string name="delete_record_activity">%1$s, %2$s</string>
+    <string name="delete_message_activity_imported">It came from another app. Delete only hides it here and it won\'t come back on the next sync.</string>
     <string name="delete_done">Record deleted</string>
     <string name="delete_error">Couldn\'t delete the record.</string>
     <string name="chart_range_3h">3 h</string>

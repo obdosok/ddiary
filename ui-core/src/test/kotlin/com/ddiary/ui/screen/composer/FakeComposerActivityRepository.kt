@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.flowOf
 /** In-memory activity port for composer tests; [writeFailure] makes every write throw. */
 internal class FakeComposerActivityRepository : ActivityRepository {
     val sessions = linkedMapOf<String, ActivitySession>()
+    val deleted = linkedMapOf<String, ActivitySession>()
     var writeFailure: Throwable? = null
     var saveCount = 0
         private set
@@ -33,7 +34,16 @@ internal class FakeComposerActivityRepository : ActivityRepository {
 
     override suspend fun deleteSession(id: String, deletedAtMs: Long): Boolean {
         writeFailure?.let { throw it }
-        return sessions.remove(id) != null
+        val session = sessions.remove(id) ?: return false
+        deleted[id] = session
+        return true
+    }
+
+    override suspend fun restoreSession(id: String): Boolean {
+        writeFailure?.let { throw it }
+        val session = deleted.remove(id) ?: return false
+        sessions[id] = session
+        return true
     }
 
     override suspend fun importBatch(writes: List<ActivityImportWrite>): ActivityImportWriteResult =

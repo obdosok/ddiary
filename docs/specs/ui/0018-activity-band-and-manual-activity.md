@@ -74,7 +74,7 @@
 ## 4. Dialogs and Modals
 
 - Discard changes, date and time pickers: as [UI spec 0013](0013-home-and-app-shell.md).
-- Delete a manual session: the record editor's delete with undo ([UI spec 0004](0004-history-and-edit.md)).
+- Delete a session (T10.77): from the editor's Delete action or the chart marker menu, the record editor's delete confirmation ([UI spec 0004](0004-history-and-edit.md)) names the type and duration, then the snackbar "Record deleted" offers Undo, which restores the session. A manual session is deleted; an imported one is only hidden here and does not return on re-import ([spec 4.3](../../spec.md)), and its confirmation adds `delete_message_activity_imported`. The dialog is hosted once by the app shell, so it shows over the sheet and over the chart.
 
 ## 5. Navigation
 
@@ -131,6 +131,8 @@
 | `chart_activity_band_heart_rate` | Heart rate, %1$d to %2$d bpm | Пульс, от %1$d до %2$d уд/мин | Band content description: lowest and highest value of the visible window |
 | `chart_activity_band_steps` | Steps, %1$d to %2$d per minute | Шаги, от %1$d до %2$d в минуту | Same, for the steps fallback |
 | `chart_activity_band_empty` | No heart rate or steps in this window | Нет пульса и шагов в этом окне | Band content description when the visible window holds neither |
+| `delete_record_activity` | %1$s, %2$s | %1$s, %2$s | Delete confirmation record text: type, duration (`activity_duration_minutes`) |
+| `delete_message_activity_imported` | It came from another app. Delete only hides it here and it won't come back on the next sync. | Она пришла из другого приложения. Удаление только скрывает её здесь, и она не вернётся при следующей синхронизации. | Added to the delete confirmation for an imported session |
 
 ## 7. Accessibility
 

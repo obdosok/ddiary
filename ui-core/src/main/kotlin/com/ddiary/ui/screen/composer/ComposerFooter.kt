@@ -61,7 +61,7 @@ internal fun sheetFooter(
                     onSave = viewModel.activityForm.saving::onSaveClicked,
                     savingLabelRes = R.string.insulin_saving,
                 ),
-                onDelete = viewModel.recordActions::onDeleteRequested,
+                onDelete = { state.editingRecordId?.let(viewModel.activityForm.deleting::onDeleteRequested) },
                 typography = typography,
             )
         }

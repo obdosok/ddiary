@@ -111,6 +111,7 @@ class ComposerViewModel(
     )
     val activityForm = ActivityFormController(
         store = store,
+        formatTime = insulinFormatter::formatTime,
         environment = ActivityFormEnvironment(
             ports = dependencies.activity,
             idGenerator = dependencies.idGenerator,
@@ -119,6 +120,7 @@ class ComposerViewModel(
             scope = viewModelScope,
             effectChannel = effectChannel,
             onSaved = { id, previous -> recordActions.pendingUndo = activityUndo(dependencies.activity, id, previous) },
+            onDeleted = { id -> recordActions.pendingUndo = activityRestoreUndo(dependencies.activity, id) },
             editorHooks = ActivityEditorHooks(
                 onOpening = {
                     loadJob?.cancel()

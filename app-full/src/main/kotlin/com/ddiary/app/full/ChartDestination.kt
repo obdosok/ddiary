@@ -33,6 +33,7 @@ import com.ddiary.ui.screen.chart.chartViewModelFactory
 import com.ddiary.ui.screen.chart.fullscreenChartScreen
 import com.ddiary.ui.screen.composer.ComposerRepositories
 import com.ddiary.ui.screen.composer.ComposerViewModel
+import com.ddiary.ui.screen.composer.activityDeleteDialogHost
 import com.ddiary.ui.screen.composer.composerSheet
 import com.ddiary.ui.screen.composer.composerSnackbarHost
 import com.ddiary.ui.screen.home.HomeChart
@@ -138,9 +139,10 @@ internal fun rememberChartCard(chart: ChartDestination, composerViewModel: Compo
         activity = activityCallbacks(composerViewModel),
     )
 
-/** Edit of a tapped manual session opens the composer editor; Delete follows the editor's delete flow. */
+/** Edit of a tapped manual session opens the composer editor; Delete asks for the confirmation first. */
 private fun activityCallbacks(composerViewModel: ComposerViewModel) = ChartActivityCallbacks(
     onEditActivity = composerViewModel.activityForm.editing::onEditOpened,
+    onDeleteActivity = composerViewModel.activityForm.deleting::onDeleteRequested,
 )
 
 /** Renders the fullscreen route with the editor shell; a marker tap keeps fullscreen behind it. */
@@ -155,6 +157,7 @@ internal fun chartFullscreenRoute(
     if (!state.navigation.fullscreen) return false
     val snackbarHostState = remember { SnackbarHostState() }
     composerSnackbarHost(composerViewModel, snackbarHostState)
+    activityDeleteDialogHost(composerViewModel)
     Box(modifier = Modifier.fillMaxSize()) {
         chartFullscreenDestination(
             chart = chart,

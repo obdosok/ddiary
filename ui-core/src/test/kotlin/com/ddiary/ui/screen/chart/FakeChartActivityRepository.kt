@@ -40,6 +40,8 @@ internal class FakeChartActivityRepository(
 
     override suspend fun deleteSession(id: String, deletedAtMs: Long): Boolean = error("not used")
 
+    override suspend fun restoreSession(id: String): Boolean = error("not used")
+
     override suspend fun importBatch(writes: List<ActivityImportWrite>): ActivityImportWriteResult =
         error("not used")
 }

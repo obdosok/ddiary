@@ -17,6 +17,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ddiary.ui.screen.composer.ComposerViewModel
+import com.ddiary.ui.screen.composer.activityDeleteDialogHost
 import com.ddiary.ui.screen.composer.composerSnackbarHost
 import com.ddiary.ui.screen.history.HistoryActions
 import com.ddiary.ui.screen.history.HistoryViewModel
@@ -77,6 +78,7 @@ internal fun appShell(
         shellViewModel.onBack()
     }
     composerSnackbarHost(composerViewModel, snackbarHostState)
+    activityDeleteDialogHost(composerViewModel)
     val backgroundSetup = backgroundSetupCard(settings.background, openSources(settingsRoute, shellViewModel))
     shellScaffold(
         bottomBar = BottomBarConfig(
