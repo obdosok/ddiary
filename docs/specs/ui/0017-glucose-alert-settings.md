@@ -24,10 +24,14 @@
 | High: alert only after | Picker: at once, 15, 30, 45, 60 min | At once | 0–60 | `highFirstAlertDelayMinutes` |
 | High: alert again if still high | Picker: Off, 1 h, 2 h, 3 h | Off | 60–180 min or off | `highRealertMinutes` |
 | No glucose data | Picker: Off, 15, 20, 30, 45, 60 min | 20 min | 15–60 or off (spec 5.1) | `noDataMinutes` |
+| Silence all alerts | Row: "Silence for…" picker 30 min, 1, 2, 4, 6 h; while active it shows "Silenced until 14:30" and "End now" | Not silenced | at most 6 h ([D328](../../journal.md)) | `AlertSettings.silencedUntilUtcMs` |
+| Alert sound | Picker: Sound and vibration, Vibration only | Sound and vibration | — | `AlertSettings.vibrationOnly` ([D328](../../journal.md)) |
 | Override Do Not Disturb | Row with status ("Allowed" / "Not allowed") and an "Open settings" action | Not allowed | Opens the system notification-policy access screen; never required | Android notification-policy access |
 
 - The low and high rows show their bound from the target range in the global unit ("below 3.9 mmol/L", "above 10.0 mmol/L"); the bound is changed only in the Target range dialog.
 - The dependent pickers are hidden while their switch is off.
+- **Silence** covers the low, high and no-data alerts alike; when it ends, a condition still present alerts at the next check ([T07.21](../../tasks/C07/T07.21-alert-silence-and-vibration-only.md)). Every alert can be turned off; none is forced on ([D328](../../journal.md)).
+- **Lock screen:** an alert shows only the neutral title "ddiary: alert" until the phone is unlocked ([T11.51](../../tasks/C11/T11.51-alert-lock-screen-and-vibration-only.md)).
 - **Saving:** every change saves at once (no Save button); `:app-full` stores the values through `LevelBSettingsStore` (SharedPreferences, [D143](../../journal.md), shared with the EP05 lead, [D322](../../journal.md)).
 - **Do Not Disturb:** when access is granted after the alert channels exist, `:app-full` recreates the low and no-data channels under new ids with the bypass, because a channel's bypass cannot change after creation (research 0012 Part A).
 
@@ -65,6 +69,13 @@
 | `alert_settings_at_once` | At once | (at approval) | |
 | `alert_settings_minutes` | %1$d min | (at approval) | |
 | `alert_settings_hours` | %1$d h | (at approval) | |
+| `alert_settings_silence` | Silence alerts | (at approval) | |
+| `alert_settings_silenced_until` | Silenced until %1$s | (at approval) | local time |
+| `alert_settings_silence_end` | End now | (at approval) | |
+| `alert_settings_sound` | Alert sound | (at approval) | |
+| `alert_settings_sound_on` | Sound and vibration | (at approval) | |
+| `alert_settings_vibration_only` | Vibration only | (at approval) | |
+| `alert_lock_screen_title` | ddiary: alert | (at approval) | Lock-screen public version, no value |
 | `alert_settings_dnd` | Override Do Not Disturb | (at approval) | Low and no-data alerts only |
 | `alert_settings_dnd_allowed` | Allowed | (at approval) | |
 | `alert_settings_dnd_not_allowed` | Not allowed | (at approval) | |
@@ -92,6 +103,6 @@
 
 | Module | File responsibility |
 | :--- | :--- |
-| `:insights` | `AlertSettings` enable flags; `LevelBSettingsStore` alert methods appended at the end ([D322](../../journal.md)); `RunGlucoseAlertsUseCase` reads stored settings ([T07.20](../../tasks/C07/T07.20-alert-settings-storage.md)) |
-| `:app-full` | SharedPreferences alert keys, channel recreation on DND access, texts ([T07.20](../../tasks/C07/T07.20-alert-settings-storage.md), [T10.65](../../tasks/C10/T10.65-glucose-alert-settings-screen.md)) |
+| `:insights` | `AlertSettings` enable flags; `LevelBSettingsStore` alert methods appended at the end ([D322](../../journal.md)); `RunGlucoseAlertsUseCase` reads stored settings, silence ([T07.21](../../tasks/C07/T07.21-alert-silence-and-vibration-only.md)) ([T07.20](../../tasks/C07/T07.20-alert-settings-storage.md)) |
+| `:app-full` | SharedPreferences alert keys, channel recreation on DND access and vibration only, lock-screen public version ([T11.51](../../tasks/C11/T11.51-alert-lock-screen-and-vibration-only.md)), texts ([T07.20](../../tasks/C07/T07.20-alert-settings-storage.md), [T10.65](../../tasks/C10/T10.65-glucose-alert-settings-screen.md)) |
 | `:ui-full` | `GlucoseAlertsRow`, `GlucoseAlertSettingsScreen` ([T10.65](../../tasks/C10/T10.65-glucose-alert-settings-screen.md)) |
