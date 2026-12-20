@@ -440,14 +440,14 @@ function csug(q){const el=$('#csug');if(!el)return;q=q.trim().toLowerCase();
 function del(){const e=S.edit,dsc=e.type==='act'?ANM[e.ty]+', '+e.dur+' мин':e.type==='meal'?e.name+', '+e.c+' г углеводов':e.type==='finger'?'Глюкоза '+fv(e.v)+' '+un():(e.type==='bolus'?'Болюс ':'Базал ')+e.u+' ед';
  const d=$('#dlg');d.innerHTML='<div><h3>Удалить запись?</h3><p class="meta" style="font-size:14px">'+esc(dsc)+' · '+tm(e.t)+'. Запись исчезнет из истории и графика.'+'</p><div class="chips" style="justify-content:flex-end;margin-top:12px"><button class="btn2" data-dl="0">Отмена</button><button class="btn" data-dl="1">Удалить</button></div></div>';d.classList.add('on');d.querySelector('[data-dl="0"]').focus()}
 function draw(svgId,big){
- const sv=document.getElementById(svgId);if(!sv)return;const W=sv.clientWidth||340,Hh=sv.clientHeight||+sv.getAttribute('height')||230,pl=30,pr=6,pt=22,pb0=22,bd=bandOn(),sl=slpOn()?28:0,pb=pb0+(bd?44:0)+sl;
+ const sv=document.getElementById(svgId);if(!sv)return;if(!big&&sv.parentElement)sv.parentElement.style.minHeight=(136+(bandOn()?44:0))+'px';const W=sv.clientWidth||340,Hh=sv.clientHeight||+sv.getAttribute('height')||230,pl=30,pr=6,pt=22,pb0=22,bd=bandOn(),sl=big&&slpOn()?28:0,pb=pb0+(bd?44:0)+sl;
  const span=S.range*H,fut=S.ed==='full'&&S.end===NOW?Math.min(span*.5,3*H):0,t0=S.end-span,t1=S.end+fut;
  const vis=CGM.filter(r=>r[0]>=t0&&r[0]<=t1).map(r=>r[1]),ymax=Math.min(500,Math.max(250,Math.ceil(Math.max(0,...vis)/50)*50));
  const X=t=>pl+(t-t0)/(t1-t0)*(W-pl-pr),ymin=40,Y=v=>pt+(1-(Math.min(Math.max(v,ymin),ymax)-ymin)/(ymax-ymin))*(Hh-pt-pb);
  let o='';
  if(S.ed==='full')o+='<rect x="'+pl+'" y="'+Y(180)+'" width="'+(W-pl-pr)+'" height="'+(Y(70)-Y(180))+'" fill="var(--ink)" opacity=".07"/>';
  const tk=(S.unit==='mg'?[50,100,150,200,250,300,350,400,450,500]:[3,6,9,12,15,18,21,24,27].map(x=>x*18.0182)).filter(v=>v<=ymax+1);
- for(const v of tk)o+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="var(--olv)"/><text x="'+(pl-4)+'" y="'+(Y(v)+4)+'" text-anchor="end" font-size="11" fill="var(--mut)">'+fv(v)+'</text>';
+ let ly=1e9;for(const v of tk){if(Math.abs(Y(v)-ly)<26)continue;ly=Y(v);o+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="var(--olv)"/><text x="'+(pl-4)+'" y="'+(Y(v)+4)+'" text-anchor="end" font-size="11" fill="var(--mut)">'+fv(v)+'</text>';}
  if(S.ed==='full')for(const v of[70,180])o+='<text x="'+(W-pr-2)+'" y="'+(Y(v)-3)+'" text-anchor="end" font-size="10" fill="var(--mut)">'+fv(v)+'</text>';
  const st=span<=6*H?H:span<=24*H?6*H:24*H;for(let t=Math.ceil(t0/st)*st;t<t1;t+=st){const d=new Date(t);o+='<text x="'+X(t)+'" y="'+(Hh-6)+'" text-anchor="middle" font-size="11" fill="var(--mut)">'+(st===24*H?d.getDate()+' дек':tm(t))+'</text>'}
  const pts=CGM.filter(r=>r[0]>=t0-5*MIN&&r[0]<=Math.min(S.end,CUT()));
