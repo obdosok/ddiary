@@ -413,11 +413,12 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
   8. [T10.61](tasks/C10/T10.61-model-parameters-screen.md) — model parameters screen: body weight, manual ISF, $K_{\text{carb}}$ and timings (R2, M)
   9. [T08.27](tasks/C08/T08.27-model-snapshot-meal-inputs.md) — snapshot meal inputs for the forecast (R2, S); append-only, the forecast switches to it ([D315](journal.md))
   10. [T08.28](tasks/C08/T08.28-model-personal-carb-factor.md) — experimental personal $K_{\text{carb}}$ from the user's meals, backtested before use (R3, M); the forecast's most valuable next input ([D311](journal.md), [D313](journal.md))
-  11. [T08.5](tasks/C08/T08.5-model-personal-insulin-timings.md) — experimental personal insulin curve fitted from the user's history, backtested before use (R3, sliced later)
-  12. [T08.4](tasks/C08/T08.4-model-kcarb-isf-and-iob-cob.md) — experimental personal ISF fitted from the user's correction episodes, backtested before use (R3, sliced later)
-  13. [T08.26](tasks/C08/T08.26-model-daily-balance-isf-and-drift.md) — experimental daily-balance ISF and its drift over time (R3, sliced later)
-  14. [T08.6](tasks/C08/T08.6-model-unexplained-rise-detector.md) — unexplained-rise detector (after T03.5 reaches main)
-  15. [T08.1](tasks/C08/T08.1-audit-spec-section-6-evidence-levels.md) — evidence-level audit of the rest of spec Section 6
+  11. [T10.62](tasks/C10/T10.62-home-iob-cob-tiles.md) — Home IOB and COB tiles from the model snapshot (R3, M); wording approved by the owner first, COB after the forecast's speed-class mapping reaches main ([D318](journal.md))
+  12. [T08.5](tasks/C08/T08.5-model-personal-insulin-timings.md) — experimental personal insulin curve fitted from the user's history, backtested before use (R3, sliced later)
+  13. [T08.4](tasks/C08/T08.4-model-kcarb-isf-and-iob-cob.md) — experimental personal ISF fitted from the user's correction episodes, backtested before use (R3, sliced later)
+  14. [T08.26](tasks/C08/T08.26-model-daily-balance-isf-and-drift.md) — experimental daily-balance ISF and its drift over time (R3, sliced later)
+  15. [T08.6](tasks/C08/T08.6-model-unexplained-rise-detector.md) — unexplained-rise detector (after T03.5 reaches main)
+  16. [T08.1](tasks/C08/T08.1-audit-spec-section-6-evidence-levels.md) — evidence-level audit of the rest of spec Section 6
 
 ### Later: Forecast, What-if & Predictive Alerts
 
