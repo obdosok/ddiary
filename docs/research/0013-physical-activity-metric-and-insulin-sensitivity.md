@@ -61,6 +61,16 @@ Owner data and comparison (read-only, at the owner's request, [D387](../journal.
 - Glucose at start, trend, insulin on board and time since the last bolus are derivable from other records and are not typed in (sources 10, 11).
 - Comparison: diapilot stored a manual activity as a note of type and duration with the start time, with no intensity; its planned-activity What-if had a three-step intensity.
 
+### Sleep from Health Connect (added 2026-12-20, owner request D356)
+
+`SleepSessionRecord` (permission `READ_SLEEP`) gives a session with start, end and optional stages (awake, light, deep, REM, generic sleeping, out of bed); stage detail comes only from wrist or ring devices. Evidence on glucose, all in type 1 diabetes, citations opened and checked on 2026-12-20 (Europe PMC, PMC, Crossref; the PubMed and publisher pages were not reachable):
+
+- **`research`, small:** Donga E et al. Partial sleep restriction decreases insulin sensitivity in type 1 diabetes. *Diabetes Care* 2010;33(7):1573–1577. doi:10.2337/dc09-2317. Crossover, 7 adults on insulin pumps, one night of 4 h versus a normal night, hyperinsulinaemic euglycaemic clamp: glucose disposal fell from 25.5 to 22.0 µmol/kg lean mass/min (about 14%, P=0.04); glucose infusion rate fell about 21%. One night, laboratory clamp, not free-living.
+- **`research`, small, observational:** Brandt R et al. Sleep quality and glycaemic variability in a real-life setting in adults with type 1 diabetes. *Diabetologia* 2021;64:2159–2169. doi:10.1007/s00125-021-05500-9. 20 adults, 170 nights, sleep measured at home; poor-sleep nights had higher overnight glucose variability (SD and CV), and no association with time in, above or below range.
+- **`research`, small, observational:** Griggs S et al. Variations in sleep characteristics and glucose regulation in young adults with type 1 diabetes. *J Clin Endocrinol Metab* 2022;107:e1085–e1095. doi:10.1210/clinem/dgab771. 42 young adults, 7 days of actigraphy and CGM; lower sleep efficiency linked to higher within-person glucose variability, and higher variability linked to poorer sleep. The next-day wording of the lag was not verified.
+- Stage-specific effects on glucose in type 1 diabetes were not found. The chart therefore shows sleep as data only; stages are drawn because the source provides them, not because an effect is claimed.
+- Not recommended now (open research item, no type 1 glucose source found or sparse and device-specific data): resting heart rate (only a long-term HbA1c link: Paterson AD et al., *Diabetes Care* 2007;30:2107–2112, doi:10.2337/dc06-1441), heart rate variability, active calories, oxygen saturation, respiratory rate, temperature, weight.
+
 ## Recommendation
 
 1. **Chart line (spec 10.6):** heart rate in bpm, one point per minute (the source's samples averaged per minute), drawn in its own band below the glucose plot on a fixed 40–180 bpm scale, with a gap where samples are missing for more than 5 minutes. When a window has no heart rate, the band shows steps per minute instead, on a fixed 0–160 steps/min scale. Exercise sessions (from Health Connect or entered manually) are drawn as spans behind the band. No zones, no interpretation, no switchable layer for now: Level A display only.
@@ -68,11 +78,14 @@ Owner data and comparison (read-only, at the owner's request, [D387](../journal.
 3. **Manual record (spec 10.11):** start time with UTC offset, duration in minutes, type (walking, running, cycling, swimming, strength, interval training, other), optional intensity (light, moderate, vigorous) and an optional note; provenance `manual`. Derived glucose context is not stored and not shown in Level A.
 4. **Insulin sensitivity (to the model epic, Level F):** no default multiplier of ISF or insulin action from activity. The evidence supports a raised glucose-lowering effect during activity with insulin on board (strongest for a working-limb site) and a raised sensitivity lasting up to 24–48 h with delayed lows 6–15 h later, but gives no single number, and neither the owner's data nor diapilot could identify one. Any activity term in the model stays a `hypothesis` until backtested on ddiary's own session records linked to doses and injection sites.
 
+5. **Sleep (D356):** read `SleepSessionRecord` sessions with stages when present, store them like activity sessions with provenance, and draw them as a data-only strip under the activity band; no scores, no effect or insight text. The link to insulin sensitivity is `research` with small studies; any model use would be a separate decision for the model epic.
+
 ## Confidence and caveats
 
 - Several clinical sources were read only as abstracts or key points; the ADA 2016 position statement could not be fetched and is not cited. Insulin-absorption studies are small and used regular insulin; the 50-fold and clamp figures are from people without diabetes.
 - The owner-data analysis is exploratory: doses chosen with planned activity in mind, missing carb logs, time of day and stress-raised heart rate all confound it; local time was assumed because the backup stores no UTC offset.
 - The 40–180 bpm and 0–160 steps/min scales are display choices covering the owner's observed range (heart rate 43–163 bpm), not clinical thresholds.
+- The sleep studies have 7, 20 and 42 participants; none shows a stage-specific effect, and consumer-wearable sleep staging is not validated against polysomnography in these sources.
 - Health Connect versions and permissions change; check the release page again when the adapter is built.
 
 ## Used by
