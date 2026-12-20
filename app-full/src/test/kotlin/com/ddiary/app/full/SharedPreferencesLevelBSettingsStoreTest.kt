@@ -151,6 +151,31 @@ class SharedPreferencesLevelBSettingsStoreTest {
     }
 
     @Test
+    fun anOutOfRangeStoredAlertValueReportsOnceAcrossReads() = runBlocking {
+        var reports = 0
+        val reportingStore = SharedPreferencesLevelBSettingsStore(preferences) { reports += 1 }
+        preferences.edit().putInt("alert_low_realert_minutes", 3).commit()
+
+        assertEquals(AlertSettings(), reportingStore.observeAlertSettings().first())
+        assertEquals(AlertSettings(), reportingStore.observeAlertSettings().first())
+
+        assertEquals(1, reports)
+    }
+
+    @Test
+    fun validStoredAlertSettingsNeverReport() = runBlocking {
+        var reports = 0
+        val reportingStore = SharedPreferencesLevelBSettingsStore(preferences) { reports += 1 }
+        reportingStore.saveAlertSettings(AlertSettings(lowRealertMinutes = null, highEnabled = true))
+
+        assertEquals(
+            AlertSettings(lowRealertMinutes = null, highEnabled = true),
+            reportingStore.observeAlertSettings().first(),
+        )
+        assertEquals(0, reports)
+    }
+
+    @Test
     fun alertSettingChangesEmitTheCurrentSettings() = runBlocking {
         val emissions = mutableListOf<AlertSettings>()
         val changed = AlertSettings(highEnabled = true)

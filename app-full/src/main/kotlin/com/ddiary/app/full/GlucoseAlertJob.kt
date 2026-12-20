@@ -50,6 +50,7 @@ internal class AlertFailureLog(
         val POST_FAILED = LogEventCode("alerts.post_failed")
         val RUN_FAILED = LogEventCode("alerts.run_failed")
         val POST_SKIPPED_NO_PERMISSION = LogEventCode("alerts.post_skipped_no_permission")
+        val SETTINGS_INVALID_FALLBACK = LogEventCode("alerts.settings_invalid_fallback")
     }
 }
 

@@ -6,6 +6,7 @@ import com.ddiary.domain.glucose.GlucoseValue
 import com.ddiary.insights.AlertSettings
 import com.ddiary.insights.LevelBSettingsStore
 import com.ddiary.insights.TargetRange
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -19,10 +20,15 @@ import kotlinx.coroutines.withContext
  */
 internal class SharedPreferencesLevelBSettingsStore(
     private val preferences: SharedPreferences,
+    // Called at most once per store instance when a stored alert value is out of range (spec 0007 section 5).
+    private val onInvalidAlertSettings: () -> Unit = {},
 ) : LevelBSettingsStore {
-    constructor(context: Context) : this(
+    constructor(context: Context, onInvalidAlertSettings: () -> Unit = {}) : this(
         context.applicationContext.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE),
+        onInvalidAlertSettings,
     )
+
+    private val invalidAlertSettingsReported = AtomicBoolean(false)
 
     // One commit writes both keys and Android notifies once per key, so the flow emits the state, not the event.
     override fun observeTargetRange(): Flow<TargetRange?> = callbackFlow {
@@ -71,7 +77,7 @@ internal class SharedPreferencesLevelBSettingsStore(
 
     private fun storedAlertSettings(): AlertSettings {
         val defaults = AlertSettings()
-        // An out-of-range stored value falls back to the defaults rather than failing the alert job.
+        // An out-of-range stored value falls back to the defaults rather than failing the alert job, and is reported.
         return try {
             AlertSettings(
                 lowEnabled = preferences.getBoolean(KEY_LOW_ENABLED, defaults.lowEnabled),
@@ -85,6 +91,7 @@ internal class SharedPreferencesLevelBSettingsStore(
                 noDataMinutes = storedMinutes(KEY_NO_DATA, defaults.noDataMinutes),
             )
         } catch (_: IllegalArgumentException) {
+            if (invalidAlertSettingsReported.compareAndSet(false, true)) onInvalidAlertSettings()
             defaults
         }
     }
