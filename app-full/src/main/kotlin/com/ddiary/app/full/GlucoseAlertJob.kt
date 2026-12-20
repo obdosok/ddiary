@@ -1,0 +1,102 @@
+package com.ddiary.app.full
+
+import com.ddiary.common.Clock
+import com.ddiary.common.IdGenerator
+import com.ddiary.common.LogEventCode
+import com.ddiary.common.LogRecord
+import com.ddiary.common.Logger
+import com.ddiary.common.RedactedError
+import com.ddiary.common.Severity
+import com.ddiary.common.TraceId
+import com.ddiary.diary.DataChange
+import com.ddiary.insights.AlertCommand
+import com.ddiary.platform.background.BackgroundJob
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
+
+/** Codes and a redacted error only: an alert's values never reach a log line (ADR 0008). */
+internal class AlertFailureLog(
+    private val logger: Logger,
+    private val clock: Clock,
+    private val ids: IdGenerator,
+) {
+    fun error(code: LogEventCode, throwable: Throwable) {
+        logger.log(
+            LogRecord(
+                traceId = TraceId(ids.nextId()),
+                utcEpochMs = clock.nowUtcEpochMs(),
+                severity = Severity.ERROR,
+                eventCode = code,
+                error = RedactedError.from(throwable),
+            ),
+        )
+    }
+
+    companion object {
+        val POST_FAILED = LogEventCode("alerts.post_failed")
+        val RUN_FAILED = LogEventCode("alerts.run_failed")
+    }
+}
+
+/**
+ * Runs the glucose alert use case on glucose data changes and on every background tick, and hands its
+ * commands to the [notifier] (T11.50). The use case is collected once, so two triggers at the same time
+ * never post twice.
+ */
+internal class GlucoseAlertJob(
+    private val changes: Flow<DataChange>,
+    private val alerts: (Flow<Unit>) -> Flow<AlertCommand>,
+    private val notifier: AlertNotifier,
+    private val failures: AlertFailureLog,
+    private val restartDelayMs: Long = RESTART_DELAY_MS,
+) : BackgroundJob {
+    private val ticks = Channel<Unit>(Channel.CONFLATED)
+    private var collector: Job? = null
+
+    // Longer than the cadence job's slowest tick, so this job never shortens the cadence.
+    override val maxTickIntervalMs: Long = MAX_TICK_INTERVAL_MS
+
+    override suspend fun onTick() {
+        ticks.trySend(Unit)
+    }
+
+    override fun onStart(scope: CoroutineScope) {
+        if (collector?.isActive == true) return
+        collector = scope.launch { collectCommands() }
+    }
+
+    private suspend fun collectCommands() {
+        val triggers = merge(changes.filter { it == DataChange.GLUCOSE }.map { }, ticks.receiveAsFlow())
+        while (true) {
+            // The evaluator's posting state lives in the use case, so a restart of the collection loses none.
+            val failure = runCatching { alerts(triggers).collect(::deliver) }.exceptionOrNull() ?: return
+            rethrowFatal(failure)
+            failures.error(AlertFailureLog.RUN_FAILED, failure)
+            delay(restartDelayMs)
+        }
+    }
+
+    private suspend fun deliver(command: AlertCommand) {
+        val failure = runCatching { notifier.apply(command) }.exceptionOrNull() ?: return
+        rethrowFatal(failure)
+        failures.error(AlertFailureLog.POST_FAILED, failure)
+    }
+
+    private fun rethrowFatal(failure: Throwable) {
+        if (failure is CancellationException || failure is Error) throw failure
+    }
+
+    private companion object {
+        const val MAX_TICK_INTERVAL_MS = 6 * 60_000L
+        const val RESTART_DELAY_MS = 5 * 60_000L
+    }
+}
