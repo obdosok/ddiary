@@ -3,6 +3,7 @@ package com.ddiary.app.full
 import android.content.Context
 import android.content.SharedPreferences
 import com.ddiary.domain.glucose.GlucoseValue
+import com.ddiary.insights.AnalyticsPeriod
 import com.ddiary.insights.LevelBSettingsStore
 import com.ddiary.insights.TargetRange
 import kotlinx.coroutines.Dispatchers
@@ -55,9 +56,33 @@ internal class SharedPreferencesLevelBSettingsStore(
         }
     }
 
+    override fun observeAnalyticsPeriod(): Flow<AnalyticsPeriod?> = callbackFlow {
+        fun current(): AnalyticsPeriod? {
+            val days = preferences.getString(KEY_ANALYTICS_PERIOD_DAYS, null)?.toIntOrNull()
+            return AnalyticsPeriod.entries.firstOrNull { it.days == days }
+        }
+        trySend(current())
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == null || key == KEY_ANALYTICS_PERIOD_DAYS) {
+                trySend(current())
+            }
+        }
+        preferences.registerOnSharedPreferenceChangeListener(listener)
+        awaitClose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
+    }.distinctUntilChanged()
+
+    override suspend fun saveAnalyticsPeriod(period: AnalyticsPeriod) {
+        withContext(Dispatchers.IO) {
+            val editor = preferences.edit()
+            editor.putString(KEY_ANALYTICS_PERIOD_DAYS, period.days.toString())
+            check(editor.commit()) { "Level B settings commit failed" }
+        }
+    }
+
     private companion object {
         const val FILE_NAME = "level_b_settings"
         const val KEY_LOW = "target_low_mg_dl"
         const val KEY_HIGH = "target_high_mg_dl"
+        const val KEY_ANALYTICS_PERIOD_DAYS = "analytics_period_days"
     }
 }

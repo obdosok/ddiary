@@ -10,6 +10,7 @@ import com.ddiary.diary.GlucoseImportWrite
 import com.ddiary.diary.GlucoseImportWriteResult
 import com.ddiary.diary.GlucoseReading
 import com.ddiary.diary.GlucoseRepository
+import com.ddiary.diary.GlucoseSampleReadRepository
 import com.ddiary.diary.HistorySearchFilter
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
@@ -39,6 +40,7 @@ class SqlDelightGlucoseRepository(
 ),
     GlucoseHomeReadRepository by SqlDelightGlucoseHomeReader(database, ioDispatcher),
     GlucoseHistoryReadRepository by SqlDelightGlucoseHistoryReader(database, ioDispatcher),
+    GlucoseSampleReadRepository by SqlDelightGlucoseSampleReader(database, ioDispatcher),
     GlucoseRepository {
     private val queries = database.glucoseReadingQueries
     private val importWriter = GlucoseImportWriter(queries)
