@@ -152,7 +152,7 @@ private fun footerText(context: Context, summary: LatestReadingSummary): String 
     }
 }
 
-private fun openAppIntent(context: Context): Intent =
-    requireNotNull(context.packageManager.getLaunchIntentForPackage(context.packageName)) {
+internal fun openAppIntent(context: Context): Intent =
+    requireNotNull(launcherTapIntent(context)) {
         "The app has no launcher activity"
     }

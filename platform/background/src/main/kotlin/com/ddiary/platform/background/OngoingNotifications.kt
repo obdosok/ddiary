@@ -48,7 +48,7 @@ internal class OngoingNotifications(
                     .build(),
             )
         }
-        context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
+        launcherTapIntent(context)?.let {
             builder.setContentIntent(
                 PendingIntent.getActivity(
                     context,
