@@ -427,6 +427,7 @@
     <string name="ai_confidence_medium">Confidence: medium</string>
     <string name="ai_confidence_low">Confidence: low</string>
     <string name="ai_refine_hint">Not right? For example: \"smaller portion, juice without sugar\"</string>
+    <string name="ai_refine_send">Send</string>
     <string name="ai_refine_undo">Undo</string>
     <string name="ai_refine_you">You: \"%1$s\"</string>
     <string name="ai_summary_was">was ~%1$s</string>

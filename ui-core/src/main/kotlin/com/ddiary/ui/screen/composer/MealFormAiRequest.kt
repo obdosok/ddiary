@@ -35,7 +35,7 @@ private sealed interface MealAiStep {
 /** After a meal with AI rows is saved, its cached request is linked to the meal; a failure is logged once. */
 internal suspend fun MealFormController.markAiRequestSaved(meal: MealFormUiState, mealId: String) {
     val support = environment.ai
-    val hash = meal.ai.current?.requestHash
+    val hash = meal.ai.current?.requestHash // null for the rows a saved meal opened with
     if (support == null || hash == null || !meal.hasAiComponent) return
     val failure = runCatching { support.analysis.markSaved(hash, mealId) }.exceptionOrNull()
     if (failure is CancellationException || failure is Error) throw failure
