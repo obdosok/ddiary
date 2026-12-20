@@ -391,7 +391,7 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
 ### Later: Physiological Model
 
 - **Status:** in progress *(Level F, `full` only; research first, epic branch `epic/model`, [D385](journal.md), [D386](journal.md))*
-- **Components touched:** `C04`, `C08`
+- **Components touched:** `C04`, `C08`, `C10`
 - **Scope:**
   - Audit `docs/spec.md` Section 6 (and related sections) for domain-claim evidence levels (`research` / `observation` / `hypothesis`).
   - Implement `:model` default insulin action curves, IOB/COB, default ISF and $K_{\text{carb}}$ with manual priority; then the experimental personal insulin curve and ISF from correction episodes ([research 0009](research/0009-personal-insulin-action-timing.md), [research 0010](research/0010-isf-carb-factor-iob-cob.md)).
@@ -404,11 +404,14 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
   4. [T08.23](tasks/C08/T08.23-model-carbs-on-board.md) — carbs on board (R3, S); after 2–4 `epic/model` merges into main for the Forecast epic ([D297](journal.md))
   5. [T08.24](tasks/C08/T08.24-data-f-model-profile.md) — `:data-f` model profile and manual timings, migration 3 (R2, M)
   6. [T08.25](tasks/C08/T08.25-model-snapshot-service.md) — `:model` snapshot service (R3, M)
-  7. [T08.5](tasks/C08/T08.5-model-personal-insulin-timings.md) — experimental personal insulin curve fitted from the user's history, backtested before use (R3, sliced later)
-  8. [T08.4](tasks/C08/T08.4-model-kcarb-isf-and-iob-cob.md) — experimental personal ISF fitted from the user's correction episodes, backtested before use (R3, sliced later)
-  9. [T08.26](tasks/C08/T08.26-model-daily-balance-isf-and-drift.md) — experimental daily-balance ISF and its drift over time (R3, sliced later)
-  10. [T08.6](tasks/C08/T08.6-model-unexplained-rise-detector.md) — unexplained-rise detector (after T03.5 reaches main)
-  11. [T08.1](tasks/C08/T08.1-audit-spec-section-6-evidence-levels.md) — evidence-level audit of the rest of spec Section 6
+  7. [T08.27](tasks/C08/T08.27-model-snapshot-meal-inputs.md) — snapshot meal inputs for the forecast (R2, S); the forecast comes first ([D311](journal.md), [D312](journal.md))
+  8. [T10.60](tasks/C10/T10.60-screen-spec-model-parameters.md) — UI spec 0019, model parameters screen (R3, S)
+  9. [T10.61](tasks/C10/T10.61-model-parameters-screen.md) — model parameters screen: body weight, manual ISF, $K_{\text{carb}}$ and timings (R2, M)
+  10. [T08.5](tasks/C08/T08.5-model-personal-insulin-timings.md) — experimental personal insulin curve fitted from the user's history, backtested before use (R3, sliced later)
+  11. [T08.4](tasks/C08/T08.4-model-kcarb-isf-and-iob-cob.md) — experimental personal ISF fitted from the user's correction episodes, backtested before use (R3, sliced later)
+  12. [T08.26](tasks/C08/T08.26-model-daily-balance-isf-and-drift.md) — experimental daily-balance ISF and its drift over time (R3, sliced later)
+  13. [T08.6](tasks/C08/T08.6-model-unexplained-rise-detector.md) — unexplained-rise detector (after T03.5 reaches main)
+  14. [T08.1](tasks/C08/T08.1-audit-spec-section-6-evidence-levels.md) — evidence-level audit of the rest of spec Section 6
 
 ### Later: Forecast, What-if & Predictive Alerts
 
