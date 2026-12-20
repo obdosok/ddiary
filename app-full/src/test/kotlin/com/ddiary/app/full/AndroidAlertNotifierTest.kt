@@ -229,14 +229,63 @@ class AndroidAlertNotifierTest {
     }
 
     @Test
-    fun doNotDisturbIsBypassedOnlyOnLowAndNoDataWithPolicyAccess() {
+    fun theDndChannelsExistOnlyAfterAPostWithPolicyAccessAndOnlyForLowAndNoData() = runBlocking {
+        allow()
         shadowOf(manager).setNotificationPolicyAccessGranted(true)
+        val notifier = notifier()
+        assertNull(manager.getNotificationChannel("alert_low_v2_dnd"))
 
-        notifier()
+        AlertKind.entries.forEach { notifier.apply(command(it, 1L)) }
 
-        assertTrue(manager.getNotificationChannel("alert_low_v2").canBypassDnd())
-        assertTrue(manager.getNotificationChannel("alert_no_data_v2").canBypassDnd())
+        assertEquals("alert_low_v2_dnd", posted(AlertKind.LOW)?.channelId)
+        assertEquals("alert_no_data_v2_dnd", posted(AlertKind.NO_DATA)?.channelId)
+        assertEquals("alert_high_v2", posted(AlertKind.HIGH)?.channelId)
+        assertTrue(manager.getNotificationChannel("alert_low_v2_dnd").canBypassDnd())
+        assertTrue(manager.getNotificationChannel("alert_no_data_v2_dnd").canBypassDnd())
+        assertNull(manager.getNotificationChannel("alert_high_v2_dnd"))
         assertFalse(manager.getNotificationChannel("alert_high_v2").canBypassDnd())
+    }
+
+    @Test
+    fun theDndChannelFollowsTheVibrationSettingAndKeepsItsSoundConfiguration() = runBlocking {
+        allow()
+        shadowOf(manager).setNotificationPolicyAccessGranted(true)
+        vibrationOnly = true
+        val notifier = notifier()
+
+        notifier.apply(threshold(AlertKind.LOW, 1L))
+
+        assertEquals("alert_low_vibrate_v2_dnd", posted(AlertKind.LOW)?.channelId)
+        val channel = assertNotNull(manager.getNotificationChannel("alert_low_vibrate_v2_dnd"))
+        assertNull(channel.sound)
+        assertTrue(channel.shouldVibrate())
+        assertEquals(NotificationManager.IMPORTANCE_HIGH, channel.importance)
+    }
+
+    @Test
+    fun aPostWithoutPolicyAccessUsesTheNormalChannelAndCreatesNoDndChannel() = runBlocking {
+        allow()
+        shadowOf(manager).setNotificationPolicyAccessGranted(false)
+        val notifier = notifier()
+
+        notifier.apply(threshold(AlertKind.LOW, 1L))
+
+        assertEquals("alert_low_v2", posted(AlertKind.LOW)?.channelId)
+        assertNull(manager.getNotificationChannel("alert_low_v2_dnd"))
+    }
+
+    @Test
+    fun grantingAccessLaterSwitchesTheNextPostToTheDndChannelAndKeepsTheOldChannel() = runBlocking {
+        allow()
+        shadowOf(manager).setNotificationPolicyAccessGranted(false)
+        val notifier = notifier()
+        notifier.apply(threshold(AlertKind.LOW, 1L))
+
+        shadowOf(manager).setNotificationPolicyAccessGranted(true)
+        notifier.apply(threshold(AlertKind.LOW, 2L))
+
+        assertEquals("alert_low_v2_dnd", posted(AlertKind.LOW)?.channelId)
+        assertTrue(manager.getNotificationChannel("alert_low_v2") != null)
     }
 
     @Test
@@ -341,13 +390,18 @@ class AndroidAlertNotifierTest {
     }
 
     @Test
-    fun doNotDisturbIsBypassedOnTheVibrateChannelsOfLowAndNoDataWithPolicyAccess() {
+    fun doNotDisturbIsBypassedOnTheVibrateDndChannelsOfLowAndNoDataOnly() = runBlocking {
+        allow()
         shadowOf(manager).setNotificationPolicyAccessGranted(true)
+        vibrationOnly = true
+        val notifier = notifier()
 
-        notifier()
+        AlertKind.entries.forEach { notifier.apply(command(it, 1L)) }
 
-        assertTrue(manager.getNotificationChannel("alert_low_vibrate_v2").canBypassDnd())
-        assertTrue(manager.getNotificationChannel("alert_no_data_vibrate_v2").canBypassDnd())
+        assertTrue(manager.getNotificationChannel("alert_low_vibrate_v2_dnd").canBypassDnd())
+        assertTrue(manager.getNotificationChannel("alert_no_data_vibrate_v2_dnd").canBypassDnd())
+        assertEquals("alert_high_vibrate_v2", posted(AlertKind.HIGH)?.channelId)
+        assertNull(manager.getNotificationChannel("alert_high_vibrate_v2_dnd"))
         assertFalse(manager.getNotificationChannel("alert_high_vibrate_v2").canBypassDnd())
     }
 

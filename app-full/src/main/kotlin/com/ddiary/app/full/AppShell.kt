@@ -69,7 +69,10 @@ internal fun appShell(
     val snackbarHostState = remember { SnackbarHostState() }
     dataSourcesHost(settings.dataSources, snackbarHostState)
     val cgm = rememberCgmDirectShell()
-    if (cgmDirectOverlay(cgm, snackbarHostState, settings, composerViewModel)) return
+    val settingsState by settings.settings.state.collectAsStateWithLifecycle()
+    val overlayOpen = cgmDirectOverlay(cgm, snackbarHostState, settings, composerViewModel) ||
+        alertSettingsOverlay(settings.alerts, settingsState.displayUnit)
+    if (overlayOpen) return
     val composerState by composerViewModel.state.collectAsStateWithLifecycle()
     if (chartFullscreenRoute(chart, composerViewModel, shellViewModel, composerState.isOpen)) return
     val destination by shellViewModel.destination.collectAsStateWithLifecycle()
@@ -243,7 +246,7 @@ private fun settingsDestination(
                 versionText = appVersionText(context),
             ),
             fullSections = {
-                targetRangeSettingsSection(settings.targetRange, state.displayUnit)
+                targetRangeSettingsSection(settings.targetRange, state.displayUnit) { alertsRow(settings.alerts) }
                 calibrationSettingSection(calibrationState, calibrationActions(cgm.calibration) {})
             },
             dataSourceRows = { directCgmSourceRow(cgmModel, onClick = cgm::open) },
