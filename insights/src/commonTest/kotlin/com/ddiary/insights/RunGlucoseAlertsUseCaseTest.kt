@@ -13,7 +13,7 @@ class RunGlucoseAlertsUseCaseTest {
     private val repository = FakeGlucoseRepository()
     private val store = FakeLevelBSettingsStore(TargetRange.DEFAULT)
     private val clock = FixedClock(alertMinute(0))
-    private val useCase = RunGlucoseAlertsUseCase(repository, store, clock)
+    private val useCase = RunGlucoseAlertsUseCase(repository, ObserveTargetRangeUseCase(store), clock)
 
     @Test
     fun triggerReadsRecentReadingsAndEmitsAPost() = runTest {
@@ -32,18 +32,25 @@ class RunGlucoseAlertsUseCaseTest {
     }
 
     @Test
-    fun unsetTargetRangeGivesNoThresholdAlert() = runTest {
+    fun unsetTargetRangeUsesTheDefaultRange() = runTest {
         store.emit(null)
         repository.emit(listOf(alertReading(0, 40.0)))
 
-        assertTrue(useCase(flowOf(Unit)).toList().isEmpty())
+        assertEquals(listOf(AlertKind.LOW), useCase(flowOf(Unit)).toList().map { it.kind })
+    }
+
+    @Test
+    fun readingUpToSixtySecondsAheadOfTheClockCounts() = runTest {
+        repository.emit(listOf(alertReadingAt(alertMinute(0) + 59_000L, 60.0)))
+
+        assertEquals(listOf(AlertKind.LOW), useCase(flowOf(Unit)).toList().map { it.kind })
     }
 
     @Test
     fun acknowledgeStopsTheFiveMinuteRepeat() = runTest {
         repository.emit(listOf(alertReading(0, 60.0)))
-        useCase(flowOf(Unit)).toList()
-        useCase.acknowledge(AlertKind.LOW)
+        val post = useCase(flowOf(Unit)).toList().single() as AlertCommand.Post
+        useCase.acknowledge(AlertKind.LOW, post.postId)
         clock.epochMs = alertMinute(6)
 
         assertTrue(useCase(flowOf(Unit)).toList().isEmpty())
@@ -63,7 +70,7 @@ class RunGlucoseAlertsUseCaseTest {
             object : com.ddiary.diary.GlucoseRepository by repository {
                 override fun observeLatestReading() = error("boom")
             },
-            store,
+            ObserveTargetRangeUseCase(store),
             clock,
         )
 

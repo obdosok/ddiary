@@ -10,24 +10,30 @@ internal const val ALERT_BASE_MS = 1_000_000_000L
 
 internal fun alertMinute(n: Int): Long = ALERT_BASE_MS + n * MINUTE_MS
 
-internal fun alertReading(
-    minute: Int,
+internal fun alertReadingAt(
+    utcEpochMs: Long,
     mgDl: Double,
     status: GlucosePlausibilityStatus = GlucosePlausibilityStatus.OK,
 ): GlucoseReading = GlucoseReading(
-    id = "r$minute-$mgDl",
+    id = "r$utcEpochMs-$mgDl",
     value = GlucoseValue.fromMgDl(mgDl),
     status = status,
-    eventTime = EventTime(utcEpochMs = alertMinute(minute), utcOffsetSeconds = 0),
+    eventTime = EventTime(utcEpochMs = utcEpochMs, utcOffsetSeconds = 0),
     source = SourceId.CGM_DIRECT,
     externalId = null,
     updatedAtMs = 1_000L,
 )
 
-/** Feeds readings to an evaluator the way the use case does: a growing window and its newest reading. */
+internal fun alertReading(
+    minute: Int,
+    mgDl: Double,
+    status: GlucosePlausibilityStatus = GlucosePlausibilityStatus.OK,
+): GlucoseReading = alertReadingAt(alertMinute(minute), mgDl, status)
+
+/** Feeds an evaluator the way the use case does: the recent window and readings up to 60 s ahead. */
 internal class AlertHarness(
     settings: AlertSettings = AlertSettings(),
-    var range: TargetRange? = TargetRange.DEFAULT,
+    var range: TargetRange = TargetRange.DEFAULT,
 ) {
     private val evaluator = GlucoseAlertEvaluator(settings)
     private val readings = mutableListOf<GlucoseReading>()
@@ -36,12 +42,24 @@ internal class AlertHarness(
         readings += alertReading(minute, mgDl, status)
     }
 
-    fun at(minute: Int): List<AlertCommand> {
-        val visible = readings.filter { it.status != GlucosePlausibilityStatus.IMPLAUSIBLE }
-        return evaluator.evaluate(visible, visible.maxByOrNull { it.eventTime.utcEpochMs }, range, alertMinute(minute))
+    fun addAtMs(utcEpochMs: Long, mgDl: Double) {
+        readings += alertReadingAt(utcEpochMs, mgDl)
     }
 
-    fun acknowledge(kind: AlertKind, minute: Int) = evaluator.acknowledge(kind, alertMinute(minute))
+    /** Adds a reading of [mgDl] every [step] minutes from [from] to [to] inclusive. */
+    fun feed(from: Int, to: Int, mgDl: Double, step: Int = 5) {
+        (from..to step step).forEach { add(it, mgDl) }
+    }
+
+    fun at(minute: Int): List<AlertCommand> {
+        val nowMs = alertMinute(minute)
+        val known = readings.filter { it.eventTime.utcEpochMs <= nowMs + FUTURE_READING_TOLERANCE_MS }
+        val window = known.filter { it.eventTime.utcEpochMs >= nowMs - ALERT_WINDOW_MS }
+        return evaluator.evaluate(window, known.maxByOrNull { it.eventTime.utcEpochMs }, range, nowMs)
+    }
+
+    fun acknowledge(kind: AlertKind, postId: Long, minute: Int) =
+        evaluator.acknowledge(kind, postId, alertMinute(minute))
 }
 
 internal fun List<AlertCommand>.posts(kind: AlertKind): List<AlertCommand.Post> =

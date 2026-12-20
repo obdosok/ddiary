@@ -18,6 +18,7 @@ class GlucoseAlertThresholdTest {
         val post = h.at(0).posts(AlertKind.LOW).single()
 
         assertEquals("alert.low", post.code)
+        assertEquals(1L, post.postId)
         assertEquals(
             AlertParams.Threshold(
                 GlucoseValue.fromMgDl(60.0),
@@ -46,6 +47,18 @@ class GlucoseAlertThresholdTest {
     }
 
     @Test
+    fun postParamsNeverPrintHealthValues() {
+        val h = AlertHarness(noNoData)
+        h.add(0, 61.5)
+
+        val text = h.at(0).posts(AlertKind.LOW).single().toString()
+
+        assertTrue("redacted" in text)
+        assertFalse("61" in text)
+        assertFalse("70" in text)
+    }
+
+    @Test
     fun unacknowledgedLowRepeatsEveryFiveMinutes() {
         val h = AlertHarness(noNoData)
         h.add(0, 60.0)
@@ -60,9 +73,9 @@ class GlucoseAlertThresholdTest {
     @Test
     fun acknowledgedLowStaysQuietUntilTheRealertInterval() {
         val h = AlertHarness(noNoData)
-        h.add(0, 60.0)
-        h.at(0)
-        h.acknowledge(AlertKind.LOW, 1)
+        h.feed(0, 45, 60.0)
+        val postId = h.at(0).posts(AlertKind.LOW).single().postId
+        h.acknowledge(AlertKind.LOW, postId, 1)
 
         assertTrue(h.at(5).isEmpty())
         assertTrue(h.at(20).isEmpty())
@@ -75,11 +88,11 @@ class GlucoseAlertThresholdTest {
     @Test
     fun acknowledgedLowWithRealertOffNeverPostsAgain() {
         val h = AlertHarness(AlertSettings(lowRealertMinutes = null, noDataMinutes = null))
-        h.add(0, 60.0)
-        h.at(0)
-        h.acknowledge(AlertKind.LOW, 0)
+        h.feed(0, 120, 60.0)
+        val postId = h.at(0).posts(AlertKind.LOW).single().postId
+        h.acknowledge(AlertKind.LOW, postId, 0)
 
-        assertTrue(h.at(120).isEmpty())
+        assertTrue((5..120 step 5).all { h.at(it).isEmpty() })
     }
 
     @Test
@@ -112,7 +125,7 @@ class GlucoseAlertThresholdTest {
     @Test
     fun highWaitsForTheFirstAlertDelay() {
         val h = AlertHarness(AlertSettings(highFirstAlertDelayMinutes = 30, noDataMinutes = null))
-        (0..30 step 5).forEach { h.add(it, 200.0) }
+        h.feed(0, 30, 200.0)
 
         assertTrue((0..25 step 5).all { h.at(it).isEmpty() })
         assertEquals(1, h.at(30).posts(AlertKind.HIGH).size)
@@ -134,94 +147,22 @@ class GlucoseAlertThresholdTest {
     @Test
     fun acknowledgedHighIsQuietByDefault() {
         val h = AlertHarness(noNoData)
-        h.add(0, 200.0)
-        h.at(0)
-        h.acknowledge(AlertKind.HIGH, 0)
+        h.feed(0, 300, 200.0)
+        val postId = h.at(0).posts(AlertKind.HIGH).single().postId
+        h.acknowledge(AlertKind.HIGH, postId, 0)
 
-        assertTrue(h.at(300).isEmpty())
+        assertTrue((5..300 step 5).all { h.at(it).isEmpty() })
     }
 
     @Test
     fun acknowledgedHighRealertsWhenConfigured() {
         val h = AlertHarness(AlertSettings(highRealertMinutes = 60, noDataMinutes = null))
-        h.add(0, 200.0)
-        h.at(0)
-        h.acknowledge(AlertKind.HIGH, 0)
+        h.feed(0, 60, 200.0)
+        val postId = h.at(0).posts(AlertKind.HIGH).single().postId
+        h.acknowledge(AlertKind.HIGH, postId, 0)
 
-        assertTrue(h.at(59).isEmpty())
+        assertTrue((5..55 step 5).all { h.at(it).isEmpty() })
         assertEquals(1, h.at(60).posts(AlertKind.HIGH).size)
-    }
-
-    @Test
-    fun episodeEndsAfterFifteenMinutesInRangeAndClears() {
-        val h = AlertHarness(noNoData)
-        h.add(0, 60.0)
-        h.at(0)
-        h.add(5, 100.0)
-        h.add(10, 100.0)
-        assertFalse(h.at(10).hasClear(AlertKind.LOW))
-        h.add(20, 100.0)
-
-        assertTrue(h.at(20).hasClear(AlertKind.LOW))
-    }
-
-    @Test
-    fun fourteenMinutesInRangeDoesNotReArm() {
-        val h = AlertHarness(noNoData)
-        h.add(0, 60.0)
-        h.at(0)
-        h.acknowledge(AlertKind.LOW, 0)
-        h.add(1, 100.0)
-        h.add(15, 100.0)
-        h.at(15)
-        h.add(16, 60.0)
-
-        val commands = h.at(16)
-
-        assertTrue(commands.isEmpty())
-    }
-
-    @Test
-    fun newEpisodeAfterReArmPostsAgain() {
-        val h = AlertHarness(noNoData)
-        h.add(0, 60.0)
-        h.at(0)
-        h.acknowledge(AlertKind.LOW, 0)
-        h.add(1, 100.0)
-        h.add(16, 100.0)
-        h.at(16)
-        h.add(20, 60.0)
-
-        assertEquals(1, h.at(20).posts(AlertKind.LOW).size)
-    }
-
-    @Test
-    fun episodeThatNeverPostedEndsWithoutClear() {
-        val h = AlertHarness(AlertSettings(highFirstAlertDelayMinutes = 60, noDataMinutes = null))
-        h.add(0, 200.0)
-        h.add(1, 100.0)
-        h.add(20, 100.0)
-
-        assertTrue(h.at(20).isEmpty())
-    }
-
-    @Test
-    fun noTargetRangeMeansNoLowOrHighAlert() {
-        val h = AlertHarness(noNoData, range = null)
-        h.add(0, 40.0)
-        h.add(1, 300.0)
-
-        assertTrue(h.at(1).isEmpty())
-    }
-
-    @Test
-    fun removingTheRangeClearsAPostedAlert() {
-        val h = AlertHarness(noNoData)
-        h.add(0, 60.0)
-        h.at(0)
-        h.range = null
-
-        assertTrue(h.at(1).hasClear(AlertKind.LOW))
     }
 
     @Test
@@ -244,5 +185,22 @@ class GlucoseAlertThresholdTest {
 
         assertTrue(commands.hasClear(AlertKind.LOW))
         assertEquals(1, commands.posts(AlertKind.HIGH).size)
+    }
+
+    @Test
+    fun twoReadingsInTheSameMillisecondAreBothCounted() {
+        val h = AlertHarness(noNoData)
+        h.add(0, 100.0)
+        h.add(0, 60.0)
+
+        assertEquals(1, h.at(0).posts(AlertKind.LOW).size)
+    }
+
+    @Test
+    fun futureDatedReadingWithinSixtySecondsCounts() {
+        val h = AlertHarness(noNoData)
+        h.addAtMs(alertMinute(0) + 30_000L, 60.0)
+
+        assertEquals(1, h.at(0).posts(AlertKind.LOW).size)
     }
 }

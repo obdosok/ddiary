@@ -4,10 +4,14 @@ package com.ddiary.insights
 sealed interface AlertCommand {
     val kind: AlertKind
 
-    /** Post or re-post the alert for [kind]; [code] is the stable text key. */
+    /**
+     * Post or re-post the alert for [kind]; [code] is the stable text key and [postId] identifies this
+     * post when the user acknowledges it.
+     */
     data class Post(
         override val kind: AlertKind,
         val params: AlertParams,
+        val postId: Long,
         val code: String = kind.code,
     ) : AlertCommand
 

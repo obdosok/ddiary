@@ -5,12 +5,13 @@ import com.ddiary.diary.GlucoseReading
 internal const val NO_DATA_ACKNOWLEDGED_REPEAT_MS = 30L * MINUTE_MS
 
 /** In-memory state of the "no glucose data" alert; [noDataMinutes] `null` means off. */
-internal class NoDataTracker(private val noDataMinutes: Int?) {
+internal class NoDataTracker(private val noDataMinutes: Int?, private val nextPostId: () -> Long) {
     private var posted = false
     private var acknowledged = false
     private var lastPostMs = 0L
     private var acknowledgedMs = 0L
     private var gapReadingMs = 0L
+    private var postId = 0L
 
     fun update(latest: GlucoseReading?, nowMs: Long): List<AlertCommand> {
         val latestMs = latest?.eventTime?.utcEpochMs
@@ -20,8 +21,8 @@ internal class NoDataTracker(private val noDataMinutes: Int?) {
         return postIfDue(latestMs, nowMs)
     }
 
-    fun acknowledge(nowMs: Long) {
-        if (!posted) return
+    fun acknowledge(postId: Long, nowMs: Long) {
+        if (!posted || postId != this.postId) return
         acknowledged = true
         acknowledgedMs = nowMs
     }
@@ -31,8 +32,9 @@ internal class NoDataTracker(private val noDataMinutes: Int?) {
         posted = true
         lastPostMs = nowMs
         gapReadingMs = latestMs
+        postId = nextPostId()
         val gapMinutes = (nowMs - latestMs) / MINUTE_MS
-        return listOf(AlertCommand.Post(AlertKind.NO_DATA, AlertParams.NoData(latestMs, gapMinutes)))
+        return listOf(AlertCommand.Post(AlertKind.NO_DATA, AlertParams.NoData(latestMs, gapMinutes), postId))
     }
 
     private fun isDue(latestMs: Long, nowMs: Long): Boolean = when {

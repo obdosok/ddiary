@@ -11,11 +11,15 @@ sealed interface AlertParams {
         val status: GlucosePlausibilityStatus,
         val readingUtcEpochMs: Long,
         val bound: GlucoseValue,
-    ) : AlertParams
+    ) : AlertParams {
+        override fun toString(): String = "Threshold(redacted)"
+    }
 
     /** The newest reading is [minutesWithoutData] old. */
     data class NoData(
         val lastReadingUtcEpochMs: Long,
         val minutesWithoutData: Long,
-    ) : AlertParams
+    ) : AlertParams {
+        override fun toString(): String = "NoData(redacted)"
+    }
 }

@@ -54,16 +54,26 @@ class GlucoseAlertNoDataTest {
     }
 
     @Test
-    fun repeatsEveryThirtyMinutesAfterAcknowledgement() {
+    fun repeatsThirtyMinutesAfterAcknowledgementNotTwentyNine() {
         val h = harness(20)
-        h.at(21)
-        h.acknowledge(AlertKind.NO_DATA, 22)
+        val postId = h.at(21).posts(AlertKind.NO_DATA).single().postId
+        h.acknowledge(AlertKind.NO_DATA, postId, 22)
 
         assertTrue(h.at(26).isEmpty())
         assertTrue(h.at(51).isEmpty())
         assertEquals(1, h.at(52).posts(AlertKind.NO_DATA).size)
         assertTrue(h.at(81).isEmpty())
         assertEquals(1, h.at(82).posts(AlertKind.NO_DATA).size)
+    }
+
+    @Test
+    fun acknowledgementOfAnOlderPostIsIgnored() {
+        val h = harness(20)
+        val first = h.at(21).posts(AlertKind.NO_DATA).single().postId
+        h.at(26).posts(AlertKind.NO_DATA).single()
+        h.acknowledge(AlertKind.NO_DATA, first, 27)
+
+        assertEquals(1, h.at(31).posts(AlertKind.NO_DATA).size)
     }
 
     @Test

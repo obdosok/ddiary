@@ -7,7 +7,12 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.transform
 
-private const val ALERT_WINDOW_MS = 3L * 60L * MINUTE_MS
+internal const val ALERT_WINDOW_MS = 3L * 60L * MINUTE_MS
+
+// The write path accepts readings up to 60 s ahead of the clock (spec 0003).
+internal const val FUTURE_READING_TOLERANCE_MS = MINUTE_MS
+
+private data class Acknowledgement(val kind: AlertKind, val postId: Long, val atMs: Long)
 
 /**
  * Turns triggers (glucose data changes and background ticks, mapped by the app) into alert
@@ -16,30 +21,31 @@ private const val ALERT_WINDOW_MS = 3L * 60L * MINUTE_MS
  */
 class RunGlucoseAlertsUseCase(
     private val glucoseRepository: GlucoseRepository,
-    private val settingsStore: LevelBSettingsStore,
+    private val observeTargetRange: ObserveTargetRangeUseCase,
     private val clock: Clock,
     private val evaluator: GlucoseAlertEvaluator = GlucoseAlertEvaluator(),
 ) {
-    private val acknowledgements = Channel<Pair<AlertKind, Long>>(Channel.UNLIMITED)
+    private val acknowledgements = Channel<Acknowledgement>(Channel.UNLIMITED)
 
     operator fun invoke(triggers: Flow<Unit>): Flow<AlertCommand> = triggers.transform {
         val nowMs = clock.nowUtcEpochMs()
-        val window = glucoseRepository.observeReadingsBetween(nowMs - ALERT_WINDOW_MS, nowMs + 1L).first()
+        val to = nowMs + FUTURE_READING_TOLERANCE_MS + 1L
+        val window = glucoseRepository.observeReadingsBetween(nowMs - ALERT_WINDOW_MS, to).first()
         val latest = glucoseRepository.observeLatestReading().first()
-        val range = settingsStore.observeTargetRange().first()
+        val range = observeTargetRange().first()
         applyAcknowledgements()
         evaluator.evaluate(window, latest, range, nowMs).forEach { emit(it) }
     }
 
-    /** Records the user's acknowledgement of the [kind] alert; safe to call from any thread. */
-    fun acknowledge(kind: AlertKind) {
-        acknowledgements.trySend(kind to clock.nowUtcEpochMs())
+    /** Records the user's acknowledgement of post [postId] of [kind]; safe to call from any thread. */
+    fun acknowledge(kind: AlertKind, postId: Long) {
+        acknowledgements.trySend(Acknowledgement(kind, postId, clock.nowUtcEpochMs()))
     }
 
     private fun applyAcknowledgements() {
         var next = acknowledgements.tryReceive().getOrNull()
         while (next != null) {
-            evaluator.acknowledge(next.first, next.second)
+            evaluator.acknowledge(next.kind, next.postId, next.atMs)
             next = acknowledgements.tryReceive().getOrNull()
         }
     }

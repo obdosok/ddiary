@@ -1,6 +1,5 @@
 package com.ddiary.insights
 
-
 private const val LOW_REALERT_MIN = 5
 private const val LOW_REALERT_MAX = 60
 private const val HIGH_REALERT_MIN = 60
