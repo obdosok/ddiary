@@ -4,6 +4,7 @@ import com.ddiary.common.Clock
 import com.ddiary.common.IdGenerator
 import com.ddiary.common.Logger
 import com.ddiary.diary.GlucoseRepository
+import com.ddiary.diary.ObserveActivityWindowUseCase
 import com.ddiary.diary.ObserveChartWindowUseCase
 import com.ddiary.diary.ObserveDisplayUnitUseCase
 import com.ddiary.ui.time.LocalDateTimeConverter
@@ -16,6 +17,7 @@ data class ChartDependencies(
     val observeChartWindow: ObserveChartWindowUseCase,
     val glucoseRepository: GlucoseRepository,
     val observeDisplayUnit: ObserveDisplayUnitUseCase,
+    val observeActivityWindow: ObserveActivityWindowUseCase,
     val idGenerator: IdGenerator,
     val logger: Logger,
     val clock: Clock,

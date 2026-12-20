@@ -31,6 +31,7 @@ data class ComposerDependencies(
     val glucoseEntryService: GlucoseEntryService,
     val insulinEntryService: InsulinEntryService,
     val mealEntryService: MealEntryService,
+    val activity: ComposerActivityPorts,
     val favourites: FavouritesUseCase,
     val suggestMeals: SuggestMealsUseCase,
     val repeatMeal: RepeatMealUseCase,

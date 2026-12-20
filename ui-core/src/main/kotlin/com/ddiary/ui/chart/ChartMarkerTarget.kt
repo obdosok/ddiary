@@ -33,4 +33,14 @@ internal sealed interface ChartMarkerTarget {
         override val utcMs: Long get() = edgeMarker.point.utcMs
         override val key: String get() = "edge:${edgeMarker.point.id}:${edgeMarker.edge}"
     }
+
+    /** An activity session span of the band; [x] is its start and [y] the band centre, in plot space. */
+    data class Activity(
+        val span: ChartActivitySpan,
+        override val x: Float,
+        override val y: Float,
+    ) : ChartMarkerTarget {
+        override val utcMs: Long get() = span.session.startUtcMs
+        override val key: String get() = "activity:${span.session.id}"
+    }
 }

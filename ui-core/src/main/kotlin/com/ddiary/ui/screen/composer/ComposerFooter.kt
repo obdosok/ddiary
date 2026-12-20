@@ -50,6 +50,22 @@ internal fun sheetFooter(
             )
         }
 
+        ComposerTab.ACTIVITY -> {
+            saveErrorBanner(visible = state.activity.saveErrorVisible, messageRes = R.string.insulin_save_error)
+            footerActions(
+                editing = editing,
+                save = FooterSave(
+                    isSaving = state.activity.isSaving,
+                    enabled = !state.isDeleting &&
+                        viewModel.activityForm.validationOf(state) is ActivityValidation.Valid,
+                    onSave = viewModel.activityForm.saving::onSaveClicked,
+                    savingLabelRes = R.string.insulin_saving,
+                ),
+                onDelete = { state.editingRecordId?.let(viewModel.activityForm.deleting::onDeleteRequested) },
+                typography = typography,
+            )
+        }
+
         ComposerTab.GLUCOSE -> {
             saveErrorBanner(visible = state.glucose.saveErrorVisible)
             footerActions(

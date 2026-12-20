@@ -1,6 +1,7 @@
 package com.ddiary.ui.screen.composer
 
 import com.ddiary.domain.SourceId
+import com.ddiary.domain.activity.ActivityType
 import com.ddiary.domain.insulin.InsulinCategory
 
 /**
@@ -20,6 +21,14 @@ sealed interface DeleteRecordPrompt {
     data class Insulin(
         val category: InsulinCategory,
         val doseText: String,
+        override val timeText: String,
+        override val source: SourceId,
+    ) : DeleteRecordPrompt
+
+    /** An activity session; one from another source is only hidden here (docs/spec.md 4.3). */
+    data class Activity(
+        val type: ActivityType,
+        val minutes: Int,
         override val timeText: String,
         override val source: SourceId,
     ) : DeleteRecordPrompt

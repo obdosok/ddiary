@@ -25,4 +25,5 @@ private val ComposerTab.labelRes: Int
         ComposerTab.MEAL -> R.string.composer_tab_meal
         ComposerTab.INSULIN -> R.string.composer_tab_insulin
         ComposerTab.GLUCOSE -> R.string.composer_tab_glucose
+        ComposerTab.ACTIVITY -> R.string.composer_tab_activity
     }

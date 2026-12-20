@@ -577,6 +577,7 @@ class ChartViewModelTest {
             observeChartWindow = ObserveChartWindowUseCase(repository, deps.insulin, deps.meals),
             glucoseRepository = repository,
             observeDisplayUnit = ObserveDisplayUnitUseCase(deps.settings),
+            observeActivityWindow = FakeChartActivityRepository().useCase(),
             idGenerator = deps.idGenerator,
             logger = deps.logger,
             clock = clock,

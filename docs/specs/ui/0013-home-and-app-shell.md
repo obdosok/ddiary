@@ -17,7 +17,7 @@
 **EP02a phase rules ([D125](../../journal.md))**
 
 - Before EP03 there is no chart: Home shows the three latest records and a "Full history" button in its place (navigation map rule 3).
-- The composer shows the tabs **Meal · Insulin · Glucose** in that order and opens on Meal as spec 3.6 says (meal form: [UI spec 0003](0003-manual-meal-logging.md)); the basal-reminder entry opens on Insulin, and editing an existing record opens its own tab. Activity is added with its epic. Tabs that have no form are absent, not disabled.
+- The composer shows the tabs **Meal · Insulin · Glucose** in that order and opens on Meal as spec 3.6 says (meal form: [UI spec 0003](0003-manual-meal-logging.md)); the basal-reminder entry opens on Insulin, and editing an existing record opens its own tab. Activity is added with its epic ([UI spec 0018](0018-activity-band-and-manual-activity.md)). Tabs that have no form are absent, not disabled.
 - The last-meal tile joins in EP02b (T04.26).
 - The basal reminder card has its place on Home; its content and rules are in UI spec 0005 (`docs/specs/ui/0005-settings-and-basal-reminder.md`) (T04.16).
 

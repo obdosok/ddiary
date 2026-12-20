@@ -1,0 +1,7 @@
+package com.ddiary.app.full
+
+import com.ddiary.diary.ActivityRepository
+import com.ddiary.diary.MealRepository
+
+/** Meal and activity repositories shared by the sync and chart slices (ADR 0007). */
+internal data class DiaryRepositories(val meals: MealRepository, val activity: ActivityRepository)
