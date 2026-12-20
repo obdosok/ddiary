@@ -34,9 +34,11 @@ fun targetRangeSection(
     state: TargetRangeUiState,
     actions: TargetRangeActions,
     displayUnit: DisplayUnit,
+    belowRange: @Composable () -> Unit = {},
 ) {
     settingsGroup(heading = stringResource(R.string.full_settings_section)) {
         targetRangeRow(range = state.range, displayUnit = displayUnit, onClick = actions.onOpen)
+        belowRange()
     }
     state.dialog?.let { dialog ->
         targetRangeDialog(dialog = dialog, actions = actions)
