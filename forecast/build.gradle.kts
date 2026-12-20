@@ -32,3 +32,13 @@ kotlin {
         }
     }
 }
+
+// Dev command, never part of an app: `./gradlew :forecast:runBacktest --args="--readings r.csv ..."` (T09.14).
+tasks.register<JavaExec>("runBacktest") {
+    group = "application"
+    description = "Runs the forecast backtest CLI on exported CSV files and prints aggregates only."
+    val jvmCompilation = kotlin.jvm().compilations.getByName("main")
+    dependsOn(jvmCompilation.compileTaskProvider)
+    classpath(jvmCompilation.output.allOutputs, jvmCompilation.runtimeDependencyFiles)
+    mainClass.set("com.ddiary.forecast.cli.BacktestCli")
+}
