@@ -308,9 +308,11 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
 - **Acceptance scenario:** Verify `T02.2` edition fitness check passes (`:app-store` has zero Level B/F dependencies or permissions); install `:app-full` on the phone, inspect TIR/TBR/TAR/GMI and AGP bands over stored glucose data, verify 5-minute delta/trend and chart target lines render, and trigger a threshold and no-data notification.
 - **Planning notes (audit of prototype v6):** Analytics needs its own approved prototype version before T10.14 is ready (DoR 7); `full` UI lives in `:ui-full` and each app owns its shell ([ADR 0004](adr/0004-shared-level-a-ui-and-localization.md) amendment, D121); T11.12 keeps only the Level B wiring. Level B basics for the daily build (target range, range colours, app-computed trend, TIR tile) move into EP03; the Level F model comes after EP03, once real CGM data exists. The `:insights` spec (T07.4), scaffold (T07.5), and delta and trend (T07.2) are delivered in EP03; EP05 extends T07.4's spec for its own tasks. Continuous background sync at the CGM cadence, alerts, and a current widget need the background mechanism decided at EP05 planning ([D137](journal.md)). **Re-planned 2026-12-19 ([D190](journal.md)):** T11.29 and T03.5 move to Widget & Watch Server and T07.3 to Forecast, What-if & Predictive Alerts; EP05 keeps the analytics. Planning audit: T11.12 is only the Level B wiring now (the `:app-full` scaffold is T11.27); period analytics over 90 days need a slim one-shot range read, not the full-row reactive flow (the `(timestamp_utc_ms, id)` index serves the scan).
 - **Tasks (delivery order):**
-  1. [T07.1](tasks/C07/T07.1-insights-tir-gmi-and-agp.md) — Scaffold `:insights` (Level B) and implement TIR/TBR/TAR/GMI and AGP analytics
-  2. [T10.14](tasks/C10/T10.14-screen-spec-level-b-analytics-and-alerts.md) — Write screen spec for Level B Analytics & Alerts (`docs/specs/ui/0008-level-b-analytics-and-alerts.md`)
-  3. [T11.12](tasks/C11/T11.12-app-full-scaffold-and-level-b-wiring.md) — Scaffold `:app-full` and wire Level A + Level B analytics & alerts vertical slice
+  1. [T04.75](tasks/C04/T04.75-diary-period-sample-read.md) — One-shot period sample read (R2, S; [D366](journal.md))
+  2. [T07.1](tasks/C07/T07.1-insights-tir-gmi-and-agp.md) — Period analytics and AGP in `:insights` (R3, M), with [T07.10](tasks/C07/T07.10-tir-tile-carry-forward.md) — 24-hour tile carry-forward (R3, S)
+  3. [T10.14](tasks/C10/T10.14-screen-spec-level-b-analytics-and-alerts.md) — Analytics prototype version and UI spec 0008, analytics only (R3, M; in parallel with 1–2)
+  4. [T10.80](tasks/C10/T10.80-ui-full-analytics-screen.md) — Analytics screen in `:ui-full` (R3, M)
+  5. [T11.12](tasks/C11/T11.12-app-full-scaffold-and-level-b-wiring.md) — Level B analytics wiring in `:app-full` (R3, S)
 
 ---
 
