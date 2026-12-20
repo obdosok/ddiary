@@ -298,6 +298,7 @@ ISF indicates how much blood glucose is lowered by **1 U of rapid-acting insulin
 ### 6.5. Gastric Emptying Rate and "Carb Sieve" *(Level F, `full` only)*
 - **Energetic gastric emptying rate (kcal/hour)** and **"carb sieve"** parameters are configured manually in the initial phase, using population-average defaults.
 - Automatic personal calibration of these parameters is planned for later stages.
+- **Research ([0011](research/0011-meal-absorption-for-the-forecast.md)):** a steady 120–180 kcal/hour suits liquid carbohydrate (`research`); a constant kcal queue for mixed solid meals and the carb sieve are `hypothesis` and enter only as optional engine variants compared in the backtest; the default meal timing is a carbohydrate speed class from measured T1D curves ([D324](journal.md)).
 
 ### 6.6. Forecast Curve and "What-if" Mode (Insulin Injection Simulator) *(Level F, `full` only)*
 - **3–4 hour forecast with confidence band:** the model builds a blood glucose forecast curve for **3–4 hours ahead** based on current CGM/glucometer readings, active insulin (IOB), and absorbing meals (COB / gastric emptying and absorption dynamics). The forecast line is rendered **with a confidence band (corridor)** that visually reflects growing uncertainty over time.
@@ -467,6 +468,6 @@ Direct sensor communication, calibration, and physiological modeling:
    - Per-site insulin timing and ISF differences, minimum episodes per site before leaving the all-sites fallback, and how lipodystrophy zones are handled; to be settled by research.
 9. **Deleting imported records:** resolved — a local deletion marker by source and external ID keeps a user-deleted imported record from returning; only Undo restores it (Section 4.3, [D135](journal.md)).
 10. **Meal duration and texture in the model:**
-   - Whether and how the Level F model uses meal duration and component texture (for example a slower or faster absorption profile) needs research or backtesting before it leaves `hypothesis`; until then the fields are recorded only.
+   - Whether and how the Level F model uses meal duration and component texture (for example a slower or faster absorption profile) needs research or backtesting before it leaves `hypothesis`; until then the fields are recorded only. Research [0011](research/0011-meal-absorption-for-the-forecast.md) supports faster liquids and a lag for solids but not their size for the owner's meals; the backtest (T09.1) decides.
 11. **Manual activity records:**
    - Which fields a manual activity record holds (type, duration, intensity) and how activity could adjust ISF in the Level F model; the composer keeps the Activity tab reserved until this is decided.
