@@ -1,18 +1,18 @@
-# UI Spec 0016: Forecast Overlay and What-if Strip (`full`)
+# UI Spec 0016: Forecast Overlay and What-if Control (`full`)
 
 - **Status:** Draft
 - **Epic:** [Later: Forecast, What-if & Predictive Alerts](../../epics.md#later-forecast-what-if--predictive-alerts)
 - **Functional spec:** [spec 6.6](../../spec.md#66-forecast-curve-and-what-if-mode-insulin-injection-simulator-level-f-full-only), [6.7](../../spec.md#67-live-analysis-and-hypoglycemia-risk-notifications-level-f-full-only), [6.8](../../spec.md#68-architectural-extensibility-of-the-forecast-model-level-f-full-only); [AGENTS.md What-if limits](../../../AGENTS.md#hard-domain--safety-rules-t1d)
 - **Module spec:** [docs/specs/0012-forecast.md](../0012-forecast.md), [ADR 0014](../../adr/0014-forecast-engine-contract-and-band.md); chart base: [UI spec 0006](0006-glucose-chart.md)
 - **Edition / Level:** Level F (`full` only)
-- **Prototype:** pending; the version is assigned in merge order when the prototype PR to main is opened ([D321](../../journal.md), [T10.66](../../tasks/C10/T10.66-forecast-overlay-prototype.md))
+- **Prototype:** [UI prototype v16](prototype/README.md) (main `52ac38f7`): the What-if control on the chart icon row of the Home card is approved by the owner; the forecast line, band, caption and caveat are drawn in the prototype from the model sketch and are redrawn from real results by [T10.66](../../tasks/C10/T10.66-forecast-overlay-prototype.md) if the owner asks for changes
 
 ---
 
 ## 1. Purpose and Entry Points
 
 - **Purpose:** show where the model expects glucose to go in the next 3 hours, with an honest uncertainty band, and let the user see how a hypothetical insulin amount would change that curve. It is a picture for self-analysis. It never says what to do: no dose, no timing, no "best" point, no target-reached marker ([spec 6.6](../../spec.md#66-forecast-curve-and-what-if-mode-insulin-injection-simulator-level-f-full-only)).
-- **Entry points:** the chart card on Home and the fullscreen chart ([UI spec 0006](0006-glucose-chart.md)), in `full` only. The Forecast chip of the chart toolbar turns the overlay on and off; the What-if strip opens from the same toolbar.
+- **Entry points:** the chart card on Home and the fullscreen chart ([UI spec 0006](0006-glucose-chart.md)), in `full` only. On Home the overlay is always drawn when a forecast exists; the What-if control sits on the chart icon row of the Home card; the fullscreen chart has a Forecast chip among its span chips that hides and shows the overlay.
 
 ## 2. Fields and Validation
 
@@ -20,7 +20,7 @@
 
 | Element | Control | Default | Rules | Mapping |
 | :--- | :--- | :--- | :--- | :--- |
-| Forecast chip | Toggle chip in the toolbar | On when the model has ISF and carbohydrate factor, otherwise off and disabled with the reason | The choice is remembered | `ForecastResult.health` |
+| Forecast chip | Toggle chip among the span chips of the fullscreen chart only (the Home icon row has no room for it) | On when the model has ISF and carbohydrate factor, otherwise off and disabled with the reason | The choice is remembered; Home always shows the overlay when a forecast exists | `ForecastResult.health` |
 | Forecast line | Dashed line from the current value | 3 h ahead | Up to 4 h only if the span allows; never drawn over the reading line; from 120 min the line turns lighter and dotted ("low confidence") | `ForecastResult.points`, `lowConfidenceFromMinutes` |
 | Uncertainty band | Soft fan around the line, widening with time, no hard edge | — | Lower and upper edges from `lowMgDl` and `highMgDl`; the fan fades out, never a solid block; it is not a risk range | `ForecastPoint` |
 | Caption | Small text under the chart | "Forecast · model baseline v1 · a picture, not advice" | Always shown with the overlay; the model id and version come from the result | `modelId`, `modelVersion` |
@@ -28,16 +28,18 @@
 | Range shading | The target band of [UI spec 0014](0014-level-b-basics.md) continues under the forecast | — | No special colouring of forecast points inside or outside the range | — |
 | Readout | The existing touch-and-hold readout of 0006 | — | On forecast points reads "forecast 14:20 · 96 mg/dL (80–118)"; never lists doses | `DisplayUnit` |
 
-**What-if strip** (a strip under the chart, opened by the What-if chip)
+**What-if control** (on the chart icon row of the Home card, [UI spec 0006](0006-glucose-chart.md); approved layout, prototype v16)
 
 | Element | Control | Default | Rules | Mapping |
 | :--- | :--- | :--- | :--- | :--- |
-| Slider | 0 to 10 U, steps of 0.5 U | **0** every time the strip opens | Starts at 0, never at a remembered or suggested value; moving it redraws only the simulated band in real time; no snapping, no tick or colour that marks a value as better, no haptic accent | `WhatIfSimulation.simulate(context, units)` |
+| Label and value | Two stacked lines at the left of the row: "What if" and the value, e.g. "0.0 U" | "0.0 U" | The value is always visible, also at zero; plain number with the unit; no verbs; the word "simulation" is drawn on the simulated curve, not here | - |
+| Slider | 0 to 10 U, steps of 0.5 U, about 105 dp wide and 44 dp high on a 360 dp phone | **0** whenever the screen is entered | Starts at 0, never at a remembered or suggested value; moving it redraws only the simulated band in real time; no snapping, no tick or colour that marks a value as better, no haptic accent. **The 0.5 U step is open until the owner's phone check**: about 5 dp per step is coarse for an exact step, and a step of 1 U is the alternative | `WhatIfSimulation.simulate(context, units, insulinId)` |
 | Simulated curve | Second line and band in a distinct style (solid thin line, hatched band) with the live forecast kept as a faint reference | Same as the live forecast at 0 | The hypothetical dose is at "now" only; a fixed label "simulation" is always drawn on it | `ForecastResult` |
-| Value label | "+2.5 U (simulation)" | "+0 U" | Plain number and the word simulation; no verbs ("take", "inject", "dose of") | — |
-| Close | Button | — | Closing or leaving the screen discards the value; nothing is stored, no event is created, nothing is written to the diary or `:core:data` | — |
+| Icons | Now, jump to date, fullscreen, each 44 by 44 dp, to the right of the slider | - | UI spec 0006; no other control joins the row | - |
 
-- **Hard limits (AGENTS.md):** no "best", "recommended" or "safe" dose or point is computed, drawn or named; the slider value is never copied to the diary and there is no "log this" or "use this" action; the strip never opens pre-filled and never from a notification.
+- **Value lifecycle:** there is no open or close control; 0 is "off". The value returns to 0 when the user leaves the Home tab, changes the edition, or the process restarts; nothing is stored, no event is created, nothing is written to the diary or `:core:data`.
+- **Height:** the row replaces the former separate What-if row and gives the plot about 52 dp; the Home card's other contents (the activity band) may still move to the fullscreen chart, so nothing here assumes the card keeps them.
+- **Hard limits (AGENTS.md):** no "best", "recommended" or "safe" dose or point is computed, drawn or named; the slider value is never copied to the diary and there is no "log this" or "use this" action; the control never starts pre-filled and no notification links to it.
 - **Slow meals:** when a meal is in the window the curve may dip after the insulin outpaces the carbohydrate; it is drawn like any other part of the curve, without a label or a warning icon ([spec 6.6](../../spec.md#66-forecast-curve-and-what-if-mode-insulin-injection-simulator-level-f-full-only), observation of the owner).
 
 ## 3. States (Empty, Loading, Error, Success)
@@ -47,7 +49,7 @@
 - **Insufficient data** (`INSUFFICIENT_DATA`: no ISF or carbohydrate factor, too few readings): no line; the chip is disabled; the caption reads "No forecast yet: insulin sensitivity and carbohydrate factor are not set" with a link to the model settings when they exist.
 - **Stale** (`STALE`, the newest reading older than 20 minutes): no line; "No forecast: the latest reading is 25 min old".
 - **Error:** a read failure is logged once with a trace id ([ADR 0008](../../adr/0008-error-logging-foundation.md)) and the overlay is absent with "Forecast unavailable"; the recorded chart is untouched.
-- **What-if strip** is disabled in the same cases, with the same reason text.
+- **What-if control** is disabled in the same cases (the slider is greyed out at 0, the value stays visible) and its reason is the same text as the caption.
 
 ## 4. Dialogs and Modals
 
@@ -56,15 +58,15 @@
 
 ## 5. Navigation
 
-- **Inbound:** the toolbar chips on the Home chart card and the fullscreen chart.
+- **Inbound:** the What-if control on the Home chart icon row and the Forecast chip of the fullscreen chart.
 - **Outbound:** the info popup; the model settings (when they exist).
-- **State preservation:** the Forecast chip is remembered; the What-if value and open state are not (rotation keeps the value only while the strip stays open; process death resets it to 0 and closed).
+- **State preservation:** the Forecast chip is remembered; the What-if value is not (rotation keeps it while the Home tab stays open; leaving the tab or a process restart resets it to 0).
 
 ## 6. String Keys for Localization
 
 | String Key | English (`en`) | Russian (`ru`) | Notes / Placeholders |
 | :--- | :--- | :--- | :--- |
-| `forecast_chip` | Forecast | at approval | Toolbar chip |
+| `forecast_chip` | Forecast | at approval | Fullscreen span chip |
 | `forecast_caption` | Forecast · model %1$s %2$s · a picture, not advice | at approval | model id, version |
 | `forecast_low_confidence` | Less certain | at approval | Legend for the lighter part |
 | `forecast_insulin_default` | Using the default insulin curve (%1$d h). A shorter curve can miss a late low. | at approval | Info line |
@@ -72,19 +74,18 @@
 | `forecast_stale` | No forecast: the latest reading is %1$d min old | at approval | Stale |
 | `forecast_unavailable` | Forecast unavailable | at approval | Error |
 | `forecast_readout` | forecast %1$s · %2$s (%3$s–%4$s) | at approval | time, value, band |
-| `whatif_chip` | What-if | at approval | Toolbar chip |
+| `whatif_label` | What if | at approval | Stacked label of the icon row |
 | `whatif_value` | +%1$s U (simulation) | at approval | Slider label |
 | `whatif_simulation_label` | simulation | at approval | Drawn on the curve |
-| `whatif_note` | Simulation only. Nothing is saved. | at approval | Under the slider |
-| `whatif_close` | Close | at approval | — |
+| `whatif_note` | Simulation only. Nothing is saved. | at approval | Info text of the label (tap) |
 
 *(The `ru` copy is written with the prototype and approved by the owner with this spec, as for [UI spec 0017](0017-glucose-alert-settings.md); the docs-check allowlist entry follows its approval. The strings live in `:ui-full` resources, as built for [T10.65](../../tasks/C10/T10.65-glucose-alert-settings-screen.md).)*
 
 ## 7. Accessibility
 
 - **Content descriptions:** the forecast line "Forecast, 3 hours, estimated range between 80 and 118 at 14:20" (a summary of the last point only); the slider "Simulation, 0 to 10 units"; the value label is a live region while the slider moves (throttled).
-- **Touch targets:** chips and the slider thumb at least 48 dp; the slider also steps with the volume-style accessibility actions (increase and decrease by 0.5 U).
-- **Dynamic text & layout:** at font scale 1.5 the caption wraps and the chips scroll horizontally; the strip never covers the chart's last readings.
+- **Touch targets:** the icons, the Forecast chip and the slider (44 dp high) are at least 44 dp; the slider also steps with the volume-style accessibility actions (increase and decrease by 0.5 U).
+- **Dynamic text & layout:** at font scale 1.5 the caption wraps and the fullscreen chips scroll horizontally and the label of the icon row keeps its value visible (the slider narrows first); the control never covers the chart.
 - **Contrast & semantics:** dashed, dotted and hatched styles carry the meaning, not colour alone; the simulation is always labelled with a word.
 
 ## 8. Edition and Level of Every Element
@@ -92,12 +93,12 @@
 | UI Element / Slot | Level | Edition | Owner Module | Notes / Safety Constraint |
 | :--- | :---: | :---: | :--- | :--- |
 | Forecast line, band, caption, caveat | F | `full` only | `:ui-full` (drawing, texts), `:app-full` (builds `ForecastContext`) | No dose, timing or advice wording ([spec 6.6](../../spec.md#66-forecast-curve-and-what-if-mode-insulin-injection-simulator-level-f-full-only)) |
-| What-if strip | F | `full` only | `:ui-full` | Starts at 0, no best dose, never copied to the diary |
+| What-if control | F | `full` only | `:ui-full` | Starts at 0, no best dose, never copied to the diary |
 | Forecast and simulation values | F | `full` only | `:forecast` | [module spec 0012](../0012-forecast.md) |
 
 **Planned files (D124)**
 
 | Module | File responsibility |
 | :--- | :--- |
-| `:ui-full` | `ForecastOverlay` (drawing on the chart canvas), `ForecastChips`, `WhatIfStrip`, their state and actions ([T10.67](../../tasks/C10/T10.67-forecast-overlay-ui.md), [T10.68](../../tasks/C10/T10.68-what-if-strip.md)) |
+| `:ui-full` | `ForecastOverlay` (drawing on the chart canvas), `ForecastChip`, `WhatIfControl`, their state and actions ([T10.67](../../tasks/C10/T10.67-forecast-overlay-ui.md), [T10.68](../../tasks/C10/T10.68-what-if-strip.md)) |
 | `:app-full` | A forecast provider: reads the diary and the `:model` snapshot, builds `ForecastContext`, runs the engine ([T09.13](../../tasks/C09/T09.13-forecast-provider-wiring.md)) |
