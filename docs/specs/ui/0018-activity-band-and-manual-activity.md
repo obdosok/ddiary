@@ -110,6 +110,7 @@
 | `source_health_connect_never_synced` | Never synced | Ещё не синхронизировано | |
 | `source_health_connect_failed` | Couldn't read Health Connect. Try again. | Не удалось прочитать Health Connect. Повторите. | |
 | `source_health_connect_install` | Install | Установить | Button |
+| `source_health_connect_update_action` | Update | Обновить | Button |
 | `source_health_connect_allow` | Allow | Разрешить | Button |
 | `source_health_connect_open_settings` | Open settings | Открыть настройки | Button |
 | `chart_sleep_stage_awake` | Awake | Бодрствование | Stage name (marker menu, accessibility) |

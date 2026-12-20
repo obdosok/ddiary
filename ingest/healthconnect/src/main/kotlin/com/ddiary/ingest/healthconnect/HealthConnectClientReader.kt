@@ -5,7 +5,6 @@ import android.os.RemoteException
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.changes.DeletionChange
 import androidx.health.connect.client.changes.UpsertionChange
-import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.Record
@@ -29,9 +28,8 @@ class HealthConnectClientReader(private val context: Context) : HealthConnectRea
         if (HealthConnectClient.getSdkStatus(context) != HealthConnectClient.SDK_AVAILABLE) {
             throw HealthConnectUnavailableException()
         }
-        val required = RECORD_TYPES.values.map { HealthPermission.getReadPermission(it) }.toSet()
         val granted = guarded { client.permissionController.getGrantedPermissions() }
-        if (!granted.containsAll(required)) throw HealthConnectPermissionException()
+        if (!granted.containsAll(HealthConnectPermissions.required)) throw HealthConnectPermissionException()
     }
 
     override suspend fun readHeartRate(startMs: Long, endMs: Long): List<HcHeartRateRecord> =
