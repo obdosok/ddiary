@@ -434,6 +434,8 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
   - [T11.60](tasks/C11/T11.60-healthconnect-app-wiring-and-permissions.md) app wiring and Health Connect permissions (owner).
   - [T11.61](tasks/C11/T11.61-health-connect-data-sources-row.md) Health Connect row in Settings → Data sources.
   - [T10.77](tasks/C10/T10.77-activity-delete-with-undo.md) delete with undo and [T10.78](tasks/C10/T10.78-activity-sessions-in-history.md) sessions in History, split from T10.75 ([D357](journal.md)).
+  - [T10.79](tasks/C10/T10.79-home-chart-plot-height-budget.md) Home plot height budget with the band and y-label spacing ([D358](journal.md)).
+  - **Phone acceptance items (owner's phone, real data):** the Home card with the activity band present (and later with the sleep strip on the fullscreen chart), in light and dark theme, glucose plot readable and axis labels apart; the expired Health Connect changes token falls back to a fresh backfill ([T11.60](tasks/C11/T11.60-healthconnect-app-wiring-and-permissions.md)). Until then the merged Home card ([T10.17](tasks/C10/T10.17-chart-physical-activity-overlay.md)) counts as unverified.
   - Sleep ([D356](journal.md), after T10.17): [T01.41](tasks/C01/T01.41-sleep-domain-types.md) and [T04.71](tasks/C04/T04.71-sleep-ports-entry-service-and-router.md) domain types, ports and router route (one PR), [T03.36](tasks/C03/T03.36-sleep-session-schema-and-repository.md) schema and repository, [T06.21](tasks/C06/T06.21-ingest-healthconnect-sleep.md) the Health Connect sleep adapter, [T10.76](tasks/C10/T10.76-chart-sleep-strip.md) the chart sleep strip, [T11.62](tasks/C11/T11.62-healthconnect-sleep-wiring-and-permission.md) wiring and `READ_SLEEP`.
 
 ### Later: diapilot History Import
