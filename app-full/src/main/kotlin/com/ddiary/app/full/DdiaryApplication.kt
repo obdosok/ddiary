@@ -49,6 +49,7 @@ class DdiaryApplication : Application(), WidgetDependenciesProvider {
     private var penComponents: PenWiring? = null
     private var levelBComponents: LevelBWiring? = null
     private var cgmDirectComponents: CgmDirectWiring? = null
+    private var modelParametersComponents: ModelParametersWiring? = null
     private var tagRouter: NfcTagRouter<Tag>? = null
 
     val logging: LoggingComponents
@@ -91,6 +92,9 @@ class DdiaryApplication : Application(), WidgetDependenciesProvider {
 
     internal val cgmDirect: CgmDirectWiring
         get() = requireNotNull(cgmDirectComponents) { "The Direct CGM wiring is created in onCreate" }
+
+    internal val modelParameters: ModelParametersWiring
+        get() = requireNotNull(modelParametersComponents) { "The model parameters wiring is created in onCreate" }
 
     internal val nfcRouter: NfcTagRouter<Tag>
         get() = requireNotNull(tagRouter) { "The NFC router is created in onCreate" }
@@ -166,8 +170,20 @@ class DdiaryApplication : Application(), WidgetDependenciesProvider {
         )
         levelBComponents = levelBWiring(this, logging, glucoseRepository)
         penComponents = penWiring(this, database, settingsRepository, insulinCatalogRepository, localOffsetResolver)
-        wireDirectCgm(logging, glucoseRepository, localOffsetResolver)
+        wireLevelF(logging, glucoseRepository, insulinRepository, mealRepository, insulinCatalogRepository)
         widgetComponents = widgetWiring(this, glucoseRepository, settingsRepository, logging)
+    }
+
+    /** The Level F slices: the direct sensor first, because the model reuses its Level F database. */
+    private fun wireLevelF(
+        logging: LoggingComponents,
+        glucoseRepository: SqlDelightGlucoseRepository,
+        insulinRepository: SqlDelightInsulinRepository,
+        mealRepository: SqlDelightMealRepository,
+        insulinCatalogRepository: SqlDelightInsulinCatalogRepository,
+    ) {
+        wireDirectCgm(logging, glucoseRepository, offsetResolver)
+        wireModelParameters(logging, insulinRepository, mealRepository, insulinCatalogRepository, offsetResolver)
     }
 
     private fun wireDirectCgm(
@@ -178,6 +194,19 @@ class DdiaryApplication : Application(), WidgetDependenciesProvider {
         val inputs = CgmDirectInputs(logging, composer.glucoseEntryService, glucoseRepository, offsets)
         val cgm = cgmDirectWiring(this, inputs).also { cgmDirectComponents = it }
         tagRouter = fullNfcRouter(cgm.tagReader, pen.reader, logging.clock)
+    }
+
+    private fun wireModelParameters(
+        logging: LoggingComponents,
+        insulinRepository: SqlDelightInsulinRepository,
+        mealRepository: SqlDelightMealRepository,
+        insulinCatalogRepository: SqlDelightInsulinCatalogRepository,
+        offsets: LocalOffsetResolver,
+    ) {
+        val inputs = ModelParametersInputs(
+            logging, cgmDirect.levelFDatabase, insulinRepository, mealRepository, insulinCatalogRepository, offsets,
+        )
+        modelParametersComponents = modelParametersWiring(inputs)
     }
 
     private fun wireSettings(

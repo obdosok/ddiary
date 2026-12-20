@@ -1,0 +1,73 @@
+package com.ddiary.app.full
+
+import android.content.Context
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.ddiary.common.LocalOffsetResolver
+import com.ddiary.dataf.SqlDelightModelProfileRepository
+import com.ddiary.dataf.db.LevelFDatabase
+import com.ddiary.diary.InsulinCatalogRepository
+import com.ddiary.diary.InsulinRangeReadRepository
+import com.ddiary.diary.MealRepository
+import com.ddiary.model.ModelSnapshotService
+import com.ddiary.platform.logging.LoggingComponents
+import com.ddiary.ui.R as CoreR
+import com.ddiary.ui.format.GlucoseFormatter
+import com.ddiary.ui.format.UnitLabels
+import com.ddiary.ui.full.model.ModelParametersViewModel
+import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+
+/** The model parameters screen's port and the factory of its state holder (`full` only, UI spec 0019). */
+internal class ModelParametersWiring(
+    private val port: LiveModelParametersPort,
+    private val logging: LoggingComponents,
+) {
+    /** Whether the screen is shown over the shell; the Settings row and the shell overlay share it. */
+    val open = MutableStateFlow(false)
+
+    fun viewModelFactory(context: Context, locale: Locale): ViewModelProvider.Factory {
+        val labels = UnitLabels(
+            mgDl = context.getString(CoreR.string.manual_glucose_unit_mg_dl),
+            mmolL = context.getString(CoreR.string.manual_glucose_unit_mmol_l),
+        )
+        return viewModelFactory {
+            initializer {
+                ModelParametersViewModel(
+                    port = port,
+                    formatter = GlucoseFormatter(locale, labels),
+                    locale = locale,
+                    idGenerator = logging.idGenerator,
+                    clock = logging.clock,
+                    logger = logging.logger,
+                )
+            }
+        }
+    }
+}
+
+/** What the model wiring takes from the composition root; [database] is the Level F database opened once. */
+internal class ModelParametersInputs(
+    val logging: LoggingComponents,
+    val database: LevelFDatabase,
+    val insulin: InsulinRangeReadRepository,
+    val meals: MealRepository,
+    val catalog: InsulinCatalogRepository,
+    val offsets: LocalOffsetResolver,
+)
+
+internal fun modelParametersWiring(inputs: ModelParametersInputs): ModelParametersWiring {
+    val logging = inputs.logging
+    val profile = SqlDelightModelProfileRepository(inputs.database, logging.clock, Dispatchers.IO)
+    val snapshots = ModelSnapshotService(
+        insulin = inputs.insulin,
+        meals = inputs.meals,
+        profile = profile,
+        logger = logging.logger,
+        idGenerator = logging.idGenerator,
+    )
+    val port = LiveModelParametersPort(profile, snapshots, inputs.catalog, logging.clock, inputs.offsets)
+    return ModelParametersWiring(port, logging)
+}

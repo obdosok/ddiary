@@ -62,6 +62,7 @@ dependencies {
     implementation(project(":llm"))
     implementation(project(":llm:openai-compat"))
     implementation(project(":meal-ai"))
+    implementation(project(":model"))
     implementation(project(":insights"))
     implementation(project(":platform:background"))
     implementation(project(":platform:keystore"))
