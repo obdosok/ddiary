@@ -6,6 +6,7 @@ import com.ddiary.domain.DomainError
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
 import com.ddiary.domain.activity.ActivityIntensity
+import com.ddiary.domain.activity.ActivitySession
 import com.ddiary.domain.activity.ActivityType
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
@@ -132,6 +133,28 @@ class ActivityEntryServiceTest {
             service.edit(saved.id, input(start = EventTime(now + 1, 0)), traceId)
         }
         assertEquals(saved, repository.findActiveById(saved.id))
+    }
+
+    @Test
+    fun importedSessionCannotBeEditedButCanBeDeleted() = runTest {
+        val imported = ActivitySession(
+            id = "imp",
+            start = EventTime(now - 3_600_000L, 0),
+            endUtcMs = now - 1_800_000L,
+            type = ActivityType.RUNNING,
+            intensity = null,
+            note = null,
+            source = SourceId.HEALTH_CONNECT,
+            externalId = "hc-1",
+        )
+        repository.saveSession(imported, now)
+
+        assertRejected(DomainError.Field.ACTIVITY_SOURCE) { service.edit("imp", input(), traceId) }
+        assertEquals(imported, repository.findActiveById("imp"))
+        assertEquals(now, repository.updatedAt["imp"])
+
+        service.delete("imp", traceId)
+        assertNull(repository.findActiveById("imp"))
     }
 
     @Test

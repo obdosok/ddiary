@@ -34,6 +34,7 @@ class DomainErrorTest {
             DomainError.Field.MEAL_SOURCE,
             DomainError.Field.ACTIVITY_DURATION,
             DomainError.Field.ACTIVITY_NOTE,
+            DomainError.Field.ACTIVITY_SOURCE,
         )
 
         assertEquals(fields, fields.map { DomainError.Validation(it).field })

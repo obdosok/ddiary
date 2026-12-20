@@ -24,7 +24,7 @@ class IngestionRouterActivityTest {
     private val mealRepository = FakeMealRepository()
     private val activityRepository = FakeActivityRepository()
     private val catalogRepository = FixedInsulinCatalogRepository(emptyList())
-    private val eventTime = EventTime(now - 10_000, 0)
+    private val eventTime = EventTime(now - now % 60_000 - 60_000, 0)
     private val traceId = TraceId("trace-router-activity")
 
     private fun router(withActivity: Boolean) = IngestionRouter(

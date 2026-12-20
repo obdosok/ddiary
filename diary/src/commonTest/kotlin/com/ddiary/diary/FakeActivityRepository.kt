@@ -11,7 +11,8 @@ import kotlinx.coroutines.flow.map
 /**
  * In-memory [ActivityRepository] with the adapter's rules: samples keyed by (source, metric, minute),
  * soft-deleted sessions hidden, imports matched by (source, externalId) and never restoring a
- * user-deleted session, reads inclusive of both edges.
+ * user-deleted session (a source-deleted one is restored), sample reads inclusive of both edges and session
+ * reads by overlap.
  */
 internal class FakeActivityRepository : ActivityRepository {
     var failure: Throwable? = null
@@ -21,11 +22,6 @@ internal class FakeActivityRepository : ActivityRepository {
     private val sessions = MutableStateFlow<Map<String, ActivitySession>>(emptyMap())
     private val deletedIds = MutableStateFlow<Set<String>>(emptySet())
     private val userDeletedIds = mutableSetOf<String>()
-
-    override suspend fun upsertSamples(samples: List<ActivitySample>) {
-        failure?.let { throw it }
-        samples.forEach { upsert(it) }
-    }
 
     override suspend fun saveSession(session: ActivitySession, updatedAtMs: Long) {
         failure?.let { throw it }
@@ -107,7 +103,7 @@ internal class FakeActivityRepository : ActivityRepository {
     override fun observeSessions(fromUtcMs: Long, toUtcMs: Long): Flow<List<ActivitySession>> =
         combine(sessions, deletedIds) { all, deleted ->
             all.values
-                .filter { it.id !in deleted && it.start.utcEpochMs in fromUtcMs..toUtcMs }
+                .filter { it.id !in deleted && it.start.utcEpochMs <= toUtcMs && it.endUtcMs >= fromUtcMs }
                 .sortedWith(compareBy<ActivitySession> { it.start.utcEpochMs }.thenBy { it.id })
         }
 

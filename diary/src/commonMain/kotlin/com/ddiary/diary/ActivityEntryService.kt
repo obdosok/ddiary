@@ -10,7 +10,6 @@ import com.ddiary.common.Severity
 import com.ddiary.common.TraceId
 import com.ddiary.domain.DomainError
 import com.ddiary.domain.SourceId
-import com.ddiary.domain.activity.ActivityMetric
 import com.ddiary.domain.activity.ActivitySample
 import com.ddiary.domain.activity.ActivitySession
 import com.ddiary.domain.activity.ActivitySourceEvent
@@ -22,8 +21,6 @@ private const val MS_PER_MINUTE = 60_000L
 private const val MIN_DURATION_MINUTES = 1
 private const val MAX_DURATION_MINUTES = 720
 private const val MAX_NOTE_LENGTH = 200
-private const val MIN_HEART_RATE_BPM = 20.0
-private const val MAX_HEART_RATE_BPM = 250.0
 
 /**
  * Sole activity write path for manual sessions and imports (ADR 0007; docs/specs/0004-diary.md
@@ -55,6 +52,7 @@ class ActivityEntryService(
 
     suspend fun edit(id: String, input: ActivityInput, traceId: TraceId): ActivitySession {
         val existing = persist(traceId) { repository.findActiveById(id) } ?: throw DomainError.NotFound()
+        if (existing.source != SourceId.MANUAL) throw DomainError.Validation(DomainError.Field.ACTIVITY_SOURCE)
         val now = clock.nowUtcEpochMs()
         val valid = validated(input, now)
         val updated = existing.copy(
@@ -81,17 +79,17 @@ class ActivityEntryService(
         for (event in events) {
             when (event) {
                 is ActivitySourceEvent.Sample -> when {
-                    !isPlausible(event) -> skippedInvalid++
+                    !event.isPlausible() -> skippedInvalid++
                     event.minuteStart.utcEpochMs > now + MAX_FUTURE_SKEW_MS -> skippedFuture++
                     else -> writes += ActivityImportWrite.Sample(sampleOf(event))
                 }
 
-                is ActivitySourceEvent.Session ->
-                    if (event.endUtcMs <= event.start.utcEpochMs) {
-                        skippedInvalid++
-                    } else {
-                        writes += ActivityImportWrite.Session(sessionOf(event), event.sourceRevision, now)
-                    }
+                is ActivitySourceEvent.Session -> when {
+                    !event.hasValidBounds() -> skippedInvalid++
+                    event.start.utcEpochMs > now + MAX_FUTURE_SKEW_MS ||
+                        event.endUtcMs > now + MAX_FUTURE_SKEW_MS -> skippedFuture++
+                    else -> writes += ActivityImportWrite.Session(sessionOf(event), event.sourceRevision, now)
+                }
 
                 is ActivitySourceEvent.SessionDeleted -> writes += ActivityImportWrite.SessionDeleted(
                     source = event.source,
@@ -126,11 +124,6 @@ class ActivityEntryService(
         return endUtcMs
     }
 
-    private fun isPlausible(event: ActivitySourceEvent.Sample): Boolean {
-        if (!event.value.isFinite() || event.value < 0.0) return false
-        return event.metric != ActivityMetric.HEART_RATE || event.value in MIN_HEART_RATE_BPM..MAX_HEART_RATE_BPM
-    }
-
     private fun sampleOf(event: ActivitySourceEvent.Sample) = ActivitySample(
         metric = event.metric,
         minuteStart = event.minuteStart,
@@ -145,7 +138,7 @@ class ActivityEntryService(
         endUtcMs = event.endUtcMs,
         type = event.type,
         intensity = event.intensity,
-        note = event.note,
+        note = event.note?.trim()?.takeIf { it.isNotEmpty() }?.take(MAX_NOTE_LENGTH),
         source = event.source,
         externalId = event.externalId,
     )

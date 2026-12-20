@@ -49,6 +49,18 @@ class ActivityTypesTest {
     }
 
     @Test
+    fun sampleRequiresMinuteAlignedStart() {
+        assertFailsWith<IllegalArgumentException> {
+            ActivitySample(
+                ActivityMetric.STEPS,
+                EventTime(time.utcEpochMs + 1, 3_600),
+                1.0,
+                SourceId.HEALTH_CONNECT,
+            )
+        }
+    }
+
+    @Test
     fun sampleEventDerivesExternalIdFromMetricAndMinute() {
         val event = ActivitySourceEvent.Sample(
             source = SourceId.HEALTH_CONNECT,
