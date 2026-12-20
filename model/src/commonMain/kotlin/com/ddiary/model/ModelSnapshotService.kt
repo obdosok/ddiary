@@ -12,6 +12,7 @@ import com.ddiary.dataf.ModelProfile
 import com.ddiary.dataf.ModelProfileRepository
 import com.ddiary.diary.InsulinRangeReadRepository
 import com.ddiary.diary.InsulinRecord
+import com.ddiary.diary.MealReading
 import com.ddiary.diary.MealRepository
 import com.ddiary.domain.insulin.InsulinCategory
 import kotlin.coroutines.cancellation.CancellationException
@@ -24,6 +25,7 @@ class ModelSnapshotService(
     private val profile: ModelProfileRepository,
     private val logger: Logger,
     private val idGenerator: IdGenerator,
+    private val absorptionTauFor: (MealReading) -> Double? = { null },
 ) {
     /** [utcOffsetSeconds] defines the local days of the TDD window; [timeMs] is the evaluation time. */
     suspend fun snapshotAt(timeMs: Long, utcOffsetSeconds: Int): ModelSnapshot {
@@ -32,8 +34,10 @@ class ModelSnapshotService(
             val from = localDayStartMs(timeMs, utcOffsetSeconds) - WINDOW_DAYS * MS_PER_DAY
             insulin.observeDosesBetween(from, timeMs + AHEAD_MS).first()
         }
-        val mealRecords = guarded(traceId, timeMs, DIARY_READ_FAILED, ModelSnapshotException.Reason.DIARY_READ_FAILED) {
-            meals.observeMealsBetween(timeMs - MEAL_WINDOW_MS, timeMs + 1).first()
+        val mealCarbs = guarded(traceId, timeMs, DIARY_READ_FAILED, ModelSnapshotException.Reason.DIARY_READ_FAILED) {
+            meals.observeMealsBetween(timeMs - MEAL_WINDOW_MS, timeMs + 1).first().mapNotNull { reading ->
+                reading.meal.carbsGrams?.let { MealCarbs(reading.eventTime.utcEpochMs, it, absorptionTauFor(reading)) }
+            }
         }
         val (parameters, curveFor) = guarded(
             traceId,
@@ -48,9 +52,6 @@ class ModelSnapshotService(
         val bolusDoses = records
             .filter { it.category == InsulinCategory.BOLUS && !it.isAirShot }
             .map { BolusDose(it.eventTime.utcEpochMs, it.dose.units, it.insulinId) }
-        val mealCarbs = mealRecords.mapNotNull { reading ->
-            reading.meal.carbsGrams?.let { MealCarbs(reading.eventTime.utcEpochMs, it) }
-        }
         return ModelSnapshot(
             timeMs = timeMs,
             parameters = parameters,
@@ -58,6 +59,7 @@ class ModelSnapshotService(
             bolusDoses = bolusDoses,
             iobUnits = InsulinOnBoard.at(timeMs, bolusDoses, curveFor),
             cobGrams = CarbsOnBoard.at(timeMs, mealCarbs),
+            meals = mealCarbs,
         )
     }
 
