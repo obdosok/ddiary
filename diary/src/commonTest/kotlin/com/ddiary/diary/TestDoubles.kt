@@ -159,15 +159,8 @@ internal class FakeGlucoseRepository : GlucoseRepository {
         fromUtcEpochMs: Long,
         toUtcEpochMs: Long,
     ): List<GlucoseSample> = readings.value
-        .filter {
-            it.id !in deletedIds &&
-                it.source != SourceId.MANUAL &&
-                it.status != GlucosePlausibilityStatus.IMPLAUSIBLE &&
-                it.eventTime.utcEpochMs >= fromUtcEpochMs &&
-                it.eventTime.utcEpochMs < toUtcEpochMs
-        }
-        .sortedWith(compareBy<GlucoseReading> { it.eventTime.utcEpochMs }.thenBy { it.id })
-        .map { GlucoseSample(it.eventTime.utcEpochMs, it.eventTime.utcOffsetSeconds, it.value.mgDl, it.status) }
+        .filter { it.id !in deletedIds }
+        .automaticSamplesBetween(fromUtcEpochMs, toUtcEpochMs)
 
     override fun observeReadings(): Flow<List<GlucoseReading>> =
         combine(readings, deletedRevision) { list, _ ->
@@ -275,15 +268,7 @@ internal class FixedGlucoseRepository(
     override suspend fun readAutomaticSamplesBetween(
         fromUtcEpochMs: Long,
         toUtcEpochMs: Long,
-    ): List<GlucoseSample> = readings
-        .filter {
-            it.source != SourceId.MANUAL &&
-                it.status != GlucosePlausibilityStatus.IMPLAUSIBLE &&
-                it.eventTime.utcEpochMs >= fromUtcEpochMs &&
-                it.eventTime.utcEpochMs < toUtcEpochMs
-        }
-        .sortedWith(compareBy<GlucoseReading> { it.eventTime.utcEpochMs }.thenBy { it.id })
-        .map { GlucoseSample(it.eventTime.utcEpochMs, it.eventTime.utcOffsetSeconds, it.value.mgDl, it.status) }
+    ): List<GlucoseSample> = readings.automaticSamplesBetween(fromUtcEpochMs, toUtcEpochMs)
 
     override fun observeReadings(): Flow<List<GlucoseReading>> = flowOf(readings)
 

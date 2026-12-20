@@ -83,8 +83,8 @@ class QueryPlanTest {
             .single { it.key == "GlucoseReading.sq:selectAutomaticSamplesBetween" }
         val plan = explainQueryPlan(statement.sql)
         assertTrue(
-            plan.any { "glucose_reading_timestamp_utc_ms" in it },
-            "Expected the timestamp index in the plan, got: $plan",
+            plan.any { it.startsWith("SEARCH ") && "glucose_reading_timestamp_utc_ms" in it },
+            "Expected a SEARCH row on the timestamp index in the plan, got: $plan",
         )
     }
 

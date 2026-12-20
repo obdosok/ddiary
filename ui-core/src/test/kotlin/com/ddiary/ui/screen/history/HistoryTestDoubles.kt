@@ -56,15 +56,7 @@ internal class HistoryFakeGlucoseRepository : GlucoseRepository {
     override suspend fun readAutomaticSamplesBetween(
         fromUtcEpochMs: Long,
         toUtcEpochMs: Long,
-    ): List<GlucoseSample> = readings.value
-        .filter {
-            it.source != SourceId.MANUAL &&
-                it.status != GlucosePlausibilityStatus.IMPLAUSIBLE &&
-                it.eventTime.utcEpochMs >= fromUtcEpochMs &&
-                it.eventTime.utcEpochMs < toUtcEpochMs
-        }
-        .sortedWith(compareBy<GlucoseReading> { it.eventTime.utcEpochMs }.thenBy { it.id })
-        .map { GlucoseSample(it.eventTime.utcEpochMs, it.eventTime.utcOffsetSeconds, it.value.mgDl, it.status) }
+    ): List<GlucoseSample> = readings.value.automaticSamplesBetween(fromUtcEpochMs, toUtcEpochMs)
 
     override fun observeReadings(): Flow<List<GlucoseReading>> = failedOr { readings.asStateFlow() }
 

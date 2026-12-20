@@ -142,7 +142,7 @@ internal class FakeGlucoseRepository : GlucoseRepository {
                 it.eventTime.utcEpochMs < toUtcEpochMs
         }
         .sortedWith(compareBy<GlucoseReading> { it.eventTime.utcEpochMs }.thenBy { it.id })
-        .map { GlucoseSample(it.eventTime.utcEpochMs, it.eventTime.utcOffsetSeconds, it.value.mgDl, it.status) }
+        .map { GlucoseSample(it.eventTime.utcEpochMs, it.eventTime.utcOffsetSeconds, it.value, it.status) }
 
     override fun observeReadings(): Flow<List<GlucoseReading>> = MutableStateFlow(rows.values.toList())
 

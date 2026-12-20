@@ -12,6 +12,7 @@ import com.ddiary.diary.GlucoseSample
 import com.ddiary.diary.HistorySearchFilter
 import com.ddiary.domain.SourceId
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
+import com.ddiary.ui.screen.history.automaticSamplesBetween
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -115,15 +116,8 @@ internal class FakeGlucoseRepository : GlucoseRepository {
         fromUtcEpochMs: Long,
         toUtcEpochMs: Long,
     ): List<GlucoseSample> = readings.value
-        .filter {
-            it.id !in deletedIds.value &&
-                it.source != SourceId.MANUAL &&
-                it.status != GlucosePlausibilityStatus.IMPLAUSIBLE &&
-                it.eventTime.utcEpochMs >= fromUtcEpochMs &&
-                it.eventTime.utcEpochMs < toUtcEpochMs
-        }
-        .sortedWith(compareBy<GlucoseReading> { it.eventTime.utcEpochMs }.thenBy { it.id })
-        .map { GlucoseSample(it.eventTime.utcEpochMs, it.eventTime.utcOffsetSeconds, it.value.mgDl, it.status) }
+        .filter { it.id !in deletedIds.value }
+        .automaticSamplesBetween(fromUtcEpochMs, toUtcEpochMs)
 
     override fun observeReadings(): Flow<List<GlucoseReading>> =
         observationFailure?.let { failure -> flow<List<GlucoseReading>> { throw failure } }

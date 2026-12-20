@@ -543,11 +543,10 @@ class ChartEditorNavigationTest {
 
         override suspend fun restore(id: String): Boolean = false
 
-        // Holds only the seeded manual reading, which this read excludes.
         override suspend fun readAutomaticSamplesBetween(
             fromUtcEpochMs: Long,
             toUtcEpochMs: Long,
-        ): List<GlucoseSample> = emptyList()
+        ): List<GlucoseSample> = readings.value.automaticSamplesBetween(fromUtcEpochMs, toUtcEpochMs)
 
         override fun observeReadings(): Flow<List<GlucoseReading>> = readings
 

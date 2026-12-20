@@ -4,6 +4,7 @@ import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.ddiary.data.db.LevelADatabase
 import com.ddiary.diary.GlucoseSample
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
+import com.ddiary.domain.glucose.GlucoseValue
 import java.util.Properties
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -22,14 +23,15 @@ class SqlDelightGlucoseSampleReadTest {
 
     @Test
     fun excludesManualImplausibleAndSoftDeletedRows() = runTest {
-        insert(Row(id = "auto", source = "libre"))
-        insert(Row(id = "manual", source = "manual"))
-        insert(Row(id = "implausible", source = "libre", status = GlucosePlausibilityStatus.IMPLAUSIBLE))
-        insert(Row(id = "deleted", source = "libre", deletedAtMs = 5_000))
+        insert(Row(id = "auto", source = "libre", mgDl = 101.0))
+        insert(Row(id = "manual", source = "manual", mgDl = 102.0))
+        insert(Row(id = "implausible", source = "libre", mgDl = 103.0, status = GlucosePlausibilityStatus.IMPLAUSIBLE))
+        insert(Row(id = "deleted", source = "libre", mgDl = 104.0, deletedAtMs = 5_000))
 
-        val samples = read(0, 10_000)
-
-        assertEquals(1, samples.size)
+        assertEquals(
+            listOf(GlucoseSample(1_000, 7200, GlucoseValue.fromMgDl(101.0), GlucosePlausibilityStatus.OK)),
+            read(0, 10_000),
+        )
     }
 
     @Test
@@ -42,9 +44,9 @@ class SqlDelightGlucoseSampleReadTest {
 
         assertEquals(
             listOf(
-                GlucoseSample(1_000, 7200, 40.0, GlucosePlausibilityStatus.LO),
-                GlucoseSample(2_000, 7200, 400.0, GlucosePlausibilityStatus.HI),
-                GlucoseSample(3_000, 7200, 55.5, GlucosePlausibilityStatus.OUT_OF_RANGE),
+                GlucoseSample(1_000, 7200, GlucoseValue.fromMgDl(40.0), GlucosePlausibilityStatus.LO),
+                GlucoseSample(2_000, 7200, GlucoseValue.fromMgDl(400.0), GlucosePlausibilityStatus.HI),
+                GlucoseSample(3_000, 7200, GlucoseValue.fromMgDl(55.5), GlucosePlausibilityStatus.OUT_OF_RANGE),
             ),
             read(0, 10_000),
         )
@@ -57,7 +59,7 @@ class SqlDelightGlucoseSampleReadTest {
         insert(Row(id = "inside", source = "libre", at = 1_500, mgDl = 102.0))
         insert(Row(id = "to", source = "libre", at = 2_000, mgDl = 103.0))
 
-        assertEquals(listOf(101.0, 102.0), read(1_000, 2_000).map { it.mgDl })
+        assertEquals(listOf(101.0, 102.0), read(1_000, 2_000).map { it.value.mgDl })
     }
 
     @Test
@@ -66,7 +68,7 @@ class SqlDelightGlucoseSampleReadTest {
         insert(Row(id = "b", source = "libre", at = 1_000, mgDl = 2.0))
         insert(Row(id = "a", source = "libre", at = 1_000, mgDl = 1.0))
 
-        assertEquals(listOf(1.0, 2.0, 3.0), read(0, 10_000).map { it.mgDl })
+        assertEquals(listOf(1.0, 2.0, 3.0), read(0, 10_000).map { it.value.mgDl })
     }
 
     @Test

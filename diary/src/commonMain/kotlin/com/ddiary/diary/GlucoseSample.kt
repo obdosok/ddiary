@@ -1,6 +1,7 @@
 package com.ddiary.diary
 
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
+import com.ddiary.domain.glucose.GlucoseValue
 
 /**
  * Slim glucose carrier for period analytics: event instant, its own UTC offset, stored value and status,
@@ -9,6 +10,6 @@ import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 data class GlucoseSample(
     val utcEpochMs: Long,
     val utcOffsetSec: Int,
-    val mgDl: Double,
+    val value: GlucoseValue,
     val status: GlucosePlausibilityStatus,
 )

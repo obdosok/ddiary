@@ -4,6 +4,7 @@ import com.ddiary.data.db.LevelADatabase
 import com.ddiary.diary.GlucoseSample
 import com.ddiary.diary.GlucoseSampleReadRepository
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
+import com.ddiary.domain.glucose.GlucoseValue
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 
@@ -25,7 +26,7 @@ internal class SqlDelightGlucoseSampleReader(
             GlucoseSample(
                 utcEpochMs = row.timestamp_utc_ms,
                 utcOffsetSec = row.utc_offset_sec.toInt(),
-                mgDl = row.mg_dl,
+                value = GlucoseValue.fromMgDl(row.mg_dl),
                 status = GlucosePlausibilityStatus.valueOf(row.plausibility_status),
             )
         }
