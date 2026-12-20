@@ -406,8 +406,9 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
   6. [T08.25](tasks/C08/T08.25-model-snapshot-service.md) — `:model` snapshot service (R3, M)
   7. [T08.5](tasks/C08/T08.5-model-personal-insulin-timings.md) — experimental personal insulin curve fitted from the user's history, backtested before use (R3, sliced later)
   8. [T08.4](tasks/C08/T08.4-model-kcarb-isf-and-iob-cob.md) — experimental personal ISF fitted from the user's correction episodes, backtested before use (R3, sliced later)
-  9. [T08.6](tasks/C08/T08.6-model-unexplained-rise-detector.md) — unexplained-rise detector (after T03.5 reaches main)
-  10. [T08.1](tasks/C08/T08.1-audit-spec-section-6-evidence-levels.md) — evidence-level audit of the rest of spec Section 6
+  9. [T08.26](tasks/C08/T08.26-model-daily-balance-isf-and-drift.md) — experimental daily-balance ISF and its drift over time (R3, sliced later)
+  10. [T08.6](tasks/C08/T08.6-model-unexplained-rise-detector.md) — unexplained-rise detector (after T03.5 reaches main)
+  11. [T08.1](tasks/C08/T08.1-audit-spec-section-6-evidence-levels.md) — evidence-level audit of the rest of spec Section 6
 
 ### Later: Forecast, What-if & Predictive Alerts
 
