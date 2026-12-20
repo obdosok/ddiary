@@ -46,6 +46,19 @@ Level B KMP module (`com.ddiary.insights`, `full` only) depending only on `:diar
 
 - `BELOW`, `IN_RANGE`, `ABOVE` for a value against the current `TargetRange`; used for line colours and the header badge. `LO` is `BELOW`, `HI` is `ABOVE`.
 
+### 5. Glucose alerts (`GlucoseAlertEvaluator`, `RunGlucoseAlertsUseCase`, T07.3)
+
+Rules and defaults follow [research 0012 Part A](../research/0012-glucose-alerts-and-forecast-behaviour.md) ([D323](../journal.md)); the module emits commands, `:app-full` posts notifications (T11.50).
+
+- `GlucoseAlertEvaluator` is a pure in-memory state machine: `evaluate(window, latest, range, nowMs)` returns `AlertCommand`s, `acknowledge(kind, nowMs)` records the user's acknowledgement. `RunGlucoseAlertsUseCase` takes a `Flow<Unit>` of triggers (data changes and background ticks, mapped by the app), reads the last 3 hours of standard-visible readings (`IMPLAUSIBLE` and soft-deleted excluded by `GlucoseRepository`), the newest reading and the stored target range, and emits the commands. An unset range gives no low or high alert (the default range is not used).
+- `AlertCommand.Post(kind, params, code)` with `kind` in `LOW`, `HIGH`, `NO_DATA`, stable `code` (`alert.low`, `alert.high`, `alert.no_data`) and typed `AlertParams` (current value, status, reading time, bound; or last reading time and minutes without data); `AlertCommand.Clear(kind)`. No text and no health values in logs.
+- Low: the first reading below `TargetRange.low` (`LO` counts as below) starts an episode and posts; it re-posts every 5 minutes until acknowledged; after acknowledgement one re-alert per `lowRealertMinutes` (5–60 or off, default 20) counted from the later of the last post and the acknowledgement.
+- High: the same for readings above `TargetRange.high` (`HI` counts as above); `highRealertMinutes` 60–180 or off (default off); `highFirstAlertDelayMinutes` 0–60 (default 0) posts only once readings have stayed above that long, counted from the start of the current run above the bound.
+- Re-arm: an episode ends after at least 15 minutes of readings on the in-range side of that bound (no value margin); a shorter dip back does not end it. The notification is cleared when a posted episode ends or the range is removed.
+- No data: when the newest reading is older than `noDataMinutes` (15–60 or off, default 20; [spec 5.1](../spec.md#51-global-units-target-range-and-language-mixed-levels-a-b)) it posts, re-posts every 5 minutes until acknowledged, then every 30 minutes while the gap lasts, and clears on the next reading. It is evaluated on every trigger.
+- `AlertSettings` holds these values with their defaults; its storage and screen come with UI spec 0017.
+- State lives in memory only: after a process restart an ongoing episode starts again (at most one extra alert).
+
 ## Constraints
 
 - Pure KMP Level B module: zero Android imports, zero `:core:data` or Level F dependencies, `Clock` from `:core:common`, zero health-data logging; absent from `:app-store` (`checkModuleDependencies`, T02.2).
@@ -53,5 +66,5 @@ Level B KMP module (`com.ddiary.insights`, `full` only) depending only on `:diar
 
 ## Out of Scope
 
-- TBR/TAR/GMI/AGP, alerts, and the "no glucose data" alert (EP05: T07.1; alerts: T07.3, D190).
+- TBR/TAR/GMI/AGP (EP05: T07.1); alert settings storage and screen (UI spec 0017); notification posting (T11.50).
 - Forecasts, What-if, and anything dose-related (Level F, `:forecast`).
