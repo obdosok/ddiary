@@ -62,9 +62,10 @@ internal fun appShell(
     homeViewModel: HomeViewModel,
     historyViewModel: HistoryViewModel,
     composerViewModel: ComposerViewModel,
-    chart: ChartDestination,
+    destinations: ShellDestinations,
     settings: SettingsViewModels,
 ) {
+    val chart = destinations.chart
     val shellViewModel: ShellViewModel = viewModel()
     val snackbarHostState = remember { SnackbarHostState() }
     dataSourcesHost(settings.dataSources, snackbarHostState)
@@ -109,6 +110,7 @@ internal fun appShell(
                         contentPadding = contentPadding,
                         onRecordClick = composerViewModel::onEditOpened,
                     )
+                    ShellDestination.ANALYTICS -> analyticsDestination(destinations, settings.settings, contentPadding)
                     ShellDestination.SETTINGS ->
                         settingsRouteContent(settingsRoute, settings, cgm, contentPadding)
                 }

@@ -263,7 +263,7 @@ class ChartEditorNavigationTest {
                     home,
                     history,
                     composer,
-                    chart,
+                    ShellDestinations(chart, testAnalyticsFactory(deps.clock, deps.logger, deps.idGenerator)),
                     SettingsViewModels(
                         settings, catalog, edit, sites, siteEdit, basalSchedule, dataSources, targetRange,
                         notSetUpAiSettingsViewModel(deps.settings, deps.idGenerator, deps.clock, deps.logger),
@@ -404,7 +404,10 @@ class ChartEditorNavigationTest {
             observeGlucoseTrend = ObserveGlucoseTrendUseCase(FakeGlucoseRepository(), deps.clock),
             observeTimeInRange = ObserveTimeInRangeUseCase(FakeGlucoseRepository(), target, deps.clock),
             updateTargetRange = UpdateTargetRangeUseCase(store, deps.clock, deps.logger),
+            observePeriodMetrics = testPeriodMetrics(FakeGlucoseRepository(), store, target, deps.clock),
             idGenerator = deps.idGenerator,
+            clock = deps.clock,
+            logger = deps.logger,
         )
         return ViewModelProvider(
             composeRule.activity,

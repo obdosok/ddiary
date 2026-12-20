@@ -346,7 +346,7 @@ class AppShellSearchTest {
                     home,
                     history,
                     composer,
-                    chart,
+                    ShellDestinations(chart, testAnalyticsFactory(deps.clock, deps.logger, deps.idGenerator)),
                     SettingsViewModels(
                         settings, catalog, edit, sites, siteEdit, basalSchedule, dataSources, targetRange,
                         notSetUpAiSettingsViewModel(deps.settings, deps.idGenerator, deps.clock, deps.logger),
@@ -493,7 +493,10 @@ class AppShellSearchTest {
             ),
             observeGlucoseTrend = ObserveGlucoseTrendUseCase(AppShellFakeGlucoseRepository(), deps.clock),
             observeTimeInRange = ObserveTimeInRangeUseCase(AppShellFakeGlucoseRepository(), target, deps.clock),
+            observePeriodMetrics = testPeriodMetrics(AppShellFakeGlucoseRepository(), store, target, deps.clock),
             idGenerator = deps.idGenerator,
+            clock = deps.clock,
+            logger = deps.logger,
         )
         return ViewModelProvider(
             composeRule.activity,
