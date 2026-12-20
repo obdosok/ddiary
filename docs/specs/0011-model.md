@@ -17,7 +17,8 @@ Level F KMP module, `full` only (`com.ddiary.model`). See [spec 6.1–6.6](../sp
 - `ParameterValue<T>(value, origin, version)` with `ParameterOrigin` `DEFAULT`, `MANUAL` (and later `PERSONAL_EXPERIMENTAL`) (T08.22).
 - `CarbFactorDefaults.fromBodyWeight(kg: Double?): ParameterValue<Double>?` and `IsfDefaults.fromTotalDailyDose(doses: List<InsulinDose>, evaluationTimeMs, utcOffsetSeconds): ParameterValue<Double>?` (T08.22), in mg/dL per g and mg/dL per U; `null` is "no default". `InsulinDose(timeMs, units, isAirShot)` covers bolus and basal; a complete day is a local calendar day fully before the evaluation day.
 - `ModelParameters.resolve(manual: ManualParameters, defaults: ModelParameterSet): ModelParameterSet` (T08.22): a manual value wins over every other origin and carries `ModelVersion("manual", 1)`; `ModelParameterSet(isf, carbFactor)` holds nullable values, each with its own `ModelVersion`.
-- `CarbsOnBoard.at(time, meals): Double` (T08.23): grams still to be absorbed; each meal carries its carbs and its absorption time constant, which the caller sets from the [spec 6.5](../spec.md#65-gastric-emptying-rate-and-carb-sieve-level-f-full-only) speed class.
+- `MealCarbs(timeMs, carbsGrams, absorptionTauMinutes = null)` (T08.23): `carbsGrams` finite and not negative; `absorptionTauMinutes` finite and positive, null means the default 40 min; the caller sets the tau from the [spec 6.5](../spec.md#65-gastric-emptying-rate-and-carb-sieve-level-f-full-only) speed class.
+- `CarbsOnBoard.at(timeMs, meals): Double` (T08.23): grams still to be absorbed; `CarbsOnBoard.appearanceRate(timeMs, meals): Double` (T08.23): grams per minute from the gut; plus `CarbsOnBoard.version`.
 
 ## Behavior & Invariants
 
