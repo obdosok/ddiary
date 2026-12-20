@@ -1,6 +1,6 @@
 # UI Spec 0016: Forecast Overlay and What-if Strip (`full`)
 
-- **Status:** Draft
+- **Status:** Approved (2026-12-20, [D337](../../journal.md))
 - **Epic:** [Later: Forecast, What-if & Predictive Alerts](../../epics.md#later-forecast-what-if--predictive-alerts)
 - **Functional spec:** [spec 6.6](../../spec.md#66-forecast-curve-and-what-if-mode-insulin-injection-simulator-level-f-full-only), [6.7](../../spec.md#67-live-analysis-and-hypoglycemia-risk-notifications-level-f-full-only), [6.8](../../spec.md#68-architectural-extensibility-of-the-forecast-model-level-f-full-only); [AGENTS.md What-if limits](../../../AGENTS.md#hard-domain--safety-rules-t1d)
 - **Module spec:** [docs/specs/0012-forecast.md](../0012-forecast.md), [ADR 0014](../../adr/0014-forecast-engine-contract-and-band.md); chart base: [UI spec 0006](0006-glucose-chart.md)
@@ -64,21 +64,21 @@
 
 | String Key | English (`en`) | Russian (`ru`) | Notes / Placeholders |
 | :--- | :--- | :--- | :--- |
-| `forecast_chip` | Forecast | at approval | Toolbar chip |
-| `forecast_caption` | Forecast · model %1$s %2$s · a picture, not advice | at approval | model id, version |
-| `forecast_low_confidence` | Less certain | at approval | Legend for the lighter part |
-| `forecast_insulin_default` | Using the default insulin curve (%1$d h). A shorter curve can miss a late low. | at approval | Info line |
-| `forecast_no_model_inputs` | No forecast yet: insulin sensitivity and carbohydrate factor are not set | at approval | Insufficient data |
-| `forecast_stale` | No forecast: the latest reading is %1$d min old | at approval | Stale |
-| `forecast_unavailable` | Forecast unavailable | at approval | Error |
-| `forecast_readout` | forecast %1$s · %2$s (%3$s–%4$s) | at approval | time, value, band |
-| `whatif_chip` | What-if | at approval | Toolbar chip |
-| `whatif_value` | +%1$s U (simulation) | at approval | Slider label |
-| `whatif_simulation_label` | simulation | at approval | Drawn on the curve |
-| `whatif_note` | Simulation only. Nothing is saved. | at approval | Under the slider |
-| `whatif_close` | Close | at approval | — |
+| `forecast_chip` | Forecast | Прогноз | Toolbar chip |
+| `forecast_caption` | Forecast · model %1$s %2$s · a picture, not advice | Прогноз · модель %1$s %2$s · картинка, не совет | model id, version |
+| `forecast_low_confidence` | Less certain | Менее уверенно | Legend for the lighter part |
+| `forecast_insulin_default` | Using the default insulin curve (%1$d h). A shorter curve can miss a late low. | Используется стандартная кривая инсулина (%1$d ч). Более короткая кривая может пропустить поздний минимум. | Info line |
+| `forecast_no_model_inputs` | No forecast yet: insulin sensitivity and carbohydrate factor are not set | Прогноза пока нет: не заданы чувствительность к инсулину и углеводный коэффициент | Insufficient data |
+| `forecast_stale` | No forecast: the latest reading is %1$d min old | Прогноза нет: последнее измерение было %1$d мин назад | Stale |
+| `forecast_unavailable` | Forecast unavailable | Прогноз недоступен | Error |
+| `forecast_readout` | forecast %1$s · %2$s (%3$s–%4$s) | прогноз %1$s · %2$s (%3$s–%4$s) | time, value, band |
+| `whatif_chip` | What-if | Что если | Toolbar chip |
+| `whatif_value` | +%1$s U (simulation) | +%1$s ЕД (симуляция) | Slider label |
+| `whatif_simulation_label` | simulation | симуляция | Drawn on the curve |
+| `whatif_note` | Simulation only. Nothing is saved. | Только симуляция. Ничего не сохраняется. | Under the slider |
+| `whatif_close` | Close | Закрыть | — |
 
-*(The `ru` copy is written with the prototype and approved by the owner with this spec, as for [UI spec 0017](0017-glucose-alert-settings.md); the docs-check allowlist entry follows its approval. The strings live in `:ui-full` resources, as built for [T10.65](../../tasks/C10/T10.65-glucose-alert-settings-screen.md).)*
+*(The `ru` copy and this file's docs-check allowlist entry were approved by the owner ([D337](../../journal.md)), as for [UI spec 0017](0017-glucose-alert-settings.md). The strings live in `:ui-full` resources, as built for [T10.65](../../tasks/C10/T10.65-glucose-alert-settings-screen.md).)*
 
 ## 7. Accessibility
 
