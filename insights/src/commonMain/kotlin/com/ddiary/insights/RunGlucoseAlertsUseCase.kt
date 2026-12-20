@@ -2,6 +2,7 @@ package com.ddiary.insights
 
 import com.ddiary.common.Clock
 import com.ddiary.diary.GlucoseRepository
+import com.ddiary.diary.MealRepository
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -21,6 +22,7 @@ private data class Acknowledgement(val kind: AlertKind, val postId: Long, val at
  */
 class RunGlucoseAlertsUseCase(
     private val glucoseRepository: GlucoseRepository,
+    private val mealRepository: MealRepository,
     private val observeTargetRange: ObserveTargetRangeUseCase,
     private val observeAlertSettings: () -> Flow<AlertSettings>,
     private val clock: Clock,
@@ -32,11 +34,14 @@ class RunGlucoseAlertsUseCase(
         val nowMs = clock.nowUtcEpochMs()
         val to = nowMs + FUTURE_READING_TOLERANCE_MS + 1L
         val window = glucoseRepository.observeReadingsBetween(nowMs - ALERT_WINDOW_MS, to).first()
+        val rescueMeals = mealRepository.observeMealsBetween(nowMs - ALERT_WINDOW_MS, to).first()
+            .filter { (it.meal.carbsGrams ?: 0.0) > 0.0 }
+            .map { it.eventTime.utcEpochMs }
         val latest = glucoseRepository.observeLatestReading().first()
         val range = observeTargetRange().first()
         val settings = observeAlertSettings().first()
         applyAcknowledgements()
-        evaluator.evaluate(window, latest, range, settings, nowMs).forEach { emit(it) }
+        evaluator.evaluate(AlertReadings(window, latest), range, settings, nowMs, rescueMeals).forEach { emit(it) }
     }
 
     /** Records the user's acknowledgement of post [postId] of [kind]; safe to call from any thread. */

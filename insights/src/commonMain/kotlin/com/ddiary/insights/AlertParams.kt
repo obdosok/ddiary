@@ -5,12 +5,16 @@ import com.ddiary.domain.glucose.GlucoseValue
 
 /** Typed values the app formats into an alert; never display text (docs/specs/0007-insights.md §5). */
 sealed interface AlertParams {
-    /** The newest reading outside [bound] of the target range. */
+    /**
+     * The newest reading outside [bound] of the target range; [persistentMinutes] is set only on the
+     * persistent low alarm and counts the minutes the outside run has lasted.
+     */
     data class Threshold(
         val current: GlucoseValue,
         val status: GlucosePlausibilityStatus,
         val readingUtcEpochMs: Long,
         val bound: GlucoseValue,
+        val persistentMinutes: Int? = null,
     ) : AlertParams {
         override fun toString(): String = "Threshold(redacted)"
     }

@@ -2,10 +2,11 @@ package com.ddiary.insights
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class GlucoseAlertNoDataTest {
-    private fun harness(noDataMinutes: Int?) = AlertHarness(AlertSettings(noDataMinutes = noDataMinutes)).also {
+    private fun harness(noDataMinutes: Int) = AlertHarness(AlertSettings(noDataMinutes = noDataMinutes)).also {
         it.add(0, 100.0)
     }
 
@@ -37,43 +38,31 @@ class GlucoseAlertNoDataTest {
     }
 
     @Test
-    fun disabledNeverPosts() {
-        val h = harness(null)
-
-        assertTrue(h.at(600).isEmpty())
-    }
-
-    @Test
-    fun repeatsEveryFiveMinutesUntilAcknowledged() {
+    fun repeatsEveryFortyFiveMinutesWhetherAcknowledgedOrNot() {
         val h = harness(20)
-        h.at(21)
+        val first = h.at(21).posts(AlertKind.NO_DATA).single()
 
         assertTrue(h.at(25).isEmpty())
-        assertEquals(1, h.at(26).posts(AlertKind.NO_DATA).size)
-        assertEquals(1, h.at(31).posts(AlertKind.NO_DATA).size)
+        assertTrue(h.at(65).isEmpty())
+        val second = h.at(66).posts(AlertKind.NO_DATA).single()
+        assertTrue(second.postId != first.postId)
+
+        h.acknowledge(AlertKind.NO_DATA, second.postId, 70)
+        assertTrue(h.at(110).isEmpty())
+        assertEquals(1, h.at(111).posts(AlertKind.NO_DATA).size)
     }
 
     @Test
-    fun repeatsThirtyMinutesAfterAcknowledgementNotTwentyNine() {
-        val h = harness(20)
-        val postId = h.at(21).posts(AlertKind.NO_DATA).single().postId
-        h.acknowledge(AlertKind.NO_DATA, postId, 22)
-
-        assertTrue(h.at(26).isEmpty())
-        assertTrue(h.at(51).isEmpty())
-        assertEquals(1, h.at(52).posts(AlertKind.NO_DATA).size)
-        assertTrue(h.at(81).isEmpty())
-        assertEquals(1, h.at(82).posts(AlertKind.NO_DATA).size)
+    fun hasNoOffValue() {
+        assertFailsWith<IllegalArgumentException> { AlertSettings(noDataMinutes = 0) }
+        assertEquals(20, AlertSettings().noDataMinutes)
     }
 
     @Test
-    fun acknowledgementOfAnOlderPostIsIgnored() {
+    fun aMealDoesNotPauseIt() {
         val h = harness(20)
-        val first = h.at(21).posts(AlertKind.NO_DATA).single().postId
-        h.at(26).posts(AlertKind.NO_DATA).single()
-        h.acknowledge(AlertKind.NO_DATA, first, 27)
 
-        assertEquals(1, h.at(31).posts(AlertKind.NO_DATA).size)
+        assertEquals(1, h.at(21, listOf(alertMinute(20))).posts(AlertKind.NO_DATA).size)
     }
 
     @Test

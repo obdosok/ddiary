@@ -55,7 +55,7 @@ internal class AlertFailureLog(
 }
 
 /**
- * Runs the glucose alert use case on glucose data changes and on every background tick, and hands its
+ * Runs the glucose alert use case on glucose and meal data changes and on every background tick, and hands its
  * commands to the [notifier] (T11.50). The use case is collected once, so two triggers at the same time
  * never post twice.
  */
@@ -82,7 +82,8 @@ internal class GlucoseAlertJob(
     }
 
     private suspend fun collectCommands() {
-        val triggers = merge(changes.filter { it == DataChange.GLUCOSE }.map { }, ticks.receiveAsFlow())
+        val glucoseOrMeal = changes.filter { it == DataChange.GLUCOSE || it == DataChange.MEAL }.map { }
+        val triggers = merge(glucoseOrMeal, ticks.receiveAsFlow())
         while (true) {
             // The evaluator's posting state lives in the use case, so a restart of the collection loses none.
             val failure = runCatching { alerts(triggers).collect(::deliver) }.exceptionOrNull() ?: return

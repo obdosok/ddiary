@@ -51,11 +51,17 @@ internal class AlertHarness(
         (from..to step step).forEach { add(it, mgDl) }
     }
 
-    fun at(minute: Int): List<AlertCommand> {
+    fun at(minute: Int, mealMs: List<Long> = emptyList()): List<AlertCommand> {
         val nowMs = alertMinute(minute)
         val known = readings.filter { it.eventTime.utcEpochMs <= nowMs + FUTURE_READING_TOLERANCE_MS }
         val window = known.filter { it.eventTime.utcEpochMs >= nowMs - ALERT_WINDOW_MS }
-        return evaluator.evaluate(window, known.maxByOrNull { it.eventTime.utcEpochMs }, range, settings, nowMs)
+        return evaluator.evaluate(
+            AlertReadings(window, known.maxByOrNull { it.eventTime.utcEpochMs }),
+            range,
+            settings,
+            nowMs,
+            mealMs,
+        )
     }
 
     fun acknowledge(kind: AlertKind, postId: Long, minute: Int) =

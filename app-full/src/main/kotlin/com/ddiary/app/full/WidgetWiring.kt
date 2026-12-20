@@ -1,6 +1,7 @@
 package com.ddiary.app.full
 
 import com.ddiary.diary.GlucoseRepository
+import com.ddiary.diary.MealRepository
 import com.ddiary.diary.SettingsRepository
 import com.ddiary.platform.logging.LoggingComponents
 import com.ddiary.platform.widget.WidgetDependencies
@@ -13,6 +14,7 @@ import kotlinx.coroutines.flow.first
 internal fun widgetWiring(
     app: DdiaryApplication,
     glucoseRepository: GlucoseRepository,
+    mealRepository: MealRepository,
     settingsRepository: SettingsRepository,
     logging: LoggingComponents,
 ): WidgetDependencies {
@@ -33,6 +35,6 @@ internal fun widgetWiring(
     )
     startWidgetRefreshOnLatestReading(app, dependencies, app.sync.backgroundScope)
     // The background service refreshes this widget after each tick, so it is wired right after it.
-    app.installBackground(logging, dependencies)
+    app.installBackground(logging, dependencies, mealRepository)
     return dependencies
 }

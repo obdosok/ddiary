@@ -16,52 +16,45 @@ class GlucoseAlertEvaluator {
     private val noData = NoDataTracker(nextPostId)
 
     /**
-     * Evaluates at [nowMs] the recent [window] of readings, the newest reading [latest] (it may be
-     * older than the window) and the effective [range] under the current [settings] (they may change between calls
-     * without resetting episodes); `IMPLAUSIBLE` readings are ignored. While
-     * [AlertSettings.silencedUntilUtcMs] is in the future no `Post` is emitted and every shown alert is cleared once.
+     * Evaluates at [nowMs] the [readings], the effective [range] under the current [settings] (they may change
+     * between calls without resetting episodes); `IMPLAUSIBLE` readings are ignored. [rescueMealTimesMs] holds
+     * the event times of the meals of the window with carbohydrate above zero, which pause the low alert.
      */
     fun evaluate(
-        window: List<GlucoseReading>,
-        latest: GlucoseReading?,
+        readings: AlertReadings,
         range: TargetRange,
         settings: AlertSettings,
         nowMs: Long,
+        rescueMealTimesMs: List<Long> = emptyList(),
     ): List<AlertCommand> {
-        val sorted = window.filter { it.status != GlucosePlausibilityStatus.IMPLAUSIBLE }.sortedWith(READING_ORDER)
-        val newest = latest?.takeIf { it.status != GlucosePlausibilityStatus.IMPLAUSIBLE }
-        val lowConfig = ThresholdConfig(settings.lowEnabled, 0, settings.lowRealertMinutes)
+        val sorted = readings.window
+            .filter { it.status != GlucosePlausibilityStatus.IMPLAUSIBLE }
+            .sortedWith(READING_ORDER)
+        val newest = readings.latest?.takeIf { it.status != GlucosePlausibilityStatus.IMPLAUSIBLE }
+        val lowConfig = ThresholdConfig(
+            enabled = settings.lowEnabled,
+            firstDelayMinutes = 0,
+            realertMinutes = settings.lowRealertMinutes,
+            pauseMinutes = settings.rescuePauseMinutes,
+            rescueMealTimesMs = rescueMealTimesMs,
+            persistentMinutes = settings.persistentLowMinutes,
+        )
         val highConfig = ThresholdConfig(
             settings.highEnabled,
             settings.highFirstAlertDelayMinutes,
             settings.highRealertMinutes,
         )
-        val until = settings.silencedUntilUtcMs
-        val silenced = until != null && nowMs < until
-        val shown = if (silenced) shownKinds() else emptyList()
-        val commands = low.update(sorted, range, nowMs, lowConfig) +
+        return low.update(sorted, range, nowMs, lowConfig) +
             high.update(sorted, range, nowMs, highConfig) +
             noData.update(newest, nowMs, settings.noDataMinutes)
-        if (!silenced) return commands
-        // Episodes are tracked above, but nothing counts as posted, so the first post after the silence is a new alert.
-        low.forgetPost()
-        high.forgetPost()
-        noData.forgetPost()
-        return shown.map { AlertCommand.Clear(it) }
     }
-
-    private fun shownKinds(): List<AlertKind> = listOfNotNull(
-        AlertKind.LOW.takeIf { low.isPosted },
-        AlertKind.HIGH.takeIf { high.isPosted },
-        AlertKind.NO_DATA.takeIf { noData.isPosted },
-    )
 
     /** Stops the repeats of the post [postId] of [kind]; ignored unless it is that kind's latest post. */
     fun acknowledge(kind: AlertKind, postId: Long, nowMs: Long) {
         when (kind) {
             AlertKind.LOW -> low.acknowledge(postId, nowMs)
             AlertKind.HIGH -> high.acknowledge(postId, nowMs)
-            AlertKind.NO_DATA -> noData.acknowledge(postId, nowMs)
+            AlertKind.NO_DATA -> Unit // the no-data alert repeats on its own schedule, acknowledged or not
         }
     }
 }

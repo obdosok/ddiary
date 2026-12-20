@@ -133,7 +133,9 @@ class SharedPreferencesLevelBSettingsStoreTest {
             lowRealertMinutes = null,
             highRealertMinutes = 90,
             highFirstAlertDelayMinutes = 30,
-            noDataMinutes = null,
+            noDataMinutes = 45,
+            rescuePauseMinutes = null,
+            persistentLowMinutes = 40,
         )
 
         store.saveAlertSettings(settings)
@@ -141,23 +143,35 @@ class SharedPreferencesLevelBSettingsStoreTest {
         assertEquals(settings, store.observeAlertSettings().first())
         assertEquals(-1, preferences.getInt("alert_low_realert_minutes", 0))
         assertEquals(90, preferences.getInt("alert_high_realert_minutes", 0))
+        assertEquals(-1, preferences.getInt("alert_rescue_pause_minutes", 0))
+        assertEquals(40, preferences.getInt("alert_persistent_low_minutes", 0))
     }
 
     @Test
-    fun silenceAndVibrationOnlyRoundTripAndAbsentKeysReadAsDefaults() = runBlocking {
+    fun vibrationOnlyRoundTripsAndAbsentNewKeysReadAsDefaults() = runBlocking {
         val defaults = store.observeAlertSettings().first()
-        assertEquals(null, defaults.silencedUntilUtcMs)
         assertEquals(false, defaults.vibrationOnly)
+        assertEquals(20, defaults.rescuePauseMinutes)
+        assertEquals(25, defaults.persistentLowMinutes)
 
-        val silenced = AlertSettings(silencedUntilUtcMs = 1_700_000_000_000L, vibrationOnly = true)
-        store.saveAlertSettings(silenced)
-        assertEquals(silenced, store.observeAlertSettings().first())
-        assertEquals(1_700_000_000_000L, preferences.getLong("alert_silenced_until_utc_ms", 0L))
+        val vibrating = AlertSettings(vibrationOnly = true)
+        store.saveAlertSettings(vibrating)
+        assertEquals(vibrating, store.observeAlertSettings().first())
         assertEquals(true, preferences.getBoolean("alert_vibration_only", false))
+    }
 
-        store.saveAlertSettings(AlertSettings(vibrationOnly = true))
-        assertEquals(false, preferences.contains("alert_silenced_until_utc_ms"))
-        assertEquals(null, store.observeAlertSettings().first().silencedUntilUtcMs)
+    @Test
+    fun anOldStoredSilenceKeyHasNoEffect() = runBlocking {
+        preferences.edit().putLong("alert_silenced_until_utc_ms", Long.MAX_VALUE).commit()
+
+        assertEquals(AlertSettings(), store.observeAlertSettings().first())
+    }
+
+    @Test
+    fun aStoredNoDataOffReadsAsTheDefaultWithoutAWarning() = runBlocking {
+        preferences.edit().putInt("alert_no_data_minutes", -1).commit()
+
+        assertEquals(AlertSettings(), store.observeAlertSettings().first())
     }
 
     @Test

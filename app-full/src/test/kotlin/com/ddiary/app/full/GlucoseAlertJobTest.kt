@@ -75,14 +75,15 @@ class GlucoseAlertJobTest {
     }
 
     @Test
-    fun glucoseChangesAndTicksTriggerOneRunEachAndOtherKindsAreIgnored() = runBlocking {
+    fun glucoseAndMealChangesAndTicksTriggerOneRunEachAndOtherKindsAreIgnored() = runBlocking {
         val job = job()
         job.onStart(scope)
         awaitSubscribers()
 
         changes.emit(DataChange.INSULIN)
-        changes.emit(DataChange.MEAL)
         changes.emit(DataChange.SETTINGS)
+        changes.emit(DataChange.MEAL)
+        withTimeout(5_000) { applied.receive() }
         changes.emit(DataChange.GLUCOSE)
         withTimeout(5_000) { applied.receive() }
         job.onTick()

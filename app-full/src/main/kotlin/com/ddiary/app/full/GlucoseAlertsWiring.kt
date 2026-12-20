@@ -1,5 +1,6 @@
 package com.ddiary.app.full
 
+import com.ddiary.diary.MealRepository
 import com.ddiary.insights.RunGlucoseAlertsUseCase
 import com.ddiary.platform.logging.LoggingComponents
 import com.ddiary.platform.widget.WidgetDependencies
@@ -9,6 +10,7 @@ import kotlinx.coroutines.flow.first
 internal fun DdiaryApplication.glucoseAlertJob(
     logging: LoggingComponents,
     widget: WidgetDependencies,
+    mealRepository: MealRepository,
 ): GlucoseAlertJob {
     val failures = AlertFailureLog(logging.logger, logging.clock, logging.idGenerator)
     val settings = SharedPreferencesLevelBSettingsStore(this, onInvalidAlertSettings = {
@@ -16,6 +18,7 @@ internal fun DdiaryApplication.glucoseAlertJob(
     })
     val run = RunGlucoseAlertsUseCase(
         widget.glucoseRepository,
+        mealRepository,
         levelB.observeTargetRange,
         settings::observeAlertSettings,
         logging.clock,
