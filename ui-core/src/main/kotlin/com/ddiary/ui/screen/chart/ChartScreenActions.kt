@@ -4,7 +4,7 @@ import com.ddiary.ui.chart.ChartNavigationCallbacks
 import com.ddiary.ui.chart.ChartSpan
 import java.time.LocalDate
 
-/** User callbacks of the chart screen composable (UI spec 0006). */
+/** User callbacks of the chart screen; [onForecastHeadroom] gets the forecast slot's headroom (UI spec 0006). */
 data class ChartScreenActions(
     val onSpanSelected: (ChartSpan) -> Unit,
     val onNow: () -> Unit,
@@ -14,4 +14,5 @@ data class ChartScreenActions(
     val onDateSelected: (LocalDate) -> Unit,
     val onRetryLoad: () -> Unit,
     val navigation: ChartNavigationCallbacks = ChartNavigationCallbacks(),
+    val onForecastHeadroom: (Long) -> Unit = {},
 )

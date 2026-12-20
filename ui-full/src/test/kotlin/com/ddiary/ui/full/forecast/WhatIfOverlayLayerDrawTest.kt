@@ -28,8 +28,9 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [36])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class WhatIfOverlayLayerDrawTest {
-    private val viewport = ChartViewport(FORECAST_NOW_MS - 6 * 3_600_000L, FORECAST_NOW_MS)
-    private val geometry = ChartGeometry(
+    private val liveViewport = ChartViewport(FORECAST_NOW_MS - THREE_HOURS_MS, FORECAST_NOW_MS + THREE_HOURS_MS)
+
+    private fun geometry(viewport: ChartViewport) = ChartGeometry(
         size = ChartSize(width = PLOT_WIDTH.toFloat(), height = HEIGHT.toFloat()),
         viewport = viewport,
         points = emptyList(),
@@ -37,13 +38,18 @@ class WhatIfOverlayLayerDrawTest {
         offsetSecondsAt = { 0 },
     )
 
-    private fun render(simulated: ForecastUiState.Success?): android.graphics.Bitmap {
-        val bitmap = ImageBitmap(PLOT_WIDTH + PANE_WIDTH, HEIGHT)
+    /** The bitmap is wider than the plot, so a drawing past the plot's right edge would show up. */
+    private fun render(
+        simulated: ForecastUiState.Success?,
+        viewport: ChartViewport = liveViewport,
+    ): android.graphics.Bitmap {
+        val geometry = geometry(viewport)
+        val bitmap = ImageBitmap(PLOT_WIDTH + OUTSIDE_WIDTH, HEIGHT)
         CanvasDrawScope().draw(
             density = Density(1f),
             layoutDirection = LayoutDirection.Ltr,
             canvas = Canvas(bitmap),
-            size = Size((PLOT_WIDTH + PANE_WIDTH).toFloat(), HEIGHT.toFloat()),
+            size = Size((PLOT_WIDTH + OUTSIDE_WIDTH).toFloat(), HEIGHT.toFloat()),
         ) {
             WhatIfOverlayLayer({ simulated }, COLOR, "simulation").draw(this, viewport, geometry)
         }
@@ -59,15 +65,37 @@ class WhatIfOverlayLayerDrawTest {
         assertEquals(emptyList(), drawnPixels(render(null)))
     }
 
-    @Test
-    fun theCurveStaysRightOfNowAndIsDrawn() {
-        val bitmap = render(forecastSuccess(points = forecastPoints(mgDl = 120.0)))
-
-        val left = (0 until PLOT_WIDTH).any { x ->
+    private fun drawnColumns(bitmap: android.graphics.Bitmap): List<Int> =
+        (0 until bitmap.width).filter { x ->
             (0 until HEIGHT).any { y -> AndroidColor.alpha(bitmap.getPixel(x, y)) > 0 }
         }
-        assertEquals(false, left)
-        assertTrue(drawnPixels(bitmap).isNotEmpty())
+
+    @Test
+    fun theCurveIsDrawnAtItsTrueTimesForEveryPanPositionAndOnlyInsideThePlot() {
+        for (headroomMs in listOf(THREE_HOURS_MS, 2 * HOUR_MS, HOUR_MS, HOUR_MS / 2)) {
+            val viewport = ChartViewport(FORECAST_NOW_MS + headroomMs - SIX_HOURS_MS, FORECAST_NOW_MS + headroomMs)
+            val geometry = geometry(viewport)
+            val bitmap = render(forecastSuccess(points = forecastPoints(mgDl = 120.0)), viewport)
+
+            val xNow = geometry.xFor(FORECAST_NOW_MS).toInt()
+            val curveY = geometry.yFor(120.0).toInt()
+            val columns = drawnColumns(bitmap)
+            assertTrue(columns.min() >= xNow, "nothing left of now when the window ends $headroomMs after it")
+            assertTrue(columns.max() < PLOT_WIDTH, "nothing past the plot when the window ends $headroomMs after it")
+            assertTrue(
+                (curveY - 2..curveY + 2).any { AndroidColor.alpha(bitmap.getPixel(xNow + 2, it)) >= MIN_ALPHA },
+                "the curve starts at now when the window ends $headroomMs after it",
+            )
+        }
+    }
+
+    @Test
+    fun aWindowThatEndsAtNowOrEarlierDrawsNoCurve() {
+        for (headroomMs in listOf(0L, -2 * HOUR_MS)) {
+            val viewport = ChartViewport(FORECAST_NOW_MS + headroomMs - SIX_HOURS_MS, FORECAST_NOW_MS + headroomMs)
+
+            assertEquals(emptyList(), drawnColumns(render(forecastSuccess(), viewport)))
+        }
     }
 
     @Test
@@ -84,8 +112,11 @@ class WhatIfOverlayLayerDrawTest {
     }
 
     private companion object {
-        const val PLOT_WIDTH = 300
-        const val PANE_WIDTH = 150
+        const val HOUR_MS = 3_600_000L
+        const val THREE_HOURS_MS = 3 * HOUR_MS
+        const val SIX_HOURS_MS = 6 * HOUR_MS
+        const val PLOT_WIDTH = 360
+        const val OUTSIDE_WIDTH = 150
         const val HEIGHT = 260
         const val COLOR_RED = 51
         const val COLOR_GREEN = 102

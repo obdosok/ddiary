@@ -19,6 +19,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
@@ -95,6 +96,8 @@ internal fun fullscreenChart(request: FullscreenChartRequest) {
     val actions = request.actions
     val display = request.display
     hideSystemBarsWhileVisible()
+    val headroomMs = request.slots.forecast?.extendMs ?: 0L
+    LaunchedEffect(headroomMs) { actions.onForecastHeadroom(headroomMs) }
     val viewport = state.viewport ?: return
     val content = ChartCanvasState(
         points = state.points,
@@ -104,7 +107,6 @@ internal fun fullscreenChart(request: FullscreenChartRequest) {
         offsetSecondsAt = display.offsetSecondsAt,
         emptyState = state.emptyState,
         events = state.events,
-        forecastExtendMs = request.slots.forecast?.extendMs ?: 0L,
         activity = state.activity,
     )
     Surface(

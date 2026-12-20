@@ -4,9 +4,9 @@ import androidx.compose.runtime.Composable
 
 /**
  * Level F forecast slot (docs/specs/ui/0016-forecast-overlay-and-what-if.md). A positive [extendMs]
- * reserves a pane right of "now" that continues the time axis by up to that long (capped to a
- * share of the plot); [layer] draws in it with the `ChartBackgroundLayer` contract, under the
- * recorded readings, and may be null. [caption] sits under the chart on Home and fullscreen,
+ * is the chart's future headroom: the live window, the pan range and Now end that long after now
+ * (UI spec 0006); [layer] draws on the plot's own time axis with the `ChartBackgroundLayer` contract,
+ * under the recorded readings, and may be null. [caption] sits under the chart on Home and fullscreen,
  * [controls] only on fullscreen. [home] is the variant the Home card uses instead of this slot (the overlay is
  * always on there), and [iconRowControl] is the What-if control at the start of the Home icon row. `:app-store`
  * passes none of it.

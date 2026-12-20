@@ -15,7 +15,7 @@ private const val FORECAST_EXTEND_MS = 3 * 3_600_000L
 private const val REFERENCE_ALPHA = 0.35f
 
 /**
- * Builds the chart forecast slot for [state] (UI spec 0016): on fullscreen the layer and the pane only while the
+ * Builds the chart forecast slot for [state] (UI spec 0016): on fullscreen the layer and its headroom only while the
  * Forecast chip is on and there is a forecast, with the caption and the chip. Its [ChartForecastSlot.home] variant is
  * what the Home card draws: always on while there is a forecast, with the caption and, given a [whatIf] source, the
  * What-if control at the start of the icon row. A simulated curve goes over the live forecast, which stays as a faint
