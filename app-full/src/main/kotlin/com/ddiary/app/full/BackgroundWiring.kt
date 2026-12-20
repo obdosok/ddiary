@@ -55,7 +55,13 @@ internal fun DdiaryApplication.installBackground(
     )
     Background.install(
         BackgroundSetup(
-            jobs = listOf(job, watch, cgmDirect.job, glucoseAlertJob(logging, widget, mealRepository)),
+            jobs = listOf(
+                job,
+                watch,
+                cgmDirect.job,
+                glucoseAlertJob(logging, widget, mealRepository),
+                forecast,
+            ),
             content = notificationContent(preferences, logging, widget),
             channelName = getString(R.string.background_channel_name),
             logger = logging.logger,
