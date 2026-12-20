@@ -61,6 +61,9 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/ddiary_widget_info" />
         </receiver>
+        <receiver
+            android:name=".AlertAcknowledgeReceiver"
+            android:exported="false" />
         <service
             android:name="com.ddiary.platform.background.BackgroundService"
             android:exported="false"
