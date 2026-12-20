@@ -58,7 +58,7 @@ Owned by `:app-full` (not `:ui-core`); applied to the glucose line, the header v
 | :--- | :--- | :--- | :--- |
 | `rangeLow` | `#EC4647` | `#E5484D` | Down-chevron glyph and "Low" text on the value; line segment below target |
 | `rangeHigh` | `#F2A600` | `#C98E0A` | Up-chevron glyph and "High" text on the value; line segment above target |
-| `rangeInTarget` | `dataGlucose` | `dataGlucose` | In target is neutral ink, never green or "good" |
+| `rangeInTarget` | `dataGlucose` | `dataGlucose` | In target is neutral ink, never green or "good"; in the analytics stacked bar `dataGlucose` at 30% over the card surface, so a full-strength block does not hide the small ends ([D371](../../journal.md)) |
 | `targetBand` | `onSurface` at 6% | `onSurface` at 8% | Neutral band between the target bounds, bounds labelled on the axis |
 
 Forecast (Level F, `full` only) uses `dataGlucose` dashed with a `targetBand`-style neutral confidence band; What-if draws only a second dashed band in `primary` at 40%.

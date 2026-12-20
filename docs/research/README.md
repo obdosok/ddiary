@@ -26,6 +26,7 @@ Structured technical and regulatory research supporting architectural decisions 
 - [0008-libre2-meter-calibration-backtest.md](0008-libre2-meter-calibration-backtest.md) — Libre 2 meter calibration methods backtested on the owner's data: factory OOP2 values vs MeterCal, xDrip+ and decaying offsets; history rewrite; why the companion's calibration diverged.
 - [0009-personal-insulin-action-timing.md](0009-personal-insulin-action-timing.md) — Personal insulin action timing: phases on the glucose-effect curve, a label-based default curve per insulin, an experimental personal curve fit, the steepest-fall heuristic as a cross-check; owner data and diapilot compared.
 - [0010-isf-carb-factor-iob-cob.md](0010-isf-carb-factor-iob-cob.md) — ISF, carbohydrate impact factor, IOB and COB: apparent $K_{\text{carb}}$ prior, correction-episode ISF with dirty-day rules, the daily balance as a consistency check, bolus-only IOB, Hovorka gut model for COB.
+- [0014-glycemic-metrics-and-agp.md](0014-glycemic-metrics-and-agp.md) — TIR/TBR/TAR/GMI and AGP definitions, data sufficiency, 1-minute and 15-minute data and gaps; owner-data check.
 
 ## Evidence Levels for Domain Claims
 
