@@ -18,7 +18,7 @@ import com.ddiary.ui.screen.home.statTile
 import com.ddiary.ui.theme.DdiaryDimensions
 import kotlin.math.roundToInt
 
-private const val STACKED_FONT_SCALE = 1.5f
+private const val STACKED_FONT_SCALE = 1.3f
 
 /** Mean, GMI and variability tiles; at a font scale of 1.5 or more they stack into one column. */
 @Composable

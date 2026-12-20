@@ -144,7 +144,7 @@
     <string name="analytics_gmi_mmol_mol">%1$d ммоль/моль</string>
     <string name="analytics_gmi_needs_days">нужно 10 дн данных</string>
     <string name="analytics_no_value">—</string>
-    <string name="analytics_cv">Вариабельность</string>
+    <string name="analytics_cv">Колебания</string>
     <string name="analytics_cv_meta">CV</string>
     <string name="analytics_agp_title">Профиль AGP: все дни периода на одних сутках</string>
     <string name="analytics_agp_median">медиана</string>

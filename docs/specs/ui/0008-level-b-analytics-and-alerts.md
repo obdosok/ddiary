@@ -97,7 +97,7 @@ None.
 | `analytics_gmi_mmol_mol` | %1$d mmol/mol | %1$d ммоль/моль | Tile meta |
 | `analytics_gmi_needs_days` | needs 10 days of data | нужно 10 дн данных | Tile meta when `null` |
 | `analytics_no_value` | — | — | Tile value when `null` |
-| `analytics_cv` | Variability | Вариабельность | Tile |
+| `analytics_cv` | Variability | Колебания | Tile; the meta line keeps "CV" ([D372](../../journal.md)) |
 | `analytics_cv_meta` | CV | CV | Tile meta |
 | `analytics_agp_title` | AGP: all days of the period on one 24 hours | Профиль AGP: все дни периода на одних сутках | Card |
 | `analytics_agp_median` | median | медиана | Legend |
@@ -115,7 +115,7 @@ None.
 
 - **Content descriptions:** each band row reads as one item, for example "In range, 70 to 180 mg/dL, 69 percent, goal more than 70 percent"; the stacked bar is not focusable (the rows carry it); the AGP chart reads `analytics_agp_description`; tiles read title, value and meta.
 - **Touch targets:** chips and Retry at least 48 dp.
-- **Dynamic text:** at `fontScale >= 1.5` the three tiles stack into one column, row ranges wrap under the names, and the AGP keeps its height.
+- **Dynamic text:** at `fontScale >= 1.3` the three tiles stack (above it a label or value no longer fits a third of a 360 dp screen, [D372](../../journal.md)) into one column, row ranges wrap under the names, and the AGP keeps its height.
 - **Semantics:** the heading is a heading; the low-data and short-period cards and the error banner are announced (live region); bands are named in text, never by colour alone.
 
 ## 8. Edition and Level of Every Element

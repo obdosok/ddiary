@@ -1,6 +1,11 @@
 package com.ddiary.ui.full.analytics
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertHeightIsAtLeast
@@ -20,6 +25,7 @@ import com.ddiary.insights.Sufficiency
 import com.ddiary.ui.theme.DdiaryTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -225,6 +231,25 @@ class AnalyticsScreenUiTest {
         }
         composeRule.waitForIdle()
     }
+
+    @Test
+    fun tilesStayInARowBelowFontScaleOnePointThreeAndStackFromIt() {
+        val fontScale = mutableFloatStateOf(1.2f)
+        composeRule.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale.floatValue)) {
+                DdiaryTheme(darkTheme = false) {
+                    analyticsScreen(AnalyticsUiState(metrics = metrics()), DisplayUnit.MG_DL, {}, {})
+                }
+            }
+        }
+        assertEquals(top("Mean"), top("Variability"))
+        fontScale.floatValue = 1.3f
+        composeRule.waitForIdle()
+        assertTrue(top("Variability") > top("Mean"))
+    }
+
+    private fun top(label: String) = text(label).getUnclippedBoundsInRoot().top
 
     private fun text(value: String, substring: Boolean = false) =
         composeRule.onNodeWithText(value, substring = substring, useUnmergedTree = true)
