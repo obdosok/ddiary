@@ -227,10 +227,10 @@ The app includes a dedicated Settings screen managing units, the insulin catalog
 - *(Level A)* Users can **add custom insulin types** and manually set or edit their timings.
 - *(Level A)* **Injection sites:** users can define custom injection sites, mark zones with lipodystrophy (e.g., part of the abdomen) as separate sites, and optionally configure a **Default injection site** for NFC pen imports (unset by default).
 - *(Level A)* **NFC pens:** the pens read so far (model, the last digits of the serial, the insulin, the last read time), with change insulin and forget pen; and the **air-shot window** (Section 3.1.3).
-- *(Level F, `full` only)* For each bolus insulin, personally calculated timings are displayed alongside manufacturer/manual values.
+- *(Level F, `full` only)* For each bolus insulin, personally calculated timings are displayed alongside manufacturer/manual values; a manual value takes priority over both, and the personal curve is used only once the user accepts it (Section 6.2).
 
 ### 5.3. User Profile, Model Parameters, and Integrations *(Mixed: Levels A, F)*
-- **Body weight** (and optionally age) *(Level F, `full` only)* — used to calculate starting carbohydrate impact factor and starting ISF.
+- **Body weight** (and optionally age) *(Level F, `full` only)* — used to calculate the starting carbohydrate impact factor (Section 6.3); the starting ISF comes from the logged total daily dose (Section 6.4).
 - **"Quiet time" of day for ISF calculation *(Level F, `full` only)*** — default **04:00** (user-configurable).
 - **Manual override of model coefficients *(Level F, `full` only)*:** ISF (takes priority over calculated), carbohydrate impact factor, gastric emptying rate (kcal/hour), and "carb sieve" parameters.
 - **Integrations and services *(Level A; direct CGM is Level F, `full` only)*:** connecting the local companion events API / Health Connect / Nightscout / xDrip+ broadcast (and direct CGM in `full`), enabling and setting the port for the local watch server (Section 8.2), selecting an LLM provider, and securely storing the BYO API key (Android Keystore).
@@ -246,54 +246,37 @@ The goal for a person with T1D is to keep the blood glucose curve as flat as pos
 2. **Timings (time dynamics):** the insulin action profile (onset, peak, visible fade-out, tail) versus the rate of blood glucose rise from ingested food (its composition, calories, and volume). Timing mismatch is critical: if insulin acts faster than food is absorbed, hypoglycemia occurs even when the total insulin dose quantitatively matches the carbohydrates eaten.
 
 ### 6.2. Automatic Personal Insulin Timing Estimation *(Level F, `full` only)*
-As data accumulates in the local database, the app automatically calculates a personal action profile for each bolus insulin used, broken down into **4 independent phases**:
+For each bolus insulin the model uses **one insulin action curve**; the 4 phases — **onset, peak, visible duration, tail** — are read from that curve, so they always stay consistent with each other ([research 0009](research/0009-personal-insulin-action-timing.md), [D291](journal.md)).
 
-1. **Onset of action:** determined from injections preceded by a **relatively flat** glucose curve (no confident upward or downward trend; exact flatness thresholds to be defined separately), marked as the moment the curve turns downward after injection. Aggregated across all qualifying injections in the database.
-2. **Peak action:** the moment of maximum rate of glucose drop — the largest negative delta $\Delta BG$ across **5-minute intervals** before the drop begins to decelerate.
-3. **Visible duration:** the period over which the drop gradually fades out and the insulin's effect on the curve becomes virtually unnoticeable.
-4. **Tail:** the remaining **10–20%** of total insulin action after the visible phase that is barely discernible on the chart yet continues to exert a mild background effect.
-
-> **Independent parameter estimation:** each phase is computed **independently** of the others. For example, if onset in a specific injection is masked by a concurrent meal but the peak drop is clearly visible, that episode is excluded from onset estimation yet still contributes to peak statistics.
->
-> **Per-site estimation:** insulin timings are estimated per injection site, because absorption differs between abdomen, arm, and thigh and is altered in lipodystrophy zones. While a site has too few qualifying episodes, the model falls back to the all-sites estimate.
+- **Phases on the glucose-effect curve:** the phases describe the glucose-lowering effect that CGM sees (the pharmacodynamic curve), not plasma insulin, which peaks earlier (`research`, [research 0009](research/0009-personal-insulin-action-timing.md)).
+- **Default curve per insulin product:** a parametric curve whose onset, peak and duration come from the product's label and clamp profiles (`research`, [research 0009](research/0009-personal-insulin-action-timing.md)). It drives IOB and the forecast (Section 6.6) until the user accepts a personal curve.
+- **Personal curve *(experimental)*:** one curve per insulin fitted to clean correction episodes, with a per-episode amplitude and drift and the default curve as the prior (personal weight $n/(n+5)$ for $n$ episodes). Onset, peak, visible end and tail are derived from the fitted curve. The estimator is `hypothesis` until backtested on the user's own history; it is shown as experimental beside the default and manufacturer values and never replaces the default silently ([research 0009](research/0009-personal-insulin-action-timing.md); selection rules in Section 10.1 and 10.4).
+- **Heuristic cross-check:** the first CGM downturn and the steepest 5-minute fall after a dose are shown only as an explanation ("on your CGM the steepest fall came at X min"). The steepest CGM fall comes before the action peak, so it is never used as the peak estimate (`hypothesis`, [research 0009](research/0009-personal-insulin-action-timing.md)).
+- **Tail:** derived from the curve as the share of action after the visible end; no fixed share is assumed. Clamp studies show about 30–40 % of action after 4 h, so the former fixed 10–20 % tail is dropped (`research`, [research 0009](research/0009-personal-insulin-action-timing.md)).
+- **Dose dependence:** larger doses peak later and act longer (`research`, [research 0009](research/0009-personal-insulin-action-timing.md)); a dose term in the curve is a later `hypothesis` element.
+- **Per-site estimation:** needs the injection site logged with each dose. Per-site curves are pooled toward the all-sites curve and shown separately only with enough episodes (Section 10.8, `hypothesis`); a lipodystrophy zone blunts the effect and makes it erratic without shifting its timing, so it is a variability flag, not its own timing profile (`research`, [research 0009](research/0009-personal-insulin-action-timing.md)).
 
 ### 6.3. Carbohydrate Impact Factor (Effect of 1 g of Carbs on Blood Glucose) *(Level F, `full` only)*
-The carbohydrate impact factor ($K_{\text{carb}}$) represents how much blood glucose rises per **1 g of absorbed carbohydrates**. It is a constant (or very slow-changing parameter) driven primarily by the user's **body weight**.
+The carbohydrate impact factor ($K_{\text{carb}}$) represents how much blood glucose rises per **1 g of absorbed carbohydrates**. It is an **apparent** parameter that scales inversely with **body weight**, not a physical volume constant ([research 0010](research/0010-isf-carb-factor-iob-cob.md), [D292](journal.md)).
 
-#### Physiological Basis (Compartmental Mass-Balance Model)
-In T1D physiological models (Hovorka, Dalla Man / Padova), the blood glucose concentration rise $\Delta BG$ from carbohydrate mass $D$ (g) is governed by the glucose distribution volume $V_d$ (extracellular fluid volume) and systemic bioavailability $f$:
-
-$$\Delta BG = \frac{D \cdot f}{V_d}, \quad V_d \approx c \cdot BW$$
-
-where $BW$ is body weight (kg), $c \approx 0.19\text{–}0.27\text{ L/kg}$, and $f \approx 0.80\text{–}0.90$. Because $V_d$ scales linearly with body weight, the glucose rise per 1 g of carbohydrates is inversely proportional to body weight.
-
-#### Practical Starting Formula and Empirical Reference Table
-For initial estimation from body weight ($BW$ in kg) with $f \approx 0.80\text{–}0.85$ and $c \approx 0.25\text{–}0.27\text{ L/kg}$:
-
-$$K_{\text{carb}}\ [\text{mg/dL per 1 g}] \approx \frac{280\text{–}300}{BW_{\text{kg}}}, \qquad K_{\text{carb}}\ [\text{mmol/L per 1 g}] \approx \frac{15.5\text{–}16.5}{BW_{\text{kg}}}$$
-
-| Body Weight | Approximate Rise per 1 g of Carbs (`mg/dL`) | Approximate Rise per 1 g of Carbs (`mmol/L`) |
-| :--- | :--- | :--- |
-| `< 27 kg` (children) | `6.0 – 10.0 mg/dL` | `0.33 – 0.55 mmol/L` |
-| `27 – 45 kg` | `~5.0 mg/dL` | `~0.28 mmol/L` |
-| `46 – 73 kg` | `~4.0 mg/dL` | `~0.22 mmol/L` |
-| `74 – 100 kg` | `~3.0 mg/dL` | `~0.17 mmol/L` |
-| `> 100 kg` | `1.0 – 2.0 mg/dL` | `0.06 – 0.11 mmol/L` |
-
-*(In classical models, the relationship $K_{\text{carb}} = \text{ISF} / \text{ICR}$ also holds.)*
-
-The user can always override the calculated coefficient manually in Settings.
+- **Default (apparent prior from body weight):** within the published range
+  $$K_{\text{carb}}\ [\text{mg/dL per 1 g}] \approx \frac{274\text{–}344}{BW_{\text{kg}}}, \qquad K_{\text{carb}}\ [\text{mmol/L per 1 g}] \approx \frac{15\text{–}19}{BW_{\text{kg}}}$$
+  which is the ratio of the correction factor to the carb ratio in published population dosing formulas (Davidson; Walsh); the exact constant is set in the `:model` module spec (`research`, [research 0010](research/0010-isf-carb-factor-iob-cob.md)).
+- **Not a volume constant:** model glucose distribution volumes are about 0.15–0.19 L/kg, and the net rise per gram is smaller than a mass balance predicts because absorption is spread over hours while glucose uptake continues (`research`, [research 0010](research/0010-isf-carb-factor-iob-cob.md)). The former volume-based derivation and weight table had no primary source and are dropped.
+- **Manual override:** the user can always override the calculated coefficient manually in Settings; the manual value takes priority.
+- **Personal estimate:** learned only jointly with ISF in a later multi-day fit (Section 6.4), never from the daily balance alone (`hypothesis`, [research 0010](research/0010-isf-carb-factor-iob-cob.md)).
 
 ### 6.4. ISF (Insulin Sensitivity Factor) *(Level F, `full` only)*
-ISF indicates how much blood glucose is lowered by **1 U of rapid-acting insulin**.
+ISF indicates how much blood glucose is lowered by **1 U of rapid-acting insulin**. It feeds retrospective analysis and the visual forecast only, never a dose ([research 0010](research/0010-isf-carb-factor-iob-cob.md), [D293](journal.md)).
 
-- **Starting value and priority:** before sufficient history accumulates, a population-average default (or weight/age estimate) is used. **A manually entered ISF always takes priority** over the calculated value.
-- **Daily calculation algorithm:** a "quiet time" anchor is chosen (default **04:00**, configurable) when no active meal or recent bolus is present. For a 24-hour window between yesterday's and today's anchor points:
+- **Starting value and priority:** before personal data exist, a population default from the published relation to total daily dose, $1700\text{–}1960/\text{TDD}$ mg/dL per U (≈ $94\text{–}109/\text{TDD}$ mmol/L per U), with TDD from the diary's logged insulin (`research`, [research 0010](research/0010-isf-carb-factor-iob-cob.md)); a weight-only starting ISF has no primary source (`hypothesis`). **A manually entered ISF always takes priority** over any calculated value.
+- **Personal estimate from correction episodes *(experimental)*:** the median ISF of clean correction episodes (the Section 6.2 selection; air shots excluded), reported by starting-glucose band, because high glucose and renal glucose loss change the apparent ISF. Dirty days are excluded (Section 10.4). The estimator is `hypothesis` until backtested on the user's own history; it is shown beside the default and manual values and never replaces them silently ([research 0010](research/0010-isf-carb-factor-iob-cob.md)).
+- **Daily balance (consistency check only):** for a 24-hour window between two "quiet time" anchors (default **04:00**, configurable; no active meal or recent bolus):
   $$\text{ISF}_{\text{day}} = \frac{BG_{\text{start}} + C_{\text{day}} \cdot K_{\text{carb}} - BG_{\text{end}}}{I_{\text{day}}}$$
-  where $C_{\text{day}}$ is total carbohydrates eaten during the day (g), and $I_{\text{day}}$ is total rapid-acting insulin injected during the day (U, **excluding "Air shot" doses**).
-- **Example:** $BG_{\text{start}} = 6.5\text{ mmol/L}$, $BG_{\text{end}} = 8.0\text{ mmol/L}$, $C_{\text{day}} = 200\text{ g}$, $I_{\text{day}} = 35\text{ U}$, $K_{\text{carb}} = 0.23\text{ mmol/L/g}$ → $(6.5 + 46.0 - 8.0) / 35 = 44.5 / 35 \approx \mathbf{1.27\text{ mmol/L/U}}$.
-- **Rolling window and analytics:** the calculated ISF is taken as a **7–10 day rolling average** (since illness and stress decrease sensitivity, while exercise and movement increase it). Day-to-day ISF trends are additionally displayed to the user as an indicator of how their body is currently responding to insulin.
-- **Per-site estimation:** ISF is estimated per injection site, because absorption differs between abdomen, arm, and thigh and is altered in lipodystrophy zones. While a site has too few episodes, fall back to the all-sites estimate.
+  where $C_{\text{day}}$ is total carbohydrates eaten during the day (g), and $I_{\text{day}}$ is total rapid-acting insulin injected during the day (U, **excluding "Air shot" doses**). It checks the $K_{\text{carb}}$ – carb ratio – ISF triangle and is not an estimator: it omits basal insulin and endogenous glucose output, glycosuria and unlogged hypo treatments, carries about 17 % carb-count noise, and mostly returns $K_{\text{carb}}$ times the logged carbs per unit (`research` and `hypothesis`, [research 0010](research/0010-isf-carb-factor-iob-cob.md)).
+- **Rolling window and analytics:** a **7–10 day rolling window** of the personal estimate is kept as a settable `hypothesis`. Illness and stress can lower sensitivity, and exercise raises it for 24–48 h (`research`, [research 0010](research/0010-isf-carb-factor-iob-cob.md)). Day-to-day ISF trends are displayed to the user as an indicator of how their body is currently responding to insulin.
+- **Later joint fit:** a multi-day fit of ISF, $K_{\text{carb}}$ and an intercept with the defaults above as priors; it reports when the data cannot separate them and then does not update (`hypothesis`, [research 0010](research/0010-isf-carb-factor-iob-cob.md)).
+- **Per-site estimation:** per-site ISF is `hypothesis`: it needs the injection site logged with each dose, and while a site has too few episodes the all-sites estimate is used (Section 10.8, [research 0010](research/0010-isf-carb-factor-iob-cob.md)).
 
 ### 6.5. Gastric Emptying Rate and "Carb Sieve" *(Level F, `full` only)*
 - **Energetic gastric emptying rate (kcal/hour)** and **"carb sieve"** parameters are configured manually in the initial phase, using population-average defaults.
@@ -301,6 +284,7 @@ ISF indicates how much blood glucose is lowered by **1 U of rapid-acting insulin
 
 ### 6.6. Forecast Curve and "What-if" Mode (Insulin Injection Simulator) *(Level F, `full` only)*
 - **3–4 hour forecast with confidence band:** the model builds a blood glucose forecast curve for **3–4 hours ahead** based on current CGM/glucometer readings, active insulin (IOB), and absorbing meals (COB / gastric emptying and absorption dynamics). The forecast line is rendered **with a confidence band (corridor)** that visually reflects growing uncertainty over time.
+- **IOB and COB:** IOB counts bolus insulin only (air shots excluded; basal is a separate input), from the Section 6.2 insulin action curve, with a default duration of action of 5–6 h (`research`, [research 0010](research/0010-isf-carb-factor-iob-cob.md)). COB uses the Hovorka gut model as the first deterministic absorption model (`research`); composition-dependent absorption stays `hypothesis` (Forecast epic research 0011) ([D294](journal.md)).
 - **Curve continuity and inertia:** the forecast curve starts from the current CGM value and trend and has inertia. It never reverses direction abruptly — for example, when the model says carbs are already absorbed and insulin is near peak action but glucose is still rising, the curve turns smoothly rather than at a sharp angle.
 - **"What-if" mode (insulin injection simulator):**
   - An interactive simulation control on the chart presented as a **slider from 0 to 10 U of insulin** that **always starts at 0**.
@@ -448,14 +432,14 @@ Direct sensor communication, calibration, and physiological modeling:
 ## 10. Open Questions for the Next Iteration
 
 1. **Criteria for "relatively flat" glucose (insulin onset) and "steady rise" (30 min):**
-   - Numeric thresholds for flat glucose before an injection (e.g., $|\Delta BG| \le 0.1\text{ mmol/L}$ per 5 min over 15–30 min).
+   - Flat glucose before an injection: proposed settable defaults of the experimental timing estimator, all `hypothesis` until backtested ([research 0009](research/0009-personal-insulin-action-timing.md)): over the 30 min before the dose a smoothed $|\text{slope}| \le 0.03\text{ mmol/L/min}$ (≈ 0.15 per 5 min) and a range $\le 0.6\text{ mmol/L}$; no carbs in the 3 h before (4 h after a fat- or protein-heavy meal); earlier bolus insulin on board below 10 % of the dose; not 04:00–09:00 local (dawn rise); no logged exercise before or during; starting glucose $\ge 8\text{ mmol/L}$; no meal or bolus for the peak time + 60 min (onset, peak) or 4 h (visible end, tail).
    - Numeric thresholds for the 30-minute unexplained rise detector (e.g., total rise $\ge 1.5\text{–}2.0\text{ mmol/L}$ with positive slope across most 5-minute intervals and no active meal).
 2. **Sensor calibration details:** resolved — a fading meter offset instead of WLS, with its bounds, rate guard and rewrite window in the [`:calibration` module spec](specs/0010-calibration.md) ([D210](journal.md), [D211](journal.md)).
 3. **Hypoglycemia risk notification behavior:**
    - Minimum repeat interval (cooldown / snooze), Do Not Disturb override for critically low values, sound/vibration behavior.
 4. **Excluding "dirty" days from the ISF rolling window and minimum sample size for insulin timings:**
-   - Behavior when a meal/bolus occurs near 04:00 or CGM data has gaps.
-   - Minimum number of valid episodes required to switch from manufacturer timings to personally calculated timings.
+   - Dirty days: proposed settable defaults, `hypothesis` until backtested ([research 0010](research/0010-isf-carb-factor-iob-cob.md)): the daily balance is only a consistency check, so a meal or bolus near 04:00 just drops that day's check; the correction-episode ISF estimator requires CGM coverage $\ge 70\%$ and excludes suspected unlogged hypo treatments (CGM below 3.9 mmol/L, then a rise without logged carbs), exercise days plus the following 24–48 h, illness tags, long time above the renal threshold, and high-fat evening meals.
+   - Minimum episodes: resolved — no hard switch; the personal timing curve is shrunk toward the manufacturer curve with weight $n/(n+5)$ and labelled personal once $n \ge 8$ clean episodes, counted separately for onset/peak and for visible end/tail (`hypothesis` defaults, see [research 0009](research/0009-personal-insulin-action-timing.md)).
 5. **Technical defaults and contracts:**
    - Time window for automatic "Air shot" detection during NFC pen reads: resolved — at most 2 U before a larger dose of the same pen within 2 minutes by default, settable (Section 3.1.3, [D200](journal.md)).
    - Population-average defaults for gastric emptying rate (kcal/hour), "carb sieve", and how the forecast confidence band width is calculated.
@@ -465,7 +449,7 @@ Direct sensor communication, calibration, and physiological modeling:
 7. **Forecast curve inertia:**
    - Limits on how fast the forecast slope may change, transition duration, and how the observed CGM trend is weighted against the physiological model over time; to be settled by a dedicated research.
 8. **Injection site modeling:**
-   - Per-site insulin timing and ISF differences, minimum episodes per site before leaving the all-sites fallback, and how lipodystrophy zones are handled; to be settled by research.
+   - Resolved — see [research 0009](research/0009-personal-insulin-action-timing.md) and [research 0010](research/0010-isf-carb-factor-iob-cob.md): per-site handling needs the injection site logged with each dose; per-site timing curves are pooled toward the all-sites curve and shown separately only at $n \ge 10$ clean episodes for that site with an interval that excludes the all-sites value (`hypothesis` defaults); per-site ISF stays `hypothesis`; a lipodystrophy zone is a variability flag, not its own timing profile (`research`).
 9. **Deleting imported records:** resolved — a local deletion marker by source and external ID keeps a user-deleted imported record from returning; only Undo restores it (Section 4.3, [D135](journal.md)).
 10. **Meal duration and texture in the model:**
    - Whether and how the Level F model uses meal duration and component texture (for example a slower or faster absorption profile) needs research or backtesting before it leaves `hypothesis`; until then the fields are recorded only.
