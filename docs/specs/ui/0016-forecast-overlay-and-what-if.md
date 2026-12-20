@@ -16,17 +16,19 @@
 
 ## 2. Fields and Validation
 
-**Forecast overlay** (drawn to the right of "now" on the chart, never over recorded readings)
+**Forecast overlay** (drawn right of "now" on the chart's own time axis, never over recorded readings)
 
 | Element | Control | Default | Rules | Mapping |
 | :--- | :--- | :--- | :--- | :--- |
 | Forecast chip | Toggle chip among the span chips of the fullscreen chart only (the Home icon row has no room for it) | On when the model has ISF and carbohydrate factor, otherwise off and disabled with the reason | The choice is remembered; Home always shows the overlay when a forecast exists | `ForecastResult.health` |
-| Forecast line | Dashed line from the current value | 3 h ahead | Up to 4 h only if the span allows; never drawn over the reading line; from 120 min the line turns lighter and dotted ("low confidence") | `ForecastResult.points`, `lowConfidenceFromMinutes` |
+| Forecast line | Dashed line from the current value | 3 h ahead | The engine's 3 h horizon (no 4 h variant); never drawn over the reading line; from 120 min the line turns lighter and dotted ("low confidence") | `ForecastResult.points`, `lowConfidenceFromMinutes` |
 | Uncertainty band | Soft fan around the line, widening with time, no hard edge | — | Lower and upper edges from `lowMgDl` and `highMgDl`; the fan fades out, never a solid block; it is not a risk range | `ForecastPoint` |
 | Caption | Small text under the chart | "Forecast · model baseline v1 · a picture, not advice" | Always shown with the overlay; the model id and version come from the result | `modelId`, `modelVersion` |
 | Insulin caveat | Info line with an info button | "Using the default insulin curve (5 h). A shorter curve can miss a late low." | Shown while the insulin curve origin is the default; hidden for a manual or personal curve | parameter origin in `parameterVersions` |
 | Range shading | The target band of [UI spec 0014](0014-level-b-basics.md) continues under the forecast | — | No special colouring of forecast points inside or outside the range | — |
 | Readout | The existing touch-and-hold readout of 0006 | — | On forecast points reads "forecast 14:20 · 96 mg/dL (80–118)"; never lists doses | `DisplayUnit` |
+
+- **Time axis** ([D343](../../journal.md)): while a forecast exists the chart's time axis is 3 h longer, as if the chart simply continued past now (UI spec 0006, "Forecast headroom"): the live window ends at now + 3 h and the pan range ends there too. There is no separate pane and no anchor rule: the line, the band and the simulated curve are ordinary drawings at their true times on the normal scale, clipped to the plot like everything else and starting at the first forecast point; a pan moves them with the readings, and they stay visible wherever they fall in the window. A thin vertical line at the first forecast point marks now; right of it the plot keeps its background.
 
 **What-if control** (on the chart icon row of the Home card, [UI spec 0006](0006-glucose-chart.md); approved layout, prototype v16)
 
