@@ -12,8 +12,8 @@ object IsfDefaults {
     private const val MS_PER_SECOND = 1_000L
 
     /**
-     * `1960 / TDD` with TDD the total of non-air-shot units over the 7 local days before the evaluation day,
-     * divided by 7; null below 3 days with logged insulin or when TDD is 0.
+     * `1960 / TDD` with TDD the mean daily total of non-air-shot units over the complete local days of the
+     * 7 before the evaluation day that have logged insulin; null below 3 such days or when TDD is 0.
      */
     fun fromTotalDailyDose(
         doses: List<InsulinDose>,
@@ -24,8 +24,9 @@ object IsfDefaults {
         val window = (evaluationDay - WINDOW_DAYS)..(evaluationDay - 1)
         val windowDoses = doses.filter { !it.isAirShot && localDay(it.timeMs, utcOffsetSeconds) in window }
         val daysWithInsulin = windowDoses.map { localDay(it.timeMs, utcOffsetSeconds) }.distinct().size
-        val tdd = windowDoses.sumOf { it.units } / WINDOW_DAYS
-        return if (daysWithInsulin < MIN_DAYS_WITH_INSULIN || tdd <= 0.0) {
+        if (daysWithInsulin < MIN_DAYS_WITH_INSULIN) return null
+        val tdd = windowDoses.sumOf { it.units } / daysWithInsulin
+        return if (tdd <= 0.0) {
             null
         } else {
             ParameterValue(NUMERATOR / tdd, ParameterOrigin.DEFAULT, VERSION)

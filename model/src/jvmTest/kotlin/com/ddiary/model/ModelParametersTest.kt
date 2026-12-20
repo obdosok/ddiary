@@ -16,6 +16,9 @@ class ModelParametersTest {
     private fun isf(doses: List<InsulinDose>, offset: Int = 0) =
         IsfDefaults.fromTotalDailyDose(doses, eval, offset)
 
+    private fun localDose(day: Int, hour: Int, minute: Int, units: Double, offsetSeconds: Int) =
+        InsulinDose((day * 86_400L + hour * 3_600L + minute * 60L - offsetSeconds) * 1_000L, units, false)
+
     private fun sevenDays() = (93..99).flatMap { listOf(dose(it, 10.0), dose(it, 20.0)) }
 
     @Test
@@ -50,9 +53,35 @@ class ModelParametersTest {
     fun isfUsesLocalCalendarDaysFromUtcOffset() {
         val lateUtc = dose(99, 70.0, offsetMs = 23L * 3_600_000L)
         val base = (96..98).map { dose(it, 7.0) }
-        // UTC: day 99 is complete; at +2 h it falls on day 100, the evaluation day, and is ignored.
-        assertEquals(1960.0 / 13.0, assertNotNull(isf(base + lateUtc, 0)).value, 1e-9)
-        assertEquals(1960.0 / 3.0, assertNotNull(isf(base + lateUtc, 7_200)).value, 1e-9)
+        // UTC: day 99 is complete and has insulin, so 4 days total 91 U: mean 22.75 U.
+        assertEquals(1960.0 / 22.75, assertNotNull(isf(base + lateUtc, 0)).value, 1e-9)
+        // At +2 h it falls on day 100, the evaluation day, and is ignored: 3 days, mean 7 U.
+        assertEquals(1960.0 / 7.0, assertNotNull(isf(base + lateUtc, 7_200)).value, 1e-9)
+    }
+
+    @Test
+    fun isfUsesMeanOverCompleteDaysWithInsulinNotSevenDays() {
+        val doses = listOf(96, 97, 98).map { dose(it, 30.0) }
+        assertEquals(1960.0 / 30.0, assertNotNull(isf(doses)).value, 1e-9)
+    }
+
+    @Test
+    fun airShotOnlyDayIsNotADayWithInsulin() {
+        assertNull(isf(listOf(dose(99, 10.0), dose(98, 10.0), dose(97, 50.0, air = true))))
+        val doses = listOf(dose(99, 10.0), dose(98, 10.0), dose(97, 10.0), dose(96, 60.0, air = true))
+        assertEquals(1960.0 / 10.0, assertNotNull(isf(doses)).value, 1e-9)
+    }
+
+    @Test
+    fun dosesAroundLocalMidnightFallOnTheirLocalDaysForPositiveAndNegativeOffsets() {
+        for (offset in listOf(3_600, -3_600)) {
+            val base = (93..95).map { dose(it, 10.0) }
+            // Local 23:30 on day 96 and local 00:30 on day 97: two days, 5 days of 10 U in total.
+            val beforeMidnight = localDose(96, 23, 30, 10.0, offset)
+            val afterMidnight = localDose(97, 0, 30, 10.0, offset)
+            val value = assertNotNull(isf(base + beforeMidnight + afterMidnight, offset))
+            assertEquals(1960.0 / 10.0, value.value, 1e-9, "offset $offset")
+        }
     }
 
     @Test
