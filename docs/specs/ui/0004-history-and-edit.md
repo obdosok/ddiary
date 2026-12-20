@@ -39,7 +39,7 @@
 | Glucose fields | UI spec 0001 | Same validation as a new reading, including the out-of-range confirmation | `GlucoseEntryService` |
 | Insulin fields | UI spec 0002, with the air-shot switch | Site and side can be changed or cleared; the duplicate check never runs on an edit | `InsulinEntryService` edit path, `ToggleAirShotUseCase` |
 | Repeat meal (EP02b) | Chip "Repeat meal" | Opens a new meal form at the current time with the same components, factor, and duration (never the photo); an imported meal gives one "portion × 1" component from its reported grams ([D153](../../journal.md)) | spec 4.3, T04.15 |
-| Show on chart (EP03) | Chip "Show on chart" | Opens Home with the chart focused on the record time | spec 4.3 |
+| Show on chart (EP03) | Chip "Show on chart" | Opens Home with the chart focused on the record time; it shares one line with "Repeat meal" and wraps only when both do not fit ([T04.45](../../tasks/C04/T04.45-meal-form-acceptance-polish.md)) | spec 4.3 |
 | Delete | Text button "Delete" in the footer, left of Save | Opens the delete dialog (section 4) | `DeleteRecordUseCase` (T04.19) |
 
 - **Derived values:** none beyond the forms' own (`kcal` for meals, UI spec 0003).
