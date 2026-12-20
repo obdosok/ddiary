@@ -297,6 +297,7 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
   13. [T04.34](tasks/C04/T04.34-barcode-scan-in-the-meal-form.md) — Barcode scan in the meal form (B, R2, M; after the scanner dependency is approved)
   14. [T04.43](tasks/C04/T04.43-ai-error-messages-and-logging.md) — AI error messages and failure logging (B, R1, S; from the phone run, D214)
   15. [T11.26](tasks/C11/T11.26-manual-log-export.md) — Error log screen and manual log export (B, R2, M; before the phone acceptance, D215)
+  16. [T04.45](tasks/C04/T04.45-meal-form-acceptance-polish.md) — Refine Send button, refine in the editor, editor chip rows (B, R1, M; from the phone acceptance)
 
 ---
 
