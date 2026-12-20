@@ -34,7 +34,7 @@
 - **No global silence** ([D330](../../journal.md)): after a meal with carbohydrate is logged during a low, the low alert pauses for the set minutes; if the low lasts the "alarm if low for" time, an alarm repeats every 10 minutes whatever was paused or acknowledged ([T07.22](../../tasks/C07/T07.22-alerts-as-diapilot.md)). The low and high alerts can be turned off; the no-data alert cannot and repeats at most every 45 minutes.
 - **Lock screen:** the full alert shows, as in diapilot ([D330](../../journal.md), [T11.52](../../tasks/C11/T11.52-alert-escalation-and-lock-screen.md)).
 - **Saving:** every change saves at once (no Save button); `:app-full` stores the values through `LevelBSettingsStore` (SharedPreferences, [D143](../../journal.md), shared with the EP05 lead, [D322](../../journal.md)).
-- **Do Not Disturb:** when access is granted after the alert channels exist, `:app-full` recreates the low and no-data channels under new ids with the bypass, because a channel's bypass cannot change after creation (research 0012 Part A).
+- **Do Not Disturb:** a channel's bypass cannot change after creation (research 0012 Part A), so `:app-full` posts low and no-data alerts to a `_dnd` channel with the bypass whenever access is granted at post time, creating it on the first such post ([UI spec 0015 §3](0015-background-widget-and-notification.md)); this screen only reads the status and opens the system screen.
 
 ## 3. States (Empty, Loading, Error, Success)
 

@@ -33,9 +33,10 @@ private val alertSmallIcon = BackgroundR.drawable.ddiary_ongoing_notification
 
 internal fun alertNotificationId(kind: AlertKind): Int = NOTIFICATION_ID_BASE + kind.ordinal
 
-// A channel's sound cannot change after creation, so the alarm-stream channels have new ids and the old ones go.
-internal fun alertChannelId(kind: AlertKind, vibrationOnly: Boolean = false): String =
-    "${legacyAlertChannelId(kind, vibrationOnly)}_v2"
+// A channel's sound and its Do Not Disturb bypass cannot change after creation, so the alarm-stream channels have
+// new ids, the bypassing ones carry `_dnd`, and the old ones go (UI spec 0015 section 3, UI spec 0017).
+internal fun alertChannelId(kind: AlertKind, vibrationOnly: Boolean = false, bypassDnd: Boolean = false): String =
+    "${legacyAlertChannelId(kind, vibrationOnly)}_v2${if (bypassDnd) "_dnd" else ""}"
 
 internal fun legacyAlertChannelId(kind: AlertKind, vibrationOnly: Boolean = false): String {
     val base = when (kind) {
@@ -49,6 +50,9 @@ internal fun legacyAlertChannelId(kind: AlertKind, vibrationOnly: Boolean = fals
 private fun AlertKind.bypassesDnd() = this != AlertKind.HIGH
 
 private data class AlertText(val title: String, val text: String)
+
+private fun timeText(utcEpochMs: Long): String =
+    DateFormat.getTimeInstance(DateFormat.SHORT, Locale.getDefault()).format(Date(utcEpochMs))
 
 internal class AndroidAlertNotifier(
     private val context: Context,
@@ -78,8 +82,8 @@ internal class AndroidAlertNotifier(
         }
     }
 
-    /** The user owns a channel once it exists, so DND bypass is decided only here and only with policy access. */
-    private fun createChannel(kind: AlertKind, vibrationOnly: Boolean) {
+    /** The user owns a channel once it exists, so DND bypass is only ever set here, on a `_dnd` channel. */
+    private fun createChannel(kind: AlertKind, vibrationOnly: Boolean, bypassDnd: Boolean = false) {
         val name = when (kind) {
             AlertKind.LOW -> if (vibrationOnly) R.string.alert_channel_low_vibrate else R.string.alert_channel_low
             AlertKind.HIGH -> if (vibrationOnly) R.string.alert_channel_high_vibrate else R.string.alert_channel_high
@@ -87,7 +91,7 @@ internal class AndroidAlertNotifier(
                 if (vibrationOnly) R.string.alert_channel_no_data_vibrate else R.string.alert_channel_no_data
         }
         val channel = NotificationChannel(
-            alertChannelId(kind, vibrationOnly),
+            alertChannelId(kind, vibrationOnly, bypassDnd),
             context.getString(name),
             NotificationManager.IMPORTANCE_HIGH,
         )
@@ -102,8 +106,17 @@ internal class AndroidAlertNotifier(
             channel.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM), alarmUsage)
         }
         channel.enableVibration(true)
-        if (kind.bypassesDnd() && manager.isNotificationPolicyAccessGranted) channel.setBypassDnd(true)
+        if (bypassDnd) channel.setBypassDnd(true)
         manager.createNotificationChannel(channel)
+    }
+
+    /** Creates the `_dnd` channel the first time a low or no-data alert posts with policy access. */
+    private fun bypassNow(kind: AlertKind, vibrationOnly: Boolean): Boolean {
+        if (!kind.bypassesDnd() || !manager.isNotificationPolicyAccessGranted) return false
+        if (manager.getNotificationChannel(alertChannelId(kind, vibrationOnly, bypassDnd = true)) == null) {
+            createChannel(kind, vibrationOnly, bypassDnd = true)
+        }
+        return true
     }
 
     private fun postingAllowed(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
@@ -112,7 +125,7 @@ internal class AndroidAlertNotifier(
 
     private fun post(command: AlertCommand.Post, unit: DisplayUnit, vibrationOnly: Boolean) {
         val kind = command.kind
-        val channelId = alertChannelId(kind, vibrationOnly)
+        val channelId = alertChannelId(kind, vibrationOnly, bypassDnd = bypassNow(kind, vibrationOnly))
         val text = alertText(command, unit)
         val acknowledgement = AlertAcknowledgement(kind, command.postId)
         val builder = NotificationCompat.Builder(context, channelId)
@@ -154,9 +167,6 @@ internal class AndroidAlertNotifier(
             context.getString(R.string.alert_value_text, value, timeText(params.readingUtcEpochMs)),
         )
     }
-
-    private fun timeText(utcEpochMs: Long): String =
-        DateFormat.getTimeInstance(DateFormat.SHORT, Locale.getDefault()).format(Date(utcEpochMs))
 
     private fun openApp(): PendingIntent = PendingIntent.getActivity(
         context,
