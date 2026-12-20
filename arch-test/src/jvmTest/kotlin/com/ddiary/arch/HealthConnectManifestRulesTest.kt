@@ -50,7 +50,10 @@ class HealthConnectManifestRulesTest {
                 edition,
                 validManifest(extraExported = rationaleActivity() + rationaleActivity(name = ".OtherRationale")),
             )
-            assertTrue(secondRationale.any { "At most one exported permissions-rationale" in it }, "Got: $secondRationale")
+            assertTrue(
+                secondRationale.any { "At most one exported permissions-rationale" in it },
+                "Got: $secondRationale",
+            )
             val secondAlias = violations(
                 edition,
                 validManifest(extraExported = usageAlias() + usageAlias(name = "OtherAlias")),

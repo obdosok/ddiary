@@ -42,10 +42,11 @@ internal object EditionManifestCheck {
         "android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE",
     )
 
-    private fun allowedPermissions(edition: Edition): Set<String> = commonPermissions + healthConnectPermissions + when (edition) {
-        Edition.STORE -> setOf("android.permission.SCHEDULE_EXACT_ALARM")
-        Edition.FULL -> FULL_ONLY_PERMISSIONS
-    }
+    private fun allowedPermissions(edition: Edition): Set<String> =
+        commonPermissions + healthConnectPermissions + when (edition) {
+            Edition.STORE -> setOf("android.permission.SCHEDULE_EXACT_ALARM")
+            Edition.FULL -> FULL_ONLY_PERMISSIONS
+        }
 
     fun violations(manifestXml: String, edition: Edition): List<String> {
         val root = parse(manifestXml)
