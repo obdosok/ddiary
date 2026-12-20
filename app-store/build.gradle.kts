@@ -54,6 +54,7 @@ dependencies {
     implementation(project(":core:domain"))
     implementation(project(":diary"))
     implementation(project(":food:openfoodfacts"))
+    implementation(project(":ingest:healthconnect"))
     implementation(project(":ingest:local-events"))
     implementation(project(":llm"))
     implementation(project(":llm:openai-compat"))

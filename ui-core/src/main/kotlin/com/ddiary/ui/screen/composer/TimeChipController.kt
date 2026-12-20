@@ -18,7 +18,16 @@ class TimeChipController internal constructor(
     private val shiftRecordTime: ShiftRecordTimeUseCase,
 ) {
     fun onNowClicked() {
-        updateTime { it.copy(selected = it.anchor, changed = false, futureClamped = false, pendingDate = null) }
+        val start = store.current().defaultStart()
+        updateTime {
+            it.copy(
+                selected = start,
+                opening = if (it.editing) it.opening else start,
+                changed = false,
+                futureClamped = false,
+                pendingDate = null,
+            )
+        }
     }
 
     fun onEarlierClicked(minutes: Int) {

@@ -36,6 +36,7 @@ import com.ddiary.diary.InsulinImportWriteResult
 import com.ddiary.diary.InsulinRecord
 import com.ddiary.diary.InsulinRepository
 import com.ddiary.diary.ObserveBasalScheduleUseCase
+import com.ddiary.diary.ObserveActivityWindowUseCase
 import com.ddiary.diary.ObserveChartWindowUseCase
 import com.ddiary.diary.ObserveDefaultInjectionSiteUseCase
 import com.ddiary.diary.ObserveDisplayUnitUseCase
@@ -56,13 +57,10 @@ import com.ddiary.diary.SyncResult
 import com.ddiary.diary.SyncStatus
 import com.ddiary.diary.UpdateDisplayUnitUseCase
 import com.ddiary.domain.meal.EmptyFoodDefaultsSource
-import com.ddiary.insights.AlertSettings
-import com.ddiary.insights.LevelBSettingsStore
 import com.ddiary.insights.ObserveGlucoseTrendUseCase
 import com.ddiary.insights.ObserveLatestRangeStatusUseCase
 import com.ddiary.insights.ObserveTargetRangeUseCase
 import com.ddiary.insights.ObserveTimeInRangeUseCase
-import com.ddiary.insights.TargetRange
 import com.ddiary.insights.UpdateTargetRangeUseCase
 import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.domain.insulin.InsulinCatalogEntry
@@ -349,7 +347,11 @@ class AppShellSearchTest {
                     home,
                     history,
                     composer,
-                    chart,
+                    ShellDestinations(
+                        chart,
+                        testAnalyticsFactory(deps.clock, deps.logger, deps.idGenerator),
+                        DisplayUnit.MG_DL,
+                    ),
                     SettingsViewModels(
                         settings, catalog, edit, sites, siteEdit, basalSchedule, dataSources, targetRange,
                         notSetUpAiSettingsViewModel(deps.settings, deps.idGenerator, deps.clock, deps.logger),
@@ -387,6 +389,7 @@ class AppShellSearchTest {
                 observeChartWindow = ObserveChartWindowUseCase(deps.glucose, deps.insulin, deps.meal),
                 glucoseRepository = deps.glucose,
                 observeDisplayUnit = ObserveDisplayUnitUseCase(deps.settings),
+                observeActivityWindow = ObserveActivityWindowUseCase(EmptyActivityRepository()),
                 idGenerator = deps.idGenerator,
                 logger = deps.logger,
                 clock = deps.clock,
@@ -437,7 +440,9 @@ class AppShellSearchTest {
             composerViewModelFactory(
                 deps.resources,
                 composerDependencies(
-                    ComposerRepositories(deps.glucose, deps.insulin, deps.catalog, deps.sites),
+                    ComposerRepositories(
+                        deps.glucose, deps.insulin, deps.catalog, deps.sites, EmptyActivityRepository(),
+                    ),
                     deps.meal,
                     MealUseCases(
                         favouritesUseCase(deps.favourites, deps.meal, logging),
@@ -497,7 +502,10 @@ class AppShellSearchTest {
             ),
             observeGlucoseTrend = ObserveGlucoseTrendUseCase(AppShellFakeGlucoseRepository(), deps.clock),
             observeTimeInRange = ObserveTimeInRangeUseCase(AppShellFakeGlucoseRepository(), target, deps.clock),
+            observePeriodMetrics = testPeriodMetrics(AppShellFakeGlucoseRepository(), store, target, deps.clock),
             idGenerator = deps.idGenerator,
+            clock = deps.clock,
+            logger = deps.logger,
         )
         return ViewModelProvider(
             composeRule.activity,
@@ -539,24 +547,6 @@ class AppShellSearchTest {
         val shell: ShellViewModel,
         val chart: ChartViewModel,
     )
-
-    private class FakeLevelBSettingsStore : LevelBSettingsStore {
-        private val range = MutableStateFlow<TargetRange?>(null)
-
-        override fun observeTargetRange(): Flow<TargetRange?> = range
-
-        override suspend fun saveTargetRange(range: TargetRange) {
-            this.range.value = range
-        }
-
-        private val alertSettings = MutableStateFlow(AlertSettings())
-
-        override fun observeAlertSettings(): Flow<AlertSettings> = alertSettings
-
-        override suspend fun saveAlertSettings(settings: AlertSettings) {
-            alertSettings.value = settings
-        }
-    }
 
     private class FakeBasalScheduleRepository : BasalScheduleRepository {
         private val schedule = MutableStateFlow<BasalSchedule?>(null)

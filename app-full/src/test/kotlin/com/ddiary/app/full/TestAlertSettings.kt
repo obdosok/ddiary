@@ -5,6 +5,7 @@ import com.ddiary.common.Clock
 import com.ddiary.common.IdGenerator
 import com.ddiary.common.Logger
 import com.ddiary.insights.AlertSettings
+import com.ddiary.insights.AnalyticsPeriod
 import com.ddiary.insights.LevelBSettingsStore
 import com.ddiary.insights.ObserveTargetRangeUseCase
 import com.ddiary.insights.TargetRange
@@ -35,6 +36,14 @@ internal class InMemoryLevelBSettingsStore : LevelBSettingsStore {
     override suspend fun saveAlertSettings(settings: AlertSettings) {
         savedAlerts += settings
         alerts.value = settings
+    }
+
+    private val period = MutableStateFlow<AnalyticsPeriod?>(null)
+
+    override fun observeAnalyticsPeriod(): Flow<AnalyticsPeriod?> = period
+
+    override suspend fun saveAnalyticsPeriod(period: AnalyticsPeriod) {
+        this.period.value = period
     }
 }
 

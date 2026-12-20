@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.ddiary.ui.R
+import com.ddiary.ui.chart.ChartActivityCallbacks
 import com.ddiary.ui.chart.ChartCanvasRequest
 import com.ddiary.ui.chart.ChartCanvasState
 import com.ddiary.ui.chart.ChartDisplay
@@ -60,6 +61,7 @@ internal data class FullscreenChartRequest(
     val slots: ChartSlots,
     val onOpenSources: (() -> Unit)?,
     val onOpenRecord: (ChartRecordRef) -> Unit,
+    val activity: ChartActivityCallbacks = ChartActivityCallbacks(),
 )
 
 /**
@@ -82,6 +84,7 @@ fun fullscreenChartScreen(
             slots,
             callbacks.onOpenSources,
             callbacks.onOpenRecord,
+            callbacks.activity,
         ),
     )
 }
@@ -102,6 +105,7 @@ internal fun fullscreenChart(request: FullscreenChartRequest) {
         emptyState = state.emptyState,
         events = state.events,
         forecastExtendMs = request.slots.forecast?.extendMs ?: 0L,
+        activity = state.activity,
     )
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -154,7 +158,7 @@ private fun fullscreenChartContent(request: FullscreenChartRequest, content: Cha
             chartCanvas(
                 ChartCanvasRequest(
                     content, Modifier.matchParentSize(), request.slots,
-                    request.onOpenSources, actions.navigation, request.onOpenRecord,
+                    request.onOpenSources, actions.navigation, request.onOpenRecord, request.activity,
                 ),
             )
             // UI spec 0006: with no data source the chart shows the Sources action; the readout's
@@ -165,6 +169,7 @@ private fun fullscreenChartContent(request: FullscreenChartRequest, content: Cha
                     modifier = Modifier.matchParentSize(),
                     navigation = actions.navigation,
                     onOpenRecord = request.onOpenRecord,
+                    activity = request.activity,
                 )
             }
             if (state.loadError) {

@@ -60,3 +60,40 @@ internal fun service(exported: String? = "false", type: String? = "specialUse"):
     if (type != null) append(""" android:foregroundServiceType="$type"""")
     append(""" />""")
 }
+
+internal const val RATIONALE_ACTION = "androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE"
+internal const val USAGE_ACTION = "android.intent.action.VIEW_PERMISSION_USAGE"
+internal const val USAGE_CATEGORY = "android.intent.category.HEALTH_PERMISSIONS"
+internal const val USAGE_PERMISSION = "android.permission.START_VIEW_PERMISSION_USAGE"
+
+internal val HEALTH_CONNECT_PERMISSIONS = listOf(
+    "android.permission.health.READ_HEART_RATE",
+    "android.permission.health.READ_STEPS",
+    "android.permission.health.READ_EXERCISE",
+)
+
+internal fun rationaleActivity(
+    name: String = ".HealthConnectRationaleActivity",
+    exported: String = "true",
+    actions: List<String> = listOf(RATIONALE_ACTION),
+    categories: List<String> = emptyList(),
+): String = buildString {
+    append("""<activity android:name="$name" android:exported="$exported"><intent-filter>""")
+    actions.forEach { append("""<action android:name="$it" />""") }
+    categories.forEach { append("""<category android:name="$it" />""") }
+    append("""</intent-filter></activity>""")
+}
+
+internal fun usageAlias(
+    name: String = "ViewPermissionUsageActivity",
+    permission: String? = USAGE_PERMISSION,
+    actions: List<String> = listOf(USAGE_ACTION),
+    categories: List<String> = listOf(USAGE_CATEGORY),
+): String = buildString {
+    append("""<activity-alias android:name="$name" android:exported="true" """)
+    if (permission != null) append("""android:permission="$permission" """)
+    append("""android:targetActivity=".HealthConnectRationaleActivity"><intent-filter>""")
+    actions.forEach { append("""<action android:name="$it" />""") }
+    categories.forEach { append("""<category android:name="$it" />""") }
+    append("""</intent-filter></activity-alias>""")
+}

@@ -25,8 +25,14 @@ internal fun chartMarkerMenu(
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     val eventLabels = chartEventLabels()
     val menuLabels = chartMarkerMenuLabels()
+    val activityLabels = chartActivityLabels()
     val lines = targets.mapNotNull { target ->
-        chartMarkerMenuLine(target, content.formatting, eventLabels, menuLabels)?.let { line -> target to line }
+        val line = if (target is ChartMarkerTarget.Activity) {
+            chartActivityMenuLine(target.span.session, content, activityLabels)
+        } else {
+            chartMarkerMenuLine(target, content.formatting, eventLabels, menuLabels)
+        }
+        line?.let { target to it }
     }
     if (lines.isEmpty()) return
     Dialog(onDismissRequest = onDismiss) {

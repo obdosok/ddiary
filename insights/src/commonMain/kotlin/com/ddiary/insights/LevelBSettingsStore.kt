@@ -12,6 +12,11 @@ interface LevelBSettingsStore {
 
     suspend fun saveTargetRange(range: TargetRange)
 
+    /** A `null` period means the user never chose one (default [AnalyticsPeriod.DEFAULT]). */
+    fun observeAnalyticsPeriod(): Flow<AnalyticsPeriod?>
+
+    suspend fun saveAnalyticsPeriod(period: AnalyticsPeriod)
+
     /** Emits [AlertSettings] defaults while nothing is stored. */
     fun observeAlertSettings(): Flow<AlertSettings>
 

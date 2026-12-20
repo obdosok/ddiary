@@ -4,7 +4,7 @@ import com.ddiary.diary.GlucoseReading
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 
 /**
- * Alert state machine over standard-visible readings (docs/specs/0007-insights.md §5); it re-folds
+ * Alert state machine over standard-visible readings (docs/specs/0007-insights.md §6); it re-folds
  * the window on every [evaluate] and keeps only posting state in memory. Not thread-safe, so the
  * caller serialises [evaluate] and [acknowledge].
  */

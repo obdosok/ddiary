@@ -5,9 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -71,6 +69,7 @@ class MainActivity : ComponentActivity() {
         val displayUnitFlow = application.settings.observeDisplayUnit()
         val settingsDependencies = application.settingsDependencies()
         val targetRangeFactory = application.levelB.targetRangeViewModelFactory(resources, locale)
+        val analyticsFactory = application.levelB.analyticsViewModelFactory()
         val dataSourcesFactory = application.dataSourcesViewModelFactory()
         val aiSettingsFactory = aiSettingsViewModelFactory(application.ai.settingsDependencies)
         setContent {
@@ -110,7 +109,8 @@ class MainActivity : ComponentActivity() {
                         settingsDependencies, targetRangeFactory, locale, dataSources, aiSettingsFactory,
                     )
                     val chart = rememberChartDestination(application, resources, locale, unit)
-                    appShell(home, history, composer, chart, settingsViewModels)
+                    val destinations = ShellDestinations(chart, analyticsFactory, unit)
+                    appShell(home, history, composer, destinations, settingsViewModels)
                 }
                 penSheet(application.pen.sheet)
             }
@@ -171,17 +171,10 @@ private fun rememberSettingsViewModels(
         key = "nfc-pens",
         factory = remember(application) { nfcPensViewModelFactory(application.pen.nfcPens) },
     )
-    val alerts = AlertSettingsHost(
-        viewModel = viewModel(
-            key = "alert-settings",
-            factory = remember(application) { application.alertSettingsViewModelFactory() },
-        ),
-        system = remember(application) { AndroidAlertSettingsSystem(application, application.backgroundSystem) },
-        open = rememberSaveable { mutableStateOf(false) },
-    )
     return SettingsViewModels(
         settings, catalog, edit, sites, siteEdit, basalSchedule, dataSources, targetRange, aiSettings, background,
-        errorLog, nfcPens, alerts,
+        errorLog, nfcPens, rememberAlertSettingsHost(application),
+        healthConnect = rememberHealthConnectSource(),
     )
 }
 

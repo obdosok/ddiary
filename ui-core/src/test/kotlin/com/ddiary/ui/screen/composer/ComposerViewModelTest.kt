@@ -670,6 +670,7 @@ class ComposerViewModelTest {
                     logger = logger,
                 ),
                 mealEntryService = MealEntryService(mealRepository, clock, idGenerator, logger),
+                activity = activityPorts(FakeComposerActivityRepository(), clock, idGenerator, logger),
                 favourites = FavouritesUseCase(FakeFavouriteRepository(), mealRepository, clock, idGenerator, logger),
                 suggestMeals = SuggestMealsUseCase(
                     mealRepository,

@@ -27,12 +27,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.ddiary.ui.R
+import com.ddiary.ui.chart.ChartActivityCallbacks
 import com.ddiary.ui.chart.ChartCanvasState
 import com.ddiary.ui.chart.ChartDisplay
+import com.ddiary.ui.chart.chartCanvasMinHeightDp
 import com.ddiary.ui.chart.ChartEmptyState
-import com.ddiary.ui.chart.ChartOpenCallbacks
 import com.ddiary.ui.chart.ChartLoadedRange
 import com.ddiary.ui.chart.ChartMinimapState
+import com.ddiary.ui.chart.ChartOpenCallbacks
 import com.ddiary.ui.chart.ChartRangeBarActions
 import com.ddiary.ui.chart.ChartRecordRef
 import com.ddiary.ui.chart.ChartSpan
@@ -52,7 +54,6 @@ import kotlin.math.abs
 
 private const val LOADING_BAR_HEIGHT_DP = 4
 internal const val HOME_CHART_MIN_HEIGHT_DP = 160
-private const val CHART_CANVAS_MIN_HEIGHT_DP = 160
 
 /** Render inputs of the Home chart card: the chart state holder's state, actions, and display. */
 data class HomeChart(
@@ -61,6 +62,7 @@ data class HomeChart(
     val display: ChartDisplay,
     val onFullscreen: () -> Unit,
     val onOpenRecord: (ChartRecordRef) -> Unit = {},
+    val activity: ChartActivityCallbacks = ChartActivityCallbacks(),
 )
 
 /**
@@ -86,7 +88,9 @@ fun homeChartCard(
         emptyState = state.emptyState,
         events = state.events,
         forecastExtendMs = cardSlots.forecast?.extendMs ?: 0L,
+        activity = state.activity,
     )
+    val bandPresent = !content.activity.isEmpty
     val loadedRange = state.navigation.loadedRange
         ?: ChartLoadedRange(viewport.startUtcMs, viewport.endUtcMs)
     homeCard(modifier = modifier.fillMaxWidth()) {
@@ -117,9 +121,13 @@ fun homeChartCard(
                     lineStyle = cardSlots.lineStyle,
                     modifier = Modifier.padding(horizontal = DdiaryDimensions.space3),
                 )
+                // A separate child, so its height is added to the card's fixed height and never taken from the plot.
+                cardSlots.forecast?.caption?.let { caption ->
+                    Box(Modifier.padding(horizontal = DdiaryDimensions.space3)) { caption() }
+                }
             },
         ) { measurables, constraints ->
-            measureChartCardLayout(measurables, constraints)
+            measureChartCardLayout(measurables, constraints, bandPresent)
         }
     }
     homeChartDatePicker(chart)
@@ -154,13 +162,16 @@ private fun homeChartTop(state: ChartUiState, chart: HomeChart, leading: (@Compo
 private fun MeasureScope.measureChartCardLayout(
     measurables: List<Measurable>,
     constraints: Constraints,
+    bandPresent: Boolean,
 ): MeasureResult {
     val width = constraints.maxWidth
     val gap = DdiaryDimensions.space2.roundToPx()
     val top = measurables[0].measure(Constraints(minWidth = width, maxWidth = width))
     val minimap = measurables[2].measure(Constraints(minWidth = width, maxWidth = width))
-    val canvasMinHeight = CHART_CANVAS_MIN_HEIGHT_DP.dp.roundToPx()
-    val fixedHeight = top.height + gap + gap + minimap.height
+    val caption = measurables.getOrNull(CAPTION_CHILD_INDEX)?.measure(Constraints(minWidth = width, maxWidth = width))
+    val captionHeight = caption?.height ?: 0
+    val canvasMinHeight = chartCanvasMinHeightDp(bandPresent).dp.roundToPx()
+    val fixedHeight = top.height + gap + gap + minimap.height + captionHeight
     val naturalHeight = fixedHeight + canvasMinHeight
     val maxHeight = if (constraints.hasBoundedHeight) constraints.maxHeight else Int.MAX_VALUE
     val cardHeight = maxOf(constraints.minHeight, naturalHeight).coerceAtMost(maxHeight)
@@ -173,11 +184,12 @@ private fun MeasureScope.measureChartCardLayout(
             maxHeight = canvasHeight,
         ),
     )
-    val height = maxOf(cardHeight, top.height + gap + canvas.height + gap + minimap.height)
+    val height = maxOf(cardHeight, top.height + gap + canvas.height + captionHeight + gap + minimap.height)
     return layout(width, height) {
         top.placeRelative(0, 0)
         canvas.placeRelative(0, top.height + gap)
-        minimap.placeRelative(0, top.height + gap + canvas.height + gap)
+        caption?.placeRelative(0, top.height + gap + canvas.height)
+        minimap.placeRelative(0, top.height + gap + canvas.height + captionHeight + gap)
     }
 }
 
@@ -200,15 +212,7 @@ private fun homeChartCanvas(
     slots: ChartSlots,
     onOpenSources: (() -> Unit)?,
 ) {
-    val caption = slots.forecast?.caption
-    if (caption == null) {
-        homeChartCanvasBox(chart, content, slots, onOpenSources, Modifier)
-        return
-    }
-    Column {
-        homeChartCanvasBox(chart, content, slots, onOpenSources, Modifier.weight(1f))
-        Box(Modifier.padding(horizontal = DdiaryDimensions.space3)) { caption() }
-    }
+    homeChartCanvasBox(chart, content, slots, onOpenSources, Modifier)
 }
 
 @Composable
@@ -222,7 +226,7 @@ private fun homeChartCanvasBox(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = CHART_CANVAS_MIN_HEIGHT_DP.dp)
+            .heightIn(min = chartCanvasMinHeightDp(!content.activity.isEmpty).dp)
             .padding(horizontal = DdiaryDimensions.space3),
     ) {
         glucoseChartCanvas(
@@ -232,6 +236,7 @@ private fun homeChartCanvasBox(
             callbacks = ChartOpenCallbacks(
                 onOpenSources = onOpenSources,
                 onOpenRecord = chart.onOpenRecord,
+                activity = chart.activity,
             ),
             navigation = chart.actions.navigation,
         )
@@ -241,6 +246,7 @@ private fun homeChartCanvasBox(
                 modifier = Modifier.matchParentSize(),
                 navigation = chart.actions.navigation,
                 onOpenRecord = chart.onOpenRecord,
+                activity = chart.activity,
             )
         }
         if (chart.state.loadError) {
@@ -290,3 +296,6 @@ private fun BoxScope.homeChartDayLoadError(onRetry: () -> Unit) {
 
 private fun canvasSpan(viewport: ChartViewport, chip: ChartSpan?): ChartSpan =
     chip ?: ChartSpan.entries.minBy { abs(it.millis - viewport.spanMillis) }
+
+/** Index of the optional forecast caption among the card layout's children (after top, canvas, minimap). */
+private const val CAPTION_CHILD_INDEX = 3

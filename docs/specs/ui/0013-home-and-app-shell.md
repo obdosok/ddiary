@@ -17,7 +17,7 @@
 **EP02a phase rules ([D125](../../journal.md))**
 
 - Before EP03 there is no chart: Home shows the three latest records and a "Full history" button in its place (navigation map rule 3).
-- The composer shows the tabs **Meal · Insulin · Glucose** in that order and opens on Meal as spec 3.6 says (meal form: [UI spec 0003](0003-manual-meal-logging.md)); the basal-reminder entry opens on Insulin, and editing an existing record opens its own tab. Activity is added with its epic. Tabs that have no form are absent, not disabled.
+- The composer shows the tabs **Meal · Insulin · Glucose** in that order and opens on Meal as spec 3.6 says (meal form: [UI spec 0003](0003-manual-meal-logging.md)); the basal-reminder entry opens on Insulin, and editing an existing record opens its own tab. Activity is added with its epic ([UI spec 0018](0018-activity-band-and-manual-activity.md)). Tabs that have no form are absent, not disabled.
 - The last-meal tile joins in EP02b (T04.26).
 - The basal reminder card has its place on Home; its content and rules are in UI spec 0005 (`docs/specs/ui/0005-settings-and-basal-reminder.md`) (T04.16).
 
@@ -46,6 +46,7 @@ Home has no input fields. Its read-only elements:
 | :--- | :--- | :--- |
 | New record | "Now ▾", `−60` `−30` `−10`, and "Now" once the time was changed | Offsets add up from the current time ("−10" twice is 20 min earlier); "Now ▾" opens the date and time pickers; the chip shows "Today 13:47" (or the date) once changed; the time is never later than now — a picked future time is clamped to now with the message "The time can't be in the future." |
 | Editor | "Today 13:47 ▾", `−30` `−10` `+10` `+30` | Offsets add up from the record's saved time and keep its UTC offset (T04.14); a shift that would pass the current time is clamped to now |
+| Layout (both modes) | The offset buttons form one group that never splits across lines | The group sits on the chip's line when it fits and moves as a whole to the next line otherwise; the offset buttons use a compact padding at the 48 dp touch target so that the editor row fits on one line of a 360 dp wide screen ([T04.45](../../tasks/C04/T04.45-meal-form-acceptance-polish.md)) |
 
 ## 3. States (Empty, Loading, Error, Success)
 

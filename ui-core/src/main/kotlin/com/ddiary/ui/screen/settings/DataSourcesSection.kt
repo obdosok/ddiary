@@ -30,12 +30,14 @@ import com.ddiary.ui.theme.DdiaryTypography
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
-/** Data sources Settings section: the local companion row and the later sources row (UI spec 0006). */
+/** Data sources Settings section: companion, Health Connect and later sources rows (UI specs 0006, 0018). */
 @Composable
 fun dataSourcesSection(
     state: DataSourcesUiState,
     actions: DataSourcesActions,
     modifier: Modifier = Modifier,
+    healthConnect: HealthConnectSourceUiState = HealthConnectSourceUiState(),
+    healthConnectActions: HealthConnectSourceActions = HealthConnectSourceActions(),
 ) {
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     val typography = DdiaryTypography.from(MaterialTheme.typography)
@@ -65,6 +67,7 @@ fun dataSourcesSection(
             }
             companionAction(state = state, actions = actions)
         }
+        healthConnectSourceRow(state = healthConnect, actions = healthConnectActions)
         Row(
             modifier = Modifier
                 .fillMaxWidth()

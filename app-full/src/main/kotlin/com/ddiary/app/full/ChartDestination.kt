@@ -14,13 +14,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.ddiary.diary.MealRepository
+import com.ddiary.diary.ObserveActivityWindowUseCase
 import com.ddiary.diary.ObserveChartWindowUseCase
 import com.ddiary.diary.ObserveDisplayUnitUseCase
 import com.ddiary.diary.SettingsRepository
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.platform.logging.LoggingComponents
+import com.ddiary.ui.chart.ChartActivityCallbacks
 import com.ddiary.ui.chart.ChartDisplay
 import com.ddiary.ui.chart.ChartOpenCallbacks
 import com.ddiary.ui.chart.ChartRecordRef
@@ -32,6 +33,7 @@ import com.ddiary.ui.screen.chart.chartViewModelFactory
 import com.ddiary.ui.screen.chart.fullscreenChartScreen
 import com.ddiary.ui.screen.composer.ComposerRepositories
 import com.ddiary.ui.screen.composer.ComposerViewModel
+import com.ddiary.ui.screen.composer.activityDeleteDialogHost
 import com.ddiary.ui.screen.composer.composerSheet
 import com.ddiary.ui.screen.composer.composerSnackbarHost
 import com.ddiary.ui.screen.home.HomeChart
@@ -54,14 +56,15 @@ data class ChartDestination(
 /** Assembles the chart slice around the process repositories and logging ports (ADR 0007). */
 internal fun chartSlice(
     repositories: ComposerRepositories,
-    mealRepository: MealRepository,
+    diary: DiaryRepositories,
     settingsRepository: SettingsRepository,
     logging: LoggingComponents,
     localDateTimeConverter: LocalDateTimeConverter,
 ): ChartDependencies = ChartDependencies(
-    observeChartWindow = ObserveChartWindowUseCase(repositories.glucose, repositories.insulin, mealRepository),
+    observeChartWindow = ObserveChartWindowUseCase(repositories.glucose, repositories.insulin, diary.meals),
     glucoseRepository = repositories.glucose,
     observeDisplayUnit = ObserveDisplayUnitUseCase(settingsRepository),
+    observeActivityWindow = ObserveActivityWindowUseCase(diary.activity),
     idGenerator = logging.idGenerator,
     logger = logging.logger,
     clock = logging.clock,
@@ -103,6 +106,7 @@ internal fun chartFullscreenDestination(
     composerOpen: Boolean,
     onOpenSources: () -> Unit,
     onOpenRecord: (ChartRecordRef) -> Unit,
+    activity: ChartActivityCallbacks = ChartActivityCallbacks(),
 ): Boolean {
     val state by chart.viewModel.state.collectAsStateWithLifecycle()
     if (!state.navigation.fullscreen) return false
@@ -120,6 +124,7 @@ internal fun chartFullscreenDestination(
                 onOpenSources()
             },
             onOpenRecord = onOpenRecord,
+            activity = activity,
         ),
     )
     return true
@@ -127,9 +132,19 @@ internal fun chartFullscreenDestination(
 
 @Composable
 internal fun rememberChartCard(chart: ChartDestination, composerViewModel: ComposerViewModel): HomeChart =
-    rememberHomeChart(chart.viewModel, chart.display, chart::openFullscreen) { ref ->
-        composerViewModel.onEditOpened(ref.id)
-    }
+    rememberHomeChart(
+        viewModel = chart.viewModel,
+        display = chart.display,
+        onFullscreen = chart::openFullscreen,
+        onOpenRecord = { ref -> composerViewModel.onEditOpened(ref.id) },
+        activity = activityCallbacks(composerViewModel),
+    )
+
+/** Edit of a tapped manual session opens the composer editor; Delete asks for the confirmation first. */
+private fun activityCallbacks(composerViewModel: ComposerViewModel) = ChartActivityCallbacks(
+    onEditActivity = composerViewModel.activityForm.editing::onEditOpened,
+    onDeleteActivity = composerViewModel.activityForm.deleting::onDeleteRequested,
+)
 
 /** Renders the fullscreen route with the editor shell; a marker tap keeps fullscreen behind it. */
 @Composable
@@ -143,12 +158,14 @@ internal fun chartFullscreenRoute(
     if (!state.navigation.fullscreen) return false
     val snackbarHostState = remember { SnackbarHostState() }
     composerSnackbarHost(composerViewModel, snackbarHostState)
+    activityDeleteDialogHost(composerViewModel)
     Box(modifier = Modifier.fillMaxSize()) {
         chartFullscreenDestination(
             chart = chart,
             composerOpen = composerOpen,
             onOpenSources = { shellViewModel.onDestinationSelected(ShellDestination.SETTINGS) },
             onOpenRecord = { composerViewModel.onEditOpened(it.id) },
+            activity = activityCallbacks(composerViewModel),
         )
         SnackbarHost(
             hostState = snackbarHostState,

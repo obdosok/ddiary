@@ -7,4 +7,5 @@ package com.ddiary.ui.chart
 data class ChartOpenCallbacks(
     val onOpenSources: (() -> Unit)? = null,
     val onOpenRecord: (ChartRecordRef) -> Unit = {},
+    val activity: ChartActivityCallbacks = ChartActivityCallbacks(),
 )

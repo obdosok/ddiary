@@ -15,4 +15,6 @@
     <string name="alert_no_data_title">No glucose data for %1$d min</string>
     <string name="alert_no_data_text">Last reading at %1$s</string>
     <string name="alert_action_ok">OK</string>
+    <string name="health_connect_rationale_text">ddiary reads heart rate, steps and exercise sessions from Health Connect to draw them under the glucose chart. The data stays on this phone.</string>
+    <string name="health_connect_rationale_close">Close</string>
 </resources>

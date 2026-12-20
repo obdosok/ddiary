@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import android.os.Looper
 import com.ddiary.domain.glucose.GlucoseValue
 import com.ddiary.insights.AlertSettings
+import com.ddiary.insights.AnalyticsPeriod
 import com.ddiary.insights.TargetRange
 import java.lang.reflect.Proxy
 import kotlin.test.BeforeTest
@@ -220,5 +221,69 @@ class SharedPreferencesLevelBSettingsStoreTest {
 
         assertEquals(listOf(AlertSettings(), changed), emissions)
         job.cancel()
+    }
+
+    @Test
+    fun analyticsPeriodRoundTripsAsDaysString() = runBlocking {
+        assertNull(store.observeAnalyticsPeriod().first())
+
+        store.saveAnalyticsPeriod(AnalyticsPeriod.DAYS_30)
+
+        assertEquals(AnalyticsPeriod.DAYS_30, store.observeAnalyticsPeriod().first())
+        assertEquals("30", preferences.getString("analytics_period_days", null))
+    }
+
+    @Test
+    fun unknownOrNonNumericAnalyticsPeriodYieldsNull() = runBlocking {
+        preferences.edit().putString("analytics_period_days", "21").commit()
+        assertNull(store.observeAnalyticsPeriod().first())
+
+        preferences.edit().putString("analytics_period_days", "abc").commit()
+        assertNull(store.observeAnalyticsPeriod().first())
+    }
+
+    @Test
+    fun analyticsPeriodChangesEmitTheCurrentPeriod() = runBlocking {
+        val emissions = mutableListOf<AnalyticsPeriod?>()
+        val job = launch(Dispatchers.Unconfined) {
+            store.observeAnalyticsPeriod().collect { emissions += it }
+        }
+
+        store.saveAnalyticsPeriod(AnalyticsPeriod.DAYS_90)
+        shadowOf(Looper.getMainLooper()).idle()
+        yield()
+
+        assertEquals(listOf<AnalyticsPeriod?>(null, AnalyticsPeriod.DAYS_90), emissions)
+        job.cancel()
+    }
+
+    @Test
+    fun savingAnalyticsPeriodThrowsWhenCommitReturnsFalse() = runBlocking {
+        lateinit var editor: SharedPreferences.Editor
+        editor = Proxy.newProxyInstance(
+            SharedPreferences.Editor::class.java.classLoader,
+            arrayOf(SharedPreferences.Editor::class.java),
+        ) { _, method, _ ->
+            when (method.name) {
+                "putString" -> editor
+                "commit" -> false
+                else -> error("Unexpected editor call ${method.name}")
+            }
+        } as SharedPreferences.Editor
+        val failingPreferences = Proxy.newProxyInstance(
+            SharedPreferences::class.java.classLoader,
+            arrayOf(SharedPreferences::class.java),
+        ) { _, method, _ ->
+            when (method.name) {
+                "edit" -> editor
+                else -> error("Unexpected preferences call ${method.name}")
+            }
+        } as SharedPreferences
+
+        val failure = runCatching {
+            SharedPreferencesLevelBSettingsStore(failingPreferences).saveAnalyticsPeriod(AnalyticsPeriod.DAYS_7)
+        }.exceptionOrNull()
+
+        assertTrue(failure is IllegalStateException, "expected IllegalStateException, got $failure")
     }
 }

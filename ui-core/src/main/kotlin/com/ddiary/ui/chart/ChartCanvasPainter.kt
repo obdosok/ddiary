@@ -66,6 +66,7 @@ internal data class ChartCanvasVisuals(
     val palette: ChartCanvasPalette,
     val labels: ChartCanvasLabels,
     val markers: List<ChartMarker>,
+    val activity: ChartActivityVisual? = null,
 )
 
 /** Draws the chart layers: background slot, grid, strands, dots, manual diamonds, events, axes, LO/HI. */
@@ -96,6 +97,9 @@ internal class ChartCanvasPainter(
                 drawDots()
                 drawManualPoints()
                 ChartMarkerPainter(markers, geometry, palette, labels).paint(this)
+            }
+            visuals.activity?.let { band ->
+                ChartActivityBandPainter(band, geometry.size.width, geometry.size.height, labels).paint(this)
             }
             drawEdgeLabels()
             drawYLabels()
@@ -224,7 +228,7 @@ internal class ChartCanvasPainter(
         val gap = LABEL_GAP_DP.dp.toPx()
         val rightEdge = -gap
         var lastBottom = Float.NEGATIVE_INFINITY
-        for (tick in geometry.axes.yTicks.sortedBy { it.y }) {
+        for (tick in thinYTickLabels(geometry.axes.yTicks, this).sortedBy { it.y }) {
             val layout = labels.textMeasurer.measure(text = tick.label, style = labels.style)
             val height = layout.size.height.toFloat()
             val top = tick.y - height / 2f
@@ -246,7 +250,7 @@ internal class ChartCanvasPainter(
             if (width > plotWidth) continue
             val left = (tick.x - width / 2f).coerceIn(ZERO, plotWidth - width)
             if (left >= lastRight + gap) {
-                drawText(layout, topLeft = Offset(left, geometry.size.height + gap))
+                drawText(layout, topLeft = Offset(left, geometry.size.height + gutters.band + gap))
                 lastRight = left + width
             }
         }

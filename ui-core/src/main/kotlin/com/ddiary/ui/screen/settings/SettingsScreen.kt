@@ -111,6 +111,8 @@ private fun settingsList(
                 dataSourcesSection(
                     state = state.dataSources,
                     actions = actions.dataSources,
+                    healthConnect = state.healthConnect,
+                    healthConnectActions = actions.healthConnect,
                 )
                 appInfo.dataSourceRows?.invoke()
                 nfcPensSection(state = state.nfcPens, actions = actions.nfcPens)

@@ -3,7 +3,7 @@
 - **Status:** Approved (2026-12-20, [D331](../../journal.md); revised by [D330](../../journal.md))
 - **Epic:** [Later: Forecast, What-if & Predictive Alerts](../../epics.md#later-forecast-what-if--predictive-alerts)
 - **Functional spec:** [spec 5.1](../../spec.md#51-global-units-target-range-and-language-mixed-levels-a-b), [spec 10.3](../../spec.md#10-open-questions-for-the-next-iteration) (settled by [research 0012 Part A](../../research/0012-glucose-alerts-and-forecast-behaviour.md))
-- **Module spec:** [docs/specs/0007-insights.md §5](../0007-insights.md)
+- **Module spec:** [docs/specs/0007-insights.md §6](../0007-insights.md)
 - **Edition / Level:** Level B (`full` only)
 - **Prototype:** pending; the next free prototype version is assigned in merge order when the prototype PR to main is opened ([D321](../../journal.md))
 
@@ -96,7 +96,7 @@
 | UI Element / Slot | Level | Edition | Owner Module | Notes / Safety Constraint |
 | :--- | :---: | :---: | :--- | :--- |
 | Glucose alerts row and screen | B | `full` only | `:ui-full` (UI and its texts), `:app-full` (notification texts, storage, system screens) | No suggested values, no dose or treatment wording |
-| Alert evaluation | B | `full` only | `:insights` | [spec 0007 §5](../0007-insights.md) |
+| Alert evaluation | B | `full` only | `:insights` | [spec 0007 §6](../0007-insights.md) |
 
 **Planned files (D124)**
 

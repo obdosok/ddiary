@@ -39,7 +39,7 @@ internal fun BoxScope.chartMarkerAccessibilityNodes(
     val nodeSizePx = with(density) { DdiaryDimensions.minTouchTarget.toPx() }.roundToInt()
     val halfPx = with(density) { CHART_MARKER_TOUCH_HALF_DP.dp.toPx() }
     for (target in targets) {
-        val description = chartMarkerDescription(target, content.formatting, labels)
+        val description = chartMarkerDescription(target, content, labels)
         val ref = chartMarkerRecordRef(target)
         val x = (gutters.left + target.x - halfPx).roundToInt()
             .coerceIn(0, (boxSize.width - nodeSizePx).coerceAtLeast(0))
@@ -64,13 +64,14 @@ internal fun BoxScope.chartMarkerAccessibilityNodes(
 @Composable
 private fun chartMarkerDescription(
     target: ChartMarkerTarget,
-    formatting: ChartFormatting,
+    content: ChartCanvasState,
     eventLabels: ChartEventLabels,
 ): String = when (target) {
-    is ChartMarkerTarget.Event -> chartEventDescription(target.marker.event, formatting, eventLabels)
+    is ChartMarkerTarget.Activity -> chartActivityDescription(target.span.session, content, chartActivityLabels())
+    is ChartMarkerTarget.Event -> chartEventDescription(target.marker.event, content.formatting, eventLabels)
     is ChartMarkerTarget.Fingerstick -> chartMarkerFingerstickDescription(
         target.point,
-        formatting,
+        content.formatting,
         stringResource(R.string.chart_marker_fingerstick_description),
     )
     is ChartMarkerTarget.Edge -> {

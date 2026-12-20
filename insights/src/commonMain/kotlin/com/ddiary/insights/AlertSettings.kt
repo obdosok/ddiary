@@ -14,7 +14,7 @@ private const val PERSISTENT_LOW_MAX = 60
 
 /**
  * Alert settings with the defaults of research 0012 Part A; `null` minutes mean off. Storage and a
- * settings screen come with UI spec 0017 (docs/specs/0007-insights.md §5).
+ * settings screen come with UI spec 0017 (docs/specs/0007-insights.md §6).
  */
 data class AlertSettings(
     val lowEnabled: Boolean = true,

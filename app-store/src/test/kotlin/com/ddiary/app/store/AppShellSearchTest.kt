@@ -29,6 +29,7 @@ import com.ddiary.diary.GlucoseImportWrite
 import com.ddiary.diary.GlucoseImportWriteResult
 import com.ddiary.diary.GlucoseReading
 import com.ddiary.diary.GlucoseRepository
+import com.ddiary.diary.GlucoseSample
 import com.ddiary.diary.HideCustomInsulinUseCase
 import com.ddiary.diary.HideCustomSiteUseCase
 import com.ddiary.diary.HistorySearchFilter
@@ -39,6 +40,7 @@ import com.ddiary.diary.InsulinImportWriteResult
 import com.ddiary.diary.InsulinRecord
 import com.ddiary.diary.InsulinRepository
 import com.ddiary.diary.ObserveBasalScheduleUseCase
+import com.ddiary.diary.ObserveActivityWindowUseCase
 import com.ddiary.diary.ObserveChartWindowUseCase
 import com.ddiary.diary.ObserveDefaultInjectionSiteUseCase
 import com.ddiary.diary.ObserveDisplayUnitUseCase
@@ -370,6 +372,7 @@ class AppShellSearchTest {
                 observeChartWindow = ObserveChartWindowUseCase(deps.glucose, deps.insulin, deps.meal),
                 glucoseRepository = deps.glucose,
                 observeDisplayUnit = ObserveDisplayUnitUseCase(deps.settings),
+                observeActivityWindow = ObserveActivityWindowUseCase(EmptyActivityRepository()),
                 idGenerator = deps.idGenerator,
                 logger = deps.logger,
                 clock = deps.clock,
@@ -420,7 +423,9 @@ class AppShellSearchTest {
             composerViewModelFactory(
                 deps.resources,
                 composerDependencies(
-                    ComposerRepositories(deps.glucose, deps.insulin, deps.catalog, deps.sites),
+                    ComposerRepositories(
+                        deps.glucose, deps.insulin, deps.catalog, deps.sites, EmptyActivityRepository(),
+                    ),
                     deps.meal,
                     MealUseCases(
                         favouritesUseCase(deps.favourites, deps.meal, logging),
@@ -581,6 +586,11 @@ class AppShellSearchTest {
         override suspend fun softDelete(id: String, deletedAtMs: Long): Boolean = false
 
         override suspend fun restore(id: String): Boolean = false
+
+        override suspend fun readAutomaticSamplesBetween(
+            fromUtcEpochMs: Long,
+            toUtcEpochMs: Long,
+        ): List<GlucoseSample> = readings.value.automaticSamplesBetween(fromUtcEpochMs, toUtcEpochMs)
 
         override fun observeReadings(): Flow<List<GlucoseReading>> = readings
 

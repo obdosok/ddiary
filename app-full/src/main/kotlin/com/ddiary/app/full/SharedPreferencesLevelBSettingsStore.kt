@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.ddiary.domain.glucose.GlucoseValue
 import com.ddiary.insights.AlertSettings
+import com.ddiary.insights.AnalyticsPeriod
 import com.ddiary.insights.LevelBSettingsStore
 import com.ddiary.insights.TargetRange
 import java.util.concurrent.atomic.AtomicBoolean
@@ -20,7 +21,7 @@ import kotlinx.coroutines.withContext
  */
 internal class SharedPreferencesLevelBSettingsStore(
     private val preferences: SharedPreferences,
-    // Called at most once per store instance when a stored alert value is out of range (spec 0007 section 5).
+    // Called at most once per store instance when a stored alert value is out of range (spec 0007 section 6).
     private val onInvalidAlertSettings: () -> Unit = {},
 ) : LevelBSettingsStore {
     constructor(context: Context, onInvalidAlertSettings: () -> Unit = {}) : this(
@@ -62,8 +63,31 @@ internal class SharedPreferencesLevelBSettingsStore(
         }
     }
 
+    override fun observeAnalyticsPeriod(): Flow<AnalyticsPeriod?> = callbackFlow {
+        fun current(): AnalyticsPeriod? {
+            val days = preferences.getString(KEY_ANALYTICS_PERIOD_DAYS, null)?.toIntOrNull()
+            return AnalyticsPeriod.entries.firstOrNull { it.days == days }
+        }
+        trySend(current())
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == null || key == KEY_ANALYTICS_PERIOD_DAYS) {
+                trySend(current())
+            }
+        }
+        preferences.registerOnSharedPreferenceChangeListener(listener)
+        awaitClose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
+    }.distinctUntilChanged()
+
+    override suspend fun saveAnalyticsPeriod(period: AnalyticsPeriod) {
+        withContext(Dispatchers.IO) {
+            val editor = preferences.edit()
+            editor.putString(KEY_ANALYTICS_PERIOD_DAYS, period.days.toString())
+            check(editor.commit()) { "Level B settings commit failed" }
+        }
+    }
+
     // Every key is read on each change so the flow emits the state; missing keys read as the AlertSettings
-    // defaults. A nullable "off" Int is stored as OFF (-1), never a valid minutes value (spec 0007 section 5).
+    // defaults. A nullable "off" Int is stored as OFF (-1), never a valid minutes value (spec 0007 section 6).
     override fun observeAlertSettings(): Flow<AlertSettings> = callbackFlow {
         trySend(storedAlertSettings())
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
@@ -126,6 +150,7 @@ internal class SharedPreferencesLevelBSettingsStore(
         const val FILE_NAME = "level_b_settings"
         const val KEY_LOW = "target_low_mg_dl"
         const val KEY_HIGH = "target_high_mg_dl"
+        const val KEY_ANALYTICS_PERIOD_DAYS = "analytics_period_days"
         const val ALERT_PREFIX = "alert_"
         const val KEY_LOW_ENABLED = "alert_low_enabled"
         const val KEY_HIGH_ENABLED = "alert_high_enabled"

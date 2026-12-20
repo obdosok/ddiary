@@ -1,0 +1,46 @@
+CREATE TABLE activity_sample (
+    id TEXT PRIMARY KEY NOT NULL,
+    timestamp_utc_ms INTEGER NOT NULL,
+    utc_offset_sec INTEGER NOT NULL,
+    source TEXT NOT NULL,
+    external_id TEXT,
+    source_revision INTEGER,
+    updated_at_ms INTEGER NOT NULL,
+    deleted_at_ms INTEGER,
+    deleted_by TEXT,
+    metric TEXT NOT NULL CHECK (metric IN ('heart_rate', 'steps')),
+    value REAL NOT NULL,
+    source_channel TEXT
+);
+
+CREATE UNIQUE INDEX activity_sample_source_metric_minute
+ON activity_sample(source, metric, timestamp_utc_ms);
+
+CREATE INDEX activity_sample_timestamp_utc_ms
+ON activity_sample(timestamp_utc_ms);
+
+CREATE TABLE activity_session (
+    id TEXT PRIMARY KEY NOT NULL,
+    timestamp_utc_ms INTEGER NOT NULL,
+    utc_offset_sec INTEGER NOT NULL,
+    source TEXT NOT NULL,
+    external_id TEXT,
+    source_revision INTEGER,
+    updated_at_ms INTEGER NOT NULL,
+    deleted_at_ms INTEGER,
+    deleted_by TEXT,
+    end_utc_ms INTEGER NOT NULL CHECK (end_utc_ms > timestamp_utc_ms),
+    type TEXT NOT NULL,
+    intensity TEXT CHECK (intensity IN ('light', 'moderate', 'vigorous')),
+    note TEXT
+);
+
+CREATE UNIQUE INDEX activity_session_source_external_id
+ON activity_session(source, external_id)
+WHERE external_id IS NOT NULL;
+
+CREATE INDEX activity_session_timestamp_utc_ms
+ON activity_session(timestamp_utc_ms, id);
+
+CREATE INDEX activity_session_end_utc_ms
+ON activity_session(end_utc_ms);

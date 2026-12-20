@@ -45,6 +45,7 @@ import kotlinx.coroutines.withTimeout
 
 class ForecastProviderTest {
     private val changes = MutableSharedFlow<DataChange>()
+    private val modelChanges = MutableSharedFlow<Unit>()
     private val logged = mutableListOf<LogRecord>()
     private val runs = AtomicInteger()
     private val contexts = mutableListOf<ForecastContext>()
@@ -88,12 +89,16 @@ class ForecastProviderTest {
                 override fun nextId() = "trace-1"
             },
         ),
+        modelChanges = modelChanges,
     )
 
     private suspend fun started(provider: ForecastProvider): ForecastProvider {
         provider.onStart(scope)
         awaitRuns(1)
-        changes.subscriptionCount.first { it == 1 }
+        withTimeout(TIMEOUT_MS) {
+            changes.subscriptionCount.first { it == 1 }
+            modelChanges.subscriptionCount.first { it == 1 }
+        }
         return provider
     }
 
@@ -105,6 +110,16 @@ class ForecastProviderTest {
     fun oneChangeTriggersExactlyOneRun() = runBlocking {
         started(provider())
         changes.emit(DataChange.GLUCOSE)
+        awaitRuns(2)
+        delay(SETTLE_MS)
+        assertEquals(2, runs.get())
+        scope.cancel()
+    }
+
+    @Test
+    fun aModelProfileChangeTriggersARunWithoutARestart() = runBlocking {
+        started(provider())
+        modelChanges.emit(Unit)
         awaitRuns(2)
         delay(SETTLE_MS)
         assertEquals(2, runs.get())

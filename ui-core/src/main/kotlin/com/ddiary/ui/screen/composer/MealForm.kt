@@ -126,7 +126,8 @@ private fun addedSection(
     enabled: Boolean,
     launcher: MealPhotoLauncher?,
 ) {
-    val draftVersion = state.ai.current?.takeIf { state.hasAiComponent }
+    val refineVersion = state.ai.current?.takeIf { state.hasAiComponent }
+    val draftVersion = refineVersion?.takeUnless { it.isSavedRows }
     val caption = if (draftVersion != null) R.string.ai_added_draft else R.string.meal_added_label
     formGroup(caption = stringResource(caption)) {
         if (state.photos.isNotEmpty()) mealPhotoRows(state, controller, launcher)
@@ -147,6 +148,6 @@ private fun addedSection(
             }
             groupDivider()
         }
-        if (draftVersion != null) aiRefineLine(state.ai, controller, enabled)
+        if (refineVersion != null) aiRefineLine(state.ai, controller, enabled, state.photos.isNotEmpty())
     }
 }

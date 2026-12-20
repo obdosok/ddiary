@@ -4,6 +4,7 @@ import android.app.Application
 import android.nfc.Tag
 import com.ddiary.common.LocalOffsetResolver
 import com.ddiary.data.AndroidDatabaseFactory
+import com.ddiary.data.SqlDelightActivityRepository
 import com.ddiary.data.SqlDelightBasalScheduleRepository
 import com.ddiary.data.SqlDelightGlucoseRepository
 import com.ddiary.data.SqlDelightInjectionSiteRepository
@@ -50,6 +51,7 @@ class DdiaryApplication : Application(), WidgetDependenciesProvider {
     private var penComponents: PenWiring? = null
     private var levelBComponents: LevelBWiring? = null
     private var cgmDirectComponents: CgmDirectWiring? = null
+    private var modelParametersComponents: ModelParametersWiring? = null
     private var tagRouter: NfcTagRouter<Tag>? = null
 
     val logging: LoggingComponents
@@ -93,6 +95,9 @@ class DdiaryApplication : Application(), WidgetDependenciesProvider {
     internal val cgmDirect: CgmDirectWiring
         get() = requireNotNull(cgmDirectComponents) { "The Direct CGM wiring is created in onCreate" }
 
+    internal val modelParameters: ModelParametersWiring
+        get() = requireNotNull(modelParametersComponents) { "The model parameters wiring is created in onCreate" }
+
     internal val nfcRouter: NfcTagRouter<Tag>
         get() = requireNotNull(tagRouter) { "The NFC router is created in onCreate" }
 
@@ -128,9 +133,7 @@ class DdiaryApplication : Application(), WidgetDependenciesProvider {
         val logging = Logging.create(this, SystemClock(), UuidIdGenerator()).also { components = it }
         // One SQLite driver and repository per process, so every screen action reaches the same
         // database (docs/architecture.md Section 6; ADR 0007).
-        val databaseWithChanges = AndroidDatabaseFactory(this).createWithChangeStream()
-        val database = databaseWithChanges.database
-        dataChanges = databaseWithChanges.changeStream
+        val database = openDatabaseWithChanges()
         val glucoseRepository = SqlDelightGlucoseRepository(database, Dispatchers.IO)
         val insulinRepository = SqlDelightInsulinRepository(database, Dispatchers.IO)
         val mealRepository = SqlDelightMealRepository(database, Dispatchers.IO)
@@ -156,11 +159,13 @@ class DdiaryApplication : Application(), WidgetDependenciesProvider {
             clock = logging.clock,
             localDateTimeConverter = localDateTimeConverter,
         )
+        val activity = SqlDelightActivityRepository(database, logging.clock, Dispatchers.IO)
         val composerRepositories = ComposerRepositories(
-            glucoseRepository, insulinRepository, insulinCatalogRepository, injectionSiteRepository,
+            glucoseRepository, insulinRepository, insulinCatalogRepository, injectionSiteRepository, activity,
         )
         val ai = AiWiring(this, settingsRepository, logging, database).also { aiComponents = it }
-        syncComponents = syncSlice(database, composerRepositories, mealRepository, logging, localOffsetResolver)
+        val diary = DiaryRepositories(mealRepository, activity)
+        syncComponents = syncSlice(database, composerRepositories, diary, logging, localOffsetResolver)
         val syncScope = requireNotNull(syncComponents).backgroundScope
         startMealSearchKeyBackfill(database, syncScope)
         val photos = mealPhotoSupport(this, startMealPhotoStore(this, database, logging, syncScope), logging)
@@ -174,28 +179,53 @@ class DdiaryApplication : Application(), WidgetDependenciesProvider {
             database, composerRepositories, mealRepository, logging, localDateTimeConverter,
         ).copy(mealAi = ai.mealSupport, mealPhotos = photos, mealBarcode = mealBarcodeSupport(this))
         chartComponents = chartSlice(
-            composerRepositories, mealRepository, settingsRepository, logging, localDateTimeConverter,
+            composerRepositories, diary, settingsRepository, logging, localDateTimeConverter,
         )
         wireSettings(
             settingsRepository, injectionSiteRepository, insulinCatalogRepository, insulinRepository, logging,
         )
         levelBComponents = levelBWiring(this, logging, glucoseRepository)
         penComponents = penWiring(this, database, settingsRepository, insulinCatalogRepository, localOffsetResolver)
-        wireDirectCgm(logging, glucoseRepository, mealRepository, insulinRepository, localOffsetResolver)
+        wireLevelF(logging, glucoseRepository, insulinRepository, mealRepository, insulinCatalogRepository)
         widgetComponents = widgetWiring(this, glucoseRepository, mealRepository, settingsRepository, logging)
+    }
+
+    /** The Level F slices: the direct sensor first, because the model reuses its Level F database. */
+    private fun wireLevelF(
+        logging: LoggingComponents,
+        glucoseRepository: SqlDelightGlucoseRepository,
+        insulinRepository: SqlDelightInsulinRepository,
+        mealRepository: SqlDelightMealRepository,
+        insulinCatalogRepository: SqlDelightInsulinCatalogRepository,
+    ) {
+        wireDirectCgm(logging, glucoseRepository, offsetResolver)
+        wireModelParameters(logging, insulinRepository, mealRepository, insulinCatalogRepository, offsetResolver)
+        forecast = forecastProvider(
+            logging, glucoseRepository, mealRepository, insulinRepository, cgmDirect.levelFDatabase,
+        )
     }
 
     private fun wireDirectCgm(
         logging: LoggingComponents,
         glucoseRepository: SqlDelightGlucoseRepository,
-        mealRepository: SqlDelightMealRepository,
-        insulinRepository: SqlDelightInsulinRepository,
         offsets: LocalOffsetResolver,
     ) {
         val inputs = CgmDirectInputs(logging, composer.glucoseEntryService, glucoseRepository, offsets)
         val cgm = cgmDirectWiring(this, inputs).also { cgmDirectComponents = it }
         tagRouter = fullNfcRouter(cgm.tagReader, pen.reader, logging.clock)
-        forecast = forecastProvider(logging, glucoseRepository, mealRepository, insulinRepository, cgm.profile)
+    }
+
+    private fun wireModelParameters(
+        logging: LoggingComponents,
+        insulinRepository: SqlDelightInsulinRepository,
+        mealRepository: SqlDelightMealRepository,
+        insulinCatalogRepository: SqlDelightInsulinCatalogRepository,
+        offsets: LocalOffsetResolver,
+    ) {
+        val inputs = ModelParametersInputs(
+            logging, cgmDirect.levelFDatabase, insulinRepository, mealRepository, insulinCatalogRepository, offsets,
+        )
+        modelParametersComponents = modelParametersWiring(inputs)
     }
 
     private fun wireSettings(
@@ -212,6 +242,13 @@ class DdiaryApplication : Application(), WidgetDependenciesProvider {
             insulinRepository = insulinRepository,
             logging = logging,
         )
+    }
+
+    /** Opens the one Level A database and keeps its change signals for the forecast and the alerts. */
+    private fun openDatabaseWithChanges(): LevelADatabase {
+        val databaseWithChanges = AndroidDatabaseFactory(this).createWithChangeStream()
+        dataChanges = databaseWithChanges.changeStream
+        return databaseWithChanges.database
     }
 
     private fun createLocalDateTimeConverter(): LocalDateTimeConverter =

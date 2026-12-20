@@ -266,6 +266,8 @@ class SqlDelightDataChangeStreamTest {
     private companion object {
         /** Tables that deliberately emit nothing; a new table must be mapped or listed here. */
         val UNMAPPED = setOf(
+            "activity_sample",
+            "activity_session",
             "favourite",
             "favourite_component",
             "food_default",

@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">ddiary</string>
+    <string name="health_connect_rationale_text">ddiary reads heart rate, steps and exercise sessions from Health Connect to draw them under the glucose chart. The data stays on this phone.</string>
+    <string name="health_connect_rationale_close">Close</string>
 </resources>
