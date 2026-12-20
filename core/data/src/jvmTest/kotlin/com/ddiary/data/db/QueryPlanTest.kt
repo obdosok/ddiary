@@ -77,6 +77,17 @@ class QueryPlanTest {
         )
     }
 
+    @Test
+    fun automaticSamplesReadUsesTheTimestampIndex() {
+        val statement = sqFiles().flatMap(::labelledStatements)
+            .single { it.key == "GlucoseReading.sq:selectAutomaticSamplesBetween" }
+        val plan = explainQueryPlan(statement.sql)
+        assertTrue(
+            plan.any { "glucose_reading_timestamp_utc_ms" in it },
+            "Expected the timestamp index in the plan, got: $plan",
+        )
+    }
+
     private fun scanRows(details: List<String>): List<String> =
         details.filter { it.startsWith("SCAN ") && it != "SCAN CONSTANT ROW" }
 

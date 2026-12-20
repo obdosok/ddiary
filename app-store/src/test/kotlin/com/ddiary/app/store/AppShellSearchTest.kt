@@ -29,6 +29,7 @@ import com.ddiary.diary.GlucoseImportWrite
 import com.ddiary.diary.GlucoseImportWriteResult
 import com.ddiary.diary.GlucoseReading
 import com.ddiary.diary.GlucoseRepository
+import com.ddiary.diary.GlucoseSample
 import com.ddiary.diary.HideCustomInsulinUseCase
 import com.ddiary.diary.HideCustomSiteUseCase
 import com.ddiary.diary.HistorySearchFilter
@@ -581,6 +582,19 @@ class AppShellSearchTest {
         override suspend fun softDelete(id: String, deletedAtMs: Long): Boolean = false
 
         override suspend fun restore(id: String): Boolean = false
+
+        override suspend fun readAutomaticSamplesBetween(
+            fromUtcEpochMs: Long,
+            toUtcEpochMs: Long,
+        ): List<GlucoseSample> = readings.value
+            .filter {
+                it.source != SourceId.MANUAL &&
+                    it.status != GlucosePlausibilityStatus.IMPLAUSIBLE &&
+                    it.eventTime.utcEpochMs >= fromUtcEpochMs &&
+                    it.eventTime.utcEpochMs < toUtcEpochMs
+            }
+            .sortedWith(compareBy<GlucoseReading> { it.eventTime.utcEpochMs }.thenBy { it.id })
+            .map { GlucoseSample(it.eventTime.utcEpochMs, it.eventTime.utcOffsetSeconds, it.value.mgDl, it.status) }
 
         override fun observeReadings(): Flow<List<GlucoseReading>> = readings
 

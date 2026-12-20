@@ -27,6 +27,7 @@ import com.ddiary.diary.GlucoseImportWrite
 import com.ddiary.diary.GlucoseImportWriteResult
 import com.ddiary.diary.GlucoseReading
 import com.ddiary.diary.GlucoseRepository
+import com.ddiary.diary.GlucoseSample
 import com.ddiary.diary.HideCustomInsulinUseCase
 import com.ddiary.diary.HideCustomSiteUseCase
 import com.ddiary.diary.HistorySearchFilter
@@ -541,6 +542,12 @@ class ChartEditorNavigationTest {
         override suspend fun softDelete(id: String, deletedAtMs: Long): Boolean = false
 
         override suspend fun restore(id: String): Boolean = false
+
+        // Holds only the seeded manual reading, which this read excludes.
+        override suspend fun readAutomaticSamplesBetween(
+            fromUtcEpochMs: Long,
+            toUtcEpochMs: Long,
+        ): List<GlucoseSample> = emptyList()
 
         override fun observeReadings(): Flow<List<GlucoseReading>> = readings
 

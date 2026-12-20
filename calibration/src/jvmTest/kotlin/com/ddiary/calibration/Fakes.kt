@@ -15,9 +15,11 @@ import com.ddiary.diary.GlucoseImportWrite
 import com.ddiary.diary.GlucoseImportWriteResult
 import com.ddiary.diary.GlucoseReading
 import com.ddiary.diary.GlucoseRepository
+import com.ddiary.diary.GlucoseSample
 import com.ddiary.diary.HistorySearchFilter
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
+import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
@@ -128,6 +130,19 @@ internal class FakeGlucoseRepository : GlucoseRepository {
     override suspend fun softDelete(id: String, deletedAtMs: Long): Boolean = false
 
     override suspend fun restore(id: String): Boolean = false
+
+    override suspend fun readAutomaticSamplesBetween(
+        fromUtcEpochMs: Long,
+        toUtcEpochMs: Long,
+    ): List<GlucoseSample> = rows.values
+        .filter {
+            it.source != SourceId.MANUAL &&
+                it.status != GlucosePlausibilityStatus.IMPLAUSIBLE &&
+                it.eventTime.utcEpochMs >= fromUtcEpochMs &&
+                it.eventTime.utcEpochMs < toUtcEpochMs
+        }
+        .sortedWith(compareBy<GlucoseReading> { it.eventTime.utcEpochMs }.thenBy { it.id })
+        .map { GlucoseSample(it.eventTime.utcEpochMs, it.eventTime.utcOffsetSeconds, it.value.mgDl, it.status) }
 
     override fun observeReadings(): Flow<List<GlucoseReading>> = MutableStateFlow(rows.values.toList())
 
