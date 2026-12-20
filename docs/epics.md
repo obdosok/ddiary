@@ -370,6 +370,8 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
   6. [T11.31](tasks/C11/T11.31-level-b-widget-and-notification.md) — Level B in `full`: range band, colour and app-computed delta (R3, S)
   7. [T11.3](tasks/C11/T11.3-platform-watch-server.md) — `:platform:watch-server` loopback server, off by default, `/info.json` Level A (R3, M; [D218](journal.md))
   8. [T11.35](tasks/C11/T11.35-watch-server-level-b.md) — Level B fields of the watch feed in `full` (R3, S)
+  9. [T11.37](tasks/C11/T11.37-widget-resize-keeps-all-elements.md) — Widget keeps all elements when resized, chart grows with height (R1, S; [D250](journal.md))
+  10. [T11.38](tasks/C11/T11.38-widget-and-notification-tap-opens-once.md) — A widget or notification tap opens the app once (R1, XS; [D250](journal.md))
 
 ### Later: NFC Smart Pen
 
