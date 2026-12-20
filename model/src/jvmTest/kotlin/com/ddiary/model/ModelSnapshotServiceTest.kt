@@ -3,6 +3,7 @@ package com.ddiary.model
 import com.ddiary.dataf.ManualInsulinTiming
 import com.ddiary.dataf.ModelProfile
 import com.ddiary.domain.insulin.InsulinCategory
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -162,6 +163,42 @@ class ModelSnapshotServiceTest {
         val expected = CarbsOnBoard.at(now, listOf(MealCarbs(now - 6 * hour, 30.0), MealCarbs(now, 20.0)))
         assertEquals(expected, result.cobGrams, tolerance)
         assertEquals(listOf((now - 6 * hour) until (now + 1)), meals.requests)
+    }
+
+    @Test
+    fun theSnapshotCarriesTheMealsThatFeedCobWithTheDefaultAbsorptionTime() = runTest {
+        meals.readings = listOf(
+            mealReading(now - 6 * hour - 1, 100.0),
+            mealReading(now - 6 * hour, 30.0),
+            mealReading(now - hour, null),
+            mealReading(now, 20.0),
+            mealReading(now + 1, 50.0),
+        )
+        val result = snapshot()
+        assertEquals(listOf(MealCarbs(now - 6 * hour, 30.0), MealCarbs(now, 20.0)), result.meals)
+        assertEquals(CarbsOnBoard.at(now, result.meals), result.cobGrams, tolerance)
+    }
+
+    @Test
+    fun aMappedAbsorptionTimeChangesCobAndTheMealOnlyForItsOwnMeal() = runTest {
+        val mapped = ModelSnapshotService(
+            insulin, meals, profile, RecordingLogger(), CountingIdGenerator(),
+            absorptionTauFor = { reading -> if (reading.eventTime.utcEpochMs == now - hour) 80.0 else null },
+        )
+        meals.readings = listOf(mealReading(now - hour, 50.0), mealReading(now, 20.0))
+        val result = mapped.snapshotAt(now, offsetSeconds)
+        assertEquals(listOf(MealCarbs(now - hour, 50.0, 80.0), MealCarbs(now, 20.0, null)), result.meals)
+        assertEquals(CarbsOnBoard.at(now, result.meals), result.cobGrams, tolerance)
+        val defaultTau = CarbsOnBoard.at(now, listOf(MealCarbs(now - hour, 50.0), MealCarbs(now, 20.0)))
+        assertTrue(abs(result.cobGrams - defaultTau) > 1e-3)
+    }
+
+    @Test
+    fun theDefaultMappingKeepsTheFortyMinuteAbsorptionTime() = runTest {
+        meals.readings = listOf(mealReading(now - hour, 50.0))
+        val result = snapshot()
+        assertEquals(listOf(MealCarbs(now - hour, 50.0)), result.meals)
+        assertEquals(CarbsOnBoard.at(now, listOf(MealCarbs(now - hour, 50.0))), result.cobGrams, tolerance)
     }
 
     @Test
