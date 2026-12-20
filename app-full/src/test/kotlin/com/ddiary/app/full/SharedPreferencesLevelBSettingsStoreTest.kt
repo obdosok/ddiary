@@ -144,6 +144,23 @@ class SharedPreferencesLevelBSettingsStoreTest {
     }
 
     @Test
+    fun silenceAndVibrationOnlyRoundTripAndAbsentKeysReadAsDefaults() = runBlocking {
+        val defaults = store.observeAlertSettings().first()
+        assertEquals(null, defaults.silencedUntilUtcMs)
+        assertEquals(false, defaults.vibrationOnly)
+
+        val silenced = AlertSettings(silencedUntilUtcMs = 1_700_000_000_000L, vibrationOnly = true)
+        store.saveAlertSettings(silenced)
+        assertEquals(silenced, store.observeAlertSettings().first())
+        assertEquals(1_700_000_000_000L, preferences.getLong("alert_silenced_until_utc_ms", 0L))
+        assertEquals(true, preferences.getBoolean("alert_vibration_only", false))
+
+        store.saveAlertSettings(AlertSettings(vibrationOnly = true))
+        assertEquals(false, preferences.contains("alert_silenced_until_utc_ms"))
+        assertEquals(null, store.observeAlertSettings().first().silencedUntilUtcMs)
+    }
+
+    @Test
     fun anOutOfRangeStoredAlertValueReadsAsTheDefaults() = runBlocking {
         preferences.edit().putInt("alert_no_data_minutes", 5).commit()
 

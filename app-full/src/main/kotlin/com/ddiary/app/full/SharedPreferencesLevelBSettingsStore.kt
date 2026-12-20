@@ -89,6 +89,12 @@ internal class SharedPreferencesLevelBSettingsStore(
                     defaults.highFirstAlertDelayMinutes,
                 ),
                 noDataMinutes = storedMinutes(KEY_NO_DATA, defaults.noDataMinutes),
+                silencedUntilUtcMs = if (preferences.contains(KEY_SILENCED_UNTIL)) {
+                    preferences.getLong(KEY_SILENCED_UNTIL, 0L)
+                } else {
+                    null
+                },
+                vibrationOnly = preferences.getBoolean(KEY_VIBRATION_ONLY, defaults.vibrationOnly),
             )
         } catch (_: IllegalArgumentException) {
             if (invalidAlertSettingsReported.compareAndSet(false, true)) onInvalidAlertSettings()
@@ -110,6 +116,13 @@ internal class SharedPreferencesLevelBSettingsStore(
             editor.putInt(KEY_HIGH_REALERT, settings.highRealertMinutes ?: OFF)
             editor.putInt(KEY_HIGH_DELAY, settings.highFirstAlertDelayMinutes)
             editor.putInt(KEY_NO_DATA, settings.noDataMinutes ?: OFF)
+            val silencedUntil = settings.silencedUntilUtcMs
+            if (silencedUntil == null) {
+                editor.remove(KEY_SILENCED_UNTIL)
+            } else {
+                editor.putLong(KEY_SILENCED_UNTIL, silencedUntil)
+            }
+            editor.putBoolean(KEY_VIBRATION_ONLY, settings.vibrationOnly)
             check(editor.commit()) { "Level B settings commit failed" }
         }
     }
@@ -125,6 +138,8 @@ internal class SharedPreferencesLevelBSettingsStore(
         const val KEY_HIGH_REALERT = "alert_high_realert_minutes"
         const val KEY_HIGH_DELAY = "alert_high_first_delay_minutes"
         const val KEY_NO_DATA = "alert_no_data_minutes"
+        const val KEY_SILENCED_UNTIL = "alert_silenced_until_utc_ms"
+        const val KEY_VIBRATION_ONLY = "alert_vibration_only"
         const val OFF = -1
     }
 }

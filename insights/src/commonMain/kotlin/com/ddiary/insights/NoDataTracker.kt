@@ -21,6 +21,14 @@ internal class NoDataTracker(private val nextPostId: () -> Long) {
         return postIfDue(latestMs, nowMs, noDataMinutes)
     }
 
+    val isPosted: Boolean get() = posted
+
+    /** Drops the posting state without a `Clear`, so a post suppressed by a silence leaves no trace. */
+    fun forgetPost() {
+        posted = false
+        acknowledged = false
+    }
+
     fun acknowledge(postId: Long, nowMs: Long) {
         if (!posted || postId != this.postId) return
         acknowledged = true
