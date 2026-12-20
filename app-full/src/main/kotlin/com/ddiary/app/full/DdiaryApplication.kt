@@ -107,6 +107,9 @@ class DdiaryApplication : Application(), WidgetDependenciesProvider {
     /** The glucose alert use case; its acknowledgements arrive from the notification receiver. */
     internal lateinit var glucoseAlerts: RunGlucoseAlertsUseCase
 
+    /** The live forecast job (T09.13); registered with the background service. */
+    internal lateinit var forecast: ForecastProvider
+
     /** The Background updates port, set by `installBackground` while the application is created. */
     internal lateinit var backgroundSystem: BackgroundSystem
 
@@ -173,18 +176,21 @@ class DdiaryApplication : Application(), WidgetDependenciesProvider {
         )
         levelBComponents = levelBWiring(this, logging, glucoseRepository)
         penComponents = penWiring(this, database, settingsRepository, insulinCatalogRepository, localOffsetResolver)
-        wireDirectCgm(logging, glucoseRepository, localOffsetResolver)
+        wireDirectCgm(logging, glucoseRepository, mealRepository, insulinRepository, localOffsetResolver)
         widgetComponents = widgetWiring(this, glucoseRepository, mealRepository, settingsRepository, logging)
     }
 
     private fun wireDirectCgm(
         logging: LoggingComponents,
         glucoseRepository: SqlDelightGlucoseRepository,
+        mealRepository: SqlDelightMealRepository,
+        insulinRepository: SqlDelightInsulinRepository,
         offsets: LocalOffsetResolver,
     ) {
         val inputs = CgmDirectInputs(logging, composer.glucoseEntryService, glucoseRepository, offsets)
         val cgm = cgmDirectWiring(this, inputs).also { cgmDirectComponents = it }
         tagRouter = fullNfcRouter(cgm.tagReader, pen.reader, logging.clock)
+        forecast = forecastProvider(logging, glucoseRepository, mealRepository, insulinRepository, cgm.profile)
     }
 
     private fun wireSettings(

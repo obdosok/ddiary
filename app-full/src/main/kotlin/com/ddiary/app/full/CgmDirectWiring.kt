@@ -27,7 +27,9 @@ import com.ddiary.cgmdirect.SensorTransportStore
 import com.ddiary.cgmdirect.StreamParts
 import com.ddiary.common.LocalOffsetResolver
 import com.ddiary.dataf.AndroidLevelFDatabaseFactory
+import com.ddiary.dataf.ModelProfileRepository
 import com.ddiary.dataf.SqlDelightCalibrationCheckRepository
+import com.ddiary.dataf.SqlDelightModelProfileRepository
 import com.ddiary.dataf.SqlDelightSensorReadingRepository
 import com.ddiary.dataf.SqlDelightSensorSessionRepository
 import com.ddiary.diary.GlucoseEntryService
@@ -51,6 +53,7 @@ internal class CgmDirectWiring(
     val tagReader: NfcTagReader<Tag>,
     val viewModelFactory: ViewModelProvider.Factory,
     val calibrationViewModelFactory: ViewModelProvider.Factory,
+    val profile: ModelProfileRepository,
 )
 
 /** What the Direct CGM wiring takes from the rest of the composition root. */
@@ -66,6 +69,7 @@ private class LevelFPipeline(
     val pipe: DirectCgmEventPipe,
     val scope: CoroutineScope,
     val calibration: LiveCalibrationPort,
+    val modelProfile: ModelProfileRepository,
 )
 
 /** Opens `ddiary-f.db` once and runs the calibration coordinator's reconcile loop in a process-long scope. */
@@ -93,7 +97,13 @@ private fun levelFPipeline(context: Context, inputs: CgmDirectInputs, log: CgmLo
         sessions, checks, readings, setting,
         CalibrationPortEnvironment(logging.clock, inputs.offsets, log, Dispatchers.IO),
     )
-    return LevelFPipeline(store, DirectCgmEventPipe(pipeline, sessions, inputs.offsets, log), scope, calibrationPort)
+    return LevelFPipeline(
+        store,
+        DirectCgmEventPipe(pipeline, sessions, inputs.offsets, log),
+        scope,
+        calibrationPort,
+        SqlDelightModelProfileRepository(database, logging.clock, Dispatchers.IO),
+    )
 }
 
 /**
@@ -151,6 +161,7 @@ internal fun cgmDirectWiring(context: Context, inputs: CgmDirectInputs): CgmDire
                 CalibrationViewModel(levelF.calibration, logging.idGenerator, logging.clock, logging.logger)
             }
         },
+        profile = levelF.modelProfile,
     )
 }
 
