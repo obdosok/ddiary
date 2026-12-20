@@ -13,6 +13,5 @@ data class ChartCanvasState(
     val offsetSecondsAt: (Long) -> Int,
     val emptyState: ChartEmptyState? = null,
     val events: List<ChartEvent> = emptyList(),
-    val forecastExtendMs: Long = 0L,
     val activity: ChartActivityData = ChartActivityData(),
 )

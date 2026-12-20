@@ -35,7 +35,7 @@ internal fun BoxScope.chartMarkerAccessibilityNodes(
     val labels = chartEventLabels()
     val editLabel = stringResource(R.string.chart_marker_edit)
     val density = LocalDensity.current
-    val gutters = rememberChartGutters(boxSize, content)
+    val gutters = rememberChartGutters(content)
     val nodeSizePx = with(density) { DdiaryDimensions.minTouchTarget.toPx() }.roundToInt()
     val halfPx = with(density) { CHART_MARKER_TOUCH_HALF_DP.dp.toPx() }
     for (target in targets) {

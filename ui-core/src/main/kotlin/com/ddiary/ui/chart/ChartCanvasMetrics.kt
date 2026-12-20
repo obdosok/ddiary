@@ -15,8 +15,6 @@ private const val TOP_GUTTER_GAP_DP = 4f
 private const val BOTTOM_GUTTER_BASE_DP = 16f
 private const val BOTTOM_GUTTER_GAP_DP = 6f
 
-private const val FORECAST_MAX_SHARE = 0.3f
-
 internal const val CHART_MIN_HEIGHT_DP = 160
 
 /** Canvas minimum: the band's strip is added so the glucose plot keeps 124 dp (UI spec 0018, Height budget). */
@@ -25,8 +23,8 @@ internal fun chartCanvasMinHeightDp(bandPresent: Boolean): Int =
 
 /**
  * Pixel gutters around the plot area for axis and edge labels. [bottom] includes the [band] strip of the
- * activity band (0 when absent), which sits above the axis labels; [right] includes the [forecast] pane right
- * of "now" (0 without a forecast), which takes width only, never plot height.
+ * activity band (0 when absent), which sits above the axis labels. A forecast takes no gutter: it is drawn on
+ * the plot's own time axis (UI spec 0016).
  */
 internal data class ChartGutters(
     val left: Float,
@@ -34,7 +32,6 @@ internal data class ChartGutters(
     val right: Float,
     val bottom: Float,
     val band: Float = 0f,
-    val forecast: Float = 0f,
 )
 
 internal fun chartGutters(density: Density, bandPresent: Boolean = false): ChartGutters = with(density) {
@@ -49,26 +46,12 @@ internal fun chartGutters(density: Density, bandPresent: Boolean = false): Chart
     )
 }
 
-/** Gutters with the forecast pane (if any) folded into the right gutter, so every plot-width user agrees. */
-internal fun chartGuttersFor(density: Density, size: IntSize, content: ChartCanvasState): ChartGutters {
-    val base = chartGutters(density, bandPresent = !content.activity.isEmpty)
-    val extend = content.forecastExtendMs
-    val plot = size.width - base.left - base.right
-    if (extend <= 0L || plot <= 0f) return base
-    val span = content.viewport.spanMillis
-    val share = minOf(extend.toFloat() / (span + extend), FORECAST_MAX_SHARE)
-    val pane = plot * share
-    return base.copy(right = base.right + pane, forecast = pane)
-}
-
-/** Gutters of the content: the activity strip only with the band, the forecast pane only with a forecast. */
+/** Gutters of the content: the activity strip only with the band. */
 @Composable
-internal fun rememberChartGutters(size: IntSize, content: ChartCanvasState): ChartGutters {
+internal fun rememberChartGutters(content: ChartCanvasState): ChartGutters {
     val density = LocalDensity.current
     val bandPresent = !content.activity.isEmpty
-    return remember(density, size, content.viewport, content.forecastExtendMs, bandPresent) {
-        chartGuttersFor(density, size, content)
-    }
+    return remember(density, bandPresent) { chartGutters(density, bandPresent) }
 }
 
 internal fun chartGeometry(size: IntSize, gutters: ChartGutters, content: ChartCanvasState): ChartGeometry? {

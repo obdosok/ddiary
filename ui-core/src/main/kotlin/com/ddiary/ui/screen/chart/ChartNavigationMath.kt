@@ -36,8 +36,9 @@ internal fun chartDayLoadedRange(date: LocalDate, converter: LocalDateTimeConver
         toUtcMs = chartStartOfDayUtcMs(date.plusDays(TWO_DAYS), converter),
     )
 
-internal fun chartDefaultLoadedRange(nowUtcMs: Long): ChartLoadedRange =
-    ChartLoadedRange(fromUtcMs = nowUtcMs - ChartSpan.THREE_DAYS.millis, toUtcMs = nowUtcMs)
+/** The 3 loaded days up to now, plus the forecast's future [headroomMs] (UI spec 0006). */
+internal fun chartDefaultLoadedRange(nowUtcMs: Long, headroomMs: Long = 0L): ChartLoadedRange =
+    ChartLoadedRange(fromUtcMs = nowUtcMs - ChartSpan.THREE_DAYS.millis, toUtcMs = nowUtcMs + headroomMs)
 
 internal fun chartEvents(window: ChartWindow, fromUtcMs: Long, toUtcMsInclusive: Long): List<ChartEvent> {
     val doses = window.doses.filterNot { it.isAirShot }.map { record -> ChartEvent.from(record) }

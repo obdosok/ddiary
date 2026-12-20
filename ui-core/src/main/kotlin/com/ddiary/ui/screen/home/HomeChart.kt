@@ -13,6 +13,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
@@ -77,6 +78,8 @@ fun homeChartCard(
     modifier: Modifier = Modifier,
 ) {
     val cardSlots = slots.forHome()
+    val headroomMs = cardSlots.forecast?.extendMs ?: 0L
+    LaunchedEffect(headroomMs) { chart.actions.onForecastHeadroom(headroomMs) }
     val state = chart.state
     val viewport = state.viewport ?: return
     val content = ChartCanvasState(
@@ -87,7 +90,6 @@ fun homeChartCard(
         offsetSecondsAt = chart.display.offsetSecondsAt,
         emptyState = state.emptyState,
         events = state.events,
-        forecastExtendMs = cardSlots.forecast?.extendMs ?: 0L,
         activity = state.activity,
     )
     val bandPresent = !content.activity.isEmpty

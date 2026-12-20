@@ -68,7 +68,7 @@ internal fun BoxScope.chartMarkerLayer(
 ) {
     val content = request.content
     val onOpenRecord = request.onOpenRecord
-    val gutters = rememberChartGutters(boxSize, content)
+    val gutters = rememberChartGutters(content)
     chartMarkerAccessibilityNodes(
         targets = rememberChartMarkerTargets(content, geometry) + rememberChartActivityTargets(content, geometry),
         geometry = geometry,

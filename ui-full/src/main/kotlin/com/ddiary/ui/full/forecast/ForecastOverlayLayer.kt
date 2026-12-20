@@ -13,11 +13,10 @@ import androidx.compose.ui.unit.dp
 import com.ddiary.ui.chart.ChartGeometry
 import com.ddiary.ui.chart.ChartViewport
 import com.ddiary.ui.extension.ChartBackgroundLayer
-import kotlin.math.abs
 
 private const val MS_PER_MINUTE = 60_000L
-internal const val ANCHOR_TOLERANCE_MS = 15 * MS_PER_MINUTE
-internal const val FAR_RIGHT_PX = 100_000f
+private const val NOW_LINE_DP = 1
+private const val NOW_LINE_ALPHA = 0.6f
 private const val LINE_WIDTH_DP = 2
 private const val DASH_DP = 8
 private const val GAP_DP = 5
@@ -47,9 +46,10 @@ internal fun forecastLinePieces(points: List<ForecastUiPoint>, lowConfidenceFrom
 
 /**
  * Chart forecast layer (UI spec 0016 section 2): a dashed line from the current value, a soft feathered band
- * that fades out to the right, and a lighter dotted line from `lowConfidenceFromMinutes`. It is clipped to the
- * pane right of "now", so it never covers a recorded reading, and it uses one colour everywhere: no point is
- * coloured by range and the band is not a risk range. Dashed and dotted styles carry the meaning, not colour.
+ * that fades out to the right, and a lighter dotted line from `lowConfidenceFromMinutes`, with a thin "now" line at
+ * the first point. It is drawn at its true times on the chart's own time axis and clipped from the first point to the
+ * plot's right edge, so it moves with a pan and never covers a recorded reading; it uses one colour everywhere: no
+ * point is coloured by range and the band is not a risk range. Dashed and dotted styles carry the meaning, not colour.
  */
 class ForecastOverlayLayer(
     private val state: ForecastUiState.Success,
@@ -57,13 +57,22 @@ class ForecastOverlayLayer(
 ) : ChartBackgroundLayer {
     override fun draw(scope: DrawScope, viewport: ChartViewport, geometry: ChartGeometry) {
         val first = state.points.firstOrNull() ?: return
-        if (abs(viewport.endUtcMs - first.timeMs) > ANCHOR_TOLERANCE_MS) return
-        scope.clipRect(left = geometry.size.width, top = 0f, right = FAR_RIGHT_PX, bottom = geometry.size.height) {
+        scope.clipFromFirstPoint(first, geometry) {
+            drawNowLine(geometry.xFor(first.timeMs), geometry)
             drawBand(geometry)
             val pieces = forecastLinePieces(state.points, state.lowConfidenceFromMinutes)
             drawLine(pieces.confident, geometry, dashed = true)
             drawLine(pieces.uncertain, geometry, dashed = false)
         }
+    }
+
+    private fun DrawScope.drawNowLine(x: Float, geometry: ChartGeometry) {
+        drawLine(
+            color = color.copy(alpha = NOW_LINE_ALPHA),
+            start = Offset(x, 0f),
+            end = Offset(x, geometry.size.height),
+            strokeWidth = NOW_LINE_DP.dp.toPx(),
+        )
     }
 
     private fun DrawScope.drawBand(geometry: ChartGeometry) {
@@ -110,3 +119,14 @@ class ForecastOverlayLayer(
 
 private fun ForecastUiPoint.edge(geometry: ChartGeometry, mgDl: Double) =
     Offset(geometry.xFor(timeMs), geometry.yFor(mgDl))
+
+/** Clips [block] to the plot from the forecast's [first] point to the right edge (UI spec 0016 section 2). */
+internal fun DrawScope.clipFromFirstPoint(
+    first: ForecastUiPoint,
+    geometry: ChartGeometry,
+    block: DrawScope.() -> Unit,
+) {
+    val left = geometry.xFor(first.timeMs).coerceAtLeast(0f)
+    if (left >= geometry.size.width) return
+    clipRect(left = left, top = 0f, right = geometry.size.width, bottom = geometry.size.height, block = block)
+}
