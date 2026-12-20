@@ -35,6 +35,23 @@ class WhatIfStringsTest {
         assertTrue(strings.values.none { text -> text.any { it in 'Ѐ'..'ӿ' } })
     }
 
+    @Test
+    fun theRussianCopyHasTheSameKeysAndPlaceholdersAsEnglish() {
+        val russian = Regex("""<string name="(full_whatif_[a-z_]+)">([^<]*)</string>""")
+            .findAll(File("src/main/res/values-ru/strings.xml").readText())
+            .associate { it.groupValues[1] to it.groupValues[2] }
+        val placeholder = Regex("%\\d\\$[sd]")
+
+        assertEquals(strings.keys - "full_whatif_slider_description", russian.keys)
+        russian.forEach { (key, text) ->
+            assertEquals(
+                placeholder.findAll(strings.getValue(key)).map { it.value }.toList(),
+                placeholder.findAll(text).map { it.value }.toList(),
+                key,
+            )
+        }
+    }
+
     private companion object {
         const val EXPECTED_STRING_COUNT = 6
     }

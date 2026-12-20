@@ -2,26 +2,40 @@ package com.ddiary.ui.full.forecast
 
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertRangeInfoEquals
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.width as rectWidth
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ddiary.domain.glucose.DisplayUnit
+import com.ddiary.ui.chart.ChartRangeBarActions
+import com.ddiary.ui.chart.chartRangeBar
 import com.ddiary.ui.extension.ChartForecastSlot
 import com.ddiary.ui.theme.DdiaryTheme
 import kotlin.test.Test
@@ -39,7 +53,7 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "en-rUS-w411dp-h891dp")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class WhatIfStripTest {
+class WhatIfControlTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
@@ -54,6 +68,7 @@ class WhatIfStripTest {
 
     private val simulator = RecordingSimulator()
     private val state = mutableStateOf<ForecastUiState>(forecastSuccess())
+    private val homeShown = mutableStateOf(true)
     private var overlayOn = true
     private var chipWrites = 0
     private var slot: ChartForecastSlot? = null
@@ -65,14 +80,9 @@ class WhatIfStripTest {
                 val chip = ForecastChipControl(overlayOn) { chipWrites++ }
                 slot = rememberForecastChartSlot(state.value, chip, forecastFormatter, DisplayUnit.MG_DL, simulator)
                 model = viewModel()
-                Column { slot?.controls?.invoke() }
+                if (homeShown.value) Column { slot?.home?.iconRowControl?.invoke() }
             }
         }
-        composeRule.waitForIdle()
-    }
-
-    private fun openStrip() {
-        composeRule.onNodeWithText("What-if").performClick()
         composeRule.waitForIdle()
     }
 
@@ -84,39 +94,42 @@ class WhatIfStripTest {
         composeRule.waitForIdle()
     }
 
+    private fun leaveAndReturnToHome() {
+        homeShown.value = false
+        composeRule.waitForIdle()
+        homeShown.value = true
+        composeRule.waitForIdle()
+    }
+
     @Test
-    fun theStripOpensAtZeroOnEveryOpenAndAfterCloseAndReopen() {
+    fun theControlShowsTheLabelAndTheValueAtZeroWithNoOpenOrCloseControl() {
         show()
-        openStrip()
-        composeRule.onNodeWithText("+0 U (simulation)").assertExists()
-        moveTo(5)
-        composeRule.onNodeWithText("+2.5 U (simulation)").assertExists()
 
-        composeRule.onNodeWithText("Close").performClick()
-        composeRule.onNodeWithText("Simulation only. Nothing is saved.").assertDoesNotExist()
-        openStrip()
-
-        composeRule.onNodeWithText("+0 U (simulation)").assertExists()
+        composeRule.onNodeWithText("What if").assertExists()
+        composeRule.onNodeWithText("0.0 U").assertExists()
         composeRule.onNodeWithContentDescription(SLIDER).assertRangeInfoEquals(ProgressBarRangeInfo(0f, 0f..20f, 19))
+        composeRule.onNodeWithText("Close").assertDoesNotExist()
+        composeRule.onNodeWithText("What-if").assertDoesNotExist()
         assertEquals(0, model.step)
     }
 
     @Test
-    fun chippingTheWhatIfChipAgainClosesTheStripAndDiscardsTheValue() {
+    fun theValueIsZeroAgainAfterLeavingHomeAndReturning() {
         show()
-        openStrip()
-        moveTo(8)
-        openStrip()
+        moveTo(5)
+        composeRule.onNodeWithText("2.5 U").assertExists()
 
-        composeRule.onNodeWithText("Simulation only. Nothing is saved.").assertDoesNotExist()
+        leaveAndReturnToHome()
+
+        composeRule.onNodeWithText("0.0 U").assertExists()
+        composeRule.onNodeWithContentDescription(SLIDER).assertRangeInfoEquals(ProgressBarRangeInfo(0f, 0f..20f, 19))
         assertEquals(0, model.step)
-        assertNull(model.simulated)
+        assertEquals<Any?>(state.value, model.simulated)
     }
 
     @Test
     fun valueZeroIsTheLiveForecastAndNeedsNoSimulation() {
         show()
-        openStrip()
 
         assertEquals<Any?>(state.value, model.simulated)
         assertEquals(emptyList(), simulator.requested)
@@ -125,32 +138,35 @@ class WhatIfStripTest {
     @Test
     fun theSliderMapsToUnitsFromZeroToTenInHalfUnitSteps() {
         show()
-        openStrip()
 
         moveTo(1)
         moveTo(WHAT_IF_STEPS)
 
         assertEquals(listOf(0.5, 10.0), simulator.requested)
-        composeRule.onNodeWithText("+10 U (simulation)").assertExists()
+        composeRule.onNodeWithText("10.0 U").assertExists()
         assertNotEquals<Any?>(state.value, model.simulated)
+        assertEquals(0.0, whatIfUnits(0))
+        assertEquals(10.0, whatIfUnits(WHAT_IF_STEPS))
     }
 
     @Test
-    fun theSimulatedCurveIsDrawnEvenWhileTheForecastChipIsOffAndTheLiveCurveStaysAsReference() {
+    fun homeAlwaysDrawsTheForecastWhileFullscreenFollowsTheForecastChip() {
         overlayOn = false
         show()
+
         assertNull(slot?.layer)
-
-        openStrip()
-
-        assertNotNull(slot?.layer)
-        assertTrue((slot?.extendMs ?: 0L) > 0L)
+        assertEquals(0L, slot?.extendMs)
+        assertNotNull(slot?.home?.layer)
+        assertTrue((slot?.home?.extendMs ?: 0L) > 0L)
+        assertNotNull(slot?.controls)
+        assertNull(slot?.iconRowControl)
+        assertNull(slot?.home?.controls)
+        assertNotNull(slot?.home?.iconRowControl)
     }
 
     @Test
     fun noNodeOrAttributeKindDiffersBetweenValues() {
         show()
-        openStrip()
         val atZero = nodeShapes()
         moveTo(7)
         val atSeven = nodeShapes()
@@ -162,17 +178,16 @@ class WhatIfStripTest {
     }
 
     private fun nodeShapes(): List<List<String>> = composeRule.onRoot().fetchSemanticsNode().let { root ->
-        fun walk(node: androidx.compose.ui.semantics.SemanticsNode): List<List<String>> =
+        fun walk(node: SemanticsNode): List<List<String>> =
             listOf(node.config.map { it.key.name }.sorted()) + node.children.flatMap { walk(it) }
         walk(root)
     }
 
     @Test
-    fun theStripNeverReachesAStoreAndTheStateHoldsNoStoreArgument() {
+    fun theControlNeverReachesAStoreAndTheStateHoldsNoStoreArgument() {
         show()
-        openStrip()
         moveTo(3)
-        composeRule.onNodeWithText("Close").performClick()
+        leaveAndReturnToHome()
 
         assertEquals(0, chipWrites)
         assertTrue(WhatIfViewModel::class.java.constructors.all { it.parameterCount == 0 })
@@ -180,7 +195,7 @@ class WhatIfStripTest {
     }
 
     @Test
-    fun theChipIsDisabledWithTheReasonInEveryStateWithoutAForecast() {
+    fun theSliderIsGreyedAtZeroWithTheValueAndTheReasonInEveryStateWithoutAForecast() {
         val reasons = mapOf(
             ForecastUiState.InsufficientData to
                 "No forecast yet: insulin sensitivity and carbohydrate factor are not set",
@@ -192,59 +207,110 @@ class WhatIfStripTest {
         for ((without, reason) in reasons) {
             state.value = without
             composeRule.waitForIdle()
-            val chip = composeRule.onNodeWithText("What-if")
-            chip.assertIsNotEnabled()
+            val slider = composeRule.onNodeWithContentDescription(SLIDER)
+            slider.assertIsNotEnabled()
+            slider.assertRangeInfoEquals(ProgressBarRangeInfo(0f, 0f..20f, 19))
+            composeRule.onNodeWithText("0.0 U").assertExists()
             if (reason != null) {
-                chip.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, reason))
+                slider.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, reason))
             }
-            composeRule.onNodeWithText("Simulation only. Nothing is saved.").assertDoesNotExist()
         }
     }
 
     @Test
-    fun theStripClosesWhenTheForecastGoesAwayAndReopensAtZero() {
+    fun theValueGoesBackToZeroWhenTheForecastGoesAway() {
         show()
-        openStrip()
         moveTo(6)
 
         state.value = ForecastUiState.Stale(30)
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Simulation only. Nothing is saved.").assertDoesNotExist()
         state.value = forecastSuccess()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("What-if").assertIsEnabled()
-        openStrip()
 
-        composeRule.onNodeWithText("+0 U (simulation)").assertExists()
+        composeRule.onNodeWithContentDescription(SLIDER).assertIsEnabled()
+        composeRule.onNodeWithText("0.0 U").assertExists()
+        assertEquals(0, model.step)
+    }
+
+    @Test
+    fun tappingTheLabelShowsTheNoteAndNothingElseChanges() {
+        show()
+        moveTo(2)
+
+        composeRule.onNodeWithText("What if").performClick()
+
+        composeRule.onNodeWithText("Simulation only. Nothing is saved.").assertExists()
+        assertEquals(2, model.step)
+        assertEquals(0, chipWrites)
     }
 
     @Test
     fun accessibilityDescriptionRangeLiveRegionAndTouchTargets() {
         show()
-        composeRule.onNodeWithText("What-if").assertHeightIsAtLeast(48.dp)
-        openStrip()
 
-        composeRule.onNodeWithContentDescription(SLIDER).assertHeightIsAtLeast(48.dp)
-        composeRule.onNodeWithText("Close").assertHeightIsAtLeast(48.dp)
-        composeRule.onNodeWithText("+0 U (simulation)")
+        composeRule.onNodeWithContentDescription(SLIDER).assertHeightIsAtLeast(44.dp)
+        composeRule.onNodeWithText("What if").assertHeightIsAtLeast(0.dp)
+        composeRule.onNodeWithText("0.0 U")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
 
         moveTo(1)
         composeRule.onNodeWithContentDescription(SLIDER).assertRangeInfoEquals(ProgressBarRangeInfo(1f, 0f..20f, 19))
-        composeRule.onNodeWithText("+0.5 U (simulation)").assertExists()
+        composeRule.onNodeWithText("0.5 U").assertExists()
+        composeRule.onNodeWithContentDescription(SLIDER)
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress))
     }
 
     @Test
-    fun aRotationKeepsTheValueWhileTheStripStaysOpenAndAProcessRestartStartsClosed() {
+    fun aRotationKeepsTheValueWhileHomeStaysOpen() {
         show()
-        openStrip()
         moveTo(4)
 
         composeRule.activityRule.scenario.recreate()
         show()
 
-        composeRule.onNodeWithText("+2 U (simulation)").assertExists()
+        composeRule.onNodeWithText("2.0 U").assertExists()
         assertEquals(4, model.step)
+    }
+
+    @Test
+    fun atFontScale15TheValueStaysVisibleAndTheSliderNarrowsFirst() {
+        var fontScale by mutableStateOf(1f)
+        composeRule.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+                DdiaryTheme(darkTheme = false) {
+                    val chip = ForecastChipControl(true) { chipWrites++ }
+                    slot = rememberForecastChartSlot(
+                        forecastSuccess(), chip, forecastFormatter, DisplayUnit.MG_DL, simulator,
+                    )
+                    Box(Modifier.width(360.dp)) {
+                        chartRangeBar(
+                            selectedSpan = null,
+                            actions = ChartRangeBarActions(
+                                onNow = {},
+                                onJumpToDate = {},
+                                onFullscreen = {},
+                                leading = slot?.home?.iconRowControl,
+                            ),
+                        )
+                    }
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        val normal = composeRule.onNodeWithContentDescription(SLIDER).getBoundsInRoot().rectWidth
+
+        fontScale = 1.5f
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("0.0 U").assertIsDisplayed()
+        composeRule.onNodeWithText("What if").assertIsDisplayed()
+        val scaled = composeRule.onNodeWithContentDescription(SLIDER)
+        scaled.assertHeightIsAtLeast(44.dp)
+        assertTrue(scaled.getBoundsInRoot().rectWidth <= normal)
+        listOf("Back to now", "Go to date", "Full screen").forEach {
+            composeRule.onNodeWithContentDescription(it).assertIsDisplayed().assertHeightIsAtLeast(44.dp)
+        }
     }
 
     private companion object {
