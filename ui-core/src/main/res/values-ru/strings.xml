@@ -407,6 +407,13 @@
     <string name="activity_intensity_light">Лёгкая</string>
     <string name="activity_intensity_moderate">Средняя</string>
     <string name="activity_intensity_vigorous">Высокая</string>
+    <string name="composer_tab_activity">Активность</string>
+    <string name="activity_duration_label">Длительность</string>
+    <string name="activity_until">до %1$s</string>
+    <string name="activity_intensity_label">Интенсивность</string>
+    <string name="activity_note_label">Заметка</string>
+    <string name="activity_error_duration">Введите от 1 до 720 минут</string>
+    <string name="activity_error_future">Активность не может закончиться в будущем</string>
     <string name="source_health_connect_title">Health Connect</string>
     <string name="chart_activity_scale_bpm">180 уд/мин</string>
     <string name="chart_activity_scale_steps">160 шаг/мин</string>

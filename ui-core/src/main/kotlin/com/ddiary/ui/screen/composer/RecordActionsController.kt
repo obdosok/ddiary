@@ -35,7 +35,7 @@ internal class RecordActionsController(
     private val logger = dependencies.logger
     private val clock = dependencies.clock
     private var editingRecord: HistoryRecord? = null
-    private var pendingUndo: PendingUndo? = null
+    internal var pendingUndo: PendingUndo? = null
     private var deleteSequence = 0L
     private var activeDelete: Long? = null
 
@@ -128,25 +128,9 @@ internal class RecordActionsController(
         val undo = pendingUndo ?: return
         pendingUndo = null
         val traceId = TraceId(idGenerator.nextId())
-        val failureCode = when (undo) {
-            is PendingUndo.Delete -> RECORD_RESTORE_FAILED
-            is PendingUndo.SaveNew, is PendingUndo.SaveEdit -> RECORD_UNDO_FAILED
-        }
+        val failureCode = if (undo is PendingUndo.Delete) RECORD_RESTORE_FAILED else RECORD_UNDO_FAILED
         scope.launch {
-            val outcome = runCatching {
-                when (undo) {
-                    is PendingUndo.SaveNew -> dependencies.undoSave.undoNew(undo.type, undo.id, traceId)
-                    is PendingUndo.Delete -> dependencies.restoreRecord(undo.type, undo.id, traceId)
-                    is PendingUndo.SaveEdit -> when (val previous = undo.previous) {
-                        is HistoryRecord.Glucose ->
-                            dependencies.undoSave.undoEdit(previous.reading, traceId)
-                        is HistoryRecord.Insulin ->
-                            dependencies.undoSave.undoEdit(previous.record, traceId)
-                        is HistoryRecord.Meal ->
-                            dependencies.undoSave.undoEdit(previous.meal, traceId)
-                    }
-                }
-            }
+            val outcome = runCatching { dependencies.perform(undo, traceId) }
             val failure = outcome.exceptionOrNull()
             if (failure is CancellationException || failure is Error) throw failure
             if (failure != null && failure !is DomainError.Storage) {
@@ -160,14 +144,6 @@ internal class RecordActionsController(
             logRecordFailure(logger, clock, RECORD_DELETE_FAILED, traceId, failure)
         }
         if (applies) store.update { it.copy(isDeleting = false, deleteErrorVisible = true) }
-    }
-
-    private sealed interface PendingUndo {
-        data class SaveNew(val type: RecordType, val id: String) : PendingUndo
-
-        data class SaveEdit(val previous: HistoryRecord) : PendingUndo
-
-        data class Delete(val type: RecordType, val id: String) : PendingUndo
     }
 
     private companion object {
@@ -184,7 +160,7 @@ private fun HistoryRecord.type(): RecordType = when (this) {
 }
 
 private fun ComposerUiState.anyFormSaving(): Boolean =
-    glucose.isSaving || insulin.isSaving || meal.isSaving
+    glucose.isSaving || insulin.isSaving || meal.isSaving || activity.isSaving
 
 private fun logRecordFailure(
     logger: Logger,

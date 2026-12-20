@@ -222,6 +222,7 @@ internal class InsulinFakes(
     var mealAi: MealAiSupport? = null
     var mealPhotos: com.ddiary.ui.photo.MealPhotoSupport? = null
     var mealBarcode: com.ddiary.ui.barcode.MealBarcodeSupport? = null
+    var activity: FakeComposerActivityRepository = FakeComposerActivityRepository()
 }
 
 internal fun existingInsulinRecord(

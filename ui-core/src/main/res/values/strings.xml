@@ -387,6 +387,13 @@
     <string name="activity_intensity_light">Light</string>
     <string name="activity_intensity_moderate">Moderate</string>
     <string name="activity_intensity_vigorous">Vigorous</string>
+    <string name="composer_tab_activity">Activity</string>
+    <string name="activity_duration_label">Duration</string>
+    <string name="activity_until">until %1$s</string>
+    <string name="activity_intensity_label">Intensity</string>
+    <string name="activity_note_label">Note</string>
+    <string name="activity_error_duration">Enter 1 to 720 minutes</string>
+    <string name="activity_error_future">The activity can\'t end in the future</string>
     <string name="source_health_connect_title">Health Connect</string>
     <string name="chart_activity_scale_bpm">180 bpm</string>
     <string name="chart_activity_scale_steps">160 steps/min</string>

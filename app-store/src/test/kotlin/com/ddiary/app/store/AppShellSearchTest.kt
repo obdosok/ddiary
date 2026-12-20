@@ -422,7 +422,9 @@ class AppShellSearchTest {
             composerViewModelFactory(
                 deps.resources,
                 composerDependencies(
-                    ComposerRepositories(deps.glucose, deps.insulin, deps.catalog, deps.sites),
+                    ComposerRepositories(
+                        deps.glucose, deps.insulin, deps.catalog, deps.sites, EmptyActivityRepository(),
+                    ),
                     deps.meal,
                     MealUseCases(
                         favouritesUseCase(deps.favourites, deps.meal, logging),
