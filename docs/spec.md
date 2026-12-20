@@ -328,6 +328,8 @@ Within the analytics module (`:insights`, Level B, available exclusively in the 
 - **TBR (Time Below Range)** — percentage of time below the lower bound (hypoglycemia, including severe hypoglycemia);
 - **GMI (Glucose Management Indicator)** — estimated average glucose indicator derived from CGM data;
 - **AGP (Ambulatory Glucose Profile)** — 24-hour overlay chart displaying the median (50th percentile) and percentile bands (25th–75th and 5th–95th / 10th–90th).
+- **Mean glucose, CV, and data coverage** — the period's mean glucose and coefficient of variation, the share of the period with sensor data, and a "not enough data" label when coverage is under 70 % or the period is shorter than 14 days; GMI needs at least 10 days of data (`research`: [research 0014](research/0014-glycemic-metrics-and-agp.md)).
+- Exact bands, slots, gaps and AGP rules: [`:insights` spec §5](specs/0007-insights.md).
 
 ---
 
