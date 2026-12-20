@@ -452,8 +452,7 @@ Direct sensor communication, calibration, and physiological modeling:
    - Numeric thresholds for flat glucose before an injection (e.g., $|\Delta BG| \le 0.1\text{ mmol/L}$ per 5 min over 15–30 min).
    - Numeric thresholds for the 30-minute unexplained rise detector (e.g., total rise $\ge 1.5\text{–}2.0\text{ mmol/L}$ with positive slope across most 5-minute intervals and no active meal).
 2. **Sensor calibration details:** resolved — a fading meter offset instead of WLS, with its bounds, rate guard and rewrite window in the [`:calibration` module spec](specs/0010-calibration.md) ([D210](journal.md), [D211](journal.md)).
-3. **Hypoglycemia risk notification behavior:**
-   - Minimum repeat interval (cooldown / snooze), Do Not Disturb override for critically low values, sound/vibration behavior.
+3. **Hypoglycemia risk notification behavior:** resolved for the Level B low, high and no-data alerts — repeat every 5 minutes until acknowledged, then once per episode (low re-alerts after 20 minutes still below, settable; high once, optional first-alert delay), re-arm after 15 minutes back in range, opt-in Do Not Disturb override for low and no data ([research 0012](research/0012-glucose-alerts-and-forecast-behaviour.md), [D323](journal.md)); a fixed non-disableable level-2 low alert, a global silence and escalation stay open for the owner, and the predictive low alert is settled with research 0012 Part B.
 4. **Excluding "dirty" days from the ISF rolling window and minimum sample size for insulin timings:**
    - Behavior when a meal/bolus occurs near 04:00 or CGM data has gaps.
    - Minimum number of valid episodes required to switch from manufacturer timings to personally calculated timings.

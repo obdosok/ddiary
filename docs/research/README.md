@@ -25,6 +25,7 @@ Structured technical and regulatory research supporting architectural decisions 
 - [0007-novopen-nfc-protocol-and-licensing.md](0007-novopen-nfc-protocol-and-licensing.md) — NovoPen 6 / Echo Plus NFC reading: protocol, priming, licensing and reuse options, Android NFC, store policy.
 - [0008-libre2-meter-calibration-backtest.md](0008-libre2-meter-calibration-backtest.md) — Libre 2 meter calibration methods backtested on the owner's data: factory OOP2 values vs MeterCal, xDrip+ and decaying offsets; history rewrite; why the companion's calibration diverged.
 - [0011-meal-absorption-for-the-forecast.md](0011-meal-absorption-for-the-forecast.md) — Meal absorption for the forecast rise: carbohydrate timing classes, fat and protein, the kcal queue and carb sieve, texture and duration, no glycaemic index from the LLM; primary sources, the owner's data, diapilot as comparison.
+- [0012-glucose-alerts-and-forecast-behaviour.md](0012-glucose-alerts-and-forecast-behaviour.md) — Glucose alert repeat, re-arm and Do Not Disturb behaviour from consensus, manufacturer and Android sources (Part A); forecast inertia, band and predictive low (Part B, pending).
 
 ## Evidence Levels for Domain Claims
 
