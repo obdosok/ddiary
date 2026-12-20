@@ -22,6 +22,7 @@
 | :--- | :--- |
 | Band | A strip of 40 dp under the glucose plot and above the time axis, sharing its viewport, zoom and pan; shown only when the loaded range has any activity data, otherwise absent (no empty strip) |
 | Height budget (Home card) | The Home card's chart canvas keeps its 160 dp minimum for the glucose plot and grows by the band's 40 dp when the band is present, so the plot keeps at least 124 dp (at font scale 1); the card never shrinks the plot to make room. Y-axis labels keep at least 26 dp between them: a label that would overlap the previous one is dropped. Both rules also hold on the fullscreen chart (D358) |
+| Open possibility | If the Home card with the band and real data reads badly on the owner's phone, the band moves to the fullscreen chart like sleep, rather than more tuning; the phone check decides (D359) |
 | Heart rate line | One point per minute (bpm averaged over the minute), fixed scale 40–180 bpm (values outside are clamped to the edge), a gap where two points are more than 5 minutes apart; colour `dataActivity` |
 | Steps fallback | When the visible window holds no heart rate, the band draws steps per minute instead, fixed scale 0–160, as a line with the same gap rule; never both lines at once |
 | Scale label | One small label at the band's top-left: "180 bpm" or "160 steps/min", so the scale is always readable |
