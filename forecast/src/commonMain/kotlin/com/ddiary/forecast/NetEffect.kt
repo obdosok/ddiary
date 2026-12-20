@@ -9,8 +9,8 @@ import com.ddiary.model.ModelVersion
 private const val MS_PER_MINUTE = 60_000L
 
 /**
- * A reading older than this before `nowMs` makes the forecast `STALE`. Evidence `research`: the 20-minute rule of
- * module spec 0012 (docs/specs/0012-forecast.md) (Public Types, `ForecastResult`).
+ * A reading older than this before `nowMs` makes the forecast `STALE`. Evidence `hypothesis`: the 20-minute rule of
+ * module spec 0012 (docs/specs/0012-forecast.md) (Public Types, `ForecastResult`), a design choice until backtested.
  */
 private const val STALE_AFTER_MINUTES = 20L
 
