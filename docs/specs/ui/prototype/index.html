@@ -147,7 +147,7 @@ h2{font-size:16px;font-weight:500;margin:16px 0 4px}
 </head>
 <body>
 <div id="bar">
- <h1>ddiary · прототип <span class="meta">v14 · 2026-12-20</span></h1>
+ <h1>ddiary · прототип <span class="meta">v15 · 2026-12-20</span></h1>
  <span><span class="lab">Редакция</span><span class="seg" id="sEd"><button data-v="store">store</button><button data-v="full">full</button></span></span>
  <span><span class="lab">Этап</span><span class="seg" id="sPh"><button data-v="ep02">EP02</button><button data-v="ep03">EP03</button></span></span>
  <span><span class="lab">Тема</span><span class="seg" id="sTh"><button data-v="">авто</button><button data-v="light">светлая</button><button data-v="dark">тёмная</button></span></span>
@@ -158,6 +158,8 @@ h2{font-size:16px;font-weight:500;margin:16px 0 4px}
  <span><span class="lab">Цели консенсуса</span><span class="seg" id="sGo"><button data-v="0">скрыть</button><button data-v="1">показать</button></span></span>
  <span><span class="lab">AGP внешняя полоса</span><span class="seg" id="sAo"><button data-v="5">5–95</button><button data-v="10">10–90</button></span></span>
  <span><span class="lab">Пульс</span><span class="seg" id="sHr"><button data-v="1">есть</button><button data-v="0">нет</button></span></span>
+ <span><span class="lab">Оповещения: уведомления</span><span class="seg" id="sAn"><button data-v="1">разрешены</button><button data-v="0">выключены</button></span></span>
+ <span><span class="lab">Оповещения: фон. обновления</span><span class="seg" id="sAb"><button data-v="1">включены</button><button data-v="0">выключены</button></span></span>
  <span><span class="lab">Метки A/B/F</span><span class="seg" id="sLv"><button data-v="1">вкл</button><button data-v="0">выкл</button></span></span>
 </div>
 <p id="note">Сгенерированные данные, не реальные. Метка B или F отмечает элемент, которого нет в store. Ползунок What-if — только визуальная симуляция, не совет по дозе.</p>
@@ -175,7 +177,7 @@ h2{font-size:16px;font-weight:500;margin:16px 0 4px}
 </div></div>
 <script>
 {
-const S={ds:'ok',anp:14,agpo:5,goals:1,ad:'ok',fav:[{n:'Глюкоза в таблетках',u:'шт',gr:4,k:4,c:4,p:0,f:0,src:'manual',tx:'solid'},{n:'Сок яблочный',u:'стакан',gr:200,k:1,c:22,p:0.2,f:0.2,src:'lib',tx:'liq'}],ed:'full',ph:'ep03',unit:'mg',tab:'home',range:6,end:0,wi:0,sheet:null,type:'meal',edit:null,q:'',lv:1,off:0,air:false,site:'Живот',side:'Л',kind:'bolus',pen:null,pens:[],pins:'Фиаспа',pwin:7,pdef:'Живот',pwm:2,pn:[],hr:1,a:null,a0:''};
+const S={ds:'ok',anp:14,agpo:5,goals:1,ad:'ok',fav:[{n:'Глюкоза в таблетках',u:'шт',gr:4,k:4,c:4,p:0,f:0,src:'manual',tx:'solid'},{n:'Сок яблочный',u:'стакан',gr:200,k:1,c:22,p:0.2,f:0.2,src:'lib',tx:'liq'}],ed:'full',ph:'ep03',unit:'mg',tab:'home',range:6,end:0,wi:0,sheet:null,type:'meal',edit:null,q:'',lv:1,off:0,air:false,site:'Живот',side:'Л',kind:'bolus',pen:null,pens:[],pins:'Фиаспа',pwin:7,pdef:'Живот',pwm:2,pn:[],hr:1,a:null,a0:'',alo:0,aln:1,alb:1,al:{lo:1,lor:20,rp:1,rpm:20,pl:25,hi:0,hid:0,hir:0,nd:20,sv:0,dnd:0}};
 const MIN=6e4,H=36e5,NOW=new Date(2026,11,14,14,7).getTime();S.end=NOW;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -304,14 +306,27 @@ function hist(){
  return '<h2 style="font-size:22px;margin:8px 0">История</h2><label class="srch">'+I.srch+'<input id="q" placeholder="Поиск: «паста», «базал»" value="'+esc(S.q)+'" aria-label="Поиск по истории"></label>'+
  (L.length?Object.keys(days).sort((a,b)=>b-a).map(k=>'<h2>'+dn(+k)+'</h2>'+feed(days[k])).join('')+'<div class="empty meta">Прокрутите ниже, чтобы загрузить более ранние дни (7 дней)</div>':'<div class="empty">Ничего не найдено по «'+esc(S.q)+'»</div>');}
 function settings(){
+ if(S.alo)return alerts();
  const r=(a,b,l)=>'<div class="row"><span class="t">'+a+(l?lv(l):'')+'</span><span class="tm">'+b+'</span></div>';
  return '<div class="set"><h2 style="font-size:22px;margin:8px 0">Настройки</h2>'+
  '<h2>Основное</h2><div class="row"><span class="t">Единицы глюкозы</span><span class="seg" id="sUn"><button data-v="mg" aria-pressed="'+(S.unit==='mg')+'">мг/дл</button><button data-v="mmol" aria-pressed="'+(S.unit==='mmol')+'">ммоль/л</button></span></div>'+r('Язык','Русский')+
  '<h2>Еда</h2>'+r('Избранное','★ '+S.fav.length+' · ярлык на иконке приложения')+'<h2>Инсулины</h2>'+r('Каталог','Фиаспа, Тресиба')+r('Базал-расписание','1× в день · 15:00 · 14 ед')+r('Места уколов','Живот, бедро, плечо · сторона отдельно')+r('Место по умолчанию для NFC-ручки',esc(S.pdef))+'<div class="row"><span class="t">Окно подготовки (в воздух)<small>доза до 2 ед, за которой той же ручкой идёт большая</small></span><span class="seg">'+[1,2,3,5].map(m=>'<button data-pwm="'+m+'" aria-pressed="'+(S.pwm===m)+'">'+m+' мин</button>').join('')+'</span></div>'+
  '<h2>Источники данных</h2><div class="row"><span class="t">Локальный компаньон<small>'+(S.ns?'Найдена новая установка · нужно подтверждение':S.ds==='none'?'Не отвечает · последняя синхронизация 3 ч назад':'Подключён · синхронизация '+tm(NOW-2*MIN)+', 2 мин назад')+'</small></span>'+(S.ns?'<button class="chip" data-act="newsrc">Проверить</button>':'<button class="chip" data-act="sync">Обновить</button>')+'</div>'+'<div class="row"><span class="t">NFC-ручки<small>'+(S.pens.length?S.pens.map(x=>esc(x.ins)+' · '+x.m+' №…'+x.sn+' · чтение '+tm(x.at)).join('<br>'):'Нет ручек · приложите ручку к телефону при открытом ddiary')+'</small></span>'+(S.pens.length?'<button class="chip" data-act="penforget">Забыть</button>':'')+'</div>'+r('Nightscout, xDrip+, Health Connect','позже')+
  '<h2>ИИ</h2>'+r('Провайдер и свой ключ','EP04')+
- (S.ed==='full'?'<h2>Только full</h2>'+r('Целевой диапазон',fv(70)+'–'+fv(180)+' '+un(),'B')+r('Алерты','низкая, высокая, нет данных','B')+r('Профиль и модель','вес, ISF','F')+r('Libre 2 напрямую','позже','F'):'')+
+ (S.ed==='full'?'<h2>Только full</h2>'+r('Целевой диапазон',fv(70)+'–'+fv(180)+' '+un(),'B')+'<button class="row" data-act="alo"><span class="t">Оповещения о глюкозе'+lv('B')+'</span><span class="tm">низкая: '+(S.al.lo?'вкл.':'выкл.')+' · высокая: '+(S.al.hi?'вкл.':'выкл.')+'</span></button>'+r('Профиль и модель','вес, ISF','F')+r('Libre 2 напрямую','позже','F'):'')+
  '<h2>Прочее</h2>'+r('Виджет и часы','позже')+r('О приложении','не медицинское изделие')+'</div>';}
+const ALP={lor:['Повторить, если всё ещё низкая',[0,5,10,15,20,30,45,60]],rpm:['Пауза после углеводов',[5,10,15,20,30,45]],pl:['Тревога, если низкая дольше',[10,15,20,25,30,45,60]],hid:['Оповещать только через',[0,15,30,45,60]],hir:['Повторить, если всё ещё высокая',[0,60,120,180]],nd:['Нет данных глюкозы',[15,20,30,45,60]],sv:['Звук оповещений',[0,1]]};
+const alf=(k,v)=>k==='sv'?(v?'Только вибрация':'Звук и вибрация'):v===0?(k==='hid'?'Сразу':'Выкл.'):k==='hir'?v/60+' ч':v+' мин';
+function alerts(){const a=S.al,sw=(k,t,sb)=>'<button class="row" role="switch" aria-checked="'+!!a[k]+'" data-alt="'+k+'" aria-label="'+t+': '+(a[k]?'включено':'выключено')+(sb?', '+sb:'')+'"><span class="t">'+t+(sb?'<small>'+sb+'</small>':'')+'</span><span class="tog" style="flex:none" aria-hidden="true" aria-pressed="'+!!a[k]+'"></span></button>',
+ pk=(k,t)=>'<button class="row" data-alp="'+k+'" aria-label="'+t+': '+alf(k,a[k])+'. Выбрать"><span class="t">'+t+'</span><span class="tm">'+alf(k,a[k])+'</span></button>',
+ bn=(t,l,act)=>'<div class="warn"><span style="flex:1">'+t+'</span><button class="chip" style="min-height:48px" data-act="'+act+'">'+l+'</button></div>';
+ return '<div class="set"><button class="chip" style="min-height:48px;margin-top:4px" data-act="alx">'+I.back+' Настройки</button><h2 style="font-size:22px;margin:8px 0">Оповещения о глюкозе'+lv('B')+'</h2>'+
+ '<div aria-live="polite">'+(S.aln?'':bn('Уведомления ddiary выключены, оповещения не будут показаны','Открыть настройки','alns'))+(S.alb?'':bn('Для оповещений нужны фоновые обновления','Включить','albg'))+'</div>'+
+ '<h2>Низкая</h2>'+sw('lo','Оповещение о низкой','Ниже '+fv(70)+' '+un())+(a.lo?pk('lor','Повторить, если всё ещё низкая')+sw('rp','Пауза после углеводов')+(a.rp?pk('rpm','Пауза после углеводов, время'):'')+pk('pl','Тревога, если низкая дольше'):'')+
+ '<h2>Высокая</h2>'+sw('hi','Оповещение о высокой','Выше '+fv(180)+' '+un())+(a.hi?pk('hid','Оповещать только через')+pk('hir','Повторить, если всё ещё высокая'):'')+
+ '<h2>Нет данных</h2>'+pk('nd','Нет данных глюкозы')+'<div class="meta" style="padding:4px 4px 8px">Это оповещение нельзя отключить</div>'+
+ '<h2>Звук</h2>'+pk('sv','Звук оповещений')+'<div class="row"><span class="t">Обходить режим «Не беспокоить»<small>'+(a.dnd?'Разрешено':'Не разрешено')+'</small></span><button class="chip" style="min-height:48px" data-act="aldnd">Открыть настройки</button></div></div>';}
+function alpick(k){const d=$('#dlg'),o=ALP[k];d.innerHTML='<div style="max-height:100%;overflow:auto"><h3>'+o[0]+'</h3><div role="radiogroup" aria-label="'+o[0]+'">'+o[1].map(v=>'<button class="row" role="radio" aria-checked="'+(S.al[k]===v)+'" data-alv="'+k+':'+v+'"><span class="g">'+(S.al[k]===v?'●':'○')+'</span><span class="t">'+alf(k,v)+'</span></button>').join('')+'</div><div class="chips" style="justify-content:flex-end;margin-top:8px"><button class="btn2" data-alc="1">Отмена</button></div></div>';d.classList.add('on');d.querySelector('[aria-checked="true"]').focus()}
 function anData(){const k=S.ad+S.anp;if(anData.k===k)return anData.v;
  let s=7;const rnd=()=>{s=(s*1103515245+12345)%2147483648;return s/2147483648};
  const days=S.anp,out=[];if(S.ad==='none'){anData.k=k;return anData.v=out}
@@ -484,8 +499,8 @@ function penImport(){const p=S.pens[0],t0=NOW-9*MIN;S.pnold=(S.pnold||0)+S.pn.le
  const mk=(t,u,air)=>{add(t,{type:p.ins==='Тресиба'?'basal':'bolus',u,ins:p.ins,site:S.pdef,src:'nfc',air});const x=EV[EV.length-1];S.pn.push(x)};mk(t0,2,true);mk(t0+MIN,6,false)}
 function render(){
  document.body.classList.toggle('nolv',!S.lv);
- if(S.ed==='store'&&S.tab==='analytics')S.tab='home';
- for(const[id,k]of[['sEd','ed'],['sPh','ph'],['sLv','lv'],['sDs','ds'],['sAd','ad'],['sGo','goals'],['sAo','agpo'],['sHr','hr']])document.querySelectorAll('#'+id+' button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v==S[k])));
+ if(S.ed==='store'&&S.tab==='analytics')S.tab='home';if(S.ed==='store')S.alo=0;
+ for(const[id,k]of[['sEd','ed'],['sPh','ph'],['sLv','lv'],['sDs','ds'],['sAd','ad'],['sGo','goals'],['sAo','agpo'],['sHr','hr'],['sAn','aln'],['sAb','alb']])document.querySelectorAll('#'+id+' button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v==S[k])));
  document.querySelectorAll('#sTh button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===(document.documentElement.dataset.theme||''))));
  const fns={home,history:hist,settings,analytics};$('#main').innerHTML=fns[S.tab]();$('#main').classList.toggle('fit',S.tab==='home'&&S.ph==='ep03');nav();
  $('#phone').classList.toggle('open',!!S.sheet);if(S.sheet)sheet();else $('#sheet').innerHTML='';
@@ -510,6 +525,10 @@ document.addEventListener('click',ev=>{if(ev.target.closest('[data-photo]')){con
  if(d.pwin!==undefined){S.pwin=+d.pwin;penSheet();return}
  if(d.pwm){S.pwm=+d.pwm;render();return}
  if(d.anp){S.anp=+d.anp;render();return}
+ if(d.alt){S.al[d.alt]=S.al[d.alt]?0:1;render();return}
+ if(d.alp){alpick(d.alp);return}
+ if(d.alv){$('#dlg').classList.remove('on');const[k,v]=d.alv.split(':');S.al[k]=+v;render();return}
+ if(d.alc){$('#dlg').classList.remove('on');return}
  if(d.pair){const x=EV.find(v=>v.id==d.pair);x.air=!x.air;render();return}
  if(d.act==='pen'){S.pen='read';penSheet();setTimeout(()=>{if(!S.pens.length){S.pen='new'}else{S.pens[0].at=NOW;penImport();S.pen='res'}render()},1100);return}
  if(d.act==='penerr'){S.pen='err';penSheet();return}
@@ -529,9 +548,9 @@ document.addEventListener('click',ev=>{if(ev.target.closest('[data-photo]')){con
  if(d.tx){const x=S.d.comps[+d.tx];x.tx=x.tx===d.v?undefined:d.v;sheet();return}
  if(d.du!==undefined){S.d.dur=S.d.dur==d.du?null:+d.du;sheet();return}
  if(d.sz){const x=S.d.comps[+d.sz];x.b=x.b||x.gr;const ng=+d.g,r=ng/x.gr;for(const k of'cpf')x[k]*=r;x.gr=ng;sheet();return}
- if(b.closest('#sEd')){S.ed=d.v;S.wi=0}else if(b.closest('#sPh'))S.ph=d.v;else if(b.closest('#sLv'))S.lv=+d.v;else if(b.closest('#sDs'))S.ds=d.v;else if(b.closest('#sAd'))S.ad=d.v;else if(b.closest('#sGo'))S.goals=+d.v;else if(b.closest('#sAo'))S.agpo=+d.v;else if(b.closest('#sHr'))S.hr=+d.v;
+ if(b.closest('#sEd')){S.ed=d.v;S.wi=0}else if(b.closest('#sPh'))S.ph=d.v;else if(b.closest('#sLv'))S.lv=+d.v;else if(b.closest('#sDs'))S.ds=d.v;else if(b.closest('#sAd'))S.ad=d.v;else if(b.closest('#sGo'))S.goals=+d.v;else if(b.closest('#sAo'))S.agpo=+d.v;else if(b.closest('#sHr'))S.hr=+d.v;else if(b.closest('#sAn'))S.aln=+d.v;else if(b.closest('#sAb'))S.alb=+d.v;
  else if(b.closest('#sTh')){if(d.v)document.documentElement.dataset.theme=d.v;else delete document.documentElement.dataset.theme}
- else if(d.tab){if(d.tab!==S.tab)S.wi=0;S.tab=d.tab;$('#main').scrollTop=0;S.sheet=null;S.edit=null}
+ else if(d.tab){if(d.tab!==S.tab)S.wi=0;S.alo=0;S.tab=d.tab;$('#main').scrollTop=0;S.sheet=null;S.edit=null}
  else if(d.range){S.range=+d.range;S.end=NOW;if($('#full').classList.contains('on')){full();render();return}}
  else if(d.ev){const x=EV.find(e=>e.id==d.ev);if(x.type==='act'&&x.src==='hc')actMenu(x);else openEdit(x);return}
  else if(d.type){S.type=d.type;if(d.type==='act'&&!S.a){S.a=NEWA();S.a0=JSON.stringify(S.a)}}else if(d.kind){S.kind=d.kind}else if(d.site){S.site=d.site}else if(d.side){S.side=S.side===d.side?'':d.side}else if(d.off){S.off+=+d.off}else if(d.off0){S.off=0}
@@ -559,6 +578,11 @@ document.addEventListener('click',ev=>{if(ev.target.closest('[data-photo]')){con
   case'sync':toast(S.ds==='none'?'Компаньон не отвечает. Откройте приложение-компаньон':'Синхронизировано: 3 новые записи');return;
   case'newsrc':{S.ns=1;const g=$('#dlg');g.innerHTML='<div><h3>Новая установка компаньона</h3><p class="meta" style="font-size:14px">Приложение-компаньон переустановлено или его данные сброшены. Загрузить записи из новой установки? Уже загруженные записи останутся в дневнике.</p><div class="chips" style="justify-content:flex-end;margin-top:12px"><button class="btn2" data-ns="0">Не сейчас</button><button class="btn" data-ns="1">Загрузить</button></div></div>';g.classList.add('on');g.querySelector('[data-ns="0"]').focus();render();return}
   case'basal':S.sheet=1;S.edit=null;S.d=NEWD();S.type='insulin';S.kind='basal';S.site='Бедро';S.side='Л';render();$('#val').value='14';return;
+  case'alo':S.alo=1;$('#main').scrollTop=0;break;
+  case'alx':S.alo=0;$('#main').scrollTop=0;break;
+  case'alns':toast('Открылись бы системные настройки уведомлений ddiary');return;
+  case'albg':S.alb=1;toast('Фоновые обновления включены');break;
+  case'aldnd':S.al.dnd=S.al.dnd?0:1;toast('Демо: открылся бы системный экран доступа; статус переключён');break;
   case'now':S.end=NOW;S.range=6;break;
   case'hinfo':{const c=last();toast(un()+' · Libre 2 через компаньон'+(c?' · '+age(c[0])+' назад':'')+(S.ed==='full'?' · тренд считает приложение':''));return;}
   case'cal':toast('Открылся бы выбор даты и времени');return;
