@@ -113,7 +113,7 @@ Level F KMP module, `full` only (`com.ddiary.model`). See [spec 6.1–6.6](../sp
       - `perWindowK` is $(\Delta G + \text{ISF}_{\text{resolved}} A - d)/C$ per meal window: a diagnostic (median, quartiles), never the estimate.
       - The fit never replaces the default or the manual value; no UI in T08.28 (display T10.64).
 
-14. **Meal absorption, target model (`meal-absorption` version 3, T08.32; not yet implemented; owner, [D406](../journal.md), [D407](../journal.md), [D437](../journal.md)–[D439](../journal.md)):** carbohydrate appearance is metered by gastric emptying, and the amount eaten decides the time. It replaces Behavior 12 when T08.32 lands, and T08.33 deletes Behavior 12's code. Every number used here appears in the coefficient table below, or it is not part of the model.
+14. **Meal absorption, target model (`meal-absorption` version 3, T08.32; not yet implemented; owner, [D406](../journal.md), [D407](../journal.md), [D437](../journal.md)–[D439](../journal.md)):** carbohydrate appearance is metered by gastric emptying, and the amount eaten decides the time. It replaces Behavior 12 when T08.32 lands, and T08.33 deletes Behavior 12's code. Every number used here appears in the coefficient table below with all of its columns filled, or it is not part of the model.
     - **Dissolved fraction $\delta$, by texture only:** a `LIQUID` component has $\delta = 1$; every other component, and one of unknown texture, has $\delta = \delta_o$.
       - Cooked starch is hydrated and travels in the chyme, so it counts as dissolved without being sugar. Its remaining step is digestion, which the gut stage charges, so the sugars share is used once.
       - `SOFT` and `SOLID` are captured (T05.20) but deliberately not distinguished: no measured anchor separates them, and a third value moved no test meal by more than 12 min. T08.34 checks on the owner's data whether splitting them earns anything. Do not make the model read the difference, and do not drop the capture as unused.
@@ -132,15 +132,16 @@ Level F KMP module, `full` only (`com.ddiary.model`). See [spec 6.1–6.6](../sp
     - **Learning excludes hypo episodes:** a rescue part and carbs logged during a low never enter any fit (Behavior 13).
     - **Coefficients.** Each records the range it was measured over. A use outside that range is named where it is used, in the spec text or in a code comment linking here. All values are priors until the T08.34 fit on the owner's data, which the owner approves ([D437](../journal.md)).
 
-      | Symbol | Meaning | Prior | Source | Evidence | Measured over |
-      | :--- | :--- | :--- | :--- | :--- | :--- |
-      | $\delta_o$ | dissolved fraction, not liquid or unknown | 0.35 (0.3–0.4) | fit to the six points of [4] with $R$, $L$, $R_L$, $T_A$ as below | `hypothesis` | two 121 g carbohydrate soft mixed meals, plasma tracer appearance; their fat and protein are assumed (abstract only) |
-      | $R_L$ | liquid phase rate | 180 kcal/h | early phase of liquid glucose emptying, 3.2 kcal/min dilute [12][13]; jointly with [4] and the dextrose case | direction `research`, size `hypothesis` | liquid glucose, aspiration and scintigraphy; 15 g dextrose |
-      | $R$ | solid pool rate | 120 kcal/h | steady liquid glucose emptying 2–3 kcal/min [12][13]; a 300 kcal mixed meal [16] | linear shape `research` [15], value for solid mixed meals `hypothesis` | liquid glucose steady phase; one 300 kcal meal, solid scintigraphic marker |
-      | $L$ | solid lag | 30 min | lag phase of solid emptying, 30–60 min [15] | `research` | radiolabelled solid meals, scintigraphy, not plasma appearance |
-      | $T_A$ | gut floor | 10 min | fitted so 15 g dextrose is half absorbed at 15–20 min | `hypothesis` | glucose tablets only |
-      | $D_G$ | extra digestion time for non-sugar carbs | 25 min | carried from Behavior 12 | `hypothesis` | not measured |
-      | cluster | gap 120 min, 10 % left | — | the earlier app's cluster rule (research 0011 [24]) | `hypothesis` | not measured |
+      | Symbol | Meaning | Value | Source | Evidence | Range measured over | Quantity measured | Status |
+      | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+      | $\delta_o$ | dissolved fraction, not liquid or unknown | 0.35 (0.3–0.4) | fit to the six points of [4], with the other values as below | `hypothesis` | two 121 g carbohydrate soft mixed meals; their fat and protein assumed (60–150 and 300–400 kcal; abstract only) | plasma glucose appearance (tracer) | prior, awaiting T08.34 |
+      | $R_L$ | liquid phase rate | 180 kcal/h | early phase of liquid glucose emptying, 3.2 kcal/min dilute [12][13]; jointly with [4] and the dextrose case | direction `research`, size `hypothesis` | liquid glucose loads; one 15 g dextrose case | gastric emptying (aspiration, scintigraphy) | prior, awaiting T08.34 |
+      | $R$ | solid pool rate | 120 kcal/h | steady liquid glucose emptying, 2–3 kcal/min [12][13]; one 300 kcal mixed meal [16] | linear shape `research` [15]; value for solid mixed meals `hypothesis` | liquid glucose in its steady phase; one 300 kcal meal | gastric emptying (solid scintigraphic marker for [16]) | prior, awaiting T08.34 |
+      | $L$ | solid lag | 30 min | lag phase of solid emptying, 30–60 min [15] | `research` | radiolabelled solid meals | gastric emptying (scintigraphy), not plasma appearance | prior, awaiting T08.34 |
+      | $T_A$ | gut floor | 10 min | set so 15 g dextrose is half absorbed at 15–20 min | `hypothesis` | glucose tablets only | clinical onset of glucose tablets | prior, awaiting T08.34 |
+      | $D_G$ | extra digestion time for non-sugar carbs | 25 min | carried from Behavior 12 | `hypothesis` | not measured | — | prior, awaiting T08.34 |
+      | cluster | gap 120 min, 10 % left | — | the earlier app's cluster rule (research 0011 [24]) | `hypothesis` | not measured | — | prior, awaiting T08.34 |
+      | rescue thresholds | sugars share, low, fall rate | 0.8; 70 mg/dL; 2 mg/dL/min over 15 min | D407; level 1 hypoglycaemia (research 0012 [1]) | 70 mg/dL `research`, the others `hypothesis` | — | — | fixed safety boundary, never fitted or user-editable |
 
     - **Test cases** (half absorbed at the priors, with no fat brake; the inputs are the T08.32 test inputs, chosen to illustrate, not measured values):
 

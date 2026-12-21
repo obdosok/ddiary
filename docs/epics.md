@@ -421,7 +421,7 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
        4. [T08.33](tasks/C08/T08.33-remove-meal-absorption-v2.md), removal of version 2;
        5. [T08.36](tasks/C08/T08.36-meal-absorption-v3-wiring.md), the forecast and app wiring;
        6. [T08.35](tasks/C08/T08.35-personal-emptying-coefficients.md), the personal emptying coefficients;
-       7. alongside: [T05.20](tasks/C05/T05.20-meal-ai-texture-and-label-sugars.md), automatic capture, on hold for the owner
+       7. alongside: [T05.20](tasks/C05/T05.20-meal-ai-texture-and-label-sugars.md), automatic capture, in progress (unfrozen by the owner)
   11. [T08.28](tasks/C08/T08.28-model-personal-carb-factor.md) — experimental personal $K_{\text{carb}}$ from the user's meals, backtested before use (R3, M); the forecast's most valuable next input ([D311](journal.md), [D313](journal.md))
   12. [T08.5](tasks/C08/T08.5-model-personal-insulin-timings.md) — experimental personal insulin curve fitted from the user's history, backtested before use (R3, sliced later)
   13. [T08.4](tasks/C08/T08.4-model-kcarb-isf-and-iob-cob.md) — experimental personal ISF fitted from the user's correction episodes, backtested before use (R3, sliced later)
