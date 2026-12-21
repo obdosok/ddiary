@@ -19,6 +19,7 @@ import com.ddiary.model.ModelSnapshotException
 import com.ddiary.model.ModelSnapshotService
 import com.ddiary.ui.full.home.HomeIobState
 import com.ddiary.ui.full.home.IobCurveOrigin
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -45,19 +46,22 @@ internal class HomeIobSource(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     fun states(refreshMs: Long): Flow<HomeIobState> = flow {
-        emitAll(merge(changes, refreshTicks(refreshMs)).mapLatest { snapshotState() }.catch { emit(failed(it)) })
+        // A failed change signal or snapshot never ends the stream: the minute refresh keeps Home current.
+        val signals = changes.catch { logFailure(it) }
+        emitAll(merge(signals, refreshTicks(refreshMs)).mapLatest { snapshotState() })
     }
 
     private suspend fun snapshotState(): HomeIobState {
         val now = clock.nowUtcEpochMs()
-        return try {
-            toState(snapshots.snapshotAt(now, offsets.offsetSecondsAt(now)))
-        } catch (_: ModelSnapshotException) {
+        return runCatching { toState(snapshots.snapshotAt(now, offsets.offsetSecondsAt(now))) }.getOrElse { failure ->
+            if (failure is CancellationException || failure is Error) throw failure
+            // The service logs its own read failures; anything else is logged here.
+            if (failure !is ModelSnapshotException) logFailure(failure)
             HomeIobState.Failed
         }
     }
 
-    private fun failed(cause: Throwable): HomeIobState {
+    private fun logFailure(cause: Throwable) {
         logger.log(
             LogRecord(
                 traceId = TraceId(idGenerator.nextId()),
@@ -67,7 +71,6 @@ internal class HomeIobSource(
                 error = RedactedError.from(cause),
             ),
         )
-        return HomeIobState.Failed
     }
 
     private fun refreshTicks(refreshMs: Long): Flow<Unit> = flow {
@@ -94,8 +97,9 @@ internal fun toState(snapshot: ModelSnapshot): HomeIobState {
 }
 
 private fun ModelSnapshot.isManualCurve(insulinId: String): Boolean {
-    val default = DefaultInsulinCurves.forCatalogId(insulinId, InsulinCategory.BOLUS) as ExponentialInsulinCurve
-    val curve = curveFor(insulinId) as ExponentialInsulinCurve
+    val default = DefaultInsulinCurves.forCatalogId(insulinId, InsulinCategory.BOLUS) as? ExponentialInsulinCurve
+    val curve = curveFor(insulinId) as? ExponentialInsulinCurve
+    if (default == null || curve == null) return false
     return curve.peakMinutes != default.peakMinutes || curve.durationMinutes != default.durationMinutes
 }
 

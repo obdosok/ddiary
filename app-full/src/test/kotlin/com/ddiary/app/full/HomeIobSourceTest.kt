@@ -22,6 +22,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 
@@ -129,7 +131,7 @@ class HomeIobSourceTest {
     }
 
     @Test
-    fun aFailingChangeSignalIsAFailedStateAndIsLogged() = runBlocking {
+    fun aFailingChangeSignalIsLoggedAndTheRefreshKeepsGoing() = runBlocking {
         val failing = HomeIobSource(
             snapshots = ModelSnapshotService(
                 IobInsulin(), ShellFakeMealRepository(), IobProfile(), logger, CgmTestIds(),
@@ -140,8 +142,8 @@ class HomeIobSourceTest {
             logger = logger,
             idGenerator = CgmTestIds(),
         )
-        val state = withTimeout(TIMEOUT_MS) { failing.states(ONE_HOUR_MS).first { it is HomeIobState.Failed } }
-        assertEquals(HomeIobState.Failed, state)
+        val states = withTimeout(TIMEOUT_MS) { failing.states(refreshMs = 20L).take(2).toList() }
+        assertTrue(states.all { it is HomeIobState.Measured }, "states: $states")
         assertTrue("model.home_iob_failed" in logger.codes)
     }
 
