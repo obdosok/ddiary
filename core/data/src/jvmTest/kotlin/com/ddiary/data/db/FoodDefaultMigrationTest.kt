@@ -19,6 +19,9 @@ class FoodDefaultMigrationTest {
     @Test
     fun migratingFromVersionElevenCreatesAndSeedsTheFoodDefaults() {
         LevelADatabase.Schema.migrate(driver, oldVersion = 11, newVersion = 12).value
+        // 19.sqm adds sugars_share; this partial migration stops before it,
+        // so apply it by hand to compare with the fresh schema.
+        driver.execute(null, "ALTER TABLE food_default ADD COLUMN sugars_share REAL", 0)
         val migrated = LevelADatabase(driver).foodDefaultQueries.selectAll().executeAsList()
 
         val freshDriver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)

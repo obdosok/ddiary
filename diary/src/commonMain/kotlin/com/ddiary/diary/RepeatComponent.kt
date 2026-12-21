@@ -17,6 +17,7 @@ data class RepeatComponent(
     val texture: MealTexture?,
     val isDish: Boolean,
     val macroSource: MacroSource?,
+    val sugarsShare: Double? = null,
 )
 
 internal fun MealComponent.toRepeatComponent(): RepeatComponent = RepeatComponent(
@@ -30,4 +31,5 @@ internal fun MealComponent.toRepeatComponent(): RepeatComponent = RepeatComponen
     texture = texture,
     isDish = isDish,
     macroSource = macroSource,
+    sugarsShare = sugarsShare,
 )

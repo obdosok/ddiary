@@ -68,6 +68,7 @@ internal class MealRowMapper(private val queries: MealQueries) {
         carbsG = row.carbs_g,
         proteinG = row.protein_g,
         fatG = row.fat_g,
+        sugarsShare = row.sugars_share,
     ).toComponent()
 
     fun toSearchedComponent(row: SearchComponents): MealComponent = MealComponentColumns(
@@ -81,6 +82,7 @@ internal class MealRowMapper(private val queries: MealQueries) {
         carbsG = row.carbs_g,
         proteinG = row.protein_g,
         fatG = row.fat_g,
+        sugarsShare = row.sugars_share,
     ).toComponent()
 
     private fun toDuration(minutes: Long): MealDuration? =

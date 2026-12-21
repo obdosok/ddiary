@@ -134,6 +134,7 @@ internal fun MealComponent.toDraft(key: Long, formatter: MealNumberFormatter): M
         gramsPerUnit = grams,
         gramsText = grams?.let { formatter.formatCount(it) }.orEmpty(),
         texture = texture,
+        sugarsShare = sugarsShare,
         isDish = isDish,
         // Favourites are pinned from drafts, which always carry a source; manual is a new component's default.
         macroSource = macroSource ?: MacroSource.MANUAL,

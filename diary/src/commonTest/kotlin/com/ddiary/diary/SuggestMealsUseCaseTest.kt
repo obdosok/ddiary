@@ -156,6 +156,7 @@ class SuggestMealsUseCaseTest {
             name = "Banana, raw (medium)",
             nameRu = "Банан",
             texture = MealTexture.SOFT,
+            sugarsShare = 0.9,
         ).copy(
             naturalUnit = NaturalUnit.PIECE,
             unitGrams = 118.0,
@@ -183,6 +184,7 @@ class SuggestMealsUseCaseTest {
         assertEquals(118.0, piece.gramsPerUnit)
         assertEquals(Macronutrients(26.9, 1.3, 0.4), piece.macrosPerUnit)
         assertEquals(MealTexture.SOFT, piece.texture)
+        assertEquals(0.9, piece.sugarsShare)
         assertEquals(MacroSource.LIBRARY, piece.macroSource)
 
         val grams = useCase.search("RI").components.single()
@@ -236,6 +238,7 @@ class SuggestMealsUseCaseTest {
                         unitCount = 9.0,
                         texture = MealTexture.LIQUID,
                         macroSource = MacroSource.MANUAL,
+                        sugarsShare = 0.6,
                     ),
                 ),
                 timestamp = 7_000,
@@ -246,6 +249,7 @@ class SuggestMealsUseCaseTest {
 
         assertEquals(9.0, newestUse.unitCount)
         assertEquals(MealTexture.LIQUID, newestUse.texture)
+        assertEquals(0.6, newestUse.sugarsShare)
         assertEquals(MacroSource.HISTORY, newestUse.macroSource)
     }
 
@@ -331,6 +335,7 @@ class SuggestMealsUseCaseTest {
         unitCount: Double = 2.0,
         texture: MealTexture? = MealTexture.SOLID,
         macroSource: MacroSource? = MacroSource.MANUAL,
+        sugarsShare: Double? = null,
     ): MealComponent = MealComponent(
         name = name,
         naturalUnit = NaturalUnit.PIECE,
@@ -339,6 +344,7 @@ class SuggestMealsUseCaseTest {
         gramsPerUnit = 50.0,
         texture = texture,
         macroSource = macroSource,
+        sugarsShare = sugarsShare,
     )
 
     private fun mealReading(
@@ -379,6 +385,7 @@ class SuggestMealsUseCaseTest {
         name: String,
         nameRu: String? = null,
         texture: MealTexture? = null,
+        sugarsShare: Double? = null,
     ): FoodDefaultItem = FoodDefaultItem(
         name = name,
         naturalUnit = NaturalUnit.PIECE,
@@ -389,6 +396,7 @@ class SuggestMealsUseCaseTest {
         source = "test source",
         texture = texture,
         nameRu = nameRu,
+        sugarsShare = sugarsShare,
     )
 
     private class FakeFoodDefaultsSource : FoodDefaultsSource {

@@ -11,7 +11,8 @@ CREATE TABLE food_default (
     texture TEXT,
     small_grams REAL,
     large_grams REAL,
-    source TEXT NOT NULL CHECK (length(trim(source)) > 0)
+    source TEXT NOT NULL CHECK (length(trim(source)) > 0),
+    sugars_share REAL
 );
 
 -- Six sourced entries from tools/meal-ai-cli/src/main/resources/food-defaults.json (docs/specs/0003-core-data.md item 4).

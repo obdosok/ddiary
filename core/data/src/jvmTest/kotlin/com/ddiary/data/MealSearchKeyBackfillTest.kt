@@ -175,6 +175,7 @@ class MealSearchKeyBackfillTest {
             protein_g = 2.0,
             fat_g = 1.0,
             name_key = nameKey,
+            sugars_share = null,
         )
     }
 

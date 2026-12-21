@@ -38,6 +38,9 @@ class LlmRequestMigrationTest {
         driver.execute(null, "DROP TABLE nfc_pen", 0)
         driver.execute(null, "DROP TABLE activity_sample", 0)
         driver.execute(null, "DROP TABLE activity_session", 0)
+        for (table in listOf("food_default", "meal_component", "favourite_component")) {
+            driver.execute(null, "ALTER TABLE $table DROP COLUMN sugars_share", 0)
+        }
 
         LevelADatabase.Schema.migrate(driver, oldVersion = 15, newVersion = LevelADatabase.Schema.version).value
 
