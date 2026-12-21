@@ -13,7 +13,7 @@ class CarbsOnBoardTest {
 
     @Test
     fun hasVersionOfTheHovorkaModel() {
-        assertEquals(ModelVersion("carb-absorption-hovorka", 1), CarbsOnBoard.version)
+        assertEquals(ModelVersion("carb-absorption-hovorka", 2), CarbsOnBoard.version)
     }
 
     @Test
@@ -106,5 +106,64 @@ class CarbsOnBoardTest {
         val at = mealTime + minutes(1.0)
         assertEquals(0.0, CarbsOnBoard.at(at, listOf(meal)), tolerance)
         assertEquals(0.0, CarbsOnBoard.appearanceRate(at, listOf(meal)), tolerance)
+    }
+
+    /** Version 1 as it was before T08.29, the reference for "lag 0 gives exactly version 1". */
+    private fun versionOneAt(timeMs: Long, meal: MealCarbs): Double {
+        val minutes = (timeMs - meal.timeMs) / 60_000.0
+        if (minutes <= 0.0) return meal.carbsGrams
+        val x = minutes / (meal.absorptionTauMinutes ?: 40.0)
+        return if (x > 745.0) 0.0 else meal.carbsGrams * (1.0 + x) * exp(-x)
+    }
+
+    private fun versionOneRate(timeMs: Long, meal: MealCarbs): Double {
+        val minutes = (timeMs - meal.timeMs) / 60_000.0
+        if (minutes <= 0.0) return 0.0
+        val tau = meal.absorptionTauMinutes ?: 40.0
+        val x = minutes / tau
+        return if (x > 745.0) 0.0 else meal.carbsGrams * x * exp(-x) / tau
+    }
+
+    @Test
+    fun aLagOfZeroGivesExactlyVersionOne() {
+        val meals = listOf(
+            MealCarbs(mealTime, 50.0, 60.0, 0.0),
+            MealCarbs(mealTime, 30.0),
+            MealCarbs(mealTime, 9.0, 1e-3),
+        )
+        val offsets = listOf(-60_000L, 0L, 1L, 37_123L, 600_000L, 3_600_000L, 6_000_017L, 21_600_000L, 1L shl 40)
+        for (meal in meals) {
+            for (ms in offsets) {
+                val at = mealTime + ms
+                assertEquals(versionOneAt(at, meal), CarbsOnBoard.at(at, listOf(meal)))
+                assertEquals(versionOneRate(at, meal), CarbsOnBoard.appearanceRate(at, listOf(meal)))
+            }
+        }
+    }
+
+    @Test
+    fun duringTheLagNothingAppearsAndTheFullCarbsAreOnBoard() {
+        val lagged = MealCarbs(mealTime, 40.0, 30.0, lagMinutes = 10.0)
+        for (m in listOf(0.0, 5.0, 10.0)) {
+            assertEquals(40.0, CarbsOnBoard.at(mealTime + minutes(m), listOf(lagged)))
+            assertEquals(0.0, CarbsOnBoard.appearanceRate(mealTime + minutes(m), listOf(lagged)))
+        }
+        assertTrue(CarbsOnBoard.appearanceRate(mealTime + minutes(11.0), listOf(lagged)) > 0.0)
+    }
+
+    @Test
+    fun theLaggedCurveIsTheUnlaggedCurveShiftedByTheLag() {
+        val lagged = MealCarbs(mealTime, 40.0, 30.0, lagMinutes = 10.0)
+        val plain = MealCarbs(mealTime, 40.0, 30.0)
+        for (m in listOf(1.0, 25.0, 60.0, 200.0)) {
+            val shifted = mealTime + minutes(m + 10.0)
+            val unshifted = mealTime + minutes(m)
+            assertEquals(CarbsOnBoard.at(unshifted, listOf(plain)), CarbsOnBoard.at(shifted, listOf(lagged)), 1e-9)
+            assertEquals(
+                CarbsOnBoard.appearanceRate(unshifted, listOf(plain)),
+                CarbsOnBoard.appearanceRate(shifted, listOf(lagged)),
+                1e-9,
+            )
+        }
     }
 }

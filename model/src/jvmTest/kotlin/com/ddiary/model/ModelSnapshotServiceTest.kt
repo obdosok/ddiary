@@ -3,7 +3,7 @@ package com.ddiary.model
 import com.ddiary.dataf.ManualInsulinTiming
 import com.ddiary.dataf.ModelProfile
 import com.ddiary.domain.insulin.InsulinCategory
-import kotlin.math.abs
+import com.ddiary.domain.meal.MealTexture
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -177,13 +177,13 @@ class ModelSnapshotServiceTest {
             mealReading(now + 1, 50.0),
         )
         val result = snapshot()
-        val expected = CarbsOnBoard.at(now, listOf(MealCarbs(now - 6 * hour, 30.0), MealCarbs(now, 20.0)))
+        val expected = CarbsOnBoard.at(now, listOf(MealCarbs(now - 6 * hour, 30.0, 60.0), MealCarbs(now, 20.0, 60.0)))
         assertEquals(expected, result.cobGrams, tolerance)
         assertEquals(listOf((now - 6 * hour) until (now + 1)), meals.requests)
     }
 
     @Test
-    fun theSnapshotCarriesTheMealsThatFeedCobWithTheDefaultAbsorptionTime() = runTest {
+    fun theSnapshotCarriesTheMealsThatFeedCob() = runTest {
         meals.readings = listOf(
             mealReading(now - 6 * hour - 1, 100.0),
             mealReading(now - 6 * hour, 30.0),
@@ -192,30 +192,31 @@ class ModelSnapshotServiceTest {
             mealReading(now + 1, 50.0),
         )
         val result = snapshot()
-        assertEquals(listOf(MealCarbs(now - 6 * hour, 30.0), MealCarbs(now, 20.0)), result.meals)
+        assertEquals(listOf(MealCarbs(now - 6 * hour, 30.0, 60.0), MealCarbs(now, 20.0, 60.0)), result.meals)
         assertEquals(CarbsOnBoard.at(now, result.meals), result.cobGrams, tolerance)
     }
 
     @Test
-    fun aMappedAbsorptionTimeChangesCobAndTheMealOnlyForItsOwnMeal() = runTest {
-        val mapped = ModelSnapshotService(
-            insulin, meals, profile, RecordingLogger(), CountingIdGenerator(),
-            absorptionTauFor = { reading -> if (reading.eventTime.utcEpochMs == now - hour) 80.0 else null },
+    fun snapshotMealsAreTheMealAbsorptionPartsOfEachMeal() = runTest {
+        val beerWithNuts = mealOf(
+            part(20.0, MealTexture.LIQUID, 0.05),
+            part(6.0, MealTexture.SOLID, null, fatProteinKcal = 265.0),
         )
-        meals.readings = listOf(mealReading(now - hour, 50.0), mealReading(now, 20.0))
-        val result = mapped.snapshotAt(now, offsetSeconds)
-        assertEquals(listOf(MealCarbs(now - hour, 50.0, 80.0), MealCarbs(now, 20.0, null)), result.meals)
-        assertEquals(CarbsOnBoard.at(now, result.meals), result.cobGrams, tolerance)
-        val defaultTau = CarbsOnBoard.at(now, listOf(MealCarbs(now - hour, 50.0), MealCarbs(now, 20.0)))
-        assertTrue(abs(result.cobGrams - defaultTau) > 1e-3)
+        meals.readings = listOf(mealReading(now - hour, beerWithNuts), mealReading(now, 20.0))
+        val result = snapshot()
+        val expected = MealAbsorption.partsOf(now - hour, beerWithNuts) +
+            MealAbsorption.partsOf(now, mealReading(now, 20.0).meal)
+        assertEquals(expected, result.meals)
+        assertEquals(3, result.meals.size)
+        assertEquals(CarbsOnBoard.at(now, expected), result.cobGrams, tolerance)
     }
 
     @Test
-    fun theDefaultMappingKeepsTheFortyMinuteAbsorptionTime() = runTest {
+    fun aTotalsOnlyMealGetsTheUnknownTexturePartWithoutLag() = runTest {
         meals.readings = listOf(mealReading(now - hour, 50.0))
         val result = snapshot()
-        assertEquals(listOf(MealCarbs(now - hour, 50.0)), result.meals)
-        assertEquals(CarbsOnBoard.at(now, listOf(MealCarbs(now - hour, 50.0))), result.cobGrams, tolerance)
+        assertEquals(listOf(MealCarbs(now - hour, 50.0, 60.0, 0.0)), result.meals)
+        assertEquals(CarbsOnBoard.at(now, result.meals), result.cobGrams, tolerance)
     }
 
     @Test

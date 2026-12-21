@@ -63,7 +63,7 @@ object ForecastBacktest {
     private fun mealGroup(context: ForecastContext): BacktestGroup {
         val recent = context.meals.filter { it.timeMs in context.nowMs - MEAL_WINDOW_MS..context.nowMs }
         return when {
-            recent.any { it.speedClass == MealSpeedClass.SLOW } -> BacktestGroup.SLOW
+            recent.any { it.isSlow() } -> BacktestGroup.SLOW
             recent.isNotEmpty() -> BacktestGroup.FAST
             else -> BacktestGroup.NO_MEAL
         }

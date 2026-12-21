@@ -21,7 +21,7 @@ import com.ddiary.forecast.HypotheticalDose
 import com.ddiary.forecast.ForecastResult
 import com.ddiary.forecast.GlucoseForecastEngine
 import com.ddiary.forecast.InsulinCurveOrigin
-import com.ddiary.forecast.MealSpeedClass
+import com.ddiary.model.MealAbsorption
 import com.ddiary.model.ModelParameterSet
 import com.ddiary.model.ModelSnapshot
 import com.ddiary.model.ModelSnapshotException
@@ -163,7 +163,7 @@ class ForecastProviderTest {
     }
 
     @Test
-    fun mealsMapToSpeedClassesAndAMealWithoutCarbsIsDropped() = runBlocking {
+    fun mealsMapToMealAbsorptionPartsAndAMealWithoutCarbsIsDropped() = runBlocking {
         meals = listOf(
             meal(ageMin = 30, carbs = 40.0, fat = 5.0, protein = 5.0),
             meal(ageMin = 60, carbs = 40.0, fat = 20.0, protein = 20.0),
@@ -172,7 +172,9 @@ class ForecastProviderTest {
         )
         provider().run()
         val mapped = contexts.single().meals
-        assertEquals(listOf(MealSpeedClass.FAST, MealSpeedClass.SLOW), mapped.map { it.speedClass })
+        val expected = meals.take(2).map { MealAbsorption.partsOf(it.eventTime.utcEpochMs, it.meal) }
+        assertEquals(expected, mapped.map { it.parts })
+        assertEquals(listOf(65.0, 260.0), mapped.map { it.fatProteinKcal })
         assertEquals(listOf(40.0, 40.0), mapped.map { it.carbsGrams })
         assertEquals(listOf(NOW - 30 * MINUTE, NOW - 60 * MINUTE), mapped.map { it.timeMs })
     }

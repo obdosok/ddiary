@@ -1,5 +1,7 @@
 package com.ddiary.forecast.cli
 
+import com.ddiary.domain.meal.MealComponent
+import com.ddiary.domain.meal.MealTexture
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -59,5 +61,48 @@ class CsvTableTest {
             DiaryCsv.insulin("i.csv", "timeMs,units,insulinId\n1000,2,")
         }
         assertEquals("i.csv line 2: column 3 is empty", dose.message)
+    }
+
+    @Test
+    fun anOldFormatMealsFileHasNoComponents() {
+        val meals = DiaryCsv.meals("m.csv", "timeMs,carbsGrams,fatGrams,proteinGrams\n1000,40,5,")
+        assertEquals(MealRow(1000, 40.0, 5.0, null), meals.single())
+        assertTrue(meals.single().components.isEmpty())
+    }
+
+    @Test
+    fun theComponentsColumnGivesTextureSugarsShareAndMacrosPerComponent() {
+        val text = "timeMs,carbsGrams,fatGrams,proteinGrams,components\n" +
+            "1000,26,25,10,liquid|0.05|20||;solid||6|25|10\n" +
+            "2000,40,,,\n" +
+            "3000,30,,,||30||"
+        val meals = DiaryCsv.meals("m.csv", text)
+        val (beer, nuts) = meals[0].components
+        assertEquals(MealTexture.LIQUID, beer.texture)
+        assertEquals(0.05, beer.sugarsShare)
+        fun macros(c: MealComponent) = c.totalMacros.let { listOf(it.carbsGrams, it.fatGrams, it.proteinGrams) }
+        assertEquals(listOf(20.0, 0.0, 0.0), macros(beer))
+        assertEquals(MealTexture.SOLID, nuts.texture)
+        assertNull(nuts.sugarsShare)
+        assertEquals(listOf(6.0, 25.0, 10.0), macros(nuts))
+        assertTrue(meals[1].components.isEmpty())
+        val unknown = meals[2].components.single()
+        assertNull(unknown.texture)
+        assertNull(unknown.sugarsShare)
+        assertEquals(30.0, unknown.totalMacros.carbsGrams)
+    }
+
+    @Test
+    fun aBadComponentFailsWithTheLineNumberAndNoValue() {
+        val bad = listOf(
+            "gooey|0.5|20||", "soft|1.5|20||", "soft|0.5|-20||", "soft|0.5|||", "soft|0.5|20|1", "soft|x|20||",
+        )
+        for (cell in bad) {
+            val e = assertFailsWith<CsvFormatException> {
+                DiaryCsv.meals("m.csv", "timeMs,carbsGrams,fatGrams,proteinGrams,components\n1000,20,,,$cell")
+            }
+            assertTrue(e.message.orEmpty().startsWith("m.csv line 2: component 1"), e.message)
+            assertTrue("gooey" !in e.message.orEmpty() && "1.5" !in e.message.orEmpty(), e.message)
+        }
     }
 }
