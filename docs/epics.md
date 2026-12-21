@@ -415,13 +415,13 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
   10. [T10.62](tasks/C10/T10.62-home-iob-cob-tiles.md) — Home tile row: last bolus only (defect fix), carbs in 24 h, IOB and COB inside the Insulin and Food tiles (R3, M, two PRs); part 1 (Level A defect fix) before T08.28, part 2 after the forecast's speed classes reach main ([D318](journal.md), [D319](journal.md))
      - [T10.63](tasks/C10/T10.63-home-tile-last-line-clip.md) — Home tile last line squeezed and clipped at font scale 1.3 (R1, S); a defect from T10.62 part 1, before T08.28
      - [T08.29](tasks/C08/T08.29-meal-absorption-texture-sugars.md) — the model's meal absorption policy: texture, sugars share and a smooth fat-protein shift (R3, L, two PRs), then T10.62 part 2b, then T08.28 ([D397](journal.md), [D400](journal.md), [D401](journal.md)); [T08.30](tasks/C08/T08.30-food-library-sugars-share.md) fills the library's sugars share; then the target model in the re-planned order ([D437](journal.md)–[D439](journal.md)):
-       1. [T08.34](tasks/C08/T08.34-meal-timing-backtest-deconvolved.md), the meal timing backtest with insulin deconvolved; it absorbs [T08.31](tasks/C08/T08.31-meal-onset-lag-backtest.md);
-       2. the fit on the owner's data, which he approves;
+       1. [T05.21](tasks/C05/T05.21-meal-ai-sugars-in-meal-mode.md), sugars per component from the meal AI in MEAL mode, and [T08.30](tasks/C08/T08.30-food-library-sugars-share.md), the library's sugars share and texture, so the sugars-share ramp has real inputs;
+       2. ([T08.34](tasks/C08/T08.34-meal-timing-backtest-deconvolved.md), the backtest, is dropped by the owner until he asks for it; the coefficients stay priors);
        3. [T08.32](tasks/C08/T08.32-gastric-emptying-queue-model.md), the gastric emptying queue as version 3;
        4. [T08.33](tasks/C08/T08.33-remove-meal-absorption-v2.md), removal of version 2;
        5. [T08.36](tasks/C08/T08.36-meal-absorption-v3-wiring.md), the forecast and app wiring;
        6. [T08.35](tasks/C08/T08.35-personal-emptying-coefficients.md), the personal emptying coefficients;
-       7. alongside: [T05.20](tasks/C05/T05.20-meal-ai-texture-and-label-sugars.md), automatic capture, in progress (unfrozen by the owner)
+       7. done: [T05.20](tasks/C05/T05.20-meal-ai-texture-and-label-sugars.md), automatic texture capture
   11. [T08.28](tasks/C08/T08.28-model-personal-carb-factor.md) — experimental personal $K_{\text{carb}}$ from the user's meals, backtested before use (R3, M); the forecast's most valuable next input ([D311](journal.md), [D313](journal.md))
   12. [T08.5](tasks/C08/T08.5-model-personal-insulin-timings.md) — experimental personal insulin curve fitted from the user's history, backtested before use (R3, sliced later)
   13. [T08.4](tasks/C08/T08.4-model-kcarb-isf-and-iob-cob.md) — experimental personal ISF fitted from the user's correction episodes, backtested before use (R3, sliced later)
