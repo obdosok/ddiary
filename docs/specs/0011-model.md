@@ -131,7 +131,7 @@ Level F KMP module, `full` only (`com.ddiary.model`). See [spec 6.1–6.6](../sp
       - Bread eaten during a low is then treated as fast liquid sugar. That is physiologically false on purpose and lasts only while the low does. A forecast that misses a low being treated is wrong at the moment it matters most, so we do not take the pessimistic error. Do not "fix" it into correctness.
       - The thresholds are fixed in code and never user-editable, at any tier ([D439](../journal.md)).
     - **Learning excludes hypo episodes:** a rescue part and carbs logged during a low never enter any fit (Behavior 13).
-    - **Coefficients.** Each records the range it was measured over. A use outside that range is named where it is used, in the spec text or in a code comment linking here. All values are priors until the T08.34 fit on the owner's data, which the owner approves ([D437](../journal.md)).
+    - **Coefficients.** Each records the range it was measured over. A use outside that range is named where it is used, in the spec text or in a code comment linking here. All values are priors until the T08.34 fit on the owner's data, which the owner approves ([D437](../journal.md)). The fit is pooled over all of his meals, and a coefficient that does not earn a visible improvement across the whole history is not added (owner).
 
       | Symbol | Meaning | Value | Source | Evidence | Range measured over | Quantity measured | Status |
       | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
