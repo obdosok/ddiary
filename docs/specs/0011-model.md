@@ -167,15 +167,15 @@ Level F KMP module, `full` only (`com.ddiary.model`). See [spec 6.1–6.6](../sp
       | Dextrose 15 g (rescue) | 18 min | 18 min (detector) |
       | Dextrose 6 g, outside a low | 11 min | 11 min |
       | Beer 0.5 l (18 g carbs, $s$ 0.3) | 32 min | 50 min |
-      | Buckwheat, 20 g carbs | 61 min | 61 min |
-      | Buckwheat, 62 g carbs | 94 min | 94 min |
+      | Buckwheat, 20 g carbs | 64 min | 64 min |
+      | Buckwheat, 62 g carbs | 93 min | 93 min |
       | Buckwheat with cutlets (62 g carbs, 767 kcal) | 146 min | 146 min |
-      | Pancakes with butter (60 g carbs) | 109 min | 112 min |
+      | Pancakes with butter (60 g carbs) | 110 min | 110 min |
       | Ice cream 100 g ($s$ 0.9) | 25 min | 25 min |
       | Ice cream 45 min after buckwheat with a cutlet (cluster) | — | ice cream itself 25 min from when it is eaten, the same as alone; the whole meal 81 min from the first bite of buckwheat |
       | Milk chocolate 50 g ($s$ 0.9, 15 g fat) | — | 30 min |
-      | [4] fast meal, 121 g (measured 100 min) | — | 118 min |
-      | [4] slower meal, 121 g (measured 175 min) | — | 146 min |
+      | [4] fast meal, 121 g (measured 100 min) | — | 120 min |
+      | [4] slower meal, 121 g (measured 175 min) | — | 147 min |
 
       Knowing the texture never makes a meal slower. The fit to the six [4] points has an RMS of about 23 min. That is worse than Behavior 12, which reached the slow anchor through a multiplier tuned to that very meal, so its fit was circular.
     - **Sequences** (the later item's 5 % / 50 % / 90 % absorbed, counted from when it was eaten, against the same item eaten alone; same script and priors as above):
@@ -188,7 +188,7 @@ Level F KMP module, `full` only (`com.ddiary.model`). See [spec 6.1–6.6](../sp
       | Buckwheat 200 g with a cutlet, then ice cream 100 g at +45 min | 6 / 25 / 46 min | 6 / 25 / 46 min |
 
       In the second sequence the buckwheat itself is half absorbed at 100 min instead of 79, because the bun's kcal join its pool. Single foods for the "not modelled" list below: cake 80 g (40 g carbs, $s$ 0.55, 16 g fat) at 12 / 46 / 119 min, a white bun at 13 / 76 / 135 min and spaghetti at 14 / 78 / 139 min.
-    - **Inputs of the cases** (carbs, fat and protein in g; texture; sugars share $s$). The rows without an entry here (buckwheat 20 g and 62 g, buckwheat with cutlets at 767 kcal, pancakes, the [4] meals) keep their inputs in the T08.32 test inputs.
+    - **Inputs of the cases** (carbs, fat and protein in g; texture; sugars share $s$). They are the dictionary `F` of the case script, so the script and this table are one source. In the "Texture unknown" column the texture is unknown and the sugars share is as stated.
 
       | Item | Carbs | Fat | Protein | Texture | $s$ |
       | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -204,13 +204,22 @@ Level F KMP module, `full` only (`com.ddiary.model`). See [spec 6.1–6.6](../sp
       | Cutlet 100 g | 8 | 15 | 15 | not liquid | 0 |
       | Bun 60 g (second sequence) | 30 | 5 | 5 | not liquid | 0.2 |
       | Buckwheat with a cutlet (third sequence) | 48 | 17 | 23 | not liquid | 0.02 |
+      | Dextrose 15 g, rescue | 15 | 0 | 0 | rescue ($\delta = 1$, $s = 1$) | 1.0 |
+      | Buckwheat, 20 g carbs | 20 | 1 | 4 | not liquid | 0.02 |
+      | Buckwheat, 62 g carbs | 62 | 3 | 12 | not liquid | 0.02 |
+      | Buckwheat with cutlets, 767 kcal | 62 | 39 | 42 | not liquid | 0.02 |
+      | Pancakes with butter | 60 | 20 | 12 | not liquid | 0.1 |
+      | [4] fast meal | 121 | 5 | 15 | unknown | unknown (0) |
+      | [4] slower meal | 121 | 22 | 38 | unknown | unknown (0) |
+
+      The [4] carbohydrate is the paper's 121 g. Their fat and protein are **assumptions** within the ranges named in the $\delta_o$ row (about 105 and 350 kcal), because only the abstract was available.
 
     - **Deliberately not modelled:**
       - **Starch type:** a white bun and spaghetti come out the same, half at about 76 and 78 min. One flag cannot separate even those two: the flour is the same, but dense pasta digests slowly. A cake differs only through its sugars, half at 46 min at $s$ 0.55. The owner's rule is to stop at a simple model that the LLM cannot fantasise into.
       - **Fibre.**
       - **A full stomach slowing liquids:** beer 60 min after a dinner comes out as fast as beer alone, half at 32 min, because the liquid phase is usually empty by then. This is an untested assumption (`hypothesis`); the owner has not confirmed it from his sensor.
     - **Known limits:**
-      - the two [4] meals come out about 28 min apart against the measured 75, because nothing we log separates them beyond their fat and protein kcal;
+      - the two [4] meals come out about 27 min apart against the measured 75, because nothing we log separates them beyond their fat and protein kcal;
       - **$R$ most likely rises with meal size.** This is one limit seen from both ends, and its direction is clear: the small meal empties too fast and the large one too slow.
         - **Small:** a 300 kcal mixed meal is about 81 % emptied at 2 h, against the measured 40–76 % [16].
         - **Large:** a 767 kcal fatty dinner is about 44 % absorbed by 2 h, below what the owner's sensor curves show.
