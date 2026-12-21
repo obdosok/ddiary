@@ -120,6 +120,7 @@ Level F KMP module, `full` only (`com.ddiary.model`). See [spec 6.1–6.6](../sp
       - **No double charge for starch:** the ramp's floor is $\delta_o$, so starchy food (white bread, mash with a cutlet) is unchanged and still pays only in the gut stage. This is why the earlier $\delta = s$ was removed, and the ramp does not bring it back.
       - **A ramp, not a step at 0.8:** there is no cliff between 79 % and 81 % sugars.
       - **Not the glycaemic index:** it mixes height with speed, fructose has a low index though it is fast, and the meal AI would have to invent it for mixed dishes.
+      - **Fat does not slow the dissolved part:** 50 g of milk chocolate (s 0.9, 15 g fat) reaches half at about 30 min, as fast as ice cream. This matches the owner's sensor experience: chocolate melts in the mouth and raises his glucose like ice cream does (`observation`, one person).
       - **The solid lag stays constant:** sugars already act in two places, the ramp and the gut stage. A third would count the same property again.
       - `SOFT` and `SOLID` are captured (T05.20) but deliberately not distinguished: no measured anchor separates them, and a third value moved no test meal by more than 12 min. T08.34 checks on the owner's data whether splitting them earns anything. Do not make the model read the difference, and do not drop the capture as unused.
     - **Liquid phase:** the dissolved carbs of a cluster leave together at $R_L$ kcal/h of their carbohydrate energy, with no lag.
@@ -176,7 +177,6 @@ Level F KMP module, `full` only (`com.ddiary.model`). See [spec 6.1–6.6](../sp
         - **Caveats:** [16] tracks a solid marker, so it is not like for like. [4]'s tracer meal of similar size had about 35 % by 2 h, so the large-meal side is the weaker of the two.
         - **The leading hypothesis** is a size-dependent $R$ (Hunt, research 0011 [11]). It is not added now ([D437](../journal.md)). It is a named question for T08.34, and the owner's meals span a wide range of sizes.
       - at 4 h the 300 kcal meal is about 100 % emptied, against 84–98 % [16];
-      - **Fat does not slow the dissolved part:** 50 g of milk chocolate reaches half at about 30 min, as fast as ice cream. Whether that matches the owner's sensor curves is an open question put to him;
       - suspected gastroparesis would lower $R$ and $R_L$ for him personally;
       - alcohol is not modelled ([D399](../journal.md)).
     - **Personal values:** $R$, $R_L$ and $L$ may be set manually on the model parameters screen, where manual wins (Behavior 9). Food properties ($\delta_o$, $D_G$, $T_A$) and the rescue thresholds are never user-editable.
