@@ -39,6 +39,7 @@ internal suspend fun ComposerDependencies.perform(undo: PendingUndo, traceId: Tr
             is HistoryRecord.Glucose -> undoSave.undoEdit(previous.reading, traceId)
             is HistoryRecord.Insulin -> undoSave.undoEdit(previous.record, traceId)
             is HistoryRecord.Meal -> undoSave.undoEdit(previous.meal, traceId)
+            is HistoryRecord.Activity -> error("Activity edits are undone through ActivityEntryService")
         }
         is PendingUndo.Activity -> undo.run(traceId)
     }

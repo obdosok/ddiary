@@ -14,6 +14,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -115,8 +116,15 @@ class WatchServerSocketTest {
         val served = listeningPort()
         val idle = List(MAX_CONNECTIONS) { Socket("127.0.0.1", served) }
         try {
-            Thread.sleep(300)
-            val reply = request(served, "GET /info.json HTTP/1.1\r\n\r\n")
+            // Wait for the cap rather than sampling one moment: the server still has to accept
+            // the idle sockets, which takes longer than any fixed sleep under a parallel build.
+            var reply = ""
+            withTimeout(10_000) {
+                while (!reply.startsWith("HTTP/1.1 503")) {
+                    delay(50)
+                    reply = request(served, "GET /info.json HTTP/1.1\r\n\r\n")
+                }
+            }
             assertTrue(reply.startsWith("HTTP/1.1 503"), reply)
         } finally {
             idle.forEach { it.close() }
