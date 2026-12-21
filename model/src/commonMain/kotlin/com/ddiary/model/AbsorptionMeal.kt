@@ -8,7 +8,7 @@ data class AbsorptionMeal(
 ) {
     init {
         require(durationMinutes == null || (durationMinutes.isFinite() && durationMinutes >= 0.0)) {
-            "Meal duration must be null or finite and not negative, got $durationMinutes"
+            "Meal duration must be null or finite and not negative"
         }
     }
 }

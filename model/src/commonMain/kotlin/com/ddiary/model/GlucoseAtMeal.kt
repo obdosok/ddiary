@@ -9,7 +9,7 @@ import kotlin.math.abs
  */
 data class GlucoseAtMeal(val mgDl: Double, val fallMgDlPerMin: Double?) {
     init {
-        require(mgDl.isFinite() && mgDl > 0.0) { "Glucose must be finite and positive, got $mgDl" }
+        require(mgDl.isFinite() && mgDl > 0.0) { "Glucose must be finite and positive" }
         require(fallMgDlPerMin == null || fallMgDlPerMin.isFinite()) { "Fall rate must be null or finite" }
     }
 

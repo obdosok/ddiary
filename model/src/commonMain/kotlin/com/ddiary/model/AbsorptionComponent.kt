@@ -17,7 +17,7 @@ data class AbsorptionComponent(
             "Absorption grams must be finite and not negative"
         }
         require(sugarsShare == null || (sugarsShare.isFinite() && sugarsShare in 0.0..1.0)) {
-            "Sugars share must be null or within 0..1, got $sugarsShare"
+            "Sugars share must be null or within 0..1"
         }
     }
 
