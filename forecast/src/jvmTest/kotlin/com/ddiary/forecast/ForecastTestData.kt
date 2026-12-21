@@ -22,6 +22,8 @@ internal fun context(
     extras: Map<String, Double> = emptyMap(),
 ) = ForecastContext(NOW_MS, readings, emptySnapshot, emptyList(), horizonMinutes = horizonMinutes, extras = extras)
 
+internal val NO_BASIS = ForecastBasis(InsulinCurveOrigin.DEFAULT, null)
+
 internal fun point(timeMs: Long, mgDl: Double = 100.0) = ForecastPoint(timeMs, mgDl, mgDl - 10, mgDl + 10)
 
 internal fun result(
@@ -30,4 +32,4 @@ internal fun result(
     modelId: String = "m",
     modelVersion: Int = 1,
     lowConfidenceFromMinutes: Int? = null,
-) = ForecastResult(points, modelId, modelVersion, emptyList(), health, lowConfidenceFromMinutes)
+) = ForecastResult(points, modelId, modelVersion, emptyList(), health, lowConfidenceFromMinutes, NO_BASIS)

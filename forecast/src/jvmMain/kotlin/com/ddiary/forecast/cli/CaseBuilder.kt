@@ -65,7 +65,7 @@ class CaseBuilder(
         val recentDoses = doses.filter { it.timeMs in since..origin }
         val forecastMeals = recentMeals.map { ForecastMeal(it.timeMs, it.carbsGrams, speedClassOf(it)) }
         val carbs = forecastMeals.map { MealCarbs(it.timeMs, it.carbsGrams, it.speedClass.absorptionTauMinutes) }
-        val curveFor = { id: String -> DefaultInsulinCurves.forCatalogId(id, InsulinCategory.BOLUS) }
+        val curveFor = { id: String -> model.curve ?: DefaultInsulinCurves.forCatalogId(id, InsulinCategory.BOLUS) }
         val snapshot = ModelSnapshot(
             origin, parameters, curveFor, recentDoses,
             InsulinOnBoard.at(origin, recentDoses, curveFor), CarbsOnBoard.at(origin, carbs),
