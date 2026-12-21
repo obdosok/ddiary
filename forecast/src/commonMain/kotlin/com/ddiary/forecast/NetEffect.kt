@@ -1,9 +1,8 @@
 package com.ddiary.forecast
 
 import com.ddiary.model.BolusDose
-import com.ddiary.model.CarbsOnBoard
+import com.ddiary.model.CarbAppearance
 import com.ddiary.model.InsulinActionCurve
-import com.ddiary.model.MealCarbs
 import com.ddiary.model.ModelVersion
 
 private const val MS_PER_MINUTE = 60_000L
@@ -34,14 +33,15 @@ internal fun forecastHealth(context: ForecastContext): ForecastHealth {
 
 /**
  * Net glucose effect of insulin and meals in mg/dL (module spec 0012 rule 3, evidence `research`):
- * `dG/dt = -ISF * sum(units * activity) + K_carb * appearanceRate`. Basal insulin is never an input.
+ * `dG/dt = -ISF * sum(units * activity) + K_carb * appearanceRate`, the rate read from the snapshot's
+ * `CarbAppearance`. Basal insulin is never an input.
  */
 internal class NetEffect(
     private val isf: Double,
     private val carbFactor: Double,
     private val doses: List<BolusDose>,
     private val curveFor: (String) -> InsulinActionCurve,
-    private val meals: List<MealCarbs>,
+    private val carbs: CarbAppearance,
 ) {
     private val curves = mutableMapOf<String, InsulinActionCurve>()
 
@@ -54,7 +54,7 @@ internal class NetEffect(
             val minutes = (timeMs - dose.timeMs).toDouble() / MS_PER_MINUTE
             dose.units * curveOf(dose.insulinId).activity(minutes)
         }
-        return -isf * insulin + carbFactor * CarbsOnBoard.appearanceRate(timeMs, meals)
+        return -isf * insulin + carbFactor * carbs.rateAt(timeMs)
     }
 
     /** Midpoint-rule integral of the rate over `[fromMs, toMs]` in mg/dL; 0 when the interval is empty. */
@@ -81,8 +81,8 @@ internal class NetEffect(
             val carbFactor = snapshot.parameters.carbFactor?.value
             if (isf == null || carbFactor == null) return null
             val hypothetical = context.hypotheticalDoses.map { BolusDose(it.timeMs, it.units, it.insulinId) }
-            val meals = context.meals.flatMap { it.parts }
-            return NetEffect(isf, carbFactor, snapshot.bolusDoses + hypothetical, snapshot.curveFor, meals)
+            val doses = snapshot.bolusDoses + hypothetical
+            return NetEffect(isf, carbFactor, doses, snapshot.curveFor, snapshot.carbAppearance)
         }
     }
 }

@@ -73,7 +73,9 @@ class HomeIobSourceTest {
         insulin: InsulinRangeReadRepository,
         profile: ModelProfileRepository = IobProfile(),
     ) = HomeIobSource(
-        snapshots = ModelSnapshotService(insulin, ShellFakeMealRepository(), profile, logger, CgmTestIds()),
+        snapshots = ModelSnapshotService(
+            insulin, ShellFakeMealRepository(), noGlucoseRead, profile, logger, CgmTestIds(),
+        ),
         changes = diaryChanges(insulin, ShellFakeMealRepository(), clock),
         clock = clock,
         offsets = ZeroOffsets,
@@ -134,7 +136,7 @@ class HomeIobSourceTest {
     fun aFailingChangeSignalIsLoggedAndTheRefreshKeepsGoing() = runBlocking {
         val failing = HomeIobSource(
             snapshots = ModelSnapshotService(
-                IobInsulin(), ShellFakeMealRepository(), IobProfile(), logger, CgmTestIds(),
+                IobInsulin(), ShellFakeMealRepository(), noGlucoseRead, IobProfile(), logger, CgmTestIds(),
             ),
             changes = flow { error("read failed") },
             clock = clock,

@@ -2,7 +2,6 @@ package com.ddiary.forecast
 
 import com.ddiary.domain.meal.MealTexture
 import com.ddiary.model.BolusDose
-import com.ddiary.model.CarbsOnBoard
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -97,15 +96,21 @@ class NetEffectTest {
     }
 
     @Test
-    fun everyPartOfAMealFeedsTheRiseWithItsOwnLag() {
-        val beer = mealPart(20.0, MealTexture.LIQUID, 0.05)
-        val nuts = mealPart(6.0, MealTexture.SOLID, null, fatProteinKcal = 265.0)
-        val meal = componentMeal(NOW_MS, listOf(beer, nuts))
-        val net = effect(baselineContext(meals = listOf(meal)))
-        val expected = TEST_CARB_FACTOR * CarbsOnBoard.appearanceRate(NOW_MS + 20 * MINUTE_MS, meal.parts)
-        assertEquals(expected, net.ratePerMinute(NOW_MS + 20 * MINUTE_MS), 1e-12)
-        assertEquals(0.0, net.ratePerMinute(NOW_MS + 2 * MINUTE_MS), 1e-12)
+    fun theRateIsCarbFactorTimesTheSnapshotsCarbAppearance() {
+        val meal = componentMeal(
+            NOW_MS,
+            listOf(mealPart(20.0, MealTexture.LIQUID, 0.05), mealPart(6.0, MealTexture.SOLID, null, 265.0)),
+        )
+        val context = baselineContext(meals = listOf(meal))
+        val net = effect(context)
+        val minutes = listOf(2L, 20L, 45L, 90L)
+        minutes.forEach {
+            val timeMs = NOW_MS + it * MINUTE_MS
+            val expected = TEST_CARB_FACTOR * context.snapshot.carbAppearance.rateAt(timeMs)
+            assertEquals(expected, net.ratePerMinute(timeMs), 1e-12)
+        }
+        assertTrue(net.ratePerMinute(NOW_MS + 20 * MINUTE_MS) > 0.0)
         val total = TEST_CARB_FACTOR * 26.0
-        assertEquals(total, longRun(baselineContext(meals = listOf(meal))), total * ONE_PERCENT)
+        assertEquals(total, longRun(context), total * ONE_PERCENT)
     }
 }

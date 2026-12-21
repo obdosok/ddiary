@@ -1,13 +1,12 @@
 package com.ddiary.forecast.cli
 
-import com.ddiary.domain.meal.Macronutrients
 import com.ddiary.domain.meal.MealComponent
-import com.ddiary.forecast.ForecastMeal
-import com.ddiary.model.MealAbsorption
+import com.ddiary.domain.meal.MealRecord
+import com.ddiary.model.TimedMeal
 
 /**
  * A logged meal; a null [fatGrams] or [proteinGrams] means unknown and counts as 0. When [components] are given,
- * they are the meal for the absorption policy and its totals are their sum; otherwise the totals are the row's.
+ * they are the meal for the absorption model; otherwise the row's totals are one component of unknown texture.
  */
 data class MealRow(
     val timeMs: Long,
@@ -16,21 +15,19 @@ data class MealRow(
     val proteinGrams: Double?,
     val components: List<MealComponent> = emptyList(),
 ) {
-    /** The meal through the model's `MealAbsorption` (spec 0011 Behavior 12). */
-    fun forecastMeal(): ForecastMeal {
-        val totals = if (components.isEmpty()) {
-            Macronutrients(carbsGrams, proteinGrams ?: 0.0, fatGrams ?: 0.0)
-        } else {
-            Macronutrients(
-                components.sumOf { it.totalMacros.carbsGrams },
-                components.sumOf { it.totalMacros.proteinGrams },
-                components.sumOf { it.totalMacros.fatGrams },
+    /** The meal as the model's snapshot service reads it: the components, else one component of the row's totals. */
+    fun timedMeal(): TimedMeal {
+        val record = if (components.isEmpty()) {
+            MealRecord(
+                text = "row",
+                components = emptyList(),
+                reportedCarbsGrams = carbsGrams,
+                reportedProteinGrams = proteinGrams ?: 0.0,
+                reportedFatGrams = fatGrams ?: 0.0,
             )
+        } else {
+            MealRecord(text = "row", components = components)
         }
-        return ForecastMeal(
-            timeMs,
-            MealAbsorption.partsOf(timeMs, components, totals),
-            MealAbsorption.fatProteinKcal(totals),
-        )
+        return TimedMeal(timeMs, record)
     }
 }

@@ -6,9 +6,10 @@ import com.ddiary.domain.meal.MealComponent
 import com.ddiary.domain.meal.MealTexture
 import com.ddiary.domain.meal.NaturalUnit
 import com.ddiary.model.BolusDose
-import com.ddiary.model.CarbsOnBoard
-import com.ddiary.model.MealAbsorption
-import com.ddiary.model.MealCarbs
+import com.ddiary.domain.meal.MealRecord
+import com.ddiary.model.MealTimeline
+import com.ddiary.model.MealTiming
+import com.ddiary.model.TimedMeal
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -47,55 +48,95 @@ class CaseBuilderTest {
         assertEquals(41 - origins.size, built.skippedOrigins)
     }
 
+    private fun component(carbs: Double, fat: Double, texture: MealTexture?, share: Double?) = MealComponent(
+        "c", NaturalUnit.PORTION, 1.0, Macronutrients(carbs, 0.0, fat), texture = texture, sugarsShare = share,
+    )
+
+    private fun timeline(row: MealRecord, atMs: Long, originMs: Long) =
+        MealTimeline.of(listOf(TimedMeal(atMs, row)), emptyList(), originMs + 240 * MIN)
+
     @Test
-    fun mealsAndDosesOfTheLastSixHoursFeedTheSnapshotAndContext() {
-        val readings = (0..900 step 5).map { reading(it.toLong()) }
+    fun mealsAndDosesFeedTheSnapshotThroughOneCarbAppearance() {
+        val readings = (0..1_200 step 5).map { reading(it.toLong()) }
         val meals = listOf(
             MealRow(100 * MIN, 40.0, 30.0, 30.0),
             MealRow(110 * MIN, 0.0, null, null),
-            MealRow(700 * MIN, 20.0, null, null),
+            MealRow(1_100 * MIN, 20.0, null, null),
         )
-        val doses = listOf(BolusDose(100 * MIN, 4.0, "fiasp"), BolusDose(700 * MIN, 1.0, "fiasp"))
+        val doses = listOf(BolusDose(100 * MIN, 4.0, "fiasp"), BolusDose(1_100 * MIN, 1.0, "fiasp"))
         val case = builder(readings, meals, doses).build(60).cases.first { it.context.nowMs == 120 * MIN }
-        val totals = Macronutrients(40.0, proteinGrams = 30.0, fatGrams = 30.0)
-        assertEquals(MealAbsorption.partsOf(100 * MIN, emptyList(), totals), case.context.meals.single().parts)
-        assertEquals(390.0, case.context.meals.single().fatProteinKcal)
-        assertEquals(CarbsOnBoard.at(120 * MIN, case.context.meals.single().parts), case.context.snapshot.cobGrams)
-        assertEquals(1, case.context.snapshot.bolusDoses.size)
-        assertTrue(case.context.snapshot.iobUnits in 0.1..4.0)
-        assertTrue(case.context.snapshot.cobGrams in 0.1..40.0)
+        val snapshot = case.context.snapshot
+        val expected = timeline(MealRecord("meal", emptyList(), 40.0, 30.0, 30.0), 100 * MIN, 120 * MIN)
+        assertEquals(expected.timings, snapshot.mealTimings)
+        assertEquals(390.0, snapshot.mealTimings.single().fatProteinKcal)
+        assertEquals(expected.appearance.onBoardAt(120 * MIN), snapshot.cobGrams, 1e-9)
+        assertEquals(expected.appearance.rateAt(150 * MIN), snapshot.carbAppearance.rateAt(150 * MIN), 1e-12)
+        assertEquals(1, snapshot.bolusDoses.size)
+        assertTrue(snapshot.iobUnits in 0.1..4.0)
+        assertTrue(snapshot.cobGrams in 0.1..40.0)
         assertEquals(240, case.context.horizonMinutes)
         assertTrue(case.context.hypotheticalDoses.isEmpty())
         val early = builder(readings, meals, doses).build(60).cases.first { it.context.nowMs == 60 * MIN }
-        assertTrue(early.context.meals.isEmpty() && early.context.snapshot.iobUnits == 0.0)
+        assertTrue(early.context.snapshot.mealTimings.isEmpty() && early.context.snapshot.iobUnits == 0.0)
+        assertEquals(0.0, early.context.snapshot.carbAppearance.rateAt(90 * MIN))
     }
 
     @Test
-    fun aTotalsOnlyRowKeepsOnePartOfItsCarbsAtTheMealTimeWithoutLag() {
+    fun mealsAreTakenEightHoursBackAndDosesSixHoursBack() {
+        val readings = (0..900 step 5).map { reading(it.toLong()) }
+        val meals = listOf(MealRow(0, 40.0, null, null))
+        val doses = listOf(BolusDose(0, 4.0, "fiasp"))
+        val atSevenHours = builder(readings, meals, doses).build(60).cases.first { it.context.nowMs == 420 * MIN }
+        assertEquals(1, atSevenHours.context.snapshot.mealTimings.size)
+        assertTrue(atSevenHours.context.snapshot.bolusDoses.isEmpty())
+        val atNineHours = builder(readings, meals, doses).build(60).cases.first { it.context.nowMs == 540 * MIN }
+        assertTrue(atNineHours.context.snapshot.mealTimings.isEmpty())
+    }
+
+    @Test
+    fun aTotalsOnlyRowIsOneComponentOfItsTotalsAndEachMealHasATiming() {
         val readings = (0..300 step 5).map { reading(it.toLong()) }
         val meals = listOf(MealRow(100 * MIN, 40.0, null, null), MealRow(105 * MIN, 30.0, 5.0, 8.0))
         val case = builder(readings, meals).build(60).cases.first { it.context.nowMs == 120 * MIN }
-        assertEquals(listOf(MealCarbs(100 * MIN, 40.0, 60.0, 0.0)), case.context.meals[0].parts)
-        val second = case.context.meals[1].parts.single()
-        assertEquals(105 * MIN to 30.0, second.timeMs to second.carbsGrams)
-        assertEquals(0.0, second.lagMinutes)
+        val timings = case.context.snapshot.mealTimings
+        assertEquals(listOf(100 * MIN, 105 * MIN), timings.map { it.timeMs })
+        assertEquals(listOf(0.0, 5.0 * 9.0 + 8.0 * 4.0), timings.map { it.fatProteinKcal })
     }
 
     @Test
-    fun aRowWithComponentsGivesOnePartPerComponentWithCarbs() {
+    fun aCarbFreeRowSlowsTheMealBeforeItWithoutATiming() {
         val readings = (0..300 step 5).map { reading(it.toLong()) }
-        fun component(carbs: Double, fat: Double, texture: MealTexture?, share: Double?) = MealComponent(
-            "c", NaturalUnit.PORTION, 1.0, Macronutrients(carbs, 0.0, fat), texture = texture, sugarsShare = share,
-        )
+        val buckwheat = MealRow(100 * MIN, 62.0, 39.0, 42.0)
+        val cutlet = MealRow(105 * MIN, 0.0, 39.0, 42.0)
+        fun built(meals: List<MealRow>) =
+            builder(readings, meals).build(60).cases.first { it.context.nowMs == 120 * MIN }.context.snapshot
+        val alone = built(listOf(buckwheat))
+        val together = built(listOf(buckwheat, cutlet))
+        assertEquals(1, together.mealTimings.size)
+        assertTrue(checkNotNull(together.mealTimings.single().halfAbsorbedAtMs) >
+            checkNotNull(alone.mealTimings.single().halfAbsorbedAtMs))
+    }
+
+    @Test
+    fun aRowWithComponentsTakesItsKcalFromTheComponents() {
+        val readings = (0..300 step 5).map { reading(it.toLong()) }
         val beer = component(20.0, 0.0, MealTexture.LIQUID, 0.05)
         val nuts = component(6.0, 25.0, MealTexture.SOLID, null)
         val butter = component(0.0, 8.0, null, null)
         val row = MealRow(100 * MIN, 26.0, null, null, listOf(beer, nuts, butter))
         val case = builder(readings, listOf(row)).build(60).cases.first { it.context.nowMs == 120 * MIN }
-        val totals = Macronutrients(26.0, 0.0, 33.0)
-        val meal = case.context.meals.single()
-        assertEquals(MealAbsorption.partsOf(100 * MIN, listOf(beer, nuts, butter), totals), meal.parts)
-        assertEquals(listOf(3.0, 30.0), meal.parts.map { it.lagMinutes })
-        assertEquals(297.0, meal.fatProteinKcal, 1e-9)
+        assertEquals(297.0, case.context.snapshot.mealTimings.single().fatProteinKcal, 1e-9)
+        assertTrue(case.context.snapshot.cobGrams in 0.1..26.0)
+    }
+
+    @Test
+    fun theReadingsBeforeAMealDecideTheRescueDetector() {
+        val dextrose = MealRow(100 * MIN, 15.0, null, null, listOf(component(15.0, 0.0, null, null)))
+        val flat = (0..300 step 5).map { reading(it.toLong()) }
+        val low = (0..300 step 5).map { reading(it.toLong(), if (it in 80..100) 60.0 else 120.0) }
+        fun cob(readings: List<ForecastReading>) =
+            builder(readings, listOf(dextrose)).build(60).cases.first { it.context.nowMs == 120 * MIN }
+                .context.snapshot.cobGrams
+        assertTrue(cob(low) < cob(flat))
     }
 }

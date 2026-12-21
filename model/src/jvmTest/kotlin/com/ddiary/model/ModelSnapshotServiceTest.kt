@@ -3,7 +3,6 @@ package com.ddiary.model
 import com.ddiary.dataf.ManualInsulinTiming
 import com.ddiary.dataf.ModelProfile
 import com.ddiary.domain.insulin.InsulinCategory
-import com.ddiary.domain.meal.MealTexture
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -20,9 +19,10 @@ class ModelSnapshotServiceTest {
 
     private val insulin = FakeInsulinRange()
     private val meals = FakeMeals()
+    private val glucose = FakeGlucose()
     private val profile = FakeProfile()
     private val service = ModelSnapshotService(
-        insulin, meals, profile, RecordingLogger(), CountingIdGenerator(),
+        insulin, meals, glucose::between, profile, RecordingLogger(), CountingIdGenerator(),
     )
 
     private fun localDayStart(index: Long) = index * day - 5 * hour
@@ -165,58 +165,6 @@ class ModelSnapshotServiceTest {
         val carbFactor = snapshot().parameters.carbFactor
         assertEquals(274.0 / 80.0, carbFactor?.value ?: Double.NaN, tolerance)
         assertEquals(ParameterOrigin.DEFAULT, carbFactor?.origin)
-    }
-
-    @Test
-    fun cobCountsOnlyMealsOfTheLastSixHoursAndSkipsUnknownCarbs() = runTest {
-        meals.readings = listOf(
-            mealReading(now - 6 * hour - 1, 100.0),
-            mealReading(now - 6 * hour, 30.0),
-            mealReading(now - hour, null),
-            mealReading(now, 20.0),
-            mealReading(now + 1, 50.0),
-        )
-        val result = snapshot()
-        val expected = CarbsOnBoard.at(now, listOf(MealCarbs(now - 6 * hour, 30.0, 60.0), MealCarbs(now, 20.0, 60.0)))
-        assertEquals(expected, result.cobGrams, tolerance)
-        assertEquals(listOf((now - 6 * hour) until (now + 1)), meals.requests)
-    }
-
-    @Test
-    fun theSnapshotCarriesTheMealsThatFeedCob() = runTest {
-        meals.readings = listOf(
-            mealReading(now - 6 * hour - 1, 100.0),
-            mealReading(now - 6 * hour, 30.0),
-            mealReading(now - hour, null),
-            mealReading(now, 20.0),
-            mealReading(now + 1, 50.0),
-        )
-        val result = snapshot()
-        assertEquals(listOf(MealCarbs(now - 6 * hour, 30.0, 60.0), MealCarbs(now, 20.0, 60.0)), result.meals)
-        assertEquals(CarbsOnBoard.at(now, result.meals), result.cobGrams, tolerance)
-    }
-
-    @Test
-    fun snapshotMealsAreTheMealAbsorptionPartsOfEachMeal() = runTest {
-        val beerWithNuts = mealOf(
-            part(20.0, MealTexture.LIQUID, 0.05),
-            part(6.0, MealTexture.SOLID, null, fatProteinKcal = 265.0),
-        )
-        meals.readings = listOf(mealReading(now - hour, beerWithNuts), mealReading(now, 20.0))
-        val result = snapshot()
-        val expected = MealAbsorption.partsOf(now - hour, beerWithNuts) +
-            MealAbsorption.partsOf(now, mealReading(now, 20.0).meal)
-        assertEquals(expected, result.meals)
-        assertEquals(3, result.meals.size)
-        assertEquals(CarbsOnBoard.at(now, expected), result.cobGrams, tolerance)
-    }
-
-    @Test
-    fun aTotalsOnlyMealGetsTheUnknownTexturePartWithoutLag() = runTest {
-        meals.readings = listOf(mealReading(now - hour, 50.0))
-        val result = snapshot()
-        assertEquals(listOf(MealCarbs(now - hour, 50.0, 60.0, 0.0)), result.meals)
-        assertEquals(CarbsOnBoard.at(now, result.meals), result.cobGrams, tolerance)
     }
 
     @Test

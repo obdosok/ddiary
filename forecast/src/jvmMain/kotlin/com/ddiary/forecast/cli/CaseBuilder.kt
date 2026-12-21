@@ -5,11 +5,12 @@ import com.ddiary.forecast.BacktestCase
 import com.ddiary.forecast.ForecastContext
 import com.ddiary.forecast.ForecastReading
 import com.ddiary.model.BolusDose
-import com.ddiary.model.CarbsOnBoard
 import com.ddiary.model.DefaultInsulinCurves
 import com.ddiary.model.InsulinOnBoard
 import com.ddiary.model.ModelParameterSet
 import com.ddiary.model.ModelSnapshot
+import com.ddiary.model.GlucosePoint
+import com.ddiary.model.MealTimeline
 import com.ddiary.model.ModelVersion
 import com.ddiary.model.ParameterOrigin
 import com.ddiary.model.ParameterValue
@@ -19,8 +20,14 @@ private const val MS_PER_MINUTE = 60_000L
 /** Readings this far before an origin feed the context; at least one is needed. Evidence `hypothesis`. */
 private const val LOOKBACK_READINGS_MINUTES = 60L
 
-/** Meals and doses this far before an origin feed the context. Evidence `hypothesis`: docs/specs/0012-forecast.md. */
-private const val LOOKBACK_EVENTS_MINUTES = 360L
+/** Doses this far before an origin feed the context. Evidence `hypothesis`: docs/specs/0012-forecast.md. */
+private const val LOOKBACK_DOSES_MINUTES = 360L
+
+/** Meals this far before an origin feed the context, as the snapshot's meal window (spec 0011 Behavior 11). */
+private const val LOOKBACK_MEALS_MINUTES = 480L
+
+/** Readings this far before the meal window reach the first meal's fall window (spec 0011 Behavior 11). */
+private const val GLUCOSE_LEAD_MINUTES = 25L
 
 /** Readings this far after an origin are its actual; at least one is needed. */
 private const val FORECAST_HORIZON_MINUTES = 240L
@@ -57,17 +64,24 @@ class CaseBuilder(
         val before = window(origin - LOOKBACK_READINGS_MINUTES * MS_PER_MINUTE, origin)
         val after = window(origin + 1, origin + FORECAST_HORIZON_MINUTES * MS_PER_MINUTE)
         if (before.isEmpty() || after.isEmpty()) return null
-        val since = origin - LOOKBACK_EVENTS_MINUTES * MS_PER_MINUTE
-        val recentMeals = meals.filter { it.timeMs in since..origin && it.carbsGrams > 0.0 }
-        val recentDoses = doses.filter { it.timeMs in since..origin }
-        val forecastMeals = recentMeals.map { it.forecastMeal() }
-        val carbs = forecastMeals.flatMap { it.parts }
+        val recentMeals = meals.filter {
+            it.timeMs in origin - LOOKBACK_MEALS_MINUTES * MS_PER_MINUTE..origin
+        }
+        val recentDoses = doses.filter { it.timeMs in origin - LOOKBACK_DOSES_MINUTES * MS_PER_MINUTE..origin }
+        val glucose = window(origin - (LOOKBACK_MEALS_MINUTES + GLUCOSE_LEAD_MINUTES) * MS_PER_MINUTE, origin)
+            .map { GlucosePoint(it.timeMs, it.mgDl) }
+        val timeline = MealTimeline.of(
+            recentMeals.map { it.timedMeal() },
+            glucose,
+            origin + FORECAST_HORIZON_MINUTES * MS_PER_MINUTE,
+        )
         val curveFor = { id: String -> model.curve ?: DefaultInsulinCurves.forCatalogId(id, InsulinCategory.BOLUS) }
         val snapshot = ModelSnapshot(
             origin, parameters, curveFor, recentDoses,
-            InsulinOnBoard.at(origin, recentDoses, curveFor), CarbsOnBoard.at(origin, carbs),
+            InsulinOnBoard.at(origin, recentDoses, curveFor), timeline.appearance.onBoardAt(origin),
+            timeline.appearance, timeline.timings,
         )
-        return BacktestCase(ForecastContext(origin, before, snapshot, forecastMeals), after)
+        return BacktestCase(ForecastContext(origin, before, snapshot), after)
     }
 
     /** Readings with a time in `from..to`; [readings] are sorted, so the bounds are found by bisection. */

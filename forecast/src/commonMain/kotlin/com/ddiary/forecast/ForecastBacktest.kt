@@ -61,7 +61,7 @@ object ForecastBacktest {
         actual.filter { abs(it.timeMs - target) <= ACTUAL_TOLERANCE_MS }.minByOrNull { abs(it.timeMs - target) }?.mgDl
 
     private fun mealGroup(context: ForecastContext): BacktestGroup {
-        val recent = context.meals.filter { it.timeMs in context.nowMs - MEAL_WINDOW_MS..context.nowMs }
+        val recent = context.snapshot.mealTimings.filter { it.timeMs in context.nowMs - MEAL_WINDOW_MS..context.nowMs }
         return when {
             recent.any { it.isSlow() } -> BacktestGroup.SLOW
             recent.isNotEmpty() -> BacktestGroup.FAST
