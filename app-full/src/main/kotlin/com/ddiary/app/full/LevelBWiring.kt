@@ -157,7 +157,11 @@ internal fun rememberLevelBHomeSlots(
 
 /** Composes the full Settings target-range section around the shared Level A extension slot. */
 @Composable
-internal fun targetRangeSettingsSection(viewModel: TargetRangeViewModel, displayUnit: DisplayUnit) {
+internal fun targetRangeSettingsSection(
+    viewModel: TargetRangeViewModel,
+    displayUnit: DisplayUnit,
+    belowRange: @Composable () -> Unit = {},
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     targetRangeSection(
         state = state,
@@ -170,6 +174,7 @@ internal fun targetRangeSettingsSection(viewModel: TargetRangeViewModel, display
             onSave = viewModel::onSaveClicked,
         ),
         displayUnit = displayUnit,
+        belowRange = belowRange,
     )
 }
 

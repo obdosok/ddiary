@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -44,6 +45,17 @@ fun chartRangeBar(
     modifier: Modifier = Modifier,
 ) {
     val onSpanSelected = actions.onSpanSelected
+    val leading = actions.leading
+    if (leading != null) {
+        Row(
+            modifier = modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(modifier = Modifier.weight(1f)) { leading() }
+            chartRangeIconButtons(actions)
+        }
+        return
+    }
     FlowRow(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = if (onSpanSelected == null) Arrangement.End else Arrangement.Start,
@@ -58,25 +70,30 @@ fun chartRangeBar(
                 )
             }
         }
-        chartRangeIconButton(
-            visible = actions.onNow != null,
-            onClick = { actions.onNow?.invoke() },
-            iconRes = R.drawable.ic_chart_now,
-            labelRes = R.string.chart_now,
-        )
-        chartRangeIconButton(
-            visible = actions.onJumpToDate != null,
-            onClick = { actions.onJumpToDate?.invoke() },
-            iconRes = R.drawable.ic_chart_jump_to_date,
-            labelRes = R.string.chart_jump_to_date,
-        )
-        chartRangeIconButton(
-            visible = actions.onFullscreen != null,
-            onClick = { actions.onFullscreen?.invoke() },
-            iconRes = R.drawable.ic_chart_fullscreen,
-            labelRes = R.string.chart_fullscreen,
-        )
+        chartRangeIconButtons(actions)
     }
+}
+
+@Composable
+private fun chartRangeIconButtons(actions: ChartRangeBarActions) {
+    chartRangeIconButton(
+        visible = actions.onNow != null,
+        onClick = { actions.onNow?.invoke() },
+        iconRes = R.drawable.ic_chart_now,
+        labelRes = R.string.chart_now,
+    )
+    chartRangeIconButton(
+        visible = actions.onJumpToDate != null,
+        onClick = { actions.onJumpToDate?.invoke() },
+        iconRes = R.drawable.ic_chart_jump_to_date,
+        labelRes = R.string.chart_jump_to_date,
+    )
+    chartRangeIconButton(
+        visible = actions.onFullscreen != null,
+        onClick = { actions.onFullscreen?.invoke() },
+        iconRes = R.drawable.ic_chart_fullscreen,
+        labelRes = R.string.chart_fullscreen,
+    )
 }
 
 @Composable

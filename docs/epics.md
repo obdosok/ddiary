@@ -427,11 +427,12 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
 - **Scope:**
   - Define versioned `GlucoseForecastEngine` contract and backtesting harness.
   - Implement baseline 3–4 h physiological forecast engine with inertia and 20–30 min predictive hypoglycemia alert evaluator.
-  - Notifications foundation (channels, permission, localized texts) with the Level B threshold and "no glucose data" alerts: [T07.3](tasks/C07/T07.3-insights-threshold-and-no-data-alerts.md) ([D190](journal.md)).
+  - Notifications foundation (channels, permission, localized texts) with the Level B threshold and "no glucose data" alerts: [T07.3](tasks/C07/T07.3-insights-threshold-and-no-data-alerts.md) (evaluation), [T11.50](tasks/C11/T11.50-app-full-glucose-alert-notifications.md) (notifications), [T07.20](tasks/C07/T07.20-alert-settings-storage.md) (settings storage), [T07.21](tasks/C07/T07.21-alert-silence-and-vibration-only.md) (silence, vibration only), [T11.51](tasks/C11/T11.51-alert-lock-screen-and-vibration-only.md) (lock screen, vibration-only channels), [T07.22](tasks/C07/T07.22-alerts-as-diapilot.md) and [T11.52](tasks/C11/T11.52-alert-escalation-and-lock-screen.md) (alerts as in diapilot, D330) and [T10.65](tasks/C10/T10.65-glucose-alert-settings-screen.md) (settings screen, [UI spec 0017](specs/ui/0017-glucose-alert-settings.md)) ([D190](journal.md), [D323](journal.md)).
   - Typed DB change stream for the alert and model consumers: [T03.5](tasks/C03/T03.5-reactive-db-change-stream.md) ([D197](journal.md)).
   - [T11.36](tasks/C11/T11.36-watch-server-level-f.md) — Level F fields of the watch feed in `full`: insulin on board, forecast line, the watch hint (never a dose; [D219](journal.md)).
   - Implement non-dosing What-if simulation controller (slider at `0`, band only, never copies into diary).
   - Specify and implement Forecast & What-if Simulator Overlay UI and `:app-full` live-loop wiring.
+  - Design and tasks of the forecast ([ADR 0014](adr/0014-forecast-engine-contract-and-band.md), [spec 0012](specs/0012-forecast.md), [UI spec 0016](specs/ui/0016-forecast-overlay-and-what-if.md)): [T09.10](tasks/C09/T09.10-forecast-module-scaffold.md), [T09.11](tasks/C09/T09.11-meal-speed-class-policy.md), [T09.12](tasks/C09/T09.12-forecast-backtest-and-band-table.md), [T09.13](tasks/C09/T09.13-forecast-provider-wiring.md), [T10.66](tasks/C10/T10.66-forecast-overlay-prototype.md), [T10.67](tasks/C10/T10.67-forecast-overlay-ui.md), [T10.68](tasks/C10/T10.68-what-if-strip.md).
 
 ### Later: Additional Level A Sources & Activity
 

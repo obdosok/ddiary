@@ -1,5 +1,8 @@
 package com.ddiary.ui.chart
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -18,8 +21,11 @@ internal const val CHART_MIN_HEIGHT_DP = 160
 internal fun chartCanvasMinHeightDp(bandPresent: Boolean): Int =
     CHART_MIN_HEIGHT_DP + if (bandPresent) CHART_ACTIVITY_BAND_HEIGHT_DP else 0
 
-/** Pixel gutters around the plot area for axis and edge labels. */
-/** [bottom] includes the [band] strip of the activity band (0 when absent), which sits above the axis labels. */
+/**
+ * Pixel gutters around the plot area for axis and edge labels. [bottom] includes the [band] strip of the
+ * activity band (0 when absent), which sits above the axis labels. A forecast takes no gutter: it is drawn on
+ * the plot's own time axis (UI spec 0016).
+ */
 internal data class ChartGutters(
     val left: Float,
     val top: Float,
@@ -38,6 +44,14 @@ internal fun chartGutters(density: Density, bandPresent: Boolean = false): Chart
         bottom = (BOTTOM_GUTTER_BASE_DP * scale + BOTTOM_GUTTER_GAP_DP).dp.toPx() + band,
         band = band,
     )
+}
+
+/** Gutters of the content: the activity strip only with the band. */
+@Composable
+internal fun rememberChartGutters(content: ChartCanvasState): ChartGutters {
+    val density = LocalDensity.current
+    val bandPresent = !content.activity.isEmpty
+    return remember(density, bandPresent) { chartGutters(density, bandPresent) }
 }
 
 internal fun chartGeometry(size: IntSize, gutters: ChartGutters, content: ChartCanvasState): ChartGeometry? {

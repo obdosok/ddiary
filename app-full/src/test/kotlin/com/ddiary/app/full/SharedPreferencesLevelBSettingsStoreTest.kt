@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.os.Looper
 import com.ddiary.domain.glucose.GlucoseValue
+import com.ddiary.insights.AlertSettings
 import com.ddiary.insights.AnalyticsPeriod
 import com.ddiary.insights.TargetRange
 import java.lang.reflect.Proxy
@@ -117,6 +118,109 @@ class SharedPreferencesLevelBSettingsStoreTest {
         }.exceptionOrNull()
 
         assertTrue(failure is IllegalStateException, "expected IllegalStateException, got $failure")
+    }
+
+    @Test
+    fun missingAlertKeysReadAsTheDefaults() = runBlocking {
+        assertEquals(AlertSettings(), store.observeAlertSettings().first())
+        assertTrue(!AlertSettings().highEnabled)
+    }
+
+    @Test
+    fun alertSettingsRoundTripEveryFieldIncludingOffValues() = runBlocking {
+        val settings = AlertSettings(
+            lowEnabled = false,
+            highEnabled = true,
+            lowRealertMinutes = null,
+            highRealertMinutes = 90,
+            highFirstAlertDelayMinutes = 30,
+            noDataMinutes = 45,
+            rescuePauseMinutes = null,
+            persistentLowMinutes = 40,
+        )
+
+        store.saveAlertSettings(settings)
+
+        assertEquals(settings, store.observeAlertSettings().first())
+        assertEquals(-1, preferences.getInt("alert_low_realert_minutes", 0))
+        assertEquals(90, preferences.getInt("alert_high_realert_minutes", 0))
+        assertEquals(-1, preferences.getInt("alert_rescue_pause_minutes", 0))
+        assertEquals(40, preferences.getInt("alert_persistent_low_minutes", 0))
+    }
+
+    @Test
+    fun vibrationOnlyRoundTripsAndAbsentNewKeysReadAsDefaults() = runBlocking {
+        val defaults = store.observeAlertSettings().first()
+        assertEquals(false, defaults.vibrationOnly)
+        assertEquals(20, defaults.rescuePauseMinutes)
+        assertEquals(25, defaults.persistentLowMinutes)
+
+        val vibrating = AlertSettings(vibrationOnly = true)
+        store.saveAlertSettings(vibrating)
+        assertEquals(vibrating, store.observeAlertSettings().first())
+        assertEquals(true, preferences.getBoolean("alert_vibration_only", false))
+    }
+
+    @Test
+    fun anOldStoredSilenceKeyHasNoEffect() = runBlocking {
+        preferences.edit().putLong("alert_silenced_until_utc_ms", Long.MAX_VALUE).commit()
+
+        assertEquals(AlertSettings(), store.observeAlertSettings().first())
+    }
+
+    @Test
+    fun aStoredNoDataOffReadsAsTheDefaultWithoutAWarning() = runBlocking {
+        preferences.edit().putInt("alert_no_data_minutes", -1).commit()
+
+        assertEquals(AlertSettings(), store.observeAlertSettings().first())
+    }
+
+    @Test
+    fun anOutOfRangeStoredAlertValueReadsAsTheDefaults() = runBlocking {
+        preferences.edit().putInt("alert_no_data_minutes", 5).commit()
+
+        assertEquals(AlertSettings(), store.observeAlertSettings().first())
+    }
+
+    @Test
+    fun anOutOfRangeStoredAlertValueReportsOnceAcrossReads() = runBlocking {
+        var reports = 0
+        val reportingStore = SharedPreferencesLevelBSettingsStore(preferences) { reports += 1 }
+        preferences.edit().putInt("alert_low_realert_minutes", 3).commit()
+
+        assertEquals(AlertSettings(), reportingStore.observeAlertSettings().first())
+        assertEquals(AlertSettings(), reportingStore.observeAlertSettings().first())
+
+        assertEquals(1, reports)
+    }
+
+    @Test
+    fun validStoredAlertSettingsNeverReport() = runBlocking {
+        var reports = 0
+        val reportingStore = SharedPreferencesLevelBSettingsStore(preferences) { reports += 1 }
+        reportingStore.saveAlertSettings(AlertSettings(lowRealertMinutes = null, highEnabled = true))
+
+        assertEquals(
+            AlertSettings(lowRealertMinutes = null, highEnabled = true),
+            reportingStore.observeAlertSettings().first(),
+        )
+        assertEquals(0, reports)
+    }
+
+    @Test
+    fun alertSettingChangesEmitTheCurrentSettings() = runBlocking {
+        val emissions = mutableListOf<AlertSettings>()
+        val changed = AlertSettings(highEnabled = true)
+        val job = launch(Dispatchers.Unconfined) {
+            store.observeAlertSettings().collect { emissions += it }
+        }
+
+        store.saveAlertSettings(changed)
+        shadowOf(Looper.getMainLooper()).idle()
+        yield()
+
+        assertEquals(listOf(AlertSettings(), changed), emissions)
+        job.cancel()
     }
 
     @Test
