@@ -1,0 +1,35 @@
+CREATE TABLE model_profile (
+    id INTEGER PRIMARY KEY NOT NULL CHECK (id = 1),
+    body_weight_kg REAL CHECK (body_weight_kg IS NULL OR (body_weight_kg >= 20 AND body_weight_kg <= 300)),
+    manual_isf_mg_dl_per_u REAL CHECK (manual_isf_mg_dl_per_u IS NULL OR manual_isf_mg_dl_per_u > 0),
+    manual_carb_factor_mg_dl_per_g REAL CHECK (manual_carb_factor_mg_dl_per_g IS NULL OR manual_carb_factor_mg_dl_per_g > 0),
+    updated_at_ms INTEGER NOT NULL
+);
+
+select:
+SELECT *
+FROM model_profile
+WHERE id = 1;
+
+-- The single row is created on the first write; each setter then touches only its own column.
+ensureRow:
+INSERT OR IGNORE INTO model_profile(id, updated_at_ms)
+VALUES (1, :updated_at_ms);
+
+setBodyWeight:
+UPDATE model_profile
+SET body_weight_kg = :body_weight_kg,
+    updated_at_ms = :updated_at_ms
+WHERE id = 1;
+
+setManualIsf:
+UPDATE model_profile
+SET manual_isf_mg_dl_per_u = :manual_isf_mg_dl_per_u,
+    updated_at_ms = :updated_at_ms
+WHERE id = 1;
+
+setManualCarbFactor:
+UPDATE model_profile
+SET manual_carb_factor_mg_dl_per_g = :manual_carb_factor_mg_dl_per_g,
+    updated_at_ms = :updated_at_ms
+WHERE id = 1;

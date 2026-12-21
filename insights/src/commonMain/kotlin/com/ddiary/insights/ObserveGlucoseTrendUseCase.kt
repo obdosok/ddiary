@@ -24,7 +24,7 @@ private const val FLAT_BELOW_MG_DL = 5.0
 private const val RISING_BELOW_MG_DL = 9.0
 private const val FAST_BELOW_MG_DL = 18.0
 private val FLAGGED_STATUSES = setOf(GlucosePlausibilityStatus.LO, GlucosePlausibilityStatus.HI)
-private val READING_ORDER = compareBy<GlucoseReading> { it.eventTime.utcEpochMs }.thenBy { it.id }
+internal val READING_ORDER = compareBy<GlucoseReading> { it.eventTime.utcEpochMs }.thenBy { it.id }
 
 /**
  * Observes the app-computed raw 5-minute difference on the five-minute series for the latest

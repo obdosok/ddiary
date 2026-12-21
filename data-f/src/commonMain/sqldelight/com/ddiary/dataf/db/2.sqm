@@ -1,0 +1,14 @@
+CREATE TABLE model_profile (
+    id INTEGER PRIMARY KEY NOT NULL CHECK (id = 1),
+    body_weight_kg REAL CHECK (body_weight_kg IS NULL OR (body_weight_kg >= 20 AND body_weight_kg <= 300)),
+    manual_isf_mg_dl_per_u REAL CHECK (manual_isf_mg_dl_per_u IS NULL OR manual_isf_mg_dl_per_u > 0),
+    manual_carb_factor_mg_dl_per_g REAL CHECK (manual_carb_factor_mg_dl_per_g IS NULL OR manual_carb_factor_mg_dl_per_g > 0),
+    updated_at_ms INTEGER NOT NULL
+);
+
+CREATE TABLE manual_insulin_timing (
+    insulin_id TEXT PRIMARY KEY NOT NULL,
+    peak_minutes REAL NOT NULL CHECK (peak_minutes > 0),
+    duration_minutes REAL NOT NULL CHECK (peak_minutes < duration_minutes / 2),
+    updated_at_ms INTEGER NOT NULL
+);

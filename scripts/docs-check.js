@@ -152,11 +152,19 @@ const MARKDOWN_CYRILLIC_ALLOWLIST = {
     "Screen spec `ru` copy for every string key (docs/specs/ui/TEMPLATE.md section 6, spec 8.3); localization data, not Markdown prose.",
   "docs/specs/ui/0015-background-widget-and-notification.md":
     "Screen spec `ru` copy for every string key (docs/specs/ui/TEMPLATE.md section 6, spec 8.3); localization data, not Markdown prose.",
+  "docs/specs/ui/0016-forecast-overlay-and-what-if.md":
+    "Screen spec `ru` copy for every string key (docs/specs/ui/TEMPLATE.md section 6, spec 8.3); localization data, not Markdown prose (owner, D337).",
+  "docs/specs/ui/0017-glucose-alert-settings.md":
+    "Screen spec `ru` copy for every string key (docs/specs/ui/TEMPLATE.md section 6, spec 8.3); localization data, not Markdown prose (owner, D329).",
   "docs/specs/ui/0010-direct-cgm-sensor.md":
     "Screen spec `ru` copy for every string key (docs/specs/ui/TEMPLATE.md section 6, spec 8.3); localization data, not Markdown prose.",
   "docs/specs/ui/0011-meter-calibration.md":
     "Screen spec `ru` copy for every string key (docs/specs/ui/TEMPLATE.md section 6, spec 8.3); localization data, not Markdown prose.",
   "docs/specs/ui/0018-activity-band-and-manual-activity.md":
+    "Screen spec `ru` copy for every string key (docs/specs/ui/TEMPLATE.md section 6, spec 8.3); localization data, not Markdown prose.",
+  "docs/specs/ui/0019-model-parameters.md":
+    "Screen spec `ru` copy for every string key (docs/specs/ui/TEMPLATE.md section 6, spec 8.3); localization data, not Markdown prose.",
+  "docs/specs/ui/0008-level-b-analytics-and-alerts.md":
     "Screen spec `ru` copy for every string key (docs/specs/ui/TEMPLATE.md section 6, spec 8.3); localization data, not Markdown prose.",
 };
 

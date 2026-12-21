@@ -56,27 +56,28 @@ internal fun computeTimeInRange(
     nowUtcEpochMs: Long,
 ): TimeInRange {
     val windowStart = nowUtcEpochMs - WINDOW_MS
-    val newestBySlot = mutableMapOf<Int, GlucoseReading>()
+    val own = arrayOfNulls<GlucoseReading>(SLOT_COUNT)
     for (reading in readings) {
         val time = reading.eventTime.utcEpochMs
         if (!isAutomaticVisible(reading) || !isInWindow(time, windowStart, nowUtcEpochMs)) {
             continue
         }
         val slot = ((nowUtcEpochMs - time) / SLOT_MS).toInt()
-        val current = newestBySlot[slot]
+        val current = own[slot]
         if (current == null || isNewer(reading, current)) {
-            newestBySlot[slot] = reading
+            own[slot] = reading
         }
     }
-    if (newestBySlot.isEmpty()) return TimeInRange.NoData
-    val counts = newestBySlot.values.groupingBy { range.statusOf(it.value, it.status) }.eachCount()
+    val filled = carryForward(own).filterNotNull()
+    if (filled.isEmpty()) return TimeInRange.NoData
+    val counts = filled.groupingBy { range.statusOf(it.value, it.status) }.eachCount()
     val inRangeCount = counts[RangeStatus.IN_RANGE] ?: 0
-    val percent = floor(inRangeCount * PERCENT_SCALE / newestBySlot.size + ROUNDING_OFFSET).toInt()
+    val percent = floor(inRangeCount * PERCENT_SCALE / filled.size + ROUNDING_OFFSET).toInt()
     return TimeInRange.Measured(
         percent = percent,
-        coverage = newestBySlot.size.toDouble() / SLOT_COUNT.toDouble(),
-        belowShare = (counts[RangeStatus.BELOW] ?: 0).toDouble() / newestBySlot.size,
-        aboveShare = (counts[RangeStatus.ABOVE] ?: 0).toDouble() / newestBySlot.size,
+        coverage = filled.size.toDouble() / SLOT_COUNT.toDouble(),
+        belowShare = (counts[RangeStatus.BELOW] ?: 0).toDouble() / filled.size,
+        aboveShare = (counts[RangeStatus.ABOVE] ?: 0).toDouble() / filled.size,
     )
 }
 
