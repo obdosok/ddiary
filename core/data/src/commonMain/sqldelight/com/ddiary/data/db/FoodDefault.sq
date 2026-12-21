@@ -17,7 +17,7 @@ CREATE TABLE food_default (
 
 -- Six sourced entries from tools/meal-ai-cli/src/main/resources/food-defaults.json (docs/specs/0003-core-data.md item 4).
 INSERT INTO food_default(
-    id, name_en, name_ru, aliases, unit_code, grams_per_unit, carbs_g, protein_g, fat_g, texture, small_grams, large_grams, source
+    id, name_en, name_ru, aliases, unit_code, grams_per_unit, carbs_g, protein_g, fat_g, texture, small_grams, large_grams, source, sugars_share
 )
 VALUES (
     'egg',
@@ -32,11 +32,12 @@ VALUES (
     NULL,
     NULL,
     NULL,
-    'USDA FoodData Central SR Legacy, FDC ID 171287'
+    'USDA FoodData Central SR Legacy, FDC ID 171287',
+    0.5139
 );
 
 INSERT INTO food_default(
-    id, name_en, name_ru, aliases, unit_code, grams_per_unit, carbs_g, protein_g, fat_g, texture, small_grams, large_grams, source
+    id, name_en, name_ru, aliases, unit_code, grams_per_unit, carbs_g, protein_g, fat_g, texture, small_grams, large_grams, source, sugars_share
 )
 VALUES (
     'rye_bread',
@@ -48,14 +49,15 @@ VALUES (
     15.5,
     2.7,
     1.1,
+    'solid',
     NULL,
     NULL,
-    NULL,
-    'USDA FoodData Central SR Legacy, FDC ID 172684'
+    'USDA FoodData Central SR Legacy, FDC ID 172684',
+    0.0797
 );
 
 INSERT INTO food_default(
-    id, name_en, name_ru, aliases, unit_code, grams_per_unit, carbs_g, protein_g, fat_g, texture, small_grams, large_grams, source
+    id, name_en, name_ru, aliases, unit_code, grams_per_unit, carbs_g, protein_g, fat_g, texture, small_grams, large_grams, source, sugars_share
 )
 VALUES (
     'banana',
@@ -67,14 +69,15 @@ VALUES (
     26.9,
     1.3,
     0.4,
+    'soft',
     NULL,
     NULL,
-    NULL,
-    'USDA FoodData Central SR Legacy, FDC ID 173944'
+    'USDA FoodData Central SR Legacy, FDC ID 173944',
+    0.5355
 );
 
 INSERT INTO food_default(
-    id, name_en, name_ru, aliases, unit_code, grams_per_unit, carbs_g, protein_g, fat_g, texture, small_grams, large_grams, source
+    id, name_en, name_ru, aliases, unit_code, grams_per_unit, carbs_g, protein_g, fat_g, texture, small_grams, large_grams, source, sugars_share
 )
 VALUES (
     'apple',
@@ -86,14 +89,15 @@ VALUES (
     25.1,
     0.5,
     0.3,
+    'solid',
     NULL,
     NULL,
-    NULL,
-    'USDA FoodData Central SR Legacy, FDC ID 171688'
+    'USDA FoodData Central SR Legacy, FDC ID 171688',
+    0.7524
 );
 
 INSERT INTO food_default(
-    id, name_en, name_ru, aliases, unit_code, grams_per_unit, carbs_g, protein_g, fat_g, texture, small_grams, large_grams, source
+    id, name_en, name_ru, aliases, unit_code, grams_per_unit, carbs_g, protein_g, fat_g, texture, small_grams, large_grams, source, sugars_share
 )
 VALUES (
     'chicken_breast',
@@ -105,14 +109,15 @@ VALUES (
     0.0,
     0.3102,
     0.0357,
+    'solid',
     NULL,
     NULL,
-    NULL,
-    'USDA FoodData Central SR Legacy, FDC ID 171477'
+    'USDA FoodData Central SR Legacy, FDC ID 171477',
+    NULL
 );
 
 INSERT INTO food_default(
-    id, name_en, name_ru, aliases, unit_code, grams_per_unit, carbs_g, protein_g, fat_g, texture, small_grams, large_grams, source
+    id, name_en, name_ru, aliases, unit_code, grams_per_unit, carbs_g, protein_g, fat_g, texture, small_grams, large_grams, source, sugars_share
 )
 VALUES (
     'white_rice',
@@ -124,10 +129,11 @@ VALUES (
     0.2817,
     0.0269,
     0.0028,
+    'soft',
     NULL,
     NULL,
-    NULL,
-    'USDA FoodData Central SR Legacy, FDC ID 169756'
+    'USDA FoodData Central SR Legacy, FDC ID 169757',
+    0.0018
 );
 
 selectAll:
