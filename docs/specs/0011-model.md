@@ -94,6 +94,7 @@ Level F KMP module, `full` only (`com.ddiary.model`). See [spec 6.1–6.6](../sp
       - CGM coverage below 0.8 over the window or the hour before;
       - glucose range above 15 mg/dL over the 30 min before $t_0$;
       - a suspected unlogged hypo treatment: below 70 mg/dL, then a rise of at least 36 mg/dL within 2 h without logged carbs;
+      - a logged hypo treatment: any window containing a rescue carb (the T08.32 rule) or carbs logged while glucose was below 70 mg/dL (the level 1 hypoglycaemia threshold, `research`, [research 0012](../research/0012-glucose-alerts-and-forecast-behaviour.md) [1]). During a low the liver raises glucose on its own, and crediting that rise to the carbs would inflate $K_{\text{carb}}$ for all food ([D407](../journal.md)). This is the same class of exclusion as the carb-signature check below;
       - the dirty-day rules of [spec 10.4](../spec.md#10-open-questions-for-the-next-iteration) and research 0010 Recommendation 3 (exercise, illness, long time above the renal threshold).
     - **Absence of a food log is not absence of food:**
       - a correction window counts only when the trace shows no carb signature: glucose never more than 18 mg/dL (1.0 mmol/L) above the start value held with its pre-start trend;
