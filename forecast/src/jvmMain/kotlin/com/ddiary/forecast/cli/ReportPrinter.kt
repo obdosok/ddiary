@@ -15,6 +15,13 @@ class ReportPrinter(private val out: Appendable) {
         out.append(text).append('\n')
     }
 
+    fun header(model: ManualModel) {
+        line(
+            "Model: insulin curve ${model.curveText}, sensitivity ${one(model.isf)}, " +
+                "carbohydrate factor ${one(model.carbFactor)}",
+        )
+    }
+
     fun counts(built: BuiltCases, train: Int, test: Int, trainDays: Double, testDays: Double) {
         line("Cases: built ${built.cases.size}, skipped origins ${built.skippedOrigins}, train $train, test $test")
         line("Days: train ${one(trainDays)}, test ${one(testDays)}")

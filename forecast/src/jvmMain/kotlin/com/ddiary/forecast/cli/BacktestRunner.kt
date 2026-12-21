@@ -18,7 +18,8 @@ private const val BAND_MIN_SAMPLES = 30
 
 /** Splits the cases, judges the baseline engine on the test set and the personal band out of sample. */
 class BacktestRunner(private val printer: ReportPrinter) {
-    fun run(readings: List<ForecastReading>, built: BuiltCases, settings: RunSettings) {
+    fun run(readings: List<ForecastReading>, built: BuiltCases, settings: RunSettings, model: ManualModel) {
+        printer.header(model)
         val split = ChronologicalSplit.testLast(built.cases, settings.testDays)
         printer.counts(built, split.train.size, split.test.size, daysOf(split.train), daysOf(split.test))
         val testReadings = split.test.firstOrNull()

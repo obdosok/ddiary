@@ -21,7 +21,7 @@ private class FallEngine(private val falls: (Int) -> Boolean) : GlucoseForecastE
         val minute = ((context.nowMs - NOW_MS) / MINUTE_MS).toInt()
         val value = if (falls(minute)) LOW else context.readings.last().mgDl
         val points = (1..4).map { ForecastPoint(context.nowMs + it * STEP * MINUTE_MS, value, value - 1, value + 1) }
-        return ForecastResult(points, modelId, modelVersion, emptyList(), ForecastHealth.OK, null)
+        return ForecastResult(points, modelId, modelVersion, emptyList(), ForecastHealth.OK, null, NO_BASIS)
     }
 }
 
