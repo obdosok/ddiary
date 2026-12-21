@@ -372,6 +372,8 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
   8. [T11.35](tasks/C11/T11.35-watch-server-level-b.md) — Level B fields of the watch feed in `full` (R3, S)
   9. [T11.37](tasks/C11/T11.37-widget-resize-keeps-all-elements.md) — Widget keeps all elements when resized, chart grows with height (R1, S; [D250](journal.md))
   10. [T11.38](tasks/C11/T11.38-widget-and-notification-tap-opens-once.md) — A widget or notification tap opens the app once (R1, XS; [D250](journal.md))
+  11. [T11.36](tasks/C11/T11.36-watch-server-level-f.md) — Level F and the last bolus and meal in the watch feed (R3, M; [D251](journal.md))
+  12. [T11.39](tasks/C11/T11.39-widget-forecast-and-iob-line.md) — Forecast and insulin on board in the widget (R3, M; [D251](journal.md))
 
 ### Later: NFC Smart Pen
 
