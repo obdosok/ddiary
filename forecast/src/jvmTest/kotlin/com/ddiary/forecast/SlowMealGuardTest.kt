@@ -5,8 +5,6 @@ import com.ddiary.domain.meal.MealComponent
 import com.ddiary.domain.meal.MealRecord
 import com.ddiary.domain.meal.MealTexture
 import com.ddiary.domain.meal.NaturalUnit
-import com.ddiary.model.CarbsOnBoard
-import com.ddiary.model.MealAbsorption
 import com.ddiary.model.MealTimeline
 import com.ddiary.model.TimedMeal
 import kotlin.test.Test
@@ -14,7 +12,8 @@ import kotlin.test.assertEquals
 
 /**
  * Guard of T08.36: no meal of the test-case and long-meal tables of spec 0011 Behavior 14 gets a narrower band under
- * version 3's slow rule than under version 2's (spec 0012 rules 6 and 10). Version 2's rule lives only here.
+ * version 3's slow rule than under version 2's (spec 0012 rules 6 and 10). Version 2's rule is gone; its verdicts are
+ * pinned in `slowUnderVersion2`.
  */
 class SlowMealGuardTest {
     private class Row(
@@ -43,6 +42,18 @@ class SlowMealGuardTest {
         Row("spaghetti bolognese 350 g", 75.0, 20.0, 30.0, MealTexture.SOLID, 0.08),
     )
 
+    // Version 2's verdicts, frozen: computed with its rule (fat-protein kcal at least 200, or still half on board at
+    // 140 min) before T08.33 deleted it. A reference list, not a live rule.
+    private val slowUnderVersion2 = setOf(
+        "buckwheat with cutlets 767 kcal",
+        "pancakes with butter",
+        "[4] fast meal",
+        "[4] slower meal",
+        "pizza 300 g",
+        "pancakes with cheese and ham",
+        "spaghetti bolognese 350 g",
+    )
+
     private fun record(row: Row) = MealRecord(
         text = row.name,
         components = listOf(
@@ -57,14 +68,6 @@ class SlowMealGuardTest {
         ),
     )
 
-    private fun slowUnderVersion2(timeMs: Long, meal: MealRecord): Boolean {
-        val kcal = MealAbsorption.fatProteinKcal(meal)
-        val parts = MealAbsorption.partsOf(timeMs, meal)
-        val carbs = parts.sumOf { it.carbsGrams }
-        val halfAt140 = carbs > 0.0 && CarbsOnBoard.at(timeMs + 140 * MINUTE_MS, parts) >= carbs / 2.0
-        return kcal >= FORMER_SLOW_KCAL || halfAt140
-    }
-
     private fun slowUnderVersion3(timeMs: Long, meal: MealRecord): Boolean {
         val timeline = MealTimeline.of(listOf(TimedMeal(timeMs, meal)), emptyList(), timeMs + 240 * MINUTE_MS)
         return timeline.timings.single().isSlow()
@@ -74,10 +77,7 @@ class SlowMealGuardTest {
     // arm ("still half at 140 min") no longer holds for it; the narrower band is the intended result.
     @Test
     fun onlyTheMeasuredFastMealGetsANarrowerBandThanUnderVersion2() {
-        val narrower = rows.filter { row ->
-            val meal = record(row)
-            slowUnderVersion2(NOW_MS, meal) && !slowUnderVersion3(NOW_MS, meal)
-        }
+        val narrower = rows.filter { row -> row.name in slowUnderVersion2 && !slowUnderVersion3(NOW_MS, record(row)) }
         assertEquals(listOf("[4] fast meal"), narrower.map { it.name })
     }
 }
