@@ -8,6 +8,10 @@ import com.ddiary.llm.UntrustedText
  * (see docs/specs/0002-meal-ai.md).
  */
 internal object MealPrompts {
+    private const val MEAL_SUGARS_INSTRUCTION =
+        "Set sugars_per_unit_g to the free sugars of each component in grams per unit " +
+            "(never more than carbs_per_unit_g), or null when you cannot tell. "
+
     fun buildSystemPrompt(
         languageTag: String,
         mode: MealAnalysisMode = MealAnalysisMode.MEAL,
@@ -61,7 +65,7 @@ internal object MealPrompts {
                 "The clarification takes priority over the previous draft; " +
                 "return the full corrected draft. "
         else -> ""
-    } + if (mode == MealAnalysisMode.LABEL) "" else "Set sugars_per_unit_g to null. "
+    } + if (mode == MealAnalysisMode.LABEL) "" else MEAL_SUGARS_INSTRUCTION
 
     /** Every outside string reaches the model only through [UntrustedText.wrap]. */
     fun buildUserText(input: MealAnalysisInput): String? {
