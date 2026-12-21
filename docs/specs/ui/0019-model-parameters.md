@@ -100,3 +100,34 @@
 | Caveat and no-carb-factor notice | F | `full` only | `:ui-full` | Always shown; no advice |
 | Body weight, ISF, carb factor rows and dialogs | F | `full` only | `:ui-full` | Entry only; no suggested value |
 | Insulin timing rows and dialog | F | `full` only | `:ui-full` | Entry only; the personal curve comes later and never replaces a value silently |
+| Home IOB and COB lines, "IOB and COB" popup (section 9) | F | `full` only | `:ui-full` via the Home tile slots | A fact about the doses; no advice wording |
+
+## 9. Home IOB and COB Lines (T10.62)
+
+Owner-approved from the text ([D319](../../journal.md)). In `full` the Home Insulin and Food tiles (UI spec 0013 section 2) each gain one meta line, drawn by `:ui-full` through the tile slots; `store` shows neither line nor the popup.
+
+| Element | Content | Rules | Source |
+| :--- | :--- | :--- | :--- |
+| IOB line (Insulin tile) | "IOB 2.1" | One decimal, below 0.05 U "IOB 0"; a failed snapshot "IOB —", never 0 | `ModelSnapshot.iobUnits` |
+| COB line (Food tile) | "COB 24" | Whole grams; a failed snapshot "COB —", never 0 | `ModelSnapshot.cobGrams`, with the forecast's speed-class absorption times (T08.27) |
+| "IOB and COB" popup | Title, the IOB text, the curve line, the COB text, Close | Opens on a tap on the Insulin tile in `full`; the Food tile tap still opens the meal | — |
+
+- **Refresh:** `ModelSnapshotService.snapshotAt(now, offset)` on every insulin or meal change and once a minute; the tiles compute nothing.
+- **Meaning:** IOB is the share of each bolus dose's glucose-lowering effect still to come on the insulin curve, not plasma insulin ([spec 10.12](../../spec.md), [D308](../../journal.md)); a fact about the doses, never a reason to act or to wait. The late-low caveat lives only in the popup, so Home never shows it twice next to the forecast's.
+- **Banned words** in these lines, the popup and the spoken texts: wait, enough, cover, safe, stack, correction, "before injecting", "can inject", or any dose or timing suggestion; "not a dose recommendation" is the only sentence that names a dose.
+
+| String Key | English (`en`) | Russian (`ru`) | Notes / Placeholders |
+| :--- | :--- | :--- | :--- |
+| `home_tile_iob` | IOB %1$s | IOB %1$s | `%1$s` = units, one decimal, locale separator; "—" when the snapshot failed |
+| `home_tile_cob` | COB %1$s | COB %1$s | `%1$s` = whole grams; "—" when the snapshot failed |
+| `home_model_popup_title` | IOB and COB | IOB и COB | Popup title |
+| `home_model_popup_iob` | The part of your bolus doses' glucose-lowering effect still to come on the insulin curve, in units. It is not insulin in the blood and not a dose recommendation. The default curve lasts 5 h; a shorter curve can miss a late low. A personal curve replaces it only after a backtest. | Часть сахароснижающего действия ваших болюсных доз, которая ещё впереди по кривой инсулина, в единицах. Это не инсулин в крови и не рекомендация дозы. Стандартная кривая длится 5 ч; более короткая кривая может пропустить поздний минимум. Личная кривая заменит её только после проверки на истории. | |
+| `home_model_popup_curve_default` | Curve: default for your insulin | Кривая: стандартная для вашего инсулина | While any contributing dose uses a default curve |
+| `home_model_popup_curve_manual` | Curve: your timing | Кривая: ваше время | When every contributing dose uses a manual timing |
+| `home_model_popup_cob` | Carbs from the last 6 hours not yet absorbed, from each meal's carb speed. An estimate from a standard absorption model, not a recommendation. | Углеводы за последние 6 часов, которые ещё не усвоились, по скорости углеводов каждой еды. Оценка по стандартной модели всасывания, не рекомендация. | |
+| `home_model_popup_close` | Close | Закрыть | |
+| `home_tile_iob_content_description` | IOB %1$s of effect still to come, %2$s | IOB, ещё впереди %1$s действия, %2$s | Appended to the spoken Insulin tile; `%1$s` = units plural, `%2$s` = "default curve" / "your timing" |
+| `home_tile_iob_curve_default` | default curve | стандартная кривая | Spoken curve origin |
+| `home_tile_iob_curve_manual` | your timing | ваше время | Spoken curve origin |
+| `home_tile_cob_content_description` | COB %1$s grams not yet absorbed, estimate | COB, ещё не усвоено %1$s г, оценка | Appended to the spoken Food tile |
+| `home_tile_model_no_data` | %1$s, no data | %1$s, нет данных | Spoken line after a failed snapshot; `%1$s` = "IOB" or "COB" |

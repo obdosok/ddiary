@@ -28,16 +28,16 @@ Home has no input fields. Its read-only elements:
 | Element | Control | Content | Rules | Domain type / source |
 | :--- | :--- | :--- | :--- | :--- |
 | Reading header (`GlucoseHeader`) | Text block | Latest standard-visible glucose reading of any source on a card, centred, with the delta and late age under it (UI spec 0006 section 2) | No reading → "—" and "No readings yet". Stale and no-data states and source trend are in UI spec 0006 section 2; before EP03 the header showed only manual readings. The age shows on the card from 5 minutes and in the info popup at any age, so an old value never reads as current ([D164](../../journal.md)). An out-of-range manual reading shows the neutral "Outside usual range" marker from UI spec 0001. | Home read model (T04.17); formatted by the `DisplayUnit` formatter |
-| Stat tile "Insulin" (`StatTile`) | Tile | Last dose "4 U" and its age "22 min" | Air shots excluded; no dose → "—" with no age line | Home read model (T04.17) |
-| Stat tile "Meal" (EP02b) | Tile | Last meal's carbs "45 g" and its age "1 h 10 min"; an imported meal without carbs shows "Carbs not set" (never "0 g") | No meal → "—" with no age line; a tap opens that meal (the editor, or the read-only view of an imported meal) | Home read model (T04.26) |
-| Stat tile "Last 24 h" | Tile | Plain sum of logged bolus doses in the last 24 hours "12 U", secondary line "bolus" | Air shots and basal doses excluded (owner, [D158](../../journal.md)); a display, not an assessment ([D118](../../journal.md)); no doses → "0 U" | Home read model (T04.17) |
+| Stat tile "Insulin" (`StatTile`) | Tile | Last bolus dose "4 U" and its age "22 min"; `full` adds the IOB line (UI spec 0019 section 9) | The newest non-air-shot `BOLUS` record, read on its own; basal is never shown on this tile ([D319](../../journal.md)); no bolus → "—" with no age line | Home read model (T04.17) |
+| Stat tile "Meal" (EP02b) | Tile | Last meal's carbs "45 g" and its age "1 h 10 min"; an imported meal without carbs shows "Carbs not set" (never "0 g"); `full` adds the COB line (UI spec 0019 section 9) | No meal → "—" with no age line; a tap opens that meal (the editor, or the read-only view of an imported meal) | Home read model (T04.26) |
+| Stat tile "Last 24 h" | Tile | Plain sum of logged bolus doses in the last 24 hours "12 U", secondary line "bolus", then the carbohydrate total of active meals in the same window "150 g" | Air shots and basal doses excluded (owner, [D158](../../journal.md)); a meal without carbs adds nothing ([D319](../../journal.md)); a display, not an assessment ([D118](../../journal.md)); no doses → "0 U", no meals → "0 g" | Home read model (T04.17) |
 | Basal reminder slot | Card | Defined by UI spec 0005 | Shown only while a reminder is due | `BasalReminderUseCase` (T04.16) |
 | Chart card | Card | Range chips 3 h · 6 h · 24 h · 3 d, Now, Jump to date, Fullscreen, chart, readout, minimap | Replaces the EP02a latest records and Full history button from EP03; all states and controls are in UI spec 0006 section 2 | `ChartViewModel` (T10.2, T10.29, T11.10) |
 | Extra tiles slot | Slot | `ChartSlots.extraTiles` | Level B/F tiles render in the tiles area after the stat tiles; the `headerTrailing` slot feeds the reading header | `:ui-full` via `ChartSlots` |
 
-- **Ages:** "N min" below 1 hour, "N h M min" from 1 hour ("2 h" when minutes are 0), counted from `Clock` and refreshed at least once a minute while Home is visible. Times in rows use the record's stored UTC offset (`ui-core/AGENTS.md`).
+- **Ages:** "N min" below 1 hour, "N h M min" from 1 hour ("2 h" when minutes are 0); the stat tiles use the short form "N h M m" from 1 hour ([D319](../../journal.md)), counted from `Clock` and refreshed at least once a minute while Home is visible. Times in rows use the record's stored UTC offset (`ui-core/AGENTS.md`).
 - **Tiles order:** Insulin, then (EP02b) Meal, then Last 24 h; `full` tiles follow in the same row (section 8).
-- **Home layout:** from the top: the reading header card; the stat tiles in one row of equal-width compact tiles (label, value, one secondary line) with the same card background; the basal reminder as a slim row while it is due; the chart card taking the remaining height, at least 160 dp ([D158](../../journal.md)). One card style, radius and spacing for all four blocks, as in the owner-approved Home mockup "D" ([D164](../../journal.md)).
+- **Home layout:** from the top: the reading header card; the stat tiles in one row of equal-width compact tiles (label, value, secondary lines; 8 dp horizontal padding inside a tile; the value's number in the tile value style and its unit in the meta style) with the same card background; the basal reminder as a slim row while it is due; the chart card taking the remaining height, at least 160 dp ([D158](../../journal.md)). One card style, radius and spacing for all four blocks, as in the owner-approved Home mockup "D" ([D164](../../journal.md)).
 - **Composer frame:** the sheet holds the title ("New entry" or "Edit"), a Cancel chip, `TypeTabs`, `TimeChip`, the form of the selected tab, and a footer with Delete (editor only) and the 56 dp Save. Only the title row and the footer are fixed: the tabs, the time chip and the form scroll together, and the meal totals line hides while the keyboard is open ([D169](../../journal.md)). The time chip and Save rules are in section 3 and UI specs 0001/0002.
 
 **TimeChip (shared by every form)**
@@ -117,14 +117,16 @@ Home has no input fields. Its read-only elements:
 | `age_minutes` | %1$d min | %1$d мин | Age below 1 h |
 | `age_hours_minutes` | %1$d h %2$d min | %1$d ч %2$d мин | Age from 1 h |
 | `age_hours` | %1$d h | %1$d ч | Age with 0 minutes |
+| `age_hours_minutes_short` | %1$d h %2$d m | %1$d ч %2$d м | Stat tile age from 1 h ([D319](../../journal.md)) |
+| `home_tile_24h_carbs` | %1$s g | %1$s г | Last 24 h tile, carbohydrate total line |
 | `home_tile_age_minutes` | one: %1$d minute; other: %1$d minutes | one: %1$d минута; few: %1$d минуты; many: %1$d минут; other: %1$d минуты | Spoken age part; use `<plurals>` |
 | `home_tile_age_hours` | one: %1$d hour; other: %1$d hours | one: %1$d час; few: %1$d часа; many: %1$d часов; other: %1$d часа | Spoken age part; use `<plurals>` |
 | `home_tile_age_ago` | %1$s ago | %1$s назад | Spoken age; `%1$s` = minutes/hours plural |
 | `home_tile_age_hours_minutes_ago` | %1$s %2$s ago | %1$s %2$s назад | Spoken age; `%1$s` = hours, `%2$s` = minutes |
 | `home_tile_insulin_units` | one: %1$s unit; other: %1$s units | one: %1$s единица; few: %1$s единицы; many: %1$s единиц; other: %1$s единицы | Spoken units in tile copy; use `<plurals>` |
 | `home_tile_insulin_content_description` | Insulin, %1$s, %2$s | Инсулин, %1$s, %2$s | Spoken Insulin tile; `%1$s` = units plural, `%2$s` = age |
-| `home_tile_insulin_content_description_no_dose` | Insulin, no doses yet | Инсулин, доз пока нет | Spoken Insulin tile without a dose |
-| `home_tile_insulin_24h_content_description` | Last 24 hours, %1$s of bolus insulin | За 24 часа, %1$s болюсного инсулина | Spoken Last 24 h tile; `%1$s` = units plural |
+| `home_tile_insulin_content_description_no_dose` | Insulin, no bolus doses yet | Инсулин, болюсов пока нет | Spoken Insulin tile without a bolus |
+| `home_tile_insulin_24h_content_description` | Last 24 hours, %1$s of bolus insulin, %2$s grams of carbs | За 24 часа, %1$s болюсного инсулина, %2$s г углеводов | Spoken Last 24 h tile; `%1$s` = units plural, `%2$s` = carbs |
 | `home_tile_insulin_24h_content_description_placeholder` | Last 24 hours, — | За 24 часа, — | Spoken Last 24 h tile before the first emission |
 | `home_records_empty` | No records yet. Tap ＋ to add the first one. | Записей пока нет. Нажмите ＋, чтобы добавить первую. | EP02a empty records (replaced by the chart card) |
 | `home_full_history` | Full history | Вся история | EP02a button (replaced by the chart card) |
@@ -152,7 +154,7 @@ Home has no input fields. Its read-only elements:
 
 - **Content descriptions:** ＋ "New entry"; bar items use their labels; the header is one merged node reading its `header_content_description*` string (UI spec 0006 section 6, adding "stale" in the stale state); each tile is one merged node ("Insulin, 4 units, 22 minutes ago"; "Last 24 hours, 18 units of bolus insulin"); each `TimelineRow` is one merged node opening the editor.
 - **Touch targets:** bar items, chips, and rows at least 48 dp; Save 56 dp high.
-- **Dynamic text:** at large font scales tiles wrap to two lines and Home may scroll (section 3); the bottom bar keeps labels on one line and ellipsizes them.
+- **Dynamic text:** on a 360 dp wide screen at font scale up to 1.3, in English and Russian, every tile text stays on one line in both editions ([D319](../../journal.md)); above that tiles may wrap and Home may scroll (section 3); the bottom bar keeps labels on one line and ellipsizes them.
 - **Insets:** edge-to-edge per [design system 5](design-system.md#5-edge-to-edge-and-insets): the header starts below the status bar, the bottom bar sits above the navigation bar, the sheet applies `imePadding()` and keeps Save above the keyboard (this closes T10.21).
 - **Semantics:** the discard dialog focuses "Keep editing" first; the snackbar is announced; the selected bar item is announced as selected; colour is never the only cue.
 
@@ -165,7 +167,7 @@ Home has no input fields. Its read-only elements:
 | Reading header with source, age, stale and no-data states | A | `store + full` | `:ui-core` | UI spec 0006 section 2 |
 | Range badge, app-computed delta in the header | B | `full` only | `:ui-full` via a header parameter | EP03; not in EP02a |
 | Stat tiles Insulin, Meal, Last 24 h | A | `store + full` | `:ui-core` | Meal tile from EP02b (T04.26) |
-| IOB, COB tiles / TIR tile | F / B | `full` only | `:ui-full` via the extra-tiles parameter | Later epics |
+| IOB and COB lines in the Insulin and Food tiles, their info popup / TIR tile with time below range | F / B | `full` only | `:ui-full` via the tile slots and the extra-tiles parameter | UI spec 0019 section 9, UI spec 0014; absent from `store` ([D319](../../journal.md)) |
 | Basal reminder slot | A | `store + full` | `:ui-core` | UI spec 0005 |
 | Latest records | A | `store + full` | `:ui-core` | Replaced by the chart in EP03 |
 | Composer sheet frame, tabs, time chip, discard dialog | A | `store + full` | `:ui-core` | — |
