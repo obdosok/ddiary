@@ -8,5 +8,7 @@ sealed interface ModelDialogTarget {
 
     data object CarbFactor : ModelDialogTarget
 
+    data class Emptying(val kind: EmptyingKind) : ModelDialogTarget
+
     data class Timing(val insulinId: String) : ModelDialogTarget
 }

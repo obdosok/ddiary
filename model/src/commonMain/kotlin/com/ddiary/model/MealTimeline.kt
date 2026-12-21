@@ -14,16 +14,21 @@ class MealTimeline private constructor(val appearance: CarbAppearance, val timin
         /**
          * A meal with carbs has a [MealTiming]; a meal without carbs has none (spec 0012 rule 4) but its fat and
          * protein join the stomach pool (spec 0011 Behavior 14); a meal with neither is dropped.
-         * [endMs] must not be before the first meal.
+         * [endMs] must not be before the first meal; [coefficients] are the personal R, R_L and L.
          */
-        fun of(meals: List<TimedMeal>, glucose: List<GlucosePoint>, endMs: Long): MealTimeline {
+        fun of(
+            meals: List<TimedMeal>,
+            glucose: List<GlucosePoint>,
+            endMs: Long,
+            coefficients: GastricEmptyingCoefficients = GastricEmptyingCoefficients.PRIORS,
+        ): MealTimeline {
             val samples = glucose.map {
                 GlucoseSample(it.timeMs, 0, GlucoseValue.fromMgDl(it.mgDl), GlucosePlausibilityStatus.OK)
             }
             val inputs = meals.sortedBy { it.timeMs }
                 .map { GastricEmptying.inputOf(it.timeMs, it.meal, GlucoseAtMeal.of(it.timeMs, samples)) }
                 .filter { input -> input.components.any { it.carbsGrams + it.fatGrams + it.proteinGrams > 0.0 } }
-            val appearance = GastricEmptying.appearanceOf(inputs, endMs)
+            val appearance = GastricEmptying.appearanceOf(inputs, endMs, coefficients)
             val timings = inputs.mapIndexedNotNull { index, input ->
                 if (input.components.sumOf { it.carbsGrams } > 0.0) {
                     MealTiming(input.timeMs, fatProteinKcal(input), appearance.halfAbsorbedAtMs[index])

@@ -85,6 +85,7 @@ private fun dialogTitle(dialog: ModelDialogState, model: ModelParametersModel?):
         ModelDialogTarget.Weight -> stringResource(R.string.model_params_weight)
         ModelDialogTarget.Isf -> stringResource(R.string.model_params_isf)
         ModelDialogTarget.CarbFactor -> stringResource(R.string.model_params_carb_factor)
+        is ModelDialogTarget.Emptying -> emptyingLabel(target.kind)
         is ModelDialogTarget.Timing ->
             model?.timings?.firstOrNull { it.insulinId == target.insulinId }?.name ?: target.insulinId
     }
@@ -99,12 +100,18 @@ private fun defaultLine(dialog: ModelDialogState, model: ModelParametersModel?) 
         ModelDialogTarget.Isf -> convertedDefault(model?.isfDefaultMgDl, dialog, ConvertedKind.ISF)
         ModelDialogTarget.CarbFactor ->
             convertedDefault(model?.carbFactorDefaultMgDl, dialog, ConvertedKind.CARB_FACTOR)
+        is ModelDialogTarget.Emptying -> model?.let { emptyingDefault(it, target.kind) }
+            ?: stringResource(R.string.model_params_no_default_now)
         is ModelDialogTarget.Timing -> model?.timings?.firstOrNull { it.insulinId == target.insulinId }
             ?.let { defaultNow(timingText(it.defaultPeakMinutes, it.defaultDurationMinutes)) }
             ?: stringResource(R.string.model_params_no_default_now)
     }
     Text(text = text, style = typography.body, color = colors.glucoseUnit)
 }
+
+@Composable
+private fun emptyingDefault(model: ModelParametersModel, kind: EmptyingKind): String =
+    defaultNow(emptyingValueText(kind, emptyingRow(model, kind).defaultValue))
 
 @Composable
 private fun convertedDefault(mgDl: Double?, dialog: ModelDialogState, kind: ConvertedKind): String =

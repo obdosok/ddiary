@@ -3,7 +3,10 @@ CREATE TABLE model_profile (
     body_weight_kg REAL CHECK (body_weight_kg IS NULL OR (body_weight_kg >= 20 AND body_weight_kg <= 300)),
     manual_isf_mg_dl_per_u REAL CHECK (manual_isf_mg_dl_per_u IS NULL OR manual_isf_mg_dl_per_u > 0),
     manual_carb_factor_mg_dl_per_g REAL CHECK (manual_carb_factor_mg_dl_per_g IS NULL OR manual_carb_factor_mg_dl_per_g > 0),
-    updated_at_ms INTEGER NOT NULL
+    updated_at_ms INTEGER NOT NULL,
+    manual_pool_kcal_per_hour REAL CHECK (manual_pool_kcal_per_hour IS NULL OR manual_pool_kcal_per_hour > 0),
+    manual_liquid_kcal_per_hour REAL CHECK (manual_liquid_kcal_per_hour IS NULL OR manual_liquid_kcal_per_hour > 0),
+    manual_solid_lag_minutes REAL CHECK (manual_solid_lag_minutes IS NULL OR manual_solid_lag_minutes >= 0)
 );
 
 select:
@@ -31,5 +34,23 @@ WHERE id = 1;
 setManualCarbFactor:
 UPDATE model_profile
 SET manual_carb_factor_mg_dl_per_g = :manual_carb_factor_mg_dl_per_g,
+    updated_at_ms = :updated_at_ms
+WHERE id = 1;
+
+setManualPoolKcalPerHour:
+UPDATE model_profile
+SET manual_pool_kcal_per_hour = :manual_pool_kcal_per_hour,
+    updated_at_ms = :updated_at_ms
+WHERE id = 1;
+
+setManualLiquidKcalPerHour:
+UPDATE model_profile
+SET manual_liquid_kcal_per_hour = :manual_liquid_kcal_per_hour,
+    updated_at_ms = :updated_at_ms
+WHERE id = 1;
+
+setManualSolidLagMinutes:
+UPDATE model_profile
+SET manual_solid_lag_minutes = :manual_solid_lag_minutes,
     updated_at_ms = :updated_at_ms
 WHERE id = 1;

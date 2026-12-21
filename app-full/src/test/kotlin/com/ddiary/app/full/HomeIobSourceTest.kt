@@ -38,6 +38,12 @@ private class IobProfile(timings: List<ManualInsulinTiming> = emptyList()) : Mod
 
     override suspend fun setManualCarbFactor(mgDlPerG: Double?) = Unit
 
+    override suspend fun setManualPoolKcalPerHour(kcalPerHour: Double?) = Unit
+
+    override suspend fun setManualLiquidKcalPerHour(kcalPerHour: Double?) = Unit
+
+    override suspend fun setManualSolidLagMinutes(minutes: Double?) = Unit
+
     override fun observeManualTimings(): Flow<List<ManualInsulinTiming>> = timings
 
     override suspend fun setManualTiming(insulinId: String, peakMinutes: Double, durationMinutes: Double) = Unit

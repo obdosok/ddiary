@@ -105,6 +105,19 @@ private fun modelRows(model: ModelParametersModel, unit: DisplayUnit, actions: M
         ),
         onClick = actions.onCarbFactorClick,
     )
+    EmptyingKind.entries.forEach { kind ->
+        val row = emptyingRow(model, kind)
+        valueRow(
+            label = emptyingLabel(kind),
+            value = emptyingValueText(kind, row.value),
+            origin = originText(
+                row.origin,
+                R.string.model_params_emptying_origin_default,
+                R.string.model_params_not_set,
+            ),
+            onClick = { actions.onEmptyingClick(kind) },
+        )
+    }
     model.timings.forEach { row ->
         valueRow(
             label = row.name,
