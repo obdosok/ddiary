@@ -36,7 +36,7 @@ Level F KMP module, `full` only (`com.ddiary.model`). See [spec 6.1–6.6](../sp
 9. **Manual priority:** a manual ISF, $K_{\text{carb}}$ or insulin timing always wins and is reported with origin `MANUAL` ([D295](../journal.md)).
 10. **COB (`carb-absorption-hovorka`, version 1, `research`):** the Hovorka gut appearance $U(t) = D\, t\, e^{-t/\tau}/\tau^2$ per meal ([research 0010](../research/0010-isf-carb-factor-iob-cob.md) S1); carbs on board $= D\,(1 + t/\tau)\, e^{-t/\tau}$; bioavailability is part of $K_{\text{carb}}$, not of COB; $\tau$ defaults to 40 min when the caller gives none. Version 2 (T08.29): per part, with $t$ counted from the meal time plus the part's lag ($U = 0$ and the full $D$ on board during the lag); a part with lag 0 gives exactly version 1.
 
-11. **Snapshot (T08.25):** bolus doses are the non-air-shot `BOLUS` records of the last 7 complete local days plus the current day and up to 24 h ahead; TDD uses all non-air-shot records (bolus and basal) of the complete days; meals are those of the last 6 h with carbs (a meal without carbs is skipped) as `MealCarbs` values (`meals`), whose absorption time is the one `absorptionTauFor` gives for that meal, or the default 40 min when it gives null (T08.27; since T08.29 the parts of Behavior 12 replace the caller's tau); `cobGrams` is computed from these same values; a manual timing for an insulin replaces its default curve by `ExponentialInsulinCurve(peak, duration, 0)` (version `insulin-action-exponential` 1, origin manual, [D295](../journal.md)); body weight and manual ISF and $K_{\text{carb}}$ come from `model_profile`; `defaults` carries the default ISF and $K_{\text{carb}}$ whatever the manual values are (null without the TDD days or the body weight). A failed read is logged once without values (`model.diary_read_failed` for the insulin and meal reads, `model.profile_read_failed` for the profile and timings reads and their resolution; the record time is the evaluation time) and surfaces as `ModelSnapshotException(reason)` with `DIARY_READ_FAILED` or `PROFILE_READ_FAILED`, carrying no cause; cancellation is rethrown untouched. The insulin catalog is not read: a dose is bolus by its record category, and `curveFor` never throws, giving the ultra-rapid or rapid default by insulin id.
+11. **Snapshot (T08.25):** bolus doses are the non-air-shot `BOLUS` records of the last 7 complete local days plus the current day and up to 24 h ahead; TDD uses all non-air-shot records (bolus and basal) of the complete days; meals are those of the last 6 h with carbs (a meal without carbs is skipped) as `MealCarbs` values (`meals`), whose absorption time is the one `absorptionTauFor` gives for that meal, or the default 40 min when it gives null (T08.27; since T08.29 the parts of Behavior 12 replace the caller's tau); `cobGrams` is computed from these same values; a manual timing for an insulin replaces its default curve by `ExponentialInsulinCurve(peak, duration, 0)` (version `insulin-action-exponential` 1, origin manual, [D295](../journal.md)); a manual timing equal to the default curve's peak and duration counts as the default origin wherever an origin is shown, until the snapshot carries the origin itself (T10.62 Home IOB, T09.15 forecast basis); body weight and manual ISF and $K_{\text{carb}}$ come from `model_profile`; `defaults` carries the default ISF and $K_{\text{carb}}$ whatever the manual values are (null without the TDD days or the body weight). A failed read is logged once without values (`model.diary_read_failed` for the insulin and meal reads, `model.profile_read_failed` for the profile and timings reads and their resolution; the record time is the evaluation time) and surfaces as `ModelSnapshotException(reason)` with `DIARY_READ_FAILED` or `PROFILE_READ_FAILED`, carrying no cause; cancellation is rethrown untouched. The insulin catalog is not read: a dose is bolus by its record category, and `curveFor` never throws, giving the ultra-rapid or rapid default by insulin id.
 
 12. **Meal absorption (`meal-absorption-v2`, T08.29, [spec 6.5](../spec.md#65-gastric-emptying-rate-and-carb-sieve-level-f-full-only); owner, [D397](../journal.md), [D400](../journal.md), [D401](../journal.md)):** each meal component with carbs is one part: its carb grams, $\tau = (T_g + (1 - s) D_g) \cdot S$ and a lag $L$.
     - **Gastric stage, by texture:**
@@ -68,6 +68,40 @@ Level F KMP module, `full` only (`com.ddiary.model`). See [spec 6.1–6.6](../sp
 
       Ceilings at saturation: `SOFT` and `SOLID` about 220 min, unknown texture about 250 min. Known deviation: an unknown-texture meal with $f$ above 200 kcal is up to about 20 min slower than the former SLOW at $f = 345$; slower is the side that still shows an early dip after an immediate bolus ([D330](../journal.md)), and the T09.1 backtest settles both anchors.
     - **Out of scope:** the shared gastric queue for meals in sequence ([D398](../journal.md)) and alcohol ([D399](../journal.md)).
+
+13. **Joint personal ISF and $K_{\text{carb}}$ (`joint-fit-huber`, version 1, T08.28, [spec 6.3](../spec.md#63-carbohydrate-impact-factor-effect-of-1-g-of-carbs-on-blood-glucose-level-f-full-only), [spec 6.4](../spec.md#64-isf-insulin-sensitivity-factor-level-f-full-only); [D314](../journal.md), [D402](../journal.md); every threshold below is `hypothesis`):**
+    - **Window:** a start time $t_0$ and an end $t_1 = t_0 + W$, with $W$ 4 or 5 h. Per window:
+      - $\Delta G = G(t_1) - G(t_0)$, each end the median reading within ±10 min;
+      - $C$ = grams absorbed between $t_0$ and $t_1$ from every logged meal, earlier ones included, by the COB of Behaviors 10 and 12;
+      - $A$ = units of action delivered between $t_0$ and $t_1$ from every non-air-shot bolus, earlier ones included, by the resolved curves.
+      - Earlier meals and doses are modelled, never a reason to exclude.
+    - **Three kinds**, all fitted together:
+      - **correction:** starts at a bolus of at least 0.5 U, with $C$ below 2 g; it pins ISF;
+      - **uncovered meal:** starts at a meal of at least 10 g carbs with no bolus from 30 min before to 60 min after; it pins $K_{\text{carb}}$;
+      - **covered meal:** any other meal start; it carries the ratio.
+      - Fitting only covered meals makes $C$ and $A$ collinear, because doses follow carbs.
+    - **Length:** the report gives N per kind for both 4 and 5 h. The default is the length with more windows of the scarcer pinning kind; it is recorded in research 0010.
+    - **Exclusions:**
+      - CGM coverage below 0.8 over the window or the hour before;
+      - glucose range above 15 mg/dL over the 30 min before $t_0$;
+      - a suspected unlogged hypo treatment: below 70 mg/dL, then a rise of at least 36 mg/dL within 2 h without logged carbs;
+      - the dirty-day rules of [spec 10.4](../spec.md#10-open-questions-for-the-next-iteration) and research 0010 Recommendation 3 (exercise, illness, long time above the renal threshold).
+    - **Absence of a food log is not absence of food:**
+      - a correction window counts only when the trace shows no carb signature: glucose never more than 18 mg/dL (1.0 mmol/L) above the start value held with its pre-start trend;
+      - a window that fails this check is excluded, never fitted as $C = 0$;
+      - so an unlogged snack can never become a personal parameter.
+    - **Fit:** Huber regression ($k = 1.345$ times a MAD-based scale) of $\Delta G = K \cdot C - \text{ISF} \cdot A + d$:
+      - the intercept $d$ is basal minus endogenous output over the window;
+      - $K$ and ISF are constrained positive;
+      - the fit is deterministic, with a fixed-seed bootstrap of 1000 window resamples.
+    - **Verdict:** `NOT_IDENTIFIABLE` by default.
+      - A parameter is *determined* when its pinning kind has at least 10 windows and its bootstrap 95 % interval is at most ±25 % of the estimate. ISF is pinned by corrections and $K$ by uncovered meals.
+      - The verdict is `IDENTIFIABLE`, `ISF_ONLY` or `K_ONLY` accordingly.
+      - The output names the weakly determined parameter and why: too few windows of its kind, or a wide interval. It never gives a weak parameter a confidence-looking interval.
+    - **Output:** `PersonalFit(verdict, isf: ParameterValue<Double>?, carbFactor: ParameterValue<Double>?, countsByKind, excludedByRule, correlationCA, perWindowK)`.
+      - A determined value has origin `PERSONAL_EXPERIMENTAL` and `ModelVersion("joint-fit-huber", 1)`; a weak one is null.
+      - `perWindowK` is $(\Delta G + \text{ISF}_{\text{resolved}} A - d)/C$ per meal window: a diagnostic (median, quartiles), never the estimate.
+      - The fit never replaces the default or the manual value; no UI in T08.28 (display T10.64).
 
 ## Constraints
 
