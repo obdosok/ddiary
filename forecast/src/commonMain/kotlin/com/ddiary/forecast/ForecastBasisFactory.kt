@@ -6,7 +6,6 @@ import com.ddiary.model.ExponentialInsulinCurve
 import com.ddiary.model.InsulinActionCurve
 
 private const val MS_PER_MINUTE_BASIS = 60_000L
-private const val FALLBACK_INSULIN_ID = "default_rapid"
 
 /** Builds the [ForecastBasis] of a context, so every health outcome carries the same facts (spec 0012 rule 8). */
 internal fun forecastBasis(context: ForecastContext): ForecastBasis {
@@ -20,7 +19,9 @@ internal fun forecastBasis(context: ForecastContext): ForecastBasis {
  * default for that id (spec 0011 Behavior 11), `DEFAULT` otherwise and with no bolus at all.
  */
 private fun curveOrigin(context: ForecastContext): InsulinCurveOrigin {
-    val id = context.snapshot.bolusDoses.maxByOrNull { it.timeMs }?.insulinId ?: FALLBACK_INSULIN_ID
+    val newest = context.snapshot.bolusDoses.maxByOrNull { it.timeMs }
+    if (newest == null) return InsulinCurveOrigin.DEFAULT
+    val id = newest.insulinId
     val resolved = shape(context.snapshot.curveFor(id))
     val default = shape(DefaultInsulinCurves.forCatalogId(id, InsulinCategory.BOLUS))
     return if (resolved != null && resolved == default) InsulinCurveOrigin.DEFAULT else InsulinCurveOrigin.MANUAL
