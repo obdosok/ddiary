@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 internal class ModelParametersWiring(
     private val port: LiveModelParametersPort,
     private val logging: LoggingComponents,
+    val homeIob: HomeIobSource,
 ) {
     /** Whether the screen is shown over the shell; the Settings row and the shell overlay share it. */
     val open = MutableStateFlow(false)
@@ -69,5 +70,13 @@ internal fun modelParametersWiring(inputs: ModelParametersInputs): ModelParamete
         idGenerator = logging.idGenerator,
     )
     val port = LiveModelParametersPort(profile, snapshots, inputs.catalog, logging.clock, inputs.offsets)
-    return ModelParametersWiring(port, logging)
+    val homeIob = HomeIobSource(
+        snapshots = snapshots,
+        changes = diaryChanges(inputs.insulin, inputs.meals, logging.clock),
+        clock = logging.clock,
+        offsets = inputs.offsets,
+        logger = logging.logger,
+        idGenerator = logging.idGenerator,
+    )
+    return ModelParametersWiring(port, logging, homeIob)
 }

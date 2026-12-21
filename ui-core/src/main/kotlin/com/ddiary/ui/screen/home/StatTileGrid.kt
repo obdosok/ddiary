@@ -21,6 +21,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import com.ddiary.ui.R
+import com.ddiary.ui.extension.ChartSlots
+import com.ddiary.ui.extension.HomeTileLine
 import com.ddiary.ui.theme.DdiaryColors
 import com.ddiary.ui.theme.DdiaryDimensions
 import com.ddiary.ui.theme.DdiaryTypography
@@ -35,6 +37,7 @@ internal fun statTileGrid(
     modifier: Modifier = Modifier,
     onMealClick: (String) -> Unit = {},
     extraTile: (@Composable () -> Unit)? = null,
+    slots: ChartSlots = ChartSlots(),
 ) {
     val insulinUnit = unitOf(R.string.unit_insulin_value)
     val meal = tiles.meal
@@ -51,12 +54,19 @@ internal fun statTileGrid(
                 valueText = tiles.insulinDoseText ?: NO_VALUE_PLACEHOLDER,
                 secondaryText = tiles.insulinAge?.let { ageText(it, short = true) },
                 valueUnit = insulinUnit.takeIf { tiles.insulinDoseText != null },
+                extraText = slots.tiles.insulinLine?.text,
             ),
-            contentDescription = insulinTileDescription(tiles),
+            contentDescription = insulinTileDescription(tiles)
+                .withSuffix(slots.tiles.insulinLine),
             modifier = Modifier
                 .weight(1f)
-                .fillMaxHeight(),
+                .fillMaxHeight()
+                .then(
+                    slots.tiles.insulinOnClick?.let { Modifier.clickable(role = Role.Button, onClick = it) }
+                        ?: Modifier,
+                ),
         )
+        slots.tiles.insulinOverlay?.invoke()
         val mealModifier = Modifier
             .weight(1f)
             .fillMaxHeight()
@@ -67,8 +77,9 @@ internal fun statTileGrid(
                 valueText = mealValueText(meal),
                 secondaryText = meal?.let { ageText(it.age, short = true) },
                 valueUnit = unitOf(R.string.home_tile_meal_carbs).takeIf { meal?.carbsText != null },
+                extraText = slots.tiles.foodLine?.text,
             ),
-            contentDescription = mealTileDescription(meal),
+            contentDescription = mealTileDescription(meal, slots.tiles.foodLine),
             modifier = mealModifier,
         )
         last24hTile(tiles, insulinUnit, Modifier.weight(1f).fillMaxHeight())
@@ -125,11 +136,15 @@ private fun unitOf(templateRes: Int): String = stringResource(templateRes, "").t
 
 /** Null when carbs are not set: the tile then speaks its visible texts, as there is no spoken copy for that case. */
 @Composable
-private fun mealTileDescription(meal: HomeMealTileUi?): String? = when {
-    meal == null -> stringResource(R.string.home_tile_meal_content_description_no_meal)
+private fun mealTileDescription(meal: HomeMealTileUi?, line: HomeTileLine?): String? = when {
+    meal == null -> stringResource(R.string.home_tile_meal_content_description_no_meal).withSuffix(line)
     meal.carbsText == null -> null
     else -> stringResource(R.string.home_tile_meal_content_description, meal.carbsText, spokenAge(meal.age))
+        .withSuffix(line)
 }
+
+private fun String.withSuffix(line: HomeTileLine?): String = if (line == null) this else "$this, ${line.spokenSuffix}"
+
 
 @Composable
 private fun last24hTileDescription(tiles: HomeTilesUi): String {

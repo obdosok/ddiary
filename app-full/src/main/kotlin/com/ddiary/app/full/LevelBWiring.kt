@@ -136,12 +136,14 @@ internal fun rememberLevelBHomeSlots(
     resources: Resources,
     locale: Locale,
     displayUnit: DisplayUnit,
+    homeIob: HomeIobSource,
 ): ChartSlots {
     val viewModel: LevelBHomeViewModel = viewModel(
         key = "level-b-home",
         factory = remember(wiring) { wiring.levelBHomeViewModelFactory() },
     )
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val iob by remember(homeIob) { homeIob.state }.collectAsStateWithLifecycle(initialValue = null)
     val formatter = remember(resources, locale) { glucoseFormatter(resources, locale) }
     val colors = rememberRangeColors()
     return rememberLevelBChartSlots(
@@ -149,6 +151,7 @@ internal fun rememberLevelBHomeSlots(
         colors = colors,
         formatter = formatter,
         unit = displayUnit,
+        iob = iob,
     )
 }
 
