@@ -33,12 +33,13 @@ class MealSugarsTest {
     @Test
     fun sugarsWithinTheToleranceAboveCarbsAreClampedToOne() = runTest {
         assertEquals(1.0, meal(carbs = 20.0, sugars = "20.9"))
-        assertEquals(1.0, meal(carbs = 2.0, sugars = "2.4"))
+        // Two units: 0.2 g over each is 0.4 g over the component, inside the 0.5 g floor.
+        assertEquals(1.0, meal(carbs = 2.0, sugars = "2.2"))
     }
 
     @Test
     fun sugarsAboveCarbsBeyondTheToleranceAreRejectedThroughTheRetryPath() = runTest {
-        // 5 % of 100 g carbs is 5 g, so 105.1 g of sugars is out; 0.5 g floor does not apply here.
+        // Two units of 100 g carbs: 5 % of 200 g is 10 g, so 2 x 5.1 g = 10.2 g of excess is out.
         val feedback = rejectedFeedback(draft(carbs = 100.0, sugars = "105.1"))
 
         assertTrue(feedback.contains("Component[0] sugars_per_unit_g"), feedback)
@@ -68,6 +69,29 @@ class MealSugarsTest {
 
         assertIs<MealAiError.ContractViolation>(assertIs<MealAnalysisResult.Failure>(result).error)
         assertEquals(3, fake.requests.size)
+    }
+
+    @Test
+    fun labelExcessIsJudgedOnTheWholeComponentNotPerGram() = runTest {
+        // 0.5 g over per gram is 50 g over for 100 g of label grams; the 0.5 g floor applies to the total.
+        val feedback = rejectedFeedback(
+            draft(unit = "g", carbs = 0.1, sugars = "0.6", unitCount = 100.0),
+            labelInput(),
+        )
+
+        assertTrue(feedback.contains("Component[0] sugars_per_unit_g"), feedback)
+    }
+
+    @Test
+    fun labelSugarsOverByAFractionOfAGramInTotalAreClampedToOne() = runTest {
+        // 0.002 g over per gram is 0.2 g over for 100 g, inside the 0.5 g floor; the share is 1.004, clamped.
+        assertEquals(1.0, labelShare(draft(unit = "g", carbs = 0.5, sugars = "0.502", unitCount = 100.0)))
+    }
+
+    @Test
+    fun aMealPieceWithSugarsSlightlyAboveCarbsIsClampedToOne() = runTest {
+        // 0.4 g over one piece is inside the 0.5 g floor.
+        assertEquals(1.0, meal(carbs = 20.0, sugars = "20.4", unitCount = 1.0))
     }
 
     @Test
@@ -105,9 +129,17 @@ class MealSugarsTest {
         assertTrue(encoded.contains("sugars_per_unit_g"), encoded)
     }
 
-    private suspend fun rejectedFeedback(raw: String): String {
+    private fun labelInput() = MealAnalysisInput(
+        photos = listOf(LlmImage(bytes = byteArrayOf(1, 2, 3), mimeType = "image/jpeg")),
+        mode = MealAnalysisMode.LABEL,
+    )
+
+    private suspend fun rejectedFeedback(
+        raw: String,
+        input: MealAnalysisInput = MealAnalysisInput(text = "food"),
+    ): String {
         val fake = FakeLlmClient { LlmResponse(rawOutput = raw) }
-        val result = MealVisionAnalyzer(fake).analyze(MealAnalysisInput(text = "food"))
+        val result = MealVisionAnalyzer(fake).analyze(input)
 
         assertIs<MealAiError.ContractViolation>(assertIs<MealAnalysisResult.Failure>(result).error)
         assertEquals(3, fake.requests.size)
@@ -117,14 +149,20 @@ class MealSugarsTest {
     private suspend fun analyze(raw: String) =
         MealVisionAnalyzer(FakeLlmClient { LlmResponse(rawOutput = raw) }).analyze(MealAnalysisInput(text = "food"))
 
+    private suspend fun labelShare(raw: String): Double? {
+        val fake = FakeLlmClient { LlmResponse(rawOutput = raw) }
+        return success(MealVisionAnalyzer(fake).analyze(labelInput())).draft.components.single().sugarsShare
+    }
+
     private fun success(result: MealAnalysisResult) = assertIs<MealAnalysisResult.Success>(result)
 
-    private suspend fun meal(carbs: Double, sugars: String): Double? =
-        success(analyze(draft(carbs = carbs, sugars = sugars))).draft.components.single().sugarsShare
+    private suspend fun meal(carbs: Double, sugars: String, unitCount: Double = 2.0): Double? =
+        success(analyze(draft(carbs = carbs, sugars = sugars, unitCount = unitCount)))
+            .draft.components.single().sugarsShare
 
-    private fun draft(unit: String = "piece", carbs: Double, sugars: String): String = """
+    private fun draft(unit: String = "piece", carbs: Double, sugars: String, unitCount: Double = 2.0): String = """
         {"dish_name": "Food", "components": [
-          {"name": "Food", "is_dish": false, "natural_unit": "$unit", "unit_count": 2.0,
+          {"name": "Food", "is_dish": false, "natural_unit": "$unit", "unit_count": $unitCount,
            "carbs_per_unit_g": $carbs, "protein_per_unit_g": 0.02,
            "fat_per_unit_g": 0.0, "total_grams": null, "texture": "unknown", "sugars_per_unit_g": $sugars}],
          "confidence": "medium", "notes": "ok"}

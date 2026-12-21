@@ -62,9 +62,10 @@ class MealTextureTest {
     @Test
     fun labelSugarsShareIsSugarsOverCarbsClampedAndNullWhenUnknown() = runTest {
         assertEquals(0.4, label(carbs = 0.5, sugars = "0.2") ?: -1.0, 1e-9)
-        assertEquals(1.0, label(carbs = 0.5, sugars = "0.6"))
+        // 100 g label units: 0.002 g over per gram is 0.2 g over in total, inside the 0.5 g floor.
+        assertEquals(1.0, label(carbs = 0.5, sugars = "0.502"))
         assertNull(label(carbs = 0.5, sugars = "null"))
-        assertNull(label(carbs = 0.0, sugars = "0.05"))
+        assertNull(label(carbs = 0.0, sugars = "0.004"))
     }
 
     @Test

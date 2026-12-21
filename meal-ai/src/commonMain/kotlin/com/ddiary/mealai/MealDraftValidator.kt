@@ -137,7 +137,10 @@ internal object MealDraftValidator {
         val sugars = item.sugarsPerUnitG?.takeIf { it.isFinite() } ?: return null
         val carbs = item.carbsPerUnitG
         ensure(sugars >= 0.0) { "Component[$index] sugars_per_unit_g must not be negative" }
-        ensure(sugars - carbs <= maxOf(SUGARS_TOLERANCE_MIN_G, SUGARS_TOLERANCE_FRACTION * carbs)) {
+        // Judged on the component's total grams, so the 0.5 g floor is not multiplied away by per-gram units.
+        val excessGrams = (sugars - carbs) * item.unitCount
+        val toleranceGrams = maxOf(SUGARS_TOLERANCE_MIN_G, SUGARS_TOLERANCE_FRACTION * carbs * item.unitCount)
+        ensure(excessGrams <= toleranceGrams) {
             "Component[$index] sugars_per_unit_g must not exceed carbs_per_unit_g"
         }
         return if (carbs > 0.0) (sugars / carbs).coerceAtMost(1.0) else null
