@@ -66,6 +66,7 @@ class HomeViewModelTest {
                 insulinLast24hText = "0",
                 insulinDosePluralCount = null,
                 insulinLast24hPluralCount = 0,
+                carbsLast24hText = "0",
             ),
             state.tiles,
         )
@@ -125,6 +126,43 @@ class HomeViewModelTest {
         assertEquals("meal", meal.id)
         assertEquals("45", meal.carbsText)
         assertEquals(HomeAge.HoursMinutes(1, 10), meal.age)
+    }
+
+    @Test
+    fun last24hTileSumsTheCarbsOfMealsInsideTheWindowOnly() = runHomeTest {
+        val now = epochMs(2026, 12, 14, 12, 30)
+        val meals = HistoryFakeMealRepository().apply {
+            emitMeals(
+                listOf(
+                    mealReading("recent", now - 70 * MINUTE_MS, portionFactor = 1.5),
+                    mealReading("earlier", now - 3 * HOUR_MS, portionFactor = 1.0),
+                    mealReading("too-old", now - 25 * HOUR_MS, portionFactor = 1.0),
+                ),
+            )
+        }
+        val viewModel = createViewModel(FakeGlucoseRepository(), FakeClock(now), extra = HomeTestExtra(meals))
+        advanceUntilIdle()
+
+        assertEquals("75", viewModel.state.value.tiles.carbsLast24hText)
+    }
+
+    @Test
+    fun insulinTileKeepsTheLastBolusWhenABasalDoseIsNewer() = runHomeTest {
+        val now = epochMs(2026, 12, 14, 12, 30)
+        val insulin = FakeInsulinRepository().apply {
+            emitDoses(
+                listOf(
+                    insulinRecord("bolus", now - 4 * HOUR_MS, doseUnits = 7.0),
+                    insulinRecord("basal", now - HOUR_MS, doseUnits = 22.0, category = InsulinCategory.BASAL),
+                ),
+            )
+        }
+        val viewModel = createViewModel(FakeGlucoseRepository(), FakeClock(now), insulin)
+        advanceUntilIdle()
+
+        val tiles = viewModel.state.value.tiles
+        assertEquals("7", tiles.insulinDoseText)
+        assertEquals(HomeAge.Hours(4), tiles.insulinAge)
     }
 
     @Test
