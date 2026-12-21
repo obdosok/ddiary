@@ -251,4 +251,8 @@
     <string name="model_params_duration_hours_minutes">%1$d ч %2$d мин</string>
     <string name="model_params_duration_minutes">%1$d мин</string>
     <string name="model_params_weight_unit">кг</string>
+    <string name="widget_forecast_caption">Прогноз · картинка, не совет</string>
+    <string name="widget_forecast_caption_short">Прогноз, не совет</string>
+    <string name="widget_iob">IOB %1$s</string>
+    <string name="widget_last_bolus">%1$s ед. · %2$s</string>
 </resources>
