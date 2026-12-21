@@ -7,5 +7,5 @@ import kotlinx.coroutines.withContext
 
 /** The What-if strip's source: the provider's simulation, run off the main thread and mapped like the live forecast. */
 internal fun ForecastProvider.whatIfSimulator(): WhatIfSimulator = WhatIfSimulator { units ->
-    withContext(Dispatchers.Default) { simulate(units) }.toForecastUiState() as? ForecastUiState.Success
+    withContext(Dispatchers.Default) { simulate(units) }?.toForecastUiState() as? ForecastUiState.Success
 }

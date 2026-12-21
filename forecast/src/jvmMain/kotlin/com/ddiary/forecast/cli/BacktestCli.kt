@@ -43,7 +43,7 @@ object BacktestCli {
         val meals = DiaryCsv.meals(nameOf(arguments.mealsPath), load(arguments.mealsPath, readText))
         val doses = DiaryCsv.insulin(nameOf(arguments.insulinPath), load(arguments.insulinPath, readText))
         val built = CaseBuilder(readings, meals, doses, arguments.model).build(arguments.stepMinutes)
-        BacktestRunner(printer).run(readings, built, arguments.settings)
+        BacktestRunner(printer).run(readings, built, arguments.settings, arguments.model)
     }
 
     private fun nameOf(path: String): String = path.substringAfterLast('/').substringAfterLast('\\')

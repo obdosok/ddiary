@@ -2,19 +2,24 @@ package com.ddiary.app.full
 
 import com.ddiary.forecast.ForecastHealth
 import com.ddiary.forecast.ForecastResult
+import com.ddiary.forecast.InsulinCurveOrigin
 import com.ddiary.ui.full.forecast.ForecastUiPoint
 import com.ddiary.ui.full.forecast.ForecastUiState
 
-// The default curve lasts 300 minutes (module spec 0011 Behavior 5, D308); the engine result does not yet say
-// whether the curve is the default (module spec 0012 rule 8), so the caveat stays on until it does.
+// The default curve lasts 300 minutes (module spec 0011 Behavior 5, D308).
 private const val DEFAULT_INSULIN_CURVE_HOURS = 5
 
-/** Maps the latest provider result to the chart state; `null` is loading or a failed run (UI spec 0016 section 3). */
-internal fun ForecastResult?.toForecastUiState(): ForecastUiState = when (this?.health) {
-    null -> ForecastUiState.Hidden
+/** Maps the provider state to the chart state: loading shows nothing, a failed run "unavailable" (UI spec 0016). */
+internal fun ForecastState.toForecastUiState(): ForecastUiState = when (this) {
+    ForecastState.Loading -> ForecastUiState.Hidden
+    ForecastState.Failed -> ForecastUiState.Unavailable
+    is ForecastState.Ready -> result.toForecastUiState()
+}
+
+/** Maps one engine result (live or What-if) to the chart state. */
+internal fun ForecastResult.toForecastUiState(): ForecastUiState = when (health) {
     ForecastHealth.INSUFFICIENT_DATA -> ForecastUiState.InsufficientData
-    // The result carries no reading age, so the text says "more than 20 min".
-    ForecastHealth.STALE -> ForecastUiState.Stale(minutes = null)
+    ForecastHealth.STALE -> ForecastUiState.Stale(minutes = basis.newestReadingAgeMinutes)
     ForecastHealth.OK -> if (points.isEmpty()) {
         ForecastUiState.Hidden
     } else {
@@ -23,7 +28,9 @@ internal fun ForecastResult?.toForecastUiState(): ForecastUiState = when (this?.
             modelId = modelId,
             modelVersion = modelVersion,
             lowConfidenceFromMinutes = lowConfidenceFromMinutes,
-            defaultInsulinCurveHours = DEFAULT_INSULIN_CURVE_HOURS,
+            defaultInsulinCurveHours = DEFAULT_INSULIN_CURVE_HOURS.takeIf {
+                basis.curveOrigin == InsulinCurveOrigin.DEFAULT
+            },
         )
     }
 }

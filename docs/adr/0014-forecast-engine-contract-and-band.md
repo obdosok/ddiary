@@ -27,7 +27,7 @@ Accepted (2026-12-20)
 
 ### 2. The result cannot carry advice
 
-- `ForecastResult` holds time points (`timeMs`, `mgDl` central, `lowMgDl`, `highMgDl`), metadata (`modelId`, `modelVersion`, parameter versions, horizon, a low-confidence flag from a horizon on) and a health value. There is no field for a dose, a dose time, a recommended action or a "best" scenario, and none is added without a new ADR and an owner decision.
+- `ForecastResult` holds time points (`timeMs`, `mgDl` central, `lowMgDl`, `highMgDl`), metadata (`modelId`, `modelVersion`, parameter versions, horizon, a low-confidence flag from a horizon on, the insulin curve origin and the newest reading age) and a health value. There is no field for a dose, a dose time, a recommended action or a "best" scenario, and none is added without a new ADR and an owner decision.
 
 ### 3. The band is an empirical error band
 
