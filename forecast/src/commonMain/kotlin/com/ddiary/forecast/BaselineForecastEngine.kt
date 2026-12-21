@@ -1,6 +1,7 @@
 package com.ddiary.forecast
 
 import com.ddiary.model.CarbsOnBoard
+import com.ddiary.model.MealAbsorption
 import com.ddiary.model.ModelVersion
 
 private const val MS_PER_MINUTE = 60_000L
@@ -40,7 +41,8 @@ class BaselineForecastEngine(private val bandTable: BandTable = BandTable.popula
         val start = ReadingSmoother.smooth(context.readings, context.nowMs)
         if (health == ForecastHealth.OK && net != null && start != null) {
             val central = CentralCurve.build(context, net, start)
-            val versions = knownVersions(context) + CarbsOnBoard.version + net.curveVersions() + bandTable.version
+            val versions = knownVersions(context) + CarbsOnBoard.version + MealAbsorption.version +
+                net.curveVersions() + bandTable.version
             return result(context, points(context, central), versions.distinct(), ForecastHealth.OK)
         }
         val reason = if (health == ForecastHealth.OK) ForecastHealth.INSUFFICIENT_DATA else health

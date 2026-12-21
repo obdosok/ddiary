@@ -2,6 +2,7 @@ package com.ddiary.forecast
 
 import com.ddiary.model.BolusDose
 import com.ddiary.model.CarbsOnBoard
+import com.ddiary.model.MealAbsorption
 import com.ddiary.model.ModelVersion
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -94,6 +95,7 @@ class BaselineForecastEngineTest {
             ModelVersion("isf-test", 1),
             ModelVersion("kcarb-test", 1),
             CarbsOnBoard.version,
+            MealAbsorption.version,
             novorapid.version,
             BandTable.population.version,
         )
