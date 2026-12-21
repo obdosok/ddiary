@@ -138,9 +138,9 @@ class ForecastBacktestTest {
         BacktestCase(ctx, emptyList())
         assertFailsWith<IllegalArgumentException> { BacktestCase(ctx, listOf(ForecastReading(NOW_MS, 100.0))) }
         BacktestCase(ctx, listOf(ForecastReading(NOW_MS + 1, 100.0)))
-        val future = ForecastContext(NOW_MS, listOf(ForecastReading(NOW_MS + 1, 100.0)), emptySnapshot, emptyList())
+        val future = ForecastContext(NOW_MS, listOf(ForecastReading(NOW_MS + 1, 100.0)), emptySnapshot)
         assertFailsWith<IllegalArgumentException> { BacktestCase(future, emptyList()) }
-        val atNow = ForecastContext(NOW_MS, listOf(ForecastReading(NOW_MS, 100.0)), emptySnapshot, emptyList())
+        val atNow = ForecastContext(NOW_MS, listOf(ForecastReading(NOW_MS, 100.0)), emptySnapshot)
         BacktestCase(atNow, emptyList())
         assertFailsWith<IllegalArgumentException> {
             BacktestCase(ctx, listOf(ForecastReading(NOW_MS + 2, 1.0), ForecastReading(NOW_MS + 1, 1.0)))

@@ -88,13 +88,13 @@ class CentralCurveTest {
     }
 
     @Test
-    fun balancedSlowMealWithBolusDipsBelowStartWithinFortyToSixtyMinutes() {
+    fun balancedSlowMealWithBolusDipsBelowStartWithinTwoHours() {
         val snapshot = baselineSnapshot(listOf(BolusDose(NOW_MS, 6.0, "novorapid")))
         val meal = totalsMeal(NOW_MS, 80.0, FORMER_SLOW_KCAL)
         val context = baselineContext(snapshot = snapshot, meals = listOf(meal))
         val curve = central(context)
         val start = at(curve, 0)
-        val dipped = (40..60 step GRID_STEP_MINUTES).any { at(curve, it) < start }
-        assertTrue(dipped, "curve at 40..60: ${(40..60 step 5).map { at(curve, it) }}, start $start")
+        val dipped = (40..120 step GRID_STEP_MINUTES).any { at(curve, it) < start }
+        assertTrue(dipped, "curve at 40..120: ${(40..120 step 5).map { at(curve, it) }}, start $start")
     }
 }

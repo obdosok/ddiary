@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.ddiary.common.LocalOffsetResolver
 import com.ddiary.dataf.SqlDelightModelProfileRepository
 import com.ddiary.dataf.db.LevelFDatabase
+import com.ddiary.diary.GlucoseRepository
 import com.ddiary.diary.InsulinCatalogRepository
 import com.ddiary.diary.InsulinRangeReadRepository
 import com.ddiary.diary.MealRepository
@@ -49,12 +50,18 @@ internal class ModelParametersWiring(
     }
 }
 
+/** The `:diary` range reads a model snapshot is built from (spec 0011 Behavior 11). */
+internal class DiaryReads(
+    val insulin: InsulinRangeReadRepository,
+    val meals: MealRepository,
+    val glucose: GlucoseRepository,
+)
+
 /** What the model wiring takes from the composition root; [database] is the Level F database opened once. */
 internal class ModelParametersInputs(
     val logging: LoggingComponents,
     val database: LevelFDatabase,
-    val insulin: InsulinRangeReadRepository,
-    val meals: MealRepository,
+    val reads: DiaryReads,
     val catalog: InsulinCatalogRepository,
     val offsets: LocalOffsetResolver,
 )
@@ -63,8 +70,9 @@ internal fun modelParametersWiring(inputs: ModelParametersInputs): ModelParamete
     val logging = inputs.logging
     val profile = SqlDelightModelProfileRepository(inputs.database, logging.clock, Dispatchers.IO)
     val snapshots = ModelSnapshotService(
-        insulin = inputs.insulin,
-        meals = inputs.meals,
+        insulin = inputs.reads.insulin,
+        meals = inputs.reads.meals,
+        glucoseBetween = inputs.reads.glucose::observeReadingsBetween,
         profile = profile,
         logger = logging.logger,
         idGenerator = logging.idGenerator,
@@ -72,7 +80,7 @@ internal fun modelParametersWiring(inputs: ModelParametersInputs): ModelParamete
     val port = LiveModelParametersPort(profile, snapshots, inputs.catalog, logging.clock, inputs.offsets)
     val homeIob = HomeIobSource(
         snapshots = snapshots,
-        changes = diaryChanges(inputs.insulin, inputs.meals, logging.clock),
+        changes = diaryChanges(inputs.reads.insulin, inputs.reads.meals, logging.clock),
         clock = logging.clock,
         offsets = inputs.offsets,
         logger = logging.logger,

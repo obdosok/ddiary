@@ -1,7 +1,6 @@
 package com.ddiary.forecast
 
-import com.ddiary.model.CarbsOnBoard
-import com.ddiary.model.MealAbsorption
+import com.ddiary.model.GastricEmptying
 import com.ddiary.model.ModelVersion
 
 private const val MS_PER_MINUTE = 60_000L
@@ -41,7 +40,7 @@ class BaselineForecastEngine(private val bandTable: BandTable = BandTable.popula
         val start = ReadingSmoother.smooth(context.readings, context.nowMs)
         if (health == ForecastHealth.OK && net != null && start != null) {
             val central = CentralCurve.build(context, net, start)
-            val versions = knownVersions(context) + CarbsOnBoard.version + MealAbsorption.version +
+            val versions = knownVersions(context) + GastricEmptying.version +
                 net.curveVersions() + bandTable.version
             return result(context, points(context, central), versions.distinct(), ForecastHealth.OK)
         }
@@ -66,7 +65,7 @@ class BaselineForecastEngine(private val bandTable: BandTable = BandTable.popula
     private fun widening(context: ForecastContext): Double {
         val from = context.nowMs - SLOW_MEAL_LOOKBACK_HOURS * MINUTES_PER_HOUR * MS_PER_MINUTE
         val until = context.nowMs + context.horizonMinutes * MS_PER_MINUTE
-        val slowMeal = context.meals.any { it.timeMs in from..until && it.isSlow() }
+        val slowMeal = context.snapshot.mealTimings.any { it.timeMs in from..until && it.isSlow() }
         val high = (context.readings.lastOrNull()?.mgDl ?: 0.0) > HIGH_READING_MG_DL
         return (if (slowMeal) SLOW_MEAL_WIDENING else 1.0) * (if (high) HIGH_READING_WIDENING else 1.0)
     }

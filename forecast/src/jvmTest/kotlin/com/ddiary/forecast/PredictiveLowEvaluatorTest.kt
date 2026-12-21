@@ -165,7 +165,7 @@ class PredictiveLowEvaluatorTest {
             val now = NOW_MS + k * MINUTE_MS
             val readings = (maxOf(0, k - 60)..k step 5).map { ForecastReading(NOW_MS + it * MINUTE_MS, 200.0 - it) }
             val current = 200.0 - k
-            val forecast = engine.forecast(ForecastContext(now, readings, baselineSnapshot(), emptyList()))
+            val forecast = engine.forecast(ForecastContext(now, readings, baselineSnapshot()))
             val live = PredictiveLowInput(forecast, current, BOUND, now, current <= BOUND, 12)
             val outcome = PredictiveLowEvaluator.evaluate(live, state)
             if (outcome.alert != null) alertsAt += k

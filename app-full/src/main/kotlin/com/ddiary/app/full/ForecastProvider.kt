@@ -4,14 +4,11 @@ import com.ddiary.common.Clock
 import com.ddiary.common.LogEventCode
 import com.ddiary.diary.DataChange
 import com.ddiary.diary.GlucoseReading
-import com.ddiary.diary.MealReading
 import com.ddiary.forecast.ForecastContext
-import com.ddiary.forecast.ForecastMeal
 import com.ddiary.forecast.ForecastReading
 import com.ddiary.forecast.ForecastResult
 import com.ddiary.forecast.GlucoseForecastEngine
 import com.ddiary.forecast.WhatIfSimulation
-import com.ddiary.model.MealAbsorption
 import com.ddiary.model.ModelSnapshot
 import com.ddiary.platform.background.BackgroundJob
 import java.util.concurrent.atomic.AtomicReference
@@ -31,13 +28,13 @@ import kotlinx.coroutines.launch
 /** The reads one forecast run makes; each call is one read, so a fake port stands in for the repositories. */
 internal class ForecastSources(
     val readingsBetween: (fromMs: Long, toMs: Long) -> Flow<List<GlucoseReading>>,
-    val mealsBetween: (fromMs: Long, toMs: Long) -> Flow<List<MealReading>>,
     val snapshotAt: suspend (timeMs: Long, utcOffsetSeconds: Int) -> ModelSnapshot,
 )
 
 /**
- * Builds the [ForecastContext] from the diary ports and the `:model` snapshot and runs the one engine instance
- * on every glucose, meal or insulin change and on every background tick (ADR 0014 Section 5; spec 0012).
+ * Builds the [ForecastContext] from the glucose port and the `:model` snapshot, which carries the one carb
+ * appearance, and runs the one engine instance on every glucose, meal or insulin change and on every background
+ * tick (ADR 0014 Section 5; spec 0012).
  * A burst of triggers runs once more, never in parallel; a failed run logs a code and a redacted error only
  * and sets [forecast] to [ForecastState.Failed], never an exception for the UI.
  */
@@ -111,27 +108,14 @@ internal class ForecastProvider(
     private suspend fun compute(): ForecastResult {
         val nowMs = clock.nowUtcEpochMs()
         val readings = sources.readingsBetween(nowMs - READINGS_WINDOW_MS, nowMs + 1L).first()
-        val meals = sources.mealsBetween(nowMs - MEALS_WINDOW_MS, nowMs + 1L).first()
         val snapshot = sources.snapshotAt(nowMs, clock.currentUtcOffsetSeconds())
         val context = ForecastContext(
             nowMs = nowMs,
             readings = readings.map { ForecastReading(it.eventTime.utcEpochMs, it.value.mgDl) }.sortedBy { it.timeMs },
             snapshot = snapshot,
-            meals = meals.mapNotNull(::forecastMeal),
         )
         latestContext.set(context)
         return engine.forecast(context)
-    }
-
-    /**
-     * The meal's parts from the model's `MealAbsorption`, the same policy as the Home snapshot (spec 0011 Behavior 12);
-     * a meal without carbohydrates has no parts and is not model input (spec 0012 rule 4).
-     */
-    private fun forecastMeal(reading: MealReading): ForecastMeal? {
-        val timeMs = reading.eventTime.utcEpochMs
-        val parts = MealAbsorption.partsOf(timeMs, reading.meal)
-        if (parts.isEmpty()) return null
-        return ForecastMeal(timeMs, parts, MealAbsorption.fatProteinKcal(reading.meal))
     }
 
     internal companion object {
@@ -141,6 +125,5 @@ internal class ForecastProvider(
         private val TRIGGERS = setOf(DataChange.GLUCOSE, DataChange.MEAL, DataChange.INSULIN)
         private const val MAX_TICK_INTERVAL_MS = 6 * 60_000L
         private const val READINGS_WINDOW_MS = 60 * 60_000L
-        private const val MEALS_WINDOW_MS = 6 * 3_600_000L
     }
 }

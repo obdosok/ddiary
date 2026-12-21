@@ -1,84 +1,68 @@
 package com.ddiary.forecast
 
-import com.ddiary.domain.meal.MealTexture
-import com.ddiary.model.CarbsOnBoard
+import com.ddiary.model.MealTiming
+import com.ddiary.model.TimedMeal
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** Spec 0012 rules 6 and 10: slow = half absorbed at 140 min or later, OR the former SLOW rule. Synthetic meals. */
+/** Spec 0012 rules 6 and 10: slow = half absorbed 140 min or later (or never in the span), OR the 200 kcal arm. */
 class SlowMealTest {
     private val engine = BaselineForecastEngine()
     private val mealTime = NOW_MS - 60 * MINUTE_MS
 
-    private fun width(meal: ForecastMeal?): Double {
+    private fun width(meal: TimedMeal?): Double {
         val point = engine.forecast(baselineContext(meals = listOfNotNull(meal))).points[12]
         return point.highMgDl - point.lowMgDl
     }
 
-    private fun halfAbsorbedBy140(meal: ForecastMeal) =
-        CarbsOnBoard.at(meal.timeMs + 140 * MINUTE_MS, meal.parts) < meal.carbsGrams / 2
+    private fun timingOf(meal: TimedMeal): MealTiming =
+        baselineContext(meals = listOf(meal)).snapshot.mealTimings.single()
 
-    private val ownerCases: Map<String, ForecastMeal> = mapOf(
-        "dextrose" to componentMeal(mealTime, listOf(mealPart(20.0, MealTexture.LIQUID, 1.0))),
-        "beer" to componentMeal(mealTime, listOf(mealPart(20.0, MealTexture.LIQUID, 0.05))),
-        "beer with nuts" to componentMeal(
-            mealTime,
-            listOf(mealPart(20.0, MealTexture.LIQUID, 0.05), mealPart(6.0, MealTexture.SOLID, null, 265.0)),
-        ),
-        "pancakes" to componentMeal(mealTime, listOf(mealPart(60.0, MealTexture.SOFT, null, 170.0))),
-        "pancakes with butter" to componentMeal(
-            mealTime,
-            listOf(mealPart(60.0, MealTexture.SOFT, null, 170.0), mealPart(0.0, MealTexture.SOLID, null, 72.0)),
-        ),
-        "buckwheat with cutlets" to componentMeal(
-            mealTime,
-            listOf(mealPart(40.0, MealTexture.SOFT, 0.0, 40.0), mealPart(0.0, MealTexture.SOLID, null, 305.0)),
-        ),
-        "date" to componentMeal(mealTime, listOf(mealPart(18.0, MealTexture.SOFT, 0.95, 10.0))),
-        "ice cream" to componentMeal(mealTime, listOf(mealPart(24.0, MealTexture.LIQUID, 0.85, 113.0))),
-    )
+    private fun minutesToHalf(timing: MealTiming): Long =
+        (assertNotNull(timing.halfAbsorbedAtMs) - timing.timeMs) / MINUTE_MS
 
     @Test
-    fun noOwnerCaseGetsANarrowerBandThanUnderTheFormerRule() {
-        val base = width(null)
-        for ((name, meal) in ownerCases) {
-            val former = if (meal.fatProteinKcal >= FORMER_SLOW_KCAL) base * 1.25 else base
-            assertTrue(width(meal) >= former - 1e-9, "$name: ${width(meal)} narrower than former $former")
-        }
-        assertEquals(base * 1.25, width(ownerCases.getValue("buckwheat with cutlets")), 1e-9)
-        assertEquals(base, width(ownerCases.getValue("beer")), 1e-9)
-    }
-
-    @Test
-    fun theFormerRuleStillWidensAMealHalfAbsorbedBefore140Minutes() {
-        val meal = componentMeal(mealTime, listOf(mealPart(20.0, MealTexture.LIQUID, 1.0, 250.0)))
-        assertTrue(halfAbsorbedBy140(meal))
-        assertTrue(meal.isSlow())
+    fun aMealHalfAbsorbedAt140MinutesOrLaterWidensWithLittleFatProtein() {
+        val meal = totalsMeal(mealTime, 250.0)
+        val timing = timingOf(meal)
+        assertTrue(timing.fatProteinKcal < FORMER_SLOW_KCAL)
+        assertTrue(minutesToHalf(timing) >= 140)
+        assertTrue(timing.isSlow())
         assertEquals(width(null) * 1.25, width(meal), 1e-9)
     }
 
     @Test
-    fun aMealHalfAbsorbedAt140MinutesOrLaterWidensWithLittleFatProtein() {
-        val meal = componentMeal(mealTime, listOf(mealPart(40.0, MealTexture.SOLID, 0.0, 150.0)))
-        assertTrue(meal.fatProteinKcal < FORMER_SLOW_KCAL)
-        assertFalse(halfAbsorbedBy140(meal))
-        assertTrue(meal.isSlow())
+    fun aMealNotHalfAbsorbedWithinTheSpanIsSlow() {
+        val meal = totalsMeal(mealTime, 1_500.0)
+        assertNull(timingOf(meal).halfAbsorbedAtMs)
+        assertEquals(width(null) * 1.25, width(meal), 1e-9)
+    }
+
+    @Test
+    fun theFatProteinArmWidensAMealHalfAbsorbedBefore140Minutes() {
+        val meal = totalsMeal(mealTime, 20.0, FORMER_SLOW_KCAL)
+        val timing = timingOf(meal)
+        assertTrue(minutesToHalf(timing) < 140)
+        assertTrue(timing.isSlow())
         assertEquals(width(null) * 1.25, width(meal), 1e-9)
     }
 
     @Test
     fun aFastMealWithoutFatProteinDoesNotWiden() {
         val meal = totalsMeal(mealTime, 40.0)
-        assertFalse(meal.isSlow())
+        assertTrue(minutesToHalf(timingOf(meal)) < 140)
+        assertFalse(timingOf(meal).isSlow())
         assertEquals(width(null), width(meal), 1e-9)
     }
 
     @Test
     fun theBacktestSlowGroupUsesTheSamePredicate() {
-        val halfLate = componentMeal(mealTime, listOf(mealPart(40.0, MealTexture.SOLID, 0.0, 150.0)))
-        val fatFast = componentMeal(mealTime, listOf(mealPart(20.0, MealTexture.LIQUID, 1.0, 250.0)))
+        val halfLate = totalsMeal(mealTime, 250.0)
+        val fatFast = totalsMeal(mealTime, 20.0, FORMER_SLOW_KCAL)
         val fast = totalsMeal(mealTime, 40.0)
         val actual = mapOf(30 to 100.0)
         val cases = listOf(halfLate, fatFast, fast).map { backtestCase(actual = actual, meals = listOf(it)) }

@@ -22,7 +22,6 @@ import com.ddiary.forecast.ForecastHealth
 import com.ddiary.forecast.ForecastResult
 import com.ddiary.forecast.GlucoseForecastEngine
 import com.ddiary.forecast.InsulinCurveOrigin
-import com.ddiary.model.CarbsOnBoard
 import com.ddiary.model.ModelSnapshotService
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -32,7 +31,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 
-/** Home COB and the forecast read one policy: the snapshot's parts are the forecast meals' parts (T08.29). */
+/** Home COB and the forecast read one `CarbAppearance`: the snapshot's (T08.36, spec 0011 Behavior 11). */
 class HomeCobMatchesForecastTest {
     private val clock = CgmTestClock()
     private val logger = object : Logger {
@@ -91,13 +90,12 @@ class HomeCobMatchesForecastTest {
         )
         repository.insertManual(reading(minutesAgo = 90, meal = beerWithNuts))
         repository.insertManual(reading(minutesAgo = 30, meal = totalsOnly))
-        val snapshots = ModelSnapshotService(NoInsulin, repository, NoProfile, logger, CgmTestIds())
+        val snapshots = ModelSnapshotService(NoInsulin, repository, noGlucoseRead, NoProfile, logger, CgmTestIds())
         val contexts = mutableListOf<ForecastContext>()
         val provider = ForecastProvider(
             changes = MutableSharedFlow<DataChange>(),
             sources = ForecastSources(
                 readingsBetween = { _, _ -> flowOf(emptyList()) },
-                mealsBetween = repository::observeMealsBetween,
                 snapshotAt = snapshots::snapshotAt,
             ),
             engine = capturing(contexts),
@@ -107,12 +105,17 @@ class HomeCobMatchesForecastTest {
             }),
         )
         provider.run()
-        val context = contexts.single()
-        val forecastParts = context.meals.flatMap { it.parts }
-        assertEquals(3, forecastParts.size)
-        assertEquals(context.snapshot.meals, forecastParts)
-        assertEquals(CarbsOnBoard.at(clock.nowMs, forecastParts), context.snapshot.cobGrams)
-        assertTrue(context.snapshot.cobGrams > 0.0)
+        val forecast = contexts.single().snapshot
+        val home = snapshots.snapshotAt(clock.nowMs, 0)
+        assertTrue(home.cobGrams > 0.0)
+        assertEquals(home.cobGrams, forecast.cobGrams)
+        assertEquals(forecast.carbAppearance.onBoardAt(clock.nowMs), forecast.cobGrams)
+        assertEquals(home.mealTimings, forecast.mealTimings)
+        listOf(0L, 15L, 45L, 90L, 180L).forEach {
+            val timeMs = clock.nowMs + it * 60_000L
+            assertEquals(home.carbAppearance.rateAt(timeMs), forecast.carbAppearance.rateAt(timeMs))
+            assertEquals(home.carbAppearance.onBoardAt(timeMs), forecast.carbAppearance.onBoardAt(timeMs))
+        }
     }
 
     private fun capturing(contexts: MutableList<ForecastContext>) = object : GlucoseForecastEngine {

@@ -84,7 +84,9 @@ class LiveModelParametersPortTest {
     private val logging = CgmTestClock()
     private val port = LiveModelParametersPort(
         profile = profile,
-        snapshots = ModelSnapshotService(NoInsulin, ShellFakeMealRepository(), profile, CgmTestLogger(), CgmTestIds()),
+        snapshots = ModelSnapshotService(
+            NoInsulin, ShellFakeMealRepository(), noGlucoseRead, profile, CgmTestLogger(), CgmTestIds(),
+        ),
         catalog = catalog,
         clock = logging,
         offsets = ZeroOffsets,
