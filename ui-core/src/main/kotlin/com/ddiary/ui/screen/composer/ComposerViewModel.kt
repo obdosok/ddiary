@@ -301,6 +301,7 @@ class ComposerViewModel(
                     is HistoryRecord.Insulin -> ComposerTab.INSULIN
                     is HistoryRecord.Glucose -> ComposerTab.GLUCOSE
                     is HistoryRecord.Meal -> ComposerTab.MEAL
+                    is HistoryRecord.Activity -> ComposerTab.ACTIVITY
                 },
                 time = TimeChipState(anchor = now, opening = opening, selected = opening, editing = true),
                 glucose = base.glucose.copy(
