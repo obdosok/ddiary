@@ -263,6 +263,10 @@
     <string name="meal_details_duration">за %1$s</string>
     <string name="meal_details_duration_at_once">съедено сразу</string>
     <string name="meal_details_texture">консистенция у %1$s из %2$s</string>
+    <string name="meal_details_sugars">сахара у %1$s из %2$s</string>
+    <string name="meal_sugars_caption">в т.ч. сахара</string>
+    <string name="meal_row_sugars">сахара %1$s г</string>
+    <string name="meal_sugars_invalid">Сахаров не может быть больше углеводов</string>
     <string name="meal_portions_label">Порции всего блюда: умножает все компоненты сразу</string>
     <string name="meal_portions_description">Порции всего блюда: ×2 — два одинаковых блюда, ×0,75 — съедено три четверти</string>
     <string name="meal_portions_value">×%1$s</string>

@@ -245,6 +245,10 @@
     <string name="meal_details_duration">over %1$s</string>
     <string name="meal_details_duration_at_once">ate at once</string>
     <string name="meal_details_texture">texture on %1$s of %2$s</string>
+    <string name="meal_details_sugars">sugars on %1$s of %2$s</string>
+    <string name="meal_sugars_caption">Of which sugars</string>
+    <string name="meal_row_sugars">sugars %1$s g</string>
+    <string name="meal_sugars_invalid">Sugars cannot exceed carbs</string>
     <string name="meal_portions_label">Portions of the whole meal: multiplies every component</string>
     <string name="meal_portions_description">Portions of the whole meal: ×2 two same meals, ×0.75 three quarters eaten</string>
     <string name="meal_portions_value">×%1$s</string>
