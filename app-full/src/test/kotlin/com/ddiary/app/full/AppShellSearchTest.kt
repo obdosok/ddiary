@@ -616,6 +616,8 @@ class AppShellSearchTest {
 
         override fun observeLatestVisibleDoses(limit: Long): Flow<List<InsulinRecord>> = flowOf(emptyList())
 
+        override fun observeLatestVisibleBolusDose(): Flow<InsulinRecord?> = flowOf(null)
+
         override fun observeVisibleDosesSince(fromUtcEpochMs: Long): Flow<List<InsulinRecord>> =
             flowOf(emptyList())
 

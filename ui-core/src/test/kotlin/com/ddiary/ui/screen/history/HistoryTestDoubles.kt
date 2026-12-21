@@ -186,6 +186,13 @@ internal class HistoryFakeInsulinRepository : InsulinRepository {
         }
     }
 
+    override fun observeLatestVisibleBolusDose(): Flow<InsulinRecord?> = failedOr {
+        doses.map { list ->
+            list.filter { !it.isAirShot && it.category == InsulinCategory.BOLUS }
+                .maxWithOrNull(compareBy<InsulinRecord> { it.eventTime.utcEpochMs }.thenBy { it.id })
+        }
+    }
+
     override fun observeVisibleDosesSince(fromUtcEpochMs: Long): Flow<List<InsulinRecord>> = failedOr {
         doses.map { list ->
             list.filter { !it.isAirShot && it.eventTime.utcEpochMs >= fromUtcEpochMs }
