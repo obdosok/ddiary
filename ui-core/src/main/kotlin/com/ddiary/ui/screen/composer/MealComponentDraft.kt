@@ -21,6 +21,8 @@ data class MealComponentDraft(
     val fatExact: Double? = null,
     val gramsPerUnit: Double? = null,
     val texture: MealTexture? = null,
+    /** Carried from the library or a stored component, never typed (T08.29). */
+    val sugarsShare: Double? = null,
     val isDish: Boolean = false,
     val macroSource: MacroSource = MacroSource.MANUAL,
     val gramsText: String = "",
@@ -69,6 +71,7 @@ internal fun MealComponentDraft.toMealComponentOrNull(): MealComponent? {
                 gramsPerUnit = limit,
                 texture = texture,
                 isDish = isDish,
+                sugarsShare = sugarsShare,
                 macroSource = macroSource,
             )
         } else {
