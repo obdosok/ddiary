@@ -53,14 +53,15 @@ Level F KMP module, `full` only (`com.ddiary.model`). See [spec 6.1–6.6](../sp
     - **Unknown sugars share with a known texture:** $s = 0$, so no free-sugar speed-up is applied.
     - **A meal without components** is one part with unknown texture, using the meal's carbs, fat and protein.
     - **Amplitude:** carbohydrate grams only.
-    - **Evidence:** the direction of each stage is `research` (liquids empty with about 3 min lag and solids with 30–60 min, research 0011 [14][15]; free sugars need no digestion). Every number above is `hypothesis`, set to meet both measured T1D anchors of research 0011 [4] (a high-glycaemic-load meal half absorbed at about 100 min, a low-glycaemic-load meal with more fat and protein at about 175 min) and a dextrose drink in about half an hour. Half-absorbed times (Hovorka half point $1.678\,\tau$, plus the lag):
+    - **Evidence:** the direction of each stage is `research` (liquids empty with about 3 min lag and solids with 30–60 min, research 0011 [14][15]; free sugars need no digestion). Every number above is `hypothesis`, set to meet both measured T1D anchors of research 0011 [4] (a high-glycaemic-load meal half absorbed at about 100 min, a low-glycaemic-load meal with more fat and protein at about 175 min) and a dextrose drink in about half an hour. Half-absorbed times (Hovorka half point $1.678\,\tau$, plus the lag). Each row's inputs are exact: they are the test inputs of T08.29, chosen to illustrate, not measured values of those foods ($s$ the sugars share, $f$ the whole meal's fat and protein kcal):
 
       | Meal | Inputs | Half absorbed | Anchor or former rule |
       | :--- | :--- | :--- | :--- |
       | Dextrose tablet | `LIQUID`, $s = 1$, $f = 0$ | 28 min | about 30 min |
-      | Beer | `LIQUID`, $s \approx 0.05$, $f = 0$ | 68 min | — |
-      | Date | `SOFT`, $s \approx 0.95$, $f \approx 10$ | 57 min | — |
-      | Cooked buckwheat | `SOFT`, $s = 0$, $f = 0$ | 94 min | — |
+      | Beer | `LIQUID`, $s = 0.05$, $f = 0$ | 68 min | — |
+      | Date | `SOFT`, $s = 0.95$, $f = 10$ | 57 min | — |
+      | Cooked buckwheat, carbs only | `SOFT`, $s = 0$, $f = 0$ | 94 min | — |
+      | Cooked buckwheat with its own protein | `SOFT`, $s = 0$, $f = 40$ | 115 min | — |
       | Solid starch, no fat | `SOLID`, $s = 0$, $f = 0$ | 106 min | about 100 min [4]; former FAST 101 |
       | Buckwheat with cutlets | `SOFT`, $s = 0$, $f = 345$ | 174 min | about 175 min [4]; former SLOW 176 |
       | Unknown texture | $f = 0$ / $200$ / $345$ | 101 / 176 / 196 min | former FAST 101, SLOW 176 / 176 |
