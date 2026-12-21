@@ -30,6 +30,10 @@ internal object MealDraftValidator {
     private const val MAX_TOTAL_GRAMS = 5000.0
     private const val TEXTURE_UNKNOWN = "unknown"
 
+    // Printed and estimated sugars round independently of carbs; spec 0002 allows this much excess before rejecting.
+    private const val SUGARS_TOLERANCE_MIN_G = 0.5
+    private const val SUGARS_TOLERANCE_FRACTION = 0.05
+
     private val strictJson = Json {
         ignoreUnknownKeys = false
         isLenient = false
@@ -99,6 +103,7 @@ internal object MealDraftValidator {
         }
         checkNumbers(index, unit, item)
         val texture = parseTexture(index, item)
+        val sugarsShare = sugarsShare(index, item)
         return try {
             MealComponent(
                 name = name,
@@ -113,7 +118,7 @@ internal object MealDraftValidator {
                 texture = texture,
                 isDish = item.isDish,
                 macroSource = source,
-                sugarsShare = if (mode == MealAnalysisMode.LABEL) labelSugarsShare(item) else null,
+                sugarsShare = sugarsShare,
             )
         } catch (e: IllegalArgumentException) {
             throw DraftRejected("Component[$index] breaks a domain rule", e)
@@ -127,10 +132,15 @@ internal object MealDraftValidator {
             ?: throw DraftRejected("Component[$index] texture is not one of liquid, soft, solid, unknown")
     }
 
-    /** Free sugars over total carbohydrate; null when either is missing or carbs are 0 (spec 0002). */
-    private fun labelSugarsShare(item: MealComponentDto): Double? {
-        val sugars = item.sugarsPerUnitG?.takeIf { it.isFinite() && it >= 0.0 } ?: return null
-        return if (item.carbsPerUnitG > 0.0) (sugars / item.carbsPerUnitG).coerceIn(0.0, 1.0) else null
+    /** Free sugars over total carbohydrate; null when sugars are missing or carbs are 0 (spec 0002). */
+    private fun sugarsShare(index: Int, item: MealComponentDto): Double? {
+        val sugars = item.sugarsPerUnitG?.takeIf { it.isFinite() } ?: return null
+        val carbs = item.carbsPerUnitG
+        ensure(sugars >= 0.0) { "Component[$index] sugars_per_unit_g must not be negative" }
+        ensure(sugars - carbs <= maxOf(SUGARS_TOLERANCE_MIN_G, SUGARS_TOLERANCE_FRACTION * carbs)) {
+            "Component[$index] sugars_per_unit_g must not exceed carbs_per_unit_g"
+        }
+        return if (carbs > 0.0) (sugars / carbs).coerceAtMost(1.0) else null
     }
 
     private fun parseBuiltInUnit(index: Int, item: MealComponentDto): NaturalUnit {

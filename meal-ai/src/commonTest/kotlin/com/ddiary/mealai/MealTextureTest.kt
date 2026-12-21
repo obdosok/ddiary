@@ -68,13 +68,6 @@ class MealTextureTest {
     }
 
     @Test
-    fun mealModeIgnoresASugarsValue() = runTest {
-        val component = success(analyze(draft(sugars = "5.0"))).draft.components.single()
-
-        assertNull(component.sugarsShare)
-    }
-
-    @Test
     fun refinementKeepsTextureAndSendsItInThePreviousDraft() = runTest {
         val previous = listOf(
             MealComponent(
