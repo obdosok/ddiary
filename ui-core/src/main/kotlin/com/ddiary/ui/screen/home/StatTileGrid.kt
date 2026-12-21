@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -21,8 +20,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withStyle
 import com.ddiary.ui.R
 import com.ddiary.ui.theme.DdiaryColors
 import com.ddiary.ui.theme.DdiaryDimensions
@@ -190,17 +187,17 @@ internal fun statTileOf(
             modifier = Modifier.padding(StatTilePadding),
             verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space1),
         ) {
-            Text(text = content.label, style = typography.meta, color = colors.glucoseUnit)
-            Text(
-                text = tileValue(content.valueText, content.valueUnit, typography.valueTile, typography.meta),
-                style = typography.valueTile,
-                color = colors.glucoseValue,
+            tileText(AnnotatedString(content.label), typography.meta, colors.glucoseUnit)
+            tileText(
+                tileValue(content.valueText, content.valueUnit, typography.valueTile, typography.meta),
+                typography.valueTile,
+                colors.glucoseValue,
             )
             if (content.secondaryText != null) {
-                Text(text = content.secondaryText, style = typography.meta, color = colors.glucoseUnit)
+                tileText(AnnotatedString(content.secondaryText), typography.meta, colors.glucoseUnit)
             }
             if (content.extraText != null) {
-                Text(text = content.extraText, style = typography.meta, color = colors.glucoseUnit)
+                tileText(AnnotatedString(content.extraText), typography.meta, colors.glucoseUnit)
             }
         }
     }
@@ -212,12 +209,3 @@ private val StatTilePadding = PaddingValues(
     horizontal = DdiaryDimensions.space2,
     vertical = HomeCardPadding.calculateTopPadding(),
 )
-
-private fun tileValue(number: String, unit: String?, numberStyle: TextStyle, unitStyle: TextStyle): AnnotatedString =
-    buildAnnotatedString {
-        withStyle(numberStyle.toSpanStyle()) { append(number) }
-        if (unit != null) {
-            append(' ')
-            withStyle(unitStyle.toSpanStyle()) { append(unit) }
-        }
-    }
