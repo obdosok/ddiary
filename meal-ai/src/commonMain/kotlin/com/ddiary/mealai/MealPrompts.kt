@@ -77,6 +77,6 @@ internal object MealPrompts {
         "- ${c.name}: ${c.unitCount} ${c.naturalUnit.code}; per unit carbs ${c.macrosPerUnit.carbsGrams} g, " +
             "protein ${c.macrosPerUnit.proteinGrams} g, fat ${c.macrosPerUnit.fatGrams} g; " +
             "texture ${c.texture?.code ?: "unknown"}" +
-            (c.sugarsShare?.let { "; sugars share $it" } ?: "")
+            c.sugarsShare?.let { "; sugars share $it" }.orEmpty()
     }
 }

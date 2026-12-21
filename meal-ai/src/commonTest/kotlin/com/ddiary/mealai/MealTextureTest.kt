@@ -42,6 +42,13 @@ class MealTextureTest {
     }
 
     @Test
+    fun aMissingTextureFieldMeansUnknown() = runTest {
+        val raw = draft().replace(""", "texture": "unknown"""", "")
+        assertTrue(!raw.contains("texture"), raw)
+        assertNull(success(analyze(raw)).draft.components.single().texture)
+    }
+
+    @Test
     fun anInvalidTextureIsRejectedThroughTheRetryPath() = runTest {
         val fake = FakeLlmClient { LlmResponse(rawOutput = draft(texture = "crunchy")) }
         val result = MealVisionAnalyzer(fake).analyze(MealAnalysisInput(text = "crackers"))

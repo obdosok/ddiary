@@ -195,7 +195,7 @@ object MealAiCli {
                     "C=${formatNum(t.carbsGrams)}g P=${formatNum(t.proteinGrams)}g " +
                     "F=${formatNum(t.fatGrams)}g (${formatNum(t.kcal)} kcal) | " +
                     "texture=${c.texture?.code ?: "unknown"}" +
-                    (c.sugarsShare?.let { " sugars_share=${formatNum(it)}" } ?: ""),
+                    c.sugarsShare?.let { " sugars_share=${formatNum(it)}" }.orEmpty(),
             )
         }
         val totals = draft.totalMacros
