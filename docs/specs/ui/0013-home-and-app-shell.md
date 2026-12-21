@@ -154,7 +154,7 @@ Home has no input fields. Its read-only elements:
 
 - **Content descriptions:** ＋ "New entry"; bar items use their labels; the header is one merged node reading its `header_content_description*` string (UI spec 0006 section 6, adding "stale" in the stale state); each tile is one merged node ("Insulin, 4 units, 22 minutes ago"; "Last 24 hours, 18 units of bolus insulin"); each `TimelineRow` is one merged node opening the editor.
 - **Touch targets:** bar items, chips, and rows at least 48 dp; Save 56 dp high.
-- **Dynamic text:** on a 360 dp wide screen at font scale up to 1.3, in English and Russian, every tile text stays on one line in both editions ([D319](../../journal.md)); above that tiles may wrap and Home may scroll (section 3); the bottom bar keeps labels on one line and ellipsizes them.
+- **Dynamic text:** on a 360 dp wide screen at font scale up to 1.3, in English and Russian, every tile text stays on one line in both editions ([D319](../../journal.md)); a text that does not fit its tile shrinks just enough to fit, never below its size at font scale 1.0, and keeps its wording (owner, [T10.62](../../tasks/C10/T10.62-home-iob-cob-tiles.md)); above that tiles may wrap and Home may scroll (section 3); the bottom bar keeps labels on one line and ellipsizes them.
 - **Insets:** edge-to-edge per [design system 5](design-system.md#5-edge-to-edge-and-insets): the header starts below the status bar, the bottom bar sits above the navigation bar, the sheet applies `imePadding()` and keeps Save above the keyboard (this closes T10.21).
 - **Semantics:** the discard dialog focuses "Keep editing" first; the snackbar is announced; the selected bar item is announced as selected; colour is never the only cue.
 
