@@ -23,7 +23,7 @@ class ObserveHistoryUseCaseGroupingTest {
     private val glucose = FakeGlucoseRepository()
     private val insulin = FakeInsulinRepository()
     private val meal = FakeMealRepository()
-    private val useCase = ObserveHistoryUseCase(glucose, insulin, meal, clock)
+    private val useCase = ObserveHistoryUseCase(glucose, insulin, meal, FakeActivityRepository(), clock)
 
     @Test
     fun emptyDiaryYieldsAnEmptyFeed() = runTest {
@@ -124,7 +124,8 @@ class ObserveHistoryUseCaseGroupingTest {
                 error("the all-sources glucose range query must not be used by History")
         }
 
-        val feed = ObserveHistoryUseCase(failingReadings, insulin, meal, clock).observe().first()
+        val failing = ObserveHistoryUseCase(failingReadings, insulin, meal, FakeActivityRepository(), clock)
+        val feed = failing.observe().first()
 
         assertEquals(listOf("manual"), feed.recordIds())
     }
@@ -196,6 +197,7 @@ class ObserveHistoryUseCaseGroupingTest {
         when (record) {
             is HistoryRecord.Glucose -> record.reading.id
             is HistoryRecord.Insulin -> record.record.id
+            is HistoryRecord.Activity -> record.session.id
             is HistoryRecord.Meal -> record.meal.id
         }
     }

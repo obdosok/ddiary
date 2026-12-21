@@ -336,7 +336,9 @@ class ChartEditorNavigationTest {
         historyViewModelFactory(
             deps.resources,
             HistoryDependencies(
-                observeHistory = ObserveHistoryUseCase(deps.glucose, deps.insulin, deps.meal, deps.clock),
+                observeHistory = ObserveHistoryUseCase(
+                    deps.glucose, deps.insulin, deps.meal, EmptyActivityRepository(), deps.clock,
+                ),
                 observeInsulinCatalog = ObserveInsulinCatalogUseCase(deps.catalog),
                 observeInjectionSites = ObserveInjectionSitesUseCase(deps.sites),
                 idGenerator = deps.idGenerator,

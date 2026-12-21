@@ -25,7 +25,7 @@ class ObserveHistoryUseCasePagingTest {
     private val glucose = FakeGlucoseRepository()
     private val insulin = FakeInsulinRepository()
     private val meal = FakeMealRepository()
-    private val useCase = ObserveHistoryUseCase(glucose, insulin, meal, clock)
+    private val useCase = ObserveHistoryUseCase(glucose, insulin, meal, FakeActivityRepository(), clock)
 
     @Test
     fun firstPageIsTheLastSevenDaysFromClock() = runTest {
@@ -249,6 +249,7 @@ internal fun HistoryFeed.recordIds(): List<String> = days.flatMap { day ->
             is HistoryRecord.Glucose -> record.reading.id
             is HistoryRecord.Insulin -> record.record.id
             is HistoryRecord.Meal -> record.meal.id
+            is HistoryRecord.Activity -> record.session.id
         }
     }
 }
