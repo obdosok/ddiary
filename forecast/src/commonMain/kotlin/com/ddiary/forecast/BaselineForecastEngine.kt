@@ -1,6 +1,7 @@
 package com.ddiary.forecast
 
 import com.ddiary.model.CarbsOnBoard
+import com.ddiary.model.MealAbsorption
 import com.ddiary.model.ModelVersion
 
 private const val MS_PER_MINUTE = 60_000L
@@ -11,7 +12,7 @@ private const val MODEL_VERSION = 1
 /** Low confidence from this horizon, minutes. Evidence `hypothesis`: docs/specs/0012-forecast.md rule 6. */
 private const val LOW_CONFIDENCE_FROM_MINUTES = 120
 
-/** Band factor for a `SLOW` meal. Evidence `hypothesis` (research 0011): docs/specs/0012-forecast.md rule 6. */
+/** Band factor for a slow meal. Evidence `hypothesis` (research 0011): docs/specs/0012-forecast.md rule 6. */
 private const val SLOW_MEAL_WIDENING = 1.25
 
 /** Band factor for a high newest reading. Evidence `hypothesis`: docs/specs/0012-forecast.md rule 6. */
@@ -20,7 +21,7 @@ private const val HIGH_READING_WIDENING = 1.25
 /** Reading above which the band widens, mg/dL. Evidence `hypothesis`: docs/specs/0012-forecast.md rule 6. */
 private const val HIGH_READING_MG_DL = 300.0
 
-/** A `SLOW` meal this far back widens the band, hours. Evidence `hypothesis`: docs/specs/0012-forecast.md rule 6. */
+/** A slow meal this far back widens the band, hours. Evidence `hypothesis`: docs/specs/0012-forecast.md rule 6. */
 private const val SLOW_MEAL_LOOKBACK_HOURS = 4L
 
 private const val MINUTES_PER_HOUR = 60L
@@ -40,7 +41,8 @@ class BaselineForecastEngine(private val bandTable: BandTable = BandTable.popula
         val start = ReadingSmoother.smooth(context.readings, context.nowMs)
         if (health == ForecastHealth.OK && net != null && start != null) {
             val central = CentralCurve.build(context, net, start)
-            val versions = knownVersions(context) + CarbsOnBoard.version + net.curveVersions() + bandTable.version
+            val versions = knownVersions(context) + CarbsOnBoard.version + MealAbsorption.version +
+                net.curveVersions() + bandTable.version
             return result(context, points(context, central), versions.distinct(), ForecastHealth.OK)
         }
         val reason = if (health == ForecastHealth.OK) ForecastHealth.INSUFFICIENT_DATA else health
@@ -64,7 +66,7 @@ class BaselineForecastEngine(private val bandTable: BandTable = BandTable.popula
     private fun widening(context: ForecastContext): Double {
         val from = context.nowMs - SLOW_MEAL_LOOKBACK_HOURS * MINUTES_PER_HOUR * MS_PER_MINUTE
         val until = context.nowMs + context.horizonMinutes * MS_PER_MINUTE
-        val slowMeal = context.meals.any { it.speedClass == MealSpeedClass.SLOW && it.timeMs in from..until }
+        val slowMeal = context.meals.any { it.timeMs in from..until && it.isSlow() }
         val high = (context.readings.lastOrNull()?.mgDl ?: 0.0) > HIGH_READING_MG_DL
         return (if (slowMeal) SLOW_MEAL_WIDENING else 1.0) * (if (high) HIGH_READING_WIDENING else 1.0)
     }

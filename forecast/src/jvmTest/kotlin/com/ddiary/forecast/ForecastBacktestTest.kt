@@ -98,9 +98,9 @@ class ForecastBacktestTest {
 
     @Test
     fun groupsFollowTheMealClassInTheLastFourHours() {
-        val slow = ForecastMeal(NOW_MS - 3 * 60 * MINUTE_MS, 50.0, MealSpeedClass.SLOW)
-        val fast = ForecastMeal(NOW_MS - 30 * MINUTE_MS, 50.0, MealSpeedClass.FAST)
-        val old = ForecastMeal(NOW_MS - 4 * 60 * MINUTE_MS - 1, 50.0, MealSpeedClass.SLOW)
+        val slow = totalsMeal(NOW_MS - 3 * 60 * MINUTE_MS, 50.0, FORMER_SLOW_KCAL)
+        val fast = totalsMeal(NOW_MS - 30 * MINUTE_MS, 50.0)
+        val old = totalsMeal(NOW_MS - 4 * 60 * MINUTE_MS - 1, 50.0, FORMER_SLOW_KCAL)
         val actual = mapOf(30 to 100.0)
         val cases = listOf(
             backtestCase(actual = actual, meals = listOf(slow, fast)),

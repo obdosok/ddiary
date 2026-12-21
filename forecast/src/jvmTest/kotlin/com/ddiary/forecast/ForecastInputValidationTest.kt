@@ -1,6 +1,8 @@
 package com.ddiary.forecast
 
+import com.ddiary.model.MealCarbs
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class ForecastInputValidationTest {
@@ -18,11 +20,18 @@ class ForecastInputValidationTest {
     }
 
     @Test
-    fun mealCarbsMustBeFiniteAndNotNegative() {
-        ForecastMeal(0, 0.0, MealSpeedClass.FAST)
-        rejects { ForecastMeal(0, -0.1, MealSpeedClass.FAST) }
-        rejects { ForecastMeal(0, Double.NaN, MealSpeedClass.SLOW) }
-        rejects { ForecastMeal(0, Double.POSITIVE_INFINITY, MealSpeedClass.SLOW) }
+    fun mealFatProteinMustBeFiniteAndNotNegativeAndPartsStartAtTheMeal() {
+        ForecastMeal(0, emptyList(), 0.0)
+        ForecastMeal(5, listOf(MealCarbs(5, 10.0, 60.0, 3.0)), 120.0)
+        rejects { ForecastMeal(0, emptyList(), -0.1) }
+        rejects { ForecastMeal(0, emptyList(), Double.NaN) }
+        rejects { ForecastMeal(0, emptyList(), Double.POSITIVE_INFINITY) }
+        rejects { ForecastMeal(0, listOf(MealCarbs(1, 10.0)), 0.0) }
+    }
+
+    @Test
+    fun mealCarbsAreTheSumOfItsParts() {
+        assertEquals(25.0, ForecastMeal(0, listOf(MealCarbs(0, 10.0), MealCarbs(0, 15.0)), 0.0).carbsGrams)
     }
 
     @Test

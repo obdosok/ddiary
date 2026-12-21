@@ -10,8 +10,8 @@ import com.ddiary.forecast.ForecastMeal
 import com.ddiary.forecast.ForecastReading
 import com.ddiary.forecast.ForecastResult
 import com.ddiary.forecast.GlucoseForecastEngine
-import com.ddiary.forecast.SpeedClassPolicy
 import com.ddiary.forecast.WhatIfSimulation
+import com.ddiary.model.MealAbsorption
 import com.ddiary.model.ModelSnapshot
 import com.ddiary.platform.background.BackgroundJob
 import java.util.concurrent.atomic.AtomicReference
@@ -123,15 +123,15 @@ internal class ForecastProvider(
         return engine.forecast(context)
     }
 
-    /** A meal without carbohydrates is not model input (spec 0012 rule 4). */
+    /**
+     * The meal's parts from the model's `MealAbsorption`, the same policy as the Home snapshot (spec 0011 Behavior 12);
+     * a meal without carbohydrates has no parts and is not model input (spec 0012 rule 4).
+     */
     private fun forecastMeal(reading: MealReading): ForecastMeal? {
-        val meal = reading.meal
-        val carbs = meal.carbsGrams?.takeIf { it > 0.0 } ?: return null
-        val speed = SpeedClassPolicy.classify(
-            fatGrams = meal.reportedFatGrams ?: meal.totalMacros.fatGrams,
-            proteinGrams = meal.reportedProteinGrams ?: meal.totalMacros.proteinGrams,
-        )
-        return ForecastMeal(reading.eventTime.utcEpochMs, carbs, speed)
+        val timeMs = reading.eventTime.utcEpochMs
+        val parts = MealAbsorption.partsOf(timeMs, reading.meal)
+        if (parts.isEmpty()) return null
+        return ForecastMeal(timeMs, parts, MealAbsorption.fatProteinKcal(reading.meal))
     }
 
     internal companion object {

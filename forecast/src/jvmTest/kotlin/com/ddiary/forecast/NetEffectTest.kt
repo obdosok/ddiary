@@ -1,6 +1,8 @@
 package com.ddiary.forecast
 
+import com.ddiary.domain.meal.MealTexture
 import com.ddiary.model.BolusDose
+import com.ddiary.model.CarbsOnBoard
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -38,16 +40,18 @@ class NetEffectTest {
     @Test
     fun oneMealRaisesByAboutCarbFactorTimesCarbs() {
         val carbs = 50.0
-        val context = baselineContext(meals = listOf(ForecastMeal(NOW_MS, carbs, MealSpeedClass.FAST)))
+        val context = baselineContext(meals = listOf(totalsMeal(NOW_MS, carbs)))
         assertEquals(TEST_CARB_FACTOR * carbs, longRun(context), TEST_CARB_FACTOR * carbs * ONE_PERCENT)
     }
 
     @Test
     fun slowMealRisesLaterThanFastMeal() {
         val horizon = NOW_MS + 60 * MINUTE_MS
-        fun rise(speed: MealSpeedClass) =
-            effect(baselineContext(meals = listOf(ForecastMeal(NOW_MS, 50.0, speed)))).effectBetween(NOW_MS, horizon)
-        assertTrue(rise(MealSpeedClass.FAST) > rise(MealSpeedClass.SLOW))
+        fun rise(fatProteinKcal: Double): Double {
+            val context = baselineContext(meals = listOf(totalsMeal(NOW_MS, 50.0, fatProteinKcal)))
+            return effect(context).effectBetween(NOW_MS, horizon)
+        }
+        assertTrue(rise(0.0) > rise(FORMER_SLOW_KCAL))
     }
 
     @Test
@@ -59,7 +63,7 @@ class NetEffectTest {
 
     @Test
     fun hypotheticalDoseLowersTheCurve() {
-        val live = baselineContext(meals = listOf(ForecastMeal(NOW_MS, 30.0, MealSpeedClass.FAST)))
+        val live = baselineContext(meals = listOf(totalsMeal(NOW_MS, 30.0)))
         val whatIf = live.copy(hypotheticalDoses = listOf(HypotheticalDose(NOW_MS, 2.0, "novorapid")))
         val hour = NOW_MS + 60 * MINUTE_MS
         assertTrue(effect(whatIf).effectBetween(NOW_MS, hour) < effect(live).effectBetween(NOW_MS, hour))
@@ -90,5 +94,18 @@ class NetEffectTest {
         assertEquals(ForecastHealth.STALE, forecastHealth(baselineContext(readings = oldReadings, snapshot = missing)))
         assertEquals(ForecastHealth.INSUFFICIENT_DATA, forecastHealth(baselineContext(snapshot = missing)))
         assertEquals(ForecastHealth.OK, forecastHealth(baselineContext(readings = borderReadings)))
+    }
+
+    @Test
+    fun everyPartOfAMealFeedsTheRiseWithItsOwnLag() {
+        val beer = mealPart(20.0, MealTexture.LIQUID, 0.05)
+        val nuts = mealPart(6.0, MealTexture.SOLID, null, fatProteinKcal = 265.0)
+        val meal = componentMeal(NOW_MS, listOf(beer, nuts))
+        val net = effect(baselineContext(meals = listOf(meal)))
+        val expected = TEST_CARB_FACTOR * CarbsOnBoard.appearanceRate(NOW_MS + 20 * MINUTE_MS, meal.parts)
+        assertEquals(expected, net.ratePerMinute(NOW_MS + 20 * MINUTE_MS), 1e-12)
+        assertEquals(0.0, net.ratePerMinute(NOW_MS + 2 * MINUTE_MS), 1e-12)
+        val total = TEST_CARB_FACTOR * 26.0
+        assertEquals(total, longRun(baselineContext(meals = listOf(meal))), total * ONE_PERCENT)
     }
 }

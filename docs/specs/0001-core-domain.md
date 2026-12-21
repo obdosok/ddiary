@@ -55,6 +55,7 @@ Machine-readable ownership registry for canonical domain types (enforced by `:ar
 | `LlmClient` | `:llm` | [T05.10](../tasks/C05/T05.10-extract-llm-module-and-rename-openai-compat.md) | `LlmClient`, `Llm*`, `LlmTransportException` |
 | `DosingAdviceGuardrail` | `:llm` | [T05.10](../tasks/C05/T05.10-extract-llm-module-and-rename-openai-compat.md) | `DosingAdviceGuardrail` |
 | `UntrustedText` | `:llm` | [T05.11](../tasks/C05/T05.11-meal-analysis-hardening.md) | `UntrustedText` |
+| `MealAbsorption` | `:model` | [T08.29](../tasks/C08/T08.29-meal-absorption-texture-sugars.md) | `MealAbsorption` |
 
 > **Code-move ownership updates ([ADR 0007](../adr/0007-layered-adapters-and-per-entity-entry-services.md), Accepted):** technical utilities (`ApiKey`, `AppLocale`, `SecureSecretStore`, `Clock`, `LocalOffsetResolver`, `IdGenerator`) are now registered under `:core:common` (`T01.13`, `T06.2`, `T01.12`), generic LLM types (`LlmClient`, `Llm*`, `LlmTransportException`, `DosingAdviceGuardrail`) are now registered under `:llm` (`T05.10`), `DomainError` stays in `:core:domain` root package (`com.ddiary.domain`), and meal-domain types (`MealDraft`, `FoodDefaultItem`, `PortionConversion`, alongside already-registered `NaturalUnit`, `MealComponent`, `FoodDefaultsSource`) are owned by `:core:domain` (`com.ddiary.domain.meal`; `T01.6`, `T03.12`, `T05.9`), with `MealRecord` and `CarbsSource` added there in `T01.18`. All of these code moves have landed.
 

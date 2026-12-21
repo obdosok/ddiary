@@ -81,7 +81,7 @@ internal class NetEffect(
             val carbFactor = snapshot.parameters.carbFactor?.value
             if (isf == null || carbFactor == null) return null
             val hypothetical = context.hypotheticalDoses.map { BolusDose(it.timeMs, it.units, it.insulinId) }
-            val meals = context.meals.map { MealCarbs(it.timeMs, it.carbsGrams, it.speedClass.absorptionTauMinutes) }
+            val meals = context.meals.flatMap { it.parts }
             return NetEffect(isf, carbFactor, snapshot.bolusDoses + hypothetical, snapshot.curveFor, meals)
         }
     }

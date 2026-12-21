@@ -43,32 +43,6 @@ class ModelSnapshotFailureTest {
     }
 
     @Test
-    fun aFailingAbsorptionMappingIsLoggedOnceAndSurfacesAsADiaryFailure() = runTest {
-        meals.readings = listOf(mealReading(now - 1, 40.0))
-        val failing = ModelSnapshotService(
-            insulin, meals, profile, logger, CountingIdGenerator(),
-            absorptionTauFor = { throw IllegalStateException("speed 3.5") },
-        )
-        assertEquals(
-            ModelSnapshotException.Reason.DIARY_READ_FAILED,
-            assertFailsWith<ModelSnapshotException> { failing.snapshotAt(now, 0) }.reason,
-        )
-        assertLoggedOnce("model.diary_read_failed")
-    }
-
-    @Test
-    fun aCancelledAbsorptionMappingIsRethrownUntouched() = runTest {
-        meals.readings = listOf(mealReading(now - 1, 40.0))
-        val cancellation = CancellationException("cancelled")
-        val cancelled = ModelSnapshotService(
-            insulin, meals, profile, logger, CountingIdGenerator(),
-            absorptionTauFor = { throw cancellation },
-        )
-        assertEquals(cancellation, assertFailsWith<CancellationException> { cancelled.snapshotAt(now, 0) })
-        assertEquals(0, logger.records.size)
-    }
-
-    @Test
     fun aProfileReadFailureIsLoggedOnceAndSurfacesTyped() = runTest {
         profile.profileFailure = IllegalStateException("x")
         assertEquals(ModelSnapshotException.Reason.PROFILE_READ_FAILED, failure().reason)

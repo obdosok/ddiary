@@ -90,7 +90,7 @@ class CentralCurveTest {
     @Test
     fun balancedSlowMealWithBolusDipsBelowStartWithinFortyToSixtyMinutes() {
         val snapshot = baselineSnapshot(listOf(BolusDose(NOW_MS, 6.0, "novorapid")))
-        val meal = ForecastMeal(NOW_MS, 80.0, MealSpeedClass.SLOW)
+        val meal = totalsMeal(NOW_MS, 80.0, FORMER_SLOW_KCAL)
         val context = baselineContext(snapshot = snapshot, meals = listOf(meal))
         val curve = central(context)
         val start = at(curve, 0)

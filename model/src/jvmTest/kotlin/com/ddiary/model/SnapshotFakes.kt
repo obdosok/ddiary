@@ -126,9 +126,12 @@ internal fun insulinRecord(
     updatedAtMs = timeMs,
 )
 
-internal fun mealReading(timeMs: Long, carbsGrams: Double?) = MealReading(
+internal fun mealReading(timeMs: Long, carbsGrams: Double?) =
+    mealReading(timeMs, MealRecord(text = "meal", components = emptyList(), reportedCarbsGrams = carbsGrams))
+
+internal fun mealReading(timeMs: Long, meal: MealRecord) = MealReading(
     id = "m-$timeMs",
-    meal = MealRecord(text = "meal", components = emptyList(), reportedCarbsGrams = carbsGrams),
+    meal = meal,
     eventTime = EventTime(timeMs, 0),
     externalId = null,
     updatedAtMs = timeMs,

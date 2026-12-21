@@ -3,14 +3,11 @@ package com.ddiary.forecast.cli
 import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.forecast.BacktestCase
 import com.ddiary.forecast.ForecastContext
-import com.ddiary.forecast.ForecastMeal
 import com.ddiary.forecast.ForecastReading
-import com.ddiary.forecast.SpeedClassPolicy
 import com.ddiary.model.BolusDose
 import com.ddiary.model.CarbsOnBoard
 import com.ddiary.model.DefaultInsulinCurves
 import com.ddiary.model.InsulinOnBoard
-import com.ddiary.model.MealCarbs
 import com.ddiary.model.ModelParameterSet
 import com.ddiary.model.ModelSnapshot
 import com.ddiary.model.ModelVersion
@@ -63,8 +60,8 @@ class CaseBuilder(
         val since = origin - LOOKBACK_EVENTS_MINUTES * MS_PER_MINUTE
         val recentMeals = meals.filter { it.timeMs in since..origin && it.carbsGrams > 0.0 }
         val recentDoses = doses.filter { it.timeMs in since..origin }
-        val forecastMeals = recentMeals.map { ForecastMeal(it.timeMs, it.carbsGrams, speedClassOf(it)) }
-        val carbs = forecastMeals.map { MealCarbs(it.timeMs, it.carbsGrams, it.speedClass.absorptionTauMinutes) }
+        val forecastMeals = recentMeals.map { it.forecastMeal() }
+        val carbs = forecastMeals.flatMap { it.parts }
         val curveFor = { id: String -> model.curve ?: DefaultInsulinCurves.forCatalogId(id, InsulinCategory.BOLUS) }
         val snapshot = ModelSnapshot(
             origin, parameters, curveFor, recentDoses,
@@ -86,6 +83,4 @@ class CaseBuilder(
         }
         return low
     }
-
-    private fun speedClassOf(meal: MealRow) = SpeedClassPolicy.classify(meal.fatGrams, meal.proteinGrams)
 }

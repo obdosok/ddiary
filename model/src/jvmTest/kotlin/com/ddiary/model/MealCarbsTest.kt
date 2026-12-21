@@ -33,4 +33,13 @@ class MealCarbsTest {
     fun acceptsSmallPositiveTau() {
         assertEquals(1e-6, MealCarbs(0L, 50.0, absorptionTauMinutes = 1e-6).absorptionTauMinutes)
     }
+
+    @Test
+    fun theLagDefaultsToZeroAndMustBeFiniteAndNotNegative() {
+        assertEquals(0.0, MealCarbs(0L, 50.0).lagMinutes)
+        assertEquals(30.0, MealCarbs(0L, 50.0, lagMinutes = 30.0).lagMinutes)
+        assertFailsWith<IllegalArgumentException> { MealCarbs(0L, 50.0, lagMinutes = -0.1) }
+        assertFailsWith<IllegalArgumentException> { MealCarbs(0L, 50.0, lagMinutes = Double.NaN) }
+        assertFailsWith<IllegalArgumentException> { MealCarbs(0L, 50.0, lagMinutes = Double.POSITIVE_INFINITY) }
+    }
 }
