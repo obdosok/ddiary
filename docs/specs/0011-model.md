@@ -122,7 +122,8 @@ Level F KMP module, `full` only (`com.ddiary.model`). See [spec 6.1–6.6](../sp
     - **Fat** acts only through its kcal in the pool. There is no fat rate brake ([D438](../journal.md), `observation`): on the owner's 115 isolated meals, timing did not respond to fat between fat shares 0.29 and 0.63, where 102 of them sit. Only 6 sit below 0.29 and none below 0.20, so the data excludes a large brake but cannot separate a small one from none.
     - **Gut stage:** carbs leaving the stomach appear through a first-order delay with mean $T_A + (1 - s)\, D_G$, where $s$ is the component's sugars share. An unknown $s$ counts as 0, so the meal comes out slower, never faster ([D405](../journal.md)).
     - **Amplitude:** carbohydrate grams only.
-    - **Clusters:** a meal joins the open cluster when it starts within 120 min of the cluster's last inflow and the pool still holds at least 10 % of its kcal; otherwise it opens a new one. A meal with a logged `MealDuration` flows in evenly over it. A cluster is an assignment, not a window.
+    - **Clusters:** a meal joins the open cluster while that cluster's stomach is not empty (pool or liquid phase still holding anything); otherwise it opens a new one. A meal with a logged `MealDuration` flows in evenly over it. A cluster is an assignment, not a window.
+      - **No time gap:** both phases empty linearly, so "empty" is reached at a finite time and needs no threshold. A fixed gap (the earlier app closed a cluster after 120 min) would declare a fresh stomach while the previous meal is still in it: at the priors a 767 kcal pool has emptied under half of itself by 120 min. That would be worst on exactly the fatty dinners the cluster exists for, so the remaining-contents test is the whole rule.
       - **Expected, not a bug:** a fatty meal joining a cluster adds kcal to the pool, so carbs still waiting from the earlier meal arrive later.
     - **Rescue, the limit of the formula (D407):** carbs that the detector marks take $\delta = 1$ and $s = 1$, open their own cluster and never queue behind a meal. The detector marks:
       - a `LIQUID` component with $s \ge 0.8$ (`hypothesis`);
@@ -137,10 +138,10 @@ Level F KMP module, `full` only (`com.ddiary.model`). See [spec 6.1–6.6](../sp
       | $\delta_o$ | dissolved fraction, not liquid or unknown | 0.35 (0.3–0.4) | fit to the six points of [4], with the other values as below | `hypothesis` | two 121 g carbohydrate soft mixed meals; their fat and protein assumed (60–150 and 300–400 kcal; abstract only) | plasma glucose appearance (tracer) | prior, awaiting T08.34 |
       | $R_L$ | liquid phase rate | 180 kcal/h | early phase of liquid glucose emptying, 3.2 kcal/min dilute [12][13]; jointly with [4] and the dextrose case | direction `research`, size `hypothesis` | liquid glucose loads; one 15 g dextrose case | gastric emptying (aspiration, scintigraphy) | prior, awaiting T08.34 |
       | $R$ | solid pool rate | 120 kcal/h | steady liquid glucose emptying, 2–3 kcal/min [12][13]; one 300 kcal mixed meal [16] | linear shape `research` [15]; value for solid mixed meals `hypothesis` | liquid glucose in its steady phase; one 300 kcal meal | gastric emptying (solid scintigraphic marker for [16]) | prior, awaiting T08.34 |
-      | $L$ | solid lag | 30 min | lag phase of solid emptying, 30–60 min [15] | `research` | radiolabelled solid meals | gastric emptying (scintigraphy), not plasma appearance | prior, awaiting T08.34 |
+      | $L$ | solid lag | 30 min | lag phase of solid emptying, 30–60 min [15] | `research` | radiolabelled solid meals | gastric emptying (scintigraphy), not plasma appearance. **Our only fit against plasma appearance disagrees:** with the lag free, [4] put it near 0 (research 0011) | prior, awaiting T08.34, which fits it against deconvolved appearance |
       | $T_A$ | gut floor | 10 min | set so 15 g dextrose is half absorbed at 15–20 min | `hypothesis` | glucose tablets only | clinical onset of glucose tablets | prior, awaiting T08.34 |
       | $D_G$ | extra digestion time for non-sugar carbs | 25 min | carried from Behavior 12 | `hypothesis` | not measured | — | prior, awaiting T08.34 |
-      | cluster | gap 120 min, 10 % left | — | the earlier app's cluster rule (research 0011 [24]) | `hypothesis` | not measured | — | prior, awaiting T08.34 |
+      | cluster | join while the stomach is not empty | no constant | follows from the pool itself; the earlier app's 120 min gap is rejected (see Clusters) | `hypothesis` | not measured | — | rule, checked by T08.34's late share |
       | rescue thresholds | sugars share, low, fall rate | 0.8; 70 mg/dL; 2 mg/dL/min over 15 min | D407; level 1 hypoglycaemia (research 0012 [1]) | 70 mg/dL `research`, the others `hypothesis` | — | — | fixed safety boundary, never fitted or user-editable |
 
     - **Test cases** (half absorbed at the priors, with no fat brake; the inputs are the T08.32 test inputs, chosen to illustrate, not measured values):
@@ -160,8 +161,12 @@ Level F KMP module, `full` only (`com.ddiary.model`). See [spec 6.1–6.6](../sp
       Knowing the texture never makes a meal slower. The fit to the six [4] points has an RMS of about 23 min. That is worse than Behavior 12, which reached the slow anchor through a multiplier tuned to that very meal, so its fit was circular.
     - **Known limits:**
       - the two [4] meals come out about 28 min apart against the measured 75, because nothing we log separates them beyond their fat and protein kcal;
-      - a 300 kcal mixed meal is about 81 % emptied at 2 h against the measured 40–76 % and 100 % at 4 h against 84–98 % [16]; [16] tracks a solid marker, so the comparison is not like for like;
-      - at a flat $R$ a large meal empties slowly: a 767 kcal dinner is about 44 % absorbed by 2 h. The owner's sensor curves suggest more, but [4]'s tracer meal of similar size had about 35 % by 2 h, so T08.34 decides with insulin deconvolved;
+      - **$R$ most likely rises with meal size.** This is one limit seen from both ends, and its direction is clear: the small meal empties too fast and the large one too slow.
+        - **Small:** a 300 kcal mixed meal is about 81 % emptied at 2 h, against the measured 40–76 % [16].
+        - **Large:** a 767 kcal fatty dinner is about 44 % absorbed by 2 h, below what the owner's sensor curves show.
+        - **Caveats:** [16] tracks a solid marker, so it is not like for like. [4]'s tracer meal of similar size had about 35 % by 2 h, so the large-meal side is the weaker of the two.
+        - **The leading hypothesis** is a size-dependent $R$ (Hunt, research 0011 [11]). It is not added now ([D437](../journal.md)). It is a named question for T08.34, and the owner's meals span a wide range of sizes.
+      - at 4 h the 300 kcal meal is about 100 % emptied, against 84–98 % [16];
       - a fatty liquid (ice cream) is slowed only by its kcal, not by its fat;
       - suspected gastroparesis would lower $R$ and $R_L$ for him personally;
       - alcohol is not modelled ([D399](../journal.md)).
