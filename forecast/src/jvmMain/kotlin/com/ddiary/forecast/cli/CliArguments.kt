@@ -16,9 +16,13 @@ data class CliArguments(
     companion object {
         const val USAGE = "Usage: --readings <csv> --meals <csv> --insulin <csv> --isf <mg/dL per U> " +
             "--carb-factor <mg/dL per g> [--test-days $DEFAULT_TEST_DAYS] [--low ${DEFAULT_LOW_MG_DL.toInt()}] " +
-            "[--step-min $DEFAULT_STEP_MINUTES] (the command line also needs --out <report file>)"
+            "[--step-min $DEFAULT_STEP_MINUTES] [--insulin-peak-min <min> --insulin-duration-min <min>] " +
+            "(the command line also needs --out <report file>)"
 
-        private val FLAGS = setOf("readings", "meals", "insulin", "isf", "carb-factor", "test-days", "low", "step-min")
+        private val FLAGS = setOf(
+            "readings", "meals", "insulin", "isf", "carb-factor", "test-days", "low", "step-min",
+            "insulin-peak-min", "insulin-duration-min",
+        )
 
         fun parse(args: Array<String>): CliArguments {
             val flags = flagsOf(args)
@@ -26,13 +30,25 @@ data class CliArguments(
                 readingsPath = required(flags, "readings"),
                 mealsPath = required(flags, "meals"),
                 insulinPath = required(flags, "insulin"),
-                model = ManualModel(number(flags, "isf", null), number(flags, "carb-factor", null)),
+                model = model(flags),
                 settings = RunSettings(
                     testDays = whole(flags, "test-days", DEFAULT_TEST_DAYS),
                     lowMgDl = number(flags, "low", DEFAULT_LOW_MG_DL),
                 ),
                 stepMinutes = whole(flags, "step-min", DEFAULT_STEP_MINUTES),
             )
+        }
+
+        private fun model(flags: Map<String, String>): ManualModel {
+            val peak = optionalWhole(flags, "insulin-peak-min")
+            val duration = optionalWhole(flags, "insulin-duration-min")
+            if ((peak == null) != (duration == null)) {
+                throw CliUsageException("--insulin-peak-min and --insulin-duration-min are given together")
+            }
+            if (peak != null && duration != null && peak * 2 >= duration) {
+                throw CliUsageException("--insulin-peak-min must be below half of --insulin-duration-min")
+            }
+            return ManualModel(number(flags, "isf", null), number(flags, "carb-factor", null), peak, duration)
         }
 
         private fun flagsOf(args: Array<String>): Map<String, String> {
@@ -61,6 +77,9 @@ data class CliArguments(
             return text.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 }
                 ?: throw CliUsageException("--$name must be a positive number")
         }
+
+        private fun optionalWhole(flags: Map<String, String>, name: String): Int? =
+            if (name in flags) whole(flags, name, 1) else null
 
         private fun whole(flags: Map<String, String>, name: String, default: Int): Int {
             val text = flags[name] ?: return default

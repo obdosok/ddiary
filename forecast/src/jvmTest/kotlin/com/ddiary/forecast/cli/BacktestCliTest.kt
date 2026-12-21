@@ -2,9 +2,16 @@ package com.ddiary.forecast.cli
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit
+
+private const val TIMEOUT_SECONDS = 120L
 
 class BacktestCliTest {
+    private val curveFlags = arrayOf("--insulin-peak-min", "60", "--insulin-duration-min", "240")
+
     private val days = 6
 
     private fun files(readings: String = SyntheticDiary.readings(days)): Map<String, String> = mapOf(
@@ -20,7 +27,9 @@ class BacktestCliTest {
 
     private fun run(args: Array<String>, files: Map<String, String>): Pair<Int, String> {
         val out = StringBuilder()
-        val code = BacktestCli.run(args, { files[it] ?: throw java.io.FileNotFoundException() }, out)
+        val code = CompletableFuture
+            .supplyAsync { BacktestCli.run(args, { files[it] ?: throw java.io.FileNotFoundException() }, out) }
+            .get(TIMEOUT_SECONDS, TimeUnit.SECONDS)
         return code to out.toString()
     }
 
@@ -74,5 +83,50 @@ class BacktestCliTest {
         val (code, text) = run(baseArgs, emptyMap())
         assertEquals(1, code)
         assertTrue(text.startsWith("Error: readings.csv: cannot be read"), text)
+    }
+
+    @Test
+    fun withoutCurveFlagsTheReportIsTheOldReportBehindTheHeader() {
+        val (code, text) = run(baseArgs, files())
+        assertEquals(0, code, text)
+        val header = "Model: insulin curve default, sensitivity 50.0, carbohydrate factor 4.0\n"
+        assertEquals(header + GOLDEN_REPORT_BODY, text)
+    }
+
+    @Test
+    fun headerListsCurveSensitivityAndCarbohydrateFactor() {
+        val (code, text) = run(baseArgs + curveFlags, files())
+        assertEquals(0, code, text)
+        val first = text.lines().first()
+        val expected = "Model: insulin curve peak 60 min, duration 240 min, sensitivity 50.0, carbohydrate factor 4.0"
+        assertEquals(expected, first)
+    }
+
+    @Test
+    fun aShorterCurveChangesWhatTheRunScores() {
+        val (_, byDefault) = run(baseArgs, files())
+        val (code, shorter) = run(baseArgs + curveFlags, files())
+        assertEquals(0, code, shorter)
+        assertNotEquals(byDefault.lines().drop(1), shorter.lines().drop(1))
+    }
+
+    @Test
+    fun invalidCurveFlagsAreRejectedWithTheUsageText() {
+        val invalid = listOf(
+            arrayOf("--insulin-peak-min", "60"),
+            arrayOf("--insulin-duration-min", "240"),
+            arrayOf("--insulin-peak-min", "120", "--insulin-duration-min", "240"),
+            arrayOf("--insulin-peak-min", "150", "--insulin-duration-min", "240"),
+            arrayOf("--insulin-peak-min", "60.5", "--insulin-duration-min", "240"),
+            arrayOf("--insulin-peak-min", "60", "--insulin-duration-min", "abc"),
+            arrayOf("--insulin-peak-min", "0", "--insulin-duration-min", "240"),
+            arrayOf("--insulin-peak-min", "-60", "--insulin-duration-min", "240"),
+            arrayOf("--insulin-peak-min", "60", "--insulin-duration-min", "0"),
+        )
+        for (flags in invalid) {
+            val (code, text) = run(baseArgs + flags, files())
+            assertEquals(1, code, flags.joinToString(" "))
+            assertTrue(text.startsWith("Error: --insulin-") && "Usage:" in text, text)
+        }
     }
 }
