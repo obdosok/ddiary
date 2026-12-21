@@ -56,8 +56,7 @@ internal fun RepeatComponent.toDraft(key: Long, formatter: MealNumberFormatter):
         gramsPerUnit = grams,
         gramsText = grams?.let { formatter.formatCount(it) }.orEmpty(),
         texture = texture,
-        sugarsShare = sugarsShare,
         isDish = isDish,
         macroSource = macroSource ?: MacroSource.MANUAL,
-    ).anchoredNow()
+    ).withSugarsShare(sugarsShare, formatter).anchoredNow()
 }

@@ -93,6 +93,36 @@ class OpenFoodFactsLookupTest {
         }
     }
 
+    private suspend fun sugarsOf(sugars: String?, carbs: String = "10"): Double? {
+        val extra = sugars?.let { ""","sugars_100g": $it""" }.orEmpty()
+        val nutriments = """{"carbohydrates_100g": $carbs, "proteins_100g": 1, "fat_100g": 1$extra}"""
+        return assertIs<BarcodeLookupResult.Found>(result(product(nutriments = nutriments))).product.sugarsPer100g
+    }
+
+    @Test
+    fun sugarsAreReadFromSugars100gAsNumberOrNumericString() = runTest {
+        assertEquals(4.5, sugarsOf("4.5"))
+        assertEquals(4.5, sugarsOf("\"4.5\""))
+        assertEquals(0.0, sugarsOf("0"))
+    }
+
+    @Test
+    fun missingOrBadSugarsAreUnknownAndTheProductIsStillFound() = runTest {
+        assertNull(sugarsOf(null))
+        assertNull(sugarsOf("null"))
+        assertNull(sugarsOf("-1"))
+        assertNull(sugarsOf("\"NaN\""))
+        assertNull(sugarsOf("1e999"))
+        assertNull(sugarsOf("\"lots\""))
+        assertNull(sugarsOf("{}"))
+    }
+
+    @Test
+    fun sugarsAboveCarbsAreUnknownBeyondHalfAGramAndCappedWithin() = runTest {
+        assertNull(sugarsOf("10.6"))
+        assertEquals(10.0, sugarsOf("10.4"))
+    }
+
     @Test
     fun sumAboveHundredGramsIsAnError() = runTest {
         val nutriments = """{"carbohydrates_100g": 70, "proteins_100g": 20, "fat_100g": 20}"""

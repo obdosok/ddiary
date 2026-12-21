@@ -29,7 +29,7 @@ class MealFormAiTextureTest {
 
         val row = h.meal.components.single()
         assertEquals(MealTexture.SOFT, row.texture)
-        assertEquals(0.4, row.sugarsShare)
+        assertEquals(0.4, row.toMealComponentOrNull()?.sugarsShare)
 
         h.controller.onSaveClicked()
         advanceUntilIdle()

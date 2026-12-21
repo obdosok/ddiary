@@ -9,5 +9,7 @@ sealed interface MealValidationError {
 
     data object Negative : MealValidationError
 
+    data object SugarsAboveCarbs : MealValidationError
+
     data class OverWeight(val limitGrams: Double) : MealValidationError
 }

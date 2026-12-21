@@ -6,6 +6,7 @@ import com.ddiary.domain.meal.Macronutrients
 internal const val FOOD_PRODUCT_NAME_MAX_LENGTH = 120
 private const val MAX_GRAMS_PER_100G = 100.0
 private const val SUM_TOLERANCE = 1e-9
+private const val SUGARS_OVER_CARBS_TOLERANCE = 0.5
 
 /**
  * A provider product as read at the boundary, before the shared rules of spec 0004 section 10 run.
@@ -19,6 +20,7 @@ data class RawFoodProduct(
     val fatGrams: Double?,
     val servingSizeGrams: Double?,
     val provider: String,
+    val sugarsGrams: Double? = null,
 ) {
     fun toLookupResult(barcode: Barcode): BarcodeLookupResult {
         val carbs = carbsGrams
@@ -40,9 +42,21 @@ data class RawFoodProduct(
                     per100g = Macronutrients(carbs, protein, fat),
                     servingSizeGrams = servingSizeGrams?.takeIf { it.isFinite() && it > 0.0 },
                     provider = provider,
+                    sugarsPer100g = sugarsWithin(carbs),
                 ),
             )
         }
+    }
+}
+
+/** Sugars never block a product: bad or clearly above the carbs is unknown, just above is capped at the carbs. */
+private fun RawFoodProduct.sugarsWithin(carbs: Double): Double? {
+    val sugars = sugarsGrams?.takeIf { it.isFinite() && it >= 0.0 }
+    return when {
+        sugars == null -> null
+        sugars <= carbs -> sugars
+        sugars - carbs <= SUGARS_OVER_CARBS_TOLERANCE -> carbs
+        else -> null
     }
 }
 

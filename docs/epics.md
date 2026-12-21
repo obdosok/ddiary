@@ -421,7 +421,8 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
        4. [T08.36](tasks/C08/T08.36-meal-absorption-v3-wiring.md), the snapshot, forecast and app wiring, then the phone APK;
        5. [T08.33](tasks/C08/T08.33-remove-meal-absorption-v2.md), removal of version 2;
        6. in parallel: [T08.35](tasks/C08/T08.35-personal-emptying-coefficients.md), the personal emptying coefficients, and [T10.64](tasks/C10/T10.64-home-cob-line.md), the Home COB line (T10.62 part 2b on version 3);
-       7. done: [T05.20](tasks/C05/T05.20-meal-ai-texture-and-label-sugars.md), automatic texture capture
+       7. [T04.60](tasks/C04/T04.60-meal-sugars-show-edit-barcode.md): sugars shown and edited per component, and read from the barcode (owner request 2026-12-21);
+       8. done: [T05.20](tasks/C05/T05.20-meal-ai-texture-and-label-sugars.md), automatic texture capture
   11. [T08.28](tasks/C08/T08.28-model-personal-carb-factor.md) — experimental personal $K_{\text{carb}}$ from the user's meals, backtested before use (R3, M); the forecast's most valuable next input ([D311](journal.md), [D313](journal.md))
   12. [T08.5](tasks/C08/T08.5-model-personal-insulin-timings.md) — experimental personal insulin curve fitted from the user's history, backtested before use (R3, sliced later)
   13. [T08.4](tasks/C08/T08.4-model-kcarb-isf-and-iob-cob.md) — experimental personal ISF fitted from the user's correction episodes, backtested before use (R3, sliced later)

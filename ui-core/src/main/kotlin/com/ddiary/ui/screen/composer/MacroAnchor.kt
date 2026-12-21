@@ -6,4 +6,5 @@ data class MacroAnchor(
     val carbs: Double?,
     val protein: Double?,
     val fat: Double?,
+    val sugars: Double? = null,
 )

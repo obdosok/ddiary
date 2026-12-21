@@ -29,7 +29,7 @@ internal fun MealComponentDraft.withGramsText(text: String, formatter: MealNumbe
 internal fun MealComponentDraft.anchoredNow(): MealComponentDraft {
     val grams = gramsPerUnit?.takeIf { showsGrams() && it.isFinite() && it > 0.0 }
     return copy(
-        macroAnchor = grams?.let { MacroAnchor(it, carbsValue(), proteinValue(), fatValue()) },
+        macroAnchor = grams?.let { MacroAnchor(it, carbsValue(), proteinValue(), fatValue(), sugarsValue()) },
     )
 }
 
@@ -58,7 +58,8 @@ private fun MealComponentDraft.withAnchorMacros(
     val carbs = anchor.carbs?.let { it * factor }
     val protein = anchor.protein?.let { it * factor }
     val fat = anchor.fat?.let { it * factor }
-    return if (listOfNotNull(carbs, protein, fat).all { it.isFinite() }) {
+    val sugars = anchor.sugars?.let { it * factor }
+    return if (listOfNotNull(carbs, protein, fat, sugars).all { it.isFinite() }) {
         val shown = copy(gramsPerUnit = newGrams)
         copy(
             carbsText = shown.shownText(carbs, carbsText, formatter),
@@ -67,6 +68,8 @@ private fun MealComponentDraft.withAnchorMacros(
             proteinExact = protein,
             fatText = shown.shownText(fat, fatText, formatter),
             fatExact = fat,
+            sugarsText = shown.shownText(sugars, sugarsText, formatter),
+            sugarsExact = sugars,
         )
     } else {
         this
