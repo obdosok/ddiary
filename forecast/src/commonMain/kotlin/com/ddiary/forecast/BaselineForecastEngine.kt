@@ -41,10 +41,10 @@ class BaselineForecastEngine(private val bandTable: BandTable = BandTable.popula
         if (health == ForecastHealth.OK && net != null && start != null) {
             val central = CentralCurve.build(context, net, start)
             val versions = knownVersions(context) + CarbsOnBoard.version + net.curveVersions() + bandTable.version
-            return result(points(context, central), versions.distinct(), ForecastHealth.OK)
+            return result(context, points(context, central), versions.distinct(), ForecastHealth.OK)
         }
         val reason = if (health == ForecastHealth.OK) ForecastHealth.INSUFFICIENT_DATA else health
-        return result(emptyList(), knownVersions(context), reason)
+        return result(context, emptyList(), knownVersions(context), reason)
     }
 
     private fun points(context: ForecastContext, central: List<Double>): List<ForecastPoint> {
@@ -74,6 +74,12 @@ class BaselineForecastEngine(private val bandTable: BandTable = BandTable.popula
         return listOfNotNull(parameters.isf?.version, parameters.carbFactor?.version)
     }
 
-    private fun result(points: List<ForecastPoint>, versions: List<ModelVersion>, health: ForecastHealth) =
-        ForecastResult(points, modelId, modelVersion, versions, health, LOW_CONFIDENCE_FROM_MINUTES)
+    private fun result(
+        context: ForecastContext,
+        points: List<ForecastPoint>,
+        versions: List<ModelVersion>,
+        health: ForecastHealth,
+    ) = ForecastResult(
+        points, modelId, modelVersion, versions, health, LOW_CONFIDENCE_FROM_MINUTES, forecastBasis(context),
+    )
 }

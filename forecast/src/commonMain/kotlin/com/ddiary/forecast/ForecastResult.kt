@@ -10,6 +10,7 @@ data class ForecastResult(
     val parameterVersions: List<ModelVersion>,
     val health: ForecastHealth,
     val lowConfidenceFromMinutes: Int?,
+    val basis: ForecastBasis,
 ) {
     init {
         require(points.zipWithNext().all { (a, b) -> a.timeMs < b.timeMs }) { "points must be strictly ascending" }
