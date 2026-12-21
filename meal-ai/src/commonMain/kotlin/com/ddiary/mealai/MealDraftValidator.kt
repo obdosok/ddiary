@@ -4,6 +4,7 @@ import com.ddiary.domain.meal.MacroSource
 import com.ddiary.domain.meal.Macronutrients
 import com.ddiary.domain.meal.MealComponent
 import com.ddiary.domain.meal.MealDraft
+import com.ddiary.domain.meal.MealTexture
 import com.ddiary.domain.meal.NaturalUnit
 import com.ddiary.llm.DosingAdviceGuardrail
 import com.ddiary.llm.LlmResponseSchema
@@ -27,6 +28,7 @@ internal object MealDraftValidator {
     private const val MAX_UNIT_COUNT = 100.0
     private const val MAX_MACRO_PER_UNIT_G = 500.0
     private const val MAX_TOTAL_GRAMS = 5000.0
+    private const val TEXTURE_UNKNOWN = "unknown"
 
     private val strictJson = Json {
         ignoreUnknownKeys = false
@@ -96,6 +98,7 @@ internal object MealDraftValidator {
             "Component[$index] label mode requires natural_unit g"
         }
         checkNumbers(index, unit, item)
+        val texture = parseTexture(index, item)
         return try {
             MealComponent(
                 name = name,
@@ -107,12 +110,27 @@ internal object MealDraftValidator {
                     fatGrams = item.fatPerUnitG,
                 ),
                 gramsPerUnit = item.totalGrams?.let { it / item.unitCount },
+                texture = texture,
                 isDish = item.isDish,
                 macroSource = source,
+                sugarsShare = if (mode == MealAnalysisMode.LABEL) labelSugarsShare(item) else null,
             )
         } catch (e: IllegalArgumentException) {
             throw DraftRejected("Component[$index] breaks a domain rule", e)
         }
+    }
+
+    private fun parseTexture(index: Int, item: MealComponentDto): MealTexture? {
+        val code = item.texture.trim().lowercase()
+        if (code == TEXTURE_UNKNOWN) return null
+        return MealTexture.fromCode(code)
+            ?: throw DraftRejected("Component[$index] texture is not one of liquid, soft, solid, unknown")
+    }
+
+    /** Free sugars over total carbohydrate; null when either is missing or carbs are 0 (spec 0002). */
+    private fun labelSugarsShare(item: MealComponentDto): Double? {
+        val sugars = item.sugarsPerUnitG?.takeIf { it.isFinite() && it >= 0.0 } ?: return null
+        return if (item.carbsPerUnitG > 0.0) (sugars / item.carbsPerUnitG).coerceIn(0.0, 1.0) else null
     }
 
     private fun parseBuiltInUnit(index: Int, item: MealComponentDto): NaturalUnit {
@@ -193,5 +211,7 @@ internal object MealDraftValidator {
         @SerialName("protein_per_unit_g") val proteinPerUnitG: Double,
         @SerialName("fat_per_unit_g") val fatPerUnitG: Double,
         @SerialName("total_grams") val totalGrams: Double?,
+        val texture: String = TEXTURE_UNKNOWN,
+        @SerialName("sugars_per_unit_g") val sugarsPerUnitG: Double? = null,
     )
 }

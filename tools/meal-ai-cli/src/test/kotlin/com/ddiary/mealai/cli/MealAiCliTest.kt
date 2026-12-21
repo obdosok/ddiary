@@ -34,7 +34,8 @@ class MealAiCliTest {
         )
         val draftJson = """{\"dish_name\":\"Яблоко\",\"components\":[{\"name\":\"Яблоко\",""" +
             """\"is_dish\":false,\"natural_unit\":\"piece\",\"unit_count\":1.0,\"carbs_per_unit_g\":20.0,""" +
-            """\"protein_per_unit_g\":0.5,\"fat_per_unit_g\":0.3,\"total_grams\":180.0}],""" +
+            """\"protein_per_unit_g\":0.5,\"fat_per_unit_g\":0.3,\"total_grams\":180.0,""" +
+            """\"texture\":\"solid\",\"sugars_per_unit_g\":null}],""" +
             """\"confidence\":\"high\",\"notes\":\"Среднее яблоко.\"}"""
         val sseResponse = listOf(
             """data: {"model":"gpt-4o-mini","choices":[{"index":0,""" +
@@ -64,6 +65,7 @@ class MealAiCliTest {
         assertFalse(output.contains(secretKey), "Output must never contain raw API key:\n$output")
         assertTrue(output.contains("ApiKey(***)"), "Expected masked API key in output:\n$output")
         assertTrue(output.contains("Яблоко"))
+        assertTrue(output.contains("texture=solid"), output)
         assertTrue(output.contains("gpt-4o-mini"))
         assertTrue(output.contains("95"))
         assertTrue(output.contains("44"))
