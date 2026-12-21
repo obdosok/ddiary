@@ -27,8 +27,13 @@
     <string name="home_tile_iob_curve_manual">your timing</string>
     <string name="home_tile_model_no_value">—</string>
     <string name="home_tile_model_no_data">%1$s, no data</string>
-    <string name="home_model_popup_title_iob">IOB</string>
+    <string name="home_tile_cob">COB %1$s</string>
+    <string name="home_tile_cob_content_description">COB %1$s grams not yet absorbed, estimate</string>
+    <string name="home_iob_name">IOB</string>
+    <string name="home_cob_name">COB</string>
+    <string name="home_model_popup_title">IOB and COB</string>
     <string name="home_model_popup_iob">The part of your bolus doses\' glucose-lowering effect still to come on the insulin curve, in units. It is not insulin in the blood and not a dose recommendation. The default curve lasts 5 h; a shorter curve can miss a late low. A personal curve replaces it only after a backtest.</string>
+    <string name="home_model_popup_cob">Carbs from the last 8 hours not yet absorbed, in grams. The stomach passes sugary and liquid food first and the rest at a steady pace, so a large or fatty meal takes longer. An estimate, not a recommendation.</string>
     <string name="home_model_popup_curve_default">Curve: default for your insulin</string>
     <string name="home_model_popup_curve_manual">Curve: your timing</string>
     <string name="home_model_popup_close">Close</string>

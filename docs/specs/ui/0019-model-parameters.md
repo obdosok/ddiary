@@ -127,10 +127,10 @@ Owner-approved from the text ([D319](../../journal.md)). In `full` the Home Insu
 | Element | Content | Rules | Source |
 | :--- | :--- | :--- | :--- |
 | IOB line (Insulin tile) | "IOB 2.1" | One decimal, below 0.05 U "IOB 0"; a failed snapshot "IOB —", never 0 | `ModelSnapshot.iobUnits` |
-| COB line (Food tile) | "COB 24" | Whole grams; a failed snapshot "COB —", never 0 | `ModelSnapshot.cobGrams`, with the forecast's speed-class absorption times (T08.27) |
-| "IOB and COB" popup | Title, the IOB text, the curve line, the COB text, Close; until the COB line ships the popup is titled "IOB" and has no COB text | Opens on a tap on the Insulin tile in `full`; the Food tile tap still opens the meal | — |
+| COB line (Food tile) | "COB 24" | Whole grams; a failed snapshot "COB —", never 0 | `ModelSnapshot.cobGrams` (meal absorption version 3, [spec 0011 Behavior 14](../../specs/0011-model.md)) |
+| "IOB and COB" popup | Title, the IOB text, the curve line, the COB text, Close | Opens on a tap on the Insulin tile in `full`; the Food tile tap still opens the meal | — |
 
-- **COB text ships with the COB line:** the popup never explains a number Home does not show, so `home_model_popup_cob` and the "IOB and COB" title land in the same change as the COB line ([T10.62](../../tasks/C10/T10.62-home-iob-cob-tiles.md) part 2b).
+- **COB text ships with the COB line:** the popup never explains a number Home does not show, so `home_model_popup_cob` and the "IOB and COB" title landed with the COB line ([T10.64](../../tasks/C10/T10.64-home-cob-line.md)).
 - **Refresh:** `ModelSnapshotService.snapshotAt(now, offset)` on every insulin or meal change and once a minute; the tiles compute nothing.
 - **Meaning:** IOB is the share of each bolus dose's glucose-lowering effect still to come on the insulin curve, not plasma insulin ([spec 10.12](../../spec.md), [D308](../../journal.md)); a fact about the doses, never a reason to act or to wait. The late-low caveat lives only in the popup, so Home never shows it twice next to the forecast's.
 - **Banned words** in these lines, the popup and the spoken texts: wait, enough, cover, safe, stack, correction, "before injecting", "can inject", or any dose or timing suggestion; "not a dose recommendation" is the only sentence that names a dose.
@@ -139,12 +139,13 @@ Owner-approved from the text ([D319](../../journal.md)). In `full` the Home Insu
 | :--- | :--- | :--- | :--- |
 | `home_tile_iob` | IOB %1$s | IOB %1$s | `%1$s` = units, one decimal, locale separator; "—" when the snapshot failed |
 | `home_tile_cob` | COB %1$s | COB %1$s | `%1$s` = whole grams; "—" when the snapshot failed |
-| `home_model_popup_title` | IOB and COB | IOB и COB | Popup title once the COB line ships (T10.62 part 2b) |
-| `home_model_popup_title_iob` | IOB | IOB | Popup title while Home shows no COB line (T10.62 part 2a); removed with part 2b |
+| `home_model_popup_title` | IOB and COB | IOB и COB | Popup title |
 | `home_model_popup_iob` | The part of your bolus doses' glucose-lowering effect still to come on the insulin curve, in units. It is not insulin in the blood and not a dose recommendation. The default curve lasts 5 h; a shorter curve can miss a late low. A personal curve replaces it only after a backtest. | Часть сахароснижающего действия ваших болюсных доз, которая ещё впереди по кривой инсулина, в единицах. Это не инсулин в крови и не рекомендация дозы. Стандартная кривая длится 5 ч; более короткая кривая может пропустить поздний минимум. Личная кривая заменит её только после проверки на истории. | |
 | `home_model_popup_curve_default` | Curve: default for your insulin | Кривая: стандартная для вашего инсулина | While any contributing dose uses a default curve |
 | `home_model_popup_curve_manual` | Curve: your timing | Кривая: ваше время | When every contributing dose uses a manual timing |
-| `home_model_popup_cob` | Carbs from the last 6 hours not yet absorbed, from each meal's carb speed. An estimate from a standard absorption model, not a recommendation. | Углеводы за последние 6 часов, которые ещё не усвоились, по скорости углеводов каждой еды. Оценка по стандартной модели всасывания, не рекомендация. | |
+| `home_model_popup_cob` | Carbs from the last 8 hours not yet absorbed, in grams. The stomach passes sugary and liquid food first and the rest at a steady pace, so a large or fatty meal takes longer. An estimate, not a recommendation. | Углеводы за последние 8 часов, которые ещё не усвоились, в граммах. Желудок сначала пропускает сладкое и жидкое, остальное — в ровном темпе, поэтому большая или жирная еда идёт дольше. Это оценка, не рекомендация. | Owner-approved 2026-12-21 |
+| `home_iob_name` | IOB | IOB | Name in the spoken "no data" line |
+| `home_cob_name` | COB | COB | Name in the spoken "no data" line |
 | `home_model_popup_close` | Close | Закрыть | |
 | `home_tile_iob_content_description` | IOB %1$s of effect still to come, %2$s | IOB, ещё впереди %1$s действия, %2$s | Appended to the spoken Insulin tile; `%1$s` = units plural, `%2$s` = "default curve" / "your timing" |
 | `home_tile_iob_curve_default` | default curve | стандартная кривая | Spoken curve origin |
