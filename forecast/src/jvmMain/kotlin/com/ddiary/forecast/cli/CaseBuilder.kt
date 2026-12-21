@@ -65,7 +65,7 @@ class CaseBuilder(
         val after = window(origin + 1, origin + FORECAST_HORIZON_MINUTES * MS_PER_MINUTE)
         if (before.isEmpty() || after.isEmpty()) return null
         val recentMeals = meals.filter {
-            it.timeMs in origin - LOOKBACK_MEALS_MINUTES * MS_PER_MINUTE..origin && it.carbsGrams > 0.0
+            it.timeMs in origin - LOOKBACK_MEALS_MINUTES * MS_PER_MINUTE..origin
         }
         val recentDoses = doses.filter { it.timeMs in origin - LOOKBACK_DOSES_MINUTES * MS_PER_MINUTE..origin }
         val glucose = window(origin - (LOOKBACK_MEALS_MINUTES + GLUCOSE_LEAD_MINUTES) * MS_PER_MINUTE, origin)

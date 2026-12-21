@@ -3,6 +3,7 @@ package com.ddiary.model
 import com.ddiary.domain.SourceId
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.meal.MealRecord
+import com.ddiary.domain.meal.MealTexture
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -68,12 +69,29 @@ class ModelSnapshotMealsTest {
         assertTrue(result.mealTimings.isEmpty())
     }
 
+    private val cutletOnly = recordOf(0.0, 39.0, 42.0, MealTexture.SOLID, null)
+
     @Test
-    fun aMealWithoutCarbsIsNoInput() = runTest {
-        meals.readings = listOf(mealReading(now - hour, null))
+    fun aCarbFreeMealJoinsTheStomachPoolAndSlowsTheCarbMealBeforeIt() = runTest {
+        val buckwheatTime = now - hour
+        meals.readings = listOf(mealReading(buckwheatTime, buckwheatWithCutlets()))
+        val alone = snapshot()
+        meals.readings = listOf(
+            mealReading(buckwheatTime, buckwheatWithCutlets()),
+            mealReading(buckwheatTime + 5 * minute, cutletOnly),
+        )
+        val together = snapshot()
+        assertTrue(checkNotNull(together.mealTimings.single().halfAbsorbedAtMs) >
+            checkNotNull(alone.mealTimings.single().halfAbsorbedAtMs))
+        assertTrue(together.cobGrams in alone.cobGrams..62.0)
+    }
+
+    @Test
+    fun aCarbFreeMealHasNoMealTiming() = runTest {
+        meals.readings = listOf(mealReading(now - hour, cutletOnly))
         val result = snapshot()
-        assertEquals(0.0, result.cobGrams, tolerance)
         assertTrue(result.mealTimings.isEmpty())
+        assertEquals(0.0, result.cobGrams, tolerance)
     }
 
     // Unknown texture and sugars: only the detector's low-glucose arm can mark this meal as rescue carbs.

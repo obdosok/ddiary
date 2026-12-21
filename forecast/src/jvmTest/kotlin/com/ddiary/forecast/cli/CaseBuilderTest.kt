@@ -104,6 +104,20 @@ class CaseBuilderTest {
     }
 
     @Test
+    fun aCarbFreeRowSlowsTheMealBeforeItWithoutATiming() {
+        val readings = (0..300 step 5).map { reading(it.toLong()) }
+        val buckwheat = MealRow(100 * MIN, 62.0, 39.0, 42.0)
+        val cutlet = MealRow(105 * MIN, 0.0, 39.0, 42.0)
+        fun built(meals: List<MealRow>) =
+            builder(readings, meals).build(60).cases.first { it.context.nowMs == 120 * MIN }.context.snapshot
+        val alone = built(listOf(buckwheat))
+        val together = built(listOf(buckwheat, cutlet))
+        assertEquals(1, together.mealTimings.size)
+        assertTrue(checkNotNull(together.mealTimings.single().halfAbsorbedAtMs) >
+            checkNotNull(alone.mealTimings.single().halfAbsorbedAtMs))
+    }
+
+    @Test
     fun aRowWithComponentsTakesItsKcalFromTheComponents() {
         val readings = (0..300 step 5).map { reading(it.toLong()) }
         val beer = component(20.0, 0.0, MealTexture.LIQUID, 0.05)
