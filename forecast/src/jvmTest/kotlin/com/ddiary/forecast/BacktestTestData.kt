@@ -13,7 +13,7 @@ class ConstantEngine(private val value: Double, private val health: ForecastHeal
             (1..context.horizonMinutes / GRID_MINUTES).map {
                 ForecastPoint(context.nowMs + it * GRID_MINUTES * MINUTE_MS, value, value - 1, value + 1)
             }
-        return ForecastResult(points, modelId, modelVersion, emptyList(), health, null)
+        return ForecastResult(points, modelId, modelVersion, emptyList(), health, null, NO_BASIS)
     }
 }
 

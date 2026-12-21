@@ -24,5 +24,5 @@ class StubForecastEngine : GlucoseForecastEngine {
     }
 
     private fun result(health: ForecastHealth, points: List<ForecastPoint>) =
-        ForecastResult(points, modelId, modelVersion, emptyList(), health, 120)
+        ForecastResult(points, modelId, modelVersion, emptyList(), health, 120, NO_BASIS)
 }

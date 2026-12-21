@@ -37,7 +37,7 @@ class GlucoseForecastEngineContractTest {
     }
 
     @Test
-    fun resultHasExactlyTheSixDeclaredComponents() {
+    fun resultHasExactlyTheSevenDeclaredComponents() {
         // The result type must stay free of any dose or advice field (ADR 0014 section 2): the constructor call names
         // every component, so adding one breaks the compile and forces a conscious decision.
         val result = ForecastResult(
@@ -47,8 +47,9 @@ class GlucoseForecastEngineContractTest {
             parameterVersions = emptyList(),
             health = ForecastHealth.OK,
             lowConfidenceFromMinutes = null,
+            basis = ForecastBasis(InsulinCurveOrigin.DEFAULT, null),
         )
-        assertEquals(6, componentCount(result::class.java))
+        assertEquals(7, componentCount(result::class.java))
         assertEquals(
             listOf(result.points, result.modelId, result.modelVersion, result.parameterVersions, result.health),
             listOf(
@@ -57,6 +58,7 @@ class GlucoseForecastEngineContractTest {
             ),
         )
         assertEquals(null, result.component6())
+        assertEquals(ForecastBasis(InsulinCurveOrigin.DEFAULT, null), result.component7())
     }
 
     @Test
@@ -77,7 +79,12 @@ class GlucoseForecastEngineContractTest {
     @Test
     fun noPublicMemberNamesAdviceOrDose() {
         val forbidden = listOf("dose", "advice", "recommend", "best")
-        val names = listOf(ForecastResult::class.java, ForecastPoint::class.java, GlucoseForecastEngine::class.java)
+        val names = listOf(
+            ForecastResult::class.java,
+            ForecastBasis::class.java,
+            ForecastPoint::class.java,
+            GlucoseForecastEngine::class.java,
+        )
             .flatMap { c -> c.declaredMethods.map { it.name } + c.declaredFields.map { it.name } }
         assertTrue(names.isNotEmpty())
         val offending = names.filter { n -> forbidden.any { n.contains(it, ignoreCase = true) } }
