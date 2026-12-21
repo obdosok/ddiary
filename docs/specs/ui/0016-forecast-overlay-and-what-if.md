@@ -23,8 +23,8 @@
 | Forecast chip | Toggle chip among the span chips of the fullscreen chart only (the Home icon row has no room for it) | On when the model has ISF and carbohydrate factor, otherwise off and disabled with the reason | The choice is remembered; Home always shows the overlay when a forecast exists | `ForecastResult.health` |
 | Forecast line | Dashed line from the current value | 3 h ahead | The engine's 3 h horizon (no 4 h variant); never drawn over the reading line; from 120 min the line turns lighter and dotted ("low confidence") | `ForecastResult.points`, `lowConfidenceFromMinutes` |
 | Uncertainty band | Soft fan around the line, widening with time, no hard edge | — | Lower and upper edges from `lowMgDl` and `highMgDl`; the fan fades out, never a solid block; it is not a risk range | `ForecastPoint` |
-| Caption | Small text under the chart | "Forecast · model baseline v1 · a picture, not advice" | Always shown with the overlay; the model id and version come from the result | `modelId`, `modelVersion` |
-| Insulin caveat | Info line with an info button | "Using the default insulin curve (5 h). A shorter curve can miss a late low." | Shown while the insulin curve origin is the default; hidden for a manual or personal curve | parameter origin in `parameterVersions` |
+| Caption | One short row under the chart, the whole row tappable, ending with a small info icon | "Forecast · a picture, not advice" | Always shown with the overlay; this line never moves behind the info popup; the model id and version, the legend and the insulin caveat are in the popup | `modelId`, `modelVersion` |
+| Insulin caveat | Text inside the info popup, no visible marker | "The default curve is a generic 5 h action curve for rapid insulin. A personal curve will replace it after a backtest on your own history. The forecast is a picture of what the model expects, not advice." | Shown in the popup while the insulin curve origin is the default; hidden for a manual or personal curve (owner decision D344: fully behind the info icon) | parameter origin in `parameterVersion` |
 | Range shading | The target band of [UI spec 0014](0014-level-b-basics.md) continues under the forecast | — | No special colouring of forecast points inside or outside the range | — |
 | Readout | The existing touch-and-hold readout of 0006 | — | On forecast points reads "forecast 14:20 · 96 mg/dL (80–118)"; never lists doses | `DisplayUnit` |
 
@@ -35,7 +35,7 @@
 | Element | Control | Default | Rules | Mapping |
 | :--- | :--- | :--- | :--- | :--- |
 | Label and value | Two stacked lines at the left of the row: "What if" and the value, e.g. "0.0 U" | "0.0 U" | The value is always visible, also at zero; plain number with the unit; no verbs; the word "simulation" is drawn on the simulated curve, not here | - |
-| Slider | 0 to 10 U, steps of 0.5 U, about 105 dp wide and 44 dp high on a 360 dp phone | **0** whenever the screen is entered | Starts at 0, never at a remembered or suggested value; moving it redraws only the simulated band in real time; no snapping, no tick or colour that marks a value as better, no haptic accent. **The 0.5 U step is open until the owner's phone check**: about 5 dp per step is coarse for an exact step, and a step of 1 U is the alternative | `WhatIfSimulation.simulate(context, units, insulinId)` |
+| Slider | 0 to 10 U, steps of 0.5 U, takes all the free width of the row (no cap; about 100 dp or more of track on a 360 dp phone at font scale 1.3), 48 dp high, with a 24 dp wide thumb slot so the track is inset by 12 dp per end | **0** whenever the screen is entered | Starts at 0, never at a remembered or suggested value; moving it redraws only the simulated band in real time; no snapping, no tick or colour that marks a value as better, no haptic accent. **The 0.5 U step is open until the owner's phone check**: about 5 dp per step is coarse for an exact step, and a step of 1 U is the alternative | `WhatIfSimulation.simulate(context, units, insulinId)` |
 | Simulated curve | Second line and band in a distinct style (solid thin line, hatched band) with the live forecast kept as a faint reference | Same as the live forecast at 0 | The hypothetical dose is at "now" only; a fixed label "simulation" is always drawn on it | `ForecastResult` |
 | Icons | Now, jump to date, fullscreen, each 44 by 44 dp, to the right of the slider | - | UI spec 0006; no other control joins the row | - |
 
@@ -55,7 +55,7 @@
 
 ## 4. Dialogs and Modals
 
-- Info popup of the insulin caveat: what the default curve is, that a personal curve will replace it after a backtest, and that the forecast is not a dose recommendation.
+- Info popup of the caption row (title "About this forecast"): the model id and version, the legend of the lighter dotted part (only when the forecast has one), and the default insulin curve text (only while the default curve is used) with its note that a personal curve will replace it and that the forecast is not a dose recommendation.
 - None else; there is no confirmation because nothing is saved.
 
 ## 5. Navigation
@@ -69,9 +69,13 @@
 | String Key | English (`en`) | Russian (`ru`) | Notes / Placeholders |
 | :--- | :--- | :--- | :--- |
 | `forecast_chip` | Forecast | Прогноз | Fullscreen span chip |
-| `forecast_caption` | Forecast · model %1$s v%2$d · a picture, not advice | Прогноз · модель %1$s v%2$d · картинка, не совет | model id, version number (the "v" is part of the text) |
+| `forecast_caption` | Forecast · a picture, not advice | Прогноз · картинка, не совет | The visible row; no arguments |
+| `forecast_model` | Model %1$s v%2$d | Модель %1$s v%2$d | First line of the info popup; model id, version number (the "v" is part of the text) |
 | `forecast_low_confidence` | Less certain | Менее уверенно | Legend for the lighter part |
-| `forecast_insulin_default` | Using the default insulin curve (%1$d h). A shorter curve can miss a late low. | Используется стандартная кривая инсулина (%1$d ч). Более короткая кривая может пропустить поздний минимум. | Info line |
+| `forecast_info_button` | About this forecast | О прогнозе | Row action label of the caption row |
+| `forecast_info_title` | About this forecast | О прогнозе | Info popup title |
+| `forecast_info_body` | The default curve is a generic %1$d h action curve for rapid insulin. A personal curve will replace it after a backtest on your own history. The forecast is a picture of what the model expects, not advice. | Стандартная кривая — обобщённая кривая действия быстрого инсулина на %1$d ч. Личная кривая заменит её после проверки на вашей истории. Прогноз — картинка того, что ожидает модель, а не совет. | Default insulin curve text, hours as the argument |
+| `forecast_info_close` | Close | Закрыть | Info popup button |
 | `forecast_no_model_inputs` | No forecast yet: insulin sensitivity and carbohydrate factor are not set | Прогноза пока нет: не заданы чувствительность к инсулину и углеводный коэффициент | Insufficient data |
 | `forecast_stale` | No forecast: the latest reading is %1$d min old | Прогноза нет: последнее измерение было %1$d мин назад | Stale |
 | `forecast_unavailable` | Forecast unavailable | Прогноз недоступен | Error |
@@ -87,7 +91,7 @@
 ## 7. Accessibility
 
 - **Content descriptions:** the forecast line "Forecast, 3 hours, estimated range between 80 and 118 at 14:20" (a summary of the last point only); the slider "Simulation, 0 to 10 units"; the value label is a live region while the slider moves (throttled).
-- **Touch targets:** the icons, the Forecast chip and the slider (44 dp high) are at least 44 dp; the slider also steps with the volume-style accessibility actions (increase and decrease by 0.5 U).
+- **Touch targets:** the icons, the Forecast chip and the slider (48 dp high) are at least 44 dp; the caption row is a full-width tap target about 28 dp high (a deliberate exception to save height, owner D344); the slider also steps with the volume-style accessibility actions (increase and decrease by 0.5 U).
 - **Dynamic text & layout:** at font scale 1.5 the caption wraps and the fullscreen chips scroll horizontally and the label of the icon row keeps its value visible (the slider narrows first); the control never covers the chart.
 - **Contrast & semantics:** dashed, dotted and hatched styles carry the meaning, not colour alone; the simulation is always labelled with a word.
 

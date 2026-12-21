@@ -56,31 +56,36 @@ class ForecastUiTest {
     fun successShowsTheCaptionFromTheResultAndTheLineSummary() {
         val slot = show(forecastSuccess())
 
-        composeRule.onNodeWithText("Forecast · model baseline v1 · a picture, not advice").assertExists()
-        composeRule.onNodeWithText("Less certain").assertExists()
+        composeRule.onNodeWithText("Forecast · a picture, not advice").assertExists()
         composeRule.onNodeWithContentDescription("Forecast, 3 hours", substring = true).assertExists()
         assertNotNull(slot.layer)
         assertTrue(slot.extendMs > 0L)
     }
 
     @Test
-    fun theInsulinCaveatShowsOnlyForTheDefaultCurveAndItsInfoOpensAPopup() {
+    fun theLegendTheCaveatAndTheModelAreBehindTheCaptionRow() {
         show(forecastSuccess(curveHours = 5))
 
-        val caveat = "Using the default insulin curve (5 h). A shorter curve can miss a late low."
-        composeRule.onNodeWithText(caveat).assertExists()
-        composeRule.onNodeWithContentDescription("About the insulin curve").assertHeightIsAtLeast(48.dp).performClick()
-        composeRule.onNodeWithText("Default insulin curve").assertExists()
+        composeRule.onNodeWithText("Less certain").assertDoesNotExist()
+        composeRule.onNodeWithText("Model baseline v1").assertDoesNotExist()
+        composeRule.onNodeWithText("default curve", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("About this forecast", substring = true).performClick()
+        composeRule.onNodeWithText("Model baseline v1").assertExists()
+        composeRule.onNodeWithText("Less certain").assertExists()
+        composeRule.onNodeWithText("The default curve is a generic 5 h", substring = true).assertExists()
         composeRule.onNodeWithText("Close").performClick()
-        composeRule.onNodeWithText("Default insulin curve").assertDoesNotExist()
+        composeRule.onNodeWithText("Model baseline v1").assertDoesNotExist()
     }
 
     @Test
-    fun aManualOrPersonalCurveHidesTheCaveat() {
-        show(forecastSuccess(curveHours = null))
+    fun aManualOrPersonalCurveAndNoLowConfidenceLeaveOnlyTheModelInThePopup() {
+        show(forecastSuccess(curveHours = null, lowConfidenceFromMinutes = null))
 
-        composeRule.onNodeWithText("Forecast · model baseline v1 · a picture, not advice").assertExists()
-        composeRule.onNodeWithContentDescription("About the insulin curve").assertDoesNotExist()
+        composeRule.onNodeWithText("Forecast · a picture, not advice").assertExists()
+        composeRule.onNodeWithContentDescription("About this forecast", substring = true).performClick()
+        composeRule.onNodeWithText("Model baseline v1").assertExists()
+        composeRule.onNodeWithText("Less certain").assertDoesNotExist()
+        composeRule.onNodeWithText("The default curve", substring = true).assertDoesNotExist()
     }
 
     private fun assertReasonWithoutLine(state: ForecastUiState, text: String) {
