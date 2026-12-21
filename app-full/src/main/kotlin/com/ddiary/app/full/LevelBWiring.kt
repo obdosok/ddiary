@@ -10,11 +10,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.ddiary.common.Clock
 import com.ddiary.common.IdGenerator
+import com.ddiary.common.Logger
 import com.ddiary.diary.GlucoseRepository
 import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.insights.ObserveGlucoseTrendUseCase
 import com.ddiary.insights.ObserveLatestRangeStatusUseCase
+import com.ddiary.insights.ObservePeriodMetricsUseCase
 import com.ddiary.insights.ObserveTargetRangeUseCase
 import com.ddiary.insights.ObserveTimeInRangeUseCase
 import com.ddiary.insights.UpdateTargetRangeUseCase
@@ -23,6 +26,8 @@ import com.ddiary.ui.R as CoreR
 import com.ddiary.ui.extension.ChartSlots
 import com.ddiary.ui.format.GlucoseFormatter
 import com.ddiary.ui.format.UnitLabels
+import com.ddiary.ui.full.analytics.AnalyticsViewModel
+import com.ddiary.ui.full.analytics.InsightsAnalyticsSource
 import com.ddiary.ui.full.home.LevelBHomeViewModel
 import com.ddiary.ui.full.home.rememberLevelBChartSlots
 import com.ddiary.ui.full.home.rememberRangeColors
@@ -30,6 +35,7 @@ import com.ddiary.ui.full.settings.TargetRangeActions
 import com.ddiary.ui.full.settings.TargetRangeViewModel
 import com.ddiary.ui.full.settings.targetRangeSection
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
 
 /**
  * Shares the Level B settings store, target-range use cases, and Home observations
@@ -41,7 +47,10 @@ data class LevelBWiring(
     val observeLatestRangeStatus: ObserveLatestRangeStatusUseCase,
     val observeGlucoseTrend: ObserveGlucoseTrendUseCase,
     val observeTimeInRange: ObserveTimeInRangeUseCase,
+    val observePeriodMetrics: ObservePeriodMetricsUseCase,
     val idGenerator: IdGenerator,
+    val clock: Clock,
+    val logger: Logger,
 )
 
 internal fun levelBWiring(
@@ -65,7 +74,16 @@ internal fun levelBWiring(
             observeTargetRange,
             logging.clock,
         ),
+        observePeriodMetrics = ObservePeriodMetricsUseCase(
+            glucoseRepository,
+            store,
+            observeTargetRange,
+            logging.clock,
+            Dispatchers.Default,
+        ),
         idGenerator = logging.idGenerator,
+        clock = logging.clock,
+        logger = logging.logger,
     )
 }
 
@@ -84,6 +102,18 @@ internal fun LevelBWiring.targetRangeViewModelFactory(
                 formatter = formatter,
             )
         }
+    }
+}
+
+/** Builds the Analytics state holder over the period metrics (UI spec 0008). */
+internal fun LevelBWiring.analyticsViewModelFactory(): ViewModelProvider.Factory = viewModelFactory {
+    initializer {
+        AnalyticsViewModel(
+            source = InsightsAnalyticsSource(observePeriodMetrics),
+            idGenerator = idGenerator,
+            clock = clock,
+            logger = logger,
+        )
     }
 }
 
@@ -124,7 +154,11 @@ internal fun rememberLevelBHomeSlots(
 
 /** Composes the full Settings target-range section around the shared Level A extension slot. */
 @Composable
-internal fun targetRangeSettingsSection(viewModel: TargetRangeViewModel, displayUnit: DisplayUnit) {
+internal fun targetRangeSettingsSection(
+    viewModel: TargetRangeViewModel,
+    displayUnit: DisplayUnit,
+    belowRange: @Composable () -> Unit = {},
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     targetRangeSection(
         state = state,
@@ -137,6 +171,7 @@ internal fun targetRangeSettingsSection(viewModel: TargetRangeViewModel, display
             onSave = viewModel::onSaveClicked,
         ),
         displayUnit = displayUnit,
+        belowRange = belowRange,
     )
 }
 

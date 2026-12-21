@@ -105,7 +105,7 @@ class ObserveTimeInRangeUseCaseTest {
             useCase().collect { emissions += it }
         }
         runCurrent()
-        assertEquals(TimeInRange.Measured(100, 1.0 / 288), emissions.last())
+        assertEquals(TimeInRange.Measured(100, 3.0 / 288), emissions.last())
 
         advanceTimeBy(refreshMs)
         runCurrent()

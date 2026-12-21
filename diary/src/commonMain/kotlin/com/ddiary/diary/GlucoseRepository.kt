@@ -20,13 +20,19 @@ import kotlinx.coroutines.flow.Flow
  * standard-visible manual readings (`source = 'manual'`) in the same descending order.
  * [findActiveById] returns a non-deleted reading regardless of plausibility, and [update] changes an
  * active row's editable fields in place while leaving its provenance untouched (docs/specs/0003-core-data.md).
+ * [readAutomaticSamplesBetween] (from [GlucoseSampleReadRepository]) is the one-shot slim read for period
+ * analytics.
  * Soft delete and restore come from [RecordActionsRepository].
  * [importBatch] applies a whole batch of source readings/deletions in one transaction:
  * `(source, external_id)` dedup with higher `source_revision` wins, source deletions soft-delete
  * with the source marker, and a user-deleted row is never restored by any import
  * (docs/specs/0003-core-data.md; D135).
  */
-interface GlucoseRepository : RecordActionsRepository, GlucoseHomeReadRepository, GlucoseHistoryReadRepository {
+interface GlucoseRepository :
+    RecordActionsRepository,
+    GlucoseHomeReadRepository,
+    GlucoseHistoryReadRepository,
+    GlucoseSampleReadRepository {
     suspend fun save(reading: GlucoseReading)
 
     suspend fun importBatch(writes: List<GlucoseImportWrite>): GlucoseImportWriteResult

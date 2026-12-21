@@ -49,6 +49,9 @@ internal class ChartNavigationController(
             is ChartNavigationAction.FullscreenChanged -> state.update {
                 it.copy(navigation = it.navigation.copy(fullscreen = action.visible))
             }
+            is ChartNavigationAction.ForecastHeadroomChanged -> state.update {
+                it.withForecastHeadroom(action.headroomMs, clock.nowUtcEpochMs())
+            }
         }
     }
 
@@ -114,7 +117,7 @@ internal class ChartNavigationController(
         if (!current.navigation.customRange && lastRequest == null) return false
         loader.cancel()
         lastRequest = null
-        val defaultRange = chartDefaultLoadedRange(nowUtcMs)
+        val defaultRange = chartDefaultLoadedRange(nowUtcMs, current.forecastHeadroomMs)
         state.update {
             it.copy(
                 isLoading = false,
@@ -127,7 +130,7 @@ internal class ChartNavigationController(
     }
 
     fun currentLoadedRange(nowUtcMs: Long): ChartLoadedRange =
-        state.value.navigation.loadedRange ?: chartDefaultLoadedRange(nowUtcMs)
+        state.value.navigation.loadedRange ?: chartDefaultLoadedRange(nowUtcMs, state.value.forecastHeadroomMs)
 
     fun updateDisplayUnitIfDayLoadActive(unit: DisplayUnit): Boolean {
         if (!dayLoadActive(state.value)) return false

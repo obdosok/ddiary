@@ -20,6 +20,7 @@ fun chartScreenActions(viewModel: ChartViewModel): ChartScreenActions = ChartScr
     onDatePickerDismissed = { viewModel.onChartNavigation(ChartNavigationAction.DatePickerVisibilityChanged(false)) },
     onDateSelected = { viewModel.onChartNavigation(ChartNavigationAction.DateSelected(it)) },
     onRetryLoad = viewModel::onRetryLoad,
+    onForecastHeadroom = { viewModel.onChartNavigation(ChartNavigationAction.ForecastHeadroomChanged(it)) },
     navigation = ChartNavigationCallbacks(
         onPan = viewModel::onPan,
         onZoom = viewModel::onZoom,

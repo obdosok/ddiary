@@ -8,9 +8,11 @@ import com.ddiary.diary.GlucoseImportWrite
 import com.ddiary.diary.GlucoseImportWriteResult
 import com.ddiary.diary.GlucoseReading
 import com.ddiary.diary.GlucoseRepository
+import com.ddiary.diary.GlucoseSample
 import com.ddiary.diary.HistorySearchFilter
 import com.ddiary.domain.SourceId
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
+import com.ddiary.ui.screen.history.automaticSamplesBetween
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -109,6 +111,13 @@ internal class FakeGlucoseRepository : GlucoseRepository {
         restored += id
         return true
     }
+
+    override suspend fun readAutomaticSamplesBetween(
+        fromUtcEpochMs: Long,
+        toUtcEpochMs: Long,
+    ): List<GlucoseSample> = readings.value
+        .filter { it.id !in deletedIds.value }
+        .automaticSamplesBetween(fromUtcEpochMs, toUtcEpochMs)
 
     override fun observeReadings(): Flow<List<GlucoseReading>> =
         observationFailure?.let { failure -> flow<List<GlucoseReading>> { throw failure } }

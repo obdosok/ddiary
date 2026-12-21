@@ -7,6 +7,7 @@ import com.ddiary.diary.GlucoseImportWrite
 import com.ddiary.diary.GlucoseImportWriteResult
 import com.ddiary.diary.GlucoseReading
 import com.ddiary.diary.GlucoseRepository
+import com.ddiary.diary.GlucoseSample
 import com.ddiary.diary.HistorySearchFilter
 import com.ddiary.domain.SourceId
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
@@ -46,6 +47,20 @@ internal class FakeGlucoseRepository : GlucoseRepository {
         deletedIds.value = deletedIds.value - id
         return true
     }
+
+    override suspend fun readAutomaticSamplesBetween(
+        fromUtcEpochMs: Long,
+        toUtcEpochMs: Long,
+    ): List<GlucoseSample> = readings.value
+        .filter {
+            it.id !in deletedIds.value &&
+                it.source != SourceId.MANUAL &&
+                it.status != GlucosePlausibilityStatus.IMPLAUSIBLE &&
+                it.eventTime.utcEpochMs >= fromUtcEpochMs &&
+                it.eventTime.utcEpochMs < toUtcEpochMs
+        }
+        .sortedWith(compareBy<GlucoseReading> { it.eventTime.utcEpochMs }.thenBy { it.id })
+        .map { GlucoseSample(it.eventTime.utcEpochMs, it.eventTime.utcOffsetSeconds, it.value, it.status) }
 
     override fun observeReadings(): Flow<List<GlucoseReading>> =
         combine(readings, deletedIds) { list, deleted -> visible(list, deleted) }
@@ -114,6 +129,8 @@ internal class FakeLevelBSettingsStore(initial: TargetRange? = null) : LevelBSet
     val saved = mutableListOf<TargetRange>()
     var failure: Throwable? = null
     private val targetRange = MutableStateFlow(initial)
+    private val analyticsPeriod = MutableStateFlow<AnalyticsPeriod?>(null)
+    val savedPeriods = mutableListOf<AnalyticsPeriod>()
 
     override fun observeTargetRange(): Flow<TargetRange?> = targetRange
 
@@ -123,8 +140,28 @@ internal class FakeLevelBSettingsStore(initial: TargetRange? = null) : LevelBSet
         targetRange.value = range
     }
 
+    override fun observeAnalyticsPeriod(): Flow<AnalyticsPeriod?> = analyticsPeriod
+
+    override suspend fun saveAnalyticsPeriod(period: AnalyticsPeriod) {
+        failure?.let { throw it }
+        savedPeriods += period
+        analyticsPeriod.value = period
+    }
+
+    private val alertSettings = MutableStateFlow(AlertSettings())
+
+    override fun observeAlertSettings(): Flow<AlertSettings> = alertSettings
+
+    override suspend fun saveAlertSettings(settings: AlertSettings) {
+        alertSettings.value = settings
+    }
+
     fun emit(range: TargetRange?) {
         targetRange.value = range
+    }
+
+    fun emitAlertSettings(settings: AlertSettings) {
+        alertSettings.value = settings
     }
 }
 

@@ -13,8 +13,10 @@ import com.ddiary.data.SqlDelightInsulinRepository
 import com.ddiary.data.SqlDelightMealRepository
 import com.ddiary.data.SqlDelightSettingsRepository
 import com.ddiary.data.db.LevelADatabase
+import com.ddiary.diary.DataChangeStream
 import com.ddiary.diary.ObserveHomeUseCase
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
+import com.ddiary.insights.RunGlucoseAlertsUseCase
 import com.ddiary.platform.logging.Logging
 import com.ddiary.platform.logging.LoggingComponents
 import com.ddiary.platform.widget.WidgetDependencies
@@ -49,6 +51,7 @@ class DdiaryApplication : Application(), WidgetDependenciesProvider {
     private var penComponents: PenWiring? = null
     private var levelBComponents: LevelBWiring? = null
     private var cgmDirectComponents: CgmDirectWiring? = null
+    private var modelParametersComponents: ModelParametersWiring? = null
     private var tagRouter: NfcTagRouter<Tag>? = null
 
     val logging: LoggingComponents
@@ -92,6 +95,9 @@ class DdiaryApplication : Application(), WidgetDependenciesProvider {
     internal val cgmDirect: CgmDirectWiring
         get() = requireNotNull(cgmDirectComponents) { "The Direct CGM wiring is created in onCreate" }
 
+    internal val modelParameters: ModelParametersWiring
+        get() = requireNotNull(modelParametersComponents) { "The model parameters wiring is created in onCreate" }
+
     internal val nfcRouter: NfcTagRouter<Tag>
         get() = requireNotNull(tagRouter) { "The NFC router is created in onCreate" }
 
@@ -99,6 +105,20 @@ class DdiaryApplication : Application(), WidgetDependenciesProvider {
         get() = requireNotNull(offsets) { "The offset resolver is created in onCreate" }
     val levelB: LevelBWiring
         get() = requireNotNull(levelBComponents) { "The Level B wiring is created in onCreate" }
+
+    /** The change signals of the one database driver, set while the application is created. */
+    internal lateinit var dataChanges: DataChangeStream
+
+    /** The glucose alert use case; its acknowledgements arrive from the notification receiver. */
+    internal lateinit var glucoseAlerts: RunGlucoseAlertsUseCase
+
+    /** The live forecast job (T09.13); registered with the background service. */
+    internal lateinit var forecast: ForecastProvider
+
+    /** The remembered Forecast chip of the chart (T10.67). */
+    internal val forecastOverlaySetting: SharedPreferencesForecastSetting by lazy {
+        SharedPreferencesForecastSetting(this)
+    }
 
     /** The Background updates port, set by `installBackground` while the application is created. */
     internal lateinit var backgroundSystem: BackgroundSystem
@@ -113,7 +133,7 @@ class DdiaryApplication : Application(), WidgetDependenciesProvider {
         val logging = Logging.create(this, SystemClock(), UuidIdGenerator()).also { components = it }
         // One SQLite driver and repository per process, so every screen action reaches the same
         // database (docs/architecture.md Section 6; ADR 0007).
-        val database = AndroidDatabaseFactory(this).create()
+        val database = openDatabaseWithChanges()
         val glucoseRepository = SqlDelightGlucoseRepository(database, Dispatchers.IO)
         val insulinRepository = SqlDelightInsulinRepository(database, Dispatchers.IO)
         val mealRepository = SqlDelightMealRepository(database, Dispatchers.IO)
@@ -166,8 +186,23 @@ class DdiaryApplication : Application(), WidgetDependenciesProvider {
         )
         levelBComponents = levelBWiring(this, logging, glucoseRepository)
         penComponents = penWiring(this, database, settingsRepository, insulinCatalogRepository, localOffsetResolver)
-        wireDirectCgm(logging, glucoseRepository, localOffsetResolver)
-        widgetComponents = widgetWiring(this, glucoseRepository, settingsRepository, logging)
+        wireLevelF(logging, glucoseRepository, insulinRepository, mealRepository, insulinCatalogRepository)
+        widgetComponents = widgetWiring(this, glucoseRepository, mealRepository, settingsRepository, logging)
+    }
+
+    /** The Level F slices: the direct sensor first, because the model reuses its Level F database. */
+    private fun wireLevelF(
+        logging: LoggingComponents,
+        glucoseRepository: SqlDelightGlucoseRepository,
+        insulinRepository: SqlDelightInsulinRepository,
+        mealRepository: SqlDelightMealRepository,
+        insulinCatalogRepository: SqlDelightInsulinCatalogRepository,
+    ) {
+        wireDirectCgm(logging, glucoseRepository, offsetResolver)
+        wireModelParameters(logging, insulinRepository, mealRepository, insulinCatalogRepository, offsetResolver)
+        forecast = forecastProvider(
+            logging, glucoseRepository, mealRepository, insulinRepository, cgmDirect.levelFDatabase,
+        )
     }
 
     private fun wireDirectCgm(
@@ -178,6 +213,19 @@ class DdiaryApplication : Application(), WidgetDependenciesProvider {
         val inputs = CgmDirectInputs(logging, composer.glucoseEntryService, glucoseRepository, offsets)
         val cgm = cgmDirectWiring(this, inputs).also { cgmDirectComponents = it }
         tagRouter = fullNfcRouter(cgm.tagReader, pen.reader, logging.clock)
+    }
+
+    private fun wireModelParameters(
+        logging: LoggingComponents,
+        insulinRepository: SqlDelightInsulinRepository,
+        mealRepository: SqlDelightMealRepository,
+        insulinCatalogRepository: SqlDelightInsulinCatalogRepository,
+        offsets: LocalOffsetResolver,
+    ) {
+        val inputs = ModelParametersInputs(
+            logging, cgmDirect.levelFDatabase, insulinRepository, mealRepository, insulinCatalogRepository, offsets,
+        )
+        modelParametersComponents = modelParametersWiring(inputs)
     }
 
     private fun wireSettings(
@@ -194,6 +242,13 @@ class DdiaryApplication : Application(), WidgetDependenciesProvider {
             insulinRepository = insulinRepository,
             logging = logging,
         )
+    }
+
+    /** Opens the one Level A database and keeps its change signals for the forecast and the alerts. */
+    private fun openDatabaseWithChanges(): LevelADatabase {
+        val databaseWithChanges = AndroidDatabaseFactory(this).createWithChangeStream()
+        dataChanges = databaseWithChanges.changeStream
+        return databaseWithChanges.database
     }
 
     private fun createLocalDateTimeConverter(): LocalDateTimeConverter =
