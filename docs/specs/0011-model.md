@@ -71,6 +71,10 @@ Level F KMP module, `full` only (`com.ddiary.model`). See [spec 6.1–6.6](../sp
       - unknown-texture lag 0, kept so the fallback reproduces the former FAST ([D397](../journal.md));
       - `LIQUID` lag 3 (gastric emptying, research 0011 [14][15]), while the owner's history shows a note-to-rise onset of 17–32 min for liquids on a different scale (research 0011).
       - Neither changes before T08.31 puts both on one scale and the owner decides.
+    - **Known limits:**
+      - this rule sits at carb sieving 0: a meal's fat stretches all of its carbs, and none jumps the queue;
+      - it does not read the logged `MealDuration`.
+      - On the owner's multi-dish meals sieving 0 left 67 % of meals still delivering carbs after the excursion was over (research 0011). T08.31 measures this on ddiary's data and T08.32 tests the queue variant.
     - **Out of scope:** the shared gastric queue for meals in sequence ([D398](../journal.md)) and alcohol ([D399](../journal.md)).
 
 13. **Joint personal ISF and $K_{\text{carb}}$ (`joint-fit-huber`, version 1, T08.28, [spec 6.3](../spec.md#63-carbohydrate-impact-factor-effect-of-1-g-of-carbs-on-blood-glucose-level-f-full-only), [spec 6.4](../spec.md#64-isf-insulin-sensitivity-factor-level-f-full-only); [D314](../journal.md), [D402](../journal.md); every threshold below is `hypothesis`):**

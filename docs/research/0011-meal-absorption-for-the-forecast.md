@@ -91,7 +91,23 @@ Described, not copied [24]:
   - **Different scale from our lag:** the estimator runs from the logged note to the detected CGM rise, not to the start of gut appearance. It mixes in consumption duration (a beer drunk over an hour is no impulse) and CGM delay, and the app's own deconvolution gave 21 min instead.
   - **No better split:** its own split of lag by speed class did not hold (FAST 18 below MED 31) and was retired.
   - **Against Behavior 12:** the ordering contradicts the texture lags of [spec 0011](../specs/0011-model.md) Behavior 12 (LIQUID 3, SOLID 30): beer is slow here and chips fast. T08.31 compares the two on one scale.
-- **No cross-meal queue there either:** its COB and forecast sum per-food curves; any kcal emptying rate it has is per meal. Its trouble with meals in sequence was assignment: one bolus stamped on two meals, one meal detected twice. Its own lesson: a window answers who is nearby, not whose it is. That applies to the shared queue of [D398](../journal.md) and to the T08.28 window fit.
+- **Cross-meal caloric queue, fitted on the owner's data** (`observation (owner data, earlier app's fit, read 2026-12-21)`, relayed by the program lead):
+  - **How the queue works:** the earlier app sends a meal cluster through one pipe metered in calories. Shipped values: 180 kcal/h and carb sieving 0.65.
+  - **What sieving means:** how far carbohydrate jumps ahead of fat in the queue. 0 is perfect mixing, with carbs arriving pro rata with calories; 1 is carbs first.
+  - **Cluster rule:** a cluster splits on a gap over 120 min, on a rescue treatment, or once every earlier member is at least 90 % emptied.
+  - **Why the shared pipe mattered:** without it, a pizza-and-beer meal lost the caloric limit the pizza alone had (+266 min on the joined meal against +82 on the pizza). That is the owner's "buckwheat, then ice cream" case.
+  - **Sieving fit on 55 multi-dish meals**, against two observables: "late" is the share of meals still delivering carbs after the excursion is demonstrably over (glucose back to baseline, no insulin active, no new food); rho is Spearman against the corpus's own time to peak (n = 48).
+
+    | Sieving | Late share | rho |
+    | :--- | :--- | :--- |
+    | 0.00 | 67 % | +0.53 |
+    | 0.65 | 22 % | +0.52 |
+    | 1.00 | 19 % | +0.48 |
+
+    At sieving 0 the model still held 20–30 % of the carbs at +7 to +9 h, while glucose had fallen with no insulin left. Carbohydrate arriving with nothing opposing it cannot coincide with a fall.
+  - **Our Behavior 12 sits at sieving 0:** its smooth shift $S$ stretches all of a meal's carbs with its fat and protein, and nothing jumps the queue. Both published anchors [4] are single meals, so they cannot see this. T08.31 computes the late share on ddiary's own data, and T08.32 starts the queue variant from these fitted values.
+  - **Its assignment lesson:** its trouble with meals in sequence was assignment, with one bolus stamped on two meals and one meal detected twice. Its own lesson was that a window answers who is nearby, not whose it is. The same trap applies to the queue's cluster rule and to the T08.28 window fit.
+- **Meal duration, a known missing input:** a beer drunk over an hour is no impulse at the meal time, which is the earlier app's leading explanation for the lag spread. ddiary already logs a coarse `MealDuration` (at once, about 15, about 30, over 45 min), but Behavior 12 does not read it yet.
 - **Where texture comes from there:** a small curated table of food concepts (stable ids, Russian aliases, a coarse speed class and LOW/MED/HIGH fat, protein and fibre), pooling what it learns per id. Unmapped food falls back to a generic macro bucket. This is close to the T08.30 library column, and the fallback matches ours.
 
 ### Conclusions for ddiary (lead decision, [D324](../journal.md))
