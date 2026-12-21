@@ -44,16 +44,28 @@ Level F KMP module, `full` only (`com.ddiary.model`). See [spec 6.1–6.6](../sp
       | Texture | $T_g$ | Lag $L$ |
       | :--- | :--- | :--- |
       | `LIQUID` | 15 min | 3 min |
-      | `SOFT` | 25 min | 15 min |
-      | `SOLID` | 30 min | 30 min |
+      | `SOFT` | 25 min | 10 min |
+      | `SOLID` | 20 min | 30 min |
 
-    - **Digestion stage, by the sugars share $s$ of carbs (0–1):** $D_g$ = 15 min for carbs that still need digestion.
-    - **Shared stomach:** $S = 1 + 0.75\, f / (f + 200)$, with $f$ the whole meal's fat and protein kcal ($9\,\text{fat} + 4\,\text{protein}$). $S(0) = 1$, $S$ grows smoothly and saturates at 1.75.
-    - **Unknown texture:** the part uses $\tau = 60 \cdot S$ and $L = 0$, whatever its sugars share. With no fat or protein that is exactly the former FAST (tau 60, no lag), and at large $f$ it approaches the former SLOW (105).
+    - **Digestion stage, by the sugars share $s$ of carbs (0–1):** $D_g$ = 25 min for carbs that still need digestion.
+    - **Shared stomach:** $S = 1 + 1.5\, f / (f + 200)$, with $f$ the whole meal's fat and protein kcal ($9\,\text{fat} + 4\,\text{protein}$). $S(0) = 1$, $S$ grows smoothly and saturates at 2.5.
+    - **Unknown texture:** the part uses $\tau = 60 \cdot S$ and $L = 0$, whatever its sugars share. With no fat or protein that is exactly the former FAST (tau 60, no lag). At $f = 200$ kcal, the former SLOW threshold, it gives the former SLOW half-absorbed time (about 176 min), so the old step becomes a slope through both of its points.
     - **Unknown sugars share with a known texture:** $s = 0$, so no free-sugar speed-up is applied.
     - **A meal without components** is one part with unknown texture, using the meal's carbs, fat and protein.
     - **Amplitude:** carbohydrate grams only.
-    - **Evidence:** the direction of each stage is `research` (liquids empty with about 3 min lag and solids with 30–60 min, research 0011 [14][15]; free sugars need no digestion). Every number above is `hypothesis`, set so a solid starch meal with no fat is half absorbed near the measured 100 min (research 0011 [4]) and a dextrose drink in about half an hour.
+    - **Evidence:** the direction of each stage is `research` (liquids empty with about 3 min lag and solids with 30–60 min, research 0011 [14][15]; free sugars need no digestion). Every number above is `hypothesis`, set to meet both measured T1D anchors of research 0011 [4] (a high-glycaemic-load meal half absorbed at about 100 min, a low-glycaemic-load meal with more fat and protein at about 175 min) and a dextrose drink in about half an hour. Half-absorbed times (Hovorka half point $1.678\,\tau$, plus the lag):
+
+      | Meal | Inputs | Half absorbed | Anchor or former rule |
+      | :--- | :--- | :--- | :--- |
+      | Dextrose tablet | `LIQUID`, $s = 1$, $f = 0$ | 28 min | about 30 min |
+      | Beer | `LIQUID`, $s \approx 0.05$, $f = 0$ | 68 min | — |
+      | Date | `SOFT`, $s \approx 0.95$, $f \approx 10$ | 57 min | — |
+      | Cooked buckwheat | `SOFT`, $s = 0$, $f = 0$ | 94 min | — |
+      | Solid starch, no fat | `SOLID`, $s = 0$, $f = 0$ | 106 min | about 100 min [4]; former FAST 101 |
+      | Buckwheat with cutlets | `SOFT`, $s = 0$, $f = 345$ | 174 min | about 175 min [4]; former SLOW 176 |
+      | Unknown texture | $f = 0$ / $200$ / $345$ | 101 / 176 / 196 min | former FAST 101, SLOW 176 / 176 |
+
+      Ceilings at saturation: `SOFT` and `SOLID` about 220 min, unknown texture about 250 min. Known deviation: an unknown-texture meal with $f$ above 200 kcal is up to about 20 min slower than the former SLOW at $f = 345$; slower is the side that still shows an early dip after an immediate bolus ([D330](../journal.md)), and the T09.1 backtest settles both anchors.
     - **Out of scope:** the shared gastric queue for meals in sequence ([D398](../journal.md)) and alcohol ([D399](../journal.md)).
 
 ## Constraints
