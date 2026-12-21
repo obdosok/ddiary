@@ -14,6 +14,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -98,6 +100,7 @@ private fun recordGlyph(kind: TimelineRecordKind, modifier: Modifier = Modifier)
     val color = when (kind) {
         TimelineRecordKind.GLUCOSE -> dataColors.dataFingerstick
         TimelineRecordKind.MEAL -> dataColors.dataMeal
+        TimelineRecordKind.ACTIVITY -> dataColors.dataActivity
         TimelineRecordKind.INSULIN_BOLUS, TimelineRecordKind.INSULIN_BASAL -> dataColors.dataInsulin
     }
     Canvas(modifier = modifier.size(GLYPH_SIZE)) {
@@ -112,6 +115,11 @@ private fun recordGlyph(kind: TimelineRecordKind, modifier: Modifier = Modifier)
                 path.close()
                 drawPath(path = path, color = color, style = Stroke(width = GLYPH_STROKE_WIDTH))
             }
+            TimelineRecordKind.ACTIVITY -> drawRect(
+                color = color,
+                topLeft = Offset(inset, size.height / 2f - GLYPH_STROKE_WIDTH),
+                size = Size(size.width - 2 * inset, 2 * GLYPH_STROKE_WIDTH),
+            )
             TimelineRecordKind.MEAL -> drawCircle(
                 color = color,
                 radius = size.minDimension / 2f - inset,

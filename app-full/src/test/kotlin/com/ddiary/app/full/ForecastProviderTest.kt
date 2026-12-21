@@ -140,6 +140,9 @@ class ForecastProviderTest {
         awaitRuns(2)
         repeat(BURST) { changes.emit(DataChange.INSULIN) }
         gate?.countDown()
+        // Wait for the follow-up run rather than sampling one moment: on a loaded CI runner it can
+        // start later than any fixed settle time. The settle then only checks that no extra run follows.
+        awaitRuns(3)
         delay(SETTLE_MS)
         assertEquals(3, runs.get())
         scope.cancel()

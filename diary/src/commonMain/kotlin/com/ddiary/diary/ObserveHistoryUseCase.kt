@@ -24,6 +24,7 @@ class ObserveHistoryUseCase(
     private val glucoseRepository: GlucoseRepository,
     private val insulinRepository: InsulinRepository,
     private val mealRepository: MealRepository,
+    private val activityRepository: ActivityRepository,
     private val clock: Clock,
 ) {
     private val searchHistory = SearchHistoryUseCase(glucoseRepository, insulinRepository, mealRepository)
@@ -47,19 +48,24 @@ class ObserveHistoryUseCase(
                     glucoseRepository.observeHasReadingsBefore(SourceId.MANUAL, fromUtcEpochMs),
                     insulinRepository.observeHasDosesBefore(fromUtcEpochMs),
                     mealRepository.observeHasMealsBefore(fromUtcEpochMs),
-                ) { hasOlderGlucose, hasOlderDose, hasOlderMeal ->
-                    hasOlderGlucose || hasOlderDose || hasOlderMeal
+                    activityRepository.observeSessions(Long.MIN_VALUE, fromUtcEpochMs - 1)
+                        .map { sessions -> sessions.any { it.start.utcEpochMs < fromUtcEpochMs } },
+                ) { hasOlderGlucose, hasOlderDose, hasOlderMeal, hasOlderSession ->
+                    hasOlderGlucose || hasOlderDose || hasOlderMeal || hasOlderSession
                 }
                 combine(
                     glucoseRepository.observeManualReadingsFrom(fromUtcEpochMs),
                     insulinRepository.observeDosesFrom(fromUtcEpochMs),
                     mealRepository.observeMealsBetween(fromUtcEpochMs, Long.MAX_VALUE),
+                    activityRepository.observeSessions(fromUtcEpochMs, Long.MAX_VALUE),
                     hasOlder,
-                ) { readings, doses, meals, more ->
+                ) { readings, doses, meals, sessions, more ->
                     val records = buildList {
                         addAll(readings.map(HistoryRecord::Glucose))
                         addAll(doses.map(HistoryRecord::Insulin))
                         addAll(meals.map(HistoryRecord::Meal))
+                        // Overlap reads also return a session that began before this page; it belongs to the older one.
+                        addAll(sessions.filter { it.start.utcEpochMs >= fromUtcEpochMs }.map(HistoryRecord::Activity))
                     }
                     buildHistoryFeed(records, hasMore = more)
                 }

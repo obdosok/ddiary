@@ -164,6 +164,7 @@ class HistoryViewModel(
                 is HistoryRecord.Glucose -> mapGlucose(record)
                 is HistoryRecord.Insulin -> mapInsulin(record, insulinNames, siteNames)
                 is HistoryRecord.Meal -> mapMealRow(record, display)
+                is HistoryRecord.Activity -> mapActivityRow(record, display)
             }
         },
     )

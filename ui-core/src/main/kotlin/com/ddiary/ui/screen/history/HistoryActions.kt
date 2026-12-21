@@ -9,4 +9,6 @@ data class HistoryActions(
     val onSearchQueryChanged: (String) -> Unit,
     /** Previews of the meal cover photos on the rows; a render helper, null where the app has no photo wiring. */
     val photoThumbnails: MealPhotoThumbnailSource? = null,
+    /** Rows of activity sessions are tappable only where the app wires the composer form; null keeps them inert. */
+    val activity: HistoryActivityActions? = null,
 )

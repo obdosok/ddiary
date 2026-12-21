@@ -307,6 +307,7 @@
     <string name="history_row_meal_factor">×%1$s</string>
     <string name="history_row_meal_kcal">%1$s ккал</string>
     <string name="history_row_subtitle_separator">" · "</string>
+    <string name="history_row_activity_range">%1$s–%2$s</string>
     <string name="settings_title">Настройки</string>
     <string name="settings_section_general">Основное</string>
     <string name="settings_units">Единицы глюкозы</string>
