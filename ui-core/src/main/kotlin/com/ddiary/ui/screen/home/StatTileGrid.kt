@@ -4,12 +4,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -42,12 +39,7 @@ internal fun statTileGrid(
     val insulinUnit = unitOf(R.string.unit_insulin_value)
     val meal = tiles.meal
     val mealClick: (() -> Unit)? = meal?.let { tile -> { onMealClick(tile.id) } }
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(IntrinsicSize.Min),
-        horizontalArrangement = Arrangement.spacedBy(HomeCardGap),
-    ) {
+    statTileRow(modifier = modifier.fillMaxWidth()) {
         statTileOf(
             content = StatTileContent(
                 label = stringResource(R.string.home_tile_insulin),
@@ -59,16 +51,13 @@ internal fun statTileGrid(
             contentDescription = insulinTileDescription(tiles)
                 .withSuffix(slots.tiles.insulinLine),
             modifier = Modifier
-                .weight(1f)
                 .fillMaxHeight()
                 .then(
                     slots.tiles.insulinOnClick?.let { Modifier.clickable(role = Role.Button, onClick = it) }
                         ?: Modifier,
                 ),
         )
-        slots.tiles.insulinOverlay?.invoke()
         val mealModifier = Modifier
-            .weight(1f)
             .fillMaxHeight()
             .then(if (mealClick != null) Modifier.clickable(role = Role.Button, onClick = mealClick) else Modifier)
         statTileOf(
@@ -82,18 +71,17 @@ internal fun statTileGrid(
             contentDescription = mealTileDescription(meal, slots.tiles.foodLine),
             modifier = mealModifier,
         )
-        last24hTile(tiles, insulinUnit, Modifier.weight(1f).fillMaxHeight())
+        last24hTile(tiles, insulinUnit, Modifier.fillMaxHeight())
         extraTile?.let { tile ->
             Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight(),
+                modifier = Modifier.fillMaxHeight(),
                 propagateMinConstraints = true,
             ) {
                 tile()
             }
         }
     }
+    slots.tiles.insulinOverlay?.invoke()
 }
 
 @Composable

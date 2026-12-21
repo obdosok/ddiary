@@ -3,6 +3,7 @@ package com.ddiary.ui.screen.home
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.font.createFontFamilyResolver
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -40,6 +42,7 @@ class HomeTilesOneLineUiTest : HomeTilesFitSupport() {
     fun everyTileTextHasOneLineInEnglish() {
         showTiles(total = "24.5")
         assertEveryTileTextHasOneLine(expectedTexts = 13)
+        assertNoClippingAndNoNeedlessShrink()
     }
 
     @Test
@@ -47,6 +50,7 @@ class HomeTilesOneLineUiTest : HomeTilesFitSupport() {
     fun everyTileTextHasOneLineInRussian() {
         showTiles(total = "24,5", tirTitle = RU_TIR_TITLE)
         assertEveryTileTextHasOneLine(expectedTexts = 13)
+        assertNoClippingAndNoNeedlessShrink()
     }
 
     @Test
@@ -54,6 +58,7 @@ class HomeTilesOneLineUiTest : HomeTilesFitSupport() {
         showTiles(total = "24.5", lines = FullLines("IOB 2.1", "below 2%"))
         assertEveryTileTextHasOneLine(expectedTexts = 15)
         assertNoTextBelowScaleOneSize()
+        assertNoClippingAndNoNeedlessShrink()
     }
 
     @Test
@@ -62,6 +67,7 @@ class HomeTilesOneLineUiTest : HomeTilesFitSupport() {
         showTiles(total = "24,5", lines = FullLines("IOB 2,1", "ниже 2%"), tirTitle = RU_TIR_TITLE)
         assertEveryTileTextHasOneLine(expectedTexts = 15)
         assertNoTextBelowScaleOneSize()
+        assertNoClippingAndNoNeedlessShrink()
     }
 
     @Test
@@ -84,7 +90,7 @@ class HomeTilesOneLineUiTest : HomeTilesFitSupport() {
             .fetchSemanticsNode().boundsInRoot
         val label = composeRule.onNodeWithText("Insulin", useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot
-        assertEquals(with(composeRule.density) { 8.dp.toPx() }, label.left - tile.left, 0.5f)
+        assertEquals(with(density) { 8.dp.toPx() }, label.left - tile.left, 0.5f)
     }
 }
 
@@ -107,6 +113,10 @@ abstract class HomeTilesFitSupport {
     @get:Rule
     val composeRule = createComposeRule()
 
+    /** The composition's own density, with the nonlinear font scale that `composeRule.density` lacks. */
+    private var compositionDensity: Density? = null
+    protected val density: Density get() = checkNotNull(compositionDensity) { "showTiles first" }
+
     protected fun tileTexts(): List<TileText> {
         val texts = mutableListOf<TileText>()
         collectTexts(composeRule.onRoot(useUnmergedTree = true).fetchSemanticsNode(), texts)
@@ -117,7 +127,7 @@ abstract class HomeTilesFitSupport {
     protected fun widthDp(layout: TextLayoutResult, size: TextUnit): Float {
         val measurer = TextMeasurer(
             createFontFamilyResolver(RuntimeEnvironment.getApplication()),
-            composeRule.density,
+            density,
             LayoutDirection.Ltr,
         )
         val measured = measurer.measure(
@@ -126,7 +136,18 @@ abstract class HomeTilesFitSupport {
             softWrap = false,
             maxLines = 1,
         )
-        return with(composeRule.density) { measured.multiParagraph.maxIntrinsicWidth.toDp().value }
+        return with(density) { measured.multiParagraph.maxIntrinsicWidth.toDp().value }
+    }
+
+    /** A text is never clipped, and one that fits at its theme size is drawn at it (UI spec 0013 section 7). */
+    protected fun assertNoClippingAndNoNeedlessShrink() {
+        val texts = tileTexts()
+        val clipped = texts.filter { it.visualOverflow }
+        assertTrue(clipped.isEmpty(), "tile texts clipped: $clipped")
+        val needless = texts.filter {
+            it.widthAtThemeSizeDp <= it.availableDp && kotlin.math.abs(it.neededDp - it.widthAtThemeSizeDp) > 0.5f
+        }
+        assertTrue(needless.isEmpty(), "tile texts shrunk while they fit: $needless")
     }
 
     protected fun assertNoTextBelowScaleOneSize() {
@@ -147,16 +168,18 @@ abstract class HomeTilesFitSupport {
         node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
         if (text != null && layouts.isNotEmpty()) {
             val layout = layouts.first()
-            val density = composeRule.density
             out += TileText(
                 text = text,
                 lines = layout.lineCount,
                 neededDp = with(density) { layout.multiParagraph.maxIntrinsicWidth.toDp().value },
                 availableDp = with(density) { layout.layoutInput.constraints.maxWidth.toDp().value },
+                visualOverflow = layout.hasVisualOverflow,
+                maxHeightPx = layout.layoutInput.constraints.maxHeight,
+                heightPx = layout.size.height,
                 widthAtThemeSizeDp = widthDp(layout, layout.layoutInput.style.fontSize),
                 widthAtScaleOneSizeDp = widthDp(
                     layout,
-                    (layout.layoutInput.style.fontSize.value / density.fontScale).sp,
+                    (layout.layoutInput.style.fontSize.value / density.fontScale.coerceAtLeast(1f)).sp,
                 ),
             )
         }
@@ -167,6 +190,7 @@ abstract class HomeTilesFitSupport {
 
     protected fun showTiles(total: String, lines: FullLines? = null, tirTitle: String = "TIR 24 h") {
         composeRule.setContent {
+            compositionDensity = LocalDensity.current
             DdiaryTheme(darkTheme = false) {
                 Box(Modifier.padding(horizontal = 16.dp)) {
                     statTileGrid(
@@ -202,6 +226,9 @@ abstract class HomeTilesFitSupport {
         val availableDp: Float,
         val widthAtThemeSizeDp: Float,
         val widthAtScaleOneSizeDp: Float,
+        val visualOverflow: Boolean,
+        val maxHeightPx: Int,
+        val heightPx: Int,
     )
 }
 
