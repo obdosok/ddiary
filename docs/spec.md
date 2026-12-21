@@ -290,7 +290,7 @@ ISF indicates how much blood glucose is lowered by **1 U of rapid-acting insulin
 - Automatic personal calibration of these parameters is planned for later stages.
 - **Research ([0011](research/0011-meal-absorption-for-the-forecast.md)):** a steady 120–180 kcal/hour suits liquid carbohydrate (`research`); a constant kcal queue for mixed solid meals and the carb sieve are `hypothesis` and enter only as optional engine variants compared in the backtest.
 - **Target model (`meal-absorption` version 3, [spec 0011](specs/0011-model.md) Behavior 14, T08.32; owner, [D406](journal.md), [D407](journal.md), [D437](journal.md)–[D439](journal.md)):** carbohydrate appearance is metered by gastric emptying, and the amount eaten decides the time.
-  - A liquid's carbs leave first, in a liquid phase emptying by energy. All other carbs, with the cluster's fat and protein, form one pool that empties at a flat energy rate after a lag. Meals in sequence share it.
+  - A liquid's carbs, and a share of other carbs rising with their sugars share, leave first, in a liquid phase emptying by energy. All other carbs, with the cluster's fat and protein, form one pool that empties at a flat energy rate after a lag. Meals in sequence share it.
   - Fat acts only through its calories. There is no fat rate brake ([D438](journal.md), `observation` on the owner's meals).
   - Rescue carbohydrate bypasses the queue, found automatically ([D407](journal.md)).
   - Every coefficient records its source, evidence level and the range it was measured over. All are priors until the insulin-deconvolved backtest (T08.34) fits them on the owner's data and he approves ([D437](journal.md)).

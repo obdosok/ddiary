@@ -114,8 +114,13 @@ Level F KMP module, `full` only (`com.ddiary.model`). See [spec 6.1–6.6](../sp
       - The fit never replaces the default or the manual value; no UI in T08.28 (display T10.64).
 
 14. **Meal absorption, target model (`meal-absorption` version 3, T08.32; not yet implemented; owner, [D406](../journal.md), [D407](../journal.md), [D437](../journal.md)–[D439](../journal.md)):** carbohydrate appearance is metered by gastric emptying, and the amount eaten decides the time. It replaces Behavior 12 when T08.32 lands, and T08.33 deletes Behavior 12's code. Every number used here appears in the coefficient table below with all of its columns filled, or it is not part of the model.
-    - **Dissolved fraction $\delta$, by texture only:** a `LIQUID` component has $\delta = 1$; every other component, and one of unknown texture, has $\delta = \delta_o$.
-      - Cooked starch is hydrated and travels in the chyme, so it counts as dissolved without being sugar. Its remaining step is digestion, which the gut stage charges, so the sugars share is used once.
+    - **Dissolved fraction $\delta$, by texture and sugars share (owner):** a `LIQUID` component has $\delta = 1$. Every other component, and one of unknown texture, has $\delta = \delta_o + (1 - \delta_o) \cdot \text{clamp}((s - s_{lo}) / (s_{hi} - s_{lo}), 0, 1)$ with $s_{lo} = 0.2$ and $s_{hi} = 0.8$. So $s \le 0.2$ gives $\delta_o$, $s \ge 0.8$ gives 1, and it is linear between. An unknown $s$ counts as 0, so $\delta_o$.
+      - Cooked starch is hydrated and travels in the chyme, so it counts as dissolved without being sugar. Its remaining step is digestion, which the gut stage charges.
+      - **Why the ramp:** sugar dissolves in the stomach whatever the food looks like. Without it, dextrose tablets outside a low were half absorbed at 37 min and dates at 45. Ice cream eaten 45 min after buckwheat with a cutlet queued behind the meal in the solid pool.
+      - **No double charge for starch:** the ramp's floor is $\delta_o$, so starchy food (white bread, mash with a cutlet) is unchanged and still pays only in the gut stage. This is why the earlier $\delta = s$ was removed, and the ramp does not bring it back.
+      - **A ramp, not a step at 0.8:** there is no cliff between 79 % and 81 % sugars.
+      - **Not the glycaemic index:** it mixes height with speed, fructose has a low index though it is fast, and the meal AI would have to invent it for mixed dishes.
+      - **The solid lag stays constant:** sugars already act in two places, the ramp and the gut stage. A third would count the same property again.
       - `SOFT` and `SOLID` are captured (T05.20) but deliberately not distinguished: no measured anchor separates them, and a third value moved no test meal by more than 12 min. T08.34 checks on the owner's data whether splitting them earns anything. Do not make the model read the difference, and do not drop the capture as unused.
     - **Liquid phase:** the dissolved carbs of a cluster leave together at $R_L$ kcal/h of their carbohydrate energy, with no lag.
     - **Solid pool:** the remaining carbs plus all of the cluster's fat and protein form one pool, which empties at $R$ kcal/h after a lag $L$. Carbs leave in proportion to the pool's kcal.
@@ -135,7 +140,8 @@ Level F KMP module, `full` only (`com.ddiary.model`). See [spec 6.1–6.6](../sp
 
       | Symbol | Meaning | Value | Source | Evidence | Range measured over | Quantity measured | Status |
       | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-      | $\delta_o$ | dissolved fraction, not liquid or unknown | 0.35 (0.3–0.4) | fit to the six points of [4], with the other values as below | `hypothesis` | two 121 g carbohydrate soft mixed meals; their fat and protein assumed (60–150 and 300–400 kcal; abstract only) | plasma glucose appearance (tracer) | prior, awaiting T08.34 |
+      | $\delta_o$ | dissolved fraction, not liquid or unknown, at $s \le 0.2$ | 0.35 (0.3–0.4) | fit to the six points of [4], with the other values as below | `hypothesis` | two 121 g carbohydrate soft mixed meals; their fat and protein assumed (60–150 and 300–400 kcal; abstract only) | plasma glucose appearance (tracer) | prior, awaiting T08.34 |
+      | $s_{lo}$, $s_{hi}$ | sugars-share ramp of $\delta$, from $\delta_o$ to 1 | 0.2; 0.8 | owner's plausibility check on everyday meals | `hypothesis` | not measured | — | prior, awaiting T08.34 |
       | $R_L$ | liquid phase rate | 180 kcal/h | early phase of liquid glucose emptying, 3.2 kcal/min dilute [12][13]; jointly with [4] and the dextrose case | direction `research`, size `hypothesis` | liquid glucose loads; one 15 g dextrose case | gastric emptying (aspiration, scintigraphy) | prior, awaiting T08.34 |
       | $R$ | solid pool rate | 120 kcal/h | steady liquid glucose emptying, 2–3 kcal/min [12][13]; one 300 kcal mixed meal [16] | linear shape `research` [15]; value for solid mixed meals `hypothesis` | liquid glucose in its steady phase; one 300 kcal meal | gastric emptying (solid scintigraphic marker for [16]) | prior, awaiting T08.34 |
       | $L$ | solid lag | 30 min | lag phase of solid emptying, 30–60 min [15] | `research` | radiolabelled solid meals | gastric emptying (scintigraphy), not plasma appearance. **Our only fit against plasma appearance disagrees:** with the lag free, [4] put it near 0 (research 0011) | prior, awaiting T08.34, which fits it against deconvolved appearance |
@@ -149,12 +155,15 @@ Level F KMP module, `full` only (`com.ddiary.model`). See [spec 6.1–6.6](../sp
       | Meal | Texture known | Texture unknown |
       | :--- | :--- | :--- |
       | Dextrose 15 g (rescue) | 18 min | 18 min (detector) |
-      | Beer 0.5 l (18 g carbs) | 36 min | 58 min |
+      | Dextrose 6 g, outside a low | 11 min | 11 min |
+      | Beer 0.5 l (18 g carbs, $s$ 0.3) | 32 min | 50 min |
       | Buckwheat, 20 g carbs | 61 min | 61 min |
       | Buckwheat, 62 g carbs | 94 min | 94 min |
       | Buckwheat with cutlets (62 g carbs, 767 kcal) | 146 min | 146 min |
       | Pancakes with butter (60 g carbs) | 109 min | 112 min |
-      | Ice cream 100 g | 28 min | 82 min |
+      | Ice cream 100 g ($s$ 0.9) | 25 min | 25 min |
+      | Ice cream 45 min after buckwheat with a cutlet (cluster) | — | 81 min |
+      | Milk chocolate 50 g ($s$ 0.9, 15 g fat) | — | 29 min |
       | [4] fast meal, 121 g (measured 100 min) | — | 118 min |
       | [4] slower meal, 121 g (measured 175 min) | — | 146 min |
 
@@ -167,7 +176,7 @@ Level F KMP module, `full` only (`com.ddiary.model`). See [spec 6.1–6.6](../sp
         - **Caveats:** [16] tracks a solid marker, so it is not like for like. [4]'s tracer meal of similar size had about 35 % by 2 h, so the large-meal side is the weaker of the two.
         - **The leading hypothesis** is a size-dependent $R$ (Hunt, research 0011 [11]). It is not added now ([D437](../journal.md)). It is a named question for T08.34, and the owner's meals span a wide range of sizes.
       - at 4 h the 300 kcal meal is about 100 % emptied, against 84–98 % [16];
-      - a fatty liquid (ice cream) is slowed only by its kcal, not by its fat;
+      - **Fat does not slow the dissolved part:** 50 g of milk chocolate reaches half at about 30 min, as fast as ice cream. Whether that matches the owner's sensor curves is an open question put to him;
       - suspected gastroparesis would lower $R$ and $R_L$ for him personally;
       - alcohol is not modelled ([D399](../journal.md)).
     - **Personal values:** $R$, $R_L$ and $L$ may be set manually on the model parameters screen, where manual wins (Behavior 9). Food properties ($\delta_o$, $D_G$, $T_A$) and the rescue thresholds are never user-editable.
