@@ -93,6 +93,24 @@ Described, not copied [24]:
 5. **No glycaemic index from the LLM:** not pursued, because mixed-meal values are biased and no LLM estimate is validated; the threat model is unchanged. Speed class comes from the logged macros and texture.
 6. **Backtest needs** (T09.1): an insulin-activity model so meal effects are not confounded by boluses; all meals, not only isolated ones; a fitted meal-start offset; forecast error at 30–300 minutes split by fat-protein units and texture; a held-out period. The band widens for slow meals and for meals eaten when glucose is high [21][22].
 
+### Owner decisions of 2026-12-21 ([D397](../journal.md)–[D401](../journal.md))
+
+These supersede conclusions 2 and 4 for the default timing.
+
+1. **Texture plus a smooth shift:**
+   - Timing comes from each component's texture (gastric stage) and the share of its carbs that are free sugars (digestion stage).
+   - The whole meal's fat and protein kcal shift it smoothly, with no threshold.
+   - Component curves sum.
+   - Texture is the state the food reaches the stomach in.
+2. **Amplitude is carbs only:** all carbohydrate counts equally, with no fructose or sugar-type term ([D400](../journal.md)).
+3. **Evidence:**
+   - The direction of both stages is `research`: liquids empty with about 3 min lag and solids with 30–60 min [14][15]; free sugars need no digestion.
+   - Every size is `hypothesis`: the lags, stage times, shift and saturation in [spec 0011](../specs/0011-model.md) Behavior 12.
+4. **Unknown is never assumed:** with no texture, only the macro shift applies.
+5. **The shared gastric queue** for meals in sequence is the intended model ([D398](../journal.md)); summed curves are the interim version. The backtest compares them, with "buckwheat, then ice cream 30 min later" required.
+6. **Alcohol** is not modelled ([D399](../journal.md)).
+7. **Known limit:** texture is on a handful of the owner's meals and the sugars share on none, so these values stay unvalidated until both are logged.
+
 ## Confidence and caveats
 
 - Most fat-protein trials used fixed insulin and few meal types, often in children; several sources were read at abstract level; the original parameter tables of [1] and [3] were not re-read.
@@ -102,4 +120,4 @@ Described, not copied [24]:
 ## Used by
 
 - [spec 6.5](../spec.md#65-gastric-emptying-rate-and-carb-sieve-level-f-full-only), [spec 10.10](../spec.md#10-open-questions-for-the-next-iteration)
-- [T09.1](../tasks/C09/T09.1-forecast-engine-contract-and-backtesting.md), [T09.2](../tasks/C09/T09.2-forecast-baseline-engine-and-inertia.md)
+- [T09.1](../tasks/C09/T09.1-forecast-engine-contract-and-backtesting.md), [T09.2](../tasks/C09/T09.2-forecast-baseline-engine-and-inertia.md), [T08.29](../tasks/C08/T08.29-meal-absorption-texture-sugars.md)
