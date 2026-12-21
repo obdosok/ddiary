@@ -133,6 +133,7 @@ Level F KMP module, `full` only (`com.ddiary.model`). See [spec 6.1–6.6](../sp
     - **Solid pool:** the remaining carbs plus all of the cluster's fat and protein form one pool, which empties at $R$ kcal/h after a lag $L$. Carbs leave in proportion to the pool's kcal.
       - **Lag per cluster:** $L$ is counted from the cluster's first inflow and does not restart when a meal joins; a new cluster starts a fresh lag (`hypothesis`; the owner judged it plausible, "the stomach is already working").
       - **Mixed, not first in, first out:** a joining meal's carbs start leaving at once, in proportion to the pool's kcal.
+      - **Joining does not delay a dissolved item:** ice cream eaten 45 min after buckwheat with a cutlet is fully dissolved by the ramp and goes through the liquid phase, empty by then, so it comes out 6 / 25 / 46 min from when it is eaten, the same as alone.
     - **Fat** acts only through its kcal in the pool. There is no fat rate brake ([D438](../journal.md), `observation`): on the owner's 115 isolated meals, timing did not respond to fat between fat shares 0.29 and 0.63, where 102 of them sit. Only 6 sit below 0.29 and none below 0.20, so the data excludes a large brake but cannot separate a small one from none.
     - **Gut stage:** carbs leaving the stomach appear through a first-order delay with mean $T_A + (1 - s)\, D_G$, where $s$ is the component's sugars share. An unknown $s$ counts as 0, so the meal comes out slower, never faster ([D405](../journal.md)).
     - **Amplitude:** carbohydrate grams only.
@@ -171,8 +172,8 @@ Level F KMP module, `full` only (`com.ddiary.model`). See [spec 6.1–6.6](../sp
       | Buckwheat with cutlets (62 g carbs, 767 kcal) | 146 min | 146 min |
       | Pancakes with butter (60 g carbs) | 109 min | 112 min |
       | Ice cream 100 g ($s$ 0.9) | 25 min | 25 min |
-      | Ice cream 45 min after buckwheat with a cutlet (cluster) | — | 81 min |
-      | Milk chocolate 50 g ($s$ 0.9, 15 g fat) | — | 29 min |
+      | Ice cream 45 min after buckwheat with a cutlet (cluster) | — | ice cream itself 25 min from when it is eaten, the same as alone; the whole meal 81 min from the first bite of buckwheat |
+      | Milk chocolate 50 g ($s$ 0.9, 15 g fat) | — | 30 min |
       | [4] fast meal, 121 g (measured 100 min) | — | 118 min |
       | [4] slower meal, 121 g (measured 175 min) | — | 146 min |
 
@@ -184,8 +185,26 @@ Level F KMP module, `full` only (`com.ddiary.model`). See [spec 6.1–6.6](../sp
       | Cream soup, then buckwheat 200 g at +15 min | 15 / 86 / 172 min | 14 / 79 / 142 min |
       | Buckwheat, then a bun at +30 min | 11 / 71 / 157 min | 12 / 74 / 130 min |
       | Buckwheat with a cutlet, then beer 0.5 l at +60 min | 8 / 32 / 76 min | 8 / 32 / 76 min |
+      | Buckwheat 200 g with a cutlet, then ice cream 100 g at +45 min | 6 / 25 / 46 min | 6 / 25 / 46 min |
 
       In the second sequence the buckwheat itself is half absorbed at 100 min instead of 79, because the bun's kcal join its pool. Single foods for the "not modelled" list below: cake 80 g (40 g carbs, $s$ 0.55, 16 g fat) at 12 / 46 / 119 min, a white bun at 13 / 76 / 135 min and spaghetti at 14 / 78 / 139 min.
+    - **Inputs of the cases** (carbs, fat and protein in g; texture; sugars share $s$). The rows without an entry here (buckwheat 20 g and 62 g, buckwheat with cutlets at 767 kcal, pancakes, the [4] meals) keep their inputs in the T08.32 test inputs.
+
+      | Item | Carbs | Fat | Protein | Texture | $s$ |
+      | :--- | :--- | :--- | :--- | :--- | :--- |
+      | Dextrose 6 g | 6 | 0 | 0 | not liquid | 1.0 |
+      | Beer 0.5 l | 18 | 0 | 2 | liquid (or unknown) | 0.3 |
+      | Ice cream 100 g | 22 | 11 | 4 | not liquid (or liquid) | 0.9 |
+      | Milk chocolate 50 g | 28 | 15 | 4 | not liquid | 0.9 |
+      | Cream soup 300 ml | 12 | 12 | 5 | liquid | 0.3 |
+      | Cake 80 g | 40 | 16 | 5 | not liquid | 0.55 |
+      | White bun | 35 | 3 | 6 | not liquid | 0.10 |
+      | Spaghetti 130 g | 40 | 1.5 | 7 | not liquid | 0.03 |
+      | Buckwheat 200 g | 40 | 2 | 8 | not liquid | 0.02 |
+      | Cutlet 100 g | 8 | 15 | 15 | not liquid | 0 |
+      | Bun 60 g (second sequence) | 30 | 5 | 5 | not liquid | 0.2 |
+      | Buckwheat with a cutlet (third sequence) | 48 | 17 | 23 | not liquid | 0.02 |
+
     - **Deliberately not modelled:**
       - **Starch type:** a white bun and spaghetti come out the same, half at about 76 and 78 min. One flag cannot separate even those two: the flour is the same, but dense pasta digests slowly. A cake differs only through its sugars, half at 46 min at $s$ 0.55. The owner's rule is to stop at a simple model that the LLM cannot fantasise into.
       - **Fibre.**
