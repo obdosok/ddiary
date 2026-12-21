@@ -71,6 +71,7 @@ Level F KMP module, `full` only (`com.ddiary.model`). See [spec 6.1–6.6](../sp
       - unknown-texture lag 0, kept so the fallback reproduces the former FAST ([D397](../journal.md));
       - `LIQUID` lag 3 (gastric emptying, research 0011 [14][15]), while the owner's history shows a note-to-rise onset of 17–32 min for liquids on a different scale (research 0011).
       - Neither changes before T08.31 puts both on one scale and the owner decides.
+    - **Provisional, superseded by T08.32 (owner, [D406](../journal.md)):** this rule has no amount term. 20 g and 100 g of the same food get the same $\tau$, so 20 g of buckwheat is half absorbed at about 101 min, while a stomach emptying about 120 kcal/h passes its ~92 kcal in about 46 min. Carbohydrate calories slow nothing here, while fat and protein calories do through $S$. The slow anchor (buckwheat with cutlets, 745 kcal, about 6 h at 120 kcal/h) is reproduced by meal size alone, so $S$ is most likely a stand-in for the missing amount term. The numbers above are provisional, not settled by the anchors.
     - **Known limits:**
       - this rule sits at carb sieving 0: a meal's fat stretches all of its carbs, and none jumps the queue;
       - it does not read the logged `MealDuration`.
