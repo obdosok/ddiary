@@ -123,6 +123,61 @@
     <string name="header_source_cgm_direct_calibrated">Libre 2 · откалибровано · %1$s назад</string>
     <string name="header_source_cgm_direct_link">Сенсор</string>
 
+    <!-- glucose alert settings (UI spec 0017) -->
+    <string name="alert_settings_title">Оповещения о глюкозе</string>
+    <string name="alert_settings_summary">низкая: %1$s · высокая: %2$s</string>
+    <string name="alert_settings_summary_on">вкл.</string>
+    <string name="alert_settings_summary_off">выкл.</string>
+    <string name="alert_settings_section_low">Низкая</string>
+    <string name="alert_settings_section_high">Высокая</string>
+    <string name="alert_settings_section_no_data">Нет данных</string>
+    <string name="alert_settings_section_sound">Звук</string>
+    <string name="alert_settings_low">Оповещение о низкой</string>
+    <string name="alert_settings_low_bound">Ниже %1$s</string>
+    <string name="alert_settings_low_realert">Повторить, если всё ещё низкая</string>
+    <string name="alert_settings_high">Оповещение о высокой</string>
+    <string name="alert_settings_high_bound">Выше %1$s</string>
+    <string name="alert_settings_high_delay">Оповещать только через</string>
+    <string name="alert_settings_high_realert">Повторить, если всё ещё высокая</string>
+    <string name="alert_settings_no_data">Нет данных глюкозы</string>
+    <string name="alert_settings_no_data_note">Это оповещение нельзя отключить</string>
+    <string name="alert_settings_off">Выкл.</string>
+    <string name="alert_settings_at_once">Сразу</string>
+    <string name="alert_settings_minutes">%1$d мин</string>
+    <string name="alert_settings_hours">%1$d ч</string>
+    <string name="alert_settings_rescue_pause">Пауза после углеводов</string>
+    <string name="alert_settings_rescue_pause_time">Пауза после углеводов, время</string>
+    <string name="alert_settings_persistent_low">Тревога, если низкая дольше</string>
+    <string name="alert_settings_sound">Звук оповещений</string>
+    <string name="alert_settings_sound_on">Звук и вибрация</string>
+    <string name="alert_settings_vibration_only">Только вибрация</string>
+    <string name="alert_settings_dnd">Обходить режим «Не беспокоить»</string>
+    <string name="alert_settings_dnd_allowed">Разрешено</string>
+    <string name="alert_settings_dnd_not_allowed">Не разрешено</string>
+    <string name="alert_settings_open_settings">Открыть настройки</string>
+    <string name="alert_settings_notifications_off">Уведомления ddiary выключены, оповещения не будут показаны</string>
+    <string name="alert_settings_background_off">Для оповещений нужны фоновые обновления</string>
+    <string name="alert_settings_turn_on">Включить</string>
+    <string name="alert_settings_row_description">%1$s: %2$s. Выбрать</string>
+
+    <!-- forecast overlay and what-if control (UI spec 0016 section 6) -->
+    <string name="full_forecast_chip">Прогноз</string>
+    <string name="full_forecast_caption">Прогноз · картинка, не совет</string>
+    <string name="full_forecast_model">Модель %1$s v%2$d</string>
+    <string name="full_forecast_low_confidence">Менее уверенно</string>
+    <string name="full_forecast_no_model_inputs">Прогноза пока нет: не заданы чувствительность к инсулину и углеводный коэффициент</string>
+    <string name="full_forecast_stale">Прогноза нет: последнее измерение было %1$d мин назад</string>
+    <string name="full_forecast_unavailable">Прогноз недоступен</string>
+    <string name="full_forecast_info_button">О прогнозе</string>
+    <string name="full_forecast_info_title">О прогнозе</string>
+    <string name="full_forecast_info_body">Стандартная кривая — обобщённая кривая действия быстрого инсулина на %1$d ч. Личная кривая заменит её после проверки на вашей истории. Прогноз — картинка того, что ожидает модель, а не совет.</string>
+    <string name="full_forecast_info_close">Закрыть</string>
+    <string name="full_whatif_label">Что если</string>
+    <string name="full_whatif_amount">%1$s ЕД</string>
+    <string name="full_whatif_value">+%1$s ЕД (симуляция)</string>
+    <string name="full_whatif_simulation_label">симуляция</string>
+    <string name="full_whatif_note">Только симуляция. Ничего не сохраняется.</string>
+
     <!-- analytics (UI spec 0008) -->
     <string name="analytics_title">Аналитика</string>
     <string name="analytics_period_days">%1$d дн</string>

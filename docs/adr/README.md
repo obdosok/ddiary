@@ -26,3 +26,4 @@ ADRs record significant architectural choices for `ddiary`.
 - [ADR 0009: Background Service and Sync Tick (`:platform:background`)](0009-background-service-and-tick.md)
 - [ADR 0010: NFC Smart Pen Reading (clean protocol implementation, tap reader, per-app NFC routing)](0010-nfc-smart-pen-reading.md)
 - [ADR 0011: Direct Libre 2 Reading with the External OOP2 Decryptor (`:cgm-direct`, `:data-f`)](0011-direct-libre2-reading-with-oop2.md)
+- [ADR 0014: Forecast Engine Contract, Uncertainty Band and the Single-Engine Rule (`:forecast`)](0014-forecast-engine-contract-and-band.md)

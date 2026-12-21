@@ -28,8 +28,9 @@ private val DEFAULT_SPAN_MS = ChartSpan.SIX_HOURS.millis
 
 /**
  * State holder of the glucose chart: observes the 3 loaded days of readings, the display unit, and
- * the viewport; chips and Now return to now, while pan, zoom, and minimap taps stop following
- * unless the window still ends at now (UI spec 0006).
+ * the viewport; chips and Now return to the live position, while pan, zoom, and minimap taps stop
+ * following unless the window still ends there. The live position is now plus the forecast headroom
+ * (0 without a forecast), and the loaded range ends there too (UI spec 0006).
  */
 class ChartViewModel(private val dependencies: ChartDependencies) : ViewModel() {
     private val observeChartWindow = dependencies.observeChartWindow
@@ -63,7 +64,7 @@ class ChartViewModel(private val dependencies: ChartDependencies) : ViewModel() 
         mutableState.update {
             it.copy(
                 span = span,
-                viewport = ChartViewport.endingAt(now, span),
+                viewport = ChartViewport.endingAt(now + it.forecastHeadroomMs, span),
                 followingNow = true,
                 loadError = false,
             )
@@ -91,7 +92,7 @@ class ChartViewModel(private val dependencies: ChartDependencies) : ViewModel() 
     fun onNow() {
         val now = clock.nowUtcEpochMs()
         val returnedToNow = navigation.onReturnToNow(now)
-        applyViewport(ChartViewport.endingAt(now, DEFAULT_SPAN_MS), now)
+        applyViewport(ChartViewport.endingAt(now + mutableState.value.forecastHeadroomMs, DEFAULT_SPAN_MS), now)
         if (returnedToNow) observeWindow()
     }
 
@@ -150,13 +151,15 @@ class ChartViewModel(private val dependencies: ChartDependencies) : ViewModel() 
         val now = clock.nowUtcEpochMs()
         val current = mutableState.value
         val spanMs = current.viewport?.spanMillis ?: DEFAULT_SPAN_MS
-        val viewport = if (current.followingNow) {
-            ChartViewport.endingAt(now, spanMs)
-        } else {
-            current.viewport?.panBy(deltaMs = 0L, nowUtcMs = now)
-                ?: ChartViewport.endingAt(now, DEFAULT_SPAN_MS)
-        }
+        val liveEnd = now + current.forecastHeadroomMs
         val loadedFrom = now - LOADED_WINDOW_MS
+        val loadedRange = ChartLoadedRange(loadedFrom, liveEnd)
+        val viewport = if (current.followingNow) {
+            ChartViewport.endingAt(liveEnd, spanMs)
+        } else {
+            current.viewport?.panBy(deltaMs = 0L, loadedRange = loadedRange)
+                ?: ChartViewport.endingAt(liveEnd, DEFAULT_SPAN_MS)
+        }
         val points = observation.window.readings
             .filter { it.eventTime.utcEpochMs in loadedFrom..now }
             .map(ChartPoint::from)
@@ -174,7 +177,7 @@ class ChartViewModel(private val dependencies: ChartDependencies) : ViewModel() 
                 state.copy(
                     span = ChartSpan.matching(viewport.spanMillis),
                     viewport = viewport,
-                    followingNow = state.followingNow && viewport.endUtcMs == now,
+                    followingNow = state.followingNow && viewport.endUtcMs == liveEnd,
                     displayUnit = observation.displayUnit,
                     points = points,
                     events = events,
@@ -183,7 +186,7 @@ class ChartViewModel(private val dependencies: ChartDependencies) : ViewModel() 
                     isLoadingDay = false,
                     loadError = false,
                     navigation = state.navigation.copy(
-                        loadedRange = ChartLoadedRange(loadedFrom, now),
+                        loadedRange = loadedRange,
                         customRange = false,
                     ),
                 )
@@ -206,7 +209,7 @@ class ChartViewModel(private val dependencies: ChartDependencies) : ViewModel() 
             state.copy(
                 span = ChartSpan.matching(viewport.spanMillis),
                 viewport = viewport,
-                followingNow = viewport.endUtcMs == now,
+                followingNow = viewport.endUtcMs == now + state.forecastHeadroomMs,
                 emptyState = emptyState,
             )
         }

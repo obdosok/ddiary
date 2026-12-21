@@ -44,6 +44,7 @@
 - **Stale:** the latest non-manual reading is older than 15 minutes: the value in the muted style and "stale · 22 min" in the warning style, the line ends where the data ends (rule of UI spec 0006).
 - **No data:** older than 1 hour: "—" instead of the value and "No CGM data for 3 h"; the notification keeps running.
 - **Success:** the normal content in Section 2.
+- **Glucose alert notifications (T11.50, `full` only):** `:app-full` posts the commands of `RunGlucoseAlertsUseCase` ([spec 0007 §6](../0007-insights.md#6-glucose-alerts-glucosealertevaluator-runglucosealertsusecase-t073)) as notifications, apart from the ongoing one. Kinds: low, high, no data, each with its own channel (`alert_low_v2`, `alert_high_v2`, `alert_no_data_v2`, high importance) and one notification id, so a repeat replaces the earlier post and sounds again, and `Clear` removes it. Title and text carry the value in the global display unit and the reading time, or the minutes without data; the persistent low alarm (T07.22) carries "Glucose below your low bound for N min" (`alert_low_persistent_title`) on the low channel under the low id; no dose or treatment wording. The "OK" action and a swipe-away both acknowledge through a non-exported receiver; a tap opens Home. Low and no data are alarm-category; high never bypasses Do Not Disturb. A channel's bypass cannot change after creation, so low and no data post to a second channel per sound setting whose id adds `_dnd` (`alert_low_v2_dnd`, `alert_no_data_v2_dnd`, `alert_low_vibrate_v2_dnd`, `alert_no_data_vibrate_v2_dnd`, bypass on, otherwise the same configuration) whenever notification-policy access is granted at post time, and to the plain channel when it is not; the notifier creates a `_dnd` channel the first time it posts to it, and no channel is ever deleted or recreated by the settings screen (the app never asks for the access here; [UI spec 0017](0017-glucose-alert-settings.md) only shows the status and opens the system screen). The alerts run in the background service, so they are off while "Background updates" is off. Without the notification permission nothing is shown: each skipped post is logged once as a warning (`alerts.post_skipped_no_permission`, code and trace id only). The notification is `VISIBILITY_PUBLIC`, so the lock screen shows the full alert, as in diapilot, with no separate public version (T11.52, [D330](../../journal.md), which supersedes the neutral version of T11.51). The sound channels play the default alarm sound with `USAGE_ALARM`, so the alert is heard when the ringer is silent. With the vibration-only setting the alerts post to three more channels (`alert_low_vibrate_v2`, `alert_high_vibrate_v2`, `alert_no_data_vibrate_v2`): no sound, vibration on with alarm usage, the same importance and the same Do Not Disturb rule. A channel's sound cannot change after creation, so all six plain channels have fixed `_v2` ids, the six earlier ids (`alert_low`, `alert_high`, `alert_no_data` and their `_vibrate` ids) are deleted at start, and the notifier picks one channel per post by the current setting, under the same notification id.
 - **Error:** a failed sync changes nothing on screen; the age shows the problem. The Settings rows show the denied state with their action.
 
 ## 4. Dialogs and Modals
@@ -76,6 +77,19 @@
 | `background_change` | Change | Изменить | Row action |
 | `background_lock_screen` | Show glucose on the lock screen | Показывать сахар на экране блокировки | Switch |
 | `background_channel_name` | Current glucose | Текущий сахар | Notification channel |
+| `alert_channel_low` | Low glucose alerts | Оповещения о низкой глюкозе | Channel name, `full` |
+| `alert_channel_high` | High glucose alerts | Оповещения о высокой глюкозе | Channel name, `full` |
+| `alert_channel_no_data` | No glucose data alerts | Оповещения об отсутствии данных глюкозы | Channel name, `full` |
+| `alert_channel_low_vibrate` | Low glucose alerts (vibration only) | Оповещения о низкой глюкозе (только вибрация) | Channel name, `full` |
+| `alert_channel_high_vibrate` | High glucose alerts (vibration only) | Оповещения о высокой глюкозе (только вибрация) | Channel name, `full` |
+| `alert_channel_no_data_vibrate` | No glucose data alerts (vibration only) | Оповещения об отсутствии данных глюкозы (только вибрация) | Channel name, `full` |
+| `alert_low_title` | Glucose below your low bound | Глюкоза ниже вашей нижней границы | `full`, title |
+| `alert_low_persistent_title` | Glucose below your low bound for %1$d min | Глюкоза ниже вашей нижней границы уже %1$d мин | `full`, title of the persistent low alarm |
+| `alert_high_title` | Glucose above your high bound | Глюкоза выше вашей верхней границы | `full`, title |
+| `alert_value_text` | %1$s at %2$s | %1$s в %2$s | `full`, value with unit, reading time |
+| `alert_no_data_title` | No glucose data for %1$d min | Нет данных глюкозы %1$d мин | `full`, title |
+| `alert_no_data_text` | Last reading at %1$s | Последнее значение в %1$s | `full` |
+| `alert_action_ok` | OK | OK | `full`, acknowledges |
 | `background_notification_public` | ddiary · background updates | ddiary · фоновое обновление | Lock-screen version when hidden |
 | `background_watch_server` | Watch server | Сервер для часов | Switch |
 | `background_watch_port` | Port | Порт | Port field |
@@ -111,3 +125,4 @@ The value, age, stale, no-data and trend texts reuse the reading header's keys (
 | Notification with value, time, source trend | A | `store + full` | apps through `OngoingNotificationContent` | No interpretation |
 | Widget with value, age, source trend, 4-hour line | A | `store + full` | `:platform:widget` | Extension slot for `full` |
 | Range band, range colour, range text, app-computed delta | B | `full` | `:app-full`, `:ui-full`, `:insights` | UI spec 0014 rules |
+| Glucose alert notifications (low, high, no data) | B | `full` | `:app-full`, `:insights` | T11.50; `:app-store` cannot see `:insights`, so it has no alert code |

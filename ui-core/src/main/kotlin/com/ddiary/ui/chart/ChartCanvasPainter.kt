@@ -84,6 +84,7 @@ internal class ChartCanvasPainter(
     fun paint(scope: DrawScope) {
         scope.withTransform({ translate(gutters.left, gutters.top) }) {
             clipRect(left = ZERO, top = ZERO, right = geometry.size.width, bottom = geometry.size.height) {
+                slots.forecast?.layer?.draw(this, content.viewport, geometry)
                 drawBackground()
                 drawGrid()
                 drawMidnightLines()

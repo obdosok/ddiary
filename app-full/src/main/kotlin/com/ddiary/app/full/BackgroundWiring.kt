@@ -13,6 +13,7 @@ import android.provider.Settings
 import androidx.core.content.ContextCompat
 import com.ddiary.cgmdirect.AndroidBluetooth
 import com.ddiary.common.TraceId
+import com.ddiary.diary.MealRepository
 import com.ddiary.platform.background.Background
 import com.ddiary.platform.background.BackgroundPreferences
 import com.ddiary.platform.background.BackgroundSetup
@@ -38,7 +39,11 @@ import kotlinx.coroutines.flow.first
  * widget refresh after it, and the ongoing notification; starts the service when the app opens
  * with "Background updates" on. Needs the sync slice, so `widgetWiring` calls it after `syncSlice`.
  */
-internal fun DdiaryApplication.installBackground(logging: LoggingComponents, widget: WidgetDependencies) {
+internal fun DdiaryApplication.installBackground(
+    logging: LoggingComponents,
+    widget: WidgetDependencies,
+    mealRepository: MealRepository,
+) {
     val preferences = BackgroundPreferences.create(this)
     val watch = watchServerJob(this, preferences, logging, widget, levelB)
     backgroundSystem = AndroidBackgroundSystem(this, preferences, AndroidWatchServerSystem(this, preferences, watch))
@@ -50,7 +55,13 @@ internal fun DdiaryApplication.installBackground(logging: LoggingComponents, wid
     )
     Background.install(
         BackgroundSetup(
-            jobs = listOf(job, watch, cgmDirect.job),
+            jobs = listOf(
+                job,
+                watch,
+                cgmDirect.job,
+                glucoseAlertJob(logging, widget, mealRepository),
+                forecast,
+            ),
             content = notificationContent(preferences, logging, widget),
             channelName = getString(R.string.background_channel_name),
             logger = logging.logger,

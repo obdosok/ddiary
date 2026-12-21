@@ -1,6 +1,7 @@
 package com.ddiary.ui.screen.home
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalDensity
@@ -33,6 +34,7 @@ import com.ddiary.ui.chart.ChartPoint
 import com.ddiary.ui.chart.ChartSpan
 import com.ddiary.ui.chart.ChartViewport
 import com.ddiary.ui.chart.chartGutters
+import com.ddiary.ui.extension.ChartForecastSlot
 import com.ddiary.ui.extension.ChartSlots
 import com.ddiary.ui.extension.HomeTileLine
 import com.ddiary.ui.extension.HomeTileSlots
@@ -104,6 +106,17 @@ class HomeOneScreenLayoutUiTest {
         assertTrue(canvas >= minimum - 0.5f, "the canvas $canvas px must keep 160 dp + the 40 dp band")
         val plot = canvas - gutters.top - gutters.bottom
         assertTrue(plot >= with(density) { 124.dp.toPx() } - 0.5f, "the glucose plot $plot px must keep 124 dp")
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w360dp-h640dp")
+    fun theForecastCaptionNeverTakesHeightFromTheGlucosePlot() {
+        showHome(baseState(), withActivity = true, forecastCaption = true)
+        val density = composeRule.density
+        val gutters = chartGutters(density, bandPresent = true)
+        val plot = chartCanvasHeightPx() - gutters.top - gutters.bottom
+        assertTrue(plot >= with(density) { 124.dp.toPx() } - 0.5f, "the glucose plot $plot px must keep 124 dp")
+        composeRule.onNodeWithText("Forecast caption").assertExists()
     }
 
     @Test
@@ -313,6 +326,11 @@ class HomeOneScreenLayoutUiTest {
         loadError = false,
     )
 
+    private fun captionSlot() = ChartForecastSlot(
+        extendMs = FORECAST_EXTEND_MS,
+        caption = { Text("Forecast caption") },
+    )
+
     private fun baseSlots(fullTiles: Boolean = false): ChartSlots = ChartSlots(
         extraTiles = {
             statTile(
@@ -327,7 +345,12 @@ class HomeOneScreenLayoutUiTest {
         },
     ).withTiles(HomeTileSlots(insulinLine = HomeTileLine("IOB 2.1", "IOB 2.1").takeIf { fullTiles }))
 
-    private fun showHome(state: HomeUiState, withActivity: Boolean = false, fullTiles: Boolean = false) {
+    private fun showHome(
+        state: HomeUiState,
+        withActivity: Boolean = false,
+        fullTiles: Boolean = false,
+        forecastCaption: Boolean = false,
+    ) {
         composeRule.setContent {
             DdiaryTheme(darkTheme = false) {
                 homeScreen(
@@ -335,7 +358,7 @@ class HomeOneScreenLayoutUiTest {
                     actions = HomeActions(onRetryLoad = {}),
                     chart = sampleChart(withActivity),
                     contentPadding = PaddingValues(top = CONTENT_TOP_DP.dp, bottom = CONTENT_BOTTOM_DP.dp),
-                    slots = baseSlots(fullTiles),
+                    slots = baseSlots(fullTiles).let { if (forecastCaption) it.withForecast(captionSlot()) else it },
                 )
             }
         }
@@ -397,6 +420,7 @@ class HomeOneScreenLayoutUiTest {
     )
 
     private companion object {
+        const val FORECAST_EXTEND_MS = 3L * 60 * 60 * 1000
         const val HOUR_MS = 60 * 60 * 1_000L
         const val DAY_MS = 24 * HOUR_MS
         const val CONTENT_TOP_DP = 24

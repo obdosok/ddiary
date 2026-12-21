@@ -69,14 +69,6 @@ internal data class ChartTapPoint(
     val activityBandHeightPx: Float,
 )
 
-/** Gutters of the content: the activity strip is reserved only while the band is present. */
-@Composable
-internal fun rememberChartGutters(content: ChartCanvasState): ChartGutters {
-    val density = LocalDensity.current
-    val bandPresent = !content.activity.isEmpty
-    return remember(density, bandPresent) { chartGutters(density, bandPresent) }
-}
-
 /** What the canvas draws and says for the band: its painter input and its accessibility sentence. */
 internal data class ChartActivityRender(val visual: ChartActivityVisual?, val summary: String)
 

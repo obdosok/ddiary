@@ -1,0 +1,105 @@
+# 0011 — Meal Absorption for the Forecast Rise
+
+## Question
+
+How should the Level F forecast ([spec 6.6](../spec.md#66-forecast-curve-and-what-if-mode-insulin-injection-simulator-level-f-full-only)) shape the glucose rise of a meal? Specifically: carbohydrate amplitude and timing; the effect of fat and protein (the kcal-based gastric emptying queue and "carb sieve" of [spec 6.5](../spec.md#65-gastric-emptying-rate-and-carb-sieve-level-f-full-only)); texture and meal duration ([open question 10.10](../spec.md#10-open-questions-for-the-next-iteration)); and whether a glycaemic index per food may be asked from the LLM (food text only, [spec 7.4](../spec.md#74-safety-privacy-and-resilience-level-a)). Nothing here is dosing advice; the forecast is visual only.
+
+## Date
+
+2026-12-20
+
+## Sources
+
+Primary sources first, then the owner's data, then the owner's earlier app as a comparison only ([D225](../journal.md), [D387](../journal.md)). All web sources accessed 2026-12-20; "abstract" means only the abstract was read.
+
+1. Hovorka R et al. Nonlinear model predictive control of glucose concentration in subjects with type 1 diabetes. Physiol Meas 2004;25:905. https://doi.org/10.1088/0967-3334/25/4/010
+2. Gillis R et al. Glucose estimation and prediction through meal responses using ambulatory subject data. J Diabetes Sci Technol 2007;1:825. https://pmc.ncbi.nlm.nih.gov/articles/PMC2769674
+3. Dalla Man C, Raimondo DM, Rizza RA, Cobelli C. GIM, simulation software of meal glucose–insulin model. J Diabetes Sci Technol 2007;1:323. https://pmc.ncbi.nlm.nih.gov/articles/PMC2769591
+4. Elleri D et al. Absorption patterns of meals containing complex carbohydrates in type 1 diabetes. Diabetologia 2013;56:1108. https://link.springer.com/article/10.1007/s00125-013-2852-x (abstract)
+5. Bell KJ et al. Impact of fat, protein, and glycemic index on postprandial glucose control in type 1 diabetes. Diabetes Care 2015;38:1008. https://pubmed.ncbi.nlm.nih.gov/25998293/ (abstract)
+6. Smart CEM et al. Both dietary protein and fat increase postprandial glucose excursions in children with type 1 diabetes, and the effect is additive. Diabetes Care 2013;36:3897. https://pmc.ncbi.nlm.nih.gov/articles/PMC3836096
+7. Wolpert HA et al. Dietary fat acutely increases glucose concentrations and insulin requirements in patients with type 1 diabetes. Diabetes Care 2013;36:810. https://pmc.ncbi.nlm.nih.gov/articles/PMC3609492
+8. Paterson MA et al. Influence of dietary protein on postprandial blood glucose levels in individuals with type 1 diabetes. Diabet Med 2016;33:592. https://pmc.ncbi.nlm.nih.gov/articles/PMC5064639 ; Paterson MA et al. Increasing the protein quantity in a meal results in dose-dependent effects. Diabet Med 2017;34:851. https://doi.org/10.1111/dme.13347 (abstract)
+9. Lodefalk M, Åman J, Bang P. Effects of fat supplementation on glycaemic response and gastric emptying in adolescents with type 1 diabetes. Diabet Med 2008;25:1030. https://pubmed.ncbi.nlm.nih.gov/19183308/ (abstract)
+10. Pańkowska E, Błazik M. Bolus calculator with nutrition database software. J Diabetes Sci Technol 2010;4:571. https://pmc.ncbi.nlm.nih.gov/articles/PMC2901033
+11. Hunt JN, Stubbs DF. The volume and energy content of meals as determinants of gastric emptying. J Physiol 1975;245:209. https://pmc.ncbi.nlm.nih.gov/articles/PMC1330851
+12. Calbet JA, MacLean DA. Role of caloric content on gastric emptying in humans. J Physiol 1997;498:553. https://pmc.ncbi.nlm.nih.gov/articles/PMC1159224
+13. Brener W, Hendrix TR, McHugh PR. Regulation of the gastric emptying of glucose. Gastroenterology 1983;85:76. https://pubmed.ncbi.nlm.nih.gov/6852463/ (figure via citing literature)
+14. Horowitz M et al. Relationship between oral glucose tolerance and gastric emptying in normal healthy subjects. Diabetologia 1993;36:857. https://doi.org/10.1007/BF00400362
+15. Siegel JA et al. Biphasic nature of gastric emptying. Gut 1988;29:85. https://pmc.ncbi.nlm.nih.gov/articles/PMC1433265
+16. Bharucha AE et al. Relationship between clinical features and gastric emptying disturbances in diabetes mellitus. Clin Endocrinol 2009;70:415. https://pmc.ncbi.nlm.nih.gov/articles/PMC3899345
+17. Saito Y et al. Eating fast has a significant impact on glycemic excursion in healthy women. Nutrients 2020;12:2767. https://pmc.ncbi.nlm.nih.gov/articles/PMC7551722
+18. Dodd H et al. Calculating meal glycemic index by using measured and published food values compared with directly measured meal glycemic index. Am J Clin Nutr 2011;94:992. https://pubmed.ncbi.nlm.nih.gov/21831990/
+19. Zagaroli L et al. Accuracy of ChatGPT, Gemini, Claude and DeepSeek in carbohydrate counting. Diabetes Obes Metab 2026;28:5627. https://pubmed.ncbi.nlm.nih.gov/41969183/
+20. Hua A et al. NutriBench: evaluating large language models on nutrition estimation from meal descriptions. arXiv 2407.12843. https://arxiv.org/abs/2407.12843
+21. Fraser RJ et al. Hyperglycaemia slows gastric emptying in type 1 diabetes. Diabetologia 1990;33:675. https://doi.org/10.1007/BF00400569
+22. Desai A et al. Reproducibility of gastric emptying assessed with scintigraphy. Neurogastroenterol Motil 2018;30:e13365. https://pmc.ncbi.nlm.nih.gov/articles/PMC6160344
+23. The owner's diapilot backup database (2026-07-06 to 2026-12-15), read at the owner's request ([D387](../journal.md)); only aggregates appear here, no rows or values.
+24. The owner's earlier private app diapilot (model code, specs and design history), read as a comparison only; nothing is copied.
+
+## Findings
+
+### Primary sources
+
+**Carbohydrate amplitude and timing `research`.**
+- Population meal models describe gut absorption as a delayed curve: Hovorka's two-compartment chain peaks at about 40 minutes in common use [1][2]; Dalla Man's model makes gastric emptying fast, then slower, then fast again [3].
+- Measured in T1D with tracers (121 g carbohydrate), 25/50/75 % of meal glucose appeared by about 56/100/153 minutes for a high-glycaemic-load meal and by about 88/175/270 minutes for a low-glycaemic-load meal with more fat and protein; the fast meal's peak appearance was about 50 % higher [4]. One fixed absorption time cannot describe both meals.
+- The amplitude per gram is the model epic's `K_carb` ([spec 6.3](../spec.md#63-carbohydrate-impact-factor-effect-of-1-g-of-carbs-on-blood-glucose-level-f-full-only)); a no-disposal bound from the distribution volume only caps it, and the personal value comes from the owner's data (research 0010).
+
+**Fat and protein `research`.**
+- Fat and protein add a late rise: with fixed insulin and 30 g carbohydrate, about 35 g protein added 2.4 mmol/L at 3 hours, about 31 g fat 1.8 mmol/L at 3.5 hours, and both together 4.2 mmol/L at 3 hours and 5.4 mmol/L at 5 hours, additively [6]. A high-fat dinner (60 g against 10 g fat) about doubled the glucose area above 120 mg/dL and needed insulin 5–10 hours later [7]. Protein lowers glucose early (30–120 minutes) and raises it from about 150–300 minutes, clearly from about 75 g alone [8]. A review confirms mainly late effects and sometimes lower early glucose [5].
+- Fat slows gastric emptying and so the carbohydrate appearance [9].
+- The fat-protein unit rule (100 kcal of fat and protein = 1 unit; 1/2/3/≥4 units map to 3/4/5/8 hours) is an expert dosing algorithm, not a measurement of absorption [10].
+
+**Gastric emptying as an energy queue: partly supported.**
+- Gastric energy delivery is regulated: denser meals empty more slowly in volume but deliver more energy per minute [11]. For liquid glucose the steady rate is about 2–3 kcal/minute (120–180 kcal/hour) after a faster early phase [12][13] `research`.
+- The rate is not constant: early delivery rose linearly with energy density, from about 3.2 kcal/minute for dilute glucose to about 8 kcal/minute for dense milk protein (70 kg) [12]. No study validates a constant kcal/hour queue for solid mixed meals; that use is `hypothesis`.
+- "Carb sieve" is not a concept in the literature; its nearest published relatives are the regulated duodenal energy rate [11][12] and Dalla Man's saturating emptying [3]. It stays `hypothesis`.
+
+**Texture and meal duration.**
+- Liquids empty with almost no lag (about 3 minutes for a glucose drink) [14]; solids show a lag of about 30–60 minutes before roughly linear emptying [15]; a standard 300 kcal mixed meal is about 40–76 % emptied at 2 hours and 84–98 % at 4 hours [16] `research`.
+- Eating in 10 instead of 20 minutes raised the peak in healthy women [17]; no T1D trial was found, so the effect of meal duration in T1D stays `hypothesis`.
+
+**Glycaemic index and the LLM.**
+- A glycaemic index calculated from the component foods overestimated the measured meal value by 22–50 % [18] `research`; in T1D the glycaemic-load difference is confounded with fat and protein [4].
+- LLMs estimate carbohydrate grams from meal text with moderate accuracy (one study met a ±5 % equivalence on 124 meals; the best benchmark model was within 7.5 g in 67 % of queries) [19][20]; no study validates an LLM-estimated glycaemic index or absorption speed.
+
+**Variability `research`.** Delayed emptying is reported in 30–50 % of people with long-standing T1D and rapid emptying in some [16]; high glucose (16–20 mmol/L) slows emptying [21]; a person's half-emptying time varies by about 20 % day to day [22]. The forecast band has to widen with this.
+
+### The owner's data (lead analysis of owner data, not an owner observation)
+
+From about 160 days with about 85 % CGM coverage and 734 meals (96 % with fat and protein, mostly estimated) [23]:
+- 56 isolated meals (no other meal within 4 hours, flat glucose before) peaked at a median of 105 minutes (interquartile range 70–170) with half of the rise by about 55 minutes, close to the high-glycaemic-load timing in [4] although most of them had two or more fat-protein units.
+- Meal timestamps run early or the bolus comes after eating starts: the median bolus was 28 minutes after the logged meal time. A backtest needs a fitted meal-start offset.
+- A late fat-protein rise is mostly hidden by later correction boluses (81 % of high fat-protein meals had one); in the few meals without one (n = 6–8) glucose stayed flat or rose from 2 to 5 hours, with a second peak in most. This is consistent with [6][7] at low confidence.
+- Texture and duration are too sparsely recorded to test (liquid meals n = 2–3).
+
+- **Owner observation** (`observation`, [D330](../journal.md)): with a slow meal (e.g. 80 g carbohydrate of buckwheat with fatty chicken and salad) insulin given at once outpaces the carbohydrates and leads to a hypo after about 40 minutes; the forecast must be able to show this dip from the speed class and the insulin curve.
+
+### Comparison: the owner's earlier app (diapilot)
+
+Described, not copied [24]:
+- It separates amplitude (one constant rise per gram) from timing (a mixture of piecewise-linear appearance curves for fast, medium and slow carbohydrate) and uses a dish's own measured curve once it has three clean episodes; that per-dish curve did better than the mixture.
+- It tested and rejected a fat-protein amplitude term (the rise per carbohydrate gram did not grow with fat and protein in its data) and models fat only through a shared kcal queue (180 kcal/hour) with a carbohydrate sieve; a fitted fat-delay slope was retired because it counted the queue twice.
+- Its texture modifiers and the glycaemic index come from the LLM; its own audit says the glycaemic index should not drive timing, and on dishes not seen before its speed ranking was within noise.
+- Its fitted medium curve is about twice as fast as the measured high-glycaemic-load appearance in [4], probably compensating a fixed insulin curve. Its history agrees with the owner-data finding that later boluses hide slow meals.
+
+### Conclusions for ddiary (lead decision, [D324](../journal.md))
+
+1. **Amplitude** comes only from carbohydrate grams and the model's `K_carb`; no separate fat or protein amplitude term by default.
+2. **Timing:** a carbohydrate appearance curve with a per-meal speed class. The defaults are the measured T1D curves of [4] (fast: half by about 100 minutes; slow: half by about 175 minutes) `research`; a meal with at least two fat-protein units (100 kcal of fat and protein each) uses the slow class `hypothesis`, to be checked by the backtest. A dish's own curve replaces the class once it has enough clean episodes (T09.1 backtest).
+3. **Late fat-protein effect** and the **kcal queue with carb sieve** of spec 6.5 are optional experimental engine variants (`hypothesis`), compared in the backtest, never default parameters until the backtest and the owner approve. The spec 6.5 population default for liquid carbohydrate is 120–180 kcal/hour `research`.
+4. **Texture:** liquids faster and solids with a lag is supported by research; the size of the shift for the owner's meals is not. Duration stays `hypothesis`. Both enter only as backtested modifiers (open question 10.10 stays open until T09.1). Owner decision ([D330](../journal.md)): the direction is `research`, the size stays `hypothesis`, and the model uses texture only after the T09.1 backtest.
+5. **No glycaemic index from the LLM:** not pursued, because mixed-meal values are biased and no LLM estimate is validated; the threat model is unchanged. Speed class comes from the logged macros and texture.
+6. **Backtest needs** (T09.1): an insulin-activity model so meal effects are not confounded by boluses; all meals, not only isolated ones; a fitted meal-start offset; forecast error at 30–300 minutes split by fat-protein units and texture; a held-out period. The band widens for slow meals and for meals eaten when glucose is high [21][22].
+
+## Confidence and caveats
+
+- Most fat-protein trials used fixed insulin and few meal types, often in children; several sources were read at abstract level; the original parameter tables of [1] and [3] were not re-read.
+- The owner's data is observational and confounded by insulin; macros are mostly estimates; isolated meals are 8 % of all meals; the CGM lags blood glucose by about 5–10 minutes.
+- The diapilot comparison relies mainly on its newest folders; older versions were skimmed.
+
+## Used by
+
+- [spec 6.5](../spec.md#65-gastric-emptying-rate-and-carb-sieve-level-f-full-only), [spec 10.10](../spec.md#10-open-questions-for-the-next-iteration)
+- [T09.1](../tasks/C09/T09.1-forecast-engine-contract-and-backtesting.md), [T09.2](../tasks/C09/T09.2-forecast-baseline-engine-and-inertia.md)
