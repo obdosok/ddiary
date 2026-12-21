@@ -71,6 +71,21 @@ class TimeInRangeTileUiTest {
     }
 
     @Test
+    fun noBelowLineWhenTheCoverageLineReplacesTheRange() {
+        showTile(TimeInRange.Measured(percent = 88, coverage = 0.45, belowShare = 0.02))
+
+        composeRule.onNodeWithText("data 45%", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText("below", substring = true, useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun theBelowLineShowsAtTheCoverageThreshold() {
+        showTile(TimeInRange.Measured(percent = 88, coverage = 0.70, belowShare = 0.02))
+
+        composeRule.onNodeWithText("below 2%", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
     fun noBelowLineWhileLoading() {
         showTile(null)
         composeRule.onNodeWithText("below", substring = true, useUnmergedTree = true).assertDoesNotExist()

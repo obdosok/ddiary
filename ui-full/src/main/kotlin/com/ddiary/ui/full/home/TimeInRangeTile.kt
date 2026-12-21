@@ -41,12 +41,13 @@ fun timeInRangeTile(
         }
         is TimeInRange.Measured -> {
             valueText = stringResource(R.string.full_tir_value, tir.percent)
-            secondaryText = if (tir.coverage < LOW_COVERAGE_THRESHOLD) {
-                stringResource(R.string.full_tir_coverage, (tir.coverage * PERCENT_SCALE).toInt())
+            // Under low coverage the below share is too thin to trust, so it hides with the range (UI spec 0014).
+            if (tir.coverage < LOW_COVERAGE_THRESHOLD) {
+                secondaryText = stringResource(R.string.full_tir_coverage, (tir.coverage * PERCENT_SCALE).toInt())
             } else {
-                rangeText
+                secondaryText = rangeText
+                belowText = stringResource(R.string.full_tir_below, (tir.belowShare * PERCENT_SCALE).roundToInt())
             }
-            belowText = stringResource(R.string.full_tir_below, (tir.belowShare * PERCENT_SCALE).roundToInt())
             description = stringResource(R.string.full_tir_content_description, tir.percent, rangeDescription)
         }
     }
