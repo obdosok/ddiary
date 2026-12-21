@@ -25,6 +25,11 @@ internal object MealPrompts {
             "Write dish_name, component name, and notes in $targetLanguage. " +
             "Keep JSON keys, numbers, and natural_unit as canonical English enum codes " +
             "(g, ml, tsp, tbsp, cup, piece, slice, bowl, portion). " +
+            "Set texture to the state the food is in when eaten: " +
+            "liquid (soup, juice, beer, smoothie, melted ice cream), " +
+            "soft (porridge, cooked buckwheat, mashed potatoes, a ripe banana, a chewed apple) or " +
+            "solid (bread, crackers, nuts, meat, pizza); use unknown when the description does not say, " +
+            "for example beetroot, which could be raw or boiled. Keep the texture codes in English. " +
             "Estimate only food composition and macronutrients (carbs, protein, fat in grams per unit). " +
             "For a single food or one mixed dish, return one component; for a composite meal, list each component. " +
             "Set is_dish to true for a component that is a mixed dish made of several ingredients " +
@@ -48,13 +53,15 @@ internal object MealPrompts {
                 "on the package, with natural_unit g, and carbs, protein and fat per 1 g " +
                 "(the values printed per 100 g divided by 100). " +
                 "Set unit_count to the printed serving or package weight in grams when visible, otherwise 100. " +
-                "Set is_dish to false. "
+                "Set is_dish to false. " +
+                "Set sugars_per_unit_g to the printed \"of which sugars\" per 1 g (per 100 g divided by 100), " +
+                "or null when it is not printed. "
         refinement ->
             "The user message also contains the previous draft and a clarification. " +
                 "The clarification takes priority over the previous draft; " +
                 "return the full corrected draft. "
         else -> ""
-    }
+    } + if (mode == MealAnalysisMode.LABEL) "" else "Set sugars_per_unit_g to null. "
 
     /** Every outside string reaches the model only through [UntrustedText.wrap]. */
     fun buildUserText(input: MealAnalysisInput): String? {
@@ -68,6 +75,8 @@ internal object MealPrompts {
 
     private fun renderDraft(components: List<MealComponent>): String = components.joinToString("\n") { c ->
         "- ${c.name}: ${c.unitCount} ${c.naturalUnit.code}; per unit carbs ${c.macrosPerUnit.carbsGrams} g, " +
-            "protein ${c.macrosPerUnit.proteinGrams} g, fat ${c.macrosPerUnit.fatGrams} g"
+            "protein ${c.macrosPerUnit.proteinGrams} g, fat ${c.macrosPerUnit.fatGrams} g; " +
+            "texture ${c.texture?.code ?: "unknown"}" +
+            c.sugarsShare?.let { "; sugars share $it" }.orEmpty()
     }
 }
