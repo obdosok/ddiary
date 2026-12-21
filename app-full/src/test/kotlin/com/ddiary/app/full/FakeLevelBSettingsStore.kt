@@ -1,5 +1,6 @@
 package com.ddiary.app.full
 
+import com.ddiary.insights.AlertSettings
 import com.ddiary.insights.AnalyticsPeriod
 import com.ddiary.insights.LevelBSettingsStore
 import com.ddiary.insights.TargetRange
@@ -20,5 +21,13 @@ internal class FakeLevelBSettingsStore : LevelBSettingsStore {
 
     override suspend fun saveAnalyticsPeriod(period: AnalyticsPeriod) {
         this.period.value = period
+    }
+
+    private val alertSettings = MutableStateFlow(AlertSettings())
+
+    override fun observeAlertSettings(): Flow<AlertSettings> = alertSettings
+
+    override suspend fun saveAlertSettings(settings: AlertSettings) {
+        alertSettings.value = settings
     }
 }

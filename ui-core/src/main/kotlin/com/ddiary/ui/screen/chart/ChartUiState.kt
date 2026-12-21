@@ -9,7 +9,10 @@ import com.ddiary.ui.chart.ChartPoint
 import com.ddiary.ui.chart.ChartSpan
 import com.ddiary.ui.chart.ChartViewport
 
-/** Immutable chart state; only Kotlin/domain values so the state holder stays JVM-testable. */
+/**
+ * Immutable chart state; only Kotlin/domain values so the state holder stays JVM-testable. [forecastHeadroomMs] is the
+ * forecast slot's future headroom: the live window and the default loaded range end that long after now (UI spec 0006).
+ */
 data class ChartUiState(
     val span: ChartSpan? = ChartSpan.SIX_HOURS,
     val viewport: ChartViewport? = null,
@@ -23,4 +26,5 @@ data class ChartUiState(
     val isLoadingDay: Boolean = false,
     val loadError: Boolean = false,
     val navigation: ChartNavigationState = ChartNavigationState(),
+    val forecastHeadroomMs: Long = 0L,
 )

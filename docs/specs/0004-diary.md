@@ -106,6 +106,11 @@ Level A KMP module (`com.ddiary.diary`) depending only on `:core:domain` and `:c
 - **Import:** `SleepEntryService.importBatch` takes `SleepSourceEvent`s (session with optional stages, session deleted); bounds: end after start, at most 24 h, not more than 60 s in the future, stages inside the session and not overlapping; a rejected event logs `diary.sleep_write_failed` once and never reaches the repository. There is no manual sleep entry.
 - **Read:** `ObserveSleepWindowUseCase(range: LongRange)` returns sessions with stages for the chart; it never interprets them. `IngestionRouter` gets an optional `sleep` service like `activity`.
 
+### 14. Data Change Stream Port (`DataChangeStream`, `DataChange`, T03.5)
+
+- **`DataChange`:** enum of kinds `GLUCOSE`, `INSULIN`, `MEAL`, `SETTINGS`; no row ids, values or source names travel on the stream. `ACTIVITY` is added with the activity table.
+- **`DataChangeStream`:** `observeChanges(): Flow<DataChange>` emits after a committed write of that kind (possibly more than once per commit, never for a rolled-back one). It is a signal: consumers re-read through the existing read ports. The adapter lives in `:core:data` ([spec 0003](0003-core-data.md)).
+
 ## Constraints
 - Pure KMP Level A module: zero Android imports, zero Level B/F dependencies, zero system clock calls (uses `Clock` from `:core:common`), zero health-data logging.
 
