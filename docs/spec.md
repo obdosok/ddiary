@@ -288,7 +288,16 @@ ISF indicates how much blood glucose is lowered by **1 U of rapid-acting insulin
 ### 6.5. Gastric Emptying Rate and "Carb Sieve" *(Level F, `full` only)*
 - **Energetic gastric emptying rate (kcal/hour)** and **"carb sieve"** parameters are configured manually in the initial phase, using population-average defaults.
 - Automatic personal calibration of these parameters is planned for later stages.
-- **Research ([0011](research/0011-meal-absorption-for-the-forecast.md)):** a steady 120–180 kcal/hour suits liquid carbohydrate (`research`); a constant kcal queue for mixed solid meals and the carb sieve are `hypothesis` and enter only as optional engine variants compared in the backtest; the default meal timing is a carbohydrate speed class from measured T1D curves ([D324](journal.md)).
+- **Research ([0011](research/0011-meal-absorption-for-the-forecast.md)):** a steady 120–180 kcal/hour suits liquid carbohydrate (`research`); a constant kcal queue for mixed solid meals and the carb sieve are `hypothesis` and enter only as optional engine variants compared in the backtest.
+- **Meal absorption policy (`meal-absorption-v2`, the model's, [spec 0011](specs/0011-model.md) Behavior 12; owner, [D397](journal.md), [D400](journal.md), [D401](journal.md)):** it replaces the two-class speed rule (`speed-class-v1`). The timing has two stages, each with its own composition fact from the food library; neither fact is asked of an LLM.
+  - **Texture → the gastric stage:** how fast the food leaves the stomach. Texture is the state the food reaches the stomach in, not how it looks in the hand: a chewed apple and cooked buckwheat are soft, a dextrose tablet is liquid. Liquids empty with almost no lag and solids with a lag (direction `research`).
+  - **Sugars share of carbohydrate → the digestion stage:** whether the carbs are already absorbable in the gut or still need digestion. Free sugars need no enzymatic step and starch does (direction `research`). This is what separates a date from cooked buckwheat when both are soft and carry no fat.
+  - **The whole meal's fat and protein kcal → a smooth shift:** they slow every part, because the stomach is shared. There is no threshold: a spoonful of butter moves the timing by minutes and never flips a class.
+  - **Amplitude** is carbohydrate grams only: all carbohydrate counts equally, with no fructose or sugar-type term ([D400](journal.md)). Only timing depends on sugars.
+  - **Unknown is never assumed:** with no texture, timing comes from the fat-protein shift alone, with no lag. With no sugars share, no free-sugar speed-up is applied.
+  - **Each component is one part,** and the parts' curves sum into the meal's curve.
+  - **Every size is `hypothesis`:** the lags, the stage times, the shift and its saturation.
+  - **Out of the default:** the shared gastric queue for meals eaten in sequence is the intended model ([D398](journal.md)) but enters only as a T09.1 backtest variant. Alcohol is not modelled ([D399](journal.md)).
 
 ### 6.6. Forecast Curve and "What-if" Mode (Insulin Injection Simulator) *(Level F, `full` only)*
 - **3–4 hour forecast with confidence band:** the model builds a blood glucose forecast curve for **3–4 hours ahead** based on current CGM/glucometer readings, active insulin (IOB), and absorbing meals (COB / gastric emptying and absorption dynamics). The forecast line is rendered **with a confidence band (corridor)** that visually reflects growing uncertainty over time.
