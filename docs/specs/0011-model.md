@@ -111,7 +111,7 @@ Level F KMP module, `full` only (`com.ddiary.model`). See [spec 6.1–6.6](../sp
     - **Output:** `PersonalFit(verdict, isf: ParameterValue<Double>?, carbFactor: ParameterValue<Double>?, countsByKind, excludedByRule, correlationCA, perWindowK)`.
       - A determined value has origin `PERSONAL_EXPERIMENTAL` and `ModelVersion("joint-fit-huber", 1)`; a weak one is null.
       - `perWindowK` is $(\Delta G + \text{ISF}_{\text{resolved}} A - d)/C$ per meal window: a diagnostic (median, quartiles), never the estimate.
-      - The fit never replaces the default or the manual value; no UI in T08.28 (display T10.64).
+      - The fit never replaces the default or the manual value; no UI in T08.28 (display in a later C10 task).
 
 14. **Meal absorption, target model (`meal-absorption` version 3, T08.32; not yet implemented; owner, [D406](../journal.md), [D407](../journal.md), [D437](../journal.md)–[D439](../journal.md)):** carbohydrate appearance is metered by gastric emptying, and the amount eaten decides the time. It replaces Behavior 12 when T08.32 lands, and T08.33 deletes Behavior 12's code. Every number used here appears in the coefficient table below with all of its columns filled, or it is not part of the model.
     - **Inputs (owner):**
