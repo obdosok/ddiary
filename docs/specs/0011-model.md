@@ -114,6 +114,12 @@ Level F KMP module, `full` only (`com.ddiary.model`). See [spec 6.1–6.6](../sp
       - The fit never replaces the default or the manual value; no UI in T08.28 (display T10.64).
 
 14. **Meal absorption, target model (`meal-absorption` version 3, T08.32; not yet implemented; owner, [D406](../journal.md), [D407](../journal.md), [D437](../journal.md)–[D439](../journal.md)):** carbohydrate appearance is metered by gastric emptying, and the amount eaten decides the time. It replaces Behavior 12 when T08.32 lands, and T08.33 deletes Behavior 12's code. Every number used here appears in the coefficient table below with all of its columns filled, or it is not part of the model.
+    - **Inputs (owner):**
+      - **Per component:** carbs, fat and protein in g; texture (`LIQUID`, `SOFT`, `SOLID` or unknown); sugars in g, with $s$ = sugars ÷ carbs.
+      - **Source:** each value comes from the first source that has it: the label, then the food library, then the meal AI.
+      - **Unknowns:** an unknown texture counts as not liquid, and unknown sugars as 0. A component without carbs gives no part.
+      - **Also needed:** the meal time, and glucose with its rate at the meal time for the rescue detector.
+      - **The meal AI returns only table facts:** macros, sugars and the texture enum. Never a speed, a glycaemic index, a starch type or a fast/slow class. This is the owner's rule, so the model has nothing the LLM could invent.
     - **Dissolved fraction $\delta$, by texture and sugars share (owner):** a `LIQUID` component has $\delta = 1$. Every other component, and one of unknown texture, has $\delta = \delta_o + (1 - \delta_o) \cdot \text{clamp}((s - s_{lo}) / (s_{hi} - s_{lo}), 0, 1)$ with $s_{lo} = 0.2$ and $s_{hi} = 0.8$. So $s \le 0.2$ gives $\delta_o$, $s \ge 0.8$ gives 1, and it is linear between. An unknown $s$ counts as 0, so $\delta_o$.
       - Cooked starch is hydrated and travels in the chyme, so it counts as dissolved without being sugar. Its remaining step is digestion, which the gut stage charges.
       - **Why the ramp:** sugar dissolves in the stomach whatever the food looks like. Without it, dextrose tablets outside a low were half absorbed at 37 min and dates at 45. Ice cream eaten 45 min after buckwheat with a cutlet queued behind the meal in the solid pool.
@@ -125,6 +131,8 @@ Level F KMP module, `full` only (`com.ddiary.model`). See [spec 6.1–6.6](../sp
       - `SOFT` and `SOLID` are captured (T05.20) but deliberately not distinguished: no measured anchor separates them, and a third value moved no test meal by more than 12 min. No check on the owner's data is planned (T08.34 is dropped by the owner). Do not make the model read the difference, and do not drop the capture as unused.
     - **Liquid phase:** the dissolved carbs of a cluster leave together at $R_L$ kcal/h of their carbohydrate energy, with no lag.
     - **Solid pool:** the remaining carbs plus all of the cluster's fat and protein form one pool, which empties at $R$ kcal/h after a lag $L$. Carbs leave in proportion to the pool's kcal.
+      - **Lag per cluster:** $L$ is counted from the cluster's first inflow and does not restart when a meal joins; a new cluster starts a fresh lag (`hypothesis`; the owner judged it plausible, "the stomach is already working").
+      - **Mixed, not first in, first out:** a joining meal's carbs start leaving at once, in proportion to the pool's kcal.
     - **Fat** acts only through its kcal in the pool. There is no fat rate brake ([D438](../journal.md), `observation`): on the owner's 115 isolated meals, timing did not respond to fat between fat shares 0.29 and 0.63, where 102 of them sit. Only 6 sit below 0.29 and none below 0.20, so the data excludes a large brake but cannot separate a small one from none.
     - **Gut stage:** carbs leaving the stomach appear through a first-order delay with mean $T_A + (1 - s)\, D_G$, where $s$ is the component's sugars share. An unknown $s$ counts as 0, so the meal comes out slower, never faster ([D405](../journal.md)).
     - **Amplitude:** carbohydrate grams only.
@@ -169,6 +177,19 @@ Level F KMP module, `full` only (`com.ddiary.model`). See [spec 6.1–6.6](../sp
       | [4] slower meal, 121 g (measured 175 min) | — | 146 min |
 
       Knowing the texture never makes a meal slower. The fit to the six [4] points has an RMS of about 23 min. That is worse than Behavior 12, which reached the slow anchor through a multiplier tuned to that very meal, so its fit was circular.
+    - **Sequences** (the later item's 5 % / 50 % / 90 % absorbed, counted from when it was eaten, against the same item eaten alone; same script and priors as above):
+
+      | Sequence | Later item in the sequence | Same item alone |
+      | :--- | :--- | :--- |
+      | Cream soup, then buckwheat 200 g at +15 min | 15 / 86 / 172 min | 14 / 79 / 142 min |
+      | Buckwheat, then a bun at +30 min | 11 / 71 / 157 min | 12 / 74 / 130 min |
+      | Buckwheat with a cutlet, then beer 0.5 l at +60 min | 8 / 32 / 76 min | 8 / 32 / 76 min |
+
+      In the second sequence the buckwheat itself is half absorbed at 100 min instead of 79, because the bun's kcal join its pool. Single foods for the "not modelled" list below: cake 80 g (40 g carbs, $s$ 0.55, 16 g fat) at 12 / 46 / 119 min, a white bun at 13 / 76 / 135 min and spaghetti at 14 / 78 / 139 min.
+    - **Deliberately not modelled:**
+      - **Starch type:** a white bun and spaghetti come out the same, half at about 76 and 78 min. One flag cannot separate even those two: the flour is the same, but dense pasta digests slowly. A cake differs only through its sugars, half at 46 min at $s$ 0.55. The owner's rule is to stop at a simple model that the LLM cannot fantasise into.
+      - **Fibre.**
+      - **A full stomach slowing liquids:** beer 60 min after a dinner comes out as fast as beer alone, half at 32 min, because the liquid phase is usually empty by then. This is an untested assumption (`hypothesis`); the owner has not confirmed it from his sensor.
     - **Known limits:**
       - the two [4] meals come out about 28 min apart against the measured 75, because nothing we log separates them beyond their fat and protein kcal;
       - **$R$ most likely rises with meal size.** This is one limit seen from both ends, and its direction is clear: the small meal empties too fast and the large one too slow.
