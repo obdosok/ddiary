@@ -150,12 +150,16 @@
 
     <!-- forecast overlay and what-if control (UI spec 0016 section 6) -->
     <string name="full_forecast_chip">Прогноз</string>
-    <string name="full_forecast_caption">Прогноз · модель %1$s v%2$d · картинка, не совет</string>
+    <string name="full_forecast_caption">Прогноз · картинка, не совет</string>
+    <string name="full_forecast_model">Модель %1$s v%2$d</string>
     <string name="full_forecast_low_confidence">Менее уверенно</string>
-    <string name="full_forecast_insulin_default">Используется стандартная кривая инсулина (%1$d ч). Более короткая кривая может пропустить поздний минимум.</string>
     <string name="full_forecast_no_model_inputs">Прогноза пока нет: не заданы чувствительность к инсулину и углеводный коэффициент</string>
     <string name="full_forecast_stale">Прогноза нет: последнее измерение было %1$d мин назад</string>
     <string name="full_forecast_unavailable">Прогноз недоступен</string>
+    <string name="full_forecast_info_button">О прогнозе</string>
+    <string name="full_forecast_info_title">О прогнозе</string>
+    <string name="full_forecast_info_body">Стандартная кривая — обобщённая кривая действия быстрого инсулина на %1$d ч. Личная кривая заменит её после проверки на вашей истории. Прогноз — картинка того, что ожидает модель, а не совет.</string>
+    <string name="full_forecast_info_close">Закрыть</string>
     <string name="full_whatif_label">Что если</string>
     <string name="full_whatif_amount">%1$s ЕД</string>
     <string name="full_whatif_value">+%1$s ЕД (симуляция)</string>

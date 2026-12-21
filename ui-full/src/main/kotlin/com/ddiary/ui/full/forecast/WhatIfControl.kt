@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -53,8 +52,8 @@ import kotlinx.coroutines.delay
 
 private const val ANNOUNCE_THROTTLE_MS = 400L
 private const val SIMULATION_DEBOUNCE_MS = 50L
-private const val SLIDER_MAX_WIDTH_DP = 105
-private const val SLIDER_HEIGHT_DP = 44
+private const val SLIDER_HEIGHT_DP = 48
+private const val THUMB_WIDTH_DP = 24
 
 /** "2.5" or "0": the plain number of the slider's state description, in the user's decimal separator. */
 internal fun formatWhatIfUnits(units: Double, locale: Locale): String = formatUnits(units, locale, minFraction = 0)
@@ -140,13 +139,12 @@ private fun whatIfRow(
             ),
             interactionSource = thumbSource,
             thumb = {
-                Box(Modifier.size(SLIDER_HEIGHT_DP.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(THUMB_WIDTH_DP.dp, SLIDER_HEIGHT_DP.dp), contentAlignment = Alignment.Center) {
                     SliderDefaults.Thumb(thumbSource, enabled = enabled)
                 }
             },
             modifier = Modifier
-                .weight(1f, fill = false)
-                .widthIn(max = SLIDER_MAX_WIDTH_DP.dp)
+                .weight(1f)
                 .height(SLIDER_HEIGHT_DP.dp)
                 .semantics {
                     contentDescription = sliderDescription

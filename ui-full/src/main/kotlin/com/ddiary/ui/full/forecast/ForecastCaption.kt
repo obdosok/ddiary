@@ -3,11 +3,13 @@ package com.ddiary.ui.full.forecast
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -23,8 +25,10 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.domain.glucose.GlucoseValue
@@ -41,6 +45,8 @@ import kotlin.math.roundToInt
 import com.ddiary.ui.R as CoreR
 
 private const val MS_PER_HOUR = 3_600_000.0
+private const val CAPTION_ROW_HEIGHT_DP = 28
+private const val CAPTION_ICON_DP = 16
 private const val SAMPLE_WIDTH_DP = 24
 private const val SAMPLE_HEIGHT_DP = 8
 private const val SAMPLE_STROKE_DP = 2
@@ -82,21 +88,59 @@ private fun successCaption(success: ForecastUiState.Success, formatter: GlucoseF
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     val lineDescription = forecastLineDescription(success, formatter, unit)
-    Column(modifier = Modifier.semantics { contentDescription = lineDescription }) {
+    val aboutLabel = stringResource(R.string.full_forecast_info_button)
+    var infoOpen by rememberSaveable { mutableStateOf(false) }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space1),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = CAPTION_ROW_HEIGHT_DP.dp)
+            .clickable(onClickLabel = aboutLabel, role = Role.Button) { infoOpen = true }
+            .semantics { contentDescription = "$lineDescription. $aboutLabel" },
+    ) {
         Text(
-            text = stringResource(R.string.full_forecast_caption, success.modelId, success.modelVersion),
+            text = stringResource(R.string.full_forecast_caption),
             style = typography.meta,
             color = colors.glucoseUnit,
+            maxLines = 1,
+            overflow = TextOverflow.Clip,
+            modifier = Modifier.weight(1f, fill = false),
         )
-        if (success.lowConfidenceFromMinutes != null) legendRow()
-        success.defaultInsulinCurveHours?.let { insulinCaveat(it) }
+        Icon(
+            painter = painterResource(CoreR.drawable.ic_info),
+            contentDescription = null,
+            tint = colors.glucoseUnit,
+            modifier = Modifier.size(CAPTION_ICON_DP.dp),
+        )
     }
+    if (infoOpen) forecastInfoDialog(success) { infoOpen = false }
+}
+
+/** The model line, the legend of the lighter part and the default curve text, behind the caption row. */
+@Composable
+private fun forecastInfoDialog(success: ForecastUiState.Success, onClose: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(stringResource(R.string.full_forecast_info_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2)) {
+                Text(stringResource(R.string.full_forecast_model, success.modelId, success.modelVersion))
+                if (success.lowConfidenceFromMinutes != null) legendRow()
+                success.defaultInsulinCurveHours?.let {
+                    Text(stringResource(R.string.full_forecast_info_body, it))
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onClose) { Text(stringResource(R.string.full_forecast_info_close)) }
+        },
+    )
 }
 
 @Composable
 private fun legendRow() {
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
-    val typography = DdiaryTypography.from(MaterialTheme.typography)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
@@ -114,42 +158,7 @@ private fun legendRow() {
                 pathEffect = dots,
             )
         }
-        Text(
-            text = stringResource(R.string.full_forecast_low_confidence),
-            style = typography.meta,
-            color = colors.glucoseUnit,
-        )
-    }
-}
-
-@Composable
-private fun insulinCaveat(hours: Int) {
-    val colors = DdiaryColors.from(MaterialTheme.colorScheme)
-    val typography = DdiaryTypography.from(MaterialTheme.typography)
-    var infoOpen by rememberSaveable { mutableStateOf(false) }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = stringResource(R.string.full_forecast_insulin_default, hours),
-            style = typography.meta,
-            color = colors.glucoseUnit,
-            modifier = Modifier.weight(1f),
-        )
-        IconButton(onClick = { infoOpen = true }, modifier = Modifier.size(DdiaryDimensions.minTouchTarget)) {
-            Icon(
-                painter = painterResource(CoreR.drawable.ic_info),
-                contentDescription = stringResource(R.string.full_forecast_info_button),
-            )
-        }
-    }
-    if (infoOpen) {
-        AlertDialog(
-            onDismissRequest = { infoOpen = false },
-            title = { Text(stringResource(R.string.full_forecast_info_title)) },
-            text = { Text(stringResource(R.string.full_forecast_info_body, hours)) },
-            confirmButton = {
-                TextButton(onClick = { infoOpen = false }) { Text(stringResource(R.string.full_forecast_info_close)) }
-            },
-        )
+        Text(text = stringResource(R.string.full_forecast_low_confidence))
     }
 }
 

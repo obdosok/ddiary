@@ -26,7 +26,7 @@ class ForecastStringsTest {
     @Test
     fun theCaptionKeepsTheApprovedWording() {
         assertEquals(
-            "Forecast · model %1\$s v%2\$d · a picture, not advice",
+            "Forecast · a picture, not advice",
             forecastStrings.getValue("full_forecast_caption"),
         )
     }
