@@ -296,15 +296,7 @@ ISF indicates how much blood glucose is lowered by **1 U of rapid-acting insulin
   - Every coefficient records its source, evidence level and the range it was measured over. All are priors; no fit on the owner's data is planned, because the owner dropped the backtest (T08.34) and judges plausibility himself.
   - The rates and the solid lag are body parameters that the owner may set on the model parameters screen. Food properties and the rescue thresholds are never user-editable ([D439](journal.md)).
   - Per-meal manual absorption times are not offered: they would be a second model and would poison the fit ([D439](journal.md)).
-- **Meal absorption policy, current until T08.32 (`meal-absorption-v2`, the model's, [spec 0011](specs/0011-model.md) Behavior 12; owner, [D397](journal.md), [D400](journal.md), [D401](journal.md)):** it replaces the two-class speed rule (`speed-class-v1`). The timing has two stages, each with its own composition fact from the food library; neither fact is asked of an LLM.
-  - **Texture → the gastric stage:** how fast the food leaves the stomach. Texture is the state the food reaches the stomach in, not how it looks in the hand: a chewed apple and cooked buckwheat are soft, a dextrose tablet is liquid. Liquids empty with almost no lag and solids with a lag (direction `research`).
-  - **Sugars share of carbohydrate → the digestion stage:** whether the carbs are already absorbable in the gut or still need digestion. Free sugars need no enzymatic step and starch does (direction `research`). This is what separates a date from cooked buckwheat when both are soft and carry no fat.
-  - **The whole meal's fat and protein kcal → a smooth shift:** they slow every part, because the stomach is shared. There is no threshold: a spoonful of butter moves the timing by minutes and never flips a class.
-  - **Amplitude** is carbohydrate grams only: all carbohydrate counts equally, with no fructose or sugar-type term ([D400](journal.md)). Only timing depends on sugars.
-  - **Unknown is never assumed:** with no texture, timing comes from the fat-protein shift alone, with no lag. With no sugars share, no free-sugar speed-up is applied.
-  - **Each component is one part,** and the parts' curves sum into the meal's curve.
-  - **Every size is `hypothesis`:** the lags, the stage times, the shift and its saturation.
-  - **Out of the default:** the shared gastric queue for meals eaten in sequence is the intended model ([D398](journal.md)) but enters only as a T09.1 backtest variant. Alcohol is not modelled ([D399](journal.md)).
+- **Meal absorption policy:** version 2 (texture lag, sugars share and a fat-protein shift) is removed; Behavior 14 of [spec 0011](specs/0011-model.md) is the only policy ([T08.33](tasks/C08/T08.33-remove-meal-absorption-v2.md)).
 
 ### 6.6. Forecast Curve and "What-if" Mode (Insulin Injection Simulator) *(Level F, `full` only)*
 - **3–4 hour forecast with confidence band:** the model builds a blood glucose forecast curve for **3–4 hours ahead** based on current CGM/glucometer readings, active insulin (IOB), and absorbing meals (COB / gastric emptying and absorption dynamics). The forecast line is rendered **with a confidence band (corridor)** that visually reflects growing uncertainty over time.
