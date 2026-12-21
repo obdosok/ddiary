@@ -131,7 +131,7 @@ Described, not copied [24]:
 ### Conclusions for ddiary (lead decision, [D324](../journal.md))
 
 1. **Amplitude** comes only from carbohydrate grams and the model's `K_carb`; no separate fat or protein amplitude term by default.
-2. **Timing:** a carbohydrate appearance curve with a per-meal speed class. The defaults are the measured T1D curves of [4] (fast: half by about 100 minutes; slow: half by about 175 minutes) `research`; a meal with at least two fat-protein units (100 kcal of fat and protein each) uses the slow class `hypothesis`, to be checked by the backtest. A dish's own curve replaces the class once it has enough clean episodes (T09.1 backtest).
+2. **Timing** (superseded by the target model below; its last sentence, a dish's own curve, is withdrawn by [D439](../journal.md) as per-meal timing): a carbohydrate appearance curve with a per-meal speed class. The defaults are the measured T1D curves of [4] (fast: half by about 100 minutes; slow: half by about 175 minutes) `research`; a meal with at least two fat-protein units (100 kcal of fat and protein each) uses the slow class `hypothesis`, to be checked by the backtest. A dish's own curve replaces the class once it has enough clean episodes (T09.1 backtest).
 3. **Late fat-protein effect** and the **kcal queue with carb sieve** of spec 6.5 are optional experimental engine variants (`hypothesis`), compared in the backtest, never default parameters until the backtest and the owner approve. The spec 6.5 population default for liquid carbohydrate is 120–180 kcal/hour `research`.
 4. **Texture:** liquids faster and solids with a lag is supported by research; the size of the shift for the owner's meals is not. Duration stays `hypothesis`. Both enter only as backtested modifiers (open question 10.10 stays open until T09.1). Owner decision ([D330](../journal.md)): the direction is `research`, the size stays `hypothesis`, and the model uses texture only after the T09.1 backtest.
 5. **No glycaemic index from the LLM:** not pursued, because mixed-meal values are biased and no LLM estimate is validated; the threat model is unchanged. Speed class comes from the logged macros and texture.
@@ -154,6 +154,23 @@ These supersede conclusions 2 and 4 for the default timing.
 5. **The shared gastric queue** for meals in sequence is the intended model ([D398](../journal.md)); summed curves are the interim version. The backtest compares them, with "buckwheat, then ice cream 30 min later" required.
 6. **Alcohol** is not modelled ([D399](../journal.md)).
 7. **Known limit:** texture is on a handful of the owner's meals and the sugars share on none, so these values stay unvalidated until both are logged.
+
+### The target model: fits and owner decisions (T08.32, [D406](../journal.md)–[D407](../journal.md), [D437](../journal.md)–[D439](../journal.md))
+
+This is the lead's simulation of candidate designs: 0.5 min steps, synthetic inputs only, and for [4] an assumed fat and protein (f = 60–150 kcal for the fast meal and 300–400 for the slower one), since only the abstract is reachable. The design and its coefficient table are in [spec 0011](../specs/0011-model.md) Behavior 14.
+
+1. **Behavior 12 has no amount term** (owner, D406): 20 g and 100 g of the same food get the same timing.
+2. **Constants do not carry across regimes.** Four defects came from one mistake: a correct mechanism applied outside the range it was measured in. Each coefficient now records that range.
+   - the 30 min solid lag of [15] was applied to plasma appearance;
+   - sieving 0.65 from a metered pipe was moved into an unmetered bypass;
+   - 120 kcal/h was read across from the regime where 180 was measured;
+   - a fat brake fitted near fat share 0.2 was applied at 0.48.
+3. **Pool alone (δ = 0):** at 120 kcal/h with a 30 min lag, the [4] meals come out at 201 and 262 min against 100 and 175, and no single rate fits both. With the lag free the best fit is 170 kcal/h at lag 0 (RMS 21 min), but that empties a 300 kcal meal by 106 min, against [16].
+4. **A dissolved fraction reconciles [4] and [16]:** at 120 kcal/h and lag 30, a fraction of the carbs leaving ahead in a liquid phase metered at 180 kcal/h fits [4]. The fraction is set by texture only, because sugars share already charges digestion in the gut stage.
+5. **Fat brake ([D438](../journal.md), `observation`):** a whole-stomach brake fitted on [4] (k ≈ 3.5) emptied a 767 kcal fatty dinner over about 12 h. On the owner's 115 isolated meals (a separate lead analysis of his database; aggregates only), timing did not respond to fat between fat shares 0.29 and 0.63, where 102 meals sit, and the fitted slope was negative. Only 6 meals sit below 0.29 and none below 0.20, so a large brake is excluded but a small one cannot be told from none. The brake is removed. Without it the dissolved fraction refits to 0.35 (0.3–0.4) at an RMS of about 23 min.
+6. **Rescue:** a liquid phase with a fixed 10 min half-time had no amount term and put dextrose at 10 min, while one fitted to [4] at 60 min made rescue slowest. A rate (180 kcal/h) with a 10 min gut floor gives 15 g dextrose about 18 min, inside the clinical 15–20 min.
+7. **Unknown defaults point one way** ([D405](../journal.md)): an unknown sugars share counts as 0. An unknown texture counts as not liquid, which is what an ordinary cooked meal is, so capturing texture never slows a meal.
+8. **The backtest comes before the coefficients** ([D437](../journal.md)): the rates, lag and fraction are fitted on the owner's data only where insulin is deconvolved (T08.34), because a sensor curve is glucose net of insulin and liver output.
 
 ## Confidence and caveats
 
