@@ -45,7 +45,7 @@ class HomeTilesOneLineUiTest : HomeTilesFitSupport() {
     @Test
     @Config(qualifiers = "ru-rRU-w360dp-h800dp")
     fun everyTileTextHasOneLineInRussian() {
-        showTiles(total = "24,5")
+        showTiles(total = "24,5", tirTitle = RU_TIR_TITLE)
         assertEveryTileTextHasOneLine(expectedTexts = 13)
     }
 
@@ -59,7 +59,7 @@ class HomeTilesOneLineUiTest : HomeTilesFitSupport() {
     @Test
     @Config(qualifiers = "ru-rRU-w360dp-h800dp")
     fun everyFullTileTextHasOneLineInRussian() {
-        showTiles(total = "24,5", lines = FullLines("IOB 2,1", "ниже 2%"))
+        showTiles(total = "24,5", lines = FullLines("IOB 2,1", "ниже 2%"), tirTitle = RU_TIR_TITLE)
         assertEveryTileTextHasOneLine(expectedTexts = 15)
         assertNoTextBelowScaleOneSize()
     }
@@ -73,7 +73,7 @@ class HomeTilesOneLineUiTest : HomeTilesFitSupport() {
     @Test
     @Config(qualifiers = "ru-rRU-w360dp-h800dp")
     fun noTileTextShrinksBelowItsSizeAtFontScaleOneInRussian() {
-        showTiles(total = "24,5")
+        showTiles(total = "24,5", tirTitle = RU_TIR_TITLE)
         assertNoTextBelowScaleOneSize()
     }
 
@@ -165,7 +165,7 @@ abstract class HomeTilesFitSupport {
 
     protected class FullLines(val iob: String, val below: String)
 
-    protected fun showTiles(total: String, lines: FullLines? = null) {
+    protected fun showTiles(total: String, lines: FullLines? = null, tirTitle: String = "TIR 24 h") {
         composeRule.setContent {
             DdiaryTheme(darkTheme = false) {
                 Box(Modifier.padding(horizontal = 16.dp)) {
@@ -184,7 +184,7 @@ abstract class HomeTilesFitSupport {
                         ),
                         extraTile = {
                             statTile(
-                                content = StatTileContent("TIR 24 h", "72%", "70–180", extraText = lines?.below),
+                                content = StatTileContent(tirTitle, "72%", "70–180", extraText = lines?.below),
                                 contentDescription = null,
                             )
                         },
@@ -204,3 +204,6 @@ abstract class HomeTilesFitSupport {
         val widthAtScaleOneSizeDp: Float,
     )
 }
+
+/** The `full_tir_title` value in ui-full values-ru; `:ui-core` tests cannot read `:ui-full` resources. */
+private const val RU_TIR_TITLE = "TIR 24 ч"

@@ -132,4 +132,5 @@ Owner-approved from the text ([D319](../../journal.md)). In `full` the Home Insu
 | `home_tile_iob_curve_default` | default curve | стандартная кривая | Spoken curve origin |
 | `home_tile_iob_curve_manual` | your timing | ваше время | Spoken curve origin |
 | `home_tile_cob_content_description` | COB %1$s grams not yet absorbed, estimate | COB, ещё не усвоено %1$s г, оценка | Appended to the spoken Food tile |
+| `home_tile_model_no_value` | — | — | The value in `home_tile_iob` / `home_tile_cob` after a failed snapshot; its own key, so no other tile's string changes it |
 | `home_tile_model_no_data` | %1$s, no data | %1$s, нет данных | Spoken line after a failed snapshot; `%1$s` = "IOB" or "COB" |

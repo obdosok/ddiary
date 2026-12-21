@@ -25,6 +25,7 @@
     <string name="home_tile_iob_content_description">IOB, ещё впереди %1$s действия, %2$s</string>
     <string name="home_tile_iob_curve_default">стандартная кривая</string>
     <string name="home_tile_iob_curve_manual">ваше время</string>
+    <string name="home_tile_model_no_value">—</string>
     <string name="home_tile_model_no_data">%1$s, нет данных</string>
     <string name="home_model_popup_title_iob">IOB</string>
     <string name="home_model_popup_iob">Часть сахароснижающего действия ваших болюсных доз, которая ещё впереди по кривой инсулина, в единицах. Это не инсулин в крови и не рекомендация дозы. Стандартная кривая длится 5 ч; более короткая кривая может пропустить поздний минимум. Личная кривая заменит её только после проверки на истории.</string>

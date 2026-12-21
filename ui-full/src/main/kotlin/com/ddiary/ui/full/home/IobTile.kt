@@ -31,7 +31,7 @@ internal class IobTile(
 internal fun rememberIobTile(iob: HomeIobState): IobTile {
     var popupOpen by rememberSaveable { mutableStateOf(false) }
     val locale = LocalConfiguration.current.locales[0]
-    val noValue = stringResource(R.string.full_tir_no_data)
+    val noValue = stringResource(R.string.home_tile_model_no_value)
     val label = stringResource(R.string.home_tile_iob, iobValueText(iob, locale, noValue))
     val line = HomeTileLine(label, iobSpokenText(iob, locale))
     return IobTile(
