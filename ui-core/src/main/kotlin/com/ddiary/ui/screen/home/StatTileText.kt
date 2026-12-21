@@ -15,7 +15,8 @@ import androidx.compose.ui.unit.sp
 /** One line that shrinks just enough to fit, never below its size at font scale 1.0 (spec 0013 section 7). */
 @Composable
 internal fun tileText(text: AnnotatedString, style: TextStyle, color: Color) {
-    val minSize = (style.fontSize.value / LocalDensity.current.fontScale).sp
+    // Below font scale 1.0 the floor is the drawn size itself, so the min never exceeds the max.
+    val minSize = (style.fontSize.value / LocalDensity.current.fontScale.coerceAtLeast(1f)).sp
     BasicText(
         text = text,
         style = style.copy(color = color),
