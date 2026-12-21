@@ -55,6 +55,7 @@ class SqlDelightFoodDefaultsSource(
             smallGrams = row.small_grams,
             largeGrams = row.large_grams,
             nameRu = row.name_ru,
+            sugarsShare = row.sugars_share,
         ),
         aliases = row.aliases
             .split('\n')

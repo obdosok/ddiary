@@ -117,6 +117,7 @@ internal class MealImportWriter(private val queries: MealQueries) {
                 protein_g = columns.proteinG,
                 fat_g = columns.fatG,
                 name_key = columns.nameKey,
+                sugars_share = columns.sugarsShare,
             )
         }
     }

@@ -82,6 +82,7 @@ class SuggestTogetherUseCase(private val meals: MealRepository) {
         texture = null,
         isDish = false,
         macroSource = MacroSource.HISTORY,
+        sugarsShare = null,
     )
 
     private companion object {
