@@ -80,7 +80,7 @@ From about 160 days with about 85 % CGM coverage and 734 meals (96 % with fat an
 
 Described, not copied [24]:
 - It separates amplitude (one constant rise per gram) from timing (a mixture of piecewise-linear appearance curves for fast, medium and slow carbohydrate) and uses a dish's own measured curve once it has three clean episodes; that per-dish curve did better than the mixture.
-- It tested and rejected a fat-protein amplitude term (the rise per carbohydrate gram did not grow with fat and protein in its data) and models fat only through a shared kcal queue (120 kcal/h in its documented model; 180 in an earlier version) with a carbohydrate sieve; a fitted fat-delay slope was retired because it counted the queue twice.
+- It tested and rejected a fat-protein amplitude term (the rise per carbohydrate gram did not grow with fat and protein in its data) and models fat only through a shared kcal queue (documented and measured at 120 kcal/h; the shipped code constant was later raised to 180, where it barely binds) with a carbohydrate sieve; a fitted fat-delay slope was retired because it counted the queue twice.
 - Its texture modifiers and the glycaemic index come from the LLM; its own audit says the glycaemic index should not drive timing, and on dishes not seen before its speed ranking was within noise.
 - Its fitted medium curve is about twice as fast as the measured high-glycaemic-load appearance in [4], probably compensating a fixed insulin curve. Its history agrees with the owner-data finding that later boluses hide slow meals.
 
@@ -100,6 +100,7 @@ Described, not copied [24]:
       - capacity does not accumulate, so a late portion is not flushed out because the stomach was idle.
     - Measured binding: breakfast +34 min, pizza +82, carbonara +68, two meals joined +266; the earlier gram queue bound none.
     - The rate itself is a physiological prior that the data do not determine: Spearman holds at 0.50–0.52 from 60 to 200 kcal/h. The fitted part is the sieving.
+    - **The binding figures above were measured at 120.** The code constant was later raised to 180, where the identity is gone (a pure-carb meal passes 45 g/h). By the app's own comment, 180 is where the queue stops binding: 180, 250, 300 and 400 kcal/h give the same curve to four decimals, while 60 gives a clearly different one (4.837 against 2.949).
   - **Sieving 0.65:** sieving is how far carbs leave ahead of fat (the water phase passes the pylorus first). At 0, carbs arrive pro rata with calories; at 1, carbs come first. It was fitted on two independent scales:
 
     | Sieving | Late share | rho |
