@@ -84,6 +84,16 @@ Described, not copied [24]:
 - Its texture modifiers and the glycaemic index come from the LLM; its own audit says the glycaemic index should not drive timing, and on dishes not seen before its speed ranking was within noise.
 - Its fitted medium curve is about twice as fast as the measured high-glycaemic-load appearance in [4], probably compensating a fixed insulin curve. Its history agrees with the owner-data finding that later boluses hide slow meals.
 
+- **Measured onset lags on the owner's history** (`observation (owner data, earlier app's analysis, read 2026-12-21)`, relayed by the program lead from its code and notes):
+  - **Global note-to-rise lag:** 16 min (median 16 at n = 62; 13–15 at n = 101–114; MAE lowest at 16).
+  - **Per food, medians:** dextrose 17, chips 12, smoothie 19, ice cream 27, beer 32, hummus 40 min.
+  - **Wide spread within a dish:** beer 9–47, ice cream 9–51 min.
+  - **Different scale from our lag:** the estimator runs from the logged note to the detected CGM rise, not to the start of gut appearance. It mixes in consumption duration (a beer drunk over an hour is no impulse) and CGM delay, and the app's own deconvolution gave 21 min instead.
+  - **No better split:** its own split of lag by speed class did not hold (FAST 18 below MED 31) and was retired.
+  - **Against Behavior 12:** the ordering contradicts the texture lags of [spec 0011](../specs/0011-model.md) Behavior 12 (LIQUID 3, SOLID 30): beer is slow here and chips fast. T08.31 compares the two on one scale.
+- **No cross-meal queue there either:** its COB and forecast sum per-food curves; any kcal emptying rate it has is per meal. Its trouble with meals in sequence was assignment: one bolus stamped on two meals, one meal detected twice. Its own lesson: a window answers who is nearby, not whose it is. That applies to the shared queue of [D398](../journal.md) and to the T08.28 window fit.
+- **Where texture comes from there:** a small curated table of food concepts (stable ids, Russian aliases, a coarse speed class and LOW/MED/HIGH fat, protein and fibre), pooling what it learns per id. Unmapped food falls back to a generic macro bucket. This is close to the T08.30 library column, and the fallback matches ours.
+
 ### Conclusions for ddiary (lead decision, [D324](../journal.md))
 
 1. **Amplitude** comes only from carbohydrate grams and the model's `K_carb`; no separate fat or protein amplitude term by default.

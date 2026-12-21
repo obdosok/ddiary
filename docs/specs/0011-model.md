@@ -67,6 +67,10 @@ Level F KMP module, `full` only (`com.ddiary.model`). See [spec 6.1–6.6](../sp
       | Unknown texture | $f = 0$ / $200$ / $345$ | 101 / 176 / 196 min | former FAST 101, SLOW 176 / 176 |
 
       Ceilings at saturation: `SOFT` and `SOLID` about 220 min, unknown texture about 250 min. Known deviation: an unknown-texture meal with $f$ above 200 kcal is up to about 20 min slower than the former SLOW at $f = 345$; slower is the side that still shows an early dip after an immediate bolus ([D330](../journal.md)), and the T09.1 backtest settles both anchors.
+    - **Which way to err ([D405](../journal.md)):** when a lag or a stage time is uncertain, err longer, never shorter. After an immediate bolus a later carb appearance draws a deeper early dip ([D330](../journal.md)), so overstating the delay shows that risk and understating it hides it. Two values sit on the short side of this rule:
+      - unknown-texture lag 0, kept so the fallback reproduces the former FAST ([D397](../journal.md));
+      - `LIQUID` lag 3 (gastric emptying, research 0011 [14][15]), while the owner's history shows a note-to-rise onset of 17–32 min for liquids on a different scale (research 0011).
+      - Neither changes before T08.31 puts both on one scale and the owner decides.
     - **Out of scope:** the shared gastric queue for meals in sequence ([D398](../journal.md)) and alcohol ([D399](../journal.md)).
 
 13. **Joint personal ISF and $K_{\text{carb}}$ (`joint-fit-huber`, version 1, T08.28, [spec 6.3](../spec.md#63-carbohydrate-impact-factor-effect-of-1-g-of-carbs-on-blood-glucose-level-f-full-only), [spec 6.4](../spec.md#64-isf-insulin-sensitivity-factor-level-f-full-only); [D314](../journal.md), [D402](../journal.md); every threshold below is `hypothesis`):**
