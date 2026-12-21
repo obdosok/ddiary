@@ -78,6 +78,31 @@ class MealFormBarcodeTest {
     }
 
     @Test
+    fun aProductWithSugarsFillsTheSugarsFieldPer100GramsAndSavesTheShare() = runMealFormTest {
+        val r = rig()
+        r.lookup.result = BarcodeLookupResult.Found(cola().copy(sugarsPer100g = 5.3))
+
+        r.scan()
+        advanceUntilIdle()
+
+        val draft = r.h.meal.components.single()
+        assertEquals("5.3", draft.sugarsText)
+        assertEquals(0.5, requireNotNull(draft.toMealComponentOrNull()?.sugarsShare), 1e-9)
+    }
+
+    @Test
+    fun aProductWithoutSugarsLeavesThemUnknown() = runMealFormTest {
+        val r = rig()
+
+        r.scan()
+        advanceUntilIdle()
+
+        val draft = r.h.meal.components.single()
+        assertEquals("", draft.sugarsText)
+        assertNull(draft.toMealComponentOrNull()?.sugarsShare)
+    }
+
+    @Test
     fun anIncompleteOrUnknownProductShowsTheNotFoundNoteAndAddsNothing() = runMealFormTest {
         val r = rig()
         for (result in listOf(BarcodeLookupResult.Incomplete, BarcodeLookupResult.NotFound)) {

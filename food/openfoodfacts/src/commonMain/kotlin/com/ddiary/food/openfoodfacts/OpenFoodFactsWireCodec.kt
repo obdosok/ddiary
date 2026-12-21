@@ -40,6 +40,8 @@ internal object OpenFoodFactsWireCodec {
             fatGrams = nutriments.macro("fat_100g"),
             servingSizeGrams = fields.optionalNumber("serving_quantity"),
             provider = OFF_PROVIDER,
+            // Sugars never block a product: a value that is not a number is unknown, not a malformed body (T04.60).
+            sugarsGrams = nutriments["sugars_100g"].asNumber(),
         )
     }
 

@@ -214,6 +214,7 @@ internal fun MealFormUiState.editComponent(
         carbsExact = if (next.carbsText == current.carbsText) current.carbsExact else next.carbsExact,
         proteinExact = if (next.proteinText == current.proteinText) current.proteinExact else next.proteinExact,
         fatExact = if (next.fatText == current.fatText) current.fatExact else next.fatExact,
+        sugarsExact = if (next.sugarsText == current.sugarsText) current.sugarsExact else next.sugarsExact,
     )
     val nextComponents = components.map { if (it.key == key) updated else it }
     val currentErrors = errors[key]
