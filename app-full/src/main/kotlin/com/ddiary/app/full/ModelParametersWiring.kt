@@ -68,6 +68,7 @@ internal fun modelParametersWiring(inputs: ModelParametersInputs): ModelParamete
         profile = profile,
         logger = logging.logger,
         idGenerator = logging.idGenerator,
+        absorptionTauFor = ::absorptionTauFor,
     )
     val port = LiveModelParametersPort(profile, snapshots, inputs.catalog, logging.clock, inputs.offsets)
     val homeIob = HomeIobSource(

@@ -10,7 +10,6 @@ import com.ddiary.forecast.ForecastMeal
 import com.ddiary.forecast.ForecastReading
 import com.ddiary.forecast.ForecastResult
 import com.ddiary.forecast.GlucoseForecastEngine
-import com.ddiary.forecast.SpeedClassPolicy
 import com.ddiary.forecast.WhatIfSimulation
 import com.ddiary.model.ModelSnapshot
 import com.ddiary.platform.background.BackgroundJob
@@ -125,13 +124,8 @@ internal class ForecastProvider(
 
     /** A meal without carbohydrates is not model input (spec 0012 rule 4). */
     private fun forecastMeal(reading: MealReading): ForecastMeal? {
-        val meal = reading.meal
-        val carbs = meal.carbsGrams?.takeIf { it > 0.0 } ?: return null
-        val speed = SpeedClassPolicy.classify(
-            fatGrams = meal.reportedFatGrams ?: meal.totalMacros.fatGrams,
-            proteinGrams = meal.reportedProteinGrams ?: meal.totalMacros.proteinGrams,
-        )
-        return ForecastMeal(reading.eventTime.utcEpochMs, carbs, speed)
+        val carbs = reading.meal.carbsGrams?.takeIf { it > 0.0 } ?: return null
+        return ForecastMeal(reading.eventTime.utcEpochMs, carbs, speedClassOf(reading))
     }
 
     internal companion object {

@@ -31,8 +31,9 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.merge
 
 /**
- * The Home IOB state: a model snapshot on every insulin or meal change and once a minute (UI spec 0019
- * section 9). A failed snapshot is [HomeIobState.Failed], never 0; the service already logs its own failures.
+ * The Home IOB and COB state: a model snapshot on every insulin or meal change and once a minute (UI spec 0019
+ * section 9). One snapshot gives both values; a failed snapshot is [HomeIobState.Failed] for both, never 0;
+ * the service already logs its own failures.
  */
 internal class HomeIobSource(
     private val snapshots: ModelSnapshotService,
@@ -93,7 +94,8 @@ internal fun toState(snapshot: ModelSnapshot): HomeIobState {
             snapshot.curveFor(dose.insulinId).remaining((snapshot.timeMs - dose.timeMs) / MS_PER_MINUTE) > 0.0
     }
     val allManual = contributing.isNotEmpty() && contributing.all { snapshot.isManualCurve(it.insulinId) }
-    return HomeIobState.Measured(snapshot.iobUnits, if (allManual) IobCurveOrigin.MANUAL else IobCurveOrigin.DEFAULT)
+    val curve = if (allManual) IobCurveOrigin.MANUAL else IobCurveOrigin.DEFAULT
+    return HomeIobState.Measured(snapshot.iobUnits, curve, snapshot.cobGrams)
 }
 
 private fun ModelSnapshot.isManualCurve(insulinId: String): Boolean {

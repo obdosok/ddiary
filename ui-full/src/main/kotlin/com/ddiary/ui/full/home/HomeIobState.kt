@@ -1,9 +1,12 @@
 package com.ddiary.ui.full.home
 
-/** The IOB the Home Insulin tile shows (UI spec 0019 section 9); a null state is the loading tile with no line. */
+/**
+ * The IOB and COB the Home Insulin and Food tiles show, from one model snapshot (UI spec 0019 section 9); a null
+ * state is the loading tiles with no line.
+ */
 sealed interface HomeIobState {
-    data class Measured(val units: Double, val curve: IobCurveOrigin) : HomeIobState
+    data class Measured(val units: Double, val curve: IobCurveOrigin, val cobGrams: Double) : HomeIobState
 
-    /** The snapshot failed: the tile says so and never shows 0. */
+    /** The snapshot failed: both tiles say so and never show 0. */
     data object Failed : HomeIobState
 }

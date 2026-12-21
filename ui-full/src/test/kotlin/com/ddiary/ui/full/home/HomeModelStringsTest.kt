@@ -14,7 +14,10 @@ class HomeModelStringsTest {
         "home_tile_iob_curve_default",
         "home_tile_iob_curve_manual",
         "home_tile_model_no_data",
-        "home_model_popup_title_iob",
+        "home_tile_cob",
+        "home_tile_cob_content_description",
+        "home_model_popup_title",
+        "home_model_popup_cob",
         "home_model_popup_iob",
         "home_model_popup_curve_default",
         "home_model_popup_curve_manual",
@@ -45,10 +48,22 @@ class HomeModelStringsTest {
     }
 
     @Test
-    fun noCobStringIsAddedInThisPart() {
+    fun theIobOnlyPopupTitleIsGone() {
         for (path in listOf("src/main/res/values/strings.xml", "src/main/res/values-ru/strings.xml")) {
-            val cob = values(path).keys.filter { it.startsWith("home_tile_cob") || it == "home_model_popup_cob" }
-            assertEquals(emptyList(), cob, path)
+            assertEquals(false, "home_model_popup_title_iob" in values(path).keys, path)
+        }
+    }
+
+    @Test
+    fun noCobTileStringNamesASpeedClass() {
+        for (path in listOf("src/main/res/values/strings.xml", "src/main/res/values-ru/strings.xml")) {
+            val all = values(path)
+            for (name in names.filter { it.startsWith("home_tile_cob") }) {
+                val value = checkNotNull(all[name]).lowercase()
+                listOf("slow", "fast", "медлен", "быстр").forEach {
+                    assertTrue(it !in value, "$name in $path has $it")
+                }
+            }
         }
     }
 }

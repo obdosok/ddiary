@@ -27,7 +27,7 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 
-private class IobProfile(timings: List<ManualInsulinTiming> = emptyList()) : ModelProfileRepository {
+internal class IobProfile(timings: List<ManualInsulinTiming> = emptyList()) : ModelProfileRepository {
     private val timings = MutableStateFlow(timings)
 
     override fun observe(): Flow<ModelProfile> = flowOf(ModelProfile(null, null, null, null))
@@ -45,7 +45,7 @@ private class IobProfile(timings: List<ManualInsulinTiming> = emptyList()) : Mod
     override suspend fun clearManualTiming(insulinId: String) = Unit
 }
 
-private class IobInsulin(initial: List<InsulinRecord> = emptyList()) : InsulinRangeReadRepository {
+internal class IobInsulin(initial: List<InsulinRecord> = emptyList()) : InsulinRangeReadRepository {
     val doses = MutableStateFlow(initial)
 
     override fun observeDosesBetween(fromUtcEpochMs: Long, toUtcEpochMs: Long): Flow<List<InsulinRecord>> = doses

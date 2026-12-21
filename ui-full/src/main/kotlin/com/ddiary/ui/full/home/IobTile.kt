@@ -23,6 +23,7 @@ import kotlin.math.floor
 
 internal class IobTile(
     val line: HomeTileLine,
+    val cobLine: HomeTileLine,
     val onClick: () -> Unit,
     val overlay: @Composable () -> Unit,
 )
@@ -34,8 +35,10 @@ internal fun rememberIobTile(iob: HomeIobState): IobTile {
     val noValue = stringResource(R.string.home_tile_model_no_value)
     val label = stringResource(R.string.home_tile_iob, iobValueText(iob, locale, noValue))
     val line = HomeTileLine(label, iobSpokenText(iob, locale))
+    val cobLabel = stringResource(R.string.home_tile_cob, cobValueText(iob, noValue))
     return IobTile(
         line = line,
+        cobLine = HomeTileLine(cobLabel, cobSpokenText(iob)),
         onClick = { popupOpen = true },
         overlay = { if (popupOpen) iobPopup(iob) { popupOpen = false } },
     )
@@ -46,11 +49,23 @@ private fun iobValueText(iob: HomeIobState, locale: Locale, noValue: String): St
     HomeIobState.Failed -> noValue
 }
 
+private fun cobValueText(iob: HomeIobState, noValue: String): String = when (iob) {
+    is HomeIobState.Measured -> Math.round(iob.cobGrams).toString()
+    HomeIobState.Failed -> noValue
+}
+
+@Composable
+private fun cobSpokenText(iob: HomeIobState): String = when (iob) {
+    HomeIobState.Failed -> stringResource(R.string.home_tile_model_no_data, COB_LABEL)
+    is HomeIobState.Measured ->
+        stringResource(R.string.home_tile_cob_content_description, cobValueText(iob, ""))
+}
+
 @Composable
 private fun iobSpokenText(iob: HomeIobState, locale: Locale): String = when (iob) {
     HomeIobState.Failed -> stringResource(
         R.string.home_tile_model_no_data,
-        stringResource(R.string.home_model_popup_title_iob),
+        IOB_LABEL,
     )
     is HomeIobState.Measured -> {
         val valueText = iobValueText(iob, locale, "")
@@ -73,7 +88,7 @@ private fun IobCurveOrigin.spokenRes() = when (this) {
 private fun iobPopup(iob: HomeIobState, onClose: () -> Unit) {
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text(stringResource(R.string.home_model_popup_title_iob)) },
+        title = { Text(stringResource(R.string.home_model_popup_title)) },
         text = {
             Column {
                 Text(stringResource(R.string.home_model_popup_iob))
@@ -84,11 +99,15 @@ private fun iobPopup(iob: HomeIobState, onClose: () -> Unit) {
                     }
                     Text(stringResource(curve), Modifier.padding(top = DdiaryDimensions.space2))
                 }
+                Text(stringResource(R.string.home_model_popup_cob), Modifier.padding(top = DdiaryDimensions.space2))
             }
         },
         confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.home_model_popup_close)) } },
     )
 }
 
+// The acronyms are the same in every locale (UI spec 0019 section 9).
+private const val IOB_LABEL = "IOB"
+private const val COB_LABEL = "COB"
 private const val IOB_ZERO_BELOW = 0.05
 private const val FRACTION_PLURAL_COUNT = 2

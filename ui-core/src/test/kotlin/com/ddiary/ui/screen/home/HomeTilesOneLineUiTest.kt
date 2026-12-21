@@ -51,16 +51,16 @@ class HomeTilesOneLineUiTest : HomeTilesFitSupport() {
 
     @Test
     fun everyFullTileTextHasOneLineInEnglish() {
-        showTiles(total = "24.5", lines = FullLines("IOB 2.1", "below 2%"))
-        assertEveryTileTextHasOneLine(expectedTexts = 15)
+        showTiles(total = "24.5", lines = FullLines("IOB 2.1", "COB 24", "below 2%"))
+        assertEveryTileTextHasOneLine(expectedTexts = 16)
         assertNoTextBelowScaleOneSize()
     }
 
     @Test
     @Config(qualifiers = "ru-rRU-w360dp-h800dp")
     fun everyFullTileTextHasOneLineInRussian() {
-        showTiles(total = "24,5", lines = FullLines("IOB 2,1", "ниже 2%"), tirTitle = RU_TIR_TITLE)
-        assertEveryTileTextHasOneLine(expectedTexts = 15)
+        showTiles(total = "24,5", lines = FullLines("IOB 2,1", "COB 24", "ниже 2%"), tirTitle = RU_TIR_TITLE)
+        assertEveryTileTextHasOneLine(expectedTexts = 16)
         assertNoTextBelowScaleOneSize()
     }
 
@@ -163,7 +163,7 @@ abstract class HomeTilesFitSupport {
         node.children.forEach { collectTexts(it, out) }
     }
 
-    protected class FullLines(val iob: String, val below: String)
+    protected class FullLines(val iob: String, val cob: String, val below: String)
 
     protected fun showTiles(total: String, lines: FullLines? = null, tirTitle: String = "TIR 24 h") {
         composeRule.setContent {
@@ -180,7 +180,10 @@ abstract class HomeTilesFitSupport {
                             meal = HomeMealTileUi("meal", "150", HomeAge.HoursMinutes(1, 59)),
                         ),
                         slots = ChartSlots().withTiles(
-                            HomeTileSlots(insulinLine = lines?.let { HomeTileLine(it.iob, it.iob) }),
+                            HomeTileSlots(
+                                insulinLine = lines?.let { HomeTileLine(it.iob, it.iob) },
+                                foodLine = lines?.let { HomeTileLine(it.cob, it.cob) },
+                            ),
                         ),
                         extraTile = {
                             statTile(

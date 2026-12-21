@@ -27,6 +27,7 @@ internal fun DdiaryApplication.forecastProvider(
         profile,
         logging.logger,
         logging.idGenerator,
+        ::absorptionTauFor,
     )
     return ForecastProvider(
         changes = dataChanges.observeChanges(),
