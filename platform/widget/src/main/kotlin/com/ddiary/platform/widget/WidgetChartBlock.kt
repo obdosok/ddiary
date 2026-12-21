@@ -28,11 +28,13 @@ private const val MIN_BITMAP_HEIGHT_PX = 50
 private const val LABEL_SIZE_SP = 10
 
 /**
- * The 4-hour line as an image with the hour labels at both ends, no axes (UI spec 0015 section 2); the image
+ * The 4-hour line (plus the forecast hour when drawn) as an image with the hour labels at both ends, no axes
+ * (UI spec 0015 section 2); the image
  * takes the height the other rows leave, [chartHeightDp] only sizes its bitmap.
  */
 @Composable
 internal fun ColumnScope.chartBlock(context: Context, state: WidgetState.Content, chartHeightDp: Int) {
+    val forecast = state.drawnForecast()
     val density = context.resources.displayMetrics.density
     val widthPx = (LocalSize.current.width.value * density).toInt().coerceIn(MIN_BITMAP_PX, MAX_BITMAP_PX)
     val heightPx = (chartHeightDp * density).toInt().coerceIn(MIN_BITMAP_HEIGHT_PX, MAX_BITMAP_HEIGHT_PX)
@@ -43,7 +45,7 @@ internal fun ColumnScope.chartBlock(context: Context, state: WidgetState.Content
         nowMs = state.nowMs,
         widthPx = widthPx.toFloat(),
         heightPx = heightPx.toFloat(),
-        rangeBandMgDl = state.extension.rangeBandMgDl,
+        overlays = ChartOverlays(state.extension.rangeBandMgDl, forecast?.points),
     )
     Image(
         provider = ImageProvider(renderChartBitmap(chart, widthPx, heightPx, chartColors(night))),
@@ -56,6 +58,6 @@ internal fun ColumnScope.chartBlock(context: Context, state: WidgetState.Content
     Row(modifier = GlanceModifier.fillMaxWidth()) {
         Text(format.format(Instant.ofEpochMilli(state.nowMs - WIDGET_WINDOW_MS)), style = style)
         Spacer(GlanceModifier.defaultWeight())
-        Text(format.format(Instant.ofEpochMilli(state.nowMs)), style = style)
+        Text(format.format(Instant.ofEpochMilli(widgetWindowEndMs(state.nowMs, forecast != null))), style = style)
     }
 }
