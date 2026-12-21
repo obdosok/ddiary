@@ -2,7 +2,8 @@ package com.ddiary.model
 
 /**
  * The personal coefficients of the queue: the solid pool rate R, the liquid phase rate R_L and the solid lag L
- * (spec 0011 Behavior 14). [PRIORS] are the Behavior 14 priors; T08.35 adds the manual override.
+ * (spec 0011 Behavior 14). [PRIORS] are the Behavior 14 priors; the manual override resolves in
+ * [GastricEmptyingParameters].
  */
 data class GastricEmptyingCoefficients(
     val poolKcalPerHour: Double,

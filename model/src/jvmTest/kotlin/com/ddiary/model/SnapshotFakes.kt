@@ -115,6 +115,12 @@ internal class FakeProfile : ModelProfileRepository {
 
     override suspend fun setManualCarbFactor(mgDlPerG: Double?) = Unit
 
+    override suspend fun setManualPoolKcalPerHour(kcalPerHour: Double?) = Unit
+
+    override suspend fun setManualLiquidKcalPerHour(kcalPerHour: Double?) = Unit
+
+    override suspend fun setManualSolidLagMinutes(minutes: Double?) = Unit
+
     override fun observeManualTimings(): Flow<List<ManualInsulinTiming>> = flowOrFailure(timingsFailure) { timings }
 
     override suspend fun setManualTiming(insulinId: String, peakMinutes: Double, durationMinutes: Double) = Unit

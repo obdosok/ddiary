@@ -263,4 +263,16 @@
     <string name="model_params_duration_hours_minutes">%1$d ч %2$d мин</string>
     <string name="model_params_duration_minutes">%1$d мин</string>
     <string name="model_params_weight_unit">кг</string>
+
+    <string name="model_params_emptying_solid">Опорожнение желудка, твёрдое</string>
+    <string name="model_params_emptying_liquid">Опорожнение желудка, жидкое</string>
+    <string name="model_params_emptying_lag">Задержка твёрдого</string>
+    <string name="model_params_emptying_rate_value">%1$d ккал/ч</string>
+    <string name="model_params_emptying_lag_value">%1$d мин</string>
+    <string name="model_params_emptying_rate_unit">ккал/ч</string>
+    <string name="model_params_emptying_lag_unit">мин</string>
+    <string name="model_params_emptying_origin_default">По умолчанию: средняя оценка</string>
+    <string name="model_params_emptying_solid_invalid">Введите целое число от 30 до 400</string>
+    <string name="model_params_emptying_liquid_invalid">Введите целое число от 30 до 600</string>
+    <string name="model_params_emptying_lag_invalid">Введите целое число от 0 до 120</string>
 </resources>

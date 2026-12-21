@@ -267,4 +267,16 @@
     <string name="model_params_duration_hours_minutes">%1$d h %2$d min</string>
     <string name="model_params_duration_minutes">%1$d min</string>
     <string name="model_params_weight_unit">kg</string>
+
+    <string name="model_params_emptying_solid">Stomach emptying, solid</string>
+    <string name="model_params_emptying_liquid">Stomach emptying, liquid</string>
+    <string name="model_params_emptying_lag">Solid start delay</string>
+    <string name="model_params_emptying_rate_value">%1$d kcal/h</string>
+    <string name="model_params_emptying_lag_value">%1$d min</string>
+    <string name="model_params_emptying_rate_unit">kcal/h</string>
+    <string name="model_params_emptying_lag_unit">min</string>
+    <string name="model_params_emptying_origin_default">Default: population estimate</string>
+    <string name="model_params_emptying_solid_invalid">Enter a whole number from 30 to 400</string>
+    <string name="model_params_emptying_liquid_invalid">Enter a whole number from 30 to 600</string>
+    <string name="model_params_emptying_lag_invalid">Enter a whole number from 0 to 120</string>
 </resources>

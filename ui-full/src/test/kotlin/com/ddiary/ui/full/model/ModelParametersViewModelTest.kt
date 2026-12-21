@@ -283,4 +283,91 @@ class ModelParametersViewModelTest {
         assertNull(viewModel.state.value.dialog)
         assertTrue(port.calls.isEmpty())
     }
+
+    private val emptyingTargets = listOf(
+        Triple(ModelDialogTarget.Emptying(EmptyingKind.SOLID_RATE), ModelFieldError.SOLID_RATE_RANGE, "solid"),
+        Triple(ModelDialogTarget.Emptying(EmptyingKind.LIQUID_RATE), ModelFieldError.LIQUID_RATE_RANGE, "liquid"),
+        Triple(ModelDialogTarget.Emptying(EmptyingKind.SOLID_LAG), ModelFieldError.SOLID_LAG_RANGE, "lag"),
+    )
+
+    @Test
+    fun emptyingBoundsAreWholeNumbersCheckedBeforeAnyPortCall() = runViewModelTest {
+        val port = FakeModelParametersPort()
+        val viewModel = viewModel(port)
+        val refused = listOf(
+            emptyingTargets[0] to listOf("29", "401", "0", "-5", "x", "120.5"),
+            emptyingTargets[1] to listOf("29", "601", "0", "180,5"),
+            emptyingTargets[2] to listOf("-1", "121", "x", "30.5"),
+        )
+        for ((target, texts) in refused) {
+            for (text in texts) {
+                viewModel.onOpen(target.first, DisplayUnit.MG_DL)
+                viewModel.type(text)
+                viewModel.onSave()
+                advanceUntilIdle()
+                assertEquals(target.second, viewModel.state.value.dialog?.error, "${target.third} $text")
+            }
+        }
+        assertTrue(port.calls.isEmpty())
+
+        val accepted = listOf(
+            emptyingTargets[0] to listOf("30" to "solid 30.0", "400" to "solid 400.0"),
+            emptyingTargets[1] to listOf("30" to "liquid 30.0", "600" to "liquid 600.0"),
+            emptyingTargets[2] to listOf("0" to "lag 0.0", "120" to "lag 120.0"),
+        )
+        for ((target, cases) in accepted) {
+            for ((text, call) in cases) {
+                viewModel.onOpen(target.first, DisplayUnit.MG_DL)
+                viewModel.type(text)
+                viewModel.onSave()
+                advanceUntilIdle()
+                assertEquals(call, port.calls.last())
+                assertNull(viewModel.state.value.dialog)
+            }
+        }
+    }
+
+    @Test
+    fun anEmptyEmptyingFieldAndUseDefaultBothClearTheManualValue() = runViewModelTest {
+        val port = FakeModelParametersPort()
+        val viewModel = viewModel(port)
+        for ((target, _, name) in emptyingTargets) {
+            viewModel.onOpen(target, DisplayUnit.MG_DL)
+            viewModel.type("")
+            viewModel.onSave()
+            advanceUntilIdle()
+            viewModel.onOpen(target, DisplayUnit.MG_DL)
+            viewModel.onClearOrUseDefault()
+            advanceUntilIdle()
+            assertEquals(listOf("$name null", "$name null"), port.calls.takeLast(2))
+        }
+    }
+
+    @Test
+    fun anEmptyingDialogOpensWithTheManualValueOnlyAndAZeroLagIsKept() = runViewModelTest {
+        val manual = sampleModel.copy(
+            solidRate = CoefficientRow(150.0, 120.0, ModelOrigin.MANUAL),
+            solidLag = CoefficientRow(0.0, 30.0, ModelOrigin.MANUAL),
+        )
+        val viewModel = viewModel(FakeModelParametersPort(manual))
+        viewModel.onOpen(ModelDialogTarget.Emptying(EmptyingKind.SOLID_RATE), DisplayUnit.MG_DL)
+        assertEquals("150", viewModel.state.value.dialog?.text)
+        viewModel.onOpen(ModelDialogTarget.Emptying(EmptyingKind.LIQUID_RATE), DisplayUnit.MG_DL)
+        assertEquals("", viewModel.state.value.dialog?.text)
+        viewModel.onOpen(ModelDialogTarget.Emptying(EmptyingKind.SOLID_LAG), DisplayUnit.MG_DL)
+        assertEquals("0", viewModel.state.value.dialog?.text)
+    }
+
+    @Test
+    fun aFailedEmptyingSaveIsLoggedOnceAndKeepsTheDialog() = runViewModelTest {
+        val port = FakeModelParametersPort().apply { failure = IllegalStateException("disk") }
+        val viewModel = viewModel(port)
+        viewModel.onOpen(ModelDialogTarget.Emptying(EmptyingKind.SOLID_RATE), DisplayUnit.MG_DL)
+        viewModel.type("150")
+        viewModel.onSave()
+        advanceUntilIdle()
+        assertEquals(true, viewModel.state.value.dialog?.saveFailed)
+        assertEquals("150", viewModel.state.value.dialog?.text)
+        assertEquals(1, logger.records.size)
+    }
 }

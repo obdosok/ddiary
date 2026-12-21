@@ -26,7 +26,7 @@ internal enum class ConvertedKind { ISF, CARB_FACTOR }
 private const val MIN_WEIGHT_KG = 20.0
 private const val MAX_WEIGHT_KG = 300.0
 private const val WEIGHT_SCALE = 10.0
-private val WHOLE_MINUTES = Regex("""^\d{1,6}$""")
+private val WHOLE_NUMBER = Regex("""^\d{1,6}$""")
 
 /**
  * Parsing, validation and number formatting of UI spec 0019 section 2. ISF and the carb factor are stored in
@@ -56,6 +56,17 @@ internal class ModelInput(private val formatter: GlucoseFormatter, private val l
             Entry.Valid(mgDl)
         } else {
             Entry.Invalid(ModelFieldError.NOT_POSITIVE)
+        }
+    }
+
+    /** Blank clears; otherwise a whole number within the bounds of [kind]. */
+    fun emptying(kind: EmptyingKind, text: String): Entry<Double?> {
+        if (text.isBlank()) return Entry.Valid(null)
+        val whole = text.trim().takeIf { WHOLE_NUMBER.matches(it) }?.toIntOrNull()
+        return if (whole != null && whole in kind.min..kind.max) {
+            Entry.Valid(whole.toDouble())
+        } else {
+            Entry.Invalid(kind.error)
         }
     }
 
@@ -89,7 +100,7 @@ internal class ModelInput(private val formatter: GlucoseFormatter, private val l
 
     /** A whole number of minutes above 0, or null. */
     private fun wholeMinutes(text: String): Int? =
-        text.trim().takeIf { WHOLE_MINUTES.matches(it) }?.toIntOrNull()?.takeIf { it > 0 }
+        text.trim().takeIf { WHOLE_NUMBER.matches(it) }?.toIntOrNull()?.takeIf { it > 0 }
 
     private fun decimal(value: Double, digits: Int): String =
         NumberFormat.getNumberInstance(locale).apply {

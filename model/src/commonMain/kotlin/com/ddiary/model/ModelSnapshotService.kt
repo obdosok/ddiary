@@ -47,11 +47,6 @@ class ModelSnapshotService(
                 .filter { it.status != GlucosePlausibilityStatus.IMPLAUSIBLE }
                 .map { GlucosePoint(it.eventTime.utcEpochMs, it.value.mgDl) }
         }
-        val timeline = MealTimeline.of(
-            mealReadings.map { TimedMeal(it.eventTime.utcEpochMs, it.meal) },
-            glucose,
-            timeMs + FORECAST_AHEAD_MS,
-        )
         val (parameters, defaults, curveFor) = guarded(
             traceId,
             timeMs,
@@ -63,6 +58,12 @@ class ModelSnapshotService(
             val (resolved, defaultSet) = resolveParameters(stored, records, timeMs, utcOffsetSeconds)
             Triple(resolved, defaultSet, curves(timings))
         }
+        val timeline = MealTimeline.of(
+            mealReadings.map { TimedMeal(it.eventTime.utcEpochMs, it.meal) },
+            glucose,
+            timeMs + FORECAST_AHEAD_MS,
+            parameters.gastricEmptying.coefficients(),
+        )
         val bolusDoses = records
             .filter { it.category == InsulinCategory.BOLUS && !it.isAirShot }
             .map { BolusDose(it.eventTime.utcEpochMs, it.dose.units, it.insulinId) }
@@ -90,7 +91,13 @@ class ModelSnapshotService(
             isf = IsfDefaults.fromTotalDailyDose(doses, timeMs, utcOffsetSeconds),
             carbFactor = CarbFactorDefaults.fromBodyWeight(stored.bodyWeightKg),
         )
-        val manual = ManualParameters(stored.manualIsfMgDlPerU, stored.manualCarbFactorMgDlPerG)
+        val manual = ManualParameters(
+            isf = stored.manualIsfMgDlPerU,
+            carbFactor = stored.manualCarbFactorMgDlPerG,
+            poolKcalPerHour = stored.manualPoolKcalPerHour,
+            liquidKcalPerHour = stored.manualLiquidKcalPerHour,
+            lagMinutes = stored.manualSolidLagMinutes,
+        )
         return ModelParameters.resolve(manual, defaults) to defaults
     }
 

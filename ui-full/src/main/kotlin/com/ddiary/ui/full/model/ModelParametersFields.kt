@@ -25,6 +25,7 @@ private class NumberFieldSpec(
     val error: ModelFieldError?,
     val onChange: (String) -> Unit,
     val suffix: String? = null,
+    val keyboardType: KeyboardType = KeyboardType.Decimal,
 )
 
 @Composable
@@ -48,6 +49,23 @@ internal fun dialogFields(dialog: ModelDialogState, actions: ModelParametersActi
             numberField(peak, enabled)
             numberField(duration, enabled)
         }
+        is ModelDialogTarget.Emptying -> numberField(
+            NumberFieldSpec(
+                label = emptyingLabel(dialog.target.kind),
+                value = dialog.text,
+                error = dialog.error,
+                onChange = actions.onTextChanged,
+                suffix = stringResource(
+                    if (dialog.target.kind == EmptyingKind.SOLID_LAG) {
+                        R.string.model_params_emptying_lag_unit
+                    } else {
+                        R.string.model_params_emptying_rate_unit
+                    },
+                ),
+                keyboardType = KeyboardType.Number,
+            ),
+            enabled,
+        )
         ModelDialogTarget.Weight -> numberField(
             NumberFieldSpec(
                 label = stringResource(R.string.model_params_weight),
@@ -98,7 +116,7 @@ private fun numberField(spec: NumberFieldSpec, enabled: Boolean) {
                 )
             }
         },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        keyboardOptions = KeyboardOptions(keyboardType = spec.keyboardType),
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = DdiaryDimensions.minTouchTarget),
@@ -109,4 +127,7 @@ private fun errorRes(error: ModelFieldError): Int = when (error) {
     ModelFieldError.WEIGHT_RANGE -> R.string.model_params_weight_invalid
     ModelFieldError.NOT_POSITIVE -> R.string.model_params_value_invalid
     ModelFieldError.TIMING_ORDER -> R.string.model_params_timing_invalid
+    ModelFieldError.SOLID_RATE_RANGE -> R.string.model_params_emptying_solid_invalid
+    ModelFieldError.LIQUID_RATE_RANGE -> R.string.model_params_emptying_liquid_invalid
+    ModelFieldError.SOLID_LAG_RANGE -> R.string.model_params_emptying_lag_invalid
 }
