@@ -11,6 +11,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.rememberTextMeasurer
 import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.ui.extension.ChartSlots
+import com.ddiary.ui.extension.HomeTileSlots
 import com.ddiary.ui.format.GlucoseFormatter
 import com.ddiary.ui.full.R
 import com.ddiary.ui.theme.DdiaryColors
@@ -29,8 +30,10 @@ fun rememberLevelBChartSlots(
     colors: RangeColors,
     formatter: GlucoseFormatter,
     unit: DisplayUnit,
+    iob: HomeIobState? = null,
 ): ChartSlots {
-    if (state == null) return ChartSlots()
+    val iobTile = iob?.let { rememberIobTile(it) }
+    if (state == null) return ChartSlots().withTiles(iobTile.tileSlots())
     val range = state.range
     val lowValue = formatter.formatValue(range.low, unit)
     val highValue = formatter.formatValue(range.high, unit)
@@ -76,5 +79,11 @@ fun rememberLevelBChartSlots(
                 rangeDescription = rangeDescription,
             )
         },
-    )
+    ).withTiles(iobTile.tileSlots())
 }
+
+private fun IobTile?.tileSlots() = HomeTileSlots(
+    insulinLine = this?.line,
+    insulinOnClick = this?.onClick,
+    insulinOverlay = this?.overlay,
+)

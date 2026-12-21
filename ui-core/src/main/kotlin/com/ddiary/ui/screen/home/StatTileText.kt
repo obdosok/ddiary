@@ -3,6 +3,7 @@ package com.ddiary.ui.screen.home
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
@@ -41,3 +42,11 @@ internal fun tileValue(number: String, unit: String?, numberStyle: TextStyle, un
             withStyle(unitStyle.toSpanStyle().copy(fontSize = relativeSize)) { append(unit) }
         }
     }
+
+/** The same tile with its full [content], for a tile that has the extra meta line. */
+@Composable
+fun statTile(
+    content: StatTileContent,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+) = statTileOf(content, contentDescription, modifier)

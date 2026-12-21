@@ -16,4 +16,13 @@ class ChartSlots(
     val headerDelta: (@Composable () -> Unit)? = null,
     val headerMeta: (@Composable () -> Unit)? = null,
     val extraTiles: (@Composable () -> Unit)? = null,
-)
+) {
+    /** Extras of the Home Insulin and Food tiles; set only through [withTiles] so the constructor stays small. */
+    var tiles: HomeTileSlots = HomeTileSlots()
+        private set
+
+    fun withTiles(tiles: HomeTileSlots): ChartSlots =
+        ChartSlots(lineStyle, background, headerTrailing, headerDelta, headerMeta, extraTiles).also {
+            it.tiles = tiles
+        }
+}

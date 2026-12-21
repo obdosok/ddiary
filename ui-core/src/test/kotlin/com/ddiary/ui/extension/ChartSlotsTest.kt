@@ -18,6 +18,10 @@ class ChartSlotsTest {
         assertNull(slots.headerTrailing)
         assertNull(slots.headerMeta)
         assertNull(slots.extraTiles)
+        assertNull(slots.tiles.insulinLine)
+        assertNull(slots.tiles.insulinOnClick)
+        assertNull(slots.tiles.insulinOverlay)
+        assertNull(slots.tiles.foodLine)
     }
 
     @Test

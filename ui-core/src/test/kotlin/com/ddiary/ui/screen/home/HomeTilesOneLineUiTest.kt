@@ -18,6 +18,9 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ddiary.ui.extension.ChartSlots
+import com.ddiary.ui.extension.HomeTileLine
+import com.ddiary.ui.extension.HomeTileSlots
 import com.ddiary.ui.theme.DdiaryTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -44,6 +47,21 @@ class HomeTilesOneLineUiTest : HomeTilesFitSupport() {
     fun everyTileTextHasOneLineInRussian() {
         showTiles(total = "24,5")
         assertEveryTileTextHasOneLine(expectedTexts = 13)
+    }
+
+    @Test
+    fun everyFullTileTextHasOneLineInEnglish() {
+        showTiles(total = "24.5", lines = FullLines("IOB 2.1", "below 2%"))
+        assertEveryTileTextHasOneLine(expectedTexts = 15)
+        assertNoTextBelowScaleOneSize()
+    }
+
+    @Test
+    @Config(qualifiers = "ru-rRU-w360dp-h800dp")
+    fun everyFullTileTextHasOneLineInRussian() {
+        showTiles(total = "24,5", lines = FullLines("IOB 2,1", "ниже 2%"))
+        assertEveryTileTextHasOneLine(expectedTexts = 15)
+        assertNoTextBelowScaleOneSize()
     }
 
     @Test
@@ -145,7 +163,9 @@ abstract class HomeTilesFitSupport {
         node.children.forEach { collectTexts(it, out) }
     }
 
-    protected fun showTiles(total: String) {
+    protected class FullLines(val iob: String, val below: String)
+
+    protected fun showTiles(total: String, lines: FullLines? = null) {
         composeRule.setContent {
             DdiaryTheme(darkTheme = false) {
                 Box(Modifier.padding(horizontal = 16.dp)) {
@@ -159,11 +179,12 @@ abstract class HomeTilesFitSupport {
                             carbsLast24hText = "150",
                             meal = HomeMealTileUi("meal", "150", HomeAge.HoursMinutes(1, 59)),
                         ),
+                        slots = ChartSlots().withTiles(
+                            HomeTileSlots(insulinLine = lines?.let { HomeTileLine(it.iob, it.iob) }),
+                        ),
                         extraTile = {
                             statTile(
-                                label = "TIR 24 h",
-                                valueText = "72%",
-                                secondaryText = "70–180",
+                                content = StatTileContent("TIR 24 h", "72%", "70–180", extraText = lines?.below),
                                 contentDescription = null,
                             )
                         },

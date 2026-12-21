@@ -63,6 +63,25 @@ class TimeInRangeTileUiTest {
         ).assertIsDisplayed()
     }
 
+    @Test
+    fun measuredShowsTheTimeBelowRangeAsAWholePercent() {
+        showTile(TimeInRange.Measured(percent = 88, coverage = 0.9, belowShare = 0.02))
+
+        composeRule.onNodeWithText("below 2%", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun noBelowLineWhileLoading() {
+        showTile(null)
+        composeRule.onNodeWithText("below", substring = true, useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun noBelowLineWithNoData() {
+        showTile(TimeInRange.NoData)
+        composeRule.onNodeWithText("below", substring = true, useUnmergedTree = true).assertDoesNotExist()
+    }
+
     private fun showTile(tir: TimeInRange?) {
         composeRule.setContent {
             DdiaryTheme(darkTheme = false) {

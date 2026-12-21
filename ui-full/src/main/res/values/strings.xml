@@ -20,6 +20,17 @@
     <string name="full_tir_value">%1$d%%</string>
     <string name="full_tir_no_data">—</string>
     <string name="full_tir_coverage">data %1$d%%</string>
+    <string name="full_tir_below">below %1$d%%</string>
+    <string name="home_tile_iob">IOB %1$s</string>
+    <string name="home_tile_iob_content_description">IOB %1$s of effect still to come, %2$s</string>
+    <string name="home_tile_iob_curve_default">default curve</string>
+    <string name="home_tile_iob_curve_manual">your timing</string>
+    <string name="home_tile_model_no_data">%1$s, no data</string>
+    <string name="home_model_popup_title_iob">IOB</string>
+    <string name="home_model_popup_iob">The part of your bolus doses\' glucose-lowering effect still to come on the insulin curve, in units. It is not insulin in the blood and not a dose recommendation. The default curve lasts 5 h; a shorter curve can miss a late low. A personal curve replaces it only after a backtest.</string>
+    <string name="home_model_popup_curve_default">Curve: default for your insulin</string>
+    <string name="home_model_popup_curve_manual">Curve: your timing</string>
+    <string name="home_model_popup_close">Close</string>
     <string name="full_tir_content_description">Time in range, last 24 hours, %1$d percent, range %2$s</string>
     <string name="full_tir_range_description">%1$s to %2$s %3$s</string>
     <string name="full_trend_separator">" · "</string>

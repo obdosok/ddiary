@@ -34,6 +34,8 @@ import com.ddiary.ui.chart.ChartSpan
 import com.ddiary.ui.chart.ChartViewport
 import com.ddiary.ui.chart.chartGutters
 import com.ddiary.ui.extension.ChartSlots
+import com.ddiary.ui.extension.HomeTileLine
+import com.ddiary.ui.extension.HomeTileSlots
 import com.ddiary.ui.format.GlucoseFormatter
 import com.ddiary.ui.format.UnitLabels
 import com.ddiary.ui.screen.chart.ChartScreenActions
@@ -112,6 +114,35 @@ class HomeOneScreenLayoutUiTest {
             homeScrollRange().maxValue(),
             "Home must not scroll with the band; the chart canvas is ${chartCanvasHeightPx()} px high",
         )
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w360dp-h640dp")
+    fun fullTilesKeepTheGlucosePlotMinimumOn360By640() {
+        showHome(baseState(), withActivity = true, fullTiles = true)
+        assertPlotAtLeastItsMinimum()
+    }
+
+    @Test
+    fun fullTilesBandAndChartFitOneScreenAtFontScaleOne() {
+        showHome(baseState(), withActivity = true, fullTiles = true)
+        assertEquals(0f, homeScrollRange().maxValue(), "Home must not scroll with the full tiles")
+        assertPlotAtLeastItsMinimum()
+    }
+
+    @Test
+    @Config(fontScale = 1.3f)
+    fun fullTilesBandAndChartFitOneScreenAtFontScale13() {
+        showHome(baseState(), withActivity = true, fullTiles = true)
+        assertEquals(0f, homeScrollRange().maxValue(), "Home must not scroll with the full tiles at font scale 1.3")
+        assertPlotAtLeastItsMinimum()
+    }
+
+    private fun assertPlotAtLeastItsMinimum() {
+        val density = composeRule.density
+        val gutters = chartGutters(density, bandPresent = true)
+        val plotDp = with(density) { (chartCanvasHeightPx() - gutters.top - gutters.bottom).toDp().value }
+        assertTrue(plotDp >= 124f - 0.5f, "the glucose plot $plotDp dp must keep 124 dp")
     }
 
     @Test
@@ -282,18 +313,21 @@ class HomeOneScreenLayoutUiTest {
         loadError = false,
     )
 
-    private fun baseSlots(): ChartSlots = ChartSlots(
+    private fun baseSlots(fullTiles: Boolean = false): ChartSlots = ChartSlots(
         extraTiles = {
             statTile(
-                label = "TIR",
-                valueText = "72%",
-                secondaryText = null,
+                content = StatTileContent(
+                    label = "TIR",
+                    valueText = "72%",
+                    secondaryText = if (fullTiles) "70–180" else null,
+                    extraText = "below 2%".takeIf { fullTiles },
+                ),
                 contentDescription = "TIR 24 h",
             )
         },
-    )
+    ).withTiles(HomeTileSlots(insulinLine = HomeTileLine("IOB 2.1", "IOB 2.1").takeIf { fullTiles }))
 
-    private fun showHome(state: HomeUiState, withActivity: Boolean = false) {
+    private fun showHome(state: HomeUiState, withActivity: Boolean = false, fullTiles: Boolean = false) {
         composeRule.setContent {
             DdiaryTheme(darkTheme = false) {
                 homeScreen(
@@ -301,7 +335,7 @@ class HomeOneScreenLayoutUiTest {
                     actions = HomeActions(onRetryLoad = {}),
                     chart = sampleChart(withActivity),
                     contentPadding = PaddingValues(top = CONTENT_TOP_DP.dp, bottom = CONTENT_BOTTOM_DP.dp),
-                    slots = baseSlots(),
+                    slots = baseSlots(fullTiles),
                 )
             }
         }

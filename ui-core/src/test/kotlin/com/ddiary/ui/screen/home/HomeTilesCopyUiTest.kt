@@ -1,8 +1,15 @@
 package com.ddiary.ui.screen.home
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import com.ddiary.ui.extension.ChartSlots
+import com.ddiary.ui.extension.HomeTileLine
+import com.ddiary.ui.extension.HomeTileSlots
 import com.ddiary.ui.theme.DdiaryTheme
 import kotlin.test.Test
 import org.junit.Rule
@@ -38,6 +45,41 @@ class HomeTilesCopyUiTest {
         )
         composeRule.onNodeWithText("1 h 59 m", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithText("2 h", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun withTheDefaultSlotsTheInsulinTileHasNoModelLineAndNoTap() {
+        showTiles(HomeTilesUi("7", HomeAge.Minutes(5), "7", 7, 7))
+        composeRule.onNodeWithText("IOB", substring = true, useUnmergedTree = true).assertDoesNotExist()
+        composeRule.onNodeWithText("COB", substring = true, useUnmergedTree = true).assertDoesNotExist()
+        composeRule.onAllNodes(hasClickAction()).assertCountEquals(0)
+    }
+
+    @Test
+    fun aSlotLineAndTapShowOnTheInsulinTileAndTheFoodTileTapStillOpensTheMeal() {
+        var opened: String? = null
+        var tapped = false
+        composeRule.setContent {
+            DdiaryTheme(darkTheme = false) {
+                statTileGrid(
+                    tiles = HomeTilesUi(
+                        "7", HomeAge.Minutes(5), "7", 7, 7, meal = HomeMealTileUi("m1", "45", HomeAge.Minutes(9)),
+                    ),
+                    onMealClick = { opened = it },
+                    slots = ChartSlots().withTiles(
+                        HomeTileSlots(
+                            insulinLine = HomeTileLine("Extra 1", "extra one"),
+                            insulinOnClick = { tapped = true },
+                        ),
+                    ),
+                )
+            }
+        }
+        composeRule.onNodeWithText("Extra 1", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Insulin, 7 units, 5 minutes ago, extra one").performClick()
+        composeRule.onNodeWithText("Meal", useUnmergedTree = true).performClick()
+        kotlin.test.assertTrue(tapped)
+        kotlin.test.assertEquals("m1", opened)
     }
 
     private fun showTiles(tiles: HomeTilesUi) {
