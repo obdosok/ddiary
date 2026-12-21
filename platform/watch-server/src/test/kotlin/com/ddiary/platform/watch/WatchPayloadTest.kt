@@ -97,4 +97,77 @@ class WatchPayloadTest {
         val json = buildInfoJson(input(reading(100.0, NOW), extension = WatchExtension(delta = "a\"b\\c")))
         assertEquals(true, "\"delta\":\"a\\\"b\\\\c\"" in json)
     }
+
+    private fun treatmentOf(
+        treatment: WatchTreatment = WatchTreatment.NONE,
+        extension: WatchExtension = WatchExtension.EMPTY,
+    ) = buildInfoJson(
+        WatchPayloadInput(NOW, DisplayUnit.MG_DL, reading(120.0, NOW - 1000), null, 55, extension, treatment),
+    ).substringAfter("\"treatment\":").substringBefore(",\"pump\"")
+
+    @Test
+    fun treatmentIsEmptyWhenEverythingIsAbsent() {
+        assertEquals("{}", treatmentOf())
+    }
+
+    @Test
+    fun bolusAndMealAreServedWithTheirFieldNames() {
+        val treatment = WatchTreatment(WatchBolus(4.5, NOW - 60_000), WatchMeal("45 g", NOW - 120_000))
+        assertEquals(
+            "{\"insulin\":4.5,\"time\":${NOW - 60_000},\"food\":\"45 g\",\"foodTime\":${NOW - 120_000}}",
+            treatmentOf(treatment),
+        )
+        assertEquals("{\"insulin\":2.0,\"time\":5}", treatmentOf(WatchTreatment(WatchBolus(2.0, 5))))
+        assertEquals("{\"food\":\"9 g\",\"foodTime\":6}", treatmentOf(WatchTreatment(meal = WatchMeal("9 g", 6))))
+    }
+
+    @Test
+    fun levelFValuesAreServedAfterTheTreatmentAndAbsentOnesAreOmitted() {
+        val extension = WatchExtension(predictIob = "1.2u", predictBwp = "in 1 h ~140 (110–170)")
+        assertEquals(
+            "{\"predictIOB\":\"1.2u\",\"predictBWP\":\"in 1 h ~140 (110–170)\"}",
+            treatmentOf(extension = extension),
+        )
+        assertEquals("{\"predictIOB\":\"1.2u\"}", treatmentOf(extension = WatchExtension(predictIob = "1.2u")))
+        val both = treatmentOf(WatchTreatment(WatchBolus(1.0, 7)), WatchExtension(predictIob = "0.0u"))
+        assertEquals("{\"insulin\":1.0,\"time\":7,\"predictIOB\":\"0.0u\"}", both)
+    }
+
+    @Test
+    fun emptyExtensionServesNoLevelBOrFField() {
+        val json = buildInfoJson(
+            WatchPayloadInput(
+                NOW, DisplayUnit.MG_DL, reading(120.0, NOW - 1000), emptyList(), 55, WatchExtension.EMPTY,
+                WatchTreatment(WatchBolus(1.0, 7), WatchMeal("9 g", 6)),
+            ),
+        )
+        assertEquals(false, "predict" in json)
+        assertEquals(true, "\"hypoAlert\":false" in json)
+    }
+
+    @Test
+    fun hypoAlertFollowsTheExtension() {
+        val json = buildInfoJson(
+            input(reading(60.0, NOW - 1000), extension = WatchExtension(hypoAlert = true)),
+        )
+        assertEquals(true, "\"hypoAlert\":true,\"dim\":false" in json)
+    }
+
+    @Test
+    fun forecastLinesAndGraphEndFollowTheExtension() {
+        val readings = listOf(reading(110.0, NOW - 60_000))
+        val line = WatchLine("predict", "0xBB86FC", listOf(WatchPoint(NOW + 300_000, 120.0)))
+        val withEnd = buildInfoJson(
+            input(
+                readings.first(),
+                graph = readings,
+                extension = WatchExtension(graphLines = listOf(line), graphEnd = NOW + 300_000),
+            ),
+        )
+        assertEquals(true, "\"end\":${NOW + 300_000}," in withEnd)
+        val drawn = "{\"name\":\"predict\",\"color\":\"0xBB86FC\",\"points\":[[${NOW + 300_000},120]]}"
+        assertEquals(true, drawn in withEnd)
+        val without = buildInfoJson(input(readings.first(), graph = readings))
+        assertEquals(true, "\"end\":$NOW," in without)
+    }
 }

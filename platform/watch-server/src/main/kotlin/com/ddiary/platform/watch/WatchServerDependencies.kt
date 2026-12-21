@@ -14,4 +14,6 @@ data class WatchServerDependencies(
     val batteryPercent: () -> Int = { -1 },
     /** Called on every request, so a `full` extension follows the current reading (T11.35). */
     val extension: suspend () -> WatchExtension = { WatchExtension.EMPTY },
+    /** Level A last bolus and meal, served by both apps (D251); read on every request. */
+    val treatment: suspend () -> WatchTreatment = { WatchTreatment.NONE },
 )
