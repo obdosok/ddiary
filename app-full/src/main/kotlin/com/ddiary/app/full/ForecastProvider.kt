@@ -39,7 +39,7 @@ internal class ForecastSources(
  * Builds the [ForecastContext] from the diary ports and the `:model` snapshot and runs the one engine instance
  * on every glucose, meal or insulin change and on every background tick (ADR 0014 Section 5; spec 0012).
  * A burst of triggers runs once more, never in parallel; a failed run logs a code and a redacted error only
- * and leaves [forecast] empty (`null`), never an exception for the UI.
+ * and sets [forecast] to [ForecastState.Failed], never an exception for the UI.
  */
 internal class ForecastProvider(
     private val changes: Flow<DataChange>,
@@ -51,13 +51,13 @@ internal class ForecastProvider(
     private val modelChanges: Flow<Unit> = emptyFlow(),
 ) : BackgroundJob {
     private val triggers = Channel<Unit>(Channel.CONFLATED)
-    private val latest = MutableStateFlow<ForecastResult?>(null)
+    private val latest = MutableStateFlow<ForecastState>(ForecastState.Loading)
     private var collector: Job? = null
     private val latestContext = AtomicReference<ForecastContext?>(null)
     private val whatIf = WhatIfSimulation(engine)
 
-    /** The latest forecast; `null` until the first run and after a failed run. */
-    val forecast: StateFlow<ForecastResult?> = latest
+    /** The latest forecast: [ForecastState.Loading] until the first run, [ForecastState.Failed] after a failed run. */
+    val forecast: StateFlow<ForecastState> = latest
 
     /**
      * One What-if run of [units] over the same [ForecastContext] as the live forecast (module spec 0012 rule 2);
@@ -98,7 +98,7 @@ internal class ForecastProvider(
             failures.error(RUN_FAILED, failure)
             latestContext.set(null)
         }
-        latest.value = outcome.getOrNull()
+        latest.value = outcome.getOrNull()?.let(ForecastState::Ready) ?: ForecastState.Failed
     }
 
     /**

@@ -1,27 +1,58 @@
 package com.ddiary.app.full
 
+import com.ddiary.forecast.ForecastBasis
 import com.ddiary.forecast.ForecastHealth
 import com.ddiary.forecast.ForecastPoint
 import com.ddiary.forecast.ForecastResult
+import com.ddiary.forecast.InsulinCurveOrigin
 import com.ddiary.ui.full.forecast.ForecastUiPoint
 import com.ddiary.ui.full.forecast.ForecastUiState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 
 class ForecastUiMapperTest {
-    private fun result(health: ForecastHealth, points: List<ForecastPoint> = emptyList()) = ForecastResult(
+    private fun result(
+        health: ForecastHealth,
+        points: List<ForecastPoint> = emptyList(),
+        basis: ForecastBasis = ForecastBasis(InsulinCurveOrigin.DEFAULT, null),
+    ) = ForecastResult(
         points = points,
         modelId = "baseline-physiological",
         modelVersion = 1,
         parameterVersions = emptyList(),
         health = health,
         lowConfidenceFromMinutes = LOW_CONFIDENCE_MINUTES,
+        basis = basis,
     )
 
     @Test
-    fun noResultIsHiddenWhileLoadingOrAfterAFailedRun() {
-        assertEquals(ForecastUiState.Hidden, null.toForecastUiState())
+    fun loadingIsHiddenAndAFailedRunIsUnavailable() {
+        assertEquals(ForecastUiState.Hidden, ForecastState.Loading.toForecastUiState())
+        assertEquals(ForecastUiState.Unavailable, ForecastState.Failed.toForecastUiState())
+    }
+
+    @Test
+    fun aReadyStateMapsItsResult() {
+        val ready = ForecastState.Ready(result(ForecastHealth.INSUFFICIENT_DATA))
+        assertEquals(ForecastUiState.InsufficientData, ready.toForecastUiState())
+    }
+
+    @Test
+    fun aStaleResultShowsTheRealReadingAge() {
+        val stale = result(ForecastHealth.STALE, basis = ForecastBasis(InsulinCurveOrigin.DEFAULT, 25))
+        assertEquals(ForecastUiState.Stale(minutes = 25), stale.toForecastUiState())
+    }
+
+    @Test
+    fun theCaveatShowsOnlyForTheDefaultCurve() {
+        val points = listOf(ForecastPoint(1_000L, 100.0, 90.0, 118.0))
+        val manual = result(ForecastHealth.OK, points, ForecastBasis(InsulinCurveOrigin.MANUAL, 2))
+        assertNull(assertIs<ForecastUiState.Success>(manual.toForecastUiState()).defaultInsulinCurveHours)
+        val default = result(ForecastHealth.OK, points, ForecastBasis(InsulinCurveOrigin.DEFAULT, 2))
+        val shown = assertIs<ForecastUiState.Success>(default.toForecastUiState())
+        assertEquals(DEFAULT_CURVE_HOURS, shown.defaultInsulinCurveHours)
     }
 
     @Test
@@ -44,8 +75,7 @@ class ForecastUiMapperTest {
     @Test
     fun insufficientDataAndStaleMapToTheirOwnStates() {
         assertEquals(ForecastUiState.InsufficientData, result(ForecastHealth.INSUFFICIENT_DATA).toForecastUiState())
-        assertEquals(ForecastUiState.Stale(minutes = null), result(ForecastHealth.STALE).toForecastUiState())
-    }
+            }
 
     private companion object {
         const val LOW_CONFIDENCE_MINUTES = 120

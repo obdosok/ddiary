@@ -13,12 +13,14 @@ import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.glucose.GlucoseValue
 import com.ddiary.domain.meal.MealRecord
 import com.ddiary.forecast.BaselineForecastEngine
+import com.ddiary.forecast.ForecastBasis
 import com.ddiary.forecast.ForecastContext
 import com.ddiary.forecast.ForecastHealth
 import com.ddiary.forecast.ForecastPoint
 import com.ddiary.forecast.HypotheticalDose
 import com.ddiary.forecast.ForecastResult
 import com.ddiary.forecast.GlucoseForecastEngine
+import com.ddiary.forecast.InsulinCurveOrigin
 import com.ddiary.forecast.MealSpeedClass
 import com.ddiary.model.ModelParameterSet
 import com.ddiary.model.ModelSnapshot
@@ -65,7 +67,7 @@ class ForecastProviderTest {
             synchronized(contexts) { contexts += context }
             gate?.await()
             engineFailure?.let { throw it }
-            return ForecastResult(emptyList(), modelId, modelVersion, emptyList(), ForecastHealth.OK, null)
+            return ForecastResult(emptyList(), modelId, modelVersion, emptyList(), ForecastHealth.OK, null, BASIS)
         }
     }
 
@@ -192,7 +194,7 @@ class ForecastProviderTest {
         meals = listOf(meal(ageMin = 10, carbs = 55.5, fat = 1.0, protein = 1.0))
         snapshotFailure = ModelSnapshotException(ModelSnapshotException.Reason.DIARY_READ_FAILED)
         provider.run()
-        assertNull(provider.forecast.value)
+        assertEquals(ForecastState.Failed, provider.forecast.value)
         val record = logged.single()
         assertEquals(ForecastProvider.RUN_FAILED, record.eventCode)
         assertEquals("trace-1", record.traceId.value)
@@ -201,11 +203,29 @@ class ForecastProviderTest {
     }
 
     @Test
+    fun theInitialStateIsLoadingNotFailed() {
+        assertEquals(ForecastState.Loading, provider().forecast.value)
+    }
+
+    @Test
+    fun aFailedRunRecoversOnTheNextSuccessfulRunAndLogsOncePerFailure() = runBlocking {
+        val provider = provider()
+        snapshotFailure = ModelSnapshotException(ModelSnapshotException.Reason.DIARY_READ_FAILED)
+        withTimeout(TIMEOUT_MS) { provider.run() }
+        assertEquals(ForecastState.Failed, provider.forecast.value)
+        assertEquals(1, logged.size)
+        snapshotFailure = null
+        withTimeout(TIMEOUT_MS) { provider.run() }
+        assertTrue(provider.forecast.value is ForecastState.Ready)
+        assertEquals(1, logged.size)
+    }
+
+    @Test
     fun anEngineExceptionIsLoggedOnceWithoutItsMessage() = runBlocking {
         engineFailure = IllegalStateException("glucose 142 dose 4.5")
         val provider = provider()
         provider.run()
-        assertNull(provider.forecast.value)
+        assertEquals(ForecastState.Failed, provider.forecast.value)
         val text = logged.single().toString()
         assertFalse(listOf("142", "4.5").any { it in text })
     }
@@ -215,7 +235,7 @@ class ForecastProviderTest {
         readings = listOf(reading(ageMin = 25, mgDl = 142.0))
         val provider = provider(BaselineForecastEngine())
         provider.run()
-        assertEquals(ForecastHealth.STALE, provider.forecast.value?.health)
+        assertEquals(ForecastHealth.STALE, (provider.forecast.value as ForecastState.Ready).result.health)
         assertTrue(logged.isEmpty())
     }
 
@@ -224,7 +244,8 @@ class ForecastProviderTest {
         readings = emptyList()
         val provider = provider(BaselineForecastEngine())
         provider.run()
-        assertEquals(ForecastHealth.INSUFFICIENT_DATA, provider.forecast.value?.health)
+        val ready = provider.forecast.value as ForecastState.Ready
+        assertEquals(ForecastHealth.INSUFFICIENT_DATA, ready.result.health)
     }
 
     @Test
@@ -300,6 +321,7 @@ class ForecastProviderTest {
                 emptyList(),
                 ForecastHealth.OK,
                 null,
+                BASIS,
             )
         }
     }
@@ -333,6 +355,7 @@ class ForecastProviderTest {
 
     private companion object {
         const val NOW = 1_700_000_000_000L
+        val BASIS = ForecastBasis(InsulinCurveOrigin.DEFAULT, null)
         const val MINUTE = 60_000L
         const val TIMEOUT_MS = 5_000L
         const val POLL_MS = 5L
