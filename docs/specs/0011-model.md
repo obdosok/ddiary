@@ -148,6 +148,12 @@ Level F KMP module, `full` only (`com.ddiary.model`). See [spec 6.1–6.6](../sp
     - **Learning excludes hypo episodes:** a rescue part and carbs logged during a low never enter any fit (Behavior 13).
     - **Coefficients.** Each records the range it was measured over. A use outside that range is named where it is used, in the spec text or in a code comment linking here. All values are priors. No fit on the owner's data is planned: the owner dropped the backtest (T08.34) on 2026-12-21 and judges plausibility himself on everyday meals. If he asks for a fit, it is pooled over all of his meals, and a coefficient that does not earn a visible improvement across the whole history is not added (owner).
 
+      **What rests on what.**
+      - **Research:** the structure. Liquids empty ahead of solids and do not wait for them; solids empty near-linearly after an initial lag; emptying is limited by calories; and the 70 mg/dL low threshold.
+      - **The owner (`observation`, one person):** there is no fat brake, from his 115 meals, and chocolate behaves like ice cream.
+      - **`hypothesis`:** almost every number. That is $\delta_o$, the sugars ramp, $R$, the size of $R_L$, $L$, $T_A$, $D_G$, the cluster rule, the lag that does not restart, liquids not slowed by a full stomach, and the rescue thresholds other than 70 mg/dL.
+      - The table below holds the details.
+
       | Symbol | Meaning | Value | Source | Evidence | Range measured over | Quantity measured | Status |
       | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
       | $\delta_o$ | dissolved fraction, not liquid or unknown, at $s \le 0.2$ | 0.35 (0.3–0.4) | fit to the six points of [4], with the other values as below | `hypothesis` | two 121 g carbohydrate soft mixed meals; their fat and protein assumed (60–150 and 300–400 kcal; abstract only) | plasma glucose appearance (tracer) | prior; no fit planned |
@@ -188,6 +194,14 @@ Level F KMP module, `full` only (`com.ddiary.model`). See [spec 6.1–6.6](../sp
       | Buckwheat 200 g with a cutlet, then ice cream 100 g at +45 min | 6 / 25 / 46 min | 6 / 25 / 46 min |
 
       In the second sequence the buckwheat itself is half absorbed at 100 min instead of 79, because the bun's kcal join its pool. Single foods for the "not modelled" list below: cake 80 g (40 g carbs, $s$ 0.55, 16 g fat) at 12 / 46 / 119 min, a white bun at 13 / 76 / 135 min and spaghetti at 14 / 78 / 139 min.
+    - **Long meals** (5 % / 50 % / 90 % absorbed, from when eaten): the owner observes that these raise his glucose for 3 h or more, and the model agrees through the pool's kcal alone (`observation`, one person).
+
+      | Meal | Absorbed |
+      | :--- | :--- |
+      | Pizza 300 g (770 kcal) | 22 / 142 / 336 min |
+      | Pancakes with cheese and ham | 18 / 128 / 293 min |
+      | Spaghetti bolognese 350 g | 20 / 124 / 272 min |
+
     - **Inputs of the cases** (carbs, fat and protein in g; texture; sugars share $s$). They are the dictionary `F` of the case script, so the script and this table are one source. In the "Texture unknown" column the texture is unknown and the sugars share is as stated.
 
       | Item | Carbs | Fat | Protein | Texture | $s$ |
@@ -211,6 +225,9 @@ Level F KMP module, `full` only (`com.ddiary.model`). See [spec 6.1–6.6](../sp
       | Pancakes with butter | 60 | 20 | 12 | not liquid | 0.1 |
       | [4] fast meal | 121 | 5 | 15 | unknown | unknown (0) |
       | [4] slower meal | 121 | 22 | 38 | unknown | unknown (0) |
+      | Pizza 300 g | 90 | 30 | 35 | not liquid | 0.05 |
+      | Pancakes with cheese and ham | 60 | 30 | 30 | not liquid | 0.1 |
+      | Spaghetti bolognese 350 g | 75 | 20 | 30 | not liquid | 0.08 |
 
       The [4] carbohydrate is the paper's 121 g. Their fat and protein are **assumptions** within the ranges named in the $\delta_o$ row (about 105 and 350 kcal), because only the abstract was available.
 
@@ -225,6 +242,11 @@ Level F KMP module, `full` only (`com.ddiary.model`). See [spec 6.1–6.6](../sp
         - **Large:** a 767 kcal fatty dinner is about 44 % absorbed by 2 h, below what the owner's sensor curves show.
         - **Caveats:** [16] tracks a solid marker, so it is not like for like. [4]'s tracer meal of similar size had about 35 % by 2 h, so the large-meal side is the weaker of the two.
         - **The leading hypothesis** is a size-dependent $R$ (Hunt, research 0011 [11]). It is not added now ([D437](../journal.md)). It would be the first question for a fit on the owner's data, if he asks for one.
+      - **Small meals are timed by the fixed delays, not by the kcal queue:**
+        - buckwheat 20 g comes out at 10 / 64 / 120 min, though its pool of about 75 kcal empties in about 40 min;
+        - with $L$ = 0 it would be 8 / 40 / 95 min, and with a flat 10 min gut stage 6 / 47 / 73 min;
+        - both delays are `hypothesis`, and $L$'s row already records that our only fit put it near 0;
+        - if the owner sees small portions finish clearly before 2 h, one of the two is too long. $L$ is on his parameters screen; $D_G$ is a food property and is not.
       - at 4 h the 300 kcal meal is about 100 % emptied, against 84–98 % [16];
       - suspected gastroparesis would lower $R$ and $R_L$ for him personally;
       - alcohol is not modelled ([D399](../journal.md)).
