@@ -84,6 +84,16 @@ WHERE insulin_dose.is_air_shot = 0
 ORDER BY insulin_dose.timestamp_utc_ms DESC, insulin_dose.id DESC
 LIMIT :limit;
 
+selectLatestVisibleBolusDose:
+SELECT insulin_dose.*, insulin_catalog.category AS category
+FROM insulin_dose
+JOIN insulin_catalog ON insulin_catalog.id = insulin_dose.insulin_id
+WHERE insulin_catalog.category = 'BOLUS'
+  AND insulin_dose.is_air_shot = 0
+  AND insulin_dose.deleted_at_ms IS NULL
+ORDER BY insulin_dose.timestamp_utc_ms DESC, insulin_dose.id DESC
+LIMIT 1;
+
 selectVisibleDosesSince:
 SELECT insulin_dose.*, insulin_catalog.category AS category
 FROM insulin_dose

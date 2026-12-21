@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,6 +19,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import com.ddiary.ui.R
 import com.ddiary.ui.theme.DdiaryColors
 import com.ddiary.ui.theme.DdiaryDimensions
@@ -34,10 +39,7 @@ internal fun statTileGrid(
     onMealClick: (String) -> Unit = {},
     extraTile: (@Composable () -> Unit)? = null,
 ) {
-    val insulinValue = tiles.insulinDoseText?.let { stringResource(R.string.unit_insulin_value, it) }
-        ?: NO_VALUE_PLACEHOLDER
-    val last24hValue = tiles.insulinLast24hText?.let { stringResource(R.string.unit_insulin_value, it) }
-        ?: NO_VALUE_PLACEHOLDER
+    val insulinUnit = unitOf(R.string.unit_insulin_value)
     val meal = tiles.meal
     val mealClick: (() -> Unit)? = meal?.let { tile -> { onMealClick(tile.id) } }
     Row(
@@ -46,10 +48,13 @@ internal fun statTileGrid(
             .height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(HomeCardGap),
     ) {
-        statTile(
-            label = stringResource(R.string.home_tile_insulin),
-            valueText = insulinValue,
-            secondaryText = tiles.insulinAge?.let { ageText(it) },
+        statTileOf(
+            content = StatTileContent(
+                label = stringResource(R.string.home_tile_insulin),
+                valueText = tiles.insulinDoseText ?: NO_VALUE_PLACEHOLDER,
+                secondaryText = tiles.insulinAge?.let { ageText(it, short = true) },
+                valueUnit = insulinUnit.takeIf { tiles.insulinDoseText != null },
+            ),
             contentDescription = insulinTileDescription(tiles),
             modifier = Modifier
                 .weight(1f)
@@ -59,26 +64,17 @@ internal fun statTileGrid(
             .weight(1f)
             .fillMaxHeight()
             .then(if (mealClick != null) Modifier.clickable(role = Role.Button, onClick = mealClick) else Modifier)
-        statTile(
-            label = stringResource(R.string.home_tile_meal),
-            valueText = mealValueText(meal),
-            secondaryText = meal?.let { ageText(it.age) },
+        statTileOf(
+            content = StatTileContent(
+                label = stringResource(R.string.home_tile_meal),
+                valueText = mealValueText(meal),
+                secondaryText = meal?.let { ageText(it.age, short = true) },
+                valueUnit = unitOf(R.string.home_tile_meal_carbs).takeIf { meal?.carbsText != null },
+            ),
             contentDescription = mealTileDescription(meal),
             modifier = mealModifier,
         )
-        statTile(
-            label = stringResource(R.string.home_tile_insulin_24h),
-            valueText = last24hValue,
-            secondaryText = if (tiles.insulinLast24hText != null) {
-                stringResource(R.string.home_tile_insulin_24h_secondary)
-            } else {
-                null
-            },
-            contentDescription = last24hTileDescription(tiles),
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight(),
-        )
+        last24hTile(tiles, insulinUnit, Modifier.weight(1f).fillMaxHeight())
         extraTile?.let { tile ->
             Box(
                 modifier = Modifier
@@ -90,6 +86,22 @@ internal fun statTileGrid(
             }
         }
     }
+}
+
+@Composable
+private fun last24hTile(tiles: HomeTilesUi, insulinUnit: String, modifier: Modifier) {
+    val total = tiles.insulinLast24hText
+    statTileOf(
+        content = StatTileContent(
+            label = stringResource(R.string.home_tile_insulin_24h),
+            valueText = total ?: NO_VALUE_PLACEHOLDER,
+            secondaryText = total?.let { stringResource(R.string.home_tile_insulin_24h_secondary) },
+            valueUnit = insulinUnit.takeIf { total != null },
+            extraText = total?.let { stringResource(R.string.home_tile_24h_carbs, tiles.carbsLast24hText) },
+        ),
+        contentDescription = last24hTileDescription(tiles),
+        modifier = modifier,
+    )
 }
 
 @Composable
@@ -107,8 +119,12 @@ private fun insulinTileDescription(tiles: HomeTilesUi): String {
 private fun mealValueText(meal: HomeMealTileUi?): String = when {
     meal == null -> NO_VALUE_PLACEHOLDER
     meal.carbsText == null -> stringResource(R.string.history_row_carbs_not_set)
-    else -> stringResource(R.string.home_tile_meal_carbs, meal.carbsText)
+    else -> meal.carbsText
 }
+
+/** The unit part of a "%1$s unit" template, so the number and its unit can take different tile styles. */
+@Composable
+private fun unitOf(templateRes: Int): String = stringResource(templateRes, "").trim()
 
 /** Null when carbs are not set: the tile then speaks its visible texts, as there is no spoken copy for that case. */
 @Composable
@@ -123,18 +139,38 @@ private fun last24hTileDescription(tiles: HomeTilesUi): String {
     val totalText = tiles.insulinLast24hText
         ?: return stringResource(R.string.home_tile_insulin_24h_content_description_placeholder)
     val units = spokenUnits(tiles.insulinLast24hPluralCount ?: 0, totalText)
-    return stringResource(R.string.home_tile_insulin_24h_content_description, units)
+    return stringResource(R.string.home_tile_insulin_24h_content_description, units, tiles.carbsLast24hText)
 }
 
 /**
  * Level A stat tile reused by `:ui-full` tiles so both editions share the same anatomy. A null
  * [contentDescription] keeps the visible texts as the spoken content; a tap handler goes in [modifier].
+ * Inside a tile the horizontal padding is 8 dp so the texts keep their room (spec 0013 section 2).
  */
 @Composable
 fun statTile(
     label: String,
     valueText: String,
     secondaryText: String?,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+) = statTileOf(StatTileContent(label, valueText, secondaryText), contentDescription, modifier)
+
+/**
+ * The texts of one stat tile. With a [valueUnit] the value line draws [valueText] in the tile value style
+ * and the unit in the meta style; [extraText] is one more meta line below [secondaryText].
+ */
+data class StatTileContent(
+    val label: String,
+    val valueText: String,
+    val secondaryText: String?,
+    val valueUnit: String? = null,
+    val extraText: String? = null,
+)
+
+@Composable
+internal fun statTileOf(
+    content: StatTileContent,
     contentDescription: String?,
     modifier: Modifier = Modifier,
 ) {
@@ -151,16 +187,37 @@ fun statTile(
             .then(spokenModifier),
     ) {
         Column(
-            modifier = Modifier.padding(HomeCardPadding),
+            modifier = Modifier.padding(StatTilePadding),
             verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space1),
         ) {
-            Text(text = label, style = typography.meta, color = colors.glucoseUnit)
-            Text(text = valueText, style = typography.valueTile, color = colors.glucoseValue)
-            if (secondaryText != null) {
-                Text(text = secondaryText, style = typography.meta, color = colors.glucoseUnit)
+            Text(text = content.label, style = typography.meta, color = colors.glucoseUnit)
+            Text(
+                text = tileValue(content.valueText, content.valueUnit, typography.valueTile, typography.meta),
+                style = typography.valueTile,
+                color = colors.glucoseValue,
+            )
+            if (content.secondaryText != null) {
+                Text(text = content.secondaryText, style = typography.meta, color = colors.glucoseUnit)
+            }
+            if (content.extraText != null) {
+                Text(text = content.extraText, style = typography.meta, color = colors.glucoseUnit)
             }
         }
     }
 }
 
 private const val NO_VALUE_PLACEHOLDER = "\u2014"
+
+private val StatTilePadding = PaddingValues(
+    horizontal = DdiaryDimensions.space2,
+    vertical = HomeCardPadding.calculateTopPadding(),
+)
+
+private fun tileValue(number: String, unit: String?, numberStyle: TextStyle, unitStyle: TextStyle): AnnotatedString =
+    buildAnnotatedString {
+        withStyle(numberStyle.toSpanStyle()) { append(number) }
+        if (unit != null) {
+            append(' ')
+            withStyle(unitStyle.toSpanStyle()) { append(unit) }
+        }
+    }

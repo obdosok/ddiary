@@ -626,6 +626,12 @@ class ChartEditorNavigationTest {
         override fun observeDosesFrom(fromUtcEpochMs: Long): Flow<List<InsulinRecord>> =
             records.map { list -> list.filter { it.eventTime.utcEpochMs >= fromUtcEpochMs } }
 
+        override fun observeLatestVisibleBolusDose(): Flow<InsulinRecord?> =
+            records.map { list ->
+                list.filter { !it.isAirShot && it.category == InsulinCategory.BOLUS }
+                    .maxWithOrNull(compareBy<InsulinRecord> { it.eventTime.utcEpochMs }.thenBy { it.id })
+            }
+
         override fun observeLatestVisibleDoses(limit: Long): Flow<List<InsulinRecord>> =
             records.map { list ->
                 list.filter { !it.isAirShot }

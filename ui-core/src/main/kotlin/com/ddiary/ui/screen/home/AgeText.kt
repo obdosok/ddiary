@@ -16,12 +16,13 @@ internal fun formatAge(
     is HomeAge.HoursMinutes -> formatTemplate(hoursMinutesTemplate, age.hours, age.minutes)
 }
 
+/** [short] is the stat tiles' "1 h 10 m" form from 1 hour; every other screen keeps "1 h 10 min" (D319). */
 @Composable
-internal fun ageText(age: HomeAge): String = formatAge(
+internal fun ageText(age: HomeAge, short: Boolean = false): String = formatAge(
     age = age,
     minutesTemplate = stringResource(R.string.age_minutes),
     hoursTemplate = stringResource(R.string.age_hours),
-    hoursMinutesTemplate = stringResource(R.string.age_hours_minutes),
+    hoursMinutesTemplate = stringResource(if (short) R.string.age_hours_minutes_short else R.string.age_hours_minutes),
 )
 
 internal fun formatTemplate(template: String, vararg args: Any): String =
