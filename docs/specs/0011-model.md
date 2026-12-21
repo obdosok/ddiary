@@ -38,7 +38,7 @@ Level F KMP module, `full` only (`com.ddiary.model`). See [spec 6.1–6.6](../sp
 
 11. **Snapshot (T08.25):** bolus doses are the non-air-shot `BOLUS` records of the last 7 complete local days plus the current day and up to 24 h ahead; TDD uses all non-air-shot records (bolus and basal) of the complete days; meals are those of the last 6 h, each as its `MealAbsorption` parts of Behavior 12 (`meals`, T08.27, T08.29; a meal or component without carbs gives no part); `cobGrams` is computed from these same values; a manual timing for an insulin replaces its default curve by `ExponentialInsulinCurve(peak, duration, 0)` (version `insulin-action-exponential` 1, origin manual, [D295](../journal.md)); a manual timing equal to the default curve's peak and duration counts as the default origin wherever an origin is shown, until the snapshot carries the origin itself (T10.62 Home IOB, T09.15 forecast basis); body weight and manual ISF and $K_{\text{carb}}$ come from `model_profile`; `defaults` carries the default ISF and $K_{\text{carb}}$ whatever the manual values are (null without the TDD days or the body weight). A failed read is logged once without values (`model.diary_read_failed` for the insulin and meal reads, `model.profile_read_failed` for the profile and timings reads and their resolution; the record time is the evaluation time) and surfaces as `ModelSnapshotException(reason)` with `DIARY_READ_FAILED` or `PROFILE_READ_FAILED`, carrying no cause; cancellation is rethrown untouched. The insulin catalog is not read: a dose is bolus by its record category, and `curveFor` never throws, giving the ultra-rapid or rapid default by insulin id.
 
-12. **Meal absorption (`meal-absorption-v2`, T08.29, [spec 6.5](../spec.md#65-gastric-emptying-rate-and-carb-sieve-level-f-full-only); owner, [D397](../journal.md), [D400](../journal.md), [D401](../journal.md)):** each meal component with carbs is one part: its carb grams, $\tau = (T_g + (1 - s) D_g) \cdot S$ and a lag $L$.
+12. **Meal absorption, current (`meal-absorption-v2`, T08.29; superseded by Behavior 14 when T08.32 lands, deleted by T08.33; [spec 6.5](../spec.md#65-gastric-emptying-rate-and-carb-sieve-level-f-full-only); owner, [D397](../journal.md), [D400](../journal.md), [D401](../journal.md)):** each meal component with carbs is one part: its carb grams, $\tau = (T_g + (1 - s) D_g) \cdot S$ and a lag $L$.
     - **Gastric stage, by texture:**
 
       | Texture | $T_g$ | Lag $L$ |
@@ -71,7 +71,7 @@ Level F KMP module, `full` only (`com.ddiary.model`). See [spec 6.1–6.6](../sp
       - unknown-texture lag 0, kept so the fallback reproduces the former FAST ([D397](../journal.md));
       - `LIQUID` lag 3 (gastric emptying, research 0011 [14][15]), while the owner's history shows a note-to-rise onset of 17–32 min for liquids on a different scale (research 0011).
       - Neither changes before T08.31 puts both on one scale and the owner decides.
-    - **Provisional, superseded by T08.32 (owner, [D406](../journal.md)):** this rule has no amount term. 20 g and 100 g of the same food get the same $\tau$, so 20 g of buckwheat is half absorbed at about 101 min, while a stomach emptying about 120 kcal/h passes its ~92 kcal in about 46 min. Carbohydrate calories slow nothing here, while fat and protein calories do through $S$. The slow anchor (buckwheat with cutlets, 745 kcal, about 6 h at 120 kcal/h) is reproduced by meal size alone, so $S$ is most likely a stand-in for the missing amount term. The numbers above are provisional, not settled by the anchors.
+    - **Provisional, superseded by Behavior 14 (owner, [D406](../journal.md)):** this rule has no amount term. 20 g and 100 g of the same food get the same $\tau$, so 20 g of buckwheat is half absorbed at about 101 min, while a stomach emptying about 120 kcal/h passes its ~92 kcal in about 46 min. Carbohydrate calories slow nothing here, while fat and protein calories do through $S$. The slow anchor (buckwheat with cutlets, 745 kcal, about 6 h at 120 kcal/h) is reproduced by meal size alone, so $S$ is most likely a stand-in for the missing amount term. The numbers above are provisional, not settled by the anchors.
     - **Known limits:**
       - this rule sits at carb sieving 0: a meal's fat stretches all of its carbs, and none jumps the queue;
       - it does not read the logged `MealDuration`.
@@ -112,6 +112,59 @@ Level F KMP module, `full` only (`com.ddiary.model`). See [spec 6.1–6.6](../sp
       - A determined value has origin `PERSONAL_EXPERIMENTAL` and `ModelVersion("joint-fit-huber", 1)`; a weak one is null.
       - `perWindowK` is $(\Delta G + \text{ISF}_{\text{resolved}} A - d)/C$ per meal window: a diagnostic (median, quartiles), never the estimate.
       - The fit never replaces the default or the manual value; no UI in T08.28 (display T10.64).
+
+14. **Meal absorption, target model (`meal-absorption` version 3, T08.32; not yet implemented; owner, [D406](../journal.md), [D407](../journal.md), [D437](../journal.md)–[D439](../journal.md)):** carbohydrate appearance is metered by gastric emptying, and the amount eaten decides the time. It replaces Behavior 12 when T08.32 lands, and T08.33 deletes Behavior 12's code. Every number used here appears in the coefficient table below, or it is not part of the model.
+    - **Dissolved fraction $\delta$, by texture only:** a `LIQUID` component has $\delta = 1$; every other component, and one of unknown texture, has $\delta = \delta_o$.
+      - Cooked starch is hydrated and travels in the chyme, so it counts as dissolved without being sugar. Its remaining step is digestion, which the gut stage charges, so the sugars share is used once.
+      - `SOFT` and `SOLID` are captured (T05.20) but deliberately not distinguished: no measured anchor separates them, and a third value moved no test meal by more than 12 min. T08.34 checks on the owner's data whether splitting them earns anything. Do not make the model read the difference, and do not drop the capture as unused.
+    - **Liquid phase:** the dissolved carbs of a cluster leave together at $R_L$ kcal/h of their carbohydrate energy, with no lag.
+    - **Solid pool:** the remaining carbs plus all of the cluster's fat and protein form one pool, which empties at $R$ kcal/h after a lag $L$. Carbs leave in proportion to the pool's kcal.
+    - **Fat** acts only through its kcal in the pool. There is no fat rate brake ([D438](../journal.md), `observation`): on the owner's 115 isolated meals, timing did not respond to fat between fat shares 0.29 and 0.63, where 102 of them sit. Only 6 sit below 0.29 and none below 0.20, so the data excludes a large brake but cannot separate a small one from none.
+    - **Gut stage:** carbs leaving the stomach appear through a first-order delay with mean $T_A + (1 - s)\, D_G$, where $s$ is the component's sugars share. An unknown $s$ counts as 0, so the meal comes out slower, never faster ([D405](../journal.md)).
+    - **Amplitude:** carbohydrate grams only.
+    - **Clusters:** a meal joins the open cluster when it starts within 120 min of the cluster's last inflow and the pool still holds at least 10 % of its kcal; otherwise it opens a new one. A meal with a logged `MealDuration` flows in evenly over it. A cluster is an assignment, not a window.
+      - **Expected, not a bug:** a fatty meal joining a cluster adds kcal to the pool, so carbs still waiting from the earlier meal arrive later.
+    - **Rescue, the limit of the formula (D407):** carbs that the detector marks take $\delta = 1$ and $s = 1$, open their own cluster and never queue behind a meal. The detector marks:
+      - a `LIQUID` component with $s \ge 0.8$ (`hypothesis`);
+      - with texture or $s$ unknown, carbs logged below 70 mg/dL (level 1 hypoglycaemia, `research`, [research 0012](../research/0012-glucose-alerts-and-forecast-behaviour.md) [1]) or while glucose falls faster than 2 mg/dL/min over 15 min (`hypothesis`).
+      - Bread eaten during a low is then treated as fast liquid sugar. That is physiologically false on purpose and lasts only while the low does. A forecast that misses a low being treated is wrong at the moment it matters most, so we do not take the pessimistic error. Do not "fix" it into correctness.
+      - The thresholds are fixed in code and never user-editable, at any tier ([D439](../journal.md)).
+    - **Learning excludes hypo episodes:** a rescue part and carbs logged during a low never enter any fit (Behavior 13).
+    - **Coefficients.** Each records the range it was measured over. A use outside that range is named where it is used, in the spec text or in a code comment linking here. All values are priors until the T08.34 fit on the owner's data, which the owner approves ([D437](../journal.md)).
+
+      | Symbol | Meaning | Prior | Source | Evidence | Measured over |
+      | :--- | :--- | :--- | :--- | :--- | :--- |
+      | $\delta_o$ | dissolved fraction, not liquid or unknown | 0.35 (0.3–0.4) | fit to the six points of [4] with $R$, $L$, $R_L$, $T_A$ as below | `hypothesis` | two 121 g carbohydrate soft mixed meals, plasma tracer appearance; their fat and protein are assumed (abstract only) |
+      | $R_L$ | liquid phase rate | 180 kcal/h | early phase of liquid glucose emptying, 3.2 kcal/min dilute [12][13]; jointly with [4] and the dextrose case | direction `research`, size `hypothesis` | liquid glucose, aspiration and scintigraphy; 15 g dextrose |
+      | $R$ | solid pool rate | 120 kcal/h | steady liquid glucose emptying 2–3 kcal/min [12][13]; a 300 kcal mixed meal [16] | linear shape `research` [15], value for solid mixed meals `hypothesis` | liquid glucose steady phase; one 300 kcal meal, solid scintigraphic marker |
+      | $L$ | solid lag | 30 min | lag phase of solid emptying, 30–60 min [15] | `research` | radiolabelled solid meals, scintigraphy, not plasma appearance |
+      | $T_A$ | gut floor | 10 min | fitted so 15 g dextrose is half absorbed at 15–20 min | `hypothesis` | glucose tablets only |
+      | $D_G$ | extra digestion time for non-sugar carbs | 25 min | carried from Behavior 12 | `hypothesis` | not measured |
+      | cluster | gap 120 min, 10 % left | — | the earlier app's cluster rule (research 0011 [24]) | `hypothesis` | not measured |
+
+    - **Test cases** (half absorbed at the priors, with no fat brake; the inputs are the T08.32 test inputs, chosen to illustrate, not measured values):
+
+      | Meal | Texture known | Texture unknown |
+      | :--- | :--- | :--- |
+      | Dextrose 15 g (rescue) | 18 min | 18 min (detector) |
+      | Beer 0.5 l (18 g carbs) | 36 min | 58 min |
+      | Buckwheat, 20 g carbs | 61 min | 61 min |
+      | Buckwheat, 62 g carbs | 94 min | 94 min |
+      | Buckwheat with cutlets (62 g carbs, 767 kcal) | 146 min | 146 min |
+      | Pancakes with butter (60 g carbs) | 109 min | 112 min |
+      | Ice cream 100 g | 28 min | 82 min |
+      | [4] fast meal, 121 g (measured 100 min) | — | 118 min |
+      | [4] slower meal, 121 g (measured 175 min) | — | 146 min |
+
+      Knowing the texture never makes a meal slower. The fit to the six [4] points has an RMS of about 23 min. That is worse than Behavior 12, which reached the slow anchor through a multiplier tuned to that very meal, so its fit was circular.
+    - **Known limits:**
+      - the two [4] meals come out about 28 min apart against the measured 75, because nothing we log separates them beyond their fat and protein kcal;
+      - a 300 kcal mixed meal is about 81 % emptied at 2 h against the measured 40–76 % and 100 % at 4 h against 84–98 % [16]; [16] tracks a solid marker, so the comparison is not like for like;
+      - at a flat $R$ a large meal empties slowly: a 767 kcal dinner is about 44 % absorbed by 2 h. The owner's sensor curves suggest more, but [4]'s tracer meal of similar size had about 35 % by 2 h, so T08.34 decides with insulin deconvolved;
+      - a fatty liquid (ice cream) is slowed only by its kcal, not by its fat;
+      - suspected gastroparesis would lower $R$ and $R_L$ for him personally;
+      - alcohol is not modelled ([D399](../journal.md)).
+    - **Personal values:** $R$, $R_L$ and $L$ may be set manually on the model parameters screen, where manual wins (Behavior 9). Food properties ($\delta_o$, $D_G$, $T_A$) and the rescue thresholds are never user-editable.
 
 ## Constraints
 
