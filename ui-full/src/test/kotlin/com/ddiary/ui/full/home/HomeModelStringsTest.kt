@@ -14,7 +14,12 @@ class HomeModelStringsTest {
         "home_tile_iob_curve_default",
         "home_tile_iob_curve_manual",
         "home_tile_model_no_data",
-        "home_model_popup_title_iob",
+        "home_model_popup_title",
+        "home_tile_cob",
+        "home_iob_name",
+        "home_cob_name",
+        "home_tile_cob_content_description",
+        "home_model_popup_cob",
         "home_model_popup_iob",
         "home_model_popup_curve_default",
         "home_model_popup_curve_manual",
@@ -45,10 +50,23 @@ class HomeModelStringsTest {
     }
 
     @Test
-    fun noCobStringIsAddedInThisPart() {
+    fun theIobOnlyPopupTitleIsRemoved() {
         for (path in listOf("src/main/res/values/strings.xml", "src/main/res/values-ru/strings.xml")) {
-            val cob = values(path).keys.filter { it.startsWith("home_tile_cob") || it == "home_model_popup_cob" }
-            assertEquals(emptyList(), cob, path)
+            assertTrue("home_model_popup_title_iob" !in values(path), path)
         }
+    }
+
+    @Test
+    fun theCobTextIsTheApprovedOne() {
+        val en = "Carbs from the last 8 hours not yet absorbed, in grams. The stomach passes sugary and liquid " +
+            "food first and the rest at a steady pace, so a large or fatty meal takes longer. " +
+            "An estimate, not a recommendation."
+        assertEquals(en, values("src/main/res/values/strings.xml")["home_model_popup_cob"])
+        assertEquals(
+            "Углеводы за последние 8 часов, которые ещё не усвоились, в граммах. Желудок сначала пропускает " +
+                "сладкое и жидкое, остальное — в ровном темпе, поэтому большая или жирная еда идёт дольше. " +
+                "Это оценка, не рекомендация.",
+            values("src/main/res/values-ru/strings.xml")["home_model_popup_cob"],
+        )
     }
 }

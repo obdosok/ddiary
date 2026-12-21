@@ -5,10 +5,12 @@ import com.ddiary.dataf.ModelProfile
 import com.ddiary.dataf.ModelProfileRepository
 import com.ddiary.diary.InsulinRangeReadRepository
 import com.ddiary.diary.InsulinRecord
+import com.ddiary.diary.MealReading
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
 import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.domain.insulin.InsulinUnits
+import com.ddiary.domain.meal.MealRecord
 import com.ddiary.model.ModelSnapshotService
 import com.ddiary.ui.full.home.HomeIobState
 import com.ddiary.ui.full.home.IobCurveOrigin
@@ -167,6 +169,36 @@ class HomeIobSourceTest {
         val manual = IobProfile(listOf(ManualInsulinTiming("novorapid", 40.0, 240.0, 1L)))
         val insulin = IobInsulin(listOf(dose("novorapid", 30), dose("fiasp", 600)))
         assertEquals(IobCurveOrigin.MANUAL, measured(source(insulin, manual).state.first()).curve)
+    }
+
+    @Test
+    fun theTileCobEqualsTheSnapshotCobForTheSameMeals() = runBlocking {
+        val meals = ShellFakeMealRepository()
+        meals.insertManual(
+            MealReading(
+                id = "m1",
+                meal = MealRecord(text = "bread", components = emptyList(), reportedCarbsGrams = 45.0),
+                eventTime = EventTime(clock.nowMs - 30 * 60_000L, 0),
+                externalId = null,
+                updatedAtMs = clock.nowMs,
+            ),
+        )
+        val service = ModelSnapshotService(IobInsulin(), meals, noGlucoseRead, IobProfile(), logger, CgmTestIds())
+        val home = HomeIobSource(service, flowOf(Unit), clock, ZeroOffsets, logger, CgmTestIds())
+        val expected = service.snapshotAt(clock.nowMs, 0).cobGrams
+        assertTrue(expected > 0.0)
+        assertEquals(expected, measured(home.state.first()).cobGrams)
+    }
+
+    @Test
+    fun aFailedSnapshotGivesNoCobValue() = runBlocking {
+        var calls = 0
+        val insulin = object : InsulinRangeReadRepository {
+            override fun observeDosesBetween(fromUtcEpochMs: Long, toUtcEpochMs: Long): Flow<List<InsulinRecord>> =
+                if (calls++ == 0) flowOf(emptyList()) else flow { error("read failed") }
+        }
+        val state = withTimeout(TIMEOUT_MS) { source(insulin).state.first { it is HomeIobState.Failed } }
+        assertEquals(HomeIobState.Failed, state)
     }
 
     private companion object {

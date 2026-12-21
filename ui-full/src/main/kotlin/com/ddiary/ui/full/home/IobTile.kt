@@ -20,9 +20,11 @@ import com.ddiary.ui.full.R
 import com.ddiary.ui.theme.DdiaryDimensions
 import java.util.Locale
 import kotlin.math.floor
+import kotlin.math.roundToLong
 
 internal class IobTile(
     val line: HomeTileLine,
+    val cobLine: HomeTileLine,
     val onClick: () -> Unit,
     val overlay: @Composable () -> Unit,
 )
@@ -34,8 +36,10 @@ internal fun rememberIobTile(iob: HomeIobState): IobTile {
     val noValue = stringResource(R.string.home_tile_model_no_value)
     val label = stringResource(R.string.home_tile_iob, iobValueText(iob, locale, noValue))
     val line = HomeTileLine(label, iobSpokenText(iob, locale))
+    val cobLabel = stringResource(R.string.home_tile_cob, cobValueText(iob, locale, noValue))
     return IobTile(
         line = line,
+        cobLine = HomeTileLine(cobLabel, cobSpokenText(iob, locale)),
         onClick = { popupOpen = true },
         overlay = { if (popupOpen) iobPopup(iob) { popupOpen = false } },
     )
@@ -46,11 +50,23 @@ private fun iobValueText(iob: HomeIobState, locale: Locale, noValue: String): St
     HomeIobState.Failed -> noValue
 }
 
+private fun cobValueText(iob: HomeIobState, locale: Locale, noValue: String): String = when (iob) {
+    is HomeIobState.Measured -> String.format(locale, "%d", iob.cobGrams.roundToLong())
+    HomeIobState.Failed -> noValue
+}
+
+@Composable
+private fun cobSpokenText(iob: HomeIobState, locale: Locale): String = when (iob) {
+    HomeIobState.Failed -> stringResource(R.string.home_tile_model_no_data, stringResource(R.string.home_cob_name))
+    is HomeIobState.Measured ->
+        stringResource(R.string.home_tile_cob_content_description, cobValueText(iob, locale, ""))
+}
+
 @Composable
 private fun iobSpokenText(iob: HomeIobState, locale: Locale): String = when (iob) {
     HomeIobState.Failed -> stringResource(
         R.string.home_tile_model_no_data,
-        stringResource(R.string.home_model_popup_title_iob),
+        stringResource(R.string.home_iob_name),
     )
     is HomeIobState.Measured -> {
         val valueText = iobValueText(iob, locale, "")
@@ -73,7 +89,7 @@ private fun IobCurveOrigin.spokenRes() = when (this) {
 private fun iobPopup(iob: HomeIobState, onClose: () -> Unit) {
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text(stringResource(R.string.home_model_popup_title_iob)) },
+        title = { Text(stringResource(R.string.home_model_popup_title)) },
         text = {
             Column {
                 Text(stringResource(R.string.home_model_popup_iob))
@@ -84,6 +100,7 @@ private fun iobPopup(iob: HomeIobState, onClose: () -> Unit) {
                     }
                     Text(stringResource(curve), Modifier.padding(top = DdiaryDimensions.space2))
                 }
+                Text(stringResource(R.string.home_model_popup_cob), Modifier.padding(top = DdiaryDimensions.space2))
             }
         },
         confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.home_model_popup_close)) } },

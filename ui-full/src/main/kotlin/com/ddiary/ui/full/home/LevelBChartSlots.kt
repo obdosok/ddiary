@@ -86,4 +86,5 @@ private fun IobTile?.tileSlots() = HomeTileSlots(
     insulinLine = this?.line,
     insulinOnClick = this?.onClick,
     insulinOverlay = this?.overlay,
+    foodLine = this?.cobLine,
 )

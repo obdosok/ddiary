@@ -49,10 +49,12 @@ class HomeTilesCopyUiTest {
 
     @Test
     fun withTheDefaultSlotsTheInsulinTileHasNoModelLineAndNoTap() {
-        showTiles(HomeTilesUi("7", HomeAge.Minutes(5), "7", 7, 7))
+        showTiles(
+            HomeTilesUi("7", HomeAge.Minutes(5), "7", 7, 7, meal = HomeMealTileUi("m1", "45", HomeAge.Minutes(9))),
+        )
         composeRule.onNodeWithText("IOB", substring = true, useUnmergedTree = true).assertDoesNotExist()
         composeRule.onNodeWithText("COB", substring = true, useUnmergedTree = true).assertDoesNotExist()
-        composeRule.onAllNodes(hasClickAction()).assertCountEquals(0)
+        composeRule.onAllNodes(hasClickAction()).assertCountEquals(1) // only the meal tile opens the meal
     }
 
     @Test
