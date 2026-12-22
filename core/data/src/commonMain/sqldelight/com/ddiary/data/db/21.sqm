@@ -1,0 +1,30 @@
+CREATE TABLE sleep_session (
+    id TEXT PRIMARY KEY NOT NULL,
+    timestamp_utc_ms INTEGER NOT NULL,
+    utc_offset_sec INTEGER NOT NULL,
+    source TEXT NOT NULL,
+    external_id TEXT,
+    source_revision INTEGER,
+    updated_at_ms INTEGER NOT NULL,
+    deleted_at_ms INTEGER,
+    deleted_by TEXT,
+    end_utc_ms INTEGER NOT NULL CHECK (end_utc_ms > timestamp_utc_ms)
+);
+
+CREATE UNIQUE INDEX sleep_session_source_external_id
+ON sleep_session(source, external_id)
+WHERE external_id IS NOT NULL;
+
+CREATE INDEX sleep_session_timestamp_utc_ms
+ON sleep_session(timestamp_utc_ms, id);
+
+CREATE INDEX sleep_session_end_utc_ms
+ON sleep_session(end_utc_ms);
+
+CREATE TABLE sleep_stage (
+    session_id TEXT NOT NULL REFERENCES sleep_session(id) ON DELETE CASCADE,
+    stage TEXT NOT NULL,
+    start_utc_ms INTEGER NOT NULL,
+    end_utc_ms INTEGER NOT NULL CHECK (end_utc_ms > start_utc_ms),
+    PRIMARY KEY (session_id, start_utc_ms)
+);
