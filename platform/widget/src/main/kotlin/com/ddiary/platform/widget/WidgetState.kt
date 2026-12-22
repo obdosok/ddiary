@@ -40,6 +40,22 @@ internal fun WidgetState.Content.displayedArrow(): String? =
 
 internal fun WidgetState.Content.displayedDelta(): String? = extension.deltaText.takeIf { isFresh() }
 
-/** The spoken label: the header description, then the range state and "app-computed" when fresh. */
+/**
+ * The spoken label: the header description, then the range state and "app-computed" when fresh, the forecast
+ * caption while the forecast is drawn and the insulin line.
+ */
 internal fun WidgetState.Content.spokenDescription(headerDescription: String): String =
-    listOfNotNull(headerDescription, extension.spokenSuffix.takeIf { isFresh() }).joinToString(", ")
+    listOfNotNull(
+        headerDescription,
+        extension.spokenSuffix.takeIf { isFresh() },
+        drawnForecast()?.caption,
+        extension.extraText,
+    ).joinToString(", ")
+
+/** The forecast to draw: only for a fresh reading and at least one point (UI spec 0015 section 2). */
+internal fun WidgetState.Content.drawnForecast(): WidgetForecast? =
+    extension.forecast?.takeIf { isFresh() && it.points.isNotEmpty() }
+
+/** The footer text that replaces the source label while the forecast is drawn, shorter on a narrow widget. */
+internal fun WidgetState.Content.footerCaption(narrow: Boolean): String? =
+    drawnForecast()?.let { if (narrow) it.shortCaption else it.caption }
