@@ -112,6 +112,9 @@ class DdiaryApplication : Application(), WidgetDependenciesProvider {
     /** The glucose alert use case; its acknowledgements arrive from the notification receiver. */
     internal lateinit var glucoseAlerts: RunGlucoseAlertsUseCase
 
+    /** Whether a low alert is posted, for the watch feed; fed by the alert job and the acknowledgements. */
+    internal val hypoAlertState = HypoAlertState()
+
     /** The live forecast job (T09.13); registered with the background service. */
     internal lateinit var forecast: ForecastProvider
 
@@ -187,7 +190,17 @@ class DdiaryApplication : Application(), WidgetDependenciesProvider {
         levelBComponents = levelBWiring(this, logging, glucoseRepository)
         penComponents = penWiring(this, database, settingsRepository, insulinCatalogRepository, localOffsetResolver)
         wireLevelF(logging, glucoseRepository, insulinRepository, mealRepository, insulinCatalogRepository)
-        widgetComponents = widgetWiring(this, glucoseRepository, mealRepository, settingsRepository, logging)
+        wireWidget(logging, glucoseRepository, mealRepository, insulinRepository, settingsRepository)
+    }
+
+    private fun wireWidget(
+        logging: LoggingComponents,
+        glucose: SqlDelightGlucoseRepository,
+        meals: SqlDelightMealRepository,
+        insulin: SqlDelightInsulinRepository,
+        settings: SqlDelightSettingsRepository,
+    ) {
+        widgetComponents = widgetWiring(this, WidgetRepositories(glucose, meals, insulin, settings), logging)
     }
 
     /** The Level F slices: the direct sensor first, because the model reuses its Level F database. */
@@ -199,7 +212,8 @@ class DdiaryApplication : Application(), WidgetDependenciesProvider {
         insulinCatalogRepository: SqlDelightInsulinCatalogRepository,
     ) {
         wireDirectCgm(logging, glucoseRepository, offsetResolver)
-        wireModelParameters(logging, insulinRepository, mealRepository, insulinCatalogRepository, offsetResolver)
+        val reads = DiaryReads(insulinRepository, mealRepository, glucoseRepository)
+        wireModelParameters(logging, reads, insulinCatalogRepository, offsetResolver)
         forecast = forecastProvider(
             logging, glucoseRepository, mealRepository, insulinRepository, cgmDirect.levelFDatabase,
         )
@@ -217,14 +231,11 @@ class DdiaryApplication : Application(), WidgetDependenciesProvider {
 
     private fun wireModelParameters(
         logging: LoggingComponents,
-        insulinRepository: SqlDelightInsulinRepository,
-        mealRepository: SqlDelightMealRepository,
+        reads: DiaryReads,
         insulinCatalogRepository: SqlDelightInsulinCatalogRepository,
         offsets: LocalOffsetResolver,
     ) {
-        val inputs = ModelParametersInputs(
-            logging, cgmDirect.levelFDatabase, insulinRepository, mealRepository, insulinCatalogRepository, offsets,
-        )
+        val inputs = ModelParametersInputs(logging, cgmDirect.levelFDatabase, reads, insulinCatalogRepository, offsets)
         modelParametersComponents = modelParametersWiring(inputs)
     }
 

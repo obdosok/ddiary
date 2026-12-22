@@ -87,6 +87,7 @@ class SqlDelightFavouriteRepository(
                 carbs_g = columns.carbsG,
                 protein_g = columns.proteinG,
                 fat_g = columns.fatG,
+                sugars_share = columns.sugarsShare,
             )
         }
     }
@@ -118,5 +119,6 @@ class SqlDelightFavouriteRepository(
         carbsG = row.carbs_g,
         proteinG = row.protein_g,
         fatG = row.fat_g,
+        sugarsShare = row.sugars_share,
     ).toComponent()
 }

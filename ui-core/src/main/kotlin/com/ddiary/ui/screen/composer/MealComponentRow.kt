@@ -27,6 +27,9 @@ private const val AMOUNT_SEPARATOR = " × "
 private const val META_SEPARATOR = " · "
 private const val REMOVE_MARK = "\u2715"
 
+/** The component totals an Added row shows: carbs always, sugars when known (T04.60). */
+internal data class MealRowTotals(val carbsGrams: Double?, val sugarsGrams: Double?)
+
 /** The two taps of an Added row. */
 internal data class MealRowActions(val onOpen: () -> Unit, val onRemove: () -> Unit)
 
@@ -35,14 +38,14 @@ internal data class MealRowActions(val onOpen: () -> Unit, val onRemove: () -> U
 internal fun mealComponentRow(
     draft: MealComponentDraft,
     errors: MealComponentErrors?,
-    carbsGrams: Double?,
+    totals: MealRowTotals,
     enabled: Boolean,
     actions: MealRowActions,
 ) {
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     val formatter = rememberMealFormatter()
-    val meta = mealRowMeta(draft, formatter)
+    val meta = mealRowMeta(draft, totals.sugarsGrams, formatter)
     val errorText = errors?.firstError()?.let { mealErrorMessage(it, formatter) }
     groupRow(modifier = Modifier.heightIn(min = ROW_HEIGHT), onClick = if (enabled) actions.onOpen else null) {
         Column(modifier = Modifier.weight(1f)) {
@@ -62,7 +65,7 @@ internal fun mealComponentRow(
             errorText?.let { inlineError(it, typography, colors) }
         }
         Text(
-            text = carbsGrams?.let { stringResource(draft.carbsRes(), formatter.formatWhole(it)) }
+            text = totals.carbsGrams?.let { stringResource(draft.carbsRes(), formatter.formatWhole(it)) }
                 ?: stringResource(R.string.meal_imported_carbs_not_set),
             style = typography.label,
             maxLines = 1,
@@ -85,13 +88,18 @@ private fun MealComponentDraft.carbsRes(): Int =
     if (macroSource == MacroSource.LLM) R.string.ai_estimate_carbs else R.string.meal_component_carbs
 
 private fun MealComponentErrors.firstError(): MealValidationError? =
-    name ?: count ?: grams ?: carbs ?: protein ?: fat ?: overWeight
+    name ?: count ?: grams ?: carbs ?: protein ?: fat ?: sugars ?: overWeight
 
 @Composable
-private fun mealRowMeta(draft: MealComponentDraft, formatter: MealNumberFormatter): String {
+private fun mealRowMeta(
+    draft: MealComponentDraft,
+    sugarsGrams: Double?,
+    formatter: MealNumberFormatter,
+): String {
     val grams = draft.gramsPerUnit?.takeIf { draft.showsGrams() && it.isFinite() && it > 0.0 }
     val amount = draft.countText + AMOUNT_SEPARATOR + naturalUnitLabel(draft.unit) +
         (grams?.let { " " + stringResource(R.string.meal_row_grams, formatter.formatCount(it)) }.orEmpty())
-    return (listOf(amount) + listOfNotNull(draft.texture?.let { mealTextureLabel(it) }) + mealBadgeParts(draft))
+    val sugars = sugarsGrams?.let { stringResource(R.string.meal_row_sugars, formatter.formatWhole(it)) }
+    return (listOf(amount) + listOfNotNull(draft.texture?.let { mealTextureLabel(it) }, sugars) + mealBadgeParts(draft))
         .joinToString(META_SEPARATOR)
 }

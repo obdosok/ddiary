@@ -112,6 +112,7 @@ private fun homeFixedSections(
             tiles = state.tiles,
             onMealClick = actions.onRecordClick,
             extraTile = slots.extraTiles,
+            slots = slots,
         )
         state.basalReminder?.let { reminder ->
             basalReminderCard(

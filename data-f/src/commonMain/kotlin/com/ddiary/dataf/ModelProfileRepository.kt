@@ -20,6 +20,15 @@ interface ModelProfileRepository {
     /** Sets the manual carb factor in mg/dL per gram; must be finite and positive. */
     suspend fun setManualCarbFactor(mgDlPerG: Double?)
 
+    /** Sets the manual solid pool emptying rate R in kcal per hour; must be finite and positive. */
+    suspend fun setManualPoolKcalPerHour(kcalPerHour: Double?)
+
+    /** Sets the manual liquid emptying rate R_L in kcal per hour; must be finite and positive. */
+    suspend fun setManualLiquidKcalPerHour(kcalPerHour: Double?)
+
+    /** Sets the manual solid lag L in minutes; must be finite and not negative. */
+    suspend fun setManualSolidLagMinutes(minutes: Double?)
+
     /** The manual timings ordered by insulin id; emits again on every change. */
     fun observeManualTimings(): Flow<List<ManualInsulinTiming>>
 

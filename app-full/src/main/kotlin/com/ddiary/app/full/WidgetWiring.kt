@@ -1,6 +1,7 @@
 package com.ddiary.app.full
 
 import com.ddiary.diary.GlucoseRepository
+import com.ddiary.diary.InsulinRangeReadRepository
 import com.ddiary.diary.MealRepository
 import com.ddiary.diary.SettingsRepository
 import com.ddiary.platform.logging.LoggingComponents
@@ -13,13 +14,12 @@ import kotlinx.coroutines.flow.first
 /** Wires the home-screen widget to the shared repositories and refreshes it on every new reading. */
 internal fun widgetWiring(
     app: DdiaryApplication,
-    glucoseRepository: GlucoseRepository,
-    mealRepository: MealRepository,
-    settingsRepository: SettingsRepository,
+    repositories: WidgetRepositories,
     logging: LoggingComponents,
 ): WidgetDependencies {
+    val settingsRepository = repositories.settings
     val dependencies = WidgetDependencies(
-        glucoseRepository = glucoseRepository,
+        glucoseRepository = repositories.glucose,
         settingsRepository = settingsRepository,
         clock = logging.clock,
         idGenerator = logging.idGenerator,
@@ -35,6 +35,6 @@ internal fun widgetWiring(
     )
     startWidgetRefreshOnLatestReading(app, dependencies, app.sync.backgroundScope)
     // The background service refreshes this widget after each tick, so it is wired right after it.
-    app.installBackground(logging, dependencies, mealRepository)
+    app.installBackground(logging, dependencies, repositories.meals, repositories.insulin)
     return dependencies
 }

@@ -20,6 +20,23 @@
     <string name="full_tir_value">%1$d%%</string>
     <string name="full_tir_no_data">—</string>
     <string name="full_tir_coverage">data %1$d%%</string>
+    <string name="full_tir_below">below %1$d%%</string>
+    <string name="home_tile_iob">IOB %1$s</string>
+    <string name="home_tile_iob_content_description">IOB %1$s of effect still to come, %2$s</string>
+    <string name="home_tile_iob_curve_default">default curve</string>
+    <string name="home_tile_iob_curve_manual">your timing</string>
+    <string name="home_tile_model_no_value">—</string>
+    <string name="home_tile_model_no_data">%1$s, no data</string>
+    <string name="home_tile_cob">COB %1$s</string>
+    <string name="home_tile_cob_content_description">COB %1$s grams not yet absorbed, estimate</string>
+    <string name="home_iob_name">IOB</string>
+    <string name="home_cob_name">COB</string>
+    <string name="home_model_popup_title">IOB and COB</string>
+    <string name="home_model_popup_iob">The part of your bolus doses\' glucose-lowering effect still to come on the insulin curve, in units. It is not insulin in the blood and not a dose recommendation. The default curve lasts 5 h; a shorter curve can miss a late low. A personal curve replaces it only after a backtest.</string>
+    <string name="home_model_popup_cob">Carbs from the last 8 hours not yet absorbed, in grams. The stomach passes sugary and liquid food first and the rest at a steady pace, so a large or fatty meal takes longer. An estimate, not a recommendation.</string>
+    <string name="home_model_popup_curve_default">Curve: default for your insulin</string>
+    <string name="home_model_popup_curve_manual">Curve: your timing</string>
+    <string name="home_model_popup_close">Close</string>
     <string name="full_tir_content_description">Time in range, last 24 hours, %1$d percent, range %2$s</string>
     <string name="full_tir_range_description">%1$s to %2$s %3$s</string>
     <string name="full_trend_separator">" · "</string>
@@ -255,4 +272,18 @@
     <string name="model_params_duration_hours_minutes">%1$d h %2$d min</string>
     <string name="model_params_duration_minutes">%1$d min</string>
     <string name="model_params_weight_unit">kg</string>
+
+    <!-- watch feed hint, spec 8.2 -->
+    <string name="watch_forecast_hint">in 1 h ~%1$s (%2$s–%3$s)</string>
+    <string name="model_params_emptying_solid">Stomach emptying, solid</string>
+    <string name="model_params_emptying_liquid">Stomach emptying, liquid</string>
+    <string name="model_params_emptying_lag">Solid start delay</string>
+    <string name="model_params_emptying_rate_value">%1$d kcal/h</string>
+    <string name="model_params_emptying_lag_value">%1$d min</string>
+    <string name="model_params_emptying_rate_unit">kcal/h</string>
+    <string name="model_params_emptying_lag_unit">min</string>
+    <string name="model_params_emptying_origin_default">Default: population estimate</string>
+    <string name="model_params_emptying_solid_invalid">Enter a whole number from 30 to 400</string>
+    <string name="model_params_emptying_liquid_invalid">Enter a whole number from 30 to 600</string>
+    <string name="model_params_emptying_lag_invalid">Enter a whole number from 0 to 120</string>
 </resources>

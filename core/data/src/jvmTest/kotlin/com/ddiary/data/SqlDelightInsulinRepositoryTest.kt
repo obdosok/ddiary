@@ -227,6 +227,36 @@ class SqlDelightInsulinRepositoryTest {
     }
 
     @Test
+    fun observeLatestVisibleBolusDoseSkipsBasalAirShotsAndDeletedAndBreaksTiesById() = runTest {
+        val repository = repository()
+        assertNull(repository.observeLatestVisibleBolusDose().first())
+        repository.save(
+            TestRecord(id = "basal-only", insulinId = "lantus", category = InsulinCategory.BASAL).toRecord(),
+        )
+        assertNull(repository.observeLatestVisibleBolusDose().first())
+        repository.save(TestRecord(id = "old", utcEpochMs = BASE_MS - MINUTE_MS).toRecord())
+        repository.save(TestRecord(id = "a-tie", utcEpochMs = BASE_MS).toRecord())
+        repository.save(TestRecord(id = "b-tie", utcEpochMs = BASE_MS).toRecord())
+        repository.save(
+            TestRecord(
+                id = "basal-newer",
+                insulinId = "lantus",
+                category = InsulinCategory.BASAL,
+                utcEpochMs = BASE_MS + MINUTE_MS,
+            ).toRecord(),
+        )
+        repository.save(
+            TestRecord(id = "air-shot", utcEpochMs = BASE_MS + 2 * MINUTE_MS, isAirShot = true).toRecord(),
+        )
+        insertRaw(id = "deleted", timestampUtcMs = BASE_MS + 3 * MINUTE_MS, deletedAtMs = 5_000)
+
+        val latest = repository.observeLatestVisibleBolusDose().first()
+
+        assertEquals("b-tie", latest?.id)
+        assertEquals(InsulinCategory.BOLUS, latest?.category)
+    }
+
+    @Test
     fun observeVisibleDosesSinceExcludesAirShotsAndDeletedAndEarlierDoses() = runTest {
         val repository = repository()
         repository.save(TestRecord(id = "before", utcEpochMs = 999).toRecord())

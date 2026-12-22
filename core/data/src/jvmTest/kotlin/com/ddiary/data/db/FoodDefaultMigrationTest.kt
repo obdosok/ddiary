@@ -19,8 +19,13 @@ class FoodDefaultMigrationTest {
     @Test
     fun migratingFromVersionElevenCreatesAndSeedsTheFoodDefaults() {
         LevelADatabase.Schema.migrate(driver, oldVersion = 11, newVersion = 12).value
+        // 19.sqm adds sugars_share; this partial migration stops before it,
+        // so apply it by hand to read the rows with the fresh-schema columns.
+        driver.execute(null, "ALTER TABLE food_default ADD COLUMN sugars_share REAL", 0)
         val migrated = LevelADatabase(driver).foodDefaultQueries.selectAll().executeAsList()
 
+        // Migration 20 (T08.30) changes texture, sugars_share and the rice source, so compare only the
+        // columns that this seed defines; SeededFoodSugarsAndTextureTest checks the later values.
         val freshDriver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         val fresh = try {
             LevelADatabase.Schema.create(freshDriver).value
@@ -28,7 +33,7 @@ class FoodDefaultMigrationTest {
         } finally {
             freshDriver.close()
         }
-        assertEquals(fresh, migrated)
+        assertEquals(fresh.map(::withoutLaterColumns), migrated.map(::withoutLaterColumns))
 
         assertSeededRows(LevelADatabase(driver))
     }
@@ -57,7 +62,6 @@ class FoodDefaultMigrationTest {
             assertEquals(entry.proteinPerUnitG, row.protein_g)
             assertEquals(entry.fatPerUnitG, row.fat_g)
             assertEquals(entry.source, row.source)
-            assertNull(row.texture)
             assertNull(row.small_grams)
             assertNull(row.large_grams)
             val storedAliases = row.aliases.split('\n')
@@ -67,6 +71,9 @@ class FoodDefaultMigrationTest {
             )
         }
     }
+
+    private fun withoutLaterColumns(row: Food_default): Food_default =
+        row.copy(texture = null, sugars_share = null, source = "")
 
     private fun assertSeededRows(database: LevelADatabase) {
         val rows = database.foodDefaultQueries.selectAll().executeAsList()

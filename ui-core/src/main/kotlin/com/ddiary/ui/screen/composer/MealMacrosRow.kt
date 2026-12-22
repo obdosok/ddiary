@@ -89,6 +89,7 @@ internal fun mealNutritionSection(
             }
         }
     }
+    mealSugarsGroup(draft, errors?.sugars, enabled, controller)
     if (!available) {
         Text(
             text = stringResource(R.string.meal_basis_needs_grams),
@@ -99,6 +100,7 @@ internal fun mealNutritionSection(
     fields.forEach { field ->
         field.error?.let { inlineError(mealErrorMessage(it, formatter), typography, colors) }
     }
+    errors?.sugars?.let { inlineError(mealErrorMessage(it, formatter), typography, colors) }
     errors?.overWeight?.let { inlineError(mealErrorMessage(it, formatter), typography, colors) }
 }
 

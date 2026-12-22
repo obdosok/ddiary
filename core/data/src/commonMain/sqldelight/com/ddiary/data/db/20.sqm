@@ -1,0 +1,19 @@
+-- Sugars share (free sugars / total carbohydrate) and texture for the six seeded rows, from USDA FoodData Central
+-- SR Legacy (nutrients 2000 "Sugars, Total" and 1005 "Carbohydrate, by difference", per 100 g; docs/tasks/C08/T08.30-food-library-sugars-share.md).
+-- Egg texture stays NULL (liquid raw, solid cooked: no single state as eaten); chicken has no carbohydrate, so no share.
+-- White rice cited FDC ID 169756 (raw rice); its values are FDC ID 169757 (cooked, regular, unenriched).
+UPDATE food_default SET sugars_share = 0.5139 WHERE id = 'egg';
+
+UPDATE food_default SET sugars_share = 0.0797, texture = 'solid' WHERE id = 'rye_bread';
+
+UPDATE food_default SET sugars_share = 0.5355, texture = 'soft' WHERE id = 'banana';
+
+UPDATE food_default SET sugars_share = 0.7524, texture = 'solid' WHERE id = 'apple';
+
+UPDATE food_default SET texture = 'solid' WHERE id = 'chicken_breast';
+
+UPDATE food_default
+SET sugars_share = 0.0018,
+    texture = 'soft',
+    source = 'USDA FoodData Central SR Legacy, FDC ID 169757'
+WHERE id = 'white_rice';

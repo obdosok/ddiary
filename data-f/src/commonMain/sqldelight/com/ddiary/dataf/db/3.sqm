@@ -1,0 +1,18 @@
+CREATE TABLE model_profile_new (
+    id INTEGER PRIMARY KEY NOT NULL CHECK (id = 1),
+    body_weight_kg REAL CHECK (body_weight_kg IS NULL OR (body_weight_kg >= 20 AND body_weight_kg <= 300)),
+    manual_isf_mg_dl_per_u REAL CHECK (manual_isf_mg_dl_per_u IS NULL OR manual_isf_mg_dl_per_u > 0),
+    manual_carb_factor_mg_dl_per_g REAL CHECK (manual_carb_factor_mg_dl_per_g IS NULL OR manual_carb_factor_mg_dl_per_g > 0),
+    updated_at_ms INTEGER NOT NULL,
+    manual_pool_kcal_per_hour REAL CHECK (manual_pool_kcal_per_hour IS NULL OR manual_pool_kcal_per_hour > 0),
+    manual_liquid_kcal_per_hour REAL CHECK (manual_liquid_kcal_per_hour IS NULL OR manual_liquid_kcal_per_hour > 0),
+    manual_solid_lag_minutes REAL CHECK (manual_solid_lag_minutes IS NULL OR manual_solid_lag_minutes >= 0)
+);
+
+INSERT INTO model_profile_new(id, body_weight_kg, manual_isf_mg_dl_per_u, manual_carb_factor_mg_dl_per_g, updated_at_ms)
+SELECT id, body_weight_kg, manual_isf_mg_dl_per_u, manual_carb_factor_mg_dl_per_g, updated_at_ms
+FROM model_profile;
+
+DROP TABLE model_profile;
+
+ALTER TABLE model_profile_new RENAME TO model_profile;

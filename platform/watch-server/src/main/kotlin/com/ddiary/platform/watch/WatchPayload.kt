@@ -18,11 +18,12 @@ internal data class WatchPayloadInput(
     val graphReadings: List<GlucoseReading>?,
     val batteryPercent: Int,
     val extension: WatchExtension,
+    val treatment: WatchTreatment = WatchTreatment.NONE,
 )
 
 /**
  * The WatchDrip-style `/info.json` body of spec 8.2 (D218): exact field names matter, the owner's watch
- * face reads them. No reading yields `{}`. Treatments, pump and the insulin/forecast fields never appear.
+ * face reads them. No reading yields `{}`. Pump values are always -1; an absent treatment value omits its field.
  */
 internal fun buildInfoJson(input: WatchPayloadInput): String {
     val latest = input.latest ?: return "{}"
@@ -44,8 +45,9 @@ internal fun buildInfoJson(input: WatchPayloadInput): String {
         .append(",\"tir\":").appendJsonString(ext.tir)
         .append(",\"tirLow\":").appendJsonString(ext.tirLow)
         .append(",\"tirHigh\":").appendJsonString(ext.tirHigh)
-        .append(",\"hypoAlert\":false,\"dim\":false},")
-    out.append("\"treatment\":{},\"pump\":{\"reservoir\":-1,\"iob\":-1,\"bat\":-1},\"external\":{\"time\":0}")
+        .append(",\"hypoAlert\":").append(ext.hypoAlert).append(",\"dim\":false},")
+    out.append("\"treatment\":").appendTreatment(input.treatment, ext)
+    out.append(",\"pump\":{\"reservoir\":-1,\"iob\":-1,\"bat\":-1},\"external\":{\"time\":0}")
     input.graphReadings?.let { readings ->
         val lines = ext.graphLines ?: listOf(neutralLine(readings, input.unit))
         out.append(",\"graph\":{\"lines\":[")
@@ -54,9 +56,30 @@ internal fun buildInfoJson(input: WatchPayloadInput): String {
             out.appendLine(line, input.unit)
         }
         out.append("],\"start\":").append(input.nowMs - GRAPH_WINDOW_MS)
-            .append(",\"end\":").append(input.nowMs).append(",\"fuzzer\":1}")
+            .append(",\"end\":").append(ext.graphEnd ?: input.nowMs).append(",\"fuzzer\":1}")
     }
     return out.append('}').toString()
+}
+
+private fun StringBuilder.appendTreatment(treatment: WatchTreatment, ext: WatchExtension): StringBuilder {
+    append('{')
+    var first = true
+    fun field(name: String, write: StringBuilder.() -> Unit) {
+        if (!first) append(',')
+        first = false
+        append('"').append(name).append("\":").write()
+    }
+    treatment.bolus?.let {
+        field("insulin") { append(it.units) }
+        field("time") { append(it.timeMs) }
+    }
+    treatment.meal?.let {
+        field("food") { appendJsonString(it.food) }
+        field("foodTime") { append(it.timeMs) }
+    }
+    ext.predictIob?.let { field("predictIOB") { appendJsonString(it) } }
+    ext.predictBwp?.let { field("predictBWP") { appendJsonString(it) } }
+    return append('}')
 }
 
 private const val PAYLOAD_CAPACITY = 4096

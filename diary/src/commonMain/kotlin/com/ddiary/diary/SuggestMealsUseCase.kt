@@ -79,6 +79,7 @@ class SuggestMealsUseCase(
         gramsPerUnit = unitGrams,
         texture = texture,
         macroSource = MacroSource.LIBRARY,
+        sugarsShare = sugarsShare,
     )
 
     private fun FoodDefaultItem.displayName(): String =

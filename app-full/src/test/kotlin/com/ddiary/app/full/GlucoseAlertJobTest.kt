@@ -8,6 +8,7 @@ import com.ddiary.common.Severity
 import com.ddiary.diary.DataChange
 import com.ddiary.insights.AlertCommand
 import com.ddiary.insights.AlertKind
+import com.ddiary.insights.AlertParams
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -32,6 +33,8 @@ class GlucoseAlertJobTest {
     private var subscribed = 0
     private var failNotifier = false
     private var failRuns = 0
+    private var command: AlertCommand = AlertCommand.Clear(AlertKind.LOW)
+    private val hypo = HypoAlertState()
     private val scope = CoroutineScope(Dispatchers.Default + Job())
 
     private val failures = AlertFailureLog(
@@ -59,6 +62,7 @@ class GlucoseAlertJobTest {
         },
         failures = failures,
         restartDelayMs = 10L,
+        hypoAlert = hypo,
     )
 
     private fun runAlerts(input: Flow<Unit>): Flow<AlertCommand> = flow {
@@ -67,7 +71,7 @@ class GlucoseAlertJobTest {
             failRuns--
             error("read failed with value 54")
         }
-        emitAll(input.transform { emit(AlertCommand.Clear(AlertKind.LOW)) })
+        emitAll(input.transform { emit(command) })
     }
 
     private suspend fun awaitSubscribers() = withTimeout(5_000) {
@@ -160,5 +164,38 @@ class GlucoseAlertJobTest {
     @Test
     fun theTickIntervalDoesNotShortenTheCadence() {
         assertTrue(job().maxTickIntervalMs >= 5 * 60_000L + 30_000L)
+    }
+
+    @Test
+    fun aLowPostMakesTheHypoAlertActiveAndAClearEndsIt() = runBlocking {
+        command = AlertCommand.Post(AlertKind.LOW, AlertParams.NoData(1L, 1L), 3L)
+        val job = job()
+        job.onStart(scope)
+        awaitSubscribers()
+
+        job.onTick()
+        withTimeout(5_000) { applied.receive() }
+        assertTrue(hypo.isActive)
+
+        command = AlertCommand.Clear(AlertKind.LOW)
+        job.onTick()
+        withTimeout(5_000) { applied.receive() }
+        assertEquals(false, hypo.isActive)
+        scope.cancel()
+    }
+
+    @Test
+    fun aLowStillRaisesTheHypoAlertWhenTheNotificationFails() = runBlocking {
+        failNotifier = true
+        command = AlertCommand.Post(AlertKind.LOW, AlertParams.NoData(1L, 1L), 3L)
+        val job = job()
+        job.onStart(scope)
+        awaitSubscribers()
+
+        job.onTick()
+        withTimeout(5_000) { while (synchronized(logged) { logged.isEmpty() }) kotlinx.coroutines.delay(10) }
+
+        assertTrue(hypo.isActive)
+        scope.cancel()
     }
 }

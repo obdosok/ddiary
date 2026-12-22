@@ -10,6 +10,7 @@ import com.ddiary.platform.watch.WatchReadings
 import com.ddiary.platform.watch.WatchServerDependencies
 import com.ddiary.platform.watch.WatchServerHost
 import com.ddiary.platform.watch.WatchServerState
+import com.ddiary.platform.watch.WatchTreatment
 import com.ddiary.platform.widget.WidgetDependencies
 import com.ddiary.ui.screen.settings.WatchServerSetting
 import com.ddiary.ui.screen.settings.WatchServerStatus
@@ -40,13 +41,14 @@ internal class WatchServerJob(
     }
 }
 
-internal fun watchServerJob(
-    context: Context,
+internal fun DdiaryApplication.watchServerJob(
     preferences: BackgroundPreferences,
     logging: LoggingComponents,
     widget: WidgetDependencies,
-    levelB: LevelBWiring,
+    levelF: WatchLevelFSources,
+    treatment: suspend () -> WatchTreatment,
 ): WatchServerJob {
+    val context: Context = this
     val readings = WatchReadings.from(widget.glucoseRepository, widget.settingsRepository)
     return WatchServerJob(
         host = WatchServerHost(
@@ -56,7 +58,8 @@ internal fun watchServerJob(
                 idGenerator = logging.idGenerator,
                 logger = logging.logger,
                 batteryPercent = { batteryPercent(context) },
-                extension = levelB.watchExtension(readings, logging.clock),
+                extension = levelB.watchExtension(readings, logging.clock, levelF),
+                treatment = treatment,
             ),
         ),
         port = preferences.watchServerPortUpdates,

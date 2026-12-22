@@ -53,8 +53,9 @@
     <string name="home_tile_insulin_24h">За 24 ч</string>
     <string name="home_tile_insulin_24h_secondary">болюс</string>
     <string name="home_tile_insulin_content_description">Инсулин, %1$s, %2$s</string>
-    <string name="home_tile_insulin_content_description_no_dose">Инсулин, доз пока нет</string>
-    <string name="home_tile_insulin_24h_content_description">За 24 часа, %1$s болюсного инсулина</string>
+    <string name="home_tile_insulin_content_description_no_dose">Инсулин, болюсов пока нет</string>
+    <string name="home_tile_insulin_24h_content_description">За 24 часа, %1$s болюсного инсулина, %2$s г углеводов</string>
+    <string name="home_tile_24h_carbs">%1$s г</string>
     <string name="home_tile_insulin_24h_content_description_placeholder">За 24 часа, —</string>
     <string name="home_tile_meal">Еда</string>
     <string name="home_tile_meal_carbs">%1$s г</string>
@@ -83,6 +84,7 @@
     <string name="unit_insulin_value">%1$s ед</string>
     <string name="age_minutes">%1$d мин</string>
     <string name="age_hours_minutes">%1$d ч %2$d мин</string>
+    <string name="age_hours_minutes_short">%1$d ч %2$d м</string>
     <string name="age_hours">%1$d ч</string>
     <string name="home_records_empty">Записей пока нет. Нажмите ＋, чтобы добавить первую.</string>
     <string name="home_full_history">Вся история</string>
@@ -261,6 +263,10 @@
     <string name="meal_details_duration">за %1$s</string>
     <string name="meal_details_duration_at_once">съедено сразу</string>
     <string name="meal_details_texture">консистенция у %1$s из %2$s</string>
+    <string name="meal_details_sugars">сахара у %1$s из %2$s</string>
+    <string name="meal_sugars_caption">в т.ч. сахара</string>
+    <string name="meal_row_sugars">сахара %1$s г</string>
+    <string name="meal_sugars_invalid">Сахаров не может быть больше углеводов</string>
     <string name="meal_portions_label">Порции всего блюда: умножает все компоненты сразу</string>
     <string name="meal_portions_description">Порции всего блюда: ×2 — два одинаковых блюда, ×0,75 — съедено три четверти</string>
     <string name="meal_portions_value">×%1$s</string>

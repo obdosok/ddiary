@@ -10,11 +10,12 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 
 /**
- * Observes the Home read model: latest manual glucose, last insulin, the last-24-hour bolus
- * insulin total, the newest active meal, and the three latest records across manual glucose, insulin,
- * and active meals by UTC instant (docs/specs/0004-diary.md; UI spec 0013). The meal comes from the
- * same bounded [MealRepository.observeLatestMeals] read as the latest records, so no extra scan. [refresh] re-emits against the current [Clock]
- * so the 24-hour window slides while Home is visible.
+ * Observes the Home read model: latest manual glucose, the last bolus (never a basal dose), the
+ * last-24-hour bolus insulin total and carbohydrate total of active meals, the newest active meal,
+ * and the three latest records across manual glucose, insulin, and active meals by UTC instant
+ * (docs/specs/0004-diary.md; UI spec 0013). The meal comes from the same bounded
+ * [MealRepository.observeLatestMeals] read as the latest records, so no extra scan. [refresh]
+ * re-emits against the current [Clock] so the 24-hour window slides while Home is visible.
  */
 class ObserveHomeUseCase(
     private val glucoseRepository: GlucoseRepository,
@@ -30,17 +31,26 @@ class ObserveHomeUseCase(
             combine(
                 glucoseRepository.observeLatestReading(),
                 glucoseRepository.observeLatestManualReadings(MAX_LATEST_RECORDS.toLong()),
-                insulinRepository.observeLatestVisibleDoses(MAX_LATEST_RECORDS.toLong()),
-                insulinRepository.observeVisibleDosesSince(windowStartMs),
-                mealRepository.observeLatestMeals(MAX_LATEST_RECORDS.toLong()),
-            ) { latestGlucose, manualGlucose, latestDoses, windowDoses, latestMeals ->
+                combine(
+                    insulinRepository.observeLatestVisibleDoses(MAX_LATEST_RECORDS.toLong()),
+                    insulinRepository.observeLatestVisibleBolusDose(),
+                    mealRepository.observeLatestMeals(MAX_LATEST_RECORDS.toLong()),
+                ) { latestDoses, lastBolus, latestMeals -> Triple(latestDoses, lastBolus, latestMeals) },
+                combine(
+                    insulinRepository.observeVisibleDosesSince(windowStartMs),
+                    // The meal window is half-open, so +1 keeps `now` itself inside, as for the doses.
+                    mealRepository.observeMealsBetween(windowStartMs, nowUtcEpochMs + 1),
+                ) { windowDoses, windowMeals -> windowDoses to windowMeals },
+            ) { latestGlucose, manualGlucose, (latestDoses, lastBolus, latestMeals), (windowDoses, windowMeals) ->
                 buildHomeReadModel(
                     HomeInputs(
                         latestGlucose = latestGlucose,
                         manualGlucose = manualGlucose,
                         latestDoses = latestDoses,
+                        lastBolus = lastBolus,
                         latestMeals = latestMeals,
                         windowDoses = windowDoses,
+                        windowMeals = windowMeals,
                     ),
                     windowStartMs..nowUtcEpochMs,
                 )
@@ -61,9 +71,6 @@ class ObserveHomeUseCase(
         val latestManualGlucose = inputs.manualGlucose.maxWithOrNull(
             compareBy<GlucoseReading> { it.eventTime.utcEpochMs }.thenBy { it.id },
         )
-        val lastInsulin = inputs.latestDoses.maxWithOrNull(
-            compareBy<InsulinRecord> { it.eventTime.utcEpochMs }.thenBy { it.id },
-        )
         val lastMeal = inputs.latestMeals.maxWithOrNull(
             compareBy<MealReading> { it.eventTime.utcEpochMs }.thenBy { it.id },
         )
@@ -73,9 +80,10 @@ class ObserveHomeUseCase(
         return HomeReadModel(
             latestGlucose = inputs.latestGlucose,
             latestManualGlucose = latestManualGlucose,
-            lastInsulin = lastInsulin,
+            lastInsulin = inputs.lastBolus,
             lastMeal = lastMeal,
             insulinLast24h = sumDoses(windowDosesInRange.map { it.dose }),
+            carbsLast24h = sumDecimals(inputs.windowMeals.mapNotNull { it.meal.carbsGrams }),
             latestRecords = latestRecords,
         )
     }
@@ -84,8 +92,10 @@ class ObserveHomeUseCase(
         val latestGlucose: GlucoseReading?,
         val manualGlucose: List<GlucoseReading>,
         val latestDoses: List<InsulinRecord>,
+        val lastBolus: InsulinRecord?,
         val latestMeals: List<MealReading>,
         val windowDoses: List<InsulinRecord>,
+        val windowMeals: List<MealReading>,
     )
 
     private companion object {
@@ -98,15 +108,17 @@ private const val DECIMAL_RADIX = 10
 private const val ZERO = '0'.code
 
 // Exact decimal addition keeps 0.1 + 0.2 at 0.3 for display (docs/specs/0004-diary.md).
-private fun sumDoses(doses: List<InsulinUnits>): InsulinUnits {
-    if (doses.isEmpty()) return InsulinUnits(0.0)
-    val decimals = doses.map { parseDecimal(it.units.toString()) }
+private fun sumDoses(doses: List<InsulinUnits>): InsulinUnits = InsulinUnits(sumDecimals(doses.map { it.units }))
+
+private fun sumDecimals(values: List<Double>): Double {
+    if (values.isEmpty()) return 0.0
+    val decimals = values.map { parseDecimal(it.toString()) }
     val scale = decimals.maxOf { it.second }
     var sum = "0"
     for ((digits, decimalScale) in decimals) {
         sum = addDigits(sum, digits + "0".repeat(scale - decimalScale))
     }
-    return InsulinUnits(formatDecimal(sum, scale).toDouble())
+    return formatDecimal(sum, scale).toDouble()
 }
 
 private fun parseDecimal(text: String): Pair<String, Int> {

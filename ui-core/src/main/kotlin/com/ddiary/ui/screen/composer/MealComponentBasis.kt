@@ -24,6 +24,7 @@ internal fun MealComponentDraft.withBasis(per100: Boolean, formatter: MealNumber
         val carbs = macroInBasis(carbsValue(), carbsText, grams, per100, formatter)
         val protein = macroInBasis(proteinValue(), proteinText, grams, per100, formatter)
         val fat = macroInBasis(fatValue(), fatText, grams, per100, formatter)
+        val sugars = macroInBasis(sugarsValue(), sugarsText, grams, per100, formatter)
         copy(
             per100g = per100,
             carbsText = carbs.first,
@@ -32,6 +33,8 @@ internal fun MealComponentDraft.withBasis(per100: Boolean, formatter: MealNumber
             proteinExact = protein.second,
             fatText = fat.first,
             fatExact = fat.second,
+            sugarsText = sugars.first,
+            sugarsExact = sugars.second,
         ).anchoredNow()
     }
 }

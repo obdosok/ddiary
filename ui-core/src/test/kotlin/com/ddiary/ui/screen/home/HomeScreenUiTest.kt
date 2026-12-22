@@ -75,8 +75,8 @@ class HomeScreenUiTest {
     fun noReadingShowsPlaceholdersTheEmptyTilesAndTheChartCard() {
         showHome(emptyState())
         composeRule.onNode(hasText("—") and hasText("No readings yet")).assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Insulin, no doses yet").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Last 24 hours, 0 units of bolus insulin").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Insulin, no bolus doses yet").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(LAST_24H_EMPTY).assertIsDisplayed()
         composeRule.onNodeWithText("Last 24 h", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithText("0 U", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithText("bolus", useUnmergedTree = true).assertIsDisplayed()
@@ -97,16 +97,20 @@ class HomeScreenUiTest {
                     insulinLast24hText = "18",
                     insulinDosePluralCount = 4,
                     insulinLast24hPluralCount = 18,
+                    carbsLast24hText = "150",
                 ),
             ),
         )
         val insulin = composeRule.onNodeWithContentDescription("Insulin, 4 units, 22 minutes ago")
-        val last24h = composeRule.onNodeWithContentDescription("Last 24 hours, 18 units of bolus insulin")
+        val last24h = composeRule.onNodeWithContentDescription(
+            "Last 24 hours, 18 units of bolus insulin, 150 grams of carbs",
+        )
         insulin.assertIsDisplayed()
         last24h.assertIsDisplayed()
         composeRule.onNodeWithText("4 U", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithText("22 min", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithText("18 U", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText("150 g", useUnmergedTree = true).assertIsDisplayed()
         val insulinBounds = insulin.fetchSemanticsNode().boundsInRoot
         val last24hBounds = last24h.fetchSemanticsNode().boundsInRoot
         assertTrue(insulinBounds.left < last24hBounds.left, "Insulin tile must come before Last 24 h")
@@ -115,12 +119,12 @@ class HomeScreenUiTest {
     @Test
     fun mealTileSitsBetweenInsulinAndLast24hWithCarbsAgeAndSpokenCopy() {
         showHome(emptyState().copy(tiles = tilesWithMeal(HomeMealTileUi("meal", "45", HomeAge.HoursMinutes(1, 10)))))
-        val insulin = composeRule.onNodeWithContentDescription("Insulin, no doses yet").fetchSemanticsNode()
+        val insulin = composeRule.onNodeWithContentDescription("Insulin, no bolus doses yet").fetchSemanticsNode()
         val meal = composeRule.onNodeWithContentDescription("Meal, 45 grams of carbs, 1 hour 10 minutes ago")
         meal.assertIsDisplayed()
         composeRule.onNodeWithText("45 g", useUnmergedTree = true).assertIsDisplayed()
-        composeRule.onNodeWithText("1 h 10 min", useUnmergedTree = true).assertIsDisplayed()
-        val last24h = composeRule.onNodeWithContentDescription("Last 24 hours, 0 units of bolus insulin")
+        composeRule.onNodeWithText("1 h 10 m", useUnmergedTree = true).assertIsDisplayed()
+        val last24h = composeRule.onNodeWithContentDescription(LAST_24H_EMPTY)
             .fetchSemanticsNode()
         val mealBounds = meal.fetchSemanticsNode().boundsInRoot
         assertTrue(insulin.boundsInRoot.left < mealBounds.left, "Meal tile must come after Insulin")
@@ -129,7 +133,12 @@ class HomeScreenUiTest {
 
     @Test
     fun importedMealWithoutCarbsShowsCarbsNotSetAndNeverZeroGrams() {
-        showHome(emptyState().copy(tiles = tilesWithMeal(HomeMealTileUi("imported", null, HomeAge.Minutes(5)))))
+        showHome(
+            emptyState().copy(
+                tiles = tilesWithMeal(HomeMealTileUi("imported", null, HomeAge.Minutes(5)))
+                    .copy(carbsLast24hText = "150"),
+            ),
+        )
         composeRule.onNodeWithText("Carbs not set", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithText("5 min", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onAllNodesWithText("0 g", useUnmergedTree = true).assertCountEquals(0)
@@ -160,9 +169,9 @@ class HomeScreenUiTest {
             emptyState().copy(tiles = tilesWithMeal(HomeMealTileUi("meal", "45", HomeAge.Minutes(20)))),
             slots = ChartSlots(extraTiles = { Text("TIR 72%") }),
         )
-        composeRule.onNodeWithContentDescription("Insulin, no doses yet").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Insulin, no bolus doses yet").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Meal, 45 grams of carbs, 20 minutes ago").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Last 24 hours, 0 units of bolus insulin").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(LAST_24H_EMPTY).assertIsDisplayed()
         composeRule.onNodeWithText("TIR 72%").assertIsDisplayed()
     }
 
@@ -180,7 +189,9 @@ class HomeScreenUiTest {
             ),
         )
         composeRule.onNodeWithContentDescription("Insulin, 1 unit, 1 minute ago").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Last 24 hours, 1 unit of bolus insulin").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(
+            "Last 24 hours, 1 unit of bolus insulin, 0 grams of carbs",
+        ).assertIsDisplayed()
     }
 
     @Test
@@ -367,7 +378,7 @@ class HomeScreenUiTest {
         composeRule.onNodeWithText("app-computed trend").assertIsDisplayed()
         val extraTile = composeRule.onNodeWithText("TIR 72%")
         extraTile.assertIsDisplayed()
-        val last24h = composeRule.onNodeWithContentDescription("Last 24 hours, 0 units of bolus insulin")
+        val last24h = composeRule.onNodeWithContentDescription(LAST_24H_EMPTY)
             .fetchSemanticsNode().boundsInRoot
         val extraTileBounds = extraTile.fetchSemanticsNode().boundsInRoot
         assertTrue(
@@ -454,7 +465,7 @@ class HomeScreenUiTest {
 
         val cardTop = composeRule.onNodeWithText("Basal at 15:00", useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot.top
-        val tilesBottom = composeRule.onNodeWithContentDescription("Insulin, no doses yet")
+        val tilesBottom = composeRule.onNodeWithContentDescription("Insulin, no bolus doses yet")
             .fetchSemanticsNode().boundsInRoot.bottom
         assertTrue(cardTop >= tilesBottom, "the basal card must sit after the stat tiles")
     }
@@ -687,6 +698,7 @@ class HomeScreenUiTest {
     )
 
     private companion object {
+        const val LAST_24H_EMPTY = "Last 24 hours, 0 units of bolus insulin, 0 grams of carbs"
         const val HOUR_MS = 60 * 60 * 1_000L
         const val DAY_MS = 24 * HOUR_MS
         val CHART_NOW: Long =

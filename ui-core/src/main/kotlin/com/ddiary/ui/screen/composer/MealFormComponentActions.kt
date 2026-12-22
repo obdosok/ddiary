@@ -14,7 +14,7 @@ fun MealFormController.onComponentCountChanged(key: Long, text: String) =
     }
 
 fun MealFormController.onComponentCarbsChanged(key: Long, text: String) =
-    changeComponent(key, { it.copy(carbs = null, overWeight = null) }) {
+    changeComponent(key, { it.copy(carbs = null, sugars = null, overWeight = null) }) {
         it.copy(carbsText = text, carbsExact = null).anchoredNow()
     }
 

@@ -58,6 +58,53 @@ class SqlDelightModelProfileRepositoryTest {
     }
 
     @Test
+    fun emptyingCoefficientSettersWriteOnlyTheirOwnColumnAndNullClears() = runTest {
+        repository.setBodyWeight(70.0)
+        nowMs = 9_500
+        repository.setManualPoolKcalPerHour(150.0)
+        repository.setManualLiquidKcalPerHour(240.0)
+        nowMs = 10_000
+        repository.setManualSolidLagMinutes(45.0)
+
+        assertEquals(
+            ModelProfile(70.0, null, null, 10_000, 150.0, 240.0, 45.0),
+            repository.observe().first(),
+        )
+
+        repository.setManualPoolKcalPerHour(null)
+        assertEquals(ModelProfile(70.0, null, null, 10_000, null, 240.0, 45.0), repository.observe().first())
+        repository.setManualLiquidKcalPerHour(null)
+        repository.setManualSolidLagMinutes(null)
+        assertEquals(ModelProfile(70.0, null, null, 10_000), repository.observe().first())
+    }
+
+    @Test
+    fun aZeroLagIsStoredAndNotTreatedAsCleared() = runTest {
+        repository.setManualSolidLagMinutes(0.0)
+
+        assertEquals(0.0, repository.observe().first().manualSolidLagMinutes)
+    }
+
+    @Test
+    fun invalidEmptyingCoefficientsWriteNothing() = runTest {
+        repository.setManualPoolKcalPerHour(120.0)
+        repository.setManualLiquidKcalPerHour(180.0)
+        repository.setManualSolidLagMinutes(30.0)
+        val stored = repository.observe().first()
+        nowMs = 12_000
+
+        for (bad in listOf(0.0, -1.0, Double.NaN, Double.POSITIVE_INFINITY)) {
+            assertFailsWith<IllegalArgumentException> { repository.setManualPoolKcalPerHour(bad) }
+            assertFailsWith<IllegalArgumentException> { repository.setManualLiquidKcalPerHour(bad) }
+        }
+        for (bad in listOf(-0.5, Double.NaN, Double.POSITIVE_INFINITY)) {
+            assertFailsWith<IllegalArgumentException> { repository.setManualSolidLagMinutes(bad) }
+        }
+
+        assertEquals(stored, repository.observe().first())
+    }
+
+    @Test
     fun valuesAreStoredUnrounded() = runTest {
         repository.setBodyWeight(70.123456789012)
         repository.setManualIsf(41.987654321098)
@@ -176,6 +223,9 @@ class SqlDelightModelProfileRepositoryTest {
             assertFailsWith<LevelFStorageException> { repository.setBodyWeight(71.0) },
             assertFailsWith<LevelFStorageException> { repository.setManualIsf(40.0) },
             assertFailsWith<LevelFStorageException> { repository.setManualCarbFactor(4.0) },
+            assertFailsWith<LevelFStorageException> { repository.setManualPoolKcalPerHour(150.0) },
+            assertFailsWith<LevelFStorageException> { repository.setManualLiquidKcalPerHour(240.0) },
+            assertFailsWith<LevelFStorageException> { repository.setManualSolidLagMinutes(45.0) },
             assertFailsWith<LevelFStorageException> { repository.setManualTiming("a", 60.0, 300.0) },
             assertFailsWith<LevelFStorageException> { repository.clearManualTiming("a") },
             assertFailsWith<LevelFStorageException> { repository.observe().first() },

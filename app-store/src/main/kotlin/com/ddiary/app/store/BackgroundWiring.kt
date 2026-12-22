@@ -20,6 +20,7 @@ import com.ddiary.platform.background.CadencedJob
 import com.ddiary.platform.background.OngoingNotification
 import com.ddiary.platform.background.OngoingNotificationContent
 import com.ddiary.platform.logging.LoggingComponents
+import com.ddiary.platform.watch.WatchTreatment
 import com.ddiary.platform.widget.WidgetDependencies
 import com.ddiary.platform.widget.refreshWidget
 import com.ddiary.ui.R
@@ -39,9 +40,13 @@ import kotlinx.coroutines.flow.first
  * widget refresh after it, and the ongoing notification; starts the service when the app opens
  * with "Background updates" on. Needs the sync slice, so `widgetWiring` calls it after `syncSlice`.
  */
-internal fun DdiaryApplication.installBackground(logging: LoggingComponents, widget: WidgetDependencies) {
+internal fun DdiaryApplication.installBackground(
+    logging: LoggingComponents,
+    widget: WidgetDependencies,
+    treatment: suspend () -> WatchTreatment,
+) {
     val preferences = BackgroundPreferences.create(this)
-    val watch = watchServerJob(this, preferences, logging, widget)
+    val watch = watchServerJob(this, preferences, logging, widget, treatment)
     backgroundSystem = AndroidBackgroundSystem(this, preferences, AndroidWatchServerSystem(this, preferences, watch))
     val job = CadencedJob(
         clock = logging.clock,

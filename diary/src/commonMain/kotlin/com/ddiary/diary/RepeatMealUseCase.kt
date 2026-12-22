@@ -45,6 +45,7 @@ fun MealRecord.importedPortion(): RepeatComponent? {
         texture = null,
         isDish = false,
         macroSource = MacroSource.HISTORY,
+        sugarsShare = null,
     )
 }
 

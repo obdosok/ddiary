@@ -29,7 +29,9 @@ internal object MealDraftSchema {
                       "carbs_per_unit_g": { "type": "number" },
                       "protein_per_unit_g": { "type": "number" },
                       "fat_per_unit_g": { "type": "number" },
-                      "total_grams": { "type": ["number", "null"] }
+                      "total_grams": { "type": ["number", "null"] },
+                      "texture": { "type": "string", "enum": ["liquid", "soft", "solid", "unknown"] },
+                      "sugars_per_unit_g": { "type": ["number", "null"] }
                     },
                     "required": [
                       "name",
@@ -39,7 +41,9 @@ internal object MealDraftSchema {
                       "carbs_per_unit_g",
                       "protein_per_unit_g",
                       "fat_per_unit_g",
-                      "total_grams"
+                      "total_grams",
+                      "texture",
+                      "sugars_per_unit_g"
                     ],
                     "additionalProperties": false
                   }

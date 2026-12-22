@@ -98,9 +98,9 @@ class ForecastBacktestTest {
 
     @Test
     fun groupsFollowTheMealClassInTheLastFourHours() {
-        val slow = ForecastMeal(NOW_MS - 3 * 60 * MINUTE_MS, 50.0, MealSpeedClass.SLOW)
-        val fast = ForecastMeal(NOW_MS - 30 * MINUTE_MS, 50.0, MealSpeedClass.FAST)
-        val old = ForecastMeal(NOW_MS - 4 * 60 * MINUTE_MS - 1, 50.0, MealSpeedClass.SLOW)
+        val slow = totalsMeal(NOW_MS - 3 * 60 * MINUTE_MS, 50.0, FORMER_SLOW_KCAL)
+        val fast = totalsMeal(NOW_MS - 30 * MINUTE_MS, 50.0)
+        val old = totalsMeal(NOW_MS - 4 * 60 * MINUTE_MS - 1, 50.0, FORMER_SLOW_KCAL)
         val actual = mapOf(30 to 100.0)
         val cases = listOf(
             backtestCase(actual = actual, meals = listOf(slow, fast)),
@@ -138,9 +138,9 @@ class ForecastBacktestTest {
         BacktestCase(ctx, emptyList())
         assertFailsWith<IllegalArgumentException> { BacktestCase(ctx, listOf(ForecastReading(NOW_MS, 100.0))) }
         BacktestCase(ctx, listOf(ForecastReading(NOW_MS + 1, 100.0)))
-        val future = ForecastContext(NOW_MS, listOf(ForecastReading(NOW_MS + 1, 100.0)), emptySnapshot, emptyList())
+        val future = ForecastContext(NOW_MS, listOf(ForecastReading(NOW_MS + 1, 100.0)), emptySnapshot)
         assertFailsWith<IllegalArgumentException> { BacktestCase(future, emptyList()) }
-        val atNow = ForecastContext(NOW_MS, listOf(ForecastReading(NOW_MS, 100.0)), emptySnapshot, emptyList())
+        val atNow = ForecastContext(NOW_MS, listOf(ForecastReading(NOW_MS, 100.0)), emptySnapshot)
         BacktestCase(atNow, emptyList())
         assertFailsWith<IllegalArgumentException> {
             BacktestCase(ctx, listOf(ForecastReading(NOW_MS + 2, 1.0), ForecastReading(NOW_MS + 1, 1.0)))

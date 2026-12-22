@@ -90,6 +90,26 @@ class MealComponentTest {
     }
 
     @Test
+    fun acceptsNullAndInRangeSugarsShareAndKeepsItOnScale() {
+        val base = dateComponent()
+
+        assertNull(base.sugarsShare)
+        for (share in listOf(0.0, 0.4, 1.0)) {
+            assertEquals(share, base.copy(sugarsShare = share).sugarsShare)
+        }
+        assertEquals(0.4, base.copy(sugarsShare = 0.4).scale(0.5).sugarsShare)
+    }
+
+    @Test
+    fun rejectsSugarsShareOutsideZeroToOneOrNonFinite() {
+        val base = dateComponent()
+
+        for (share in listOf(-0.1, 1.1, Double.NaN, Double.POSITIVE_INFINITY)) {
+            assertFailsWith<IllegalArgumentException>("$share") { base.copy(sugarsShare = share) }
+        }
+    }
+
+    @Test
     fun rejectsNonPositiveOrNonFiniteScaleFactor() {
         val component = component(
             name = "Oats",
@@ -247,6 +267,14 @@ class MealComponentTest {
         )
         assertEquals(11.5, honeyWithGrams.totalMacros.carbsGrams, 1e-9)
     }
+
+    private fun dateComponent(): MealComponent = component(
+        name = "Date",
+        unit = NaturalUnit.PIECE,
+        unitCount = 2.0,
+        macrosPerUnit = Macronutrients(carbsGrams = 5.0, proteinGrams = 0.0, fatGrams = 0.0),
+        gramsPerUnit = null,
+    )
 
     private fun component(
         name: String,

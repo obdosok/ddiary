@@ -28,6 +28,9 @@ internal object MealDraftJson {
     private fun totalGrams(component: MealComponent): JsonElement =
         component.gramsPerUnit?.let { JsonPrimitive(it * component.unitCount) } ?: JsonNull
 
+    private fun sugarsPerUnit(component: MealComponent): JsonElement =
+        component.sugarsShare?.let { JsonPrimitive(it * component.macrosPerUnit.carbsGrams) } ?: JsonNull
+
     private fun componentsArray(components: List<MealComponent>) = JsonArray(
         components.map { component ->
             JsonObject(
@@ -40,6 +43,8 @@ internal object MealDraftJson {
                     "protein_per_unit_g" to JsonPrimitive(component.macrosPerUnit.proteinGrams),
                     "fat_per_unit_g" to JsonPrimitive(component.macrosPerUnit.fatGrams),
                     "total_grams" to totalGrams(component),
+                    "texture" to JsonPrimitive(component.texture?.code ?: "unknown"),
+                    "sugars_per_unit_g" to sugarsPerUnit(component),
                 ),
             )
         },
