@@ -33,11 +33,13 @@ class LlmRequestMigrationTest {
             0,
         )
         driver.execute(null, "DROP TABLE llm_request", 0)
-        // Version 15 predates meal_photo, nfc_pen and the activity tables; the fresh schema already has them.
+        // Version 15 predates meal_photo, nfc_pen and the activity and sleep tables; the fresh schema has them.
         driver.execute(null, "DROP TABLE meal_photo", 0)
         driver.execute(null, "DROP TABLE nfc_pen", 0)
         driver.execute(null, "DROP TABLE activity_sample", 0)
         driver.execute(null, "DROP TABLE activity_session", 0)
+        driver.execute(null, "DROP TABLE sleep_stage", 0)
+        driver.execute(null, "DROP TABLE sleep_session", 0)
         for (table in listOf("food_default", "meal_component", "favourite_component")) {
             driver.execute(null, "ALTER TABLE $table DROP COLUMN sugars_share", 0)
         }
