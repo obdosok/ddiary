@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -70,6 +71,22 @@ class LevelBHeaderLayoutUiTest {
     }
 
     @Test
+    fun fullHomeShowsTheLastBolusAndTheCarbLineNextToTheLevelBTile() {
+        showHome(
+            FRESH_READING,
+            tiles = EMPTY_TILES.copy(
+                insulinDoseText = "7",
+                insulinAge = HomeAge.HoursMinutes(1, 10),
+                insulinDosePluralCount = 7,
+                carbsLast24hText = "150",
+            ),
+        )
+        composeRule.onNodeWithContentDescription("Insulin, 7 units, 1 hour 10 minutes ago").assertIsDisplayed()
+        composeRule.onNodeWithText("1 h 10 m", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText("150 g", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
     fun freshReadingAtFontScaleTwoKeepsTheInfoButtonClearOfTheValueArrowAndBadge() {
         showHome(FRESH_READING, fontScale = 2f)
         assertCornerStaysClear("5 min ago")
@@ -131,7 +148,11 @@ class LevelBHeaderLayoutUiTest {
     private fun bounds(text: String): Rect = composeRule.onNodeWithText(text, useUnmergedTree = true)
         .fetchSemanticsNode().boundsInRoot
 
-    private fun showHome(reading: HomeHeaderReading, fontScale: Float = 1f) {
+    private fun showHome(
+        reading: HomeHeaderReading,
+        fontScale: Float = 1f,
+        tiles: HomeTilesUi = EMPTY_TILES,
+    ) {
         val state = LevelBHomeState(
             range = TargetRange.DEFAULT,
             status = RangeStatus.BELOW,
@@ -149,7 +170,7 @@ class LevelBHeaderLayoutUiTest {
                         unit = DisplayUnit.MG_DL,
                     )
                     homeScreen(
-                        state = homeState(reading),
+                        state = homeState(reading, tiles),
                         actions = HomeActions(onRetryLoad = {}),
                         chart = homeChart(),
                         contentPadding = PaddingValues(),
@@ -161,16 +182,10 @@ class LevelBHeaderLayoutUiTest {
         composeRule.waitForIdle()
     }
 
-    private fun homeState(reading: HomeHeaderReading): HomeUiState = HomeUiState(
+    private fun homeState(reading: HomeHeaderReading, tiles: HomeTilesUi): HomeUiState = HomeUiState(
         isLoading = false,
         latestReading = reading,
-        tiles = HomeTilesUi(
-            insulinDoseText = null,
-            insulinAge = null,
-            insulinLast24hText = "0",
-            insulinDosePluralCount = null,
-            insulinLast24hPluralCount = 0,
-        ),
+        tiles = tiles,
         basalReminder = null,
         loadError = false,
     )
@@ -199,6 +214,14 @@ class LevelBHeaderLayoutUiTest {
     )
 
     private companion object {
+        val EMPTY_TILES = HomeTilesUi(
+            insulinDoseText = null,
+            insulinAge = null,
+            insulinLast24hText = "0",
+            insulinDosePluralCount = null,
+            insulinLast24hPluralCount = 0,
+        )
+
         val FRESH_READING = HomeHeaderReading(
             valueText = "124",
             unitText = "mg/dL",

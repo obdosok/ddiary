@@ -1,7 +1,7 @@
 package com.ddiary.forecast
 
 import com.ddiary.model.BolusDose
-import com.ddiary.model.CarbsOnBoard
+import com.ddiary.model.GastricEmptying
 import com.ddiary.model.ModelVersion
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -50,24 +50,23 @@ class BaselineForecastEngineTest {
     @Test
     fun slowMealWidensTheBandByQuarter() {
         val base = width(engine.forecast(baselineContext()), 12)
-        val slow = ForecastMeal(NOW_MS - 3 * 60 * MINUTE_MS, 0.0, MealSpeedClass.SLOW)
-        val fast = ForecastMeal(NOW_MS - 3 * 60 * MINUTE_MS, 0.0, MealSpeedClass.FAST)
+        val slow = totalsMeal(NOW_MS - 3 * 60 * MINUTE_MS, 20.0, FORMER_SLOW_KCAL)
+        val fast = totalsMeal(NOW_MS - 3 * 60 * MINUTE_MS, 20.0)
         assertEquals(base * 1.25, width(engine.forecast(baselineContext(meals = listOf(slow))), 12), 1e-6)
         assertEquals(base, width(engine.forecast(baselineContext(meals = listOf(fast))), 12), 1e-6)
     }
 
     @Test
-    fun slowMealOlderThanFourHoursOrAfterTheWindowDoesNotWiden() {
+    fun slowMealOlderThanFourHoursDoesNotWiden() {
         val base = width(engine.forecast(baselineContext()), 12)
-        val old = ForecastMeal(NOW_MS - 5 * 60 * MINUTE_MS, 0.0, MealSpeedClass.SLOW)
-        val late = ForecastMeal(NOW_MS + 5 * 60 * MINUTE_MS, 0.0, MealSpeedClass.SLOW)
-        assertEquals(base, width(engine.forecast(baselineContext(meals = listOf(old, late))), 12), 1e-6)
+        val old = totalsMeal(NOW_MS - 5 * 60 * MINUTE_MS, 20.0, FORMER_SLOW_KCAL)
+        assertEquals(base, width(engine.forecast(baselineContext(meals = listOf(old))), 12), 1e-6)
     }
 
     @Test
     fun readingAbove300WidensByQuarterAndBothFactorsMultiply() {
         val high = flatReadings(310.0)
-        val slow = listOf(ForecastMeal(NOW_MS, 0.0, MealSpeedClass.SLOW))
+        val slow = listOf(totalsMeal(NOW_MS, 20.0, FORMER_SLOW_KCAL))
         val expected = 2.0 * 32.0 * MULTIPLIER
         assertEquals(expected * 1.25, width(engine.forecast(baselineContext(readings = high)), 12), 1e-6)
         val both = engine.forecast(baselineContext(readings = high, meals = slow))
@@ -93,7 +92,7 @@ class BaselineForecastEngineTest {
         val expected = listOf(
             ModelVersion("isf-test", 1),
             ModelVersion("kcarb-test", 1),
-            CarbsOnBoard.version,
+            GastricEmptying.version,
             novorapid.version,
             BandTable.population.version,
         )
@@ -117,7 +116,7 @@ class BaselineForecastEngineTest {
     fun equalContextsGiveEqualResults() {
         val context = baselineContext(
             snapshot = baselineSnapshot(listOf(BolusDose(NOW_MS - 20 * MINUTE_MS, 3.0, "novorapid"))),
-            meals = listOf(ForecastMeal(NOW_MS - 10 * MINUTE_MS, 40.0, MealSpeedClass.SLOW)),
+            meals = listOf(totalsMeal(NOW_MS - 10 * MINUTE_MS, 40.0, FORMER_SLOW_KCAL)),
         )
         assertEquals(engine.forecast(context), BaselineForecastEngine().forecast(context.copy()))
     }

@@ -171,6 +171,7 @@ class QueryPlanTest {
         val LIMIT_WALK_READS = setOf(
             "GlucoseReading.sq:selectLatestVisibleReading",
             "InsulinDose.sq:selectLatestVisibleDoses",
+            "InsulinDose.sq:selectLatestVisibleBolusDose",
             "InsulinDose.sq:selectLatestInsulinIdOfCategory",
             "Meal.sq:selectLatestMeals",
         )
@@ -204,6 +205,7 @@ class QueryPlanTest {
             "InsulinDose.sq:selectVisibleDoses" to
                 "Whole-table visible insulin observation still exists outside Home's bounded reads.",
             "InsulinDose.sq:selectLatestVisibleDoses" to LIMIT_WALK_REASON,
+            "InsulinDose.sq:selectLatestVisibleBolusDose" to LIMIT_WALK_REASON,
             "InsulinDose.sq:selectDistinctSites" to
                 "History search collects distinct injection sites across active doses; injection_site has no index.",
             "InsulinDose.sq:selectSearchDoses" to

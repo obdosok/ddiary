@@ -9,6 +9,7 @@ import com.ddiary.diary.InsulinRecord
 import com.ddiary.domain.insulin.InsulinCatalogEntry
 import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.model.ModelSnapshotService
+import com.ddiary.ui.full.model.CoefficientRow
 import com.ddiary.ui.full.model.ModelOrigin
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -37,6 +38,18 @@ private class FakeModelProfile : ModelProfileRepository {
 
     override suspend fun setManualCarbFactor(mgDlPerG: Double?) {
         profile.value = profile.value.copy(manualCarbFactorMgDlPerG = mgDlPerG)
+    }
+
+    override suspend fun setManualPoolKcalPerHour(kcalPerHour: Double?) {
+        profile.value = profile.value.copy(manualPoolKcalPerHour = kcalPerHour)
+    }
+
+    override suspend fun setManualLiquidKcalPerHour(kcalPerHour: Double?) {
+        profile.value = profile.value.copy(manualLiquidKcalPerHour = kcalPerHour)
+    }
+
+    override suspend fun setManualSolidLagMinutes(minutes: Double?) {
+        profile.value = profile.value.copy(manualSolidLagMinutes = minutes)
     }
 
     override fun observeManualTimings(): Flow<List<ManualInsulinTiming>> = timings
@@ -84,7 +97,9 @@ class LiveModelParametersPortTest {
     private val logging = CgmTestClock()
     private val port = LiveModelParametersPort(
         profile = profile,
-        snapshots = ModelSnapshotService(NoInsulin, ShellFakeMealRepository(), profile, CgmTestLogger(), CgmTestIds()),
+        snapshots = ModelSnapshotService(
+            NoInsulin, ShellFakeMealRepository(), noGlucoseRead, profile, CgmTestLogger(), CgmTestIds(),
+        ),
         catalog = catalog,
         clock = logging,
         offsets = ZeroOffsets,
@@ -138,5 +153,33 @@ class LiveModelParametersPortTest {
         catalog.entries.value = catalog.entries.value + entry("humalog")
         assertEquals(listOf("fiasp", "humalog"), port.model.first().timings.map { it.insulinId })
         assertEquals(1, seen.size)
+    }
+
+    @Test
+    fun withNothingStoredTheEmptyingRowsAreThePriorsWithDefaultOrigin() = runBlocking {
+        val model = port.model.first()
+        assertEquals(CoefficientRow(120.0, 120.0, ModelOrigin.DEFAULT), model.solidRate)
+        assertEquals(CoefficientRow(180.0, 180.0, ModelOrigin.DEFAULT), model.liquidRate)
+        assertEquals(CoefficientRow(30.0, 30.0, ModelOrigin.DEFAULT), model.solidLag)
+    }
+
+    @Test
+    fun theEmptyingSettersStoreAndClearManualValuesThatWinOverThePriors() = runBlocking {
+        port.setManualSolidRate(150.0)
+        port.setManualLiquidRate(240.0)
+        port.setManualSolidLag(0.0)
+        val manual = port.model.first()
+        assertEquals(CoefficientRow(150.0, 120.0, ModelOrigin.MANUAL), manual.solidRate)
+        assertEquals(CoefficientRow(240.0, 180.0, ModelOrigin.MANUAL), manual.liquidRate)
+        assertEquals(CoefficientRow(0.0, 30.0, ModelOrigin.MANUAL), manual.solidLag)
+
+        port.setManualSolidRate(null)
+        port.setManualLiquidRate(null)
+        port.setManualSolidLag(null)
+        val cleared = port.model.first()
+        assertEquals(ModelOrigin.DEFAULT, cleared.solidRate.origin)
+        assertEquals(120.0, cleared.solidRate.value, 0.0)
+        assertEquals(ModelOrigin.DEFAULT, cleared.liquidRate.origin)
+        assertEquals(ModelOrigin.DEFAULT, cleared.solidLag.origin)
     }
 }

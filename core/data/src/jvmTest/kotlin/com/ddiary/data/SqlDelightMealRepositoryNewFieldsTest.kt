@@ -44,6 +44,7 @@ class SqlDelightMealRepositoryNewFieldsTest {
             texture = MealTexture.SOFT,
             isDish = true,
             macroSource = MacroSource.HISTORY,
+            sugarsShare = 0.75,
         )
         val reading = MealReading(
             id = "id-1",
@@ -77,6 +78,7 @@ class SqlDelightMealRepositoryNewFieldsTest {
         assertEquals("soft", componentRow.texture)
         assertEquals(1L, componentRow.is_dish)
         assertEquals("history", componentRow.macro_source)
+        assertEquals(0.75, componentRow.sugars_share)
     }
 
     @Test
@@ -116,6 +118,7 @@ class SqlDelightMealRepositoryNewFieldsTest {
             protein_g = 2.0,
             fat_g = 1.0,
             name_key = null,
+            sugars_share = null,
         )
 
         val stored = repository.observeMealsBetween(0, Long.MAX_VALUE).first().single()

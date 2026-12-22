@@ -6,12 +6,10 @@ import com.ddiary.common.LogRecord
 import com.ddiary.common.Logger
 import com.ddiary.diary.DataChange
 import com.ddiary.diary.GlucoseReading
-import com.ddiary.diary.MealReading
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.glucose.GlucoseValue
-import com.ddiary.domain.meal.MealRecord
 import com.ddiary.forecast.BaselineForecastEngine
 import com.ddiary.forecast.ForecastBasis
 import com.ddiary.forecast.ForecastContext
@@ -21,7 +19,6 @@ import com.ddiary.forecast.HypotheticalDose
 import com.ddiary.forecast.ForecastResult
 import com.ddiary.forecast.GlucoseForecastEngine
 import com.ddiary.forecast.InsulinCurveOrigin
-import com.ddiary.forecast.MealSpeedClass
 import com.ddiary.model.ModelParameterSet
 import com.ddiary.model.ModelSnapshot
 import com.ddiary.model.ModelSnapshotException
@@ -55,7 +52,6 @@ class ForecastProviderTest {
     private var engineFailure: Throwable? = null
     private var snapshotFailure: Throwable? = null
     private var readings = listOf(reading(ageMin = 2, mgDl = 142.0))
-    private var meals = emptyList<MealReading>()
     private val scope = CoroutineScope(Dispatchers.Default + Job())
 
     private val countingEngine = object : GlucoseForecastEngine {
@@ -75,7 +71,6 @@ class ForecastProviderTest {
         changes = changes,
         sources = ForecastSources(
             readingsBetween = { _, _ -> flowOf(readings) },
-            mealsBetween = { _, _ -> flowOf(meals) },
             snapshotAt = { _, _ -> snapshotFailure?.let { throw it } ?: snapshot() },
         ),
         engine = engine,
@@ -166,18 +161,11 @@ class ForecastProviderTest {
     }
 
     @Test
-    fun mealsMapToSpeedClassesAndAMealWithoutCarbsIsDropped() = runBlocking {
-        meals = listOf(
-            meal(ageMin = 30, carbs = 40.0, fat = 5.0, protein = 5.0),
-            meal(ageMin = 60, carbs = 40.0, fat = 20.0, protein = 20.0),
-            meal(ageMin = 90, carbs = null, fat = 30.0, protein = 30.0),
-            meal(ageMin = 120, carbs = 0.0, fat = 30.0, protein = 30.0),
-        )
+    fun theContextCarriesTheSnapshotAndNoMealsOfItsOwn() = runBlocking {
         provider().run()
-        val mapped = contexts.single().meals
-        assertEquals(listOf(MealSpeedClass.FAST, MealSpeedClass.SLOW), mapped.map { it.speedClass })
-        assertEquals(listOf(40.0, 40.0), mapped.map { it.carbsGrams })
-        assertEquals(listOf(NOW - 30 * MINUTE, NOW - 60 * MINUTE), mapped.map { it.timeMs })
+        val context = contexts.single()
+        assertEquals(NOW, context.snapshot.timeMs)
+        assertTrue(context.snapshot.mealTimings.isEmpty())
     }
 
     @Test
@@ -194,7 +182,6 @@ class ForecastProviderTest {
     fun aFailedSnapshotReadGivesNoForecastAndOneLogRecordWithoutValues() = runBlocking {
         val provider = provider()
         provider.run()
-        meals = listOf(meal(ageMin = 10, carbs = 55.5, fat = 1.0, protein = 1.0))
         snapshotFailure = ModelSnapshotException(ModelSnapshotException.Reason.DIARY_READ_FAILED)
         provider.run()
         assertEquals(ForecastState.Failed, provider.forecast.value)
@@ -202,7 +189,7 @@ class ForecastProviderTest {
         assertEquals(ForecastProvider.RUN_FAILED, record.eventCode)
         assertEquals("trace-1", record.traceId.value)
         val text = record.toString()
-        assertFalse(listOf("142", "55.5").any { it in text })
+        assertFalse(listOf("142").any { it in text })
     }
 
     @Test
@@ -338,20 +325,6 @@ class ForecastProviderTest {
         status = GlucosePlausibilityStatus.OK,
         eventTime = EventTime(NOW - ageMin * MINUTE, utcOffsetSeconds = 0),
         source = SourceId.LOCAL_COMPANION,
-        externalId = null,
-        updatedAtMs = NOW,
-    )
-
-    private fun meal(ageMin: Long, carbs: Double?, fat: Double, protein: Double) = MealReading(
-        id = "m$ageMin",
-        meal = MealRecord(
-            text = "meal",
-            components = emptyList(),
-            reportedCarbsGrams = carbs,
-            reportedProteinGrams = protein,
-            reportedFatGrams = fat,
-        ),
-        eventTime = EventTime(NOW - ageMin * MINUTE, utcOffsetSeconds = 0),
         externalId = null,
         updatedAtMs = NOW,
     )

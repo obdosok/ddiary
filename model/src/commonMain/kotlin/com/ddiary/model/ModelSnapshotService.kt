@@ -10,22 +10,27 @@ import com.ddiary.common.TraceId
 import com.ddiary.dataf.ManualInsulinTiming
 import com.ddiary.dataf.ModelProfile
 import com.ddiary.dataf.ModelProfileRepository
+import com.ddiary.diary.GlucoseReading
 import com.ddiary.diary.InsulinRangeReadRepository
 import com.ddiary.diary.InsulinRecord
-import com.ddiary.diary.MealReading
 import com.ddiary.diary.MealRepository
+import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.insulin.InsulinCategory
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 
-/** Builds a [ModelSnapshot] from one read of the diary and the model profile (spec 0011 Behavior 11). */
+/**
+ * Builds a [ModelSnapshot] from one read of the diary and the model profile (spec 0011 Behavior 11).
+ * [glucoseBetween] is the `:diary` glucose range read `[from, to)`, which includes manual readings.
+ */
 class ModelSnapshotService(
     private val insulin: InsulinRangeReadRepository,
     private val meals: MealRepository,
+    private val glucoseBetween: (fromUtcEpochMs: Long, toUtcEpochMs: Long) -> Flow<List<GlucoseReading>>,
     private val profile: ModelProfileRepository,
     private val logger: Logger,
     private val idGenerator: IdGenerator,
-    private val absorptionTauFor: (MealReading) -> Double? = { null },
 ) {
     /** [utcOffsetSeconds] defines the local days of the TDD window; [timeMs] is the evaluation time. */
     suspend fun snapshotAt(timeMs: Long, utcOffsetSeconds: Int): ModelSnapshot {
@@ -34,10 +39,13 @@ class ModelSnapshotService(
             val from = localDayStartMs(timeMs, utcOffsetSeconds) - WINDOW_DAYS * MS_PER_DAY
             insulin.observeDosesBetween(from, timeMs + AHEAD_MS).first()
         }
-        val mealCarbs = guarded(traceId, timeMs, DIARY_READ_FAILED, ModelSnapshotException.Reason.DIARY_READ_FAILED) {
-            meals.observeMealsBetween(timeMs - MEAL_WINDOW_MS, timeMs + 1).first().mapNotNull { reading ->
-                reading.meal.carbsGrams?.let { MealCarbs(reading.eventTime.utcEpochMs, it, absorptionTauFor(reading)) }
-            }
+        val mealReadings = diaryRead(traceId, timeMs) {
+            meals.observeMealsBetween(timeMs - MEAL_WINDOW_MS, timeMs + 1).first()
+        }
+        val glucose = diaryRead(traceId, timeMs) {
+            glucoseBetween(timeMs - MEAL_WINDOW_MS - GLUCOSE_LEAD_MS, timeMs + 1).first()
+                .filter { it.status != GlucosePlausibilityStatus.IMPLAUSIBLE }
+                .map { GlucosePoint(it.eventTime.utcEpochMs, it.value.mgDl) }
         }
         val (parameters, defaults, curveFor) = guarded(
             traceId,
@@ -50,6 +58,12 @@ class ModelSnapshotService(
             val (resolved, defaultSet) = resolveParameters(stored, records, timeMs, utcOffsetSeconds)
             Triple(resolved, defaultSet, curves(timings))
         }
+        val timeline = MealTimeline.of(
+            mealReadings.map { TimedMeal(it.eventTime.utcEpochMs, it.meal) },
+            glucose,
+            timeMs + FORECAST_AHEAD_MS,
+            parameters.gastricEmptying.coefficients(),
+        )
         val bolusDoses = records
             .filter { it.category == InsulinCategory.BOLUS && !it.isAirShot }
             .map { BolusDose(it.eventTime.utcEpochMs, it.dose.units, it.insulinId) }
@@ -59,8 +73,9 @@ class ModelSnapshotService(
             curveFor = curveFor,
             bolusDoses = bolusDoses,
             iobUnits = InsulinOnBoard.at(timeMs, bolusDoses, curveFor),
-            cobGrams = CarbsOnBoard.at(timeMs, mealCarbs),
-            meals = mealCarbs,
+            cobGrams = timeline.appearance.onBoardAt(timeMs),
+            carbAppearance = timeline.appearance,
+            mealTimings = timeline.timings,
             defaults = defaults,
         )
     }
@@ -76,7 +91,13 @@ class ModelSnapshotService(
             isf = IsfDefaults.fromTotalDailyDose(doses, timeMs, utcOffsetSeconds),
             carbFactor = CarbFactorDefaults.fromBodyWeight(stored.bodyWeightKg),
         )
-        val manual = ManualParameters(stored.manualIsfMgDlPerU, stored.manualCarbFactorMgDlPerG)
+        val manual = ManualParameters(
+            isf = stored.manualIsfMgDlPerU,
+            carbFactor = stored.manualCarbFactorMgDlPerG,
+            poolKcalPerHour = stored.manualPoolKcalPerHour,
+            liquidKcalPerHour = stored.manualLiquidKcalPerHour,
+            lagMinutes = stored.manualSolidLagMinutes,
+        )
         return ModelParameters.resolve(manual, defaults) to defaults
     }
 
@@ -89,6 +110,9 @@ class ModelSnapshotService(
             manual[id] ?: DefaultInsulinCurves.forCatalogId(id, InsulinCategory.BOLUS)
         }
     }
+
+    private suspend fun <T> diaryRead(traceId: TraceId, timeMs: Long, read: suspend () -> T): T =
+        guarded(traceId, timeMs, DIARY_READ_FAILED, ModelSnapshotException.Reason.DIARY_READ_FAILED, read)
 
     private suspend fun <T> guarded(
         traceId: TraceId,
@@ -123,6 +147,8 @@ class ModelSnapshotService(
         const val MS_PER_DAY = 86_400_000L
         const val WINDOW_DAYS = 7L
         const val AHEAD_MS = MS_PER_DAY
-        const val MEAL_WINDOW_MS = 6 * 3_600_000L
+        const val MEAL_WINDOW_MS = 8 * 3_600_000L
+        const val GLUCOSE_LEAD_MS = 25 * 60_000L
+        const val FORECAST_AHEAD_MS = 240 * 60_000L
     }
 }

@@ -9,7 +9,6 @@ data class ForecastContext(
     val nowMs: Long,
     val readings: List<ForecastReading>,
     val snapshot: ModelSnapshot,
-    val meals: List<ForecastMeal>,
     val hypotheticalDoses: List<HypotheticalDose> = emptyList(),
     val horizonMinutes: Int = MAX_HORIZON_MINUTES,
     val extras: Map<String, Double> = emptyMap(),

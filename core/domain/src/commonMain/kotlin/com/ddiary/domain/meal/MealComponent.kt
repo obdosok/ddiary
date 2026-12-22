@@ -13,6 +13,7 @@ data class MealComponent(
     val texture: MealTexture? = null,
     val isDish: Boolean = false,
     val macroSource: MacroSource? = null,
+    val sugarsShare: Double? = null,
 ) {
     init {
         require(name.isNotBlank()) { "Meal component name must be non-blank" }
@@ -21,6 +22,10 @@ data class MealComponent(
         }
         require(gramsPerUnit == null || (gramsPerUnit.isFinite() && gramsPerUnit > 0.0)) {
             "Meal component gramsPerUnit must be null or finite and positive, got $gramsPerUnit"
+        }
+
+        require(sugarsShare == null || (sugarsShare.isFinite() && sugarsShare in 0.0..1.0)) {
+            "Meal component sugarsShare must be null or finite within 0..1, got $sugarsShare"
         }
 
         val macrosPerUnitGrams = macrosPerUnit.carbsGrams + macrosPerUnit.proteinGrams + macrosPerUnit.fatGrams

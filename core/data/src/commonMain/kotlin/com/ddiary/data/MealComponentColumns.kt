@@ -18,6 +18,7 @@ internal data class MealComponentColumns(
     val carbsG: Double,
     val proteinG: Double,
     val fatG: Double,
+    val sugarsShare: Double?,
 ) {
     val nameKey: String get() = componentNameKey(name)
 
@@ -34,6 +35,7 @@ internal data class MealComponentColumns(
         texture = texture?.let(MealTexture::fromCode),
         isDish = isDish,
         macroSource = macroSource?.let(MacroSource::fromCode),
+        sugarsShare = sugarsShare,
     )
 }
 
@@ -48,4 +50,5 @@ internal fun MealComponent.toColumns(): MealComponentColumns = MealComponentColu
     carbsG = macrosPerUnit.carbsGrams,
     proteinG = macrosPerUnit.proteinGrams,
     fatG = macrosPerUnit.fatGrams,
+    sugarsShare = sugarsShare,
 )

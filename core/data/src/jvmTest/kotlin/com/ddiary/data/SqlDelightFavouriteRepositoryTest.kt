@@ -59,6 +59,7 @@ class SqlDelightFavouriteRepositoryTest {
         assertEquals(30.0, component.carbs_g)
         assertEquals(5.0, component.protein_g)
         assertEquals(3.0, component.fat_g)
+        assertEquals(0.75, component.sugars_share)
     }
 
     @Test
@@ -216,6 +217,7 @@ class SqlDelightFavouriteRepositoryTest {
             texture = MealTexture.SOFT,
             isDish = false,
             macroSource = MacroSource.MANUAL,
+            sugarsShare = 0.75,
         )
         val nuts = MealComponent(
             name = "Nuts",

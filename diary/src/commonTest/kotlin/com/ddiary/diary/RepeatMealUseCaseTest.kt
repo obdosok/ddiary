@@ -38,6 +38,7 @@ class RepeatMealUseCaseTest {
         assertEquals(1.0, first.fatGramsPerUnit)
         assertEquals(50.0, first.gramsPerUnit)
         assertEquals(MealTexture.SOLID, first.texture)
+        assertEquals(0.4, first.sugarsShare)
         assertEquals(MacroSource.LIBRARY, first.macroSource)
         assertEquals(listOf("Bread", "Cheese"), draft.components.map { it.name })
         assertEquals(before, source)
@@ -165,5 +166,6 @@ class RepeatMealUseCaseTest {
         gramsPerUnit = 50.0,
         texture = MealTexture.SOLID,
         macroSource = MacroSource.LIBRARY,
+        sugarsShare = 0.4,
     )
 }

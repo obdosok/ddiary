@@ -62,16 +62,15 @@ class GlucoseForecastEngineContractTest {
     }
 
     @Test
-    fun contextHasExactlyTheSevenDeclaredComponents() {
+    fun contextHasExactlyTheSixDeclaredComponents() {
         val c = context()
-        assertEquals(7, componentCount(c::class.java))
+        assertEquals(6, componentCount(c::class.java))
         assertEquals(NOW_MS, c.component1())
         assertEquals(c.readings, c.component2())
         assertEquals(emptySnapshot, c.component3())
-        assertEquals(c.meals, c.component4())
-        assertEquals(c.hypotheticalDoses, c.component5())
-        assertEquals(60, c.component6())
-        assertEquals(c.extras, c.component7())
+        assertEquals(c.hypotheticalDoses, c.component4())
+        assertEquals(60, c.component5())
+        assertEquals(c.extras, c.component6())
     }
 
     private fun componentCount(type: Class<*>) = type.declaredMethods.count { it.name.matches(Regex("component\\d+")) }

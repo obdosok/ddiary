@@ -47,6 +47,26 @@ internal fun timingText(peakMinutes: Double, durationMinutes: Double): String =
     )
 
 @Composable
+internal fun emptyingLabel(kind: EmptyingKind): String = stringResource(
+    when (kind) {
+        EmptyingKind.SOLID_RATE -> R.string.model_params_emptying_solid
+        EmptyingKind.LIQUID_RATE -> R.string.model_params_emptying_liquid
+        EmptyingKind.SOLID_LAG -> R.string.model_params_emptying_lag
+    },
+)
+
+/** "120 kcal/h" or "30 min". */
+@Composable
+internal fun emptyingValueText(kind: EmptyingKind, value: Double): String = stringResource(
+    if (kind == EmptyingKind.SOLID_LAG) {
+        R.string.model_params_emptying_lag_value
+    } else {
+        R.string.model_params_emptying_rate_value
+    },
+    rememberModelInput().minutes(value),
+)
+
+@Composable
 internal fun originText(origin: ModelOrigin?, defaultRes: Int, noneRes: Int): String = when (origin) {
     ModelOrigin.DEFAULT -> stringResource(defaultRes)
     ModelOrigin.MANUAL -> stringResource(R.string.model_params_origin_manual)
