@@ -7,6 +7,7 @@ import com.ddiary.data.db.LevelADatabase
 import com.ddiary.data.db.Nfc_pen
 import com.ddiary.diary.PenRegistry
 import com.ddiary.diary.RememberedPen
+import com.ddiary.domain.SourceId
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -70,6 +71,25 @@ class SqlDelightPenRegistry(
                 serial = serial,
             )
         }
+    }
+
+    override suspend fun newestStoredCounters(): Map<String, Long> = withContext(ioDispatcher) {
+        val remembered = queries.selectActivePens().executeAsList().mapTo(mutableSetOf()) { it.serial }
+        database.insulinDoseQueries.selectExternalIdsOfSource(SourceId.NFC_PEN.value)
+            .executeAsList()
+            .mapNotNull(::penCounter)
+            .filter { (serial, _) -> serial in remembered }
+            .groupBy({ it.first }, { it.second })
+            .mapValues { (_, counters) -> counters.max() }
+    }
+
+    /** Serial and counter of `"<serial>:<relative seconds>:<units>"` (spec 0004 section 2), or null. */
+    private fun penCounter(externalId: String): Pair<String, Long>? {
+        val head = externalId.substringBeforeLast(':', "")
+        val serial = head.substringBeforeLast(':', "")
+        val counter = head.substringAfterLast(':').toLongOrNull()?.takeIf { it >= 0 }
+        val hasUnits = externalId.substringAfterLast(':').toDoubleOrNull() != null
+        return counter?.takeIf { serial.isNotEmpty() && hasUnits }?.let { serial to it }
     }
 
     private fun toPen(row: Nfc_pen): RememberedPen = RememberedPen(

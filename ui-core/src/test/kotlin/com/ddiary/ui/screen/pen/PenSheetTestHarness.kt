@@ -106,6 +106,8 @@ internal class PenFakeRegistry(initial: List<RememberedPen> = emptyList()) : Pen
     override suspend fun forget(serial: String) = error("not used by the pen sheet")
 
     override suspend fun markRead(serial: String, utcMs: Long) = Unit
+
+    override suspend fun newestStoredCounters(): Map<String, Long> = emptyMap()
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)

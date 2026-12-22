@@ -17,7 +17,7 @@ internal sealed interface SessionStep {
  * The manager state machine of one session, bytes in and bytes out, no I/O (spec 0005 section 5).
  * [onTurn] takes the inner part of each pen record.
  */
-internal class PenSession(mapper: ReadingMapper, probe: ReadOrderProbe) {
+internal class PenSession(mapper: ReadingMapper, private val knownCounters: Map<String, Long>) {
     private enum class Phase {
         AwaitAssociation,
         AwaitConfiguration,
@@ -32,16 +32,26 @@ internal class PenSession(mapper: ReadingMapper, probe: ReadOrderProbe) {
 
     private val requester = Requester()
     private val handshake = Handshake(requester)
-    private val segments = SegmentCollector(mapper, requester, probe)
+    private val segments = SegmentCollector(mapper, requester)
     private var phase = Phase.AwaitAssociation
     private var turns = 0
     private var complete = false
+    private var stopped = false
+
+    /** Segment data reports received so far. */
+    var reports = 0
+        private set
+
+    /** The result of a read that stopped at a known dose: nothing that happens afterwards changes it. */
+    val stoppedResult: PenReadResult.Read?
+        get() = if (stopped) read() else null
 
     /** Where the session rejected the pen, for the redacted failure log (no message content). */
     var rejection: Rejection? = null
         private set
 
     fun onTurn(inner: ByteArray): SessionStep {
+        stoppedResult?.let { return SessionStep.Done(it) }
         turns++
         return try {
             if (turns > PenLimits.MAX_TURNS) malformed()
@@ -55,7 +65,7 @@ internal class PenSession(mapper: ReadingMapper, probe: ReadOrderProbe) {
     }
 
     private fun dispatch(message: PenMessage): SessionStep = when {
-        message is PenMessage.Abort -> if (complete) finish() else malformed()
+        message is PenMessage.Abort -> if (complete) SessionStep.Done(read()) else malformed()
         message is PenMessage.ReleaseRequest && phase != Phase.Releasing -> run {
             penReleasedIn = "${phase.name}.remaining_${segments.remaining}"
             // A real pen releases on its own once its last segment is sent (D232).
@@ -71,12 +81,16 @@ internal class PenSession(mapper: ReadingMapper, probe: ReadOrderProbe) {
         Phase.AwaitConfiguration -> next(Phase.AfterConfiguration, handshake.configure(message))
         Phase.AfterConfiguration -> next(Phase.AwaitAttributes, handshake.requestAttributes())
         Phase.AwaitAttributes -> readAttributes(message)
-        Phase.AwaitSegmentInfo -> segments.load(message).let { nextSegmentOrRelease() }
+        Phase.AwaitSegmentInfo -> segments.load(message, knownCounters[handshake.serial]).let { nextSegmentOrRelease() }
         Phase.AwaitTransfer -> segments.confirmTrigger(message).let { next(Phase.Receiving, ByteArray(0)) }
         Phase.Receiving -> receive(message)
         Phase.AfterSegment -> nextSegmentOrRelease()
         Phase.Releasing ->
-            if (complete && message.endsRelease()) finish() else malformed(releaseCode(penReleasedIn, message))
+            if (complete && message.endsRelease()) {
+                SessionStep.Done(read())
+            } else {
+                malformed(releaseCode(penReleasedIn, message))
+            }
     }
 
     private fun readAttributes(message: PenMessage): SessionStep =
@@ -85,6 +99,11 @@ internal class PenSession(mapper: ReadingMapper, probe: ReadOrderProbe) {
 
     private fun receive(message: PenMessage): SessionStep {
         val received = segments.receive(message)
+        reports++
+        if (received.knownReached) {
+            stopped = true
+            return release()
+        }
         return next(if (received.segmentDone) Phase.AfterSegment else Phase.Receiving, received.acknowledgement)
     }
 
@@ -104,8 +123,8 @@ internal class PenSession(mapper: ReadingMapper, probe: ReadOrderProbe) {
     private fun PenMessage.endsRelease(): Boolean =
         this is PenMessage.ReleaseResponse || this is PenMessage.ReleaseRequest
 
-    private fun finish(): SessionStep =
-        SessionStep.Done(PenReadResult.Read(PenScan(handshake.model, handshake.serial, segments.readings)))
+    private fun read(): PenReadResult.Read =
+        PenReadResult.Read(PenScan(handshake.model, handshake.serial, segments.readings))
 
     private var penReleasedIn: String? = null
 

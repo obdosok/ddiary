@@ -16,6 +16,7 @@ import com.ddiary.data.db.LevelADatabase
 import com.ddiary.diary.ChangePenInsulinUseCase
 import com.ddiary.diary.ForgetPenUseCase
 import com.ddiary.diary.InsulinCatalogRepository
+import com.ddiary.diary.KnownPenCountersUseCase
 import com.ddiary.diary.ObserveAirShotWindowUseCase
 import com.ddiary.diary.ObservePensUseCase
 import com.ddiary.diary.PenImportPorts
@@ -95,7 +96,8 @@ internal fun penWiring(
         scope = scope,
     )
     val penReader = PenTagReader(logging.clock, offsets, logging.logger, logging.idGenerator)
-    val reads = PenReads(sheet, scope, logging)
+    val knownCounters = KnownPenCountersUseCase(registry, logging.clock, logging.logger)
+    val reads = PenReads(sheet, scope, logging, knownCounters)
     return PenWiring(
         sheet = sheet,
         nfcPens = NfcPensDependencies(
@@ -118,14 +120,17 @@ private class PenReads(
     private val sheet: PenSheetController,
     private val scope: CoroutineScope,
     private val logging: LoggingComponents,
+    private val knownCounters: KnownPenCountersUseCase,
 ) {
     private val lastReadId = AtomicLong()
 
-    fun start(tag: Tag, read: (Tag) -> PenReadResult) {
+    fun start(tag: Tag, read: (Tag, Map<String, Long>) -> PenReadResult) {
         val readId = lastReadId.incrementAndGet()
         scope.launch {
             sheet.onReadEvent(PenReadEvent.Started(readId))
-            val outcome = runCatching { withContext(Dispatchers.IO) { read(tag) } }
+            val outcome = runCatching {
+                withContext(Dispatchers.IO) { read(tag, knownCounters(TraceId(logging.idGenerator.nextId()))) }
+            }
             val failure = outcome.exceptionOrNull()
             if (failure is CancellationException || failure is Error) throw failure
             sheet.onReadEvent(outcome.map { it.toEvent(readId) }.getOrElse { logFailure(readId) })

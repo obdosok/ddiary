@@ -180,6 +180,12 @@ SET insulin_id = :insulin_id,
 WHERE id = :id
   AND deleted_at_ms IS NULL;
 
+selectExternalIdsOfSource:
+SELECT external_id
+FROM insulin_dose
+WHERE source = :source
+  AND external_id IS NOT NULL;
+
 selectBySourceAndExternalId:
 SELECT *
 FROM insulin_dose

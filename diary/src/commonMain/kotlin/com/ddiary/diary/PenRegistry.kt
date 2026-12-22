@@ -25,4 +25,10 @@ interface PenRegistry {
     suspend fun forget(serial: String)
 
     suspend fun markRead(serial: String, utcMs: Long)
+
+    /**
+     * Per remembered pen, the largest pen relative seconds among its stored doses, user-deleted ones included; a
+     * pen without a stored dose is absent. The next read of the pen stops there (spec 0005 section 5).
+     */
+    suspend fun newestStoredCounters(): Map<String, Long>
 }

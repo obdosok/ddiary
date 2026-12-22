@@ -59,4 +59,6 @@ private object NoPens : PenRegistry {
     override suspend fun forget(serial: String) = Unit
 
     override suspend fun markRead(serial: String, utcMs: Long) = Unit
+
+    override suspend fun newestStoredCounters(): Map<String, Long> = emptyMap()
 }

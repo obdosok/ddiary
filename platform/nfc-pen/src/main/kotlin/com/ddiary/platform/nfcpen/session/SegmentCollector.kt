@@ -4,15 +4,15 @@ import com.ddiary.domain.insulin.PenDoseReading
 import com.ddiary.platform.nfcpen.malformed
 import com.ddiary.platform.nfcpen.wire.DataApdu
 
-/** What the manager answers to one segment data report, and whether it finished the segment. */
-internal class Received(val acknowledgement: ByteArray, val segmentDone: Boolean)
+/** What one segment data report gives: the answer to it, whether it ended the segment or reached known doses. */
+internal class Received(val acknowledgement: ByteArray, val segmentDone: Boolean, val knownReached: Boolean)
 
 /** Segment info, transfer triggers and data reports for every segment that holds entries. */
 internal class SegmentCollector(
     private val mapper: ReadingMapper,
     private val requester: Requester,
-    private val probe: ReadOrderProbe,
 ) {
+    private var earlyStop = EarlyStop(null)
     private var pending = ArrayDeque<SegmentInfo>()
     private var current: SegmentInfo? = null
     private var received = 0L
@@ -27,16 +27,17 @@ internal class SegmentCollector(
 
     fun requestInfo(): ByteArray = requester.send(DataApdu.CONFIRMED_ACTION, SegmentInfoCodec.encodeRequest())
 
-    fun load(message: PenMessage) {
+    fun load(message: PenMessage, knownCounter: Long?) {
         val payload = Frames.actionResponse(message, Actions.MDC_ACT_SEG_GET_INFO)
         pending = ArrayDeque(SegmentInfoCodec.decode(payload).filter { it.usageCount > 0 })
+        // The order between segments is not known, so only a single segment can stop early.
+        earlyStop = EarlyStop(knownCounter.takeIf { pending.size == 1 })
     }
 
     /** Returns the transfer trigger for the next segment, or null when every segment has been read. */
     fun nextTrigger(): ByteArray? {
         val segment = pending.removeFirstOrNull() ?: return null
         current = segment
-        probe.segmentStarted()
         received = 0
         return requester.send(DataApdu.CONFIRMED_ACTION, SegmentTransfer.encodeTrigger(segment.instance))
     }
@@ -56,9 +57,9 @@ internal class SegmentCollector(
         if (segmentData.instance != segment.instance || segmentData.firstIndex != received) malformed()
         received += segmentData.count
         if (received > segment.usageCount) malformed()
-        probe.report(segmentData.entries)
         segmentData.entries.mapNotNullTo(collected) { mapper.map(report.eventTime, it) }
         val acknowledgement = Frames.replyTo(data, SegmentTransfer.encodeAcknowledgement(segmentData))
-        return Received(acknowledgement, received == segment.usageCount)
+        val knownReached = earlyStop.afterReport(report.eventTime, segmentData.entries)
+        return Received(acknowledgement, received == segment.usageCount, knownReached)
     }
 }

@@ -54,6 +54,13 @@ internal class FakePenRegistry(initial: List<RememberedPen> = emptyList()) : Pen
         updateActive(serial) { it.copy(lastReadUtcMs = utcMs) }
     }
 
+    var counters: Map<String, Long> = emptyMap()
+
+    override suspend fun newestStoredCounters(): Map<String, Long> {
+        failure?.let { throw it }
+        return counters
+    }
+
     private fun updateActive(serial: String, change: (RememberedPen) -> RememberedPen) {
         if (serial in forgotten.value) return
         pens.value[serial]?.let { pens.value = pens.value + (serial to change(it)) }
