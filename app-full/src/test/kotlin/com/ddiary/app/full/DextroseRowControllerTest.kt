@@ -343,4 +343,15 @@ class DextroseRowControllerTest {
         assertEquals(0, controller.state.value.count)
         finish()
     }
+
+    @Test
+    fun weightChangedInSettingsIsSavedAndLogsNothing() {
+        val controller = controller()
+        controller.onWeightSaved(5.0, logTablet = false)
+        await { savedWeights.isNotEmpty() }
+
+        assertEquals(listOf(5.0), savedWeights.toList())
+        assertEquals(0, meals.logCalls)
+        finish()
+    }
 }

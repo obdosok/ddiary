@@ -56,7 +56,7 @@ internal class DextroseRowController(
 
         data object Undo : Command
 
-        data class SaveWeight(val grams: Double) : Command
+        data class SaveWeight(val grams: Double, val thenAdd: Boolean) : Command
     }
 
     private class Session(val written: MealReading, val count: Int, val grams: Double, val lastTapMs: Long)
@@ -104,8 +104,12 @@ internal class DextroseRowController(
         commands.trySend(Command.Undo)
     }
 
-    fun onWeightSaved(grams: Double) {
-        commands.trySend(Command.SaveWeight(grams))
+    /**
+     * Saves the typed weight. From the dialog the first tap opened, that tap then logs one tablet ([logTablet]);
+     * from Settings nothing is logged. A failure is logged once and shown on the row.
+     */
+    fun onWeightSaved(grams: Double, logTablet: Boolean = true) {
+        commands.trySend(Command.SaveWeight(grams, logTablet))
     }
 
     fun onWeightDismissed() {
@@ -122,7 +126,7 @@ internal class DextroseRowController(
             is Command.SaveWeight -> if (command.grams.isFinite() && command.grams in MIN_GRAMS..MAX_GRAMS) {
                 sources.saveWeight(command.grams)
                 weightDialog.value = false
-                addTablet(command.grams)
+                if (command.thenAdd) addTablet(command.grams)
             }
         }
     }
