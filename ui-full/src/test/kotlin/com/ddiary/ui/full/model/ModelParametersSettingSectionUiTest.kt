@@ -1,15 +1,12 @@
 package com.ddiary.ui.full.model
 
-import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.material3.Text
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.unit.dp
 import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.ui.theme.DdiaryTheme
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -23,21 +20,22 @@ class ModelParametersSettingSectionUiTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private var clicks = 0
-
     private fun show(model: ModelParametersModel?) {
         composeRule.setContent {
-            DdiaryTheme { modelParametersSettingSection(model, onClick = { clicks += 1 }) }
+            DdiaryTheme { Text(modelParametersSummary(model)) }
         }
     }
 
     @Test
-    fun theRowOpensTheScreenAndSummarisesTheDefaults() {
+    fun theSummaryNamesTheDefaults() {
         show(sampleModel)
-        composeRule.onNodeWithText("Profile and model").assertIsDisplayed()
         composeRule.onNodeWithText("Weight set · ISF default · carb factor default").assertIsDisplayed()
-        composeRule.onNodeWithText("Model parameters").assertHeightIsAtLeast(48.dp).performClick()
-        assertEquals(1, clicks)
+    }
+
+    @Test
+    fun theSummaryIsEmptyWhileTheModelLoads() {
+        show(null)
+        composeRule.onNodeWithText("Weight set", substring = true).assertDoesNotExist()
     }
 
     @Test

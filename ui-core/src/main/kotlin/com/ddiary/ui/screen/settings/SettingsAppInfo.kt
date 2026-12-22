@@ -1,20 +1,22 @@
 package com.ddiary.ui.screen.settings
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.Composable
 
 /**
- * App-supplied Settings values and slots: the current app language, the About screen content, and
- * the optional `full` sections rendered before the Other group and the optional extra rows
- * rendered after the Data sources rows when non-null
- * (docs/specs/0006-ui-core.md; UI spec 0014 section 2). [rangeAlerts], [forecastModel] and [extraSourceNames]
- * feed the start screen of groups (UI spec 0005).
+ * App-supplied Settings values and slots: the current app language, the About screen content and the
+ * `full` entries `:ui-full` supplies (docs/specs/0006-ui-core.md; UI specs 0005 and 0014 section 2).
+ * [dataSourceRows] is the direct sensor row and [calibrationRows] the calibration row of the "Glucose"
+ * group; [extraSourceNames] are the `full` sources in use, for the Data sources summary. [startScroll]
+ * is the start screen's scroll state hoisted by the shell, so it survives a section being open.
  */
 data class SettingsAppInfo(
     val language: SettingsLanguage?,
     val about: SettingsAbout,
-    val fullSections: (@Composable () -> Unit)? = null,
-    val dataSourceRows: (@Composable () -> Unit)? = null,
     val rangeAlerts: SettingsRangeAlerts? = null,
     val forecastModel: SettingsLinkEntry? = null,
+    val dataSourceRows: (@Composable () -> Unit)? = null,
+    val calibrationRows: (@Composable () -> Unit)? = null,
     val extraSourceNames: List<String> = emptyList(),
+    val startScroll: ScrollState? = null,
 )

@@ -168,8 +168,7 @@ class AppShellSearchTest {
     @Test
     fun addInsulinFormNavigationAndDirtyBackReturnToCatalog() {
         showAppShell()
-        composeRule.onNodeWithText("Settings").performClick()
-        composeRule.waitForIdle()
+        composeRule.openSettingsSection("Insulins")
         composeRule.onNodeWithText("Catalog").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Add insulin").performClick()
@@ -200,8 +199,7 @@ class AppShellSearchTest {
     @Test
     fun addSiteFormNavigationAndDirtyBackReturnToSites() {
         showAppShell()
-        composeRule.onNodeWithText("Settings").performClick()
-        composeRule.waitForIdle()
+        composeRule.openSettingsSection("Insulins")
         composeRule.onNodeWithText("Injection sites").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Add site").performClick()
@@ -232,8 +230,7 @@ class AppShellSearchTest {
     @Test
     fun basalScheduleNavigationBackAndDirtyBackReturnToSettings() {
         showAppShell()
-        composeRule.onNodeWithText("Settings").performClick()
-        composeRule.waitForIdle()
+        composeRule.openSettingsSection("Insulins")
         composeRule.onNodeWithText("Basal schedule").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("1× a day").assertIsDisplayed()
@@ -242,7 +239,7 @@ class AppShellSearchTest {
             composeRule.activity.onBackPressedDispatcher.onBackPressed()
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Glucose units").assertIsDisplayed()
+        composeRule.onNodeWithText("Catalog").assertIsDisplayed()
         composeRule.onNodeWithText("1× a day").assertDoesNotExist()
 
         composeRule.onNodeWithText("Basal schedule").performClick()
@@ -256,7 +253,7 @@ class AppShellSearchTest {
         composeRule.onNodeWithText("Discard changes?").assertIsDisplayed()
         composeRule.onNodeWithText("Discard").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Glucose units").assertIsDisplayed()
+        composeRule.onNodeWithText("Catalog").assertIsDisplayed()
         composeRule.onNodeWithText("Discard changes?").assertDoesNotExist()
     }
 

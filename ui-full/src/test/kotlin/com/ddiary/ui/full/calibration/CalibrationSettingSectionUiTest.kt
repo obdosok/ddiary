@@ -30,7 +30,6 @@ class CalibrationSettingSectionUiTest {
     fun sectionShowsTheSwitchOnByDefaultAndAsksBeforeTurningOff() {
         val changes = mutableListOf<Boolean>()
         show(CalibrationUiState(), CalibrationActions(onSettingChanged = { changes += it }))
-        composeRule.onNodeWithText("Sensor").assertIsDisplayed()
         composeRule.onNodeWithText("Meter calibration").assertIsOn().assertHeightIsAtLeast(48.dp).performClick()
         assertEquals(listOf(false), changes)
     }
@@ -67,7 +66,6 @@ class CalibrationSettingSectionUiTest {
     @Config(sdk = [36], qualifiers = "ru-rRU-w411dp-h891dp")
     fun russianTexts() {
         show(CalibrationUiState(offDialog = true), CalibrationActions())
-        composeRule.onNodeWithText("Сенсор").assertIsDisplayed()
         composeRule.onAllNodesWithText("Калибровка по глюкометру").assertCountEquals(2)
         composeRule.onNodeWithText(
             "Значения этого сенсора вернутся к заводской шкале. Замеры останутся в дневнике.",
