@@ -273,6 +273,8 @@ class SqlDelightDataChangeStreamTest {
             "food_default",
             "llm_request",
             "nfc_pen",
+            "sleep_session",
+            "sleep_stage",
             "sync_cursor",
         )
     }

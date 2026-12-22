@@ -1,0 +1,89 @@
+CREATE TABLE sleep_session (
+    id TEXT PRIMARY KEY NOT NULL,
+    timestamp_utc_ms INTEGER NOT NULL,
+    utc_offset_sec INTEGER NOT NULL,
+    source TEXT NOT NULL,
+    external_id TEXT,
+    source_revision INTEGER,
+    updated_at_ms INTEGER NOT NULL,
+    deleted_at_ms INTEGER,
+    deleted_by TEXT,
+    end_utc_ms INTEGER NOT NULL CHECK (end_utc_ms > timestamp_utc_ms)
+);
+
+CREATE UNIQUE INDEX sleep_session_source_external_id
+ON sleep_session(source, external_id)
+WHERE external_id IS NOT NULL;
+
+CREATE INDEX sleep_session_timestamp_utc_ms
+ON sleep_session(timestamp_utc_ms, id);
+
+CREATE INDEX sleep_session_end_utc_ms
+ON sleep_session(end_utc_ms);
+
+CREATE TABLE sleep_stage (
+    session_id TEXT NOT NULL REFERENCES sleep_session(id) ON DELETE CASCADE,
+    stage TEXT NOT NULL,
+    start_utc_ms INTEGER NOT NULL,
+    end_utc_ms INTEGER NOT NULL CHECK (end_utc_ms > start_utc_ms),
+    PRIMARY KEY (session_id, start_utc_ms)
+);
+
+insertSession:
+INSERT INTO sleep_session(
+    id, timestamp_utc_ms, utc_offset_sec, source, external_id, source_revision,
+    updated_at_ms, deleted_at_ms, deleted_by, end_utc_ms
+)
+VALUES (:id, :timestamp_utc_ms, :utc_offset_sec, :source, :external_id, :source_revision, :updated_at_ms, NULL, NULL, :end_utc_ms);
+
+insertStage:
+INSERT INTO sleep_stage(session_id, stage, start_utc_ms, end_utc_ms)
+VALUES (:session_id, :stage, :start_utc_ms, :end_utc_ms);
+
+deleteStages:
+DELETE FROM sleep_stage
+WHERE session_id = :session_id;
+
+selectBySourceAndExternalId:
+SELECT *
+FROM sleep_session
+WHERE source = :source
+  AND external_id = :external_id;
+
+selectSessionsWithStagesOverlapping:
+SELECT s.id, s.timestamp_utc_ms, s.utc_offset_sec, s.source, s.external_id, s.end_utc_ms,
+       st.stage AS stage, st.start_utc_ms AS stage_start_utc_ms, st.end_utc_ms AS stage_end_utc_ms
+FROM sleep_session AS s
+LEFT JOIN sleep_stage AS st ON st.session_id = s.id
+WHERE s.timestamp_utc_ms <= :to_utc_ms
+  AND s.end_utc_ms >= :from_utc_ms
+  AND s.deleted_at_ms IS NULL
+ORDER BY s.timestamp_utc_ms ASC, s.id ASC, st.start_utc_ms ASC;
+
+updateImported:
+UPDATE sleep_session
+SET timestamp_utc_ms = :timestamp_utc_ms,
+    utc_offset_sec = :utc_offset_sec,
+    end_utc_ms = :end_utc_ms,
+    source_revision = :source_revision,
+    updated_at_ms = :updated_at_ms,
+    deleted_at_ms = NULL,
+    deleted_by = NULL
+WHERE id = :id;
+
+applySourceDelete:
+UPDATE sleep_session
+SET deleted_at_ms = :deleted_at_ms,
+    deleted_by = 'source',
+    source_revision = :source_revision,
+    updated_at_ms = :updated_at_ms
+WHERE id = :id
+  AND deleted_at_ms IS NULL;
+
+softDeleteActive:
+UPDATE sleep_session
+SET deleted_at_ms = :deleted_at_ms,
+    deleted_by = 'user',
+    updated_at_ms = :deleted_at_ms
+WHERE id = :id
+  AND deleted_at_ms IS NULL;

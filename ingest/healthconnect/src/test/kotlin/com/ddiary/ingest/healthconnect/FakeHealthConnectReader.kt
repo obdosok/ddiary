@@ -12,6 +12,9 @@ internal class FakeHealthConnectReader : HealthConnectReader {
     var heartRate: List<HcHeartRateRecord> = emptyList()
     var steps: List<HcStepsMinute> = emptyList()
     var sessions: List<HcSession> = emptyList()
+    var sleepAccessError: Exception? = null
+    var sleepSessions: List<HcSleepSession> = emptyList()
+    val sleepRanges = mutableListOf<Pair<Long, Long>>()
     val tokens = mutableMapOf<HcRecordType, String>()
     val changesByToken = mutableMapOf<String, HcChanges>()
     val heartRateRanges = mutableListOf<Pair<Long, Long>>()
@@ -19,6 +22,15 @@ internal class FakeHealthConnectReader : HealthConnectReader {
 
     override suspend fun checkAccess() {
         accessError?.let { throw it }
+    }
+
+    override suspend fun checkSleepAccess() {
+        sleepAccessError?.let { throw it }
+    }
+
+    override suspend fun readSleepSessions(startMs: Long, endMs: Long): List<HcSleepSession> {
+        sleepRanges += startMs to endMs
+        return sleepSessions.filter { it.endMs > startMs && it.startMs < endMs }
     }
 
     override suspend fun readHeartRate(startMs: Long, endMs: Long): List<HcHeartRateRecord> {

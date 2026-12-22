@@ -54,6 +54,7 @@ class ChartViewModel(private val dependencies: ChartDependencies) : ViewModel() 
     init {
         observeWindow()
         ChartActivityObserver(dependencies, mutableState).start(viewModelScope)
+        ChartSleepObserver(dependencies, mutableState).start(viewModelScope)
     }
 
     fun onChartNavigation(action: ChartNavigationAction) = navigation.handle(action)

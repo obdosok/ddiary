@@ -8,6 +8,7 @@ import androidx.health.connect.client.changes.UpsertionChange
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.Record
+import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.request.AggregateGroupByDurationRequest
 import androidx.health.connect.client.request.ChangesTokenRequest
@@ -20,17 +21,33 @@ import kotlin.reflect.KClass
 
 private val SLICE = Duration.ofMinutes(1)
 
+private fun range(startMs: Long, endMs: Long) =
+    TimeRangeFilter.between(Instant.ofEpochMilli(startMs), Instant.ofEpochMilli(endMs))
+
+private fun checkAvailable(context: Context) {
+    if (HealthConnectClient.getSdkStatus(context) != HealthConnectClient.SDK_AVAILABLE) {
+        throw HealthConnectUnavailableException()
+    }
+}
+
 /** [HealthConnectReader] over the platform `HealthConnectClient`; covered by the phone acceptance. */
 class HealthConnectClientReader(private val context: Context) : HealthConnectReader {
     private val client: HealthConnectClient by lazy { HealthConnectClient.getOrCreate(context) }
 
     override suspend fun checkAccess() {
-        if (HealthConnectClient.getSdkStatus(context) != HealthConnectClient.SDK_AVAILABLE) {
-            throw HealthConnectUnavailableException()
-        }
+        checkAvailable(context)
         val granted = guarded { client.permissionController.getGrantedPermissions() }
         if (!granted.containsAll(HealthConnectPermissions.required)) throw HealthConnectPermissionException()
     }
+
+    override suspend fun checkSleepAccess() {
+        checkAvailable(context)
+        val granted = guarded { client.permissionController.getGrantedPermissions() }
+        if (!granted.containsAll(HealthConnectPermissions.sleepRequired)) throw HealthConnectPermissionException()
+    }
+
+    override suspend fun readSleepSessions(startMs: Long, endMs: Long): List<HcSleepSession> =
+        readAll(SleepSessionRecord::class, startMs, endMs).map { it.toHcSleepSession() }
 
     override suspend fun readHeartRate(startMs: Long, endMs: Long): List<HcHeartRateRecord> =
         readAll(HeartRateRecord::class, startMs, endMs).map { record ->
@@ -74,6 +91,7 @@ class HealthConnectClientReader(private val context: Context) : HealthConnectRea
                 hasMore = response.hasMore,
                 upsertedSpans = upserted.filter { it is HeartRateRecord || it is StepsRecord }.map { it.toHcSpan() },
                 upsertedSessions = upserted.filterIsInstance<ExerciseSessionRecord>().map { it.toHcSession() },
+                upsertedSleep = upserted.filterIsInstance<SleepSessionRecord>().map { it.toHcSleepSession() },
                 deletedIds = response.changes.filterIsInstance<DeletionChange>().map { it.recordId },
             )
         }
@@ -91,9 +109,6 @@ class HealthConnectClientReader(private val context: Context) : HealthConnectRea
         return records
     }
 
-    private fun range(startMs: Long, endMs: Long) =
-        TimeRangeFilter.between(Instant.ofEpochMilli(startMs), Instant.ofEpochMilli(endMs))
-
     private suspend fun <T> guarded(call: suspend () -> T): T = try {
         call()
     } catch (error: SecurityException) {
@@ -109,6 +124,7 @@ class HealthConnectClientReader(private val context: Context) : HealthConnectRea
             HcRecordType.HEART_RATE to HeartRateRecord::class,
             HcRecordType.STEPS to StepsRecord::class,
             HcRecordType.EXERCISE_SESSION to ExerciseSessionRecord::class,
+            HcRecordType.SLEEP to SleepSessionRecord::class,
         )
     }
 }

@@ -15,4 +15,9 @@ class HealthConnectPermissionsTest {
             HealthConnectPermissions.required,
         )
     }
+
+    @Test
+    fun sleepSourceNeedsOnlyReadSleep() {
+        assertEquals(setOf("android.permission.health.READ_SLEEP"), HealthConnectPermissions.sleepRequired)
+    }
 }

@@ -72,6 +72,8 @@ class SeededFoodSugarsAndTextureTest {
 
     // Schema 20: migration 19 added the column and seeded nothing; the rice row cited FDC ID 169756.
     private fun resetToSchemaTwenty(target: JdbcSqliteDriver) {
+        target.execute(null, "DROP TABLE sleep_stage", 0)
+        target.execute(null, "DROP TABLE sleep_session", 0)
         target.execute(null, "UPDATE food_default SET sugars_share = NULL, texture = NULL", 0)
         target.execute(null, "UPDATE food_default SET source = '$RICE_SOURCE_BEFORE' WHERE id = 'white_rice'", 0)
     }
