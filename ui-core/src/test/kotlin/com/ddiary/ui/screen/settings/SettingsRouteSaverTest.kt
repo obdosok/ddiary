@@ -28,4 +28,19 @@ class SettingsRouteSaverTest {
             with(saver) { scope.save(SettingsRoute.AI) }?.let(saver::restore),
         )
     }
+
+    @Test
+    fun everySectionRouteRoundTrips() {
+        val scope = SaverScope { true }
+        listOf(
+            SettingsRoute.INSULINS,
+            SettingsRoute.RANGE_ALERTS,
+            SettingsRoute.DATA_SOURCES,
+            SettingsRoute.BACKGROUND,
+            SettingsRoute.DISPLAY,
+            SettingsRoute.APP,
+        ).forEach { route ->
+            assertEquals(route, with(saver) { scope.save(route) }?.let(saver::restore))
+        }
+    }
 }

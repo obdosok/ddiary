@@ -25,10 +25,7 @@ import com.ddiary.ui.theme.DdiaryTypography
 internal fun aiSettingsRow(summary: AiRowSummary, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     val typography = DdiaryTypography.from(MaterialTheme.typography)
-    val summaryText = when (summary.provider) {
-        null -> stringResource(R.string.settings_ai_not_set_up)
-        else -> stringResource(R.string.settings_ai_summary, aiProviderLabel(summary.provider))
-    }
+    val summaryText = aiSummaryText(summary)
     val rowLabel = stringResource(R.string.settings_ai)
     Row(
         modifier = modifier
@@ -44,6 +41,13 @@ internal fun aiSettingsRow(summary: AiRowSummary, onClick: () -> Unit, modifier:
     ) {
         Text(text = summaryText, style = typography.body, color = colors.glucoseValue)
     }
+}
+
+/** "provider · key saved", or "Not set up". */
+@Composable
+internal fun aiSummaryText(summary: AiRowSummary): String = when (summary.provider) {
+    null -> stringResource(R.string.settings_ai_not_set_up)
+    else -> stringResource(R.string.settings_ai_summary, aiProviderLabel(summary.provider))
 }
 
 /** The provider shown in rows and chips; [AiProvider.CUSTOM] is the localized "Custom". */
