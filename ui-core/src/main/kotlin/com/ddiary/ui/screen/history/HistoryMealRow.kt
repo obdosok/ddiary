@@ -15,7 +15,7 @@ internal fun mapMealRow(record: HistoryRecord.Meal, display: HistoryDisplay): Hi
     } ?: display.rowCarbsNotSet
     val description = stored.text.ifBlank { stored.components.joinToString(", ") { it.name } }
     val factor = stored.portionFactor.takeIf { it != 1.0 }?.let { value ->
-        formatTemplate(display.rowMealFactorTemplate, display.gramsFormatter.format(value))
+        formatTemplate(display.rowMealFactorTemplate, display.gramsFormatter.formatFactor(value))
     }
     val subtitleParts = listOfNotNull(
         listOfNotNull(description.ifBlank { null }, factor).joinToString(" ").ifBlank { null },
