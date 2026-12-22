@@ -396,6 +396,7 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
   11. [T04.44](tasks/C04/T04.44-pen-already-in-diary-rows.md) — "already in the diary" rows on the pen result sheet (A, R2, S; after 6; deferred from T10.16)
   - [T06.22](tasks/C06/T06.22-pen-read-order-measurement.md) — measure the order and the time of a pen read, the ground for a faster read (A, R1, S; phone feedback).
   - [T06.23](tasks/C06/T06.23-pen-read-early-stop.md) — stop a pen read at the first known dose (A, R2, M; after T06.22; phone feedback).
+  - [T10.87](tasks/C10/T10.87-pen-result-popup.md) — the result of a pen read as a pop-up card that says the doses are saved and closes by itself (A, R1, M; [D450](journal.md), phone feedback).
 
 ### Later: Physiological Model
 
