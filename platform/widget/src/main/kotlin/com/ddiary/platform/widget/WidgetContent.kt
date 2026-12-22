@@ -91,7 +91,8 @@ private fun ColumnScope.readingContent(context: Context, state: WidgetState.Cont
     val noData = state.summary.freshness == HomeHeaderFreshness.NO_DATA
     if (!noData) chartBlock(context, state, layout.chartHeightDp)
     val footerColor = if (noData) WIDGET_WARNING else WIDGET_MUTED
-    Text(footerText(context, state.summary), style = footerStyle(footerColor), maxLines = 1)
+    val caption = state.footerCaption(narrow = layout.twoLineValue)
+    Text(caption ?: footerText(context, state.summary), style = footerStyle(footerColor), maxLines = 1)
     state.extension.extraText?.let { Text(it, style = footerStyle(WIDGET_MUTED), maxLines = 1) }
 }
 

@@ -34,7 +34,7 @@
 | `full`: app-computed delta | Signed delta after the arrow ("+4") in the widget and the notification title, and the app-computed arrow when the source sent none | — | As UI spec 0014; the spoken label says "app-computed" | `:insights` |
 
 | `full`: forecast | The chart gains one hour to the right of a thin "now" line: dashed forecast line and soft band; the right hour label becomes the end of that hour | — | Level F. Only with a fresh reading (at most 15 minutes old) and an `OK` forecast, otherwise the 4-hour chart as before. While it is drawn the footer reads "Forecast · a picture, not advice" ("Forecast, not advice" below 180 dp wide) instead of the source label (UI spec 0016) | `:forecast` live result |
-| `full`: insulin line | "IOB 1.2 · 4 U · 35 min" under the footer: insulin on board, then the last bolus and its age within 150 minutes | — | Level F. IOB is a fact about the doses and says nothing about what to do (spec 10.12); "IOB —" when the snapshot failed, never 0; COB is added once `epic/model` is in main | `:model` snapshot |
+| `full`: insulin line | "IOB 1.2 · COB 24 · 4 U · 35 min" under the footer: insulin on board, carbs on board in whole grams, then the last bolus and its age within 150 minutes | — | Level F. IOB is a fact about the doses and says nothing about what to do (spec 10.12); "IOB — · COB —" when the snapshot failed, never 0; the same numbers as the Home tiles (UI spec 0019) | `:model` snapshot |
 
 - **Widget sizes:** default 4×2; at every size from 2×2 up the widget keeps all its elements (value, unit, arrow, delta, age, chart with hour labels, footer) and scales them instead of dropping any; the chart takes all the height the other elements leave, so a taller widget gets a taller chart; below 180 dp wide the value row splits in two lines (value, arrow and delta, then unit and age) and the value text shrinks to fit; 2×1, the one size with no room for a chart, keeps only the value row (D250).
 - **Tap:** a tap on the widget or the notification brings the running app to the front as the launcher icon does, never a second copy of it over the first (D250).
@@ -113,6 +113,7 @@
 | `widget_forecast_caption` | Forecast · a picture, not advice | Прогноз · картинка, не совет | `full`, footer while the forecast is drawn |
 | `widget_forecast_caption_short` | Forecast, not advice | Прогноз, не совет | `full`, the same below 180 dp wide |
 | `widget_iob` | IOB %1$s | IOB %1$s | `full`, insulin line |
+| `widget_cob` | COB %1$s | COB %1$s | `full`, insulin line |
 | `widget_last_bolus` | %1$s U · %2$s | %1$s ед. · %2$s | `full`, insulin line: units, age |
 | `watch_forecast_hint` | in 1 h ~%1$s (%2$s–%3$s) | через час ~%1$s (%2$s–%3$s) | `full`, watch hint (spec 8.2) |
 
