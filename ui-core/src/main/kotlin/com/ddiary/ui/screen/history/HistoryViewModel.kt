@@ -51,6 +51,8 @@ class HistoryViewModel(
 ) : ViewModel() {
     private val loadedPages = MutableStateFlow(1)
     private val searchQuery = MutableStateFlow("")
+    private val showAirShots = MutableStateFlow(false)
+    private var pagingFromVisibleCount: Int? = null
     private val mutableState = MutableStateFlow(HistoryUiState())
     private var observationJob: Job? = null
 
@@ -87,25 +89,15 @@ class HistoryViewModel(
                     }
                 }
                 combine(
-                    observeHistory.observe(loadedPages),
-                    searchFeeds,
+                    combine(observeHistory.observe(loadedPages), searchFeeds, showAirShots) { base, search, show ->
+                        Triple(base, search, show)
+                    },
                     observations.insulinCatalog(),
                     sites,
-                ) { base, search, catalog, currentSites ->
-                    HistoryLoad(base, search, catalog, currentSites)
+                ) { (base, search, show), catalog, currentSites ->
+                    HistoryLoad(base, search, catalog, currentSites, show)
                 }
-                    .collect { loaded ->
-                        val feed = loaded.search ?: loaded.base
-                        mutableState.update { current ->
-                            current.copy(
-                                isLoading = false,
-                                days = mapFeed(feed, loaded.catalog, loaded.sites),
-                                hasMore = if (loaded.search == null) loaded.base.hasMore else false,
-                                isLoadingEarlier = false,
-                                loadError = false,
-                            )
-                        }
-                    }
+                    .collect(::applyLoad)
             }.exceptionOrNull()
             if (failure is CancellationException || failure is Error) throw failure
             if (failure != null) {
@@ -128,23 +120,48 @@ class HistoryViewModel(
         onRetryLoad()
     }
 
+    private fun applyLoad(loaded: HistoryLoad) {
+        val feed = loaded.search ?: loaded.base
+        val shown = withoutHiddenAirShots(feed, loaded.showAirShots)
+        val hasMore = loaded.search == null && loaded.base.hasMore
+        // A page of hidden air shots only must not end the paging or look like an empty history.
+        val advance = hasMore && (shown.isEmpty() || isStalledPage(shown, pagingFromVisibleCount))
+        if (advance) loadedPages.update { it + 1 } else pagingFromVisibleCount = null
+        mutableState.update { current ->
+            current.copy(
+                isLoading = advance && shown.isEmpty(),
+                days = mapFeed(shown, loaded.catalog, loaded.sites),
+                hasMore = hasMore,
+                isLoadingEarlier = advance && shown.isNotEmpty(),
+                loadError = false,
+                hasAirShots = loaded.base.hasAirShots() || loaded.search?.hasAirShots() == true,
+                showAirShots = loaded.showAirShots,
+            )
+        }
+    }
+
+    fun onShowAirShotsChanged(show: Boolean) {
+        showAirShots.value = show
+    }
+
     fun onLoadEarlier() {
         val current = mutableState.value
         if (current.loadError || current.isLoading || current.isLoadingEarlier) return
         if (current.searchQuery.isNotBlank() || !current.hasMore) return
         mutableState.update { it.copy(isLoadingEarlier = true) }
+        pagingFromVisibleCount = current.days.sumOf { it.rows.size }
         loadedPages.update { it + 1 }
     }
 
     private fun mapFeed(
-        feed: HistoryFeed,
+        days: List<HistoryDay>,
         catalog: List<InsulinCatalogEntry>,
         sites: List<InjectionSiteOption>,
     ): List<HistoryDayUi> {
         val insulinNames = catalog.associate { it.id to it.name }
         val siteNames = sites.filterNot { it.isBuiltIn }.associate { it.site to it.name.orEmpty() }
         val today = EventTime(clock.nowUtcEpochMs(), clock.currentUtcOffsetSeconds()).localEpochDay
-        return feed.days.map { day -> mapDay(day, insulinNames, siteNames, today) }
+        return days.map { day -> mapDay(day, insulinNames, siteNames, today) }
     }
 
     private fun mapDay(
@@ -197,8 +214,8 @@ class HistoryViewModel(
         }
         val subtitleParts = buildList {
             add(insulinNames[dose.insulinId] ?: dose.insulinId)
-            add(siteText(dose.injectionSite, dose.injectionSide, siteNames))
-            sourceLabel(dose.source)?.let(::add)
+            add(siteText(display, dose.injectionSite, dose.injectionSide, siteNames))
+            sourceLabel(dose.source, display)?.let(::add)
             if (dose.isAirShot) add(display.airShot)
         }
         return HistoryRowUi(
@@ -213,36 +230,6 @@ class HistoryViewModel(
             eventTimeText = display.insulinFormatter.formatTime(dose.eventTime),
             isOutOfRange = false,
         )
-    }
-
-    private fun siteText(
-        site: InjectionSite?,
-        side: InjectionSide?,
-        siteNames: Map<InjectionSite, String>,
-    ): String {
-        val siteName = when (site) {
-            null -> display.siteNotSet
-            InjectionSite.ABDOMEN -> display.siteAbdomen
-            InjectionSite.ARM -> display.siteArm
-            InjectionSite.THIGH -> display.siteThigh
-            else -> siteNames[site] ?: site.value
-        }
-        val sideName = when (side) {
-            null -> null
-            InjectionSide.LEFT -> display.sideLeft
-            InjectionSide.RIGHT -> display.sideRight
-        }
-        return if (site == null || sideName == null) {
-            siteName
-        } else {
-            formatTemplate(display.siteSideTemplate, siteName, sideName)
-        }
-    }
-
-    private fun sourceLabel(source: SourceId): String? = when (source) {
-        SourceId.NFC_PEN -> display.sourceNfc
-        SourceId.LOCAL_COMPANION -> display.sourceCompanion
-        else -> null
     }
 
     private fun logLoadFailure(traceId: TraceId, failure: Throwable) {
@@ -262,12 +249,62 @@ class HistoryViewModel(
     }
 }
 
+private fun siteText(
+    display: HistoryDisplay,
+    site: InjectionSite?,
+    side: InjectionSide?,
+    siteNames: Map<InjectionSite, String>,
+): String {
+    val siteName = when (site) {
+        null -> display.siteNotSet
+        InjectionSite.ABDOMEN -> display.siteAbdomen
+        InjectionSite.ARM -> display.siteArm
+        InjectionSite.THIGH -> display.siteThigh
+        else -> siteNames[site] ?: site.value
+    }
+    val sideName = when (side) {
+        null -> null
+        InjectionSide.LEFT -> display.sideLeft
+        InjectionSide.RIGHT -> display.sideRight
+    }
+    return if (site == null || sideName == null) {
+        siteName
+    } else {
+        formatTemplate(display.siteSideTemplate, siteName, sideName)
+    }
+}
+
+private fun sourceLabel(source: SourceId, display: HistoryDisplay): String? = when (source) {
+    SourceId.NFC_PEN -> display.sourceNfc
+    SourceId.LOCAL_COMPANION -> display.sourceCompanion
+    else -> null
+}
+
+private fun isStalledPage(shown: List<HistoryDay>, visibleBefore: Int?): Boolean =
+    visibleBefore?.let { before -> shown.sumOf { it.records.size } <= before } == true
+
 private data class HistoryLoad(
     val base: HistoryFeed,
     val search: HistoryFeed?,
     val catalog: List<InsulinCatalogEntry>,
     val sites: List<InjectionSiteOption>,
+    val showAirShots: Boolean,
 )
+
+private fun HistoryFeed.hasAirShots(): Boolean = days.any { day ->
+    day.records.any { it is HistoryRecord.Insulin && it.record.isAirShot }
+}
+
+/** Display only: the feed itself, and everything the chart and the calculations read, keeps its air shots. */
+private fun withoutHiddenAirShots(feed: HistoryFeed, show: Boolean): List<HistoryDay> =
+    if (show) {
+        feed.days
+    } else {
+        feed.days.mapNotNull { day ->
+            val kept = day.records.filterNot { it is HistoryRecord.Insulin && it.record.isAirShot }
+            if (kept.isEmpty()) null else day.copy(records = kept)
+        }
+    }
 
 private fun historySearchTerms(
     display: HistoryDisplay,

@@ -39,10 +39,8 @@ private val OFFSET_CHIP_PADDING = 8.dp
 private const val MINUS_SIGN = "\u2212"
 private const val PLUS_SIGN = "+"
 private const val CARET = "\u25BE"
-private const val MINUTES_PER_HOUR = 60
 private const val HALF_HOUR_MINUTES = 30
 private const val TEN_MINUTES = 10
-private val EARLIER_OFFSETS_MINUTES = listOf(MINUTES_PER_HOUR, HALF_HOUR_MINUTES, TEN_MINUTES)
 private val EDITOR_EARLIER_MINUTES = listOf(HALF_HOUR_MINUTES, TEN_MINUTES)
 private val EDITOR_LATER_MINUTES = listOf(TEN_MINUTES, HALF_HOUR_MINUTES)
 
@@ -83,8 +81,7 @@ private fun offsetButtons(
     controller: TimeChipController,
     typography: DdiaryTypography,
 ) {
-    val earlierMinutes = if (state.editing) EDITOR_EARLIER_MINUTES else EARLIER_OFFSETS_MINUTES
-    earlierMinutes.forEach { minutes ->
+    EDITOR_EARLIER_MINUTES.forEach { minutes ->
         offsetChip(
             label = MINUS_SIGN + minutes,
             description = pluralStringResource(R.plurals.composer_time_earlier_content_description, minutes, minutes),
@@ -93,17 +90,16 @@ private fun offsetButtons(
             onClick = { controller.onEarlierClicked(minutes) },
         )
     }
-    if (state.editing) {
-        EDITOR_LATER_MINUTES.forEach { minutes ->
-            offsetChip(
-                label = PLUS_SIGN + minutes,
-                description = pluralStringResource(R.plurals.composer_time_later_content_description, minutes, minutes),
-                enabled = enabled,
-                typography = typography,
-                onClick = { controller.onLaterClicked(minutes) },
-            )
-        }
-    } else if (state.changed) {
+    EDITOR_LATER_MINUTES.forEach { minutes ->
+        offsetChip(
+            label = PLUS_SIGN + minutes,
+            description = pluralStringResource(R.plurals.composer_time_later_content_description, minutes, minutes),
+            enabled = enabled,
+            typography = typography,
+            onClick = { controller.onLaterClicked(minutes) },
+        )
+    }
+    if (!state.editing && state.changed) {
         AssistChip(
             onClick = controller::onNowClicked,
             enabled = enabled,

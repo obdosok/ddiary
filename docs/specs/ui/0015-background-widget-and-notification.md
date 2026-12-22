@@ -37,7 +37,7 @@
 | `full`: insulin line | "IOB 1.2 · COB 24 · 4 U · 35 min" under the footer: insulin on board, carbs on board in whole grams, then the last bolus and its age within 150 minutes | — | Level F. IOB is a fact about the doses and says nothing about what to do (spec 10.12); "IOB — · COB —" when the snapshot failed, never 0; the same numbers as the Home tiles (UI spec 0019) | `:model` snapshot |
 
 - **Widget sizes:** default 4×2; at every size from 2×2 up the widget keeps all its elements (value, unit, arrow, delta, age, chart with hour labels, footer) and scales them instead of dropping any; the chart takes all the height the other elements leave, so a taller widget gets a taller chart; below 180 dp wide the value row splits in two lines (value, arrow and delta, then unit and age) and the value text shrinks to fit; 2×1, the one size with no room for a chart, keeps only the value row (D250).
-- **Tap:** a tap on the widget or the notification brings the running app to the front as the launcher icon does, never a second copy of it over the first (D250).
+- **Tap:** a tap on the widget or the notification brings the running app to the front as the launcher icon does, never a second copy of it over the first, however often the widget is tapped (D250, T11.63).
 - **Refresh:** the widget and the notification follow the background tick and every change of the latest reading; with "Background updates" off the widget updates only while the app runs.
 
 ## 3. States (Empty, Loading, Error, Success)
