@@ -36,7 +36,7 @@ internal fun chartMarkerMenuLine(
         val value = formatting.formatter.format(target.point.value, formatting.unit)
         formatTemplate(formatting.locale, menuLabels.fingerstick, value, time)
     }
-    is ChartMarkerTarget.Edge, is ChartMarkerTarget.Activity -> null
+    is ChartMarkerTarget.Edge, is ChartMarkerTarget.Activity, is ChartMarkerTarget.Sleep -> null
 }
 
 private fun chartEventMenuLine(

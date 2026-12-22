@@ -68,7 +68,7 @@ internal fun chartMarkerRecordRef(target: ChartMarkerTarget): ChartRecordRef? = 
     }
     is ChartMarkerTarget.Fingerstick ->
         ChartRecordRef(ChartRecordKind.FINGERSTICK, target.point.id)
-    is ChartMarkerTarget.Edge, is ChartMarkerTarget.Activity -> null
+    is ChartMarkerTarget.Edge, is ChartMarkerTarget.Activity, is ChartMarkerTarget.Sleep -> null
 }
 
 internal fun chartMarkerMealEvent(target: ChartMarkerTarget): ChartEvent? =
@@ -79,4 +79,4 @@ internal fun chartMarkerMealEvent(target: ChartMarkerTarget): ChartEvent? =
 
 internal fun chartMarkerIsActionable(target: ChartMarkerTarget): Boolean =
     chartMarkerRecordRef(target) != null || chartMarkerMealEvent(target) != null ||
-        target is ChartMarkerTarget.Activity
+        target is ChartMarkerTarget.Activity || target is ChartMarkerTarget.Sleep

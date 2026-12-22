@@ -415,6 +415,15 @@
     <string name="chart_activity_band_heart_rate">Heart rate, %1$d to %2$d bpm</string>
     <string name="chart_activity_band_steps">Steps, %1$d to %2$d per minute</string>
     <string name="chart_activity_band_empty">No heart rate or steps in this window</string>
+    <string name="chart_sleep_stage_awake">Awake</string>
+    <string name="chart_sleep_stage_rem">REM</string>
+    <string name="chart_sleep_stage_light">Light</string>
+    <string name="chart_sleep_stage_deep">Deep</string>
+    <string name="chart_sleep_duration">Slept %1$s</string>
+    <string name="chart_marker_menu_sleep">%1$s · %2$s</string>
+    <string name="chart_sleep_description">%1$s, %2$s</string>
+    <string name="chart_sleep_stage_line">%1$s: %2$s</string>
+    <string name="chart_sleep_legend">Sleep stages from top to bottom: %1$s, %2$s, %3$s, %4$s</string>
     <string name="sources_title">Data sources</string>
     <string name="editor_show_on_chart">Show on chart</string>
     <string name="editor_repeat_meal">Repeat meal</string>

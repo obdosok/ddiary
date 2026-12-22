@@ -38,7 +38,9 @@
 | Strip | A strip of 24 dp directly under the activity band (or under the glucose plot when there is no band), sharing the viewport, zoom and pan; shown only when the loaded range has a sleep session, otherwise absent |
 | Session | A bar from start to end in `dataSleep`; a session without stages is one flat bar |
 | Stages | When the source gives stages, four levels from top to bottom: awake, REM, light, deep; generic "sleeping" and "out of bed" are drawn on the light and awake levels; a legend of the four names appears as the accessibility text, not as drawn labels |
-| Marker menu | Tapping a bar opens the chart marker menu with start–end, total duration, minutes per stage when present, and the source; no score, no zone words, no effect text |
+| Marker menu | Tapping a bar opens the chart marker menu with start–end, total duration, minutes per stage when present, and the source (`chart_activity_menu_source`); no score, no zone words, no effect text. The touch area starts at the strip's top edge, is 48 dp tall and at least 48 dp wide, and a tap that hits a glucose or record marker goes to that marker; where the activity span's 48 dp area and a sleep bar overlap, the multi-marker menu lists both |
+| Unknown stage | A stage the source marks unknown has no row and is not drawn; its minutes are not listed |
+| Colour | `dataSleep` ([design system 2.2](design-system.md#22-data-colours-level-a-ui-core)) |
 
 **Activity tab** (`ActivityForm`, T10.75)
 
@@ -121,7 +123,11 @@
 | `chart_sleep_stage_rem` | REM | REM | |
 | `chart_sleep_stage_light` | Light | Лёгкий | |
 | `chart_sleep_stage_deep` | Deep | Глубокий | |
-| `chart_sleep_duration` | Slept %1$s | Сон %1$s | `%1$s` duration, e.g. "7 h 20 min" |
+| `chart_sleep_duration` | Slept %1$s | Сон %1$s | `%1$s` duration, e.g. "7 h 20 min" (built from `age_hours_minutes`, `age_hours` or `activity_duration_minutes`) |
+| `chart_marker_menu_sleep` | %1$s · %2$s | %1$s · %2$s | Line in the multi-marker menu: `%1$s` "Slept …", `%2$s` time range (`chart_activity_range`) |
+| `chart_sleep_description` | %1$s, %2$s | %1$s, %2$s | Bar content description: "Slept …", time range |
+| `chart_sleep_stage_line` | %1$s: %2$s | %1$s: %2$s | Marker menu line per stage with minutes: stage name, duration; only when the source gives stages |
+| `chart_sleep_legend` | Sleep stages from top to bottom: %1$s, %2$s, %3$s, %4$s | Стадии сна сверху вниз: %1$s, %2$s, %3$s, %4$s | Accessibility text of the chart when a visible or loaded session has stages: awake, REM, light, deep |
 | `chart_activity_scale_bpm` | 180 bpm | 180 уд/мин | Band scale label |
 | `chart_activity_scale_steps` | 160 steps/min | 160 шаг/мин | Band scale label |
 | `chart_activity_session_description` | %1$s, %2$s to %3$s | %1$s, с %2$s до %3$s | Span content description: type, start, end |

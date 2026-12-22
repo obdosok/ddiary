@@ -39,8 +39,11 @@ internal fun rememberChartMarkerTapHandler(
     val halfExtentPx = with(density) { CHART_MARKER_TOUCH_HALF_DP.dp.toPx() }
     val activityTouchPx = with(density) { CHART_ACTIVITY_TOUCH_DP.dp.toPx() }
     val activityBandHeightPx = with(density) { CHART_ACTIVITY_BAND_HEIGHT_DP.dp.toPx() }
+    val sleepTouchPx = with(density) { CHART_SLEEP_TOUCH_DP.dp.toPx() }
+    val sleepStripHeightPx = with(density) { CHART_SLEEP_STRIP_HEIGHT_DP.dp.toPx() }
     val targets = rememberChartMarkerTargets(content, geometry)
     val activityBand = rememberChartActivityBand(content)
+    val sleepStrip = rememberChartSleepStrip(content)
     val latestOnOpenRecord by rememberUpdatedState(onOpenRecord)
     return { offset ->
         val hits = chartTapHits(
@@ -53,7 +56,10 @@ internal fun rememberChartMarkerTapHandler(
                 markerHalfExtentPx = halfExtentPx,
                 activityTouchPx = activityTouchPx,
                 activityBandHeightPx = activityBandHeightPx,
+                sleepTouchPx = sleepTouchPx,
+                sleepStripHeightPx = sleepStripHeightPx,
             ),
+            sleep = sleepStrip,
         )
         markerTap.onTap(hits, latestOnOpenRecord)
     }
@@ -70,7 +76,8 @@ internal fun BoxScope.chartMarkerLayer(
     val onOpenRecord = request.onOpenRecord
     val gutters = rememberChartGutters(content)
     chartMarkerAccessibilityNodes(
-        targets = rememberChartMarkerTargets(content, geometry) + rememberChartActivityTargets(content, geometry),
+        targets = rememberChartMarkerTargets(content, geometry) + rememberChartActivityTargets(content, geometry) +
+            rememberChartSleepTargets(content, geometry),
         geometry = geometry,
         boxSize = boxSize,
         content = content,
@@ -79,6 +86,7 @@ internal fun BoxScope.chartMarkerLayer(
     chartMealReadoutOverlay(markerTap.mealEvent, content, geometry, gutters, boxSize)
     chartMarkerMenuHost(markerTap, content, onOpenRecord)
     chartActivityMenuHost(markerTap, content, request.activity)
+    chartSleepMenuHost(markerTap, content)
 }
 
 @Composable

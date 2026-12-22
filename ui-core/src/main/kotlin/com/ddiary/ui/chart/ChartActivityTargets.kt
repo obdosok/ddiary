@@ -41,23 +41,26 @@ internal fun rememberChartActivityTargets(
     }
 }
 
-/** Marker hits first; a tap that hits no marker falls through to the spans under the finger. */
+/** Marker hits first; a tap that hits no marker falls through to the spans and sleep bars under the finger. */
 internal fun chartTapHits(
     markerTargets: List<ChartMarkerTarget>,
     activity: ChartActivityBandState?,
     geometry: ChartGeometry?,
     point: ChartTapPoint,
+    sleep: ChartSleepStripState? = null,
 ): List<ChartMarkerTarget> {
     val markerHits = chartMarkerHits(markerTargets, point.x, point.y, point.markerHalfExtentPx)
-    if (markerHits.isNotEmpty() || activity == null || geometry == null) return markerHits
-    val strip = ChartActivityStrip(geometry.size.width, geometry.size.height, point.activityTouchPx)
-    val hits = chartActivitySpanHits(activity, strip, point.x, point.y)
-    return chartActivityTargets(
-        band = activity.copy(spans = hits),
-        plotWidth = geometry.size.width,
-        bandTop = geometry.size.height,
-        bandHeight = point.activityBandHeightPx,
-    )
+    if (markerHits.isNotEmpty() || geometry == null) return markerHits
+    val spanTargets = activity?.let { band ->
+        val strip = ChartActivityStrip(geometry.size.width, geometry.size.height, point.activityTouchPx)
+        chartActivityTargets(
+            band = band.copy(spans = chartActivitySpanHits(band, strip, point.x, point.y)),
+            plotWidth = geometry.size.width,
+            bandTop = geometry.size.height,
+            bandHeight = point.activityBandHeightPx,
+        )
+    }.orEmpty()
+    return spanTargets + chartSleepTapHits(sleep, geometry, point, bandPresent = activity != null)
 }
 
 /** A plot-space tap with the pixel sizes of the marker and activity touch areas. */
@@ -67,6 +70,8 @@ internal data class ChartTapPoint(
     val markerHalfExtentPx: Float,
     val activityTouchPx: Float,
     val activityBandHeightPx: Float,
+    val sleepTouchPx: Float = 0f,
+    val sleepStripHeightPx: Float = 0f,
 )
 
 /** What the canvas draws and says for the band: its painter input and its accessibility sentence. */

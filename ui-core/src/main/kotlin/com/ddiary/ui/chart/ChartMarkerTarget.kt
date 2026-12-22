@@ -43,4 +43,14 @@ internal sealed interface ChartMarkerTarget {
         override val utcMs: Long get() = span.session.startUtcMs
         override val key: String get() = "activity:${span.session.id}"
     }
+
+    /** A sleep bar of the strip; [x] is its start and [y] the strip centre, in plot space. */
+    data class Sleep(
+        val bar: ChartSleepBar,
+        override val x: Float,
+        override val y: Float,
+    ) : ChartMarkerTarget {
+        override val utcMs: Long get() = bar.session.startUtcMs
+        override val key: String get() = "sleep:${bar.session.id}"
+    }
 }

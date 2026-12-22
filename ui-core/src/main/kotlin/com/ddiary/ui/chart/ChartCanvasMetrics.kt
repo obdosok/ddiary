@@ -23,8 +23,8 @@ internal fun chartCanvasMinHeightDp(bandPresent: Boolean): Int =
 
 /**
  * Pixel gutters around the plot area for axis and edge labels. [bottom] includes the [band] strip of the
- * activity band (0 when absent), which sits above the axis labels. A forecast takes no gutter: it is drawn on
- * the plot's own time axis (UI spec 0016).
+ * activity band and the [sleep] strip (0 when absent), which sit above the axis labels (sleep last). A forecast
+ * takes no gutter: it is drawn on the plot's own time axis (UI spec 0016).
  */
 internal data class ChartGutters(
     val left: Float,
@@ -32,26 +32,34 @@ internal data class ChartGutters(
     val right: Float,
     val bottom: Float,
     val band: Float = 0f,
+    val sleep: Float = 0f,
 )
 
-internal fun chartGutters(density: Density, bandPresent: Boolean = false): ChartGutters = with(density) {
+internal fun chartGutters(
+    density: Density,
+    bandPresent: Boolean = false,
+    sleepPresent: Boolean = false,
+): ChartGutters = with(density) {
     val scale = fontScale
     val band = if (bandPresent) CHART_ACTIVITY_BAND_HEIGHT_DP.dp.toPx() else 0f
+    val sleep = if (sleepPresent) CHART_SLEEP_STRIP_HEIGHT_DP.dp.toPx() else 0f
     ChartGutters(
         left = (LEFT_GUTTER_BASE_DP * scale + LEFT_GUTTER_GAP_DP).dp.toPx(),
         top = (TOP_GUTTER_BASE_DP * scale + TOP_GUTTER_GAP_DP).dp.toPx(),
         right = RIGHT_GUTTER_DP.dp.toPx(),
-        bottom = (BOTTOM_GUTTER_BASE_DP * scale + BOTTOM_GUTTER_GAP_DP).dp.toPx() + band,
+        bottom = (BOTTOM_GUTTER_BASE_DP * scale + BOTTOM_GUTTER_GAP_DP).dp.toPx() + band + sleep,
         band = band,
+        sleep = sleep,
     )
 }
 
-/** Gutters of the content: the activity strip only with the band. */
+/** Gutters of the content: the activity strip only with the band, the sleep strip only with sleep (fullscreen only). */
 @Composable
 internal fun rememberChartGutters(content: ChartCanvasState): ChartGutters {
     val density = LocalDensity.current
     val bandPresent = !content.activity.isEmpty
-    return remember(density, bandPresent) { chartGutters(density, bandPresent) }
+    val sleepPresent = !content.sleep.isEmpty
+    return remember(density, bandPresent, sleepPresent) { chartGutters(density, bandPresent, sleepPresent) }
 }
 
 internal fun chartGeometry(size: IntSize, gutters: ChartGutters, content: ChartCanvasState): ChartGeometry? {

@@ -6,6 +6,7 @@ import com.ddiary.ui.chart.ChartEmptyState
 import com.ddiary.ui.chart.ChartNavigationState
 import com.ddiary.ui.chart.ChartEvent
 import com.ddiary.ui.chart.ChartPoint
+import com.ddiary.ui.chart.ChartSleepData
 import com.ddiary.ui.chart.ChartSpan
 import com.ddiary.ui.chart.ChartViewport
 
@@ -21,6 +22,7 @@ data class ChartUiState(
     val points: List<ChartPoint> = emptyList(),
     val events: List<ChartEvent> = emptyList(),
     val activity: ChartActivityData = ChartActivityData(),
+    val sleep: ChartSleepData = ChartSleepData(),
     val emptyState: ChartEmptyState? = null,
     val isLoading: Boolean = true,
     val isLoadingDay: Boolean = false,

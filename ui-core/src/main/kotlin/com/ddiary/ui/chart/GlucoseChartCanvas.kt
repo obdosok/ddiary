@@ -78,6 +78,7 @@ internal fun chartCanvas(request: ChartCanvasRequest) {
     val geometry = remember(canvasSize, gutters, content) { chartGeometry(canvasSize, gutters, content) }
     val (summary, accessibilityActions) = chartAccessibility(content, navigation)
     val activity = rememberChartActivityRender(content)
+    val sleep = rememberChartSleepRender(content)
     val palette = chartCanvasPalette()
     val labels = chartCanvasLabels(colors.glucoseUnit)
     val markers = chartMarkers(content, geometry, chartEventLabels(), labels, density)
@@ -102,7 +103,7 @@ internal fun chartCanvas(request: ChartCanvasRequest) {
                 .matchParentSize()
                 .then(panZoomModifier)
                 .semantics {
-                    contentDescription = summary + activity.summary
+                    contentDescription = summary + activity.summary + sleep.summary + sleep.summary
                     if (accessibilityActions.isNotEmpty()) {
                         customActions = accessibilityActions
                     }
@@ -114,7 +115,7 @@ internal fun chartCanvas(request: ChartCanvasRequest) {
                 gutters = gutters,
                 content = content,
                 slots = slots,
-                visuals = ChartCanvasVisuals(palette, labels, markers, activity.visual),
+                visuals = ChartCanvasVisuals(palette, labels, markers, activity.visual, sleep.visual),
             ).paint(this)
         }
         chartMarkerLayer(request, geometry, canvasSize, markerTap)
