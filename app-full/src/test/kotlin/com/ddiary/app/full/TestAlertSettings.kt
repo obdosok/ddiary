@@ -45,6 +45,14 @@ internal class InMemoryLevelBSettingsStore : LevelBSettingsStore {
     override suspend fun saveAnalyticsPeriod(period: AnalyticsPeriod) {
         this.period.value = period
     }
+
+    private val dextroseGrams = MutableStateFlow<Double?>(null)
+
+    override fun observeDextroseTabletGrams(): Flow<Double?> = dextroseGrams
+
+    override suspend fun saveDextroseTabletGrams(grams: Double) {
+        dextroseGrams.value = grams
+    }
 }
 
 internal class FakeAlertSettingsSystem(var status: AlertSystemStatus = AlertSystemStatus()) : AlertSettingsSystem {

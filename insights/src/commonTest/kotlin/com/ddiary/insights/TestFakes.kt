@@ -163,6 +163,14 @@ internal class FakeLevelBSettingsStore(initial: TargetRange? = null) : LevelBSet
     fun emitAlertSettings(settings: AlertSettings) {
         alertSettings.value = settings
     }
+
+    private val dextroseGrams = MutableStateFlow<Double?>(null)
+
+    override fun observeDextroseTabletGrams(): Flow<Double?> = dextroseGrams
+
+    override suspend fun saveDextroseTabletGrams(grams: Double) {
+        dextroseGrams.value = grams
+    }
 }
 
 internal class FixedClock(var epochMs: Long) : Clock {

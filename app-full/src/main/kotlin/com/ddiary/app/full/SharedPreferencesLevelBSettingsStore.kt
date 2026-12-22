@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withContext
 
+private const val OFF = -1
+
 /**
  * Android `SharedPreferences` implementation of the Level B settings port for the `full` app
  * (docs/specs/0007-insights.md section 1, D143). Bounds are stored as raw mg/dL bit patterns.
@@ -106,8 +108,8 @@ internal class SharedPreferencesLevelBSettingsStore(
             AlertSettings(
                 lowEnabled = preferences.getBoolean(KEY_LOW_ENABLED, defaults.lowEnabled),
                 highEnabled = preferences.getBoolean(KEY_HIGH_ENABLED, defaults.highEnabled),
-                lowRealertMinutes = storedMinutes(KEY_LOW_REALERT, defaults.lowRealertMinutes),
-                highRealertMinutes = storedMinutes(KEY_HIGH_REALERT, defaults.highRealertMinutes),
+                lowRealertMinutes = preferences.storedMinutes(KEY_LOW_REALERT, defaults.lowRealertMinutes),
+                highRealertMinutes = preferences.storedMinutes(KEY_HIGH_REALERT, defaults.highRealertMinutes),
                 highFirstAlertDelayMinutes = preferences.getInt(
                     KEY_HIGH_DELAY,
                     defaults.highFirstAlertDelayMinutes,
@@ -116,18 +118,13 @@ internal class SharedPreferencesLevelBSettingsStore(
                 noDataMinutes = preferences.getInt(KEY_NO_DATA, defaults.noDataMinutes)
                     .takeIf { it != OFF } ?: defaults.noDataMinutes,
                 vibrationOnly = preferences.getBoolean(KEY_VIBRATION_ONLY, defaults.vibrationOnly),
-                rescuePauseMinutes = storedMinutes(KEY_RESCUE_PAUSE, defaults.rescuePauseMinutes),
+                rescuePauseMinutes = preferences.storedMinutes(KEY_RESCUE_PAUSE, defaults.rescuePauseMinutes),
                 persistentLowMinutes = preferences.getInt(KEY_PERSISTENT_LOW, defaults.persistentLowMinutes),
             )
         } catch (_: IllegalArgumentException) {
             if (invalidAlertSettingsReported.compareAndSet(false, true)) onInvalidAlertSettings()
             defaults
         }
-    }
-
-    private fun storedMinutes(key: String, default: Int?): Int? {
-        val stored = preferences.getInt(key, default ?: OFF)
-        return if (stored == OFF) null else stored
     }
 
     override suspend fun saveAlertSettings(settings: AlertSettings) {
@@ -146,6 +143,12 @@ internal class SharedPreferencesLevelBSettingsStore(
         }
     }
 
+    private val dextroseWeight = SharedPreferencesDextroseWeight(preferences)
+
+    override fun observeDextroseTabletGrams(): Flow<Double?> = dextroseWeight.observe()
+
+    override suspend fun saveDextroseTabletGrams(grams: Double) = dextroseWeight.save(grams)
+
     private companion object {
         const val FILE_NAME = "level_b_settings"
         const val KEY_LOW = "target_low_mg_dl"
@@ -161,6 +164,10 @@ internal class SharedPreferencesLevelBSettingsStore(
         const val KEY_VIBRATION_ONLY = "alert_vibration_only"
         const val KEY_RESCUE_PAUSE = "alert_rescue_pause_minutes"
         const val KEY_PERSISTENT_LOW = "alert_persistent_low_minutes"
-        const val OFF = -1
     }
+}
+
+private fun SharedPreferences.storedMinutes(key: String, default: Int?): Int? {
+    val stored = getInt(key, default ?: OFF)
+    return if (stored == OFF) null else stored
 }

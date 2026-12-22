@@ -286,4 +286,20 @@ class SharedPreferencesLevelBSettingsStoreTest {
 
         assertTrue(failure is IllegalStateException, "expected IllegalStateException, got $failure")
     }
+
+    @Test
+    fun dextroseTabletWeightHasNoDefaultAndRoundTrips() = runBlocking {
+        assertNull(store.observeDextroseTabletGrams().first())
+
+        store.saveDextroseTabletGrams(4.0)
+
+        assertEquals(4.0, store.observeDextroseTabletGrams().first())
+    }
+
+    @Test
+    fun storedDextroseWeightOutOfRangeReadsAsNotSet() = runBlocking {
+        preferences.edit().putLong("dextrose_tablet_grams", java.lang.Double.doubleToRawLongBits(25.0)).commit()
+
+        assertNull(store.observeDextroseTabletGrams().first())
+    }
 }
