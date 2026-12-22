@@ -15,6 +15,14 @@ class ForecastLinePiecesTest {
     }
 
     @Test
+    fun theDottedPartRunsFromTwoHoursToTheFourHourEnd() {
+        val pieces = forecastLinePieces(forecastPoints(), lowConfidenceFromMinutes = 120)
+
+        assertEquals(FORECAST_NOW_MS + 240 * 60_000L, pieces.uncertain.last().timeMs)
+        assertEquals(25, pieces.uncertain.size)
+    }
+
+    @Test
     fun withoutALowConfidenceMinuteTheWholeLineIsConfident() {
         val pieces = forecastLinePieces(forecastPoints(), lowConfidenceFromMinutes = null)
 
