@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -75,6 +76,8 @@ internal fun whatIfSlider(
     val stepsEnd = WHAT_IF_STEPS.toFloat()
     var widthPx by remember { mutableIntStateOf(0) }
     var fingerX by remember { mutableStateOf<Float?>(null) }
+    // A drag cut short by disabling gets no end callback, and the thumb must stand on the value.
+    LaunchedEffect(enabled) { if (!enabled) fingerX = null }
     val colors = MaterialTheme.colorScheme
     val alpha = if (enabled) 1f else DISABLED_ALPHA
     val active = colors.primary.copy(alpha = alpha)
