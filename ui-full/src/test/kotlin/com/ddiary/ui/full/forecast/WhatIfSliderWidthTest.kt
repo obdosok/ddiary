@@ -108,6 +108,19 @@ class WhatIfSliderWidthTest {
     }
 
     @Test
+    fun theThumbFollowsTheFingerInPixelsWhileTheValueStaysInSteps() {
+        val geometry = WhatIfSliderGeometry(widthPx = 400f, thumbRadiusPx = 20f, steps = WHAT_IF_STEPS)
+        val between = geometry.thumbCentreX(3) + 4f
+
+        assertEquals(between, geometry.thumbCentreX(step = 3, fingerX = between))
+        assertEquals(3, geometry.stepAt(between))
+        assertEquals(20f, geometry.thumbCentreX(step = 0, fingerX = -50f), "the thumb stays inside the track")
+        assertEquals(380f, geometry.thumbCentreX(step = WHAT_IF_STEPS, fingerX = 900f))
+        val released = geometry.thumbCentreX(step = 3, fingerX = null)
+        assertEquals(geometry.thumbCentreX(3), released, "released: on the value")
+    }
+
+    @Test
     fun onAPhoneAtFontScale13TheSliderTakesTheFreeWidth() {
         val width = sliderWidth(360.dp, 1.3f)
 

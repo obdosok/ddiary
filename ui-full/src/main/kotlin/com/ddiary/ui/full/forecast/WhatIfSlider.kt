@@ -10,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -49,6 +50,10 @@ internal data class WhatIfSliderGeometry(val widthPx: Float, val thumbRadiusPx: 
         return thumbRadiusPx + travel * step.coerceIn(0, steps) / steps
     }
 
+    /** The thumb centre: under the finger at [fingerX] while dragged, kept inside the track, else on [step]. */
+    fun thumbCentreX(step: Int, fingerX: Float?): Float =
+        fingerX?.coerceIn(thumbRadiusPx, (widthPx - thumbRadiusPx).coerceAtLeast(thumbRadiusPx)) ?: thumbCentreX(step)
+
     fun stepAt(x: Float): Int {
         val travel = (widthPx - 2 * thumbRadiusPx).coerceAtLeast(1f)
         return ((x - thumbRadiusPx) / travel * steps).roundToInt().coerceIn(0, steps)
@@ -69,6 +74,7 @@ internal fun whatIfSlider(
 ) {
     val stepsEnd = WHAT_IF_STEPS.toFloat()
     var widthPx by remember { mutableIntStateOf(0) }
+    var fingerX by remember { mutableStateOf<Float?>(null) }
     val colors = MaterialTheme.colorScheme
     val alpha = if (enabled) 1f else DISABLED_ALPHA
     val active = colors.primary.copy(alpha = alpha)
@@ -86,11 +92,17 @@ internal fun whatIfSlider(
                 if (!enabled) return@pointerInput
                 val geometry = WhatIfSliderGeometry(widthPx.toFloat(), THUMB_RADIUS_DP.dp.toPx(), WHAT_IF_STEPS)
                 detectHorizontalDragGestures(
-                    onDragStart = { onStepChange(geometry.stepAt(it.x)) },
+                    onDragStart = {
+                        fingerX = it.x
+                        onStepChange(geometry.stepAt(it.x))
+                    },
                     onHorizontalDrag = { change, _ ->
                         change.consume()
+                        fingerX = change.position.x
                         onStepChange(geometry.stepAt(change.position.x))
                     },
+                    onDragEnd = { fingerX = null },
+                    onDragCancel = { fingerX = null },
                 )
             }
             .semantics {
@@ -110,7 +122,7 @@ internal fun whatIfSlider(
             val top = (size.height - trackHeight) / 2
             val corner = CornerRadius(trackHeight / 2)
             drawTrack(inactive, Rect(geometry.trackStartPx, top, geometry.trackEndPx, top + trackHeight), corner)
-            val thumbX = geometry.thumbCentreX(step)
+            val thumbX = geometry.thumbCentreX(step, fingerX)
             drawTrack(active, Rect(geometry.trackStartPx, top, thumbX, top + trackHeight), corner)
             drawCircle(active, THUMB_RADIUS_DP.dp.toPx(), Offset(thumbX, size.height / 2))
         }

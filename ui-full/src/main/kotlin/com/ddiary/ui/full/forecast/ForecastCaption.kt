@@ -162,7 +162,7 @@ private fun legendRow() {
     }
 }
 
-/** "Forecast, 3 hours, estimated range between 80 and 118 at 14:20": last point only (UI spec 0016 section 7). */
+/** "Forecast, 4 hours, estimated range between 80 and 118 at 14:20": last point only (UI spec 0016 section 7). */
 @Composable
 internal fun forecastLineDescription(
     state: ForecastUiState.Success,
