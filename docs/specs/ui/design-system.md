@@ -47,6 +47,7 @@ Measured contrast (WCAG): `warning` is 4.97:1 on light `surfaceContainer` (5.57:
 | `dataInsulin` | `#257DE0` | `#338CED` | Bolus: filled down-triangle; basal: hollow down-triangle; label "4 U" |
 | `dataMeal` | `#00B894` | `#00A888` | Filled circle; label "45 g" |
 | `dataActivity` | `#9059AF` | `#9E70BA` | Activity band: heart rate or steps line, session spans at low alpha with the type glyph at the start; scale label "180 bpm" or "160 steps/min" |
+| `dataSleep` | `#362BAD` | `#9DA6D5` | Sleep strip (fullscreen chart only): a flat bar, or stage rows (awake, REM, light, deep from top to bottom) over a faint bar of the session; the stage names are accessibility text |
 
 The glucose line is neutral ink in both editions: in `store` the app does not interpret glucose, so a reading has no range colour.
 
@@ -71,6 +72,7 @@ The data and range hues were validated together, all pairs, with the dataviz pal
 - Dark (`#338CED`, `#00A888`, `#E5484D`, `#C98E0A` on `#14171A`): pass; worst pair `rangeLow`/`rangeHigh` ΔE 7.6 (deuteranopia), which is legal only with secondary encoding — the chevrons and text above are therefore mandatory, not decorative.
 
 - `dataActivity` (2026-12-20, T10.17): the first proposal `#8E5CD9` / `#A37BEA` failed the colour-vision check against `dataInsulin` (ΔE 1.7 deuteranopia light, 1.1 protanopia dark), so the hue moved towards magenta-purple. Light `#9059AF`: contrast 4.8:1 on `#FBFBFA`, worst pair ΔE 8.4 across normal, protanopia, deuteranopia and tritanopia against `dataGlucose`, `dataInsulin` and `dataMeal`. Dark `#9E70BA`: 4.7:1 on `#14171A`, worst pair ΔE 8.5. `DdiaryDataColorsTest` re-checks both (at least 3:1 on the surface, ΔE at least 8); the line is never the only cue because the session span carries a type glyph.
+- `dataSleep` (2026-12-22, T10.76): indigo, chosen by a search over hue and lightness so that the worst pair stays above ΔE 8 against `dataGlucose`, `dataInsulin`, `dataMeal` and `dataActivity` for normal vision, protanopia, deuteranopia and tritanopia. Light `#362BAD`: contrast 9.6:1 on `#FBFBFA` (10.0:1 on the theme surface `#FFFFFF`), worst pair ΔE 11.9. Dark `#9DA6D5`: 7.6:1 on `#14171A` (7.0:1 on the theme surface `#1B1F23`), worst pair ΔE 10.9. `DdiaryDataColorsTest` re-checks both against the theme surface (at least 3:1, ΔE at least 8, the same limits as `dataActivity`); the bar is never the only cue because the session is also described in text (accessibility text and the marker menu).
 
 Any change to these hues re-runs the validator and updates this record.
 

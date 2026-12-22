@@ -17,6 +17,7 @@ class DdiaryDataColorsTest {
         assertColour(0xFF257DE0, colors.dataInsulin)
         assertColour(0xFF00B894, colors.dataMeal)
         assertColour(0xFF9059AF, colors.dataActivity)
+        assertColour(0xFF362BAD, colors.dataSleep)
     }
 
     @Test
@@ -27,12 +28,13 @@ class DdiaryDataColorsTest {
         assertColour(0xFF338CED, colors.dataInsulin)
         assertColour(0xFF00A888, colors.dataMeal)
         assertColour(0xFF9E70BA, colors.dataActivity)
+        assertColour(0xFF9DA6D5, colors.dataSleep)
     }
 
     @Test
     fun dataColoursExposeOnlyTheLevelATokens() {
         assertEquals(
-            setOf("dataGlucose", "dataFingerstick", "dataInsulin", "dataMeal", "dataActivity"),
+            setOf("dataGlucose", "dataFingerstick", "dataInsulin", "dataMeal", "dataActivity", "dataSleep"),
             propertyNames(DdiaryDataColors::class.java),
         )
     }
@@ -58,6 +60,33 @@ class DdiaryDataColorsTest {
                     assertTrue(
                         distance >= MIN_COLOUR_DISTANCE,
                         "dataActivity vs $otherHex (dark=$darkTheme, $vision) is $distance",
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun dataSleepIsAGraphicalObjectContrastOnTheSurfaceInBothThemes() {
+        listOf(false, true).forEach { darkTheme ->
+            val surface = ddiaryColorScheme(darkTheme).surface
+            val ratio = contrastRatio(DdiaryDataColors.forDarkTheme(darkTheme).dataSleep, surface)
+            assertTrue(ratio >= MIN_GRAPHICAL_CONTRAST, "dataSleep on surface (dark=$darkTheme) is $ratio:1")
+        }
+    }
+
+    @Test
+    fun dataSleepStaysApartFromTheOtherDataColoursForEveryColourVision() {
+        listOf(false, true).forEach { darkTheme ->
+            val colors = DdiaryDataColors.forDarkTheme(darkTheme)
+            val others = listOf(colors.dataGlucose, colors.dataInsulin, colors.dataMeal, colors.dataActivity)
+            ColourVision.entries.forEach { vision ->
+                others.forEach { other ->
+                    val distance = oklabDistance(colors.dataSleep, other, vision)
+                    val otherHex = other.toArgb().toUInt().toString(HEX_RADIX)
+                    assertTrue(
+                        distance >= MIN_COLOUR_DISTANCE,
+                        "dataSleep vs $otherHex (dark=$darkTheme, $vision) is $distance",
                     )
                 }
             }
