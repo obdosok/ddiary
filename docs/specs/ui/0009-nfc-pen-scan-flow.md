@@ -97,8 +97,8 @@
 | `settings_nfc_pen_change_insulin` | Change insulin | Изменить инсулин | |
 | `settings_nfc_pen_forget` | Forget pen | Забыть ручку | |
 | `settings_nfc_pen_forget_confirm` | Forget this pen? Doses already saved stay; the next read asks for the insulin again. | Забыть ручку? Сохранённые дозы останутся; при следующем чтении снова спросим инсулин. | |
-| `settings_air_shot_window` | Air-shot window | Окно подготовки (в воздух) | |
-| `settings_air_shot_window_caption` | A dose of up to 2 U followed by a larger one from the same pen within this time is marked as an air shot | Доза до 2 ЕД, за которой той же ручкой в это время идёт большая, помечается как подготовка | |
+| `settings_air_shot_window` | Air-shot window | Окно прострела | |
+| `settings_air_shot_window_caption` | A dose of up to 2 U followed by a larger one from the same pen within this time is marked as an air shot | Доза до 2 ЕД, за которой той же ручкой в это время идёт большая, помечается как прострел | |
 
 ## 7. Accessibility
 
