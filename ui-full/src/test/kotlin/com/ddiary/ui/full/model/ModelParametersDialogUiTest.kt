@@ -143,4 +143,44 @@ class ModelParametersDialogUiTest {
         composeRule.onNodeWithText("Cancel").assertIsNotEnabled()
         composeRule.onNodeWithText("Clear").assertIsNotEnabled()
     }
+
+    @Test
+    fun solidRateDialogShowsTheUnitTheDefaultNowLineAndUseDefault() {
+        show(ModelDialogState(ModelDialogTarget.Emptying(EmptyingKind.SOLID_RATE), DisplayUnit.MG_DL, text = "150"))
+        composeRule.onAllNodesWithText("Stomach emptying, solid").assertCountEquals(2)
+        composeRule.onNodeWithText("kcal/h").assertIsDisplayed()
+        composeRule.onNodeWithText("Default now: 120 kcal/h").assertIsDisplayed()
+        composeRule.onNodeWithText("Use default").assertHeightIsAtLeast(48.dp).performClick()
+        composeRule.onNodeWithText("Cancel").performClick()
+        composeRule.onNodeWithText("Save").performClick()
+        assertEquals(listOf("clear", "cancel", "save"), calls)
+    }
+
+    @Test
+    fun lagDialogShowsMinutesAndEachRangeMessage() {
+        show(
+            ModelDialogState(
+                ModelDialogTarget.Emptying(EmptyingKind.SOLID_LAG),
+                DisplayUnit.MG_DL,
+                text = "200",
+                error = ModelFieldError.SOLID_LAG_RANGE,
+            ),
+        )
+        composeRule.onAllNodesWithText("Solid start delay").assertCountEquals(2)
+        composeRule.onNodeWithText("Default now: 30 min").assertIsDisplayed()
+        composeRule.onNodeWithText("Enter a whole number from 0 to 120").assertIsDisplayed()
+    }
+
+    @Test
+    fun theRateDialogsShowTheirRangeMessages() {
+        show(
+            ModelDialogState(
+                ModelDialogTarget.Emptying(EmptyingKind.LIQUID_RATE),
+                DisplayUnit.MG_DL,
+                text = "700",
+                error = ModelFieldError.LIQUID_RATE_RANGE,
+            ),
+        )
+        composeRule.onNodeWithText("Enter a whole number from 30 to 600").assertIsDisplayed()
+    }
 }

@@ -21,6 +21,9 @@ data class MealComponentDraft(
     val fatExact: Double? = null,
     val gramsPerUnit: Double? = null,
     val texture: MealTexture? = null,
+    /** Sugars on the same basis as the carbs text; empty means unknown (T04.60). */
+    val sugarsText: String = "",
+    val sugarsExact: Double? = null,
     val isDish: Boolean = false,
     val macroSource: MacroSource = MacroSource.MANUAL,
     val gramsText: String = "",
@@ -57,7 +60,7 @@ internal fun MealComponentDraft.toMealComponentOrNull(): MealComponent? {
         null
     }
     val limit = gramsLimit()
-    val fits = gramsError() == null && (macros == null || limit == null ||
+    val fits = gramsError() == null && sugarsError() == null && (macros == null || limit == null ||
         macros.carbsGrams + macros.proteinGrams + macros.fatGrams <= limit + GRAMS_TOLERANCE)
     return if (trimmedName.isNotEmpty() && count != null && macros != null) {
         if (fits && hasFiniteTotals(count, macros)) {
@@ -69,6 +72,7 @@ internal fun MealComponentDraft.toMealComponentOrNull(): MealComponent? {
                 gramsPerUnit = limit,
                 texture = texture,
                 isDish = isDish,
+                sugarsShare = sugarsShareOrNull(),
                 macroSource = macroSource,
             )
         } else {
@@ -105,6 +109,7 @@ internal fun MealComponentDraft.validationErrors(): MealComponentErrors {
         carbs = carbs.error,
         protein = protein.error,
         fat = fat.error,
+        sugars = sugarsError(),
         overWeight = overWeight,
         grams = gramsError(),
     )

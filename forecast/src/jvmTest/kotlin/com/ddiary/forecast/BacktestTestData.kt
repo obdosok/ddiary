@@ -1,5 +1,7 @@
 package com.ddiary.forecast
 
+import com.ddiary.model.TimedMeal
+
 private const val GRID_MINUTES = 5
 
 /** Predicts [value] on the whole 5-minute grid to the context's horizon; STALE when [health] says so. */
@@ -21,13 +23,12 @@ internal fun backtestCase(
     nowMs: Long = NOW_MS,
     currentMgDl: Double = 100.0,
     actual: Map<Int, Double> = emptyMap(),
-    meals: List<ForecastMeal> = emptyList(),
+    meals: List<TimedMeal> = emptyList(),
 ) = BacktestCase(
     ForecastContext(
         nowMs,
         listOf(ForecastReading(nowMs, currentMgDl)),
-        emptySnapshot,
-        meals,
+        emptySnapshot.copy(timeMs = nowMs).withMeals(meals),
     ),
     actual.entries.sortedBy { it.key }.map { ForecastReading(nowMs + it.key * MINUTE_MS, it.value) },
 )

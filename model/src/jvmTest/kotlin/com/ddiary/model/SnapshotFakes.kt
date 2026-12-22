@@ -6,6 +6,7 @@ import com.ddiary.common.Logger
 import com.ddiary.dataf.ManualInsulinTiming
 import com.ddiary.dataf.ModelProfile
 import com.ddiary.dataf.ModelProfileRepository
+import com.ddiary.diary.GlucoseReading
 import com.ddiary.diary.InsulinRangeReadRepository
 import com.ddiary.diary.InsulinRecord
 import com.ddiary.diary.MealImportWrite
@@ -14,6 +15,8 @@ import com.ddiary.diary.MealReading
 import com.ddiary.diary.MealRepository
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
+import com.ddiary.domain.glucose.GlucosePlausibilityStatus
+import com.ddiary.domain.glucose.GlucoseValue
 import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.domain.insulin.InsulinUnits
 import com.ddiary.domain.meal.MealComponent
@@ -48,6 +51,19 @@ internal class FakeInsulinRange : InsulinRangeReadRepository {
         requests += fromUtcEpochMs until toUtcEpochMs
         val window = fromUtcEpochMs until toUtcEpochMs
         return flowOrFailure(failure) { records.filter { it.eventTime.utcEpochMs in window } }
+    }
+}
+
+/** The glucose range read of `:diary`, as the one-function port the snapshot service takes. */
+internal class FakeGlucose {
+    var readings: List<GlucoseReading> = emptyList()
+    var failure: Throwable? = null
+    val requests = mutableListOf<LongRange>()
+
+    fun between(fromUtcEpochMs: Long, toUtcEpochMs: Long): Flow<List<GlucoseReading>> {
+        requests += fromUtcEpochMs until toUtcEpochMs
+        val window = fromUtcEpochMs until toUtcEpochMs
+        return flowOrFailure(failure) { readings.filter { it.eventTime.utcEpochMs in window } }
     }
 }
 
@@ -99,6 +115,12 @@ internal class FakeProfile : ModelProfileRepository {
 
     override suspend fun setManualCarbFactor(mgDlPerG: Double?) = Unit
 
+    override suspend fun setManualPoolKcalPerHour(kcalPerHour: Double?) = Unit
+
+    override suspend fun setManualLiquidKcalPerHour(kcalPerHour: Double?) = Unit
+
+    override suspend fun setManualSolidLagMinutes(minutes: Double?) = Unit
+
     override fun observeManualTimings(): Flow<List<ManualInsulinTiming>> = flowOrFailure(timingsFailure) { timings }
 
     override suspend fun setManualTiming(insulinId: String, peakMinutes: Double, durationMinutes: Double) = Unit
@@ -126,10 +148,28 @@ internal fun insulinRecord(
     updatedAtMs = timeMs,
 )
 
-internal fun mealReading(timeMs: Long, carbsGrams: Double?) = MealReading(
+internal fun mealReading(timeMs: Long, carbsGrams: Double?) =
+    mealReading(timeMs, MealRecord(text = "meal", components = emptyList(), reportedCarbsGrams = carbsGrams))
+
+internal fun mealReading(timeMs: Long, meal: MealRecord) = MealReading(
     id = "m-$timeMs",
-    meal = MealRecord(text = "meal", components = emptyList(), reportedCarbsGrams = carbsGrams),
+    meal = meal,
     eventTime = EventTime(timeMs, 0),
+    externalId = null,
+    updatedAtMs = timeMs,
+)
+
+internal fun glucoseReading(
+    timeMs: Long,
+    mgDl: Double,
+    status: GlucosePlausibilityStatus = GlucosePlausibilityStatus.OK,
+    source: SourceId = SourceId.CGM_DIRECT,
+) = GlucoseReading(
+    id = "g-$timeMs-$mgDl-$status",
+    value = GlucoseValue.fromMgDl(mgDl),
+    status = status,
+    eventTime = EventTime(timeMs, 0),
+    source = source,
     externalId = null,
     updatedAtMs = timeMs,
 )

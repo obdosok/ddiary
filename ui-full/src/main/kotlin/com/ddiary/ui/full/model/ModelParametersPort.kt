@@ -16,6 +16,15 @@ interface ModelParametersPort {
     /** Sets the manual carb factor in mg/dL per gram; null clears it. */
     suspend fun setManualCarbFactor(mgDlPerG: Double?)
 
+    /** Sets the manual solid stomach emptying rate in kcal per hour; null clears it. */
+    suspend fun setManualSolidRate(kcalPerHour: Double?)
+
+    /** Sets the manual liquid stomach emptying rate in kcal per hour; null clears it. */
+    suspend fun setManualLiquidRate(kcalPerHour: Double?)
+
+    /** Sets the manual solid start delay in minutes; null clears it. */
+    suspend fun setManualSolidLag(minutes: Double?)
+
     suspend fun setManualTiming(insulinId: String, peakMinutes: Double, durationMinutes: Double)
 
     suspend fun clearManualTiming(insulinId: String)

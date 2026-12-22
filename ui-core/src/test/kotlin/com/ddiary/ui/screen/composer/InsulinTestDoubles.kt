@@ -130,6 +130,12 @@ internal class FakeInsulinRepository : InsulinRepository {
                 .take(limit.toInt())
         }
 
+    override fun observeLatestVisibleBolusDose(): Flow<InsulinRecord?> =
+        combine(visibleDoses, deletedIds) { list, deleted ->
+            list.filter { it.id !in deleted && !it.isAirShot && it.category == InsulinCategory.BOLUS }
+                .maxWithOrNull(compareBy<InsulinRecord> { it.eventTime.utcEpochMs }.thenBy { it.id })
+        }
+
     override fun observeVisibleDosesSince(fromUtcEpochMs: Long): Flow<List<InsulinRecord>> =
         combine(visibleDoses, deletedIds) { list, deleted ->
             list.filter {

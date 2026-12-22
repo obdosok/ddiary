@@ -45,6 +45,7 @@ CREATE TABLE meal_component (
     protein_g REAL NOT NULL,
     fat_g REAL NOT NULL,
     name_key TEXT,
+    sugars_share REAL,
     PRIMARY KEY (meal_id, component_order)
 );
 
@@ -195,9 +196,10 @@ INSERT INTO meal_component(
     carbs_g,
     protein_g,
     fat_g,
-    name_key
+    name_key,
+    sugars_share
 )
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 selectComponentsByMealId:
 SELECT *

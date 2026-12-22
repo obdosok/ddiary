@@ -5,7 +5,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.ddiary.insights.TimeInRange
 import com.ddiary.ui.full.R
+import com.ddiary.ui.screen.home.StatTileContent
 import com.ddiary.ui.screen.home.statTile
+import kotlin.math.roundToInt
 
 private const val LOW_COVERAGE_THRESHOLD = 0.70
 private const val PERCENT_SCALE = 100
@@ -25,6 +27,7 @@ fun timeInRangeTile(
     val valueText: String
     val secondaryText: String?
     val description: String
+    var belowText: String? = null
     when (tir) {
         null -> {
             valueText = ""
@@ -38,18 +41,18 @@ fun timeInRangeTile(
         }
         is TimeInRange.Measured -> {
             valueText = stringResource(R.string.full_tir_value, tir.percent)
-            secondaryText = if (tir.coverage < LOW_COVERAGE_THRESHOLD) {
-                stringResource(R.string.full_tir_coverage, (tir.coverage * PERCENT_SCALE).toInt())
+            // Under low coverage the below share is too thin to trust, so it hides with the range (UI spec 0014).
+            if (tir.coverage < LOW_COVERAGE_THRESHOLD) {
+                secondaryText = stringResource(R.string.full_tir_coverage, (tir.coverage * PERCENT_SCALE).toInt())
             } else {
-                rangeText
+                secondaryText = rangeText
+                belowText = stringResource(R.string.full_tir_below, (tir.belowShare * PERCENT_SCALE).roundToInt())
             }
             description = stringResource(R.string.full_tir_content_description, tir.percent, rangeDescription)
         }
     }
     statTile(
-        label = title,
-        valueText = valueText,
-        secondaryText = secondaryText,
+        content = StatTileContent(title, valueText, secondaryText, extraText = belowText),
         contentDescription = description,
         modifier = modifier,
     )

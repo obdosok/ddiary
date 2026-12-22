@@ -20,6 +20,23 @@
     <string name="full_tir_value">%1$d%%</string>
     <string name="full_tir_no_data">—</string>
     <string name="full_tir_coverage">данные %1$d%%</string>
+    <string name="full_tir_below">ниже %1$d%%</string>
+    <string name="home_tile_iob">IOB %1$s</string>
+    <string name="home_tile_iob_content_description">IOB, ещё впереди %1$s действия, %2$s</string>
+    <string name="home_tile_iob_curve_default">стандартная кривая</string>
+    <string name="home_tile_iob_curve_manual">ваше время</string>
+    <string name="home_tile_model_no_value">—</string>
+    <string name="home_tile_model_no_data">%1$s, нет данных</string>
+    <string name="home_tile_cob">COB %1$s</string>
+    <string name="home_tile_cob_content_description">COB, ещё не усвоено %1$s г, оценка</string>
+    <string name="home_iob_name">IOB</string>
+    <string name="home_cob_name">COB</string>
+    <string name="home_model_popup_title">IOB и COB</string>
+    <string name="home_model_popup_iob">Часть сахароснижающего действия ваших болюсных доз, которая ещё впереди по кривой инсулина, в единицах. Это не инсулин в крови и не рекомендация дозы. Стандартная кривая длится 5 ч; более короткая кривая может пропустить поздний минимум. Личная кривая заменит её только после проверки на истории.</string>
+    <string name="home_model_popup_cob">Углеводы за последние 8 часов, которые ещё не усвоились, в граммах. Желудок сначала пропускает сладкое и жидкое, остальное — в ровном темпе, поэтому большая или жирная еда идёт дольше. Это оценка, не рекомендация.</string>
+    <string name="home_model_popup_curve_default">Кривая: стандартная для вашего инсулина</string>
+    <string name="home_model_popup_curve_manual">Кривая: ваше время</string>
+    <string name="home_model_popup_close">Закрыть</string>
     <string name="full_tir_content_description">Время в диапазоне за 24 часа, %1$d процентов, диапазон %2$s</string>
     <string name="full_tir_range_description">от %1$s до %2$s %3$s</string>
     <string name="full_trend_separator">" · "</string>
@@ -255,4 +272,16 @@
     <string name="widget_forecast_caption_short">Прогноз, не совет</string>
     <string name="widget_iob">IOB %1$s</string>
     <string name="widget_last_bolus">%1$s ед. · %2$s</string>
+
+    <string name="model_params_emptying_solid">Опорожнение желудка, твёрдое</string>
+    <string name="model_params_emptying_liquid">Опорожнение желудка, жидкое</string>
+    <string name="model_params_emptying_lag">Задержка твёрдого</string>
+    <string name="model_params_emptying_rate_value">%1$d ккал/ч</string>
+    <string name="model_params_emptying_lag_value">%1$d мин</string>
+    <string name="model_params_emptying_rate_unit">ккал/ч</string>
+    <string name="model_params_emptying_lag_unit">мин</string>
+    <string name="model_params_emptying_origin_default">По умолчанию: средняя оценка</string>
+    <string name="model_params_emptying_solid_invalid">Введите целое число от 30 до 400</string>
+    <string name="model_params_emptying_liquid_invalid">Введите целое число от 30 до 600</string>
+    <string name="model_params_emptying_lag_invalid">Введите целое число от 0 до 120</string>
 </resources>

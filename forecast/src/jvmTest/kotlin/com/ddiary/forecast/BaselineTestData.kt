@@ -9,6 +9,7 @@ import com.ddiary.model.ModelSnapshot
 import com.ddiary.model.ModelVersion
 import com.ddiary.model.ParameterOrigin
 import com.ddiary.model.ParameterValue
+import com.ddiary.model.TimedMeal
 
 internal const val TEST_ISF = 40.0
 internal const val TEST_CARB_FACTOR = 3.0
@@ -37,7 +38,7 @@ internal fun flatReadings(mgDl: Double = 120.0, spanMinutes: Int = 60, stepMinut
 internal fun baselineContext(
     readings: List<ForecastReading> = flatReadings(),
     snapshot: ModelSnapshot = baselineSnapshot(),
-    meals: List<ForecastMeal> = emptyList(),
+    meals: List<TimedMeal> = emptyList(),
     hypotheticalDoses: List<HypotheticalDose> = emptyList(),
     horizonMinutes: Int = 240,
-) = ForecastContext(NOW_MS, readings, snapshot, meals, hypotheticalDoses, horizonMinutes)
+) = ForecastContext(NOW_MS, readings, snapshot.withMeals(meals), hypotheticalDoses, horizonMinutes)

@@ -1,0 +1,5 @@
+ALTER TABLE food_default ADD COLUMN sugars_share REAL;
+
+ALTER TABLE meal_component ADD COLUMN sugars_share REAL;
+
+ALTER TABLE favourite_component ADD COLUMN sugars_share REAL;

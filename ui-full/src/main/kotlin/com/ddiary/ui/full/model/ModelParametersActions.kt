@@ -6,6 +6,7 @@ data class ModelParametersActions(
     val onWeightClick: () -> Unit = {},
     val onIsfClick: () -> Unit = {},
     val onCarbFactorClick: () -> Unit = {},
+    val onEmptyingClick: (EmptyingKind) -> Unit = {},
     val onTimingClick: (String) -> Unit = {},
     val onTextChanged: (String) -> Unit = {},
     val onDurationChanged: (String) -> Unit = {},

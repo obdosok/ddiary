@@ -14,6 +14,7 @@ import com.ddiary.model.ModelSnapshot
 import com.ddiary.model.ModelSnapshotService
 import com.ddiary.model.ParameterOrigin
 import com.ddiary.model.ParameterValue
+import com.ddiary.ui.full.model.CoefficientRow
 import com.ddiary.ui.full.model.ModelOrigin
 import com.ddiary.ui.full.model.ModelParametersModel
 import com.ddiary.ui.full.model.ModelParametersPort
@@ -51,6 +52,12 @@ internal class LiveModelParametersPort(
 
     override suspend fun setManualCarbFactor(mgDlPerG: Double?) = profile.setManualCarbFactor(mgDlPerG)
 
+    override suspend fun setManualSolidRate(kcalPerHour: Double?) = profile.setManualPoolKcalPerHour(kcalPerHour)
+
+    override suspend fun setManualLiquidRate(kcalPerHour: Double?) = profile.setManualLiquidKcalPerHour(kcalPerHour)
+
+    override suspend fun setManualSolidLag(minutes: Double?) = profile.setManualSolidLagMinutes(minutes)
+
     override suspend fun setManualTiming(insulinId: String, peakMinutes: Double, durationMinutes: Double) =
         profile.setManualTiming(insulinId, peakMinutes, durationMinutes)
 
@@ -62,14 +69,21 @@ internal class LiveModelParametersPort(
         val entries: List<InsulinCatalogEntry>,
     )
 
-    private fun build(inputs: Inputs, snapshot: ModelSnapshot) = ModelParametersModel(
-        bodyWeightKg = inputs.stored.bodyWeightKg,
-        isf = snapshot.parameters.isf?.resolved(),
-        isfDefaultMgDl = snapshot.defaults.isf?.value,
-        carbFactor = snapshot.parameters.carbFactor?.resolved(),
-        carbFactorDefaultMgDl = snapshot.defaults.carbFactor?.value,
-        timings = timingRows(inputs),
-    )
+    private fun build(inputs: Inputs, snapshot: ModelSnapshot): ModelParametersModel {
+        val emptying = snapshot.parameters.gastricEmptying
+        val emptyingDefaults = snapshot.defaults.gastricEmptying
+        return ModelParametersModel(
+            bodyWeightKg = inputs.stored.bodyWeightKg,
+            isf = snapshot.parameters.isf?.resolved(),
+            isfDefaultMgDl = snapshot.defaults.isf?.value,
+            carbFactor = snapshot.parameters.carbFactor?.resolved(),
+            carbFactorDefaultMgDl = snapshot.defaults.carbFactor?.value,
+            timings = timingRows(inputs),
+            solidRate = emptying.poolKcalPerHour.row(emptyingDefaults.poolKcalPerHour),
+            liquidRate = emptying.liquidKcalPerHour.row(emptyingDefaults.liquidKcalPerHour),
+            solidLag = emptying.lagMinutes.row(emptyingDefaults.lagMinutes),
+        )
+    }
 
     /** Bolus insulins of the catalog; a hidden one stays while it has a manual timing (UI spec 0019 section 2). */
     private fun timingRows(inputs: Inputs): List<TimingRow> {
@@ -94,6 +108,12 @@ internal class LiveModelParametersPort(
 
 private fun defaultCurve(insulinId: String) =
     DefaultInsulinCurves.forCatalogId(insulinId, InsulinCategory.BOLUS) as ExponentialInsulinCurve
+
+private fun ParameterValue<Double>.row(default: ParameterValue<Double>) = CoefficientRow(
+    value = value,
+    defaultValue = default.value,
+    origin = if (origin == ParameterOrigin.MANUAL) ModelOrigin.MANUAL else ModelOrigin.DEFAULT,
+)
 
 private fun ParameterValue<Double>.resolved() = ResolvedValue(
     mgDl = value,
