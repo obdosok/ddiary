@@ -80,17 +80,13 @@ internal fun chartCanvas(request: ChartCanvasRequest) {
     val activity = rememberChartActivityRender(content)
     val sleep = rememberChartSleepRender(content)
     val palette = chartCanvasPalette()
+    val dayLabel = chartDayLabelFor(content)
     val labels = chartCanvasLabels(colors.glucoseUnit)
     val markers = chartMarkers(content, geometry, chartEventLabels(), labels, density)
     val markerTap = remember { ChartMarkerTapController() }
     val onTap = rememberChartMarkerTapHandler(content, geometry, gutters, markerTap, request.onOpenRecord)
-    val panZoomModifier = rememberChartPanZoomModifier(
-        viewport = content.viewport,
-        gutters = gutters,
-        size = canvasSize,
-        callbacks = navigation,
-        gestures = ChartTapGestures(onTap = onTap),
-    )
+    val gestures = ChartTapGestures(onTap = onTap)
+    val panZoomModifier = rememberChartPanZoomModifier(content.viewport, gutters, canvasSize, navigation, gestures)
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -115,7 +111,7 @@ internal fun chartCanvas(request: ChartCanvasRequest) {
                 gutters = gutters,
                 content = content,
                 slots = slots,
-                visuals = ChartCanvasVisuals(palette, labels, markers, activity.visual, sleep.visual),
+                visuals = ChartCanvasVisuals(palette, labels, markers, activity.visual, sleep.visual, dayLabel),
             ).paint(this)
         }
         chartMarkerLayer(request, geometry, canvasSize, markerTap)

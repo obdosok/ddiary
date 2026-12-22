@@ -31,6 +31,7 @@ class HistoryActivityUiTest {
     private val start = historyEpochMs(2026, 12, 14, 8, 0)
     private val edited = mutableListOf<String>()
     private val deleted = mutableListOf<String>()
+    private val shownOnChart = mutableListOf<EventTime>()
     private val recordClicks = mutableListOf<String>()
 
     @Test
@@ -72,6 +73,17 @@ class HistoryActivityUiTest {
     }
 
     @Test
+    fun importedDetailsShowOnChartAtTheSessionStart() {
+        show()
+
+        composeRule.onNodeWithText("Walking").performClick()
+        composeRule.onNodeWithText("Show on chart").performClick()
+
+        assertEquals(listOf(EventTime(start - 3_600_000L, 0)), shownOnChart)
+        assertFalse(detailsShown())
+    }
+
+    @Test
     fun rowsAreInertWhereTheAppWiresNoActivityActions() {
         show(withActions = false)
 
@@ -93,7 +105,8 @@ class HistoryActivityUiTest {
                         onRetryLoad = {},
                         onLoadEarlier = {},
                         onSearchQueryChanged = {},
-                        activity = HistoryActivityActions(edited::add, deleted::add).takeIf { withActions },
+                        activity = HistoryActivityActions(edited::add, deleted::add, shownOnChart::add)
+                            .takeIf { withActions },
                     ),
                     contentPadding = PaddingValues(),
                     onRecordClick = recordClicks::add,

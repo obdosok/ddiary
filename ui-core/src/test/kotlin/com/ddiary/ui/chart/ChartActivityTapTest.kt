@@ -123,7 +123,6 @@ class ChartActivityTapTest {
 
         assertTrue(chartMarkerIsActionable(target))
         assertEquals(null, chartMarkerRecordRef(target))
-        assertEquals(null, chartMarkerMealEvent(target))
         assertEquals("activity:wide", target.key)
     }
 

@@ -75,7 +75,7 @@ class ChartMarkerTapUiTest {
     }
 
     @Test
-    fun tappingAMealShowsItsTextAndCarbsInTheReadout() {
+    fun tappingAMealOpensItsRecordAsInsulinDoes() {
         val now = utc(2026, 12, 15, 16, 0)
         val events = listOf(meal("meal-1", utc(2026, 12, 15, 13, 0), "Lunch", 45.0))
         val opened = mutableListOf<ChartRecordRef>()
@@ -84,8 +84,8 @@ class ChartMarkerTapUiTest {
 
         tapMarker(content, "event:MEAL:meal-1")
 
-        composeRule.onNodeWithText("Lunch · 45 g").assertIsDisplayed()
-        assertTrue(opened.isEmpty())
+        assertEquals(listOf(ChartRecordRef(ChartRecordKind.MEAL, "meal-1")), opened)
+        composeRule.onNodeWithText("Lunch · 45 g").assertDoesNotExist()
     }
 
     @Test
@@ -167,7 +167,7 @@ class ChartMarkerTapUiTest {
             .assertIsDisplayed()
         val high = composeRule.onNodeWithContentDescription("high, above sensor range")
             .assertIsDisplayed()
-        assertFalse(meal.fetchSemanticsNode().config.contains(SemanticsActions.OnClick))
+        assertEquals("Edit", meal.fetchSemanticsNode().config[SemanticsActions.OnClick].label)
         assertFalse(low.fetchSemanticsNode().config.contains(SemanticsActions.OnClick))
         assertFalse(high.fetchSemanticsNode().config.contains(SemanticsActions.OnClick))
 

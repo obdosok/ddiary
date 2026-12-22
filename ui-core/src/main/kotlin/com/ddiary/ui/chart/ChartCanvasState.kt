@@ -16,4 +16,5 @@ data class ChartCanvasState(
     val events: List<ChartEvent> = emptyList(),
     val activity: ChartActivityData = ChartActivityData(),
     val sleep: ChartSleepData = ChartSleepData(),
+    val awayFromLiveEnd: Boolean = false,
 )

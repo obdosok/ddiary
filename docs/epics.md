@@ -474,6 +474,8 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
   - [T11.61](tasks/C11/T11.61-health-connect-data-sources-row.md) Health Connect row in Settings → Data sources.
   - [T10.77](tasks/C10/T10.77-activity-delete-with-undo.md) delete with undo and [T10.78](tasks/C10/T10.78-activity-sessions-in-history.md) sessions in History, split from T10.75 ([D357](journal.md)).
   - [T10.79](tasks/C10/T10.79-home-chart-plot-height-budget.md) Home plot height budget with the band and y-label spacing ([D358](journal.md)).
+  - [T04.76](tasks/C04/T04.76-history-air-shots-activity-and-time-chips.md) History without air shots, a session on the chart, time chips forward; [T11.63](tasks/C11/T11.63-widget-tap-single-instance.md) one copy of the app from the widget (phone feedback).
+  - [T10.82](tasks/C10/T10.82-chart-navigation-and-meal-tap.md) chart: double-tap zoom, hour lines, day label, meal tap (phone feedback).
   - [T10.84](tasks/C10/T10.84-settings-start-screen.md) Settings as a short start screen of groups ([D446](journal.md), phone feedback).
   - [T10.81](tasks/C10/T10.81-steps-strip-under-heart-rate.md) the steps strip under the heart rate line, after the sleep strip ([D443](journal.md)).
   - **Phone acceptance items (owner's phone, real data):** the Home card with the activity band present (and later with the sleep strip on the fullscreen chart), in light and dark theme, glucose plot readable and axis labels apart; the expired Health Connect changes token falls back to a fresh backfill ([T11.60](tasks/C11/T11.60-healthconnect-app-wiring-and-permissions.md)). Until then the merged Home card ([T10.17](tasks/C10/T10.17-chart-physical-activity-overlay.md)) counts as unverified.

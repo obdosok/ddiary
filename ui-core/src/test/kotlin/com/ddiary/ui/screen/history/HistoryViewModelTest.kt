@@ -67,6 +67,7 @@ class HistoryViewModelTest {
         val viewModel = createHistoryViewModel(
             fakes = HistoryFakes(glucose = glucose, insulin = insulin),
         )
+        viewModel.onShowAirShotsChanged(true)
         advanceUntilIdle()
 
         val days = viewModel.state.value.days

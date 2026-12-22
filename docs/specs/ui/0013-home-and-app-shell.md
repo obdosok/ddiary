@@ -45,7 +45,7 @@ Home has no input fields. Its read-only elements:
 
 | Mode | Chips | Rule |
 | :--- | :--- | :--- |
-| New record | "Now ▾", `−60` `−30` `−10`, and "Now" once the time was changed | Offsets add up from the current time ("−10" twice is 20 min earlier); "Now ▾" opens the date and time pickers; the chip shows "Today 13:47" (or the date) once changed; the time is never later than now — a picked future time is clamped to now with the message "The time can't be in the future." |
+| New record | "Now ▾", `−30` `−10` `+10` `+30` as in the editor, and "Now" once the time was changed (T04.76) | Offsets add up from the current time ("−10" twice is 20 min earlier); "Now ▾" opens the date and time pickers; the chip shows "Today 13:47" (or the date) once changed; the time is never later than now — a picked future time is clamped to now with the message "The time can't be in the future." |
 | Editor | "Today 13:47 ▾", `−30` `−10` `+10` `+30` | Offsets add up from the record's saved time and keep its UTC offset (T04.14); a shift that would pass the current time is clamped to now |
 | Layout (both modes) | The offset buttons form one group that never splits across lines | The group sits on the chip's line when it fits and moves as a whole to the next line otherwise; the offset buttons use a compact padding at the 48 dp touch target so that the editor row fits on one line of a 360 dp wide screen ([T04.45](../../tasks/C04/T04.45-meal-form-acceptance-polish.md)) |
 

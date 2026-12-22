@@ -64,19 +64,13 @@ internal fun chartMarkerRecordRef(target: ChartMarkerTarget): ChartRecordRef? = 
     is ChartMarkerTarget.Event -> when (target.marker.event.kind) {
         ChartEventKind.BOLUS, ChartEventKind.BASAL ->
             ChartRecordRef(ChartRecordKind.INSULIN, target.marker.event.id)
-        ChartEventKind.MEAL -> null
+        ChartEventKind.MEAL -> ChartRecordRef(ChartRecordKind.MEAL, target.marker.event.id)
     }
     is ChartMarkerTarget.Fingerstick ->
         ChartRecordRef(ChartRecordKind.FINGERSTICK, target.point.id)
     is ChartMarkerTarget.Edge, is ChartMarkerTarget.Activity, is ChartMarkerTarget.Sleep -> null
 }
 
-internal fun chartMarkerMealEvent(target: ChartMarkerTarget): ChartEvent? =
-    (target as? ChartMarkerTarget.Event)
-        ?.marker
-        ?.event
-        ?.takeIf { it.kind == ChartEventKind.MEAL }
-
 internal fun chartMarkerIsActionable(target: ChartMarkerTarget): Boolean =
-    chartMarkerRecordRef(target) != null || chartMarkerMealEvent(target) != null ||
+    chartMarkerRecordRef(target) != null ||
         target is ChartMarkerTarget.Activity || target is ChartMarkerTarget.Sleep

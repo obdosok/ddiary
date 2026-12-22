@@ -4,11 +4,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
-/** Tap state of chart markers: the open multi-marker menu and the tapped meal readout. */
+/** Tap state of chart markers: the open multi-marker menu, the activity and sleep sheets and the band message. */
 internal class ChartMarkerTapController {
     var menuTargets by mutableStateOf<List<ChartMarkerTarget>>(emptyList())
-        private set
-    var mealEvent by mutableStateOf<ChartEvent?>(null)
         private set
     var activitySession by mutableStateOf<ChartActivitySession?>(null)
         private set
@@ -28,15 +26,9 @@ internal class ChartMarkerTapController {
             .filter(::chartMarkerIsActionable)
             .sortedWith(compareBy<ChartMarkerTarget> { it.utcMs }.thenBy { it.key })
         when {
-            actionable.isEmpty() -> if (point != null) {
-                mealEvent = null
-                activityPoint = point
-            }
+            actionable.isEmpty() -> if (point != null) activityPoint = point
             actionable.size == 1 -> activate(actionable.single(), onOpenRecord)
-            else -> {
-                menuTargets = actionable
-                mealEvent = null
-            }
+            else -> menuTargets = actionable
         }
     }
 
@@ -58,26 +50,15 @@ internal class ChartMarkerTapController {
     }
 
     fun clearReadouts() {
-        mealEvent = null
         activityPoint = null
     }
 
     private fun activate(target: ChartMarkerTarget, onOpenRecord: (ChartRecordRef) -> Unit) {
         val ref = chartMarkerRecordRef(target)
         when {
-            target is ChartMarkerTarget.Sleep -> {
-                mealEvent = null
-                sleepSession = target.bar.session
-            }
-            target is ChartMarkerTarget.Activity -> {
-                mealEvent = null
-                activitySession = target.span.session
-            }
-            ref != null -> {
-                mealEvent = null
-                onOpenRecord(ref)
-            }
-            else -> chartMarkerMealEvent(target)?.let { meal -> mealEvent = meal }
+            target is ChartMarkerTarget.Sleep -> sleepSession = target.bar.session
+            target is ChartMarkerTarget.Activity -> activitySession = target.span.session
+            ref != null -> onOpenRecord(ref)
         }
     }
 }

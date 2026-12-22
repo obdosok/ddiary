@@ -8,4 +8,6 @@ data class HistoryUiState(
     val isLoadingEarlier: Boolean = false,
     val loadError: Boolean = false,
     val searchQuery: String = "",
+    val hasAirShots: Boolean = false,
+    val showAirShots: Boolean = false,
 )

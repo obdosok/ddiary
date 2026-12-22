@@ -1,19 +1,14 @@
 package com.ddiary.ui.chart
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import com.ddiary.ui.theme.DdiaryColors
 
 @Composable
 internal fun rememberChartMarkerTargets(
@@ -34,7 +29,7 @@ internal fun rememberChartMarkerTapHandler(
     gutters: ChartGutters,
     markerTap: ChartMarkerTapController,
     onOpenRecord: (ChartRecordRef) -> Unit,
-): (Offset) -> Unit {
+): (Offset) -> Boolean {
     val density = LocalDensity.current
     val halfExtentPx = with(density) { CHART_MARKER_TOUCH_HALF_DP.dp.toPx() }
     val activityTouchPx = with(density) { CHART_ACTIVITY_TOUCH_DP.dp.toPx() }
@@ -62,7 +57,9 @@ internal fun rememberChartMarkerTapHandler(
             point = tapPoint,
             sleep = sleepStrip,
         )
-        markerTap.onTap(hits, latestOnOpenRecord, chartActivityPointTap(content.activity, hits, geometry, tapPoint))
+        val point = chartActivityPointTap(content.activity, hits, geometry, tapPoint)
+        markerTap.onTap(hits, latestOnOpenRecord, point)
+        hits.isNotEmpty() || point != null
     }
 }
 
@@ -102,37 +99,5 @@ internal fun chartMarkerMenuHost(
         content = content,
         onSelect = { target -> markerTap.select(target, onOpenRecord) },
         onDismiss = markerTap::dismissMenu,
-    )
-}
-
-@Composable
-internal fun chartMealReadoutOverlay(
-    mealEvent: ChartEvent?,
-    content: ChartCanvasState,
-    geometry: ChartGeometry?,
-    gutters: ChartGutters,
-    boxSize: IntSize,
-) {
-    if (mealEvent == null || geometry == null) return
-    val mealLine = chartEventReadoutText(mealEvent, content.formatting, chartEventLabels()) ?: return
-    val density = LocalDensity.current
-    val gapPx = with(density) { READOUT_GAP_DP.dp.toPx() }
-    val color = DdiaryColors.from(MaterialTheme.colorScheme).glucoseUnit
-    val mealX = geometry.xFor(mealEvent.utcMs)
-    Canvas(modifier = Modifier.fillMaxSize()) {
-        val x = gutters.left + mealX
-        drawLine(
-            color = color,
-            start = Offset(x, gutters.top),
-            end = Offset(x, gutters.top + geometry.size.height),
-            strokeWidth = CROSSHAIR_WIDTH_DP.dp.toPx(),
-        )
-    }
-    chartReadoutBubble(
-        text = mealLine,
-        anchorX = gutters.left + mealX,
-        gutters = gutters,
-        chartWidthPx = boxSize.width,
-        gapPx = gapPx,
     )
 }

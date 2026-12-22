@@ -40,7 +40,7 @@ internal fun mapActivityRow(record: HistoryRecord.Activity, display: HistoryDisp
         subtitle = listOfNotNull(duration, intensity, sourceName.takeUnless { isManual })
             .joinToString(display.subtitleSeparator),
         eventTimeText = formatTemplate(labels.rowRangeTemplate, startText, endText),
-        activity = HistoryActivityUi(isManual = isManual, detailLines = details),
+        activity = HistoryActivityUi(isManual = isManual, detailLines = details, start = session.start),
     )
 }
 
