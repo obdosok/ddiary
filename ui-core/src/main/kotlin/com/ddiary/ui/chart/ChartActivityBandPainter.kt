@@ -16,6 +16,7 @@ private const val LINE_WIDTH_DP = 1.5f
 private const val POINT_RADIUS_DP = 1.5f
 private const val EDGE_INSET_DP = 2
 private const val SPAN_ALPHA = 0.18f
+private const val STRIP_RESERVE_DP = 8
 private const val ZERO = 0f
 
 /** The band's colour, state and localized labels for one paint pass. */
@@ -27,8 +28,10 @@ internal data class ChartActivityVisual(
 
 /**
  * Draws the 40 dp activity strip under the plot in plot space (UI spec 0018 "Activity band"):
- * session spans behind, the heart rate or steps line, the scale label top-left, and the type name
- * at each span's start. The line is clipped to the strip; values are already clamped by the state.
+ * session spans behind, the heart rate or steps line, the steps strip along the bottom when the
+ * state has one, the scale label top-left, and the type name at each span's start. The line and the
+ * type names stay above the strip's 8 dp; the line is clipped to the band and its values are
+ * already clamped by the state.
  */
 internal class ChartActivityBandPainter(
     private val visual: ChartActivityVisual,
@@ -42,13 +45,30 @@ internal class ChartActivityBandPainter(
             clipRect(left = ZERO, top = bandTop, right = plotWidth, bottom = bandTop + bandHeight) {
                 drawSpans(bandHeight)
                 drawLines(bandHeight)
+                drawStepsStrip(bandHeight)
                 drawScaleLabel(bandHeight)
             }
         }
     }
 
+    private fun DrawScope.bottomReserve(): Float =
+        if (visual.state.stepsStrip.isEmpty()) EDGE_INSET_DP.dp.toPx() else STRIP_RESERVE_DP.dp.toPx()
+
+    private fun DrawScope.drawStepsStrip(bandHeight: Float) {
+        val bottom = bandTop + bandHeight
+        for (bin in visual.state.stepsStrip) {
+            val left = bin.startFraction * plotWidth
+            drawRect(
+                color = visual.color.copy(alpha = bin.level.alpha),
+                topLeft = Offset(left, bottom - bin.level.thicknessDp.dp.toPx()),
+                size = Size((bin.endFraction - bin.startFraction) * plotWidth, bin.level.thicknessDp.dp.toPx()),
+            )
+        }
+    }
+
     private fun DrawScope.drawSpans(bandHeight: Float) {
         val inset = EDGE_INSET_DP.dp.toPx()
+        val nameBottom = bandHeight - bottomReserve()
         for (span in visual.state.spans) {
             val left = span.startFraction * plotWidth
             val width = (span.endFraction - span.startFraction) * plotWidth
@@ -61,16 +81,16 @@ internal class ChartActivityBandPainter(
                 text = visual.labels.types.getValue(span.session.type),
                 style = chartLabels.style,
             )
-            if (layout.size.height + inset > bandHeight) continue
+            if (layout.size.height + inset > nameBottom) continue
             clipRect(left = left, top = bandTop, right = left + width, bottom = bandTop + bandHeight) {
-                drawText(layout, topLeft = Offset(left + inset, bandTop + bandHeight - layout.size.height - inset))
+                drawText(layout, topLeft = Offset(left + inset, bandTop + nameBottom - layout.size.height))
             }
         }
     }
 
     private fun DrawScope.drawLines(bandHeight: Float) {
         val inset = EDGE_INSET_DP.dp.toPx()
-        val usable = bandHeight - 2 * inset
+        val usable = bandHeight - inset - bottomReserve()
         val radius = POINT_RADIUS_DP.dp.toPx()
         val stroke = Stroke(width = LINE_WIDTH_DP.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
         for (strand in visual.state.strands) {

@@ -46,22 +46,23 @@ internal fun rememberChartMarkerTapHandler(
     val sleepStrip = rememberChartSleepStrip(content)
     val latestOnOpenRecord by rememberUpdatedState(onOpenRecord)
     return { offset ->
+        val tapPoint = ChartTapPoint(
+            x = offset.x - gutters.left,
+            y = offset.y - gutters.top,
+            markerHalfExtentPx = halfExtentPx,
+            activityTouchPx = activityTouchPx,
+            activityBandHeightPx = activityBandHeightPx,
+            sleepTouchPx = sleepTouchPx,
+            sleepStripHeightPx = sleepStripHeightPx,
+        )
         val hits = chartTapHits(
             markerTargets = targets,
             activity = activityBand,
             geometry = geometry,
-            point = ChartTapPoint(
-                x = offset.x - gutters.left,
-                y = offset.y - gutters.top,
-                markerHalfExtentPx = halfExtentPx,
-                activityTouchPx = activityTouchPx,
-                activityBandHeightPx = activityBandHeightPx,
-                sleepTouchPx = sleepTouchPx,
-                sleepStripHeightPx = sleepStripHeightPx,
-            ),
+            point = tapPoint,
             sleep = sleepStrip,
         )
-        markerTap.onTap(hits, latestOnOpenRecord)
+        markerTap.onTap(hits, latestOnOpenRecord, chartActivityPointTap(content.activity, hits, geometry, tapPoint))
     }
 }
 
@@ -83,7 +84,7 @@ internal fun BoxScope.chartMarkerLayer(
         content = content,
         onOpenRecord = onOpenRecord,
     )
-    chartMealReadoutOverlay(markerTap.mealEvent, content, geometry, gutters, boxSize)
+    chartTapReadouts(markerTap, content, geometry, gutters, boxSize)
     chartMarkerMenuHost(markerTap, content, onOpenRecord)
     chartActivityMenuHost(markerTap, content, request.activity)
     chartSleepMenuHost(markerTap, content)

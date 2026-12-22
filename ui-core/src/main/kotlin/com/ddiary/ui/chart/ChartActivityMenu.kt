@@ -48,6 +48,10 @@ internal fun chartActivityLabels(): ChartActivityLabels = ChartActivityLabels(
     scaleSteps = stringResource(R.string.chart_activity_scale_steps),
     heartRateDescription = stringResource(R.string.chart_activity_band_heart_rate),
     stepsDescription = stringResource(R.string.chart_activity_band_steps),
+    stepsStripDescription = stringResource(R.string.chart_activity_band_steps_strip),
+    pointHeartRate = stringResource(R.string.chart_activity_point_heart_rate),
+    pointSteps = stringResource(R.string.chart_activity_point_steps),
+    pointBoth = stringResource(R.string.chart_activity_point_both),
     emptyDescription = stringResource(R.string.chart_activity_band_empty),
 )
 

@@ -23,6 +23,10 @@ internal data class ChartActivityLabels(
     val scaleSteps: String,
     val heartRateDescription: String,
     val stepsDescription: String,
+    val stepsStripDescription: String,
+    val pointHeartRate: String,
+    val pointSteps: String,
+    val pointBoth: String,
     val emptyDescription: String,
 )
 
@@ -90,7 +94,7 @@ internal fun chartActivityDescription(
     return formatTemplate(locale, labels.sessionDescription, labels.typeLabel(session), start, end)
 }
 
-/** Accessibility text of the band: the visible window's lowest and highest value, no zone words. */
+/** Accessibility text of the band: lowest and highest value, steps when the strip shows, no zone words. */
 internal fun chartActivityBandDescription(
     band: ChartActivityBandState,
     locale: Locale,
@@ -103,5 +107,6 @@ internal fun chartActivityBandDescription(
         ChartActivityScale.HEART_RATE -> labels.heartRateDescription
         ChartActivityScale.STEPS -> labels.stepsDescription
     }
-    return String.format(locale, template, lowest, highest)
+    val steps = band.highestStepsMean?.let { ". " + String.format(locale, labels.stepsStripDescription, it) }.orEmpty()
+    return String.format(locale, template, lowest, highest) + steps
 }

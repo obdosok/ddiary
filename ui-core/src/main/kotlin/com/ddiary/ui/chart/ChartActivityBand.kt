@@ -37,11 +37,15 @@ internal data class ChartActivityBandState(
     val spans: List<ChartActivitySpan>,
     val lowestValue: Int?,
     val highestValue: Int?,
-)
+    val stepsStrip: List<ChartActivityStepBin> = emptyList(),
+) {
+    val highestStepsMean: Int? get() = stepsStrip.maxOfOrNull { it.mean }
+}
 
 /**
  * The band of the viewport, or `null` when the loaded range holds no activity at all. Heart rate
- * is drawn when the visible window holds any; otherwise steps; never both (UI spec 0018).
+ * is drawn when the visible window holds any; otherwise steps; never both lines (UI spec 0018).
+ * The steps strip comes with the heart rate line only.
  */
 internal fun chartActivityBand(data: ChartActivityData, viewport: ChartViewport): ChartActivityBandState? {
     if (data.isEmpty) return null
@@ -59,6 +63,11 @@ internal fun chartActivityBand(data: ChartActivityData, viewport: ChartViewport)
         spans = chartActivitySpans(data.sessions, viewport),
         lowestValue = drawn.minOfOrNull { it.value }?.roundToInt(),
         highestValue = drawn.maxOfOrNull { it.value }?.roundToInt(),
+        stepsStrip = if (scale == ChartActivityScale.HEART_RATE && heartRate.isNotEmpty()) {
+            chartActivityStepBins(chartActivityStepMeans(data.samples), viewport)
+        } else {
+            emptyList()
+        },
     )
 }
 
