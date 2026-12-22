@@ -9,8 +9,8 @@ internal const val FORECAST_STEP_MS = 300_000L
 
 internal val forecastFormatter = GlucoseFormatter(Locale.ENGLISH, UnitLabels(mgDl = "mg/dL", mmolL = "mmol/L"))
 
-/** 37 steps of five minutes from now (three hours), flat at [mgDl] with a band widening by one mg/dL per step. */
-internal fun forecastPoints(mgDl: Double = 100.0, steps: Int = 36): List<ForecastUiPoint> =
+/** 49 steps of five minutes from now (four hours), flat at [mgDl] with a band widening by one mg/dL per step. */
+internal fun forecastPoints(mgDl: Double = 100.0, steps: Int = 48): List<ForecastUiPoint> =
     (0..steps).map { ForecastUiPoint(FORECAST_NOW_MS + it * FORECAST_STEP_MS, mgDl, mgDl - it, mgDl + it) }
 
 internal fun forecastSuccess(
