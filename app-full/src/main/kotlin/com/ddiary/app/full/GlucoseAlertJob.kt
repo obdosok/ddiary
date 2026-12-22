@@ -97,11 +97,10 @@ internal class GlucoseAlertJob(
     }
 
     private suspend fun deliver(command: AlertCommand) {
-        val failure = runCatching { notifier.apply(command) }.exceptionOrNull()
-        if (failure == null) {
-            hypoAlert.onDelivered(command)
-            return
-        }
+        // Before the notification exists, so its acknowledgement always finds the post; the watch shows the
+        // alert even when the phone could not.
+        hypoAlert.onCommand(command)
+        val failure = runCatching { notifier.apply(command) }.exceptionOrNull() ?: return
         rethrowFatal(failure)
         failures.error(AlertFailureLog.POST_FAILED, failure)
     }

@@ -23,39 +23,39 @@ class HypoAlertStateTest {
     @Test
     fun startsInactiveAndAPostedLowMakesItActive() {
         assertEquals(false, state.isActive)
-        state.onDelivered(post(AlertKind.LOW, 1))
+        state.onCommand(post(AlertKind.LOW, 1))
         assertEquals(true, state.isActive)
     }
 
     @Test
     fun otherKindsNeverTouchIt() {
-        state.onDelivered(post(AlertKind.HIGH, 1))
-        state.onDelivered(post(AlertKind.NO_DATA, 2))
+        state.onCommand(post(AlertKind.HIGH, 1))
+        state.onCommand(post(AlertKind.NO_DATA, 2))
         assertEquals(false, state.isActive)
-        state.onDelivered(post(AlertKind.LOW, 3))
-        state.onDelivered(AlertCommand.Clear(AlertKind.HIGH))
+        state.onCommand(post(AlertKind.LOW, 3))
+        state.onCommand(AlertCommand.Clear(AlertKind.HIGH))
         state.onAcknowledged(AlertKind.HIGH, 3)
         assertEquals(true, state.isActive)
     }
 
     @Test
     fun clearEndsIt() {
-        state.onDelivered(post(AlertKind.LOW, 1))
-        state.onDelivered(AlertCommand.Clear(AlertKind.LOW))
+        state.onCommand(post(AlertKind.LOW, 1))
+        state.onCommand(AlertCommand.Clear(AlertKind.LOW))
         assertEquals(false, state.isActive)
     }
 
     @Test
     fun acknowledgingTheCurrentPostEndsIt() {
-        state.onDelivered(post(AlertKind.LOW, 4))
+        state.onCommand(post(AlertKind.LOW, 4))
         state.onAcknowledged(AlertKind.LOW, 4)
         assertEquals(false, state.isActive)
     }
 
     @Test
     fun anOlderAcknowledgementNeverClearsANewerPost() {
-        state.onDelivered(post(AlertKind.LOW, 4))
-        state.onDelivered(post(AlertKind.LOW, 5))
+        state.onCommand(post(AlertKind.LOW, 4))
+        state.onCommand(post(AlertKind.LOW, 5))
         state.onAcknowledged(AlertKind.LOW, 4)
         assertEquals(true, state.isActive)
         state.onAcknowledged(AlertKind.LOW, 5)
@@ -63,11 +63,9 @@ class HypoAlertStateTest {
     }
 
     @Test
-    fun anAcknowledgementThatArrivesBeforeItsDeliveryIsRecordedStillWins() {
-        state.onAcknowledged(AlertKind.LOW, 7)
-        state.onDelivered(post(AlertKind.LOW, 7))
-        assertEquals(false, state.isActive)
-        state.onDelivered(post(AlertKind.LOW, 8))
+    fun anAcknowledgementLeftFromAnEarlierProcessNeverHidesLaterPosts() {
+        state.onAcknowledged(AlertKind.LOW, 57)
+        state.onCommand(post(AlertKind.LOW, 1))
         assertEquals(true, state.isActive)
     }
 }

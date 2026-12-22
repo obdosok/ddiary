@@ -119,7 +119,7 @@ class WatchLevelFSourcesTest {
     @Test
     fun hypoAlertFollowsTheStateHolderIndependentOfTheReading() {
         assertEquals(false, values().hypoAlert)
-        hypo.onDelivered(AlertCommand.Post(AlertKind.LOW, AlertParams.NoData(1L, 1L), 1L))
+        hypo.onCommand(AlertCommand.Post(AlertKind.LOW, AlertParams.NoData(1L, 1L), 1L))
         assertEquals(true, values().hypoAlert)
         assertEquals(true, values(ageMin = null).hypoAlert)
         hypo.onAcknowledged(AlertKind.LOW, 1L)

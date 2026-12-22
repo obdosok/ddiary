@@ -167,7 +167,7 @@ class GlucoseAlertJobTest {
     }
 
     @Test
-    fun aDeliveredLowPostMakesTheHypoAlertActiveAndAClearEndsIt() = runBlocking {
+    fun aLowPostMakesTheHypoAlertActiveAndAClearEndsIt() = runBlocking {
         command = AlertCommand.Post(AlertKind.LOW, AlertParams.NoData(1L, 1L), 3L)
         val job = job()
         job.onStart(scope)
@@ -185,7 +185,7 @@ class GlucoseAlertJobTest {
     }
 
     @Test
-    fun aPostThatFailedToDeliverDoesNotMakeTheHypoAlertActive() = runBlocking {
+    fun aLowStillRaisesTheHypoAlertWhenTheNotificationFails() = runBlocking {
         failNotifier = true
         command = AlertCommand.Post(AlertKind.LOW, AlertParams.NoData(1L, 1L), 3L)
         val job = job()
@@ -195,7 +195,7 @@ class GlucoseAlertJobTest {
         job.onTick()
         withTimeout(5_000) { while (synchronized(logged) { logged.isEmpty() }) kotlinx.coroutines.delay(10) }
 
-        assertEquals(false, hypo.isActive)
+        assertTrue(hypo.isActive)
         scope.cancel()
     }
 }
