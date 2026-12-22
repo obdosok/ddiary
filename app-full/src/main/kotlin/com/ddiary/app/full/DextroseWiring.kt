@@ -13,6 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
@@ -21,6 +22,7 @@ import kotlinx.coroutines.flow.map
 internal class DextroseWiring(val controller: DextroseRowController, val store: LevelBSettingsStore)
 
 private const val TICK_MS = 15_000L
+private const val STOP_AFTER_MS = 5_000L
 private val FALLING = setOf(TrendArrow.FALLING, TrendArrow.FALLING_FAST, TrendArrow.FALLING_VERY_FAST)
 
 /** `LO` has no number, so it maps to a null value; an implausible reading never reaches the row. */
@@ -57,6 +59,8 @@ internal fun DdiaryApplication.dextroseWiring(): DextroseWiring {
                     delay(TICK_MS)
                 }
             },
+            // Only an open Home needs the row, so the ticks and the queries stop in the background.
+            started = SharingStarted.WhileSubscribed(STOP_AFTER_MS),
         ),
         meals = ServiceDextroseMeals(
             composer.mealEntryService,

@@ -51,6 +51,7 @@ class DextroseRowUiTest {
     fun rowWithACountShowsTabletsGramsAndUndo() {
         showRow(DextroseRowUi(tabletGrams = 4.0, count = 3, lastTapMs = 0L, storageError = false))
 
+        composeRule.onNodeWithText("Dextrose").assertIsDisplayed()
         composeRule.onNodeWithText("3 tablets · 12 g", substring = true).assertIsDisplayed()
         composeRule.onNodeWithText("Undo").performClick()
         assertEquals(1, undos)

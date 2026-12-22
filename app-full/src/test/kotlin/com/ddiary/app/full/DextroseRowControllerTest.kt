@@ -268,8 +268,7 @@ class DextroseRowControllerTest {
         assertEquals(0, controller.state.value.count)
         meals.failure = null
         controller.onAddClick()
-        await { controller.state.value.count == 1 }
-        assertFalse(controller.state.value.storageError)
+        await { controller.state.value.count == 1 && !controller.state.value.storageError }
         finish()
     }
 
@@ -295,10 +294,9 @@ class DextroseRowControllerTest {
 
         assertEquals(0, meals.logCalls)
         controller.onWeightSaved(3.5)
-        await { controller.state.value.count == 1 }
+        await { controller.state.value.count == 1 && !controller.state.value.weightDialog }
 
         assertEquals(listOf(3.5), savedWeights.toList())
-        assertFalse(controller.state.value.weightDialog)
         assertEquals(3.5, meals.stored.getValue("meal-1").meal.components.single().macrosPerUnit.carbsGrams)
         assertEquals(1, meals.tablets("meal-1"))
         finish()

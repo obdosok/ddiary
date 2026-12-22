@@ -34,6 +34,7 @@ internal class DextroseSources(
     val weight: Flow<Double?>,
     val saveWeight: suspend (Double) -> Unit,
     val ticks: Flow<Unit>,
+    val started: SharingStarted = SharingStarted.Eagerly,
 )
 
 /**
@@ -84,7 +85,7 @@ internal class DextroseRowController(
             weightDialog = flags.first,
             storageError = flags.second,
         )
-    }.stateIn(scope, SharingStarted.Eagerly, DextroseRowState())
+    }.stateIn(scope, sources.started, DextroseRowState())
 
     init {
         scope.launch {

@@ -31,7 +31,7 @@
 
 | Element | Control | Rules | Mapping |
 | :--- | :--- | :--- | :--- |
-| Row | "Dextrose · 4 g per tablet" and the button "Add" | Shows while the newest reading is at most 20 minutes old and either below 70 mg/dL (`LO` counts), or falling with the drawn forecast reaching 70 within 30 minutes. Without a forecast only the first case applies. While it has a count it stays until 10 minutes after the last tap, even when glucose has risen | newest standard-visible reading, `ForecastResult.points` |
+| Row | "Dextrose · 4 g per tablet", or only "Dextrose" above a count, and the button "Add" | Shows while the newest reading is at most 20 minutes old and either below 70 mg/dL (`LO` counts), or falling with the drawn forecast reaching 70 within 30 minutes. Without a forecast only the first case applies. While it has a count it stays until 10 minutes after the last tap, even when glucose has risen | newest standard-visible reading, `ForecastResult.points` |
 | Add | Text button, 48 dp | One tap logs one tablet at the current time; more taps within 10 minutes of the last one raise the count of the same meal record. Fast taps are never lost or doubled | `MealEntryService.log` / `edit` |
 | Count and Undo | "3 tablets · 12 g · 15:52" and "Undo" | Undo takes back the last tablet; at the first one it deletes the record | — |
 | Tablet weight | Dialog on the first tap, and the row "Dextrose tablet" in Settings, "Food and AI" | Grams of dextrose per tablet, 0.5–20, one decimal; no default and no proposed value; nothing is logged until it is saved | Level B/F settings store |

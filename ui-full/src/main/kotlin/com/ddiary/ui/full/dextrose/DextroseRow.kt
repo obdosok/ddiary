@@ -37,7 +37,8 @@ fun dextroseRow(ui: DextroseRowUi, actions: DextroseRowActions, modifier: Modifi
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     val locale = LocalConfiguration.current.locales[0]
-    val title = ui.tabletGrams?.let { stringResource(R.string.full_dextrose_row, formatGrams(it, locale)) }
+    val title = ui.tabletGrams?.takeIf { ui.count == 0 }
+        ?.let { stringResource(R.string.full_dextrose_row, formatGrams(it, locale)) }
         ?: stringResource(R.string.full_dextrose_title)
     Surface(
         modifier = modifier.fillMaxWidth(),
