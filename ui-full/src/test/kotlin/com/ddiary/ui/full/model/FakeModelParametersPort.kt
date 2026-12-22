@@ -22,6 +22,9 @@ internal val sampleModel = ModelParametersModel(
     carbFactor = ResolvedValue(3.425, ModelOrigin.DEFAULT),
     carbFactorDefaultMgDl = 3.425,
     timings = listOf(sampleTiming),
+    solidRate = CoefficientRow(120.0, 120.0, ModelOrigin.DEFAULT),
+    liquidRate = CoefficientRow(180.0, 180.0, ModelOrigin.DEFAULT),
+    solidLag = CoefficientRow(30.0, 30.0, ModelOrigin.DEFAULT),
 )
 
 internal class FakeModelParametersPort(initial: ModelParametersModel = sampleModel) : ModelParametersPort {
@@ -51,6 +54,12 @@ internal class FakeModelParametersPort(initial: ModelParametersModel = sampleMod
     override suspend fun setManualIsf(mgDlPerU: Double?) = record("isf $mgDlPerU")
 
     override suspend fun setManualCarbFactor(mgDlPerG: Double?) = record("carb $mgDlPerG")
+
+    override suspend fun setManualSolidRate(kcalPerHour: Double?) = record("solid $kcalPerHour")
+
+    override suspend fun setManualLiquidRate(kcalPerHour: Double?) = record("liquid $kcalPerHour")
+
+    override suspend fun setManualSolidLag(minutes: Double?) = record("lag $minutes")
 
     override suspend fun setManualTiming(insulinId: String, peakMinutes: Double, durationMinutes: Double) =
         record("timing $insulinId $peakMinutes $durationMinutes")

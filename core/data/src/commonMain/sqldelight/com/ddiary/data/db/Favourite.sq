@@ -26,6 +26,7 @@ CREATE TABLE favourite_component (
     carbs_g REAL NOT NULL,
     protein_g REAL NOT NULL,
     fat_g REAL NOT NULL,
+    sugars_share REAL,
     PRIMARY KEY (favourite_id, component_order)
 );
 
@@ -68,9 +69,10 @@ INSERT INTO favourite_component(
     macro_source,
     carbs_g,
     protein_g,
-    fat_g
+    fat_g,
+    sugars_share
 )
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 selectComponentsByFavouriteId:
 SELECT *

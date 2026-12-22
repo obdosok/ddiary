@@ -19,6 +19,9 @@ class SqlDelightModelProfileRepository(
 ) : ModelProfileRepository {
     private val profileQueries = database.modelProfileQueries
     private val timingQueries = database.manualInsulinTimingQueries
+    private val writeProfile: (update: (nowMs: Long) -> Unit) -> Unit = { update ->
+        updateProfileRow(database, clock, update)
+    }
 
     override fun observe(): Flow<ModelProfile> =
         profileQueries.select().asFlow().mapToOneOrNull(ioDispatcher)
@@ -29,6 +32,9 @@ class SqlDelightModelProfileRepository(
                         manualIsfMgDlPerU = it.manual_isf_mg_dl_per_u,
                         manualCarbFactorMgDlPerG = it.manual_carb_factor_mg_dl_per_g,
                         updatedAtMs = it.updated_at_ms,
+                        manualPoolKcalPerHour = it.manual_pool_kcal_per_hour,
+                        manualLiquidKcalPerHour = it.manual_liquid_kcal_per_hour,
+                        manualSolidLagMinutes = it.manual_solid_lag_minutes,
                     )
                 } ?: ModelProfile(null, null, null, null)
             }
@@ -49,6 +55,27 @@ class SqlDelightModelProfileRepository(
     override suspend fun setManualCarbFactor(mgDlPerG: Double?) {
         requirePositiveOrNull(mgDlPerG, "Manual carb factor")
         withContext(ioDispatcher) { writeProfile { now -> profileQueries.setManualCarbFactor(mgDlPerG, now) } }
+    }
+
+    override suspend fun setManualPoolKcalPerHour(kcalPerHour: Double?) {
+        requirePositiveOrNull(kcalPerHour, "Manual R")
+        withContext(ioDispatcher) {
+            writeProfile { now -> profileQueries.setManualPoolKcalPerHour(kcalPerHour, now) }
+        }
+    }
+
+    override suspend fun setManualLiquidKcalPerHour(kcalPerHour: Double?) {
+        requirePositiveOrNull(kcalPerHour, "Manual R_L")
+        withContext(ioDispatcher) {
+            writeProfile { now -> profileQueries.setManualLiquidKcalPerHour(kcalPerHour, now) }
+        }
+    }
+
+    override suspend fun setManualSolidLagMinutes(minutes: Double?) {
+        require(minutes == null || (minutes.isFinite() && minutes >= 0.0)) {
+            "Manual solid lag must be finite and not negative"
+        }
+        withContext(ioDispatcher) { writeProfile { now -> profileQueries.setManualSolidLagMinutes(minutes, now) } }
     }
 
     override fun observeManualTimings(): Flow<List<ManualInsulinTiming>> =
@@ -79,22 +106,23 @@ class SqlDelightModelProfileRepository(
         }
     }
 
-    private fun writeProfile(update: (nowMs: Long) -> Unit) {
-        storageCall {
-            val now = clock.nowUtcEpochMs()
-            database.transaction {
-                profileQueries.ensureRow(now)
-                update(now)
-            }
-        }
-    }
-
-    private fun requirePositiveOrNull(value: Double?, name: String) {
-        require(value == null || (value.isFinite() && value > 0)) { "$name must be finite and positive" }
-    }
-
     private companion object {
         const val MIN_WEIGHT_KG = 20.0
         const val MAX_WEIGHT_KG = 300.0
+    }
+}
+
+private fun requirePositiveOrNull(value: Double?, name: String) {
+    require(value == null || (value.isFinite() && value > 0)) { "$name must be finite and positive" }
+}
+
+/** The single row is created on the first write; [update] then touches only its own column. */
+private fun updateProfileRow(database: LevelFDatabase, clock: Clock, update: (nowMs: Long) -> Unit) {
+    storageCall {
+        val now = clock.nowUtcEpochMs()
+        database.transaction {
+            database.modelProfileQueries.ensureRow(now)
+            update(now)
+        }
     }
 }

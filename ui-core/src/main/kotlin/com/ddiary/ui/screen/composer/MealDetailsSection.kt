@@ -109,6 +109,7 @@ private fun durationControl(selected: MealDuration?, controller: MealFormControl
 @Composable
 private fun mealDetailsSummary(state: MealFormUiState, formatter: MealNumberFormatter): String {
     val textured = state.components.count { it.texture != null }
+    val withSugars = state.components.count { it.sugarsShareOrNull() != null }
     val parts = listOfNotNull(
         state.mealText().trim().takeIf { it.isNotEmpty() }?.let { stringResource(R.string.meal_details_name, it) },
         stringResource(R.string.meal_details_portion, formatter.formatCount(state.portionFactor)),
@@ -121,6 +122,11 @@ private fun mealDetailsSummary(state: MealFormUiState, formatter: MealNumberForm
         },
         if (textured > 0) {
             stringResource(R.string.meal_details_texture, textured.toString(), state.components.size.toString())
+        } else {
+            null
+        },
+        if (withSugars > 0) {
+            stringResource(R.string.meal_details_sugars, withSugars.toString(), state.components.size.toString())
         } else {
             null
         },

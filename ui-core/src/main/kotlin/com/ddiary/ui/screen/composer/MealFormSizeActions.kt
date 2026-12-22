@@ -10,6 +10,11 @@ fun MealFormController.onComponentGramsChanged(key: Long, text: String) =
         it.withGramsText(text, environment.formatter)
     }
 
+fun MealFormController.onComponentSugarsChanged(key: Long, text: String) =
+    changeComponent(key, { it.copy(sugars = null) }) {
+        it.copy(sugarsText = text, sugarsExact = null).anchoredNow()
+    }
+
 fun MealFormController.onComponentTextureSelected(key: Long, texture: MealTexture) =
     changeComponent(key, { it }) { it.copy(texture = if (it.texture == texture) null else texture) }
 

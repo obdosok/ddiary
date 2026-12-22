@@ -60,6 +60,78 @@ class ObserveHomeUseCaseTest {
     }
 
     @Test
+    fun aLaterBasalDoseLeavesTheLastBolusOnTheTile() = runTest {
+        insulin.emitDoses(
+            listOf(
+                dose("older-bolus", NOW - 5 * HOUR_MS, doseUnits = 3.0),
+                dose("bolus", NOW - 4 * HOUR_MS, doseUnits = 7.0),
+                basalDose("basal-1", NOW - 3 * HOUR_MS, doseUnits = 22.0),
+                basalDose("basal-2", NOW - 2 * HOUR_MS, doseUnits = 22.0),
+                basalDose("basal-3", NOW - HOUR_MS, doseUnits = 22.0),
+            ),
+        )
+
+        val home = useCase().first()
+
+        assertEquals("bolus", home.lastInsulin?.id)
+        assertEquals(7.0, home.lastInsulin?.dose?.units)
+        assertEquals(listOf("basal-3", "basal-2", "basal-1"), home.latestRecords.map(::homeRecordId))
+    }
+
+    @Test
+    fun onlyBasalDosesLeaveNoLastInsulin() = runTest {
+        insulin.emitDoses(listOf(basalDose("basal", NOW - HOUR_MS, doseUnits = 22.0)))
+
+        assertNull(useCase().first().lastInsulin)
+    }
+
+    @Test
+    fun anAirShotAndADeletedBolusAreNeverTheLastInsulin() = runTest {
+        insulin.emitDoses(
+            listOf(
+                dose("kept", NOW - 3 * HOUR_MS, doseUnits = 4.0),
+                dose("deleted", NOW - 2 * HOUR_MS, doseUnits = 5.0),
+                dose("air-shot", NOW - HOUR_MS, doseUnits = 2.0, isAirShot = true),
+            ),
+        )
+        insulin.softDelete("deleted", NOW)
+
+        assertEquals("kept", useCase().first().lastInsulin?.id)
+    }
+
+    @Test
+    fun theNewestBolusWinsATieOnEventTimeById() = runTest {
+        insulin.emitDoses(
+            listOf(dose("a", NOW - HOUR_MS), dose("b", NOW - HOUR_MS), dose("old", NOW - 2 * HOUR_MS)),
+        )
+
+        assertEquals("b", useCase().first().lastInsulin?.id)
+    }
+
+    @Test
+    fun carbsLast24hSumsOnlyActiveMealsInsideTheWindowAndSkipsMealsWithoutCarbs() = runTest {
+        meal.emitMeals(
+            listOf(
+                mealReading("too-old", NOW - 24 * HOUR_MS - 1, carbs = 100.0),
+                mealReading("start-edge", NOW - 24 * HOUR_MS, carbs = 10.1),
+                mealReading("inside", NOW - 12 * HOUR_MS, carbs = 20.2),
+                mealReading("no-carbs", NOW - 6 * HOUR_MS, carbs = null),
+                mealReading("deleted", NOW - 3 * HOUR_MS, carbs = 1_000.0),
+                mealReading("end-edge", NOW, carbs = 30.3),
+                mealReading("after-now", NOW + 1, carbs = 400.0),
+            ),
+        )
+        meal.markDeletedByUser("deleted")
+
+        assertEquals(60.6, useCase().first().carbsLast24h)
+    }
+
+    @Test
+    fun carbsLast24hIsZeroWithNoMeals() = runTest {
+        assertEquals(0.0, useCase().first().carbsLast24h)
+    }
+
+    @Test
     fun twentyFourHourWindowIncludesBothEndsAndExcludesOutside() = runTest {
         insulin.emitDoses(
             listOf(
@@ -103,7 +175,7 @@ class ObserveHomeUseCaseTest {
         val home = useCase().first()
 
         assertEquals(4.0, home.insulinLast24h.units)
-        assertEquals("basal", home.lastInsulin?.id)
+        assertEquals("bolus", home.lastInsulin?.id)
         assertEquals(listOf("basal", "bolus"), home.latestRecords.map(::homeRecordId))
     }
 
@@ -338,12 +410,13 @@ class ObserveHomeUseCaseTest {
         id: String,
         utcEpochMs: Long,
         source: SourceId = SourceId.LOCAL_COMPANION,
+        carbs: Double? = 41.0,
     ): MealReading = MealReading(
         id = id,
         meal = MealRecord(
             text = "beet soup",
             components = if (source == SourceId.MANUAL) listOf(beetSoup) else emptyList(),
-            reportedCarbsGrams = 41.0,
+            reportedCarbsGrams = carbs,
             source = source,
         ),
         eventTime = EventTime(utcEpochMs, 0),

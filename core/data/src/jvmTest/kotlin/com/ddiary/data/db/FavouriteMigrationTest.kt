@@ -18,6 +18,9 @@ class FavouriteMigrationTest {
     @Test
     fun migratingFromVersionTwelveAddsTheFavouriteTablesAndIndexes() {
         LevelADatabase.Schema.migrate(driver, oldVersion = 12, newVersion = 13).value
+        // 19.sqm adds sugars_share; this partial migration stops before it,
+        // so apply it by hand to compare with the fresh schema.
+        driver.execute(null, "ALTER TABLE favourite_component ADD COLUMN sugars_share REAL", 0)
 
         val freshDriver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         try {
@@ -60,6 +63,7 @@ class FavouriteMigrationTest {
                 "carbs_g",
                 "protein_g",
                 "fat_g",
+                "sugars_share",
             ),
             columnsOf(driver, "favourite_component"),
         )

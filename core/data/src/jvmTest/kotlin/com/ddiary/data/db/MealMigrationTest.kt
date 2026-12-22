@@ -25,6 +25,9 @@ class MealMigrationTest {
             oldVersion = 10,
             newVersion = 14,
         ).value
+        // 19.sqm adds sugars_share; this partial migration stops before it,
+        // so apply it by hand to compare with the fresh schema.
+        driver.execute(null, "ALTER TABLE meal_component ADD COLUMN sugars_share REAL", 0)
 
         assertMealSchema()
     }
@@ -109,6 +112,7 @@ class MealMigrationTest {
                 "protein_g",
                 "fat_g",
                 "name_key",
+                "sugars_share",
             ),
             componentColumns,
         )

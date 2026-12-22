@@ -28,6 +28,7 @@ internal fun mealErrorMessage(error: MealValidationError, formatter: MealNumberF
         MealValidationError.NotANumber -> stringResource(R.string.meal_error_not_a_number)
         MealValidationError.NotPositive -> stringResource(R.string.meal_error_not_positive)
         MealValidationError.Negative -> stringResource(R.string.meal_error_negative)
+        MealValidationError.SugarsAboveCarbs -> stringResource(R.string.meal_sugars_invalid)
         is MealValidationError.OverWeight ->
             stringResource(R.string.meal_error_over_weight, formatter.formatWhole(error.limitGrams))
     }

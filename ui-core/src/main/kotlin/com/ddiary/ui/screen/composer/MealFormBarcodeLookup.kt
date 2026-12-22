@@ -10,6 +10,7 @@ import com.ddiary.domain.meal.MealComponent
 import com.ddiary.domain.meal.NaturalUnit
 import com.ddiary.ui.barcode.MealBarcodeSupport
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.math.min
 
 internal val BARCODE_LOOKUP_FAILED = LogEventCode("ui.barcode_lookup_failed")
 
@@ -70,6 +71,7 @@ private fun FoodProduct.toComponent(): MealComponent = MealComponent(
         proteinGrams = per100g.proteinGrams / PER_100_G,
         fatGrams = per100g.fatGrams / PER_100_G,
     ),
+    sugarsShare = sugarsPer100g?.takeIf { per100g.carbsGrams > 0.0 }?.let { min(1.0, it / per100g.carbsGrams) },
     macroSource = MacroSource.BARCODE,
 )
 

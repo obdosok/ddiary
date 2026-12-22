@@ -57,6 +57,41 @@ class ModelParametersScreenUiTest {
     }
 
     @Test
+    fun emptyingRowsShowTheirValuesAndDefaultOriginsAfterTheCarbFactor() {
+        show(loaded())
+        composeRule.onNodeWithText("Stomach emptying, solid").assertIsDisplayed()
+        composeRule.onNodeWithText("120 kcal/h").assertIsDisplayed()
+        composeRule.onNodeWithText("Stomach emptying, liquid").assertIsDisplayed()
+        composeRule.onNodeWithText("180 kcal/h").assertIsDisplayed()
+        composeRule.onNodeWithText("Solid start delay").assertIsDisplayed()
+        composeRule.onNodeWithText("30 min").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Default: population estimate").assertCountEquals(3)
+    }
+
+    @Test
+    fun manualEmptyingValuesShowTheManualOriginAndTheirValue() {
+        val model = sampleModel.copy(
+            solidRate = CoefficientRow(150.0, 120.0, ModelOrigin.MANUAL),
+            solidLag = CoefficientRow(0.0, 30.0, ModelOrigin.MANUAL),
+        )
+        show(loaded(model))
+        composeRule.onNodeWithText("150 kcal/h").assertIsDisplayed()
+        composeRule.onNodeWithText("0 min").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Manual").assertCountEquals(2)
+        composeRule.onAllNodesWithText("Default: population estimate").assertCountEquals(1)
+    }
+
+    @Test
+    fun emptyingRowsOpenTheirDialogs() {
+        val opened = mutableListOf<EmptyingKind>()
+        show(loaded(), actions = ModelParametersActions(onEmptyingClick = { opened += it }))
+        composeRule.onNodeWithText("Stomach emptying, solid").assertHeightIsAtLeast(48.dp).performClick()
+        composeRule.onNodeWithText("Stomach emptying, liquid").performClick()
+        composeRule.onNodeWithText("Solid start delay").performClick()
+        assertEquals(EmptyingKind.entries.toList(), opened)
+    }
+
+    @Test
     fun manualValuesShowTheManualOrigin() {
         val model = sampleModel.copy(
             isf = ResolvedValue(45.0, ModelOrigin.MANUAL),
@@ -128,7 +163,7 @@ class ModelParametersScreenUiTest {
     @Test
     fun nothingOnTheScreenSuggestsAValue() {
         show(loaded())
-        for (word in listOf("recommend", "Recommend", "best", "dose", "Dose")) {
+        for (word in listOf("recommend", "Recommend", "best", "dose", "Dose", "fitted", "typical", "normal")) {
             composeRule.onAllNodesWithText(word, substring = true).assertCountEquals(0)
         }
     }

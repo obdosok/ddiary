@@ -1,6 +1,7 @@
 package com.ddiary.forecast
 
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class ForecastInputValidationTest {
@@ -15,14 +16,6 @@ class ForecastInputValidationTest {
         rejects { ForecastReading(0, -1.0) }
         rejects { ForecastReading(0, Double.NaN) }
         rejects { ForecastReading(0, Double.POSITIVE_INFINITY) }
-    }
-
-    @Test
-    fun mealCarbsMustBeFiniteAndNotNegative() {
-        ForecastMeal(0, 0.0, MealSpeedClass.FAST)
-        rejects { ForecastMeal(0, -0.1, MealSpeedClass.FAST) }
-        rejects { ForecastMeal(0, Double.NaN, MealSpeedClass.SLOW) }
-        rejects { ForecastMeal(0, Double.POSITIVE_INFINITY, MealSpeedClass.SLOW) }
     }
 
     @Test

@@ -86,6 +86,34 @@ class FakeBarcodeFoodLookupTest {
         assertNull(found.product.servingSizeGrams)
     }
 
+    private suspend fun sugarsOf(sugars: Double?, carbs: Double = 10.0): Double? =
+        assertIs<BarcodeLookupResult.Found>(result(raw(carbs = carbs).copy(sugarsGrams = sugars)))
+            .product.sugarsPer100g
+
+    @Test
+    fun sugarsComeThroughAndAreUnknownWhenMissing() = runTest {
+        assertEquals(4.5, sugarsOf(4.5))
+        assertEquals(0.0, sugarsOf(0.0))
+        assertEquals(10.0, sugarsOf(10.0))
+        assertNull(sugarsOf(null))
+    }
+
+    @Test
+    fun badSugarsBecomeUnknownAndNeverBlockTheProduct() = runTest {
+        for (bad in listOf(-0.1, Double.NaN, Double.POSITIVE_INFINITY)) {
+            assertNull(sugarsOf(bad), bad.toString())
+        }
+    }
+
+    @Test
+    fun sugarsAboveCarbsAreUnknownBeyondHalfAGramAndCappedWithin() = runTest {
+        assertNull(sugarsOf(10.6))
+        assertEquals(10.0, sugarsOf(10.5))
+        assertEquals(10.0, sugarsOf(10.3))
+        assertNull(sugarsOf(0.6, carbs = 0.0))
+        assertEquals(0.0, sugarsOf(0.4, carbs = 0.0))
+    }
+
     @Test
     fun unknownBarcodeIsNotFoundAndConfiguredFailureIsAnError() = runTest {
         assertEquals(BarcodeLookupResult.NotFound, FakeBarcodeFoodLookup().lookup(code))

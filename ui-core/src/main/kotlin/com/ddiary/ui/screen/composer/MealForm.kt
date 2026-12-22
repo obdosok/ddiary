@@ -138,7 +138,7 @@ private fun addedSection(
                 mealComponentRow(
                     draft = draft,
                     errors = state.errors[key],
-                    carbsGrams = state.componentCarbs(key),
+                    totals = MealRowTotals(state.componentCarbs(key), state.componentSugars(key)),
                     enabled = enabled,
                     actions = MealRowActions(
                         onOpen = { controller.onComponentExpanded(key) },

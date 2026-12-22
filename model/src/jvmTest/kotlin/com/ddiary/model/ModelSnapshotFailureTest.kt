@@ -13,9 +13,10 @@ class ModelSnapshotFailureTest {
     private val now = 1_800_000_000_000L
     private val insulin = FakeInsulinRange()
     private val meals = FakeMeals()
+    private val glucose = FakeGlucose()
     private val profile = FakeProfile()
     private val logger = RecordingLogger()
-    private val service = ModelSnapshotService(insulin, meals, profile, logger, CountingIdGenerator())
+    private val service = ModelSnapshotService(insulin, meals, glucose::between, profile, logger, CountingIdGenerator())
 
     private suspend fun failure(): ModelSnapshotException =
         assertFailsWith<ModelSnapshotException> { service.snapshotAt(now, 0) }
@@ -43,29 +44,10 @@ class ModelSnapshotFailureTest {
     }
 
     @Test
-    fun aFailingAbsorptionMappingIsLoggedOnceAndSurfacesAsADiaryFailure() = runTest {
-        meals.readings = listOf(mealReading(now - 1, 40.0))
-        val failing = ModelSnapshotService(
-            insulin, meals, profile, logger, CountingIdGenerator(),
-            absorptionTauFor = { throw IllegalStateException("speed 3.5") },
-        )
-        assertEquals(
-            ModelSnapshotException.Reason.DIARY_READ_FAILED,
-            assertFailsWith<ModelSnapshotException> { failing.snapshotAt(now, 0) }.reason,
-        )
+    fun aGlucoseReadFailureIsLoggedOnceAndSurfacesTyped() = runTest {
+        glucose.failure = IllegalStateException("x")
+        assertEquals(ModelSnapshotException.Reason.DIARY_READ_FAILED, failure().reason)
         assertLoggedOnce("model.diary_read_failed")
-    }
-
-    @Test
-    fun aCancelledAbsorptionMappingIsRethrownUntouched() = runTest {
-        meals.readings = listOf(mealReading(now - 1, 40.0))
-        val cancellation = CancellationException("cancelled")
-        val cancelled = ModelSnapshotService(
-            insulin, meals, profile, logger, CountingIdGenerator(),
-            absorptionTauFor = { throw cancellation },
-        )
-        assertEquals(cancellation, assertFailsWith<CancellationException> { cancelled.snapshotAt(now, 0) })
-        assertEquals(0, logger.records.size)
     }
 
     @Test
@@ -100,6 +82,9 @@ class ModelSnapshotFailureTest {
         insulin.failure = cancellation
         assertEquals(cancellation, assertFailsWith<CancellationException> { service.snapshotAt(now, 0) })
         insulin.failure = null
+        glucose.failure = cancellation
+        assertEquals(cancellation, assertFailsWith<CancellationException> { service.snapshotAt(now, 0) })
+        glucose.failure = null
         profile.profileFailure = cancellation
         assertEquals(cancellation, assertFailsWith<CancellationException> { service.snapshotAt(now, 0) })
         assertEquals(0, logger.records.size)

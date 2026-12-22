@@ -53,8 +53,9 @@
     <string name="home_tile_insulin_24h">Last 24 h</string>
     <string name="home_tile_insulin_24h_secondary">bolus</string>
     <string name="home_tile_insulin_content_description">Insulin, %1$s, %2$s</string>
-    <string name="home_tile_insulin_content_description_no_dose">Insulin, no doses yet</string>
-    <string name="home_tile_insulin_24h_content_description">Last 24 hours, %1$s of bolus insulin</string>
+    <string name="home_tile_insulin_content_description_no_dose">Insulin, no bolus doses yet</string>
+    <string name="home_tile_insulin_24h_content_description">Last 24 hours, %1$s of bolus insulin, %2$s grams of carbs</string>
+    <string name="home_tile_24h_carbs">%1$s g</string>
     <string name="home_tile_insulin_24h_content_description_placeholder">Last 24 hours, —</string>
     <string name="home_tile_meal">Meal</string>
     <string name="home_tile_meal_carbs">%1$s g</string>
@@ -77,6 +78,7 @@
     <string name="unit_insulin_value">%1$s U</string>
     <string name="age_minutes">%1$d min</string>
     <string name="age_hours_minutes">%1$d h %2$d min</string>
+    <string name="age_hours_minutes_short">%1$d h %2$d m</string>
     <string name="age_hours">%1$d h</string>
     <string name="home_records_empty">No records yet. Tap ＋ to add the first one.</string>
     <string name="home_full_history">Full history</string>
@@ -243,6 +245,10 @@
     <string name="meal_details_duration">over %1$s</string>
     <string name="meal_details_duration_at_once">ate at once</string>
     <string name="meal_details_texture">texture on %1$s of %2$s</string>
+    <string name="meal_details_sugars">sugars on %1$s of %2$s</string>
+    <string name="meal_sugars_caption">Of which sugars</string>
+    <string name="meal_row_sugars">sugars %1$s g</string>
+    <string name="meal_sugars_invalid">Sugars cannot exceed carbs</string>
     <string name="meal_portions_label">Portions of the whole meal: multiplies every component</string>
     <string name="meal_portions_description">Portions of the whole meal: ×2 two same meals, ×0.75 three quarters eaten</string>
     <string name="meal_portions_value">×%1$s</string>

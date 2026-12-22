@@ -21,10 +21,21 @@ class ChartSlots(
     var forecast: ChartForecastSlot? = null
         private set
 
-    fun withForecast(slot: ChartForecastSlot?): ChartSlots =
-        ChartSlots(lineStyle, background, headerTrailing, headerDelta, headerMeta, extraTiles)
-            .also { it.forecast = slot }
+    /** Extras of the Home Insulin and Food tiles; empty by default, so Level A tiles stay unchanged. */
+    var tiles: HomeTileSlots = HomeTileSlots()
+        private set
+
+    fun withForecast(slot: ChartForecastSlot?): ChartSlots = copy(forecast = slot, tiles = tiles)
+
+    fun withTiles(tiles: HomeTileSlots): ChartSlots = copy(forecast = forecast, tiles = tiles)
 
     /** The slots the Home chart card draws: the forecast slot's Home variant when it has one. */
     fun forHome(): ChartSlots = forecast?.home?.let { withForecast(it) } ?: this
+
+    // The two late-bound slots stay out of the constructor (detekt's parameter limit); every copy carries both.
+    private fun copy(forecast: ChartForecastSlot?, tiles: HomeTileSlots): ChartSlots =
+        ChartSlots(lineStyle, background, headerTrailing, headerDelta, headerMeta, extraTiles).also {
+            it.forecast = forecast
+            it.tiles = tiles
+        }
 }

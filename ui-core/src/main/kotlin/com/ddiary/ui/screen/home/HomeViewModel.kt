@@ -119,6 +119,7 @@ class HomeViewModel(
         insulinLast24hText = display.insulinFormatter.formatDose(model.insulinLast24h),
         insulinDosePluralCount = model.lastInsulin?.let { insulinPluralCount(it.dose) },
         insulinLast24hPluralCount = insulinPluralCount(model.insulinLast24h),
+        carbsLast24hText = display.gramsFormatter.format(model.carbsLast24h),
         meal = model.lastMeal?.let { meal ->
             HomeMealTileUi(
                 id = meal.id,

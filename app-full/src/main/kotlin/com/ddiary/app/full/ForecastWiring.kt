@@ -24,6 +24,7 @@ internal fun DdiaryApplication.forecastProvider(
     val snapshots = ModelSnapshotService(
         insulinRepository,
         mealRepository,
+        glucoseRepository::observeReadingsBetween,
         profile,
         logging.logger,
         logging.idGenerator,
@@ -32,7 +33,6 @@ internal fun DdiaryApplication.forecastProvider(
         changes = dataChanges.observeChanges(),
         sources = ForecastSources(
             readingsBetween = glucoseRepository::observeReadingsBetween,
-            mealsBetween = mealRepository::observeMealsBetween,
             snapshotAt = snapshots::snapshotAt,
         ),
         engine = BaselineForecastEngine(),

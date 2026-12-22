@@ -12,4 +12,11 @@ data class FoodDefaultItem(
     val smallGrams: Double? = null,
     val largeGrams: Double? = null,
     val nameRu: String? = null,
-)
+    val sugarsShare: Double? = null,
+) {
+    init {
+        require(sugarsShare == null || (sugarsShare.isFinite() && sugarsShare in 0.0..1.0)) {
+            "Food default sugarsShare must be null or finite within 0..1, got $sugarsShare"
+        }
+    }
+}

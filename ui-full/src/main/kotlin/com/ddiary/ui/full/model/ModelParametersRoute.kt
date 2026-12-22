@@ -37,6 +37,7 @@ fun modelParametersRoute(
             onWeightClick = { viewModel.onOpen(ModelDialogTarget.Weight, unit) },
             onIsfClick = { viewModel.onOpen(ModelDialogTarget.Isf, unit) },
             onCarbFactorClick = { viewModel.onOpen(ModelDialogTarget.CarbFactor, unit) },
+            onEmptyingClick = { viewModel.onOpen(ModelDialogTarget.Emptying(it), unit) },
             onTimingClick = { viewModel.onOpen(ModelDialogTarget.Timing(it), unit) },
             onTextChanged = viewModel::onTextChanged,
             onDurationChanged = viewModel::onDurationChanged,
