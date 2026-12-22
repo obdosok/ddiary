@@ -103,7 +103,7 @@ internal fun chartCanvas(request: ChartCanvasRequest) {
                 .matchParentSize()
                 .then(panZoomModifier)
                 .semantics {
-                    contentDescription = summary + activity.summary + sleep.summary + sleep.summary
+                    contentDescription = summary + activity.summary + sleep.summary
                     if (accessibilityActions.isNotEmpty()) {
                         customActions = accessibilityActions
                     }

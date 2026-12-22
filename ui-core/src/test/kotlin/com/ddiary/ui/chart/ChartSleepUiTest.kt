@@ -5,9 +5,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
@@ -22,6 +24,7 @@ import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.util.Locale
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -57,6 +60,10 @@ class ChartSleepUiTest {
             "Sleep stages from top to bottom: Awake, REM, Light, Deep",
             substring = true,
         ).assertCountEquals(1)
+
+        val spoken = composeRule.onNodeWithContentDescription("Sleep stages", substring = true)
+            .fetchSemanticsNode().config[SemanticsProperties.ContentDescription].joinToString()
+        assertEquals(1, spoken.split("Sleep stages").size - 1)
     }
 
     @Test

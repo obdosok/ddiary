@@ -194,25 +194,7 @@ class ChartActivityTapTest {
         offsetSecondsAt = { 0 },
     )
 
-    private fun labels() = ChartActivityLabels(
-        types = ActivityType.entries.associateWith { it.code.replaceFirstChar(Char::uppercase) } +
-            (ActivityType.RUNNING to "Running") +
-            (ActivityType.CYCLING to "Cycling"),
-        intensities = ActivityIntensity.entries.associateWith { it.code.replaceFirstChar(Char::uppercase) },
-        sourceManual = "Manual",
-        sourceHealthConnect = "Health Connect",
-        menuLine = "%1\$s · %2\$s",
-        range = "%1\$s to %2\$s",
-        duration = "%1\$d min",
-        intensityLine = "Intensity: %1\$s",
-        sourceLine = "Source: %1\$s",
-        sessionDescription = "%1\$s, %2\$s to %3\$s",
-        scaleBpm = "180 bpm",
-        scaleSteps = "160 steps/min",
-        heartRateDescription = "Heart rate, %1\$d to %2\$d bpm",
-        stepsDescription = "Steps, %1\$d to %2\$d per minute",
-        emptyDescription = "No heart rate or steps in this window",
-    )
+    private fun labels() = testActivityLabels()
 
     private companion object {
         const val HOUR_MS = 3_600_000L

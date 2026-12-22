@@ -434,6 +434,10 @@
     <string name="chart_activity_menu_source">Источник: %1$s</string>
     <string name="chart_activity_band_heart_rate">Пульс, от %1$d до %2$d уд/мин</string>
     <string name="chart_activity_band_steps">Шаги, от %1$d до %2$d в минуту</string>
+    <string name="chart_activity_band_steps_strip">Шаги, до %1$d в минуту</string>
+    <string name="chart_activity_point_heart_rate">%1$s · пульс %2$d</string>
+    <string name="chart_activity_point_steps">%1$s · %2$d шаг/мин</string>
+    <string name="chart_activity_point_both">%1$s · пульс %2$d · %3$d шаг/мин</string>
     <string name="chart_activity_band_empty">Нет пульса и шагов в этом окне</string>
     <string name="chart_sleep_stage_awake">Бодрствование</string>
     <string name="chart_sleep_stage_rem">REM</string>

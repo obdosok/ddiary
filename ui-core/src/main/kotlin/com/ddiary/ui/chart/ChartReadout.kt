@@ -91,7 +91,7 @@ fun chartReadout(
             )
         }
         ChartReadoutGestures(
-            onStart = { offset -> markerTap.clearMeal(); update(offset) },
+            onStart = { offset -> markerTap.clearReadouts(); update(offset) },
             onMove = { offset -> update(offset) },
             onEnd = { snapshot = null },
         )
@@ -132,7 +132,7 @@ fun chartReadout(
                 locale = content.formatting.locale,
             )
         }
-        chartMealReadoutOverlay(markerTap.mealEvent, content, geometry, gutters, canvasSize)
+        chartTapReadouts(markerTap, content, geometry, gutters, canvasSize)
     }
     chartReadoutDialogs(markerTap, content, onOpenRecord, activity)
 }
