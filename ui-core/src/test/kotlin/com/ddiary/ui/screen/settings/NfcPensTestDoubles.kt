@@ -41,6 +41,8 @@ internal class FakeNfcPenRegistry(initial: List<RememberedPen> = emptyList()) : 
     }
 
     override suspend fun markRead(serial: String, utcMs: Long) = Unit
+
+    override suspend fun newestStoredCounters(): Map<String, Long> = emptyMap()
 }
 
 internal class FakeNfcSystem(var state: NfcState = NfcState.ON) : NfcSystem {

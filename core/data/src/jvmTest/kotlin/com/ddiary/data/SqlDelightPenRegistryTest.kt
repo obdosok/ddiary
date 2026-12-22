@@ -4,6 +4,7 @@ import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.ddiary.common.Clock
 import com.ddiary.data.db.LevelADatabase
+import com.ddiary.domain.SourceId
 import com.ddiary.diary.RememberedPen
 import java.util.Properties
 import kotlin.test.AfterTest
@@ -18,6 +19,7 @@ class SqlDelightPenRegistryTest {
     private val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, Properties(), LevelADatabase.Schema)
     private val database = LevelADatabase(driver)
     private val clock = FixedClock(5_000)
+    private var doseIds = 0
 
     @AfterTest
     fun closeDriver() {
@@ -157,6 +159,75 @@ class SqlDelightPenRegistryTest {
         registry.forget("forgotten")
 
         assertEquals(listOf("latest", "a-pen", "b-pen"), registry.observePens().first().map { it.serial })
+    }
+
+    @Test
+    fun newestStoredCounterIsTheLargestByNumberNotByText() = runTest {
+        val registry = registry()
+        registry.remember(pen("SN1"))
+        listOf("SN1:9:2.0", "SN1:100:4.0", "SN1:99:1.0").forEach { dose(it) }
+
+        assertEquals(mapOf("SN1" to 100L), registry.newestStoredCounters())
+    }
+
+    @Test
+    fun newestStoredCountersCountUserDeletedDoses() = runTest {
+        val registry = registry()
+        registry.remember(pen("SN1"))
+        dose("SN1:10:2.0")
+        dose("SN1:20:2.0", deleted = true)
+
+        assertEquals(mapOf("SN1" to 20L), registry.newestStoredCounters())
+    }
+
+    @Test
+    fun newestStoredCountersKeepPensAndSourcesApart() = runTest {
+        val registry = registry()
+        registry.remember(pen("SN1"))
+        registry.remember(pen("SN12"))
+        registry.remember(pen("SN:3"))
+        registry.remember(pen("forgotten"))
+        registry.remember(pen("no-dose"))
+        dose("SN1:10:2.0")
+        dose("SN12:500:2.0")
+        dose("SN:3:30:2.5")
+        dose("SN1:900:2.0", source = SourceId.MANUAL)
+        dose("SN1:800:2.0", source = SourceId.XDRIP)
+        dose("forgotten:40:2.0")
+        dose("never-remembered:50:2.0")
+        registry.forget("forgotten")
+
+        assertEquals(mapOf("SN1" to 10L, "SN12" to 500L, "SN:3" to 30L), registry.newestStoredCounters())
+    }
+
+    @Test
+    fun aMalformedExternalIdIsIgnored() = runTest {
+        val registry = registry()
+        registry.remember(pen("SN1"))
+        listOf("SN1", "SN1:700", "SN1:x:2.0", "SN1:700:units", "SN1:-5:2.0", "SN1:600:2.0:extra").forEach { dose(it) }
+        assertEquals(emptyMap(), registry.newestStoredCounters())
+
+        dose("SN1:5:2.0")
+        assertEquals(mapOf("SN1" to 5L), registry.newestStoredCounters())
+    }
+
+    private fun dose(externalId: String, source: SourceId = SourceId.NFC_PEN, deleted: Boolean = false) {
+        database.insulinDoseQueries.insert(
+            id = "dose-${doseIds++}",
+            insulin_id = "novorapid",
+            dose_units = 2.0,
+            timestamp_utc_ms = 1_000,
+            utc_offset_sec = 0,
+            injection_site = null,
+            injection_side = null,
+            is_air_shot = 0,
+            source = source.value,
+            external_id = externalId,
+            source_revision = null,
+            updated_at_ms = 1_000,
+            deleted_at_ms = null,
+        )
+        if (deleted) database.insulinDoseQueries.softDeleteActive(deleted_at_ms = 2_000, id = "dose-${doseIds - 1}")
     }
 
     private fun registry(): SqlDelightPenRegistry =
