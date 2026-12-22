@@ -36,7 +36,7 @@ internal class PenSheetPresenter(private val dependencies: PenSheetDependencies)
         }
         return PenSheetUiState.Result(
             insulinName = insulin?.name ?: scan.model,
-            doses = result.newRecords.sortedBy { it.eventTime.utcEpochMs }.map {
+            doses = result.newRecords.sortedByDescending { it.eventTime.utcEpochMs }.map {
                 PenDoseRow(
                     recordId = it.id,
                     timeText = formatter.formatTime(it.eventTime),

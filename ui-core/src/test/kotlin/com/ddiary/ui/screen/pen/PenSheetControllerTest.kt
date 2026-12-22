@@ -57,8 +57,8 @@ class PenSheetControllerTest {
         assertEquals(2, harness.insulin.imported.size)
         val result = assertIs<PenSheetUiState.Result>(harness.controller.state.value)
         assertEquals("Humalog", result.insulinName)
-        assertEquals(listOf(true, false), result.doses.map { it.isAirShot })
-        assertEquals(listOf("1", "6"), result.doses.map { it.doseText })
+        assertEquals(listOf(false, true), result.doses.map { it.isAirShot })
+        assertEquals(listOf("6", "1"), result.doses.map { it.doseText })
     }
 
     @Test
@@ -105,7 +105,7 @@ class PenSheetControllerTest {
     fun theAirShotSwitchWritesThroughTheToggleUseCase() {
         val harness = PenSheetHarness(pens = listOf(rememberedPen()))
         harness.read(1, unknownPenScan)
-        val row = assertIs<PenSheetUiState.Result>(harness.controller.state.value).doses[1]
+        val row = assertIs<PenSheetUiState.Result>(harness.controller.state.value).doses[0]
 
         harness.controller.onAirShotToggled(row.recordId)
 
@@ -123,7 +123,7 @@ class PenSheetControllerTest {
 
         harness.controller.onUndoImport()
 
-        assertEquals(ids, harness.insulin.base.softDeleted)
+        assertEquals(ids.reversed(), harness.insulin.base.softDeleted)
         assertEquals(PenSheetUiState.Hidden, harness.controller.state.value)
     }
 

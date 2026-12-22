@@ -16,18 +16,19 @@
 
 ## 2. Fields and Validation
 
-**Pen sheet** — a modal bottom sheet over the current screen with one of five states:
+**Pen sheet** — five states over the current screen. New pen is a modal bottom sheet. Reading, Result, Nothing new and Error are a **pop-up card** at the bottom of the screen (T10.87, D450): no scrim, the screen around it keeps working, and it lies above an open sheet or dialog too.
 
 | State | Content | Actions |
 | :--- | :--- | :--- |
-| Reading | Progress indicator, "Reading the pen…", hint "Hold the pen to the back of the phone until the result appears" | none (the sheet cannot be dismissed while reading) |
+| Reading | Progress indicator, "Reading the pen…", hint "Hold the pen to the back of the phone until the result appears" | none (the card cannot be dismissed while reading) |
 | New pen | "New pen", subtitle "<model> · No. …<last 4 of serial> · <n> doses in memory"; "Which insulin is in this pen?" with the visible catalog insulins as chips grouped Bolus and Basal (default: the bolus insulin `ResolveDefaultInsulinUseCase` returns); "Import doses" chips "last 7 days" (default) · "all in memory" | Cancel (nothing saved, pen not remembered) · Save (enabled when an insulin is chosen) |
-| Result | Title "<insulin> pen read"; subtitle "New doses: <n> · already in the diary: <m> · site: <default site or Not set>"; one row per new dose (local time, units with one decimal shown only when not whole, "new" or "air shot · not counted in calculations") with an air-shot switch; rows "already in the diary (<source>)" for skipped doses of the last 24 hours; footnote "Change time, site or delete in History" | Undo import (only when n > 0) · Done |
-| Nothing new | Result with "No new doses" and no switches | Done |
-| Error | Title and text by failure: tag lost ("The pen was moved away too early — hold it again until the result appears; doses already read are not duplicated"), not a pen ("This NFC tag is not a supported pen"), unsupported ("This pen model or firmware is not supported yet"), malformed or storage failure ("Could not read the pen — try again") | Got it |
+| Result | A check icon and the title "Saved to the diary"; under it "<insulin> · site: <default site or not set>". One row per new dose, real doses first, newest first: a dose shows its units large and "<time> · dose"; an air shot is smaller and muted, "<time> · air shot, not counted in calculations". Each row has a text button that names the change: "It's an air shot" on a dose, "It's a dose" on an air shot. More than 4 rows scroll inside the card. Rows "already in the diary (<source>)" for skipped doses of the last 24 hours, without a button | Remove from the diary; swipe down |
+| Nothing new | "No new doses" and "<insulin> · everything on the pen is already in the diary" | swipe down |
+| Error | Title and text by failure: tag lost ("The pen was moved away too early — hold it again until the result appears; doses already read are not duplicated"), not a pen ("This NFC tag is not a supported pen"), unsupported ("This pen model or firmware is not supported yet"), malformed or storage failure ("Could not read the pen — try again") | swipe down |
 
-- **Validation:** none typed by the user; dose units, times and air-shot flags come from the pen and the rule in [spec 3.1.3](../../spec.md#313-air-shot--priming-handling-level-a--data-hygiene); the switch writes through `ToggleAirShotUseCase`.
-- **Submission rules:** doses are saved when the read completes (no review step, [D200](../../journal.md)); New pen → Save remembers the pen (`PenRegistry.remember`) and runs the import with the chosen window; Undo import deletes the listed new doses like History's delete; a second tap while a sheet is open replaces it with Reading.
+- **Closing the card (T10.87):** a swipe down (a short quick one is enough) or back closes it, and a small handle at its top shows that; there is no Done button, because the doses are saved already. Result and Nothing new also close by themselves after 8 seconds, or after the longer time the phone's accessibility settings ask for. The time starts again after every touch of the card and does not run while a finger is on it or a change is being written. Error stays until it is swiped away: that dose is not in the diary. A write that fails shows its message in the card and keeps it open.
+- **Validation:** none typed by the user; dose units, times and air-shot flags come from the pen and the rule in [spec 3.1.3](../../spec.md#313-air-shot--priming-handling-level-a--data-hygiene); the row button writes through `ToggleAirShotUseCase`.
+- **Submission rules:** doses are saved when the read completes (no review step, [D200](../../journal.md)); New pen → Save remembers the pen (`PenRegistry.remember`) and runs the import with the chosen window; Remove from the diary deletes the listed new doses like History's delete; a second tap while a sheet is open replaces it with Reading.
 
 **Settings → Data sources → NFC pens** (Level A):
 
@@ -48,15 +49,15 @@
 
 ## 4. Dialogs and Modals
 
-- Pen sheet (above): dismissed by Done, Cancel, Got it, back, or a tap on the scrim, except while Reading.
+- Pen sheet (above): the New pen sheet is dismissed by Cancel, back or a tap on the scrim; the pop-up card as section 2 "Closing the card" says.
 - Forget pen confirmation (Cancel · Forget).
 - Change insulin chooser (bottom sheet with catalog chips; Save).
 
 ## 5. Navigation
 
 - **Inbound:** a tag routed by the app shell's reader-mode switch to the pen flow's state holder; Settings → Data sources → NFC pens.
-- **Outbound:** Done and Undo stay on the current screen; the NFC off row opens the system NFC settings.
-- **State preservation:** a read in progress is lost on rotation or process death (the user taps again; nothing was written); the open Result sheet survives rotation.
+- **Outbound:** closing the card and Remove from the diary stay on the current screen; the NFC off row opens the system NFC settings.
+- **State preservation:** a read in progress is lost on rotation or process death (the user taps again; nothing was written); the open Result card survives rotation.
 
 ## 6. String Keys for Localization
 
@@ -70,24 +71,25 @@
 | `nfc_pen_import_window` | Import doses | Импортировать дозы | |
 | `nfc_pen_window_7_days` | last 7 days | последних 7 дней | |
 | `nfc_pen_window_all` | all in memory | все в памяти | |
-| `nfc_pen_result_title` | %1$s pen read | Ручка %1$s прочитана | insulin name |
-| `nfc_pen_result_subtitle` | New doses: %1$d · already in the diary: %2$d · site: %3$s | Новых доз: %1$d · уже в дневнике: %2$d · место: %3$s | |
-| `nfc_pen_no_new` | No new doses | Новых доз нет | |
-| `nfc_pen_dose_new` | new | новая | |
-| `nfc_pen_dose_air_shot` | air shot · not counted in calculations | подготовка (в воздух) · не учитывается в расчётах | |
+| `nfc_pen_result_title` | Saved to the diary | Записано в дневник | |
+| `nfc_pen_result_subtitle` | %1$s · site: %2$s | %1$s · место: %2$s | insulin name, site or "not set" |
+| `nfc_pen_no_new` | No new doses | Новых уколов нет | |
+| `nfc_pen_no_new_subtitle` | %1$s · everything on the pen is already in the diary | %1$s · всё с ручки уже в дневнике | insulin name |
+| `nfc_pen_dose_new` | %1$s · dose | %1$s · укол | time |
+| `nfc_pen_dose_air_shot` | %1$s · air shot, not counted in calculations | %1$s · прострел, в расчётах не участвует | time |
 | `nfc_pen_dose_already` | already in the diary (%1$s) | уже есть (%1$s) | source label |
 | `nfc_pen_source_manual` | entered manually | вручную | source label for a manual dose |
 | `nfc_pen_source_other` | another source | другой источник | source label without its own name |
-| `nfc_pen_air_shot_switch` | Air shot | Подготовка (в воздух) | switch label |
-| `nfc_pen_edit_in_history` | Change time, site or delete in History | Время, место и удаление — в Истории | |
-| `nfc_pen_undo_import` | Undo import | Отменить импорт | |
-| `nfc_pen_done` | Done | Готово | |
+| `nfc_pen_mark_air_shot` | It's an air shot | Это прострел | row button |
+| `nfc_pen_mark_dose` | It's a dose | Это укол | row button |
+| `nfc_pen_row_action` | %1$s, %2$s at %3$s | %1$s, %2$s в %3$s | accessibility text of a row button: its label, dose, time |
+| `nfc_pen_undo_import` | Remove from the diary | Убрать из дневника | |
 | `nfc_pen_error_lost_title` | The pen was moved away too early | Ручку убрали слишком рано | |
 | `nfc_pen_error_lost_text` | Hold it again until the result appears. Doses already read are not duplicated. | Приложите ручку ещё раз и держите до результата. Уже прочитанные дозы не продублируются. | |
 | `nfc_pen_error_not_pen` | This NFC tag is not a supported pen | Эта NFC-метка — не поддерживаемая ручка | |
 | `nfc_pen_error_unsupported` | This pen model or firmware is not supported yet | Эта модель или прошивка ручки пока не поддерживается | |
 | `nfc_pen_error_generic` | Could not read the pen — try again | Не удалось прочитать ручку — попробуйте ещё раз | |
-| `nfc_pen_got_it` | Got it | Понятно | |
+| `nfc_pen_close` | Close | Закрыть | accessibility action |
 | `settings_nfc_pens` | NFC pens | NFC-ручки | |
 | `settings_nfc_pen_row_subtitle` | %1$s · No. …%2$s · read %3$s | %1$s · № …%2$s · чтение %3$s | relative time |
 | `settings_nfc_pens_empty` | No pens yet — hold a pen to the phone while ddiary is open | Ручек пока нет — приложите ручку к телефону при открытом ddiary | |
@@ -96,13 +98,13 @@
 | `settings_nfc_pen_change_insulin` | Change insulin | Изменить инсулин | |
 | `settings_nfc_pen_forget` | Forget pen | Забыть ручку | |
 | `settings_nfc_pen_forget_confirm` | Forget this pen? Doses already saved stay; the next read asks for the insulin again. | Забыть ручку? Сохранённые дозы останутся; при следующем чтении снова спросим инсулин. | |
-| `settings_air_shot_window` | Air-shot window | Окно подготовки (в воздух) | |
-| `settings_air_shot_window_caption` | A dose of up to 2 U followed by a larger one from the same pen within this time is marked as an air shot | Доза до 2 ЕД, за которой той же ручкой в это время идёт большая, помечается как подготовка | |
+| `settings_air_shot_window` | Air-shot window | Окно прострела | |
+| `settings_air_shot_window_caption` | A dose of up to 2 U followed by a larger one from the same pen within this time is marked as an air shot | Доза до 2 ЕД, за которой той же ручкой в это время идёт большая, помечается как прострел | |
 
 ## 7. Accessibility
 
-- **Content descriptions:** the progress indicator announces "Reading the pen"; each air-shot switch is labelled with the dose and time ("Air shot, 2 U at 13:58").
-- **Touch targets:** chips, switches and buttons at least 48 dp.
+- **Content descriptions:** the progress indicator announces "Reading the pen"; each row button is read with its dose and time ("It's an air shot, 4 U at 20:59"); the card offers a "Close" accessibility action.
+- **Touch targets:** chips and buttons at least 48 dp.
 - **Dynamic text & layout:** the sheet scrolls at `fontScale >= 1.5`; the footer buttons stay visible.
 - **Contrast & semantics:** the sheet's title is a heading; the result and error titles are announced as a live region; air shots are marked by text, not colour alone.
 
