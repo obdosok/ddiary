@@ -69,10 +69,6 @@ internal class ForecastProvider(
         return outcome.getOrNull()
     }
 
-    /** One snapshot read through the provider's own port, for the widget's insulin line (UI spec 0015). */
-    internal suspend fun snapshotAt(timeMs: Long, utcOffsetSeconds: Int): ModelSnapshot =
-        sources.snapshotAt(timeMs, utcOffsetSeconds)
-
     // Longer than the cadence job's slowest tick, so this job never shortens the cadence.
     override val maxTickIntervalMs: Long = MAX_TICK_INTERVAL_MS
 

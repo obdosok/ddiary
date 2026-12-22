@@ -44,7 +44,7 @@ internal fun widgetWiring(
                 levelB,
                 WidgetLevelFInputs(
                     forecast = { app.forecast.forecast.value },
-                    snapshotAt = app.forecast::snapshotAt,
+                    snapshotAt = app.forecast.sources.snapshotAt,
                     nowMs = logging.clock::nowUtcEpochMs,
                     utcOffsetSeconds = logging.clock::currentUtcOffsetSeconds,
                 ),
