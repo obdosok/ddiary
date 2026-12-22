@@ -5,7 +5,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 
-/** The meal readout and the band message of the last tap; at most one of them is set. */
+/** The band message of the last tap. */
 @Composable
 internal fun chartTapReadouts(
     markerTap: ChartMarkerTapController,
@@ -14,7 +14,6 @@ internal fun chartTapReadouts(
     gutters: ChartGutters,
     boxSize: IntSize,
 ) {
-    chartMealReadoutOverlay(markerTap.mealEvent, content, geometry, gutters, boxSize)
     chartActivityPointOverlay(markerTap.activityPoint, content, geometry, gutters, boxSize)
 }
 

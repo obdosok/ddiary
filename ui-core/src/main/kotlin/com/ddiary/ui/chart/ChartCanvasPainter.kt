@@ -22,7 +22,6 @@ private const val GRID_WIDTH_DP = 1
 private const val DOT_RADIUS_DP = 3
 private const val DIAMOND_RADIUS_DP = 5
 private const val DIAMOND_STROKE_DP = 1.5f
-private const val MIDNIGHT_ALPHA = 0.55f
 private const val LABEL_GAP_DP = 2
 private const val EDGE_LABEL_INSET_DP = 2
 private const val ZERO = 0f
@@ -68,6 +67,7 @@ internal data class ChartCanvasVisuals(
     val markers: List<ChartMarker>,
     val activity: ChartActivityVisual? = null,
     val sleep: ChartSleepVisual? = null,
+    val dayLabel: String? = null,
 )
 
 /** Draws the chart layers: background slot, grid, strands, dots, manual diamonds, events, axes, LO/HI. */
@@ -88,6 +88,7 @@ internal class ChartCanvasPainter(
                 slots.forecast?.layer?.draw(this, content.viewport, geometry)
                 drawBackground()
                 drawGrid()
+                drawHourLines()
                 drawMidnightLines()
                 drawStrands()
                 drawDots()
@@ -100,9 +101,10 @@ internal class ChartCanvasPainter(
             visuals.sleep?.let { strip ->
                 ChartSleepStripPainter(strip, geometry.size.width, geometry.size.height + gutters.band).paint(this)
             }
+            visuals.dayLabel?.let { drawChartDayLabel(it, labels, gutters.top) }
             drawEdgeLabels()
             drawYLabels()
-            drawXLabels()
+            drawChartXLabels(geometry, gutters, labels)
         }
     }
 
@@ -122,9 +124,22 @@ internal class ChartCanvasPainter(
         }
     }
 
+    private fun DrawScope.drawHourLines() {
+        val stroke = GRID_WIDTH_DP.dp.toPx()
+        val color = chartHourLineColor(palette.gridColor)
+        for (tick in geometry.axes.xTicks) {
+            drawLine(
+                color = color,
+                start = Offset(tick.x, ZERO),
+                end = Offset(tick.x, geometry.size.height),
+                strokeWidth = stroke,
+            )
+        }
+    }
+
     private fun DrawScope.drawMidnightLines() {
         val stroke = GRID_WIDTH_DP.dp.toPx()
-        val color = palette.gridColor.copy(alpha = MIDNIGHT_ALPHA)
+        val color = chartMidnightLineColor(palette.gridColor)
         for (x in geometry.axes.midnightLinesX) {
             drawLine(
                 color = color,
@@ -235,22 +250,6 @@ internal class ChartCanvasPainter(
                 val left = rightEdge - layout.size.width
                 drawText(layout, topLeft = Offset(left, top))
                 lastBottom = top + height
-            }
-        }
-    }
-
-    private fun DrawScope.drawXLabels() {
-        val gap = LABEL_GAP_DP.dp.toPx()
-        val plotWidth = geometry.size.width
-        var lastRight = Float.NEGATIVE_INFINITY
-        for (tick in geometry.axes.xTicks.sortedBy { it.x }) {
-            val layout = labels.textMeasurer.measure(text = tick.label, style = labels.style)
-            val width = layout.size.width.toFloat()
-            if (width > plotWidth) continue
-            val left = (tick.x - width / 2f).coerceIn(ZERO, plotWidth - width)
-            if (left >= lastRight + gap) {
-                drawText(layout, topLeft = Offset(left, geometry.size.height + gutters.band + gutters.sleep + gap))
-                lastRight = left + width
             }
         }
     }

@@ -109,7 +109,7 @@ class ChartMarkerHitTestTest {
     }
 
     @Test
-    fun recordRefsDistinguishInsulinAndFingerstickAndLeaveMealsAndEdgesWithoutOne() {
+    fun recordRefsDistinguishInsulinFingerstickAndMealAndLeaveEdgesWithoutOne() {
         val lo = point(start + 5 * HOUR_MS, 40.0, status = GlucosePlausibilityStatus.LO, id = "lo-1")
         val finger = point(start + 2 * HOUR_MS, 124.0, isManual = true, id = "finger-1")
         val geometry = geometry(listOf(lo, finger))
@@ -133,11 +133,9 @@ class ChartMarkerHitTestTest {
             chartMarkerRecordRef(requireNotNull(targets["fingerstick:finger-1:${start + 2 * HOUR_MS}"])),
         )
         val meal = requireNotNull(targets["event:MEAL:meal-1"])
-        assertNull(chartMarkerRecordRef(meal))
-        assertEquals("meal-1", chartMarkerMealEvent(meal)?.id)
+        assertEquals(ChartRecordRef(ChartRecordKind.MEAL, "meal-1"), chartMarkerRecordRef(meal))
         val edge = targets.values.single { it is ChartMarkerTarget.Edge }
         assertNull(chartMarkerRecordRef(edge))
-        assertNull(chartMarkerMealEvent(edge))
     }
 
     private fun geometry(points: List<ChartPoint>): ChartGeometry = ChartGeometry(

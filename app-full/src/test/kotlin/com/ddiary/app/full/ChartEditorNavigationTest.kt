@@ -106,6 +106,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -228,8 +229,26 @@ class ChartEditorNavigationTest {
         assertEquals(NOW_MS - 4 * HOUR_MS, (viewport.startUtcMs + viewport.endUtcMs) / 2)
     }
 
-    private fun showAppShell(): Fixture {
+    @Test
+    fun markerTapOnAManualMealOpensItsEditorAsHistoryDoes() {
+        val fixture = showAppShell(seedMeals = true)
+        composeRule.onNodeWithContentDescription("Meal Pasta", substring = true).performClick()
+        composeRule.waitUntil(5_000) { fixture.composer.state.value.editingRecordId == MANUAL_MEAL_ID }
+        assertEquals(ComposerTab.MEAL, fixture.composer.state.value.selectedTab)
+        assertNull(fixture.composer.state.value.importedMeal)
+    }
+
+    @Test
+    fun markerTapOnAnImportedMealOpensItsReadOnlyView() {
+        val fixture = showAppShell(seedMeals = true)
+        composeRule.onNodeWithContentDescription("Meal Soup", substring = true).performClick()
+        composeRule.waitUntil(5_000) { fixture.composer.state.value.editingRecordId == IMPORTED_MEAL_ID }
+        assertNotNull(fixture.composer.state.value.importedMeal)
+    }
+
+    private fun showAppShell(seedMeals: Boolean = false): Fixture {
         val deps = ShellTestDeps()
+        if (seedMeals) deps.meal.seedChartMeals(NOW_MS)
         val home = homeViewModel(deps)
         val history = historyViewModel(deps)
         val composer = composerViewModel(deps)

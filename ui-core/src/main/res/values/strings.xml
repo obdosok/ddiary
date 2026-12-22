@@ -362,6 +362,7 @@
     <string name="chart_empty_no_source">Glucose readings appear here once a data source is connected.</string>
     <string name="chart_summary">Glucose chart, %1$s: latest %2$s, lowest %3$s, highest %4$s %5$s. %6$s</string>
     <string name="chart_summary_events">Boluses: %1$d, basal doses: %2$d, meals: %3$d, fingersticks: %4$d.</string>
+    <string name="chart_day_range">%1$s – %2$s</string>
     <string name="chart_readout">%1$s · %2$s</string>
     <string name="chart_jump_to_date">Go to date</string>
     <string name="chart_fullscreen">Full screen</string>

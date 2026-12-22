@@ -109,6 +109,7 @@ internal fun fullscreenChart(request: FullscreenChartRequest) {
         events = state.events,
         activity = state.activity,
         sleep = state.sleep,
+        awayFromLiveEnd = !state.followingNow,
     )
     Surface(
         modifier = Modifier.fillMaxSize(),
