@@ -644,4 +644,26 @@
     <string name="settings_nfc_pen_forget_confirm">Забыть ручку? Сохранённые дозы останутся; при следующем чтении снова спросим инсулин.</string>
     <string name="settings_air_shot_window">Окно подготовки (в воздух)</string>
     <string name="settings_air_shot_window_caption">Доза до 2 ЕД, за которой той же ручкой в это время идёт большая, помечается как подготовка</string>
+    <!-- Settings start screen (T10.84, UI spec 0005) -->
+    <string name="settings_group_diabetes">Диабет</string>
+    <string name="settings_group_data">Данные</string>
+    <string name="settings_group_app">Приложение</string>
+    <string name="settings_range_alerts">Диапазон и оповещения</string>
+    <string name="settings_forecast_model">Прогноз и модель</string>
+    <string name="settings_food_ai">Еда и ИИ</string>
+    <string name="settings_background">Фон, виджет и часы</string>
+    <string name="settings_display">Вид и язык</string>
+    <string name="settings_group_pen">Ручка</string>
+    <string name="settings_group_glucose">Сахар</string>
+    <string name="settings_group_activity">Активность и сон</string>
+    <string name="settings_warning_alerts">Уведомления выключены: оповещения не придут</string>
+    <string name="settings_warning_reading">Уведомления выключены: сахар не показывается</string>
+    <string name="settings_warning_action">Включить</string>
+    <string name="settings_summary_separator">" · "</string>
+    <string name="settings_insulins_basal">Базал %1$s</string>
+    <string name="settings_background_on">Включено</string>
+    <string name="settings_background_off">Выключено</string>
+    <string name="settings_background_no_notifications">уведомления не разрешены</string>
+    <string name="settings_background_no_exact_timing">точное время не разрешено</string>
+    <string name="settings_data_summary_none">Источников пока нет</string>
 </resources>
