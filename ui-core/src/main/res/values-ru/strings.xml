@@ -101,6 +101,7 @@
     <string name="composer_tab_insulin">Инсулин</string>
     <string name="composer_tab_glucose">Глюкоза</string>
     <string name="composer_time_now">Сейчас</string>
+    <string name="composer_time_reset">Вернуть текущее время</string>
     <string name="composer_time_today">Сегодня %1$s</string>
     <plurals name="composer_time_earlier_content_description">
         <item quantity="one">на %1$d минуту раньше</item>

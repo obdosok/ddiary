@@ -95,6 +95,7 @@
     <string name="composer_tab_insulin">Insulin</string>
     <string name="composer_tab_glucose">Glucose</string>
     <string name="composer_time_now">Now</string>
+    <string name="composer_time_reset">Set the time to now</string>
     <string name="composer_time_today">Today %1$s</string>
     <plurals name="composer_time_earlier_content_description">
         <item quantity="one">%1$d minute earlier</item>
