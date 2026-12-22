@@ -16,7 +16,24 @@
 
 ## 2. Fields and Validation
 
-**Settings list** — one section per heading, one file per section (D124). EP02a implements General and Insulins; the other headings are listed with their epic so the order is fixed.
+**Settings start screen** (T10.84, layout approved by the owner, [D446](../../journal.md)) — a short list of three groups; every row has an icon, a title, a one-line summary of what is set now, and a chevron, and opens its own screen. A group is a heading and one rounded card with its rows. A section with a single entry opens that entry's screen directly.
+
+| Group | Row | Summary | Opens |
+| :--- | :--- | :--- | :--- |
+| Diabetes | Insulins | First two insulin names, basal time when set | Section "Insulins": catalog, basal schedule, injection sites; group "Pen": the pens and the air-shot window |
+| Diabetes | Range and alerts (`full`) | Target range, which alerts are on | Section: target range, glucose alerts |
+| Diabetes | Forecast and model (`full`) | The existing model summary | The model parameters screen |
+| Diabetes | Food and AI | The existing AI summary | The AI screen |
+| Data | Data sources | Names of the sources in use | Section: group "Glucose": direct sensor (`full`), companion, calibration (`full`); group "Activity and sleep": Health Connect |
+| Data | Background, widget and watch | On or off, and what is not allowed | Section with the background rows |
+| App | Display and language | Unit and language | Section: units, language |
+| App | About ddiary | Version | Section: About, error log |
+
+- **Warning:** when a background update or a glucose alert is on but notifications are not allowed, a warning card above the groups says that notifications are off and alerts will not arrive (`store`: that the reading is not shown), with one button that opens the same system screen as the existing row. It is the only warning on this screen.
+- **Extension:** `:ui-core` owns the start screen and the Level A sections; `:ui-full` supplies its rows through slots, so `store` shows no empty group and no hint of a missing row.
+- Back from a section returns to the start screen at its scroll position, back from a deeper screen to its section. No setting, default or stored value changes with this layout.
+
+**Settings rows** — the rows inside the sections; one file per section, one file per section (D124). EP02a implements General and Insulins; the other headings are listed with their epic so the order is fixed.
 
 | Section | Row | Control | Default | Rules | Mapping |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -100,6 +117,16 @@
 | String key | English (`en`) | Russian (`ru`) | Notes |
 | :--- | :--- | :--- | :--- |
 | `settings_title` | Settings | Настройки | Screen heading |
+| `settings_group_diabetes`, `settings_group_data`, `settings_group_app` | Diabetes, Data, App | Диабет, Данные, Приложение | Start screen headings |
+| `settings_range_alerts` | Range and alerts | Диапазон и оповещения | Row, `full` |
+| `settings_forecast_model` | Forecast and model | Прогноз и модель | Row, `full` |
+| `settings_food_ai` | Food and AI | Еда и ИИ | Row |
+| `settings_background` | Background, widget and watch | Фон, виджет и часы | Row |
+| `settings_display` | Display and language | Вид и язык | Row |
+| `settings_group_pen`, `settings_group_glucose`, `settings_group_activity` | Pen, Glucose, Activity and sleep | Ручка, Сахар, Активность и сон | Headings inside sections |
+| `settings_warning_alerts` | Notifications are off: alerts will not arrive | Уведомления выключены: оповещения не придут | Warning, `full` |
+| `settings_warning_reading` | Notifications are off: the reading is not shown | Уведомления выключены: сахар не показывается | Warning, background updates only |
+| `settings_warning_action` | Turn on | Включить | Warning button |
 | `settings_section_general` | General | Основное | Heading |
 | `settings_section_other` | Other | Прочее | Heading |
 | `settings_units` | Glucose units | Единицы глюкозы | Row |
