@@ -40,6 +40,13 @@ internal fun chartDayLoadedRange(date: LocalDate, converter: LocalDateTimeConver
 internal fun chartDefaultLoadedRange(nowUtcMs: Long, headroomMs: Long = 0L): ChartLoadedRange =
     ChartLoadedRange(fromUtcMs = nowUtcMs - ChartSpan.THREE_DAYS.millis, toUtcMs = nowUtcMs + headroomMs)
 
+/**
+ * The default live window: 6 h ending now, or, while a forecast has a future [headroomMs], the 3 h of readings before
+ * now plus the whole headroom (UI spec 0006).
+ */
+internal fun chartDefaultSpanMs(headroomMs: Long): Long =
+    if (headroomMs > 0L) ChartSpan.THREE_HOURS.millis + headroomMs else ChartSpan.SIX_HOURS.millis
+
 internal fun chartEvents(window: ChartWindow, fromUtcMs: Long, toUtcMsInclusive: Long): List<ChartEvent> {
     val doses = window.doses.filterNot { it.isAirShot }.map { record -> ChartEvent.from(record) }
     val meals = window.meals.map { record -> ChartEvent.from(record) }

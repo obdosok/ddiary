@@ -57,9 +57,9 @@ class ForecastUiTest {
         val slot = show(forecastSuccess())
 
         composeRule.onNodeWithText("Forecast · a picture, not advice").assertExists()
-        composeRule.onNodeWithContentDescription("Forecast, 3 hours", substring = true).assertExists()
+        composeRule.onNodeWithContentDescription("Forecast, 4 hours", substring = true).assertExists()
         assertNotNull(slot.layer)
-        assertTrue(slot.extendMs > 0L)
+        assertEquals(4 * 3_600_000L, slot.extendMs)
     }
 
     @Test

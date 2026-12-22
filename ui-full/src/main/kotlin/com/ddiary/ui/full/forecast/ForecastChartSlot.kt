@@ -11,7 +11,7 @@ import com.ddiary.ui.format.GlucoseFormatter
 import com.ddiary.ui.full.R
 import com.ddiary.ui.theme.DdiaryTheme
 
-private const val FORECAST_EXTEND_MS = 3 * 3_600_000L
+private const val FORECAST_EXTEND_MS = 4 * 3_600_000L
 private const val REFERENCE_ALPHA = 0.35f
 
 /**

@@ -19,7 +19,8 @@ internal fun ChartUiState.withForecastHeadroom(headroomMs: Long, nowUtcMs: Long)
     val withHeadroom = copy(forecastHeadroomMs = headroom, navigation = navigation.copy(loadedRange = loadedRange))
     val current = viewport ?: return withHeadroom
     val moved = if (followingNow) {
-        ChartViewport.endingAt(liveEnd, current.spanMillis)
+        val keepsDefault = current.spanMillis == chartDefaultSpanMs(forecastHeadroomMs)
+        ChartViewport.endingAt(liveEnd, if (keepsDefault) chartDefaultSpanMs(headroom) else current.spanMillis)
     } else {
         current.panBy(deltaMs = 0L, loadedRange = loadedRange ?: chartDefaultLoadedRange(nowUtcMs, headroom))
     }
