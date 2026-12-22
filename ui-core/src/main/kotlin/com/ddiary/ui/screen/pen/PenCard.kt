@@ -3,13 +3,19 @@ package com.ddiary.ui.screen.pen
 import android.view.Gravity
 import android.view.ViewGroup
 import android.view.WindowManager
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -21,6 +27,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -33,6 +40,7 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
@@ -43,6 +51,9 @@ import kotlinx.coroutines.delay
 
 private const val CLOSE_AFTER_MS = 8_000L
 private const val MAX_HEIGHT_SHARE = 0.8f
+private val FLICK_PER_SECOND = 125.dp
+private val HANDLE_WIDTH = 32.dp
+private val HANDLE_HEIGHT = 4.dp
 
 /**
  * Reading, Result, Nothing new and Error as a card at the bottom of the screen. It has its own window, because an
@@ -64,6 +75,7 @@ internal fun penCard(state: PenSheetUiState, controller: PenSheetController) {
         bottomWindowWithoutScrim()
         var dragged by remember { mutableFloatStateOf(0f) }
         val dismissAfter = with(LocalDensity.current) { DdiaryDimensions.listRowMinHeight.toPx() }
+        val flick = with(LocalDensity.current) { FLICK_PER_SECOND.toPx() }
         val close = stringResource(R.string.nfc_pen_close)
         Surface(
             modifier = Modifier
@@ -75,8 +87,8 @@ internal fun penCard(state: PenSheetUiState, controller: PenSheetController) {
                     state = rememberDraggableState { dragged = (dragged + it).coerceAtLeast(0f) },
                     orientation = Orientation.Vertical,
                     enabled = state.isDismissible,
-                    onDragStopped = {
-                        if (dragged > dismissAfter) controller.onDismiss()
+                    onDragStopped = { velocity ->
+                        if (dragged > dismissAfter || (dragged > 0f && velocity > flick)) controller.onDismiss()
                         dragged = 0f
                     },
                 )
@@ -89,23 +101,41 @@ internal fun penCard(state: PenSheetUiState, controller: PenSheetController) {
                         }
                     }
                 }
-                .semantics {
-                    if (state.isDismissible) {
-                        customActions = listOf(
-                            CustomAccessibilityAction(close) {
-                                controller.onDismiss()
-                                true
-                            },
-                        )
-                    }
-                },
+                .closeAction(close, state.isDismissible, controller::onDismiss),
             shape = MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.surfaceContainer,
             shadowElevation = DdiaryDimensions.space2,
         ) {
-            penCardContent(state, controller)
+            Column {
+                if (state.isDismissible) swipeHandle()
+                penCardContent(state, controller)
+            }
         }
     }
+}
+
+/** Closing for a screen reader, which has no swipe down. */
+private fun Modifier.closeAction(label: String, enabled: Boolean, onClose: () -> Unit): Modifier = semantics {
+    if (enabled) {
+        customActions = listOf(
+            CustomAccessibilityAction(label) {
+                onClose()
+                true
+            },
+        )
+    }
+}
+
+/** The sign that a swipe down closes the card. */
+@Composable
+private fun ColumnScope.swipeHandle() {
+    Box(
+        modifier = Modifier
+            .align(Alignment.CenterHorizontally)
+            .padding(top = DdiaryDimensions.space2)
+            .size(HANDLE_WIDTH, HANDLE_HEIGHT)
+            .background(MaterialTheme.colorScheme.outlineVariant, CircleShape),
+    )
 }
 
 /**

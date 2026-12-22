@@ -74,7 +74,7 @@ class PenSheetUiTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("Saved to the diary").assertIsDisplayed()
-        composeRule.onNodeWithText("Fiasp · site: Not set").assertIsDisplayed()
+        composeRule.onNodeWithText("Fiasp · site: not set").assertIsDisplayed()
         composeRule.onNodeWithText("Remove from the diary").assertIsDisplayed()
         composeRule.onNodeWithText("Done").assertDoesNotExist()
     }

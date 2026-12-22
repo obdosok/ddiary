@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.unit.dp
 import com.ddiary.domain.insulin.PenScan
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -188,6 +189,21 @@ class PenCardTest {
         card().performTouchInput { swipeDown(startY = centerY, endY = centerY + 600f) }
         settle()
 
+        assertClosed()
+    }
+
+    @Test
+    fun aShortQuickSwipeClosesTheCardAndASlowOneDoesNot() {
+        show()
+        read(1)
+        val short = with(composeRule.density) { 40.dp.toPx() }
+
+        card().performTouchInput { swipeDown(startY = centerY, endY = centerY + short, durationMillis = 2_000) }
+        settle()
+        assertOpen()
+
+        card().performTouchInput { swipeDown(startY = centerY, endY = centerY + short, durationMillis = 80) }
+        settle()
         assertClosed()
     }
 

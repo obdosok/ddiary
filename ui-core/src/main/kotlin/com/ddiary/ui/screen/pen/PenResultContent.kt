@@ -58,7 +58,8 @@ private fun nothingNew(insulinName: String) {
 @Composable
 private fun ColumnScope.savedDoses(state: PenSheetUiState.Result, controller: PenSheetController) {
     val typography = DdiaryTypography.from(MaterialTheme.typography)
-    val siteText = state.site?.let { injectionSiteLabel(it) } ?: stringResource(R.string.insulin_site_not_set)
+    val siteText = state.site?.let { injectionSiteLabel(it) } 
+        ?: stringResource(R.string.insulin_site_not_set).replaceFirstChar { it.lowercase() }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
