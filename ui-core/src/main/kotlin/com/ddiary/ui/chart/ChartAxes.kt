@@ -14,8 +14,13 @@ import java.time.format.FormatStyle
 private const val MILLIS_PER_SECOND = 1_000L
 private const val MILLIS_PER_HOUR = 3_600_000L
 private const val MILLIS_PER_DAY = 86_400_000L
-private const val SIX_HOURS_MS = 6 * MILLIS_PER_HOUR
-private const val TWENTY_FOUR_HOURS_MS = 24 * MILLIS_PER_HOUR
+private const val MILLIS_PER_MINUTE = 60_000L
+private const val TWO_HOURS_MS = 2 * MILLIS_PER_HOUR
+private const val EIGHT_HOURS_MS = 8 * MILLIS_PER_HOUR
+private const val FOURTEEN_HOURS_MS = 14 * MILLIS_PER_HOUR
+private const val THIRTY_HOURS_MS = 30 * MILLIS_PER_HOUR
+private const val HALF_HOUR_MS = 30 * MILLIS_PER_MINUTE
+private const val TWO_HOUR_TICK_STEP_MS = 2 * MILLIS_PER_HOUR
 private const val SIX_HOUR_TICK_STEP_MS = 6 * MILLIS_PER_HOUR
 private const val MIN_Y_MG_DL = 40.0
 private const val DEFAULT_MAX_Y_MG_DL = 250.0
@@ -134,13 +139,16 @@ class ChartAxes(
     }
 
     private fun buildXTicks(): List<XTick> {
+        val span = viewport.spanMillis
         val stepMs = when {
-            viewport.spanMillis <= SIX_HOURS_MS -> MILLIS_PER_HOUR
-            viewport.spanMillis <= TWENTY_FOUR_HOURS_MS -> SIX_HOUR_TICK_STEP_MS
+            span <= TWO_HOURS_MS -> HALF_HOUR_MS
+            span <= EIGHT_HOURS_MS -> MILLIS_PER_HOUR
+            span <= FOURTEEN_HOURS_MS -> TWO_HOUR_TICK_STEP_MS
+            span <= THIRTY_HOURS_MS -> SIX_HOUR_TICK_STEP_MS
             else -> MILLIS_PER_DAY
         }
         val ticks = localWallTicks(viewport.startUtcMs, viewport.endUtcMs, stepMs, offsetSecondsAt)
-        return if (viewport.spanMillis <= TWENTY_FOUR_HOURS_MS) {
+        return if (span <= THIRTY_HOURS_MS) {
             ticks.map { timeTick(it) }
         } else {
             ticks.map { dateTick(it) }
