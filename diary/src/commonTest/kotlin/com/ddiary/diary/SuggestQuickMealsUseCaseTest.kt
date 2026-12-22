@@ -195,11 +195,43 @@ class SuggestQuickMealsUseCaseTest {
         meals.emitMeals(
             listOf(
                 manual("a", "Lunch", now - 2 * DAY + SIX_HOURS, "Rice"),
-                manual("b", "Lunch", now - DAY + SIX_HOURS, "Pasta"),
+                manual("b", "Lunch", now - DAY + SIX_HOURS, "Pasta").withCarbsPerGram(0.3),
             ),
         )
 
         assertEquals(listOf("Lunch", "Lunch"), useCase.observe().first().map { it.name })
+    }
+
+    @Test
+    fun pastRowsWithTheSameNameAndWholeCarbsAreOneNewestRowWithTheirCountsAddedUp() = runTest {
+        meals.emitMeals(
+            listOf(
+                manual("a1", "Lunch", now - DAY, "Rice"),
+                manual("a2", "Lunch", now - 2 * DAY, "Rice"),
+                manual("b1", " lunch ", now - 3 * DAY, "Pasta").withCarbsPerGram(0.012),
+                manual("b2", "LUNCH", now - 4 * DAY, "Pasta"),
+            ),
+        )
+
+        val row = useCase.observe().first().single()
+
+        assertEquals("Lunch", row.name)
+        assertEquals("Rice", row.draft.components.single().name)
+        assertEquals(4, row.usualCount)
+        assertEquals(QuickMealReason.USUAL_TIME, row.reason)
+    }
+
+    @Test
+    fun rowsWithoutCarbsAreTwinsOfEachOtherButNotOfARowWithCarbs() = runTest {
+        meals.emitMeals(
+            listOf(
+                imported("a", "Soup", now - DAY + SIX_HOURS, carbs = null),
+                imported("b", "soup", now - 2 * DAY + SIX_HOURS, carbs = null),
+                manual("c", "Soup", now - 3 * DAY + SIX_HOURS).withCarbsPerGram(0.0),
+            ),
+        )
+
+        assertEquals(listOf(null, 0.0), useCase.observe().first().map { it.carbsGrams })
     }
 
     @Test
@@ -278,6 +310,12 @@ class SuggestQuickMealsUseCaseTest {
             externalId = null,
             updatedAtMs = at,
         )
+
+    private fun MealReading.withCarbsPerGram(carbs: Double) = copy(
+        meal = meal.copy(
+            components = meal.components.map { it.copy(macrosPerUnit = it.macrosPerUnit.copy(carbsGrams = carbs)) },
+        ),
+    )
 
     private fun favourite(name: String, pinnedAt: Long) = Favourite(
         kind = FavouriteKind.MEAL,

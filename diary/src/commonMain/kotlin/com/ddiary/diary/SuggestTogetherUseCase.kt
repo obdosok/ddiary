@@ -6,6 +6,13 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 /**
+ * The key "Usually together with" compares names by: the part before the first "(" or ",", so "Bread (white), slice"
+ * is "Bread"; the whole name when that part is blank (docs/specs/0004-diary.md).
+ */
+fun togetherNameKey(name: String): String =
+    Favourite.nameKey(name.substringBefore('(').substringBefore(',')).ifEmpty { Favourite.nameKey(name) }
+
+/**
  * Up to three names that co-occur with the already added names in past baskets (docs/specs/0004-diary.md, D183).
  * A basket is the union of the names of a cluster of meals, each within 30 minutes of the previous one; a meal's
  * names are its component names, or its title when it has no components. Names and times only (Level A).
@@ -13,7 +20,7 @@ import kotlinx.coroutines.flow.map
 class SuggestTogetherUseCase(private val meals: MealRepository) {
 
     fun observe(added: List<String>): Flow<List<TogetherSuggestion>> {
-        val addedKeys = added.map { Favourite.nameKey(it) }.filter { it.isNotEmpty() }.toSet()
+        val addedKeys = added.map { togetherNameKey(it) }.filter { it.isNotEmpty() }.toSet()
         return meals.observeLatestMeals(READ_LIMIT).map { latest ->
             if (addedKeys.isEmpty()) emptyList() else rank(latest, addedKeys)
         }
@@ -64,9 +71,9 @@ class SuggestTogetherUseCase(private val meals: MealRepository) {
         val time = eventTime.utcEpochMs
         val title = meal.text.trim()
         val found = if (meal.components.isNotEmpty()) {
-            meal.components.map { Occurrence(Favourite.nameKey(it.name), time, it.toRepeatComponent()) }
+            meal.components.map { Occurrence(togetherNameKey(it.name), time, it.toRepeatComponent()) }
         } else {
-            listOf(Occurrence(Favourite.nameKey(title), time, titleComponent(title)))
+            listOf(Occurrence(togetherNameKey(title), time, titleComponent(title)))
         }
         return found.filter { it.key.isNotEmpty() }
     }
