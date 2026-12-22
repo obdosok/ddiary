@@ -16,12 +16,23 @@ fun lastBolusWithinWindow(doses: List<WidgetBolus>, nowMs: Long): WidgetBolus? =
         .maxByOrNull { it.timeMs }
 
 /**
- * "IOB 1.2 · 4 U · 35 min": insulin on board with one decimal, then the last bolus and its age. A failed snapshot
- * ([iobUnits] null or not finite) reads "IOB —", never 0. A fact about past doses only, no advice (spec 10.12).
+ * "IOB 1.2 · COB 24 · 4 U · 35 min": insulin on board with one decimal, carbs on board in whole grams, then the
+ * last bolus and its age. A failed snapshot (null or not finite) reads "IOB — · COB —", never 0. Facts about past
+ * records only, no advice (spec 10.12).
  */
-fun widgetInsulinLine(iobUnits: Double?, doses: List<WidgetBolus>, nowMs: Long, labels: WidgetLevelFLabels): String {
+fun widgetInsulinLine(
+    iobUnits: Double?,
+    cobGrams: Double?,
+    doses: List<WidgetBolus>,
+    nowMs: Long,
+    labels: WidgetLevelFLabels,
+): String {
     val iob = iobUnits?.takeIf { it.isFinite() }?.let { String.format(labels.locale, "%.1f", it) } ?: UNKNOWN
-    val parts = mutableListOf(String.format(Locale.ROOT, labels.iobTemplate, iob))
+    val cob = cobGrams?.takeIf { it.isFinite() }?.let { String.format(labels.locale, "%.0f", it) } ?: UNKNOWN
+    val parts = mutableListOf(
+        String.format(Locale.ROOT, labels.iobTemplate, iob),
+        String.format(Locale.ROOT, labels.cobTemplate, cob),
+    )
     lastBolusWithinWindow(doses, nowMs)?.let { bolus ->
         parts += String.format(
             Locale.ROOT,

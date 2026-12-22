@@ -32,6 +32,7 @@ import kotlinx.coroutines.runBlocking
 class WidgetLevelFTest {
     private val labels = WidgetLevelFLabels(
         iobTemplate = "IOB %1\$s",
+        cobTemplate = "COB %1\$s",
         lastBolusTemplate = "%1\$s U · %2\$s",
         forecastCaption = "Forecast · a picture, not advice",
         forecastCaptionShort = "Forecast, not advice",
@@ -57,7 +58,7 @@ class WidgetLevelFTest {
     )
 
     private fun snapshot(iob: Double, vararg doses: BolusDose) =
-        ModelSnapshot(NOW, ModelParameterSet(null, null), { error("unused") }, doses.toList(), iob, 0.0)
+        ModelSnapshot(NOW, ModelParameterSet(null, null), { error("unused") }, doses.toList(), iob, 23.6)
 
     private fun inputs(
         forecast: ForecastState = ForecastState.Ready(result(ForecastHealth.OK, 5, 30, 60)),
@@ -73,7 +74,7 @@ class WidgetLevelFTest {
     fun anOkForecastAndTheInsulinLineFillTheExtension() {
         val extension = extend(inputs())
 
-        assertEquals("IOB 1.2 · 4 U · 35 min", extension.extraText)
+        assertEquals("IOB 1.2 · COB 24 · 4 U · 35 min", extension.extraText)
         assertEquals(3, extension.forecast!!.points.size)
         assertEquals("Forecast, not advice", extension.forecast!!.shortCaption)
     }
@@ -96,10 +97,10 @@ class WidgetLevelFTest {
     }
 
     @Test
-    fun aFailedSnapshotGivesIobDashAndTheForecastStays() {
+    fun aFailedSnapshotGivesDashesAndTheForecastStays() {
         val extension = extend(inputs(snapshotAt = { _, _ -> error("boom") }))
 
-        assertEquals("IOB —", extension.extraText)
+        assertEquals("IOB — · COB —", extension.extraText)
         assertNotNull(extension.forecast)
     }
 
@@ -113,7 +114,7 @@ class WidgetLevelFTest {
     }
 
     @Test
-    fun aNewForecastResultOrAnInsulinChangeTriggersARefreshButOtherChangesDoNot() = runBlocking {
+    fun aNewForecastResultOrAnInsulinOrMealChangeTriggersARefreshButOtherChangesDoNot() = runBlocking {
         val forecast = MutableStateFlow<ForecastState>(ForecastState.Loading)
         val changes = MutableSharedFlow<DataChange>(extraBufferCapacity = 4)
         val seen = mutableListOf<Unit>()
@@ -124,9 +125,10 @@ class WidgetLevelFTest {
         forecast.value = ForecastState.Ready(result(ForecastHealth.OK, 5, 10))
         changes.emit(DataChange.GLUCOSE)
         changes.emit(DataChange.INSULIN)
+        changes.emit(DataChange.MEAL)
         collector.cancel()
 
-        assertEquals(3, seen.size)
+        assertEquals(4, seen.size)
     }
 
     private companion object {

@@ -275,6 +275,7 @@
     <string name="widget_forecast_caption">Forecast · a picture, not advice</string>
     <string name="widget_forecast_caption_short">Forecast, not advice</string>
     <string name="widget_iob">IOB %1$s</string>
+    <string name="widget_cob">COB %1$s</string>
     <string name="widget_last_bolus">%1$s U · %2$s</string>
 
     <string name="model_params_emptying_solid">Stomach emptying, solid</string>

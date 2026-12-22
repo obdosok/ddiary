@@ -26,7 +26,7 @@ internal class WidgetLevelFInputs(
 )
 
 /**
- * [base] plus the Level F forecast and insulin line (UI spec 0015 section 2). A failed snapshot gives "IOB —";
+ * [base] plus the Level F forecast and insulin line (UI spec 0015 section 2). A failed snapshot gives "IOB — · COB —";
  * only cancellation and errors of the runtime propagate.
  */
 internal suspend fun withWidgetLevelF(
@@ -41,7 +41,7 @@ internal suspend fun withWidgetLevelF(
     val snapshot = outcome.getOrNull()
     val doses = snapshot?.bolusDoses.orEmpty().map { WidgetBolus(it.timeMs, it.units) }
     return base.copy(
-        extraText = widgetInsulinLine(snapshot?.iobUnits, doses, nowMs, labels),
+        extraText = widgetInsulinLine(snapshot?.iobUnits, snapshot?.cobGrams, doses, nowMs, labels),
         forecast = widgetForecast(inputs.forecast(), nowMs, labels),
     )
 }
@@ -60,10 +60,10 @@ internal fun widgetForecast(state: ForecastState, nowMs: Long, labels: WidgetLev
 }
 
 /**
- * Signals that the widget's Level F content changed: a new forecast result or an insulin dose change. The
+ * Signals that the widget's Level F content changed: a new forecast result, or an insulin or meal change. The
  * refresh only reads, so it never produces a signal itself.
  */
 internal fun widgetLevelFTriggers(forecast: Flow<ForecastState>, changes: Flow<DataChange>): Flow<Unit> = merge(
     forecast.map { (it as? ForecastState.Ready)?.result }.distinctUntilChanged().map { },
-    changes.filter { it == DataChange.INSULIN }.map { },
+    changes.filter { it == DataChange.INSULIN || it == DataChange.MEAL }.map { },
 )

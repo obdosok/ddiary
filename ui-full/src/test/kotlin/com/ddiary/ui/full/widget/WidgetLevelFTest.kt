@@ -22,6 +22,7 @@ class WidgetLevelFTest {
     )
     private fun labels(locale: Locale = Locale.US) = WidgetLevelFLabels(
         iobTemplate = "IOB %1\$s",
+        cobTemplate = "COB %1\$s",
         lastBolusTemplate = "%1\$s U · %2\$s",
         forecastCaption = "Forecast · a picture, not advice",
         forecastCaptionShort = "Forecast, not advice",
@@ -32,26 +33,26 @@ class WidgetLevelFTest {
     private fun point(minutesAhead: Long) = ForecastUiPoint(now + minutesAhead * minute, 120.0, 100.0, 140.0)
 
     @Test
-    fun iobAndTheLastBolusAreJoined() {
-        assertEquals("IOB 1.2 · 4 U · 35 min", widgetInsulinLine(1.24, listOf(bolus(35)), now, labels()))
+    fun iobCobAndTheLastBolusAreJoined() {
+        assertEquals("IOB 1.2 · COB 24 · 4 U · 35 min", widgetInsulinLine(1.24, 23.6, listOf(bolus(35)), now, labels()))
     }
 
     @Test
     fun iobUsesTheAppLocaleDecimalSeparator() {
-        val line = widgetInsulinLine(1.24, listOf(bolus(5, 4.5)), now, labels(Locale("ru")))
+        val line = widgetInsulinLine(1.24, 23.6, listOf(bolus(5, 4.5)), now, labels(Locale("ru")))
 
-        assertEquals("IOB 1,2 · 4,5 U · 5 min", line)
+        assertEquals("IOB 1,2 · COB 24 · 4,5 U · 5 min", line)
     }
 
     @Test
     fun aFailedSnapshotReadsAnEmDashNeverZero() {
-        assertEquals("IOB —", widgetInsulinLine(null, emptyList(), now, labels()))
-        assertEquals("IOB —", widgetInsulinLine(Double.NaN, emptyList(), now, labels()))
+        assertEquals("IOB — · COB —", widgetInsulinLine(null, null, emptyList(), now, labels()))
+        assertEquals("IOB — · COB —", widgetInsulinLine(Double.NaN, Double.NaN, emptyList(), now, labels()))
     }
 
     @Test
-    fun zeroIobIsShownAsZero() {
-        assertEquals("IOB 0.0", widgetInsulinLine(0.0, emptyList(), now, labels()))
+    fun zeroIsShownAsZero() {
+        assertEquals("IOB 0.0 · COB 0", widgetInsulinLine(0.0, 0.0, emptyList(), now, labels()))
     }
 
     @Test
@@ -59,13 +60,14 @@ class WidgetLevelFTest {
         val doses = listOf(bolus(200), bolus(150, 3.0), bolus(90, 2.0))
 
         assertEquals(bolus(90, 2.0), lastBolusWithinWindow(doses, now))
-        assertEquals("IOB 1.0 · 3 U · 2 h 30 min", widgetInsulinLine(1.0, listOf(bolus(150, 3.0)), now, labels()))
+        val line = widgetInsulinLine(1.0, 5.0, listOf(bolus(150, 3.0)), now, labels())
+        assertEquals("IOB 1.0 · COB 5 · 3 U · 2 h 30 min", line)
     }
 
     @Test
-    fun noBolusInTheWindowLeavesOnlyIob() {
+    fun noBolusInTheWindowLeavesOnlyIobAndCob() {
         assertNull(lastBolusWithinWindow(listOf(bolus(151), bolus(-5)), now))
-        assertEquals("IOB 1.0", widgetInsulinLine(1.0, listOf(bolus(151)), now, labels()))
+        assertEquals("IOB 1.0 · COB 5", widgetInsulinLine(1.0, 5.0, listOf(bolus(151)), now, labels()))
     }
 
     @Test
