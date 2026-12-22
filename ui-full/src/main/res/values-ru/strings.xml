@@ -251,4 +251,7 @@
     <string name="model_params_duration_hours_minutes">%1$d ч %2$d мин</string>
     <string name="model_params_duration_minutes">%1$d мин</string>
     <string name="model_params_weight_unit">кг</string>
+
+    <!-- watch feed hint, spec 8.2 -->
+    <string name="watch_forecast_hint">через час ~%1$s (%2$s–%3$s)</string>
 </resources>
