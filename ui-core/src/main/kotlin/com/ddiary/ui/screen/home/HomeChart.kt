@@ -91,6 +91,7 @@ fun homeChartCard(
         emptyState = state.emptyState,
         events = state.events,
         activity = state.activity,
+        awayFromLiveEnd = !state.followingNow,
     )
     val bandPresent = !content.activity.isEmpty
     val loadedRange = state.navigation.loadedRange
