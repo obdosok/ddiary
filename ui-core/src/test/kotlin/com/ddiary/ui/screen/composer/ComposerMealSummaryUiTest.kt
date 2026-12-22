@@ -112,12 +112,12 @@ class ComposerMealSummaryUiTest {
         composeRule.waitForIdle()
 
         composeRule.onNode(hasSetTextAction() and hasText("beet soup")).assertIsDisplayed()
-        composeRule.onAllNodesWithText("ADDED").assertCountEquals(0)
+        composeRule.onNodeWithContentDescription("Edit the meal name").assertExists()
         composeRule.onAllNodesWithText("Carbs not set").assertCountEquals(0)
     }
 
     @Test
-    fun aTitleOnlyMealInTheEditorHasNoFavouriteChipAndFooterSaveWritesTheTitle() {
+    fun aTitleOnlyMealInTheEditorHasNoFavouriteChipAndSaveWithoutParsingWritesTheRetypedTitle() {
         val vm = viewModel()
         val stored = storedMeal(text = "beet soup", components = emptyList())
         meals.seed(stored)
@@ -129,7 +129,8 @@ class ComposerMealSummaryUiTest {
 
         composeRule.onNode(hasSetTextAction() and hasText("beet soup")).performTextReplacement("beet soup with bread")
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Save").performClick()
+        // A retyped field is a search: the footer is gone and the result row saves the field text (T10.86).
+        composeRule.onNodeWithText("Save without parsing").performScrollTo().performClick()
         composeRule.waitUntil(5_000L) { meals.updated.isNotEmpty() }
         composeRule.waitForIdle()
 
@@ -143,10 +144,10 @@ class ComposerMealSummaryUiTest {
         meals.seed(storedMeal(text = "beet soup", components = emptyList()))
         composeRule.showComposerSheet(vm)
         typeInField("beet")
-        composeRule.waitUntil(5_000L) { composeRule.onAllNodesWithText("Meal from history · carbs unknown")
+        composeRule.waitUntil(5_000L) { composeRule.onAllNodesWithText("carbs unknown")
             .fetchSemanticsNodes().isNotEmpty() }
 
-        composeRule.onNodeWithText("Meal from history · carbs unknown").performClick()
+        composeRule.onNodeWithText("carbs unknown").performClick()
         composeRule.waitForIdle()
 
         assertEquals("beet soup", vm.state.value.meal.search.query)

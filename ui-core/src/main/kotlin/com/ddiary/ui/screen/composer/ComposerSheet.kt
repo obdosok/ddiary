@@ -26,6 +26,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -107,9 +109,11 @@ internal fun sheetContent(
         ComposerTab.GLUCOSE -> state.glucose.isSaving
         ComposerTab.ACTIVITY -> state.activity.isSaving
     }
+    val nameField = remember { NameFieldTracker() }
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .closesNameFieldOnOutsideTap(nameField)
             .imePadding()
             .padding(
                 start = DdiaryDimensions.screenPadding,
@@ -132,7 +136,9 @@ internal fun sheetContent(
                 typography = typography,
                 onCancel = { viewModel.onDismissRequested() },
             )
-            sheetBody(state, viewModel, onShowOnChart, imeVisible, enabled = !isSaving && !state.isDeleting)
+            CompositionLocalProvider(LocalNameFieldTracker provides nameField) {
+                sheetBody(state, viewModel, onShowOnChart, imeVisible, enabled = !isSaving && !state.isDeleting)
+            }
         }
     }
 }
@@ -173,19 +179,25 @@ private fun ColumnScope.sheetScrollBody(
     onShowOnChart: ((EventTime) -> Unit)?,
     enabled: Boolean,
 ) {
+    // The search screen takes the whole height so the field stays put while results come and go; only the
+    // results scroll there. The nodes above the field leave the tree, the field's own node does not move.
+    val searching = state.searchScreen()
+    val scroll = rememberScrollState()
     Column(
         modifier = Modifier
-            .weight(1f, fill = false)
-            .verticalScroll(rememberScrollState()),
+            .weight(1f, fill = searching)
+            .then(if (searching) Modifier else Modifier.verticalScroll(scroll)),
         verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space4),
     ) {
-        typeTabs(
-            selected = state.selectedTab,
-            onSelected = viewModel::onTabSelected,
-            enabled = state.editingRecordId == null,
-        )
-        timeChip(state = state.time, enabled = enabled, controller = viewModel.timeChip)
-        editorChips(state, viewModel, onShowOnChart, enabled = enabled)
+        if (!searching) {
+            typeTabs(
+                selected = state.selectedTab,
+                onSelected = viewModel::onTabSelected,
+                enabled = state.editingRecordId == null,
+            )
+            timeChip(state = state.time, enabled = enabled, controller = viewModel.timeChip)
+            editorChips(state, viewModel, onShowOnChart, enabled = enabled)
+        }
         when (state.selectedTab) {
             ComposerTab.MEAL -> mealForm(
                 state = state.meal,

@@ -59,7 +59,7 @@ class ComposerMealComponentSheetUiTest {
         assertNull(viewModel.state.value.meal.expandedKey)
         composeRule.onNodeWithText("NUTRITION PER").assertDoesNotExist()
 
-        composeRule.onNodeWithText("Oats").performScrollTo().performClick()
+        composeRule.onComponentRow("Oats").performScrollTo().performClick()
         composeRule.waitForIdle()
 
         assertEquals(viewModel.state.value.meal.components.single().key, viewModel.state.value.meal.expandedKey)
@@ -112,7 +112,7 @@ class ComposerMealComponentSheetUiTest {
         done()
 
         assertEquals("Rolled oats", viewModel.state.value.meal.components.single().nameText)
-        composeRule.onNodeWithText("Rolled oats").performScrollTo().assertIsDisplayed()
+        composeRule.onComponentRow("Rolled oats").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -125,7 +125,7 @@ class ComposerMealComponentSheetUiTest {
         assertNull(viewModel.state.value.meal.expandedKey)
         assertTrue(viewModel.state.value.isOpen)
         assertEquals("30", viewModel.state.value.meal.components.single().carbsText)
-        composeRule.onNodeWithText("Oats").performScrollTo().assertIsDisplayed()
+        composeRule.onComponentRow("Oats").performScrollTo().assertIsDisplayed()
     }
 
     @Test

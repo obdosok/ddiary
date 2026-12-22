@@ -1,5 +1,7 @@
 package com.ddiary.ui.screen.composer
 
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onNodeWithText
@@ -152,3 +154,7 @@ internal fun ComposeContentTestRule.enterInsulinDose(value: String) {
     onNode(hasSetTextAction()).performTextInput(value)
     waitForIdle()
 }
+
+/** A node with this text outside the meal name row, which shows the same automatic name (T10.86). */
+internal fun ComposeContentTestRule.onComponentRow(name: String) =
+    onNode(hasText(name) and !hasContentDescription("Edit the meal name"))

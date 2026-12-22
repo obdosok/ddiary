@@ -14,11 +14,11 @@ class MealFormDetailsTest {
     fun theDetailsToggleOpensAndClosesAndIsNotAChange() = runMealFormTest {
         val h = createMealHarness(scope = this)
 
-        h.controller.onDetailsToggled()
-        assertTrue(h.meal.detailsExpanded)
+        h.controller.onDetailsOpened()
+        assertTrue(h.meal.detailsOpen)
         assertFalse(h.meal.differsFromOpening())
-        h.controller.onDetailsToggled()
-        assertFalse(h.meal.detailsExpanded)
+        h.controller.onDetailsDismissed()
+        assertFalse(h.meal.detailsOpen)
     }
 
     @Test

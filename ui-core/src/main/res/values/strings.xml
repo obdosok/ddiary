@@ -196,14 +196,14 @@
     <string name="meal_sheet_back">‹ Meal</string>
     <string name="meal_sheet_done">Done</string>
     <string name="meal_name_caption">Name</string>
+    <string name="meal_name_edit">Edit the meal name</string>
     <string name="meal_count_label">Count</string>
     <string name="meal_unit_label">Unit</string>
     <string name="meal_nutrition_caption">Nutrition per</string>
     <string name="meal_component_totals">This component: C %1$s g · P %2$s g · F %3$s g · %4$s kcal</string>
     <string name="meal_texture_caption">Texture</string>
     <string name="meal_remove_from_meal">Remove from meal</string>
-    <string name="meal_suggestion_meal">Meal from history · %1$s g carbs, everything as last time</string>
-    <string name="meal_suggestion_meal_no_carbs">Meal from history · carbs unknown</string>
+    <string name="meal_suggestion_meal_no_carbs">carbs unknown</string>
     <string name="meal_suggestion_history">Component from history · %1$s</string>
     <string name="meal_suggestion_library">Food library · %1$s</string>
     <string name="meal_macros_line_unit">1 %1$s (%2$s g): C %3$s · P %4$s · F %5$s</string>
@@ -240,7 +240,6 @@
     <string name="meal_search_meals_caption">Past meals · repeat</string>
     <string name="meal_search_foods_caption">Foods · add to meal</string>
     <string name="meal_food_new">New food \"%1$s\"</string>
-    <string name="meal_details_name">\"%1$s\"</string>
     <string name="meal_details">Meal details</string>
     <string name="meal_details_portion">portion ×%1$s</string>
     <string name="meal_details_duration">over %1$s</string>

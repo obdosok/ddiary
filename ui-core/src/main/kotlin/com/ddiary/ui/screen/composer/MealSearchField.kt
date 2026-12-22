@@ -61,7 +61,6 @@ private const val CROSS_INSET = 0.2f
  * The one entry of the form: a rounded single-line search field at its top (UI spec 0003 section 2a). Focus or text
  * shows the results below it; clear, or the keyboard closing on an empty field, returns to the normal form.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun mealSearchField(
     search: MealSearchState,
@@ -70,13 +69,8 @@ internal fun mealSearchField(
     enabled: Boolean,
 ) {
     val focusManager = LocalFocusManager.current
-    val imeVisible = WindowInsets.isImeVisible
-    var imeWasVisible by remember { mutableStateOf(false) }
-    LaunchedEffect(imeVisible) {
-        if (imeWasVisible && !imeVisible && search.query.isEmpty()) focusManager.clearFocus()
-        imeWasVisible = imeVisible
-    }
-    LaunchedEffect(search.active) { if (!search.active) focusManager.clearFocus() }
+    var hasFocus by remember { mutableStateOf(false) }
+    releaseFocusWithTheSearch(search, hasFocus)
     val scheme = MaterialTheme.colorScheme
     Row(
         modifier = Modifier
@@ -95,7 +89,10 @@ internal fun mealSearchField(
                 .semantics(mergeDescendants = true) {}
                 .heightIn(min = DdiaryDimensions.minTouchTarget)
                 .padding(horizontal = DdiaryDimensions.space2)
-                .onFocusChanged { controller.onSearchFocusChanged(it.isFocused) },
+                .onFocusChanged {
+                    hasFocus = it.isFocused
+                    controller.onSearchFocusChanged(it.isFocused)
+                },
             enabled = enabled,
             singleLine = true,
             textStyle = MaterialTheme.typography.bodyMedium.copy(color = scheme.onSurface),
@@ -122,6 +119,24 @@ internal fun mealSearchField(
             )
         }
     }
+}
+
+/**
+ * The keyboard closing on an empty field, or the search ending, releases the focus, but only this field's: the name
+ * field of a title-only meal can empty the query too.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun releaseFocusWithTheSearch(search: MealSearchState, hasFocus: Boolean) {
+    val focusManager = LocalFocusManager.current
+    val imeVisible = WindowInsets.isImeVisible
+    var imeWasVisible by remember { mutableStateOf(false) }
+    LaunchedEffect(imeVisible) {
+        val keyboardClosed = imeWasVisible && !imeVisible
+        if (keyboardClosed && hasFocus && search.query.isEmpty()) focusManager.clearFocus()
+        imeWasVisible = imeVisible
+    }
+    LaunchedEffect(search.active) { if (!search.active && hasFocus) focusManager.clearFocus() }
 }
 
 @Composable

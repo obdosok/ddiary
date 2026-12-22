@@ -15,3 +15,15 @@ data class MealSearchState(
     val active: Boolean
         get() = focused || query.isNotEmpty()
 }
+
+/** The editor of a meal saved without components (D182): its title is the name and pre-fills the search field. */
+internal fun MealFormUiState.isTitleOnlyEditor(): Boolean =
+    components.isEmpty() && openingComponents.isEmpty() && openingDescription.isNotBlank()
+
+/**
+ * The sheet shows only the title row, the field and the results (UI spec 0003 section 2a, T10.86). A title-only
+ * editor's pre-filled field is not a search until it is focused or retyped, so its name row and Save stay reachable.
+ */
+internal fun MealFormUiState.searchScreen(): Boolean =
+    search.active && !(ai.inFlight && !ai.refining) &&
+        !(isTitleOnlyEditor() && !search.focused && search.query == description)

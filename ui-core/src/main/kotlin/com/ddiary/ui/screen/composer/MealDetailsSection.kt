@@ -6,18 +6,25 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.ddiary.domain.meal.MealDuration
 import com.ddiary.ui.R
 import com.ddiary.ui.theme.DdiaryColors
@@ -29,8 +36,7 @@ private const val SUMMARY_SEPARATOR = " · "
 private const val SLIDER_MIN = 0.25f
 private const val SLIDER_MAX = 3f
 private const val SLIDER_STEPS = 10
-private const val CHEVRON_COLLAPSED = "\u203A"
-private const val CHEVRON_EXPANDED = "\u2304"
+private const val CHEVRON = "\u203A"
 private const val PORTION_MINUS = "\u2212"
 private const val PORTION_PLUS = "+"
 
@@ -41,7 +47,7 @@ private val DURATION_CHOICES = listOf(
     MealChoice(MealDuration.OVER_45, R.string.meal_duration_45),
 )
 
-/** The "Meal details" group: one row with the summary; a tap expands portions and duration in the same group. */
+/** The "Meal details" row with its summary; a tap opens portions and duration in a window (T10.86). */
 @Composable
 internal fun mealDetailsSection(state: MealFormUiState, controller: MealFormController, enabled: Boolean) {
     val typography = DdiaryTypography.from(MaterialTheme.typography)
@@ -50,45 +56,62 @@ internal fun mealDetailsSection(state: MealFormUiState, controller: MealFormCont
     formGroup(caption = null) {
         groupRow(
             modifier = Modifier.heightIn(min = ROW_HEIGHT),
-            onClick = if (enabled) controller::onDetailsToggled else null,
+            onClick = if (enabled) controller::onDetailsOpened else null,
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = stringResource(R.string.meal_details), style = typography.body)
                 Text(text = mealDetailsSummary(state, formatter), style = typography.meta, color = colors.glucoseUnit)
             }
             Text(
-                text = if (state.detailsExpanded) CHEVRON_EXPANDED else CHEVRON_COLLAPSED,
+                text = CHEVRON,
                 style = typography.label,
                 color = colors.glucoseUnit,
                 modifier = Modifier.clearAndSetSemantics {},
             )
         }
-        if (state.detailsExpanded) {
-            groupDivider()
+    }
+    if (state.detailsOpen) mealDetailsDialog(state, controller, enabled, formatter)
+}
+
+/** Changes apply at once, so closing by Done, back or a tap outside never loses them. */
+@Composable
+private fun mealDetailsDialog(
+    state: MealFormUiState,
+    controller: MealFormController,
+    enabled: Boolean,
+    formatter: MealNumberFormatter,
+) {
+    val typography = DdiaryTypography.from(MaterialTheme.typography)
+    Dialog(
+        onDismissRequest = controller::onDetailsDismissed,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Surface(
+            shape = MaterialTheme.shapes.extraLarge,
+            modifier = Modifier.fillMaxWidth().padding(DdiaryDimensions.screenPadding),
+        ) {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(DdiaryDimensions.space3),
-                verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
+                modifier = Modifier
+                    .padding(DdiaryDimensions.screenPadding)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space3),
             ) {
-                nameField(state, controller, enabled)
+                Text(
+                    text = stringResource(R.string.meal_details),
+                    style = typography.title,
+                    modifier = Modifier.semantics { heading() },
+                )
                 portionsControl(state.portionFactor, controller, enabled, formatter)
                 durationControl(state.duration, controller, enabled)
                 mealSectionLabel(stringResource(R.string.meal_texture_note))
+                TextButton(
+                    onClick = controller::onDetailsDismissed,
+                    modifier = Modifier.align(Alignment.End).heightIn(min = DdiaryDimensions.minTouchTarget),
+                ) {
+                    Text(text = stringResource(R.string.meal_sheet_done), style = typography.label)
+                }
             }
         }
-    }
-}
-
-@Composable
-private fun nameField(state: MealFormUiState, controller: MealFormController, enabled: Boolean) {
-    Column(verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space1)) {
-        mealSectionLabel(stringResource(R.string.meal_name_caption))
-        mealCompactField(
-            value = state.description,
-            onValueChange = controller::onDescriptionChanged,
-            modifier = Modifier.fillMaxWidth(),
-            enabled = enabled,
-            config = MealFieldConfig(placeholder = state.mealText().ifEmpty { null }, maxLines = 3),
-        )
     }
 }
 
@@ -111,7 +134,6 @@ private fun mealDetailsSummary(state: MealFormUiState, formatter: MealNumberForm
     val textured = state.components.count { it.texture != null }
     val withSugars = state.components.count { it.sugarsShareOrNull() != null }
     val parts = listOfNotNull(
-        state.mealText().trim().takeIf { it.isNotEmpty() }?.let { stringResource(R.string.meal_details_name, it) },
         stringResource(R.string.meal_details_portion, formatter.formatCount(state.portionFactor)),
         state.duration?.let { duration ->
             if (duration == MealDuration.AT_ONCE) {
