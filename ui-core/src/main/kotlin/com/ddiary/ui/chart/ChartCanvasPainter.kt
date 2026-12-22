@@ -67,6 +67,7 @@ internal data class ChartCanvasVisuals(
     val markers: List<ChartMarker>,
     val activity: ChartActivityVisual? = null,
     val sleep: ChartSleepVisual? = null,
+    val dayLabel: String? = null,
 )
 
 /** Draws the chart layers: background slot, grid, strands, dots, manual diamonds, events, axes, LO/HI. */
@@ -100,6 +101,7 @@ internal class ChartCanvasPainter(
             visuals.sleep?.let { strip ->
                 ChartSleepStripPainter(strip, geometry.size.width, geometry.size.height + gutters.band).paint(this)
             }
+            drawDayLabel()
             drawEdgeLabels()
             drawYLabels()
             drawXLabels()
@@ -216,6 +218,13 @@ internal class ChartCanvasPainter(
             drawPath(path, color = mark.fillColor)
             drawPath(path, color = mark.strokeColor, style = Stroke(width = stroke))
         }
+    }
+
+    private fun DrawScope.drawDayLabel() {
+        val text = visuals.dayLabel ?: return
+        val layout = labels.textMeasurer.measure(text = text, style = labels.style)
+        val top = (-gutters.top + (gutters.top - layout.size.height) / 2f).coerceAtLeast(-gutters.top)
+        drawText(layout, topLeft = Offset(ZERO, top))
     }
 
     private fun DrawScope.drawEdgeLabels() {

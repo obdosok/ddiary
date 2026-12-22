@@ -80,6 +80,13 @@ internal fun chartCanvas(request: ChartCanvasRequest) {
     val activity = rememberChartActivityRender(content)
     val sleep = rememberChartSleepRender(content)
     val palette = chartCanvasPalette()
+    val dayLabel = chartDayLabel(
+        viewport = content.viewport,
+        offsetSecondsAt = content.offsetSecondsAt,
+        locale = content.formatting.locale,
+        rangeTemplate = stringResource(R.string.chart_day_range),
+        away = content.awayFromLiveEnd,
+    )
     val labels = chartCanvasLabels(colors.glucoseUnit)
     val markers = chartMarkers(content, geometry, chartEventLabels(), labels, density)
     val markerTap = remember { ChartMarkerTapController() }
@@ -115,7 +122,7 @@ internal fun chartCanvas(request: ChartCanvasRequest) {
                 gutters = gutters,
                 content = content,
                 slots = slots,
-                visuals = ChartCanvasVisuals(palette, labels, markers, activity.visual, sleep.visual),
+                visuals = ChartCanvasVisuals(palette, labels, markers, activity.visual, sleep.visual, dayLabel),
             ).paint(this)
         }
         chartMarkerLayer(request, geometry, canvasSize, markerTap)

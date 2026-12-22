@@ -379,6 +379,7 @@
     <string name="chart_empty_no_source">Измерения глюкозы появятся здесь после подключения источника данных.</string>
     <string name="chart_summary">График глюкозы, %1$s: последнее %2$s, минимум %3$s, максимум %4$s %5$s. %6$s</string>
     <string name="chart_summary_events">Болюсов: %1$d, базала: %2$d, приёмов пищи: %3$d, измерений глюкометром: %4$d.</string>
+    <string name="chart_day_range">%1$s – %2$s</string>
     <string name="chart_readout">%1$s · %2$s</string>
     <string name="chart_jump_to_date">Перейти к дате</string>
     <string name="chart_fullscreen">На весь экран</string>
