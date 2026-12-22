@@ -29,15 +29,70 @@ class CentralCurveTest {
         curve.forEach { assertEquals(120.0, it, TOLERANCE) }
     }
 
+    private fun start(context: ForecastContext) = assertNotNull(ReadingSmoother.smooth(context.readings, context.nowMs))
+
     @Test
-    fun risingSeriesContinuesTheSlopeThenFlattensWithoutDrift() {
-        val curve = central(baselineContext(readings = ramp(1.0)))
-        val start = at(curve, 0)
-        assertTrue(at(curve, 10) > at(curve, 5) && at(curve, 5) > start)
-        val residual = 30.0
-        assertEquals(at(curve, 20) - residual * (1 - 20.0 / 60), at(curve, 60), 0.5)
-        assertEquals(start, at(curve, 60), 0.5)
-        assertEquals(at(curve, 60), at(curve, 240), TOLERANCE)
+    fun trendMovesOnThenStaysFlatAndNeverTurnsBack() {
+        for (slope in listOf(2.0, -2.0)) {
+            val context = baselineContext(readings = ramp(slope))
+            val curve = central(context)
+            val begin = at(curve, 0)
+            val steps = curve.map { (it - begin) * slope }
+            steps.zipWithNext().forEach { (a, b) ->
+                assertTrue(b >= a - TOLERANCE, "turned back for slope $slope: $curve")
+            }
+            assertTrue(steps.all { it >= -TOLERANCE }, "returned towards the start for slope $slope: $curve")
+            assertEquals(at(curve, 20), at(curve, 240), TOLERANCE)
+            val rate = start(context).ratePerMinute
+            assertEquals(12.5 * rate, at(curve, 240) - begin, 0.1)
+            assertTrue(at(curve, 10) * slope > at(curve, 5) * slope && at(curve, 5) * slope > begin * slope)
+        }
+    }
+
+    @Test
+    fun fromTwentyMinutesTheChangePerStepIsTheNetEffect() {
+        val meal = totalsMeal(NOW_MS, 60.0, FORMER_SLOW_KCAL)
+        val cases = listOf(
+            baselineContext(readings = ramp(1.0), snapshot = strongInsulin()),
+            baselineContext(readings = ramp(1.0), meals = listOf(meal)),
+        )
+        for (context in cases) {
+            val net = assertNotNull(NetEffect.from(context))
+            val curve = central(context)
+            for (minutes in 20 until 240 step GRID_STEP_MINUTES) {
+                val from = NOW_MS + minutes * MINUTE_MS
+                val expected = net.effectBetween(from, from + GRID_STEP_MINUTES * MINUTE_MS)
+                val change = at(curve, minutes + GRID_STEP_MINUTES) - at(curve, minutes)
+                assertEquals(expected, change, TOLERANCE, "at $minutes")
+            }
+        }
+    }
+
+    @Test
+    fun clampingDrawsTheBoundWhileTheRunningValueIsBelowItAndNeverStoresIt() {
+        val snapshot = baselineSnapshot(listOf(BolusDose(NOW_MS - 30 * MINUTE_MS, 10.0, "novorapid")))
+        val context = baselineContext(
+            readings = flatReadings(60.0),
+            snapshot = snapshot,
+            meals = listOf(totalsMeal(NOW_MS - 20 * MINUTE_MS, 150.0, FORMER_SLOW_KCAL)),
+        )
+        val net = assertNotNull(NetEffect.from(context))
+        val curve = central(context)
+        var running = 60.0
+        val runs = (0..48).map { step ->
+            if (step > 0) {
+                val from = NOW_MS + (step - 1) * GRID_STEP_MINUTES * MINUTE_MS
+                val weight = CentralCurve.momentumWeight((2 * step - 1) * GRID_STEP_MINUTES / 2.0)
+                running += (1.0 - weight) * net.effectBetween(from, from + GRID_STEP_MINUTES * MINUTE_MS)
+            }
+            running
+        }
+        val below = runs.indexOfFirst { it < MIN_FORECAST_MG_DL }
+        assertTrue(below >= 0, "running value never below the bound: $runs")
+        val back = (below until runs.size).firstOrNull { runs[it] > MIN_FORECAST_MG_DL }
+        assertNotNull(back, "running value never back above the bound: $runs")
+        for (i in below until back) assertEquals(MIN_FORECAST_MG_DL, curve[i], TOLERANCE, "step $i")
+        assertEquals(runs[back], curve[back], TOLERANCE)
     }
 
     @Test
@@ -47,35 +102,6 @@ class CentralCurveTest {
         val worst = slopes.zipWithNext { a, b -> kotlin.math.abs(b - a) }.max()
         assertTrue(worst <= 1.5, "largest slope change $worst, slopes $slopes")
         assertTrue(at(curve, 120) < at(curve, 20))
-    }
-
-    @Test
-    fun retrospectiveCorrectionIsZeroWithoutAReadingNearThirtyMinutesAgo() {
-        val readings = ramp(1.0, fromMinute = -15)
-        val context = baselineContext(readings = readings)
-        val net = assertNotNull(NetEffect.from(context))
-        val start = assertNotNull(ReadingSmoother.smooth(readings, NOW_MS))
-        assertEquals(0.0, CentralCurve.residual(context, net, start))
-        assertEquals(start.valueMgDl, at(central(context), 60), TOLERANCE)
-    }
-
-    @Test
-    fun retrospectiveCorrectionFadesToZeroAtSixtyMinutes() {
-        val flatThenJump = flatReadings(100.0, spanMinutes = 60).dropLast(1) + ForecastReading(NOW_MS, 140.0)
-        val context = baselineContext(readings = flatThenJump)
-        val net = assertNotNull(NetEffect.from(context))
-        val start = assertNotNull(ReadingSmoother.smooth(flatThenJump, NOW_MS))
-        assertTrue(CentralCurve.residual(context, net, start) > 0.0)
-        assertEquals(start.valueMgDl, at(central(context), 60), TOLERANCE)
-    }
-
-    @Test
-    fun residualIsClampedToFortyMgDl() {
-        val readings = ramp(3.0, end = 300.0)
-        val context = baselineContext(readings = readings)
-        val net = assertNotNull(NetEffect.from(context))
-        val start = assertNotNull(ReadingSmoother.smooth(readings, NOW_MS))
-        assertEquals(40.0, CentralCurve.residual(context, net, start))
     }
 
     @Test

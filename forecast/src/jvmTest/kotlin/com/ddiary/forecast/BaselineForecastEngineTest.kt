@@ -18,7 +18,7 @@ class BaselineForecastEngineTest {
     fun identityAndHorizonOf240MinutesGive49ValidPoints() {
         val result = engine.forecast(baselineContext())
         assertEquals("baseline-physiological", result.modelId)
-        assertEquals(1, result.modelVersion)
+        assertEquals(2, result.modelVersion)
         assertEquals(ForecastHealth.OK, result.health)
         assertEquals(120, result.lowConfidenceFromMinutes)
         assertEquals(49, result.points.size)

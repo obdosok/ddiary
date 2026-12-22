@@ -155,16 +155,25 @@ class PredictiveLowEvaluatorTest {
         kotlin.test.assertFailsWith<IllegalArgumentException> { input(current = Double.NaN) }
     }
 
+    /** Falls 2 mg/dL per minute from 200 to 120, 1 per minute to 76, then creeps down 0.1 per minute above 70. */
+    private fun creepingFall(minutes: Int): Double = when {
+        minutes <= 40 -> 200.0 - 2 * minutes
+        minutes <= 84 -> 120.0 - (minutes - 40)
+        else -> 76.0 - 0.1 * (minutes - 84)
+    }
+
     @Test
-    fun replayOverAFallingSeriesGivesOneAlertAndThenSilence() {
+    fun replayOverAFallThatCreepsTowardTheBoundGivesOneAlertInsideTheMute() {
         val engine = BaselineForecastEngine()
         var state = PredictiveLowState.INITIAL
         val alertsAt = mutableListOf<Int>()
         val hitsIfUnmuted = mutableListOf<Int>()
-        for (k in 0..145 step 5) {
+        for (k in 0..105 step 5) {
             val now = NOW_MS + k * MINUTE_MS
-            val readings = (maxOf(0, k - 60)..k step 5).map { ForecastReading(NOW_MS + it * MINUTE_MS, 200.0 - it) }
-            val current = 200.0 - k
+            val readings = (maxOf(0, k - 60)..k step 5).map {
+                ForecastReading(NOW_MS + it * MINUTE_MS, creepingFall(it))
+            }
+            val current = creepingFall(k)
             val forecast = engine.forecast(ForecastContext(now, readings, baselineSnapshot()))
             val live = PredictiveLowInput(forecast, current, BOUND, now, current <= BOUND, 12)
             val outcome = PredictiveLowEvaluator.evaluate(live, state)
@@ -173,7 +182,9 @@ class PredictiveLowEvaluatorTest {
             if (probe.alert != null) hitsIfUnmuted += k
             state = outcome.state
         }
-        assertEquals(1, alertsAt.size)
-        assertEquals(true, hitsIfUnmuted.count { it > alertsAt.single() } > 0)
+        assertEquals(1, alertsAt.size, "alerts at $alertsAt")
+        val muteEnd = alertsAt.single() + 30
+        assertEquals(true, hitsIfUnmuted.count { it > alertsAt.single() && it < muteEnd } >= 2, "hits $hitsIfUnmuted")
+        assertEquals(true, creepingFall(105) > BOUND)
     }
 }
