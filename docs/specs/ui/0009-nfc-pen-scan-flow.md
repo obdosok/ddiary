@@ -82,6 +82,7 @@
 | `nfc_pen_source_other` | another source | другой источник | source label without its own name |
 | `nfc_pen_mark_air_shot` | It's an air shot | Это прострел | row button |
 | `nfc_pen_mark_dose` | It's a dose | Это укол | row button |
+| `nfc_pen_row_action` | %1$s, %2$s at %3$s | %1$s, %2$s в %3$s | accessibility text of a row button: its label, dose, time |
 | `nfc_pen_undo_import` | Remove from the diary | Убрать из дневника | |
 | `nfc_pen_error_lost_title` | The pen was moved away too early | Ручку убрали слишком рано | |
 | `nfc_pen_error_lost_text` | Hold it again until the result appears. Doses already read are not duplicated. | Приложите ручку ещё раз и держите до результата. Уже прочитанные дозы не продублируются. | |

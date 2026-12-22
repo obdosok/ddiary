@@ -24,7 +24,15 @@ class PenSheetController(
     private val presenter = PenSheetPresenter(dependencies)
     private val mutableState = MutableStateFlow<PenSheetUiState>(PenSheetUiState.Hidden)
     val state: StateFlow<PenSheetUiState> = mutableState.asStateFlow()
-    private var activeReadId: Long? = null
+    private val mutableReadId = MutableStateFlow<Long?>(null)
+
+    /** The read the sheet or card shows now; each read gets its own card window and closing time. */
+    val readId: StateFlow<Long?> = mutableReadId.asStateFlow()
+    private var activeReadId: Long?
+        get() = mutableReadId.value
+        set(value) {
+            mutableReadId.value = value
+        }
     private var pendingRead: PendingRead? = null
     private var savedRecords: Map<String, InsulinRecord> = emptyMap()
 
@@ -125,7 +133,7 @@ class PenSheetController(
         }
     }
 
-    /** Done, Cancel, Got it, back and the scrim; nothing closes the sheet while it reads or writes. */
+    /** Cancel, the scrim, back, a swipe and the card's own time; nothing closes it while it reads or writes. */
     fun onDismiss() {
         val blocked = when (val current = mutableState.value) {
             PenSheetUiState.Reading -> true
