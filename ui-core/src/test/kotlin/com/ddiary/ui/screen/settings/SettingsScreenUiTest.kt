@@ -50,15 +50,13 @@ class SettingsScreenUiTest {
     val composeRule = createComposeRule()
 
     private val insulinEdits = mutableListOf<String?>()
+    private var selectedUnit: DisplayUnit? = null
 
     @Test
     fun showsBothUnitOptionsWithTheStoredOneSelectedAndSemanticHeadings() {
-        showSettings(SettingsUiState(displayUnit = DisplayUnit.MMOL_L))
+        showSettings(SettingsUiState(displayUnit = DisplayUnit.MMOL_L), route = SettingsRoute.DISPLAY)
         val heading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
-        composeRule.onNodeWithText("Settings").assert(heading)
-        composeRule.onNodeWithText("General").assert(heading)
-        composeRule.onNodeWithText("Other").assert(heading)
-        composeRule.onNodeWithText("Insulins").assert(heading)
+        composeRule.onNodeWithText("Display and language").assert(heading)
         composeRule.onNodeWithText("mmol/L")
             .assertIsDisplayed()
             .assertIsSelected()
@@ -68,16 +66,15 @@ class SettingsScreenUiTest {
 
     @Test
     fun tappingMmolCallsTheAction() {
-        var selected: DisplayUnit? = null
-        showSettings(onDisplayUnitSelected = { selected = it })
+        showSettings(route = SettingsRoute.DISPLAY)
         composeRule.onNodeWithText("mmol/L").performClick()
         composeRule.waitForIdle()
-        assertEquals(DisplayUnit.MMOL_L, selected)
+        assertEquals(DisplayUnit.MMOL_L, selectedUnit)
     }
 
     @Test
     fun theErrorBannerShowsWhenTheSaveFails() {
-        showSettings(SettingsUiState(saveError = true))
+        showSettings(SettingsUiState(saveError = true), route = SettingsRoute.DISPLAY)
         composeRule.onNodeWithText("Couldn't save the setting.")
             .assertIsDisplayed()
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
@@ -92,7 +89,7 @@ class SettingsScreenUiTest {
                     settingsScreen(
                         state = SettingsUiState(),
                         actions = SettingsActions(onDisplayUnitSelected = {}),
-                        route = SettingsRoute.LIST,
+                        route = SettingsRoute.DISPLAY,
                         appInfo = SettingsAppInfo(
                             language = SettingsLanguage("English"),
                             about = SettingsAbout(appName = "ddiary", versionText = "0.1.0"),
@@ -113,7 +110,11 @@ class SettingsScreenUiTest {
     @Test
     fun theLanguageRowIsClickableWhenTheAppLanguageIsKnown() {
         var clicks = 0
-        showSettings(language = SettingsLanguage("English"), onLanguageClick = { clicks += 1 })
+        showSettings(
+            language = SettingsLanguage("English"),
+            onLanguageClick = { clicks += 1 },
+            route = SettingsRoute.DISPLAY,
+        )
         composeRule.onNodeWithText("English")
             .assertIsDisplayed()
             .assertHasClickAction()
@@ -126,7 +127,7 @@ class SettingsScreenUiTest {
     @Test
     fun belowAndroid13TheLanguageRowShowsThePhoneLanguageAndIsNotClickable() {
         var clicks = 0
-        showSettings(language = null, onLanguageClick = { clicks += 1 })
+        showSettings(language = null, onLanguageClick = { clicks += 1 }, route = SettingsRoute.DISPLAY)
         composeRule.onNodeWithText("Uses the phone language")
             .assertIsDisplayed()
             .assertTextContains("Language")
@@ -138,11 +139,17 @@ class SettingsScreenUiTest {
 
     @Test
     fun eachRowReadsItsLabelAndValueAsOneNode() {
-        showSettings(language = SettingsLanguage("English"))
+        showSettings(language = SettingsLanguage("English"), route = SettingsRoute.DISPLAY)
         composeRule.onNodeWithText("Language")
             .assertTextContains("English")
             .assertHasClickAction()
         composeRule.onNodeWithText("Glucose units").assertIsDisplayed()
+    }
+
+    @Test
+    fun theAppSectionRowsAreLinksOfAtLeast48Dp() {
+        showSettings(route = SettingsRoute.APP)
+        composeRule.onNodeWithText("Error log").assertHasClickAction().assertHeightIsAtLeast(48.dp)
         composeRule.onNodeWithText("About ddiary")
             .performScrollTo()
             .assertIsDisplayed()
@@ -153,7 +160,7 @@ class SettingsScreenUiTest {
     @Test
     fun theAboutRowOpensAboutThroughTheRouteCallback() {
         val routes = mutableListOf<SettingsRoute>()
-        showSettings(onRouteChange = { routes += it })
+        showSettings(onRouteChange = { routes += it }, route = SettingsRoute.APP)
         composeRule.onNodeWithText("About ddiary").performScrollTo().performClick()
         composeRule.waitForIdle()
         assertEquals(listOf<SettingsRoute>(SettingsRoute.ABOUT), routes)
@@ -161,7 +168,7 @@ class SettingsScreenUiTest {
         composeRule.onNodeWithText("ddiary").assertIsDisplayed().assert(heading)
         composeRule.onNodeWithText("0.1.0").assertIsDisplayed()
         composeRule.onNodeWithText("Not a medical device.").assertIsDisplayed()
-        composeRule.onNodeWithText("General").assertDoesNotExist()
+        composeRule.onNodeWithText("Error log").assertDoesNotExist()
         composeRule.onNodeWithText("About ddiary").assertDoesNotExist()
     }
 
@@ -171,8 +178,10 @@ class SettingsScreenUiTest {
         showSettings(
             state = SettingsUiState(visibleInsulinNames = listOf("Fiasp", "Tresiba", "Lantus")),
             onRouteChange = { routes += it },
+            route = SettingsRoute.INSULINS,
         )
         composeRule.onNodeWithText("Insulins").assertIsDisplayed()
+        composeRule.onNodeWithText("Pen").assertIsDisplayed()
         composeRule.onNodeWithText("Catalog")
             .assertIsDisplayed()
             .assertHasClickAction()
@@ -190,7 +199,10 @@ class SettingsScreenUiTest {
 
     @Test
     fun theInsulinsSectionUsesTheShortSummaryForTwoVisibleNames() {
-        showSettings(state = SettingsUiState(visibleInsulinNames = listOf("Fiasp", "Tresiba")))
+        showSettings(
+            state = SettingsUiState(visibleInsulinNames = listOf("Fiasp", "Tresiba")),
+            route = SettingsRoute.INSULINS,
+        )
         composeRule.onNodeWithText("Catalog")
             .assertIsDisplayed()
             .assertTextContains("Fiasp, Tresiba")
@@ -210,6 +222,7 @@ class SettingsScreenUiTest {
         showSettings(
             state = SettingsUiState(sites = InjectionSitesUiState(sites = sites)),
             onRouteChange = { routes += it },
+            route = SettingsRoute.INSULINS,
         )
         composeRule.onNodeWithText("Injection sites")
             .assertIsDisplayed()
@@ -224,7 +237,7 @@ class SettingsScreenUiTest {
     @Test
     fun theBasalScheduleRowShowsOffReadsItsLabelAndValueAndOpensTheSchedule() {
         val routes = mutableListOf<SettingsRoute>()
-        showSettings(onRouteChange = { routes += it })
+        showSettings(onRouteChange = { routes += it }, route = SettingsRoute.INSULINS)
         composeRule.onNodeWithText("Basal schedule")
             .assertIsDisplayed()
             .assertHasClickAction()
@@ -241,46 +254,20 @@ class SettingsScreenUiTest {
             "tresiba",
             listOf(ScheduledBasalDose(15 * 60, InsulinUnits(13.75))),
         )
-        showSettings(state = SettingsUiState(basalSchedule = schedule))
+        showSettings(state = SettingsUiState(basalSchedule = schedule), route = SettingsRoute.INSULINS)
         composeRule.onNodeWithText("Basal schedule")
             .assertIsDisplayed()
             .assertTextContains("1× a day · 3:00\u202FPM · 13.75 U")
     }
 
     @Test
-    fun fullSectionsSlotRendersBeforeTheOtherGroup() {
+    fun theSensorRowRendersBeforeTheCompanionRowInTheGlucoseGroup() {
         composeRule.setContent {
             DdiaryTheme(darkTheme = false) {
                 settingsScreen(
                     state = SettingsUiState(),
                     actions = SettingsActions(onDisplayUnitSelected = {}),
-                    route = SettingsRoute.LIST,
-                    appInfo = SettingsAppInfo(
-                        language = SettingsLanguage("English"),
-                        about = SettingsAbout(appName = "ddiary", versionText = "0.1.0"),
-                        fullSections = { Text("Full edition slot") },
-                    ),
-                    contentPadding = PaddingValues(),
-                )
-            }
-        }
-        composeRule.waitForIdle()
-        composeRule.onNodeWithText("Other").performScrollTo()
-        val other = composeRule.onNodeWithText("Other").fetchSemanticsNode().boundsInRoot
-        val extra = composeRule.onNodeWithText("Full edition slot")
-        extra.assertIsDisplayed()
-        val extraBounds = extra.fetchSemanticsNode().boundsInRoot
-        assertTrue(extraBounds.bottom <= other.top, "slot $extraBounds should render above Other $other")
-    }
-
-    @Test
-    fun dataSourceRowsSlotRendersAfterTheLevelARowsAndBeforeTheNfcPens() {
-        composeRule.setContent {
-            DdiaryTheme(darkTheme = false) {
-                settingsScreen(
-                    state = SettingsUiState(),
-                    actions = SettingsActions(onDisplayUnitSelected = {}),
-                    route = SettingsRoute.LIST,
+                    route = SettingsRoute.DATA_SOURCES,
                     appInfo = SettingsAppInfo(
                         language = SettingsLanguage("English"),
                         about = SettingsAbout(appName = "ddiary", versionText = "0.1.0"),
@@ -292,28 +279,9 @@ class SettingsScreenUiTest {
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Extra source row").performScrollTo().assertIsDisplayed()
-        val later = composeRule.onNodeWithText("Nightscout, xDrip+, Health Connect")
-            .fetchSemanticsNode().boundsInRoot
+        val companion = composeRule.onNodeWithText("Local companion").fetchSemanticsNode().boundsInRoot
         val extra = composeRule.onNodeWithText("Extra source row").fetchSemanticsNode().boundsInRoot
-        assertTrue(later.bottom <= extra.top, "slot $extra should render below $later")
-    }
-
-    @Test
-    fun otherHeadingDirectlyFollowsTheAiGroupWithoutFullSections() {
-        showSettings()
-        composeRule.onNodeWithText("Other").performScrollTo()
-        val lastSectionRow = composeRule
-            .onNodeWithText("Not set up")
-            .fetchSemanticsNode()
-            .boundsInRoot
-        val other = composeRule.onNodeWithText("Other").fetchSemanticsNode().boundsInRoot
-        val expectedGap = with(composeRule.density) { DdiaryDimensions.sectionGap.toPx() }
-        assertEquals(
-            expectedGap,
-            other.top - lastSectionRow.bottom,
-            1f,
-            "Other $other should directly follow the AI row $lastSectionRow",
-        )
+        assertTrue(extra.bottom <= companion.top, "slot $extra should render above $companion")
     }
 
     @Test
@@ -325,7 +293,7 @@ class SettingsScreenUiTest {
                 ScheduledBasalDose(3 * 60, InsulinUnits(12.5)),
             ),
         )
-        showSettings(state = SettingsUiState(basalSchedule = schedule))
+        showSettings(state = SettingsUiState(basalSchedule = schedule), route = SettingsRoute.INSULINS)
         composeRule.onNodeWithText("Basal schedule")
             .assertIsDisplayed()
             .assertTextContains("2× a day · 3:00\u202FAM, 3:00\u202FPM")
@@ -334,18 +302,18 @@ class SettingsScreenUiTest {
     private fun showSettings(
         state: SettingsUiState = SettingsUiState(),
         language: SettingsLanguage? = SettingsLanguage("English"),
-        onDisplayUnitSelected: (DisplayUnit) -> Unit = {},
         onLanguageClick: () -> Unit = {},
         onRouteChange: (SettingsRoute) -> Unit = {},
+        route: SettingsRoute.Screen = SettingsRoute.LIST,
     ) {
         insulinEdits.clear()
         composeRule.setContent {
-            var route by remember { mutableStateOf<SettingsRoute.Screen>(SettingsRoute.LIST) }
+            var route by remember(route) { mutableStateOf(route) }
             DdiaryTheme(darkTheme = false) {
                 settingsScreen(
                     state = state,
                     actions = SettingsActions(
-                        onDisplayUnitSelected = onDisplayUnitSelected,
+                        onDisplayUnitSelected = { selectedUnit = it },
                         onLanguageClick = onLanguageClick,
                         onRouteChange = { next ->
                             if (next is SettingsRoute.Screen) route = next

@@ -1,10 +1,17 @@
 package com.ddiary.ui.full.forecast
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.view.View
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -23,7 +30,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performTouchInput
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -108,6 +117,49 @@ class WhatIfSliderWidthTest {
     }
 
     @Test
+    fun theThumbFollowsTheFingerInPixelsWhileTheValueStaysInSteps() {
+        val geometry = WhatIfSliderGeometry(widthPx = 400f, thumbRadiusPx = 20f, steps = WHAT_IF_STEPS)
+        val between = geometry.thumbCentreX(3) + 4f
+
+        assertEquals(between, geometry.thumbCentreX(step = 3, fingerX = between))
+        assertEquals(3, geometry.stepAt(between))
+        assertEquals(20f, geometry.thumbCentreX(step = 0, fingerX = -50f), "the thumb stays inside the track")
+        assertEquals(380f, geometry.thumbCentreX(step = WHAT_IF_STEPS, fingerX = 900f))
+        val released = geometry.thumbCentreX(step = 3, fingerX = null)
+        assertEquals(geometry.thumbCentreX(3), released, "released: on the value")
+    }
+
+    @Test
+    fun aDragCutShortByTheEndOfTheForecastLeavesTheThumbOnTheValue() {
+        var enabled by mutableStateOf(false)
+        var step by mutableStateOf(0)
+        lateinit var view: View
+        composeRule.setContent {
+            view = LocalView.current
+            DdiaryTheme(darkTheme = false) {
+                whatIfSlider(step, enabled, { step = it }, WhatIfSliderText(SLIDER, ""), Modifier.width(300.dp))
+            }
+        }
+        val slider = composeRule.onNodeWithContentDescription(SLIDER)
+        val atZero = pixelsOf { view }
+        enabled = true
+        composeRule.waitForIdle()
+        slider.performTouchInput {
+            down(centerLeft)
+            moveTo(center)
+        }
+        composeRule.waitForIdle()
+        assertTrue(step > 0)
+        assertFalse(atZero.contentEquals(pixelsOf { view }), "the thumb has moved")
+
+        enabled = false
+        step = 0
+        composeRule.waitForIdle()
+
+        assertContentEquals(atZero, pixelsOf { view })
+    }
+
+    @Test
     fun onAPhoneAtFontScale13TheSliderTakesTheFreeWidth() {
         val width = sliderWidth(360.dp, 1.3f)
 
@@ -119,6 +171,17 @@ class WhatIfSliderWidthTest {
     @Test
     fun onAWideRowTheSliderIsNotCapped() {
         assertTrue(sliderWidth(600.dp, 1f) > 200.dp)
+    }
+
+    private fun pixelsOf(view: () -> View): IntArray {
+        composeRule.waitForIdle()
+        return composeRule.runOnUiThread {
+            val bitmap = Bitmap.createBitmap(view().width, view().height, Bitmap.Config.ARGB_8888)
+            view().draw(Canvas(bitmap))
+            IntArray(bitmap.width * bitmap.height).also {
+                bitmap.getPixels(it, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+            }
+        }
     }
 
     private object StubSimulator : WhatIfSimulator {

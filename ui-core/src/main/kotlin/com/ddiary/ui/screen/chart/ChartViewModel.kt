@@ -93,7 +93,8 @@ class ChartViewModel(private val dependencies: ChartDependencies) : ViewModel() 
     fun onNow() {
         val now = clock.nowUtcEpochMs()
         val returnedToNow = navigation.onReturnToNow(now)
-        applyViewport(ChartViewport.endingAt(now + mutableState.value.forecastHeadroomMs, DEFAULT_SPAN_MS), now)
+        val headroomMs = mutableState.value.forecastHeadroomMs
+        applyViewport(ChartViewport.endingAt(now + headroomMs, chartDefaultSpanMs(headroomMs)), now)
         if (returnedToNow) observeWindow()
     }
 
@@ -159,7 +160,7 @@ class ChartViewModel(private val dependencies: ChartDependencies) : ViewModel() 
             ChartViewport.endingAt(liveEnd, spanMs)
         } else {
             current.viewport?.panBy(deltaMs = 0L, loadedRange = loadedRange)
-                ?: ChartViewport.endingAt(liveEnd, DEFAULT_SPAN_MS)
+                ?: ChartViewport.endingAt(liveEnd, chartDefaultSpanMs(current.forecastHeadroomMs))
         }
         val points = observation.window.readings
             .filter { it.eventTime.utcEpochMs in loadedFrom..now }

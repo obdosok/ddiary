@@ -17,6 +17,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -42,7 +43,6 @@ import java.util.Locale
 import kotlinx.coroutines.delay
 
 private const val ANNOUNCE_THROTTLE_MS = 400L
-private const val SIMULATION_DEBOUNCE_MS = 50L
 private const val SLIDER_HEIGHT_DP = 48
 
 /** "2.5" or "0": the plain number of the slider's state description, in the user's decimal separator. */
@@ -82,15 +82,14 @@ internal fun whatIfControl(
         onDispose { if (activity?.isChangingConfigurations != true) model.reset() }
     }
     LaunchedEffect(available) { if (!available) model.reset() }
-    LaunchedEffect(model.step, state, whatIf) {
-        model.simulated = when {
-            state !is ForecastUiState.Success -> null
-            model.step == 0 -> state
-            else -> {
-                delay(SIMULATION_DEBOUNCE_MS)
-                whatIf.simulate(whatIfUnits(model.step))
-            }
-        }
+    LaunchedEffect(state, whatIf) {
+        runWhatIfSimulations(
+            steps = snapshotFlow { model.step },
+            live = state,
+            simulator = whatIf,
+            currentStep = { model.step },
+            publish = { model.simulated = it },
+        )
     }
     val reason = forecastReason(state)
     whatIfRow(model.step, available, reason, onStepChange = model::moveTo, modifier = modifier)
@@ -113,7 +112,7 @@ private fun whatIfRow(
         announced = spoken
     }
     val sliderDescription = stringResource(R.string.full_whatif_slider_description)
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier = modifier.padding(start = DdiaryDimensions.space3), verticalAlignment = Alignment.CenterVertically) {
         whatIfLabel(amount, announced)
         whatIfSlider(
             step = step,

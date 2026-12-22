@@ -394,6 +394,7 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
   9. [T10.41](tasks/C10/T10.41-settings-nfc-pens.md) — Settings → NFC pens and the air-shot window (A, R1, M; after 3 and 5)
   10. [T11.32](tasks/C11/T11.32-app-nfc-reader-mode-wiring.md) — NFC reader-mode switch and pen wiring in both apps, NFC in the manifest check (A, R3, S; after T02.44; last; the owner merges)
   11. [T04.44](tasks/C04/T04.44-pen-already-in-diary-rows.md) — "already in the diary" rows on the pen result sheet (A, R2, S; after 6; deferred from T10.16)
+  - [T06.22](tasks/C06/T06.22-pen-read-order-measurement.md) — measure the order and the time of a pen read, the ground for a faster read (A, R1, S; phone feedback).
 
 ### Later: Physiological Model
 
@@ -445,6 +446,7 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
   - Implement non-dosing What-if simulation controller (slider at `0`, band only, never copies into diary).
   - Specify and implement Forecast & What-if Simulator Overlay UI and `:app-full` live-loop wiring.
   - [T10.85](tasks/C10/T10.85-dextrose-row.md) — one-tap logging of dextrose tablets during a low (R3, M; [D447](journal.md)).
+  - [T10.83](tasks/C10/T10.83-forecast-four-hours-and-smooth-what-if.md) — the forecast line of 4 hours and a smooth What-if slider (R3, S; [D445](journal.md)).
   - [T09.18](tasks/C09/T09.18-forecast-inertia-keeps-the-trend.md) — the forecast keeps the movement of the trend, no return to the start value (R3, S; [D444](journal.md)).
   - Design and tasks of the forecast ([ADR 0014](adr/0014-forecast-engine-contract-and-band.md), [spec 0012](specs/0012-forecast.md), [UI spec 0016](specs/ui/0016-forecast-overlay-and-what-if.md)): [T09.10](tasks/C09/T09.10-forecast-module-scaffold.md), [T09.11](tasks/C09/T09.11-meal-speed-class-policy.md), [T09.12](tasks/C09/T09.12-forecast-backtest-and-band-table.md), [T09.13](tasks/C09/T09.13-forecast-provider-wiring.md), [T10.66](tasks/C10/T10.66-forecast-overlay-prototype.md), [T10.67](tasks/C10/T10.67-forecast-overlay-ui.md), [T10.68](tasks/C10/T10.68-what-if-strip.md).
 
@@ -472,6 +474,7 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
   - [T11.61](tasks/C11/T11.61-health-connect-data-sources-row.md) Health Connect row in Settings → Data sources.
   - [T10.77](tasks/C10/T10.77-activity-delete-with-undo.md) delete with undo and [T10.78](tasks/C10/T10.78-activity-sessions-in-history.md) sessions in History, split from T10.75 ([D357](journal.md)).
   - [T10.79](tasks/C10/T10.79-home-chart-plot-height-budget.md) Home plot height budget with the band and y-label spacing ([D358](journal.md)).
+  - [T10.84](tasks/C10/T10.84-settings-start-screen.md) Settings as a short start screen of groups ([D446](journal.md), phone feedback).
   - [T10.81](tasks/C10/T10.81-steps-strip-under-heart-rate.md) the steps strip under the heart rate line, after the sleep strip ([D443](journal.md)).
   - **Phone acceptance items (owner's phone, real data):** the Home card with the activity band present (and later with the sleep strip on the fullscreen chart), in light and dark theme, glucose plot readable and axis labels apart; the expired Health Connect changes token falls back to a fresh backfill ([T11.60](tasks/C11/T11.60-healthconnect-app-wiring-and-permissions.md)). Until then the merged Home card ([T10.17](tasks/C10/T10.17-chart-physical-activity-overlay.md)) counts as unverified.
   - Sleep ([D356](journal.md), after T10.17): [T01.41](tasks/C01/T01.41-sleep-domain-types.md) and [T04.71](tasks/C04/T04.71-sleep-ports-entry-service-and-router.md) domain types, ports and router route (one PR), [T03.36](tasks/C03/T03.36-sleep-session-schema-and-repository.md) schema and repository, [T06.21](tasks/C06/T06.21-ingest-healthconnect-sleep.md) the Health Connect sleep adapter, [T10.76](tasks/C10/T10.76-chart-sleep-strip.md) the chart sleep strip, [T11.62](tasks/C11/T11.62-healthconnect-sleep-wiring-and-permission.md) wiring and `READ_SLEEP`.

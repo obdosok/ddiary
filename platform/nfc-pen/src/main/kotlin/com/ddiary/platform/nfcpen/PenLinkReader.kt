@@ -10,6 +10,7 @@ import com.ddiary.common.Logger
 import com.ddiary.common.Severity
 import com.ddiary.common.TraceId
 import com.ddiary.platform.nfcpen.session.PenSession
+import com.ddiary.platform.nfcpen.session.ReadOrderProbe
 import com.ddiary.platform.nfcpen.session.ReadingMapper
 import com.ddiary.platform.nfcpen.transport.Pause
 import com.ddiary.platform.nfcpen.transport.PenLink
@@ -29,8 +30,9 @@ internal class PenLinkReader(
         val result = try {
             link.connect()
             val scanTime = clock.nowUtcEpochMs()
-            val session = PenSession(ReadingMapper(scanTime, offsets.offsetSecondsAt(scanTime)))
-            PenSessionRunner(link, pause).also { runner = it }.run(session)
+            val probe = ReadOrderProbe(clock::nowUtcEpochMs)
+            val session = PenSession(ReadingMapper(scanTime, offsets.offsetSecondsAt(scanTime)), probe)
+            PenSessionRunner(link, pause).also { runner = it }.run(session).also { logOrder(it, probe) }
         } catch (expectedLoss: IOException) {
             PenReadResult.TagLost
         } catch (expectedStaleTag: SecurityException) {
@@ -40,6 +42,11 @@ internal class PenLinkReader(
             close(link)
         }
         return if (result is PenReadResult.Failure) failed(result, runner?.rejection) else result
+    }
+
+    // Warn is the lowest severity the error log screen shows by default (T06.22).
+    private fun logOrder(result: PenReadResult, probe: ReadOrderProbe) {
+        if (result is PenReadResult.Read) log(Severity.WARN, probe.code(), null)
     }
 
     private fun close(link: PenLink) {

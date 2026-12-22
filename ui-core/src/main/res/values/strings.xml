@@ -618,4 +618,26 @@
     <string name="settings_nfc_pen_forget_confirm">Forget this pen? Doses already saved stay; the next read asks for the insulin again.</string>
     <string name="settings_air_shot_window">Air-shot window</string>
     <string name="settings_air_shot_window_caption">A dose of up to 2 U followed by a larger one from the same pen within this time is marked as an air shot</string>
+    <!-- Settings start screen (T10.84, UI spec 0005) -->
+    <string name="settings_group_diabetes">Diabetes</string>
+    <string name="settings_group_data">Data</string>
+    <string name="settings_group_app">App</string>
+    <string name="settings_range_alerts">Range and alerts</string>
+    <string name="settings_forecast_model">Forecast and model</string>
+    <string name="settings_food_ai">Food and AI</string>
+    <string name="settings_background">Background, widget and watch</string>
+    <string name="settings_display">Display and language</string>
+    <string name="settings_group_pen">Pen</string>
+    <string name="settings_group_glucose">Glucose</string>
+    <string name="settings_group_activity">Activity and sleep</string>
+    <string name="settings_warning_alerts">Notifications are off: alerts will not arrive</string>
+    <string name="settings_warning_reading">Notifications are off: the reading is not shown</string>
+    <string name="settings_warning_action">Turn on</string>
+    <string name="settings_summary_separator">" · "</string>
+    <string name="settings_insulins_basal">Basal %1$s</string>
+    <string name="settings_background_on">On</string>
+    <string name="settings_background_off">Off</string>
+    <string name="settings_background_no_notifications">notifications not allowed</string>
+    <string name="settings_background_no_exact_timing">exact timing not allowed</string>
+    <string name="settings_data_summary_none">No sources yet</string>
 </resources>

@@ -41,7 +41,6 @@ class TargetRangeSectionUiTest {
     @Test
     fun rowShowsTheCurrentRangeInMgDl() {
         showSection()
-        composeRule.onNodeWithText("Full edition").assertIsDisplayed()
         composeRule.onNodeWithText("Target range")
             .assertIsDisplayed()
             .assertHasClickAction()

@@ -6,12 +6,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -23,16 +21,16 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import com.ddiary.ui.R
 import com.ddiary.ui.theme.DdiaryColors
 import com.ddiary.ui.theme.DdiaryDimensions
 import com.ddiary.ui.theme.DdiaryTypography
 
 /**
- * Settings per UI spec 0005: the list (General: units and language; Insulins: catalog and basal
- * schedule; Other: About), the catalog screen, and the About screen; the hoisted route is owned by
- * each app shell. [SettingsAppInfo.fullSections] is the optional Level A slot rendered before
- * Other on the list.
+ * Settings per UI spec 0005: the start screen of three groups, one screen per section, the catalog
+ * screen and the About screen; the hoisted route is owned by each app shell. [SettingsAppInfo.startScroll]
+ * is hoisted by the shell so the start screen keeps its scroll position while a section is open.
  */
 @Composable
 fun settingsScreen(
@@ -43,11 +41,12 @@ fun settingsScreen(
     contentPadding: PaddingValues,
 ) {
     when (route) {
-        SettingsRoute.LIST -> settingsList(
+        SettingsRoute.LIST -> settingsStartScreen(
             state = state,
             actions = actions,
             appInfo = appInfo,
             contentPadding = contentPadding,
+            scrollState = appInfo.startScroll ?: rememberScrollState(),
         )
         SettingsRoute.ABOUT -> aboutScreen(
             appName = appInfo.about.appName,
@@ -65,96 +64,17 @@ fun settingsScreen(
             actions = actions.sites,
             contentPadding = contentPadding,
         )
+        else -> settingsSectionScreen(route, state, actions, appInfo, contentPadding)
     }
 }
 
-@Composable
-private fun settingsList(
-    state: SettingsUiState,
-    actions: SettingsActions,
-    appInfo: SettingsAppInfo,
-    contentPadding: PaddingValues,
-) {
-    val colors = DdiaryColors.from(MaterialTheme.colorScheme)
-    val typography = DdiaryTypography.from(MaterialTheme.typography)
-    Surface(
-        modifier = Modifier.fillMaxSize(),
-        color = colors.screenBackground,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(contentPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(DdiaryDimensions.screenPadding),
-            verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.sectionGap),
-        ) {
-            Text(
-                text = stringResource(R.string.settings_title),
-                style = typography.title,
-                color = colors.glucoseValue,
-                modifier = Modifier.semantics { heading() },
-            )
-            if (state.saveError) {
-                settingsSaveErrorBanner()
-            }
-            settingsGroup(heading = stringResource(R.string.settings_section_general)) {
-                generalSection(
-                    displayUnit = state.displayUnit,
-                    onDisplayUnitSelected = actions.onDisplayUnitSelected,
-                    language = appInfo.language,
-                    onLanguageClick = actions.onLanguageClick,
-                )
-            }
-            insulinsGroup(state = state, actions = actions)
-            settingsGroup(heading = stringResource(R.string.sources_title)) {
-                dataSourcesSection(
-                    state = state.dataSources,
-                    actions = actions.dataSources,
-                    healthConnect = state.healthConnect,
-                    healthConnectActions = actions.healthConnect,
-                )
-                appInfo.dataSourceRows?.invoke()
-                nfcPensSection(state = state.nfcPens, actions = actions.nfcPens)
-            }
-            settingsGroup(heading = stringResource(R.string.background_section)) {
-                backgroundSection(state = state.background, actions = actions.background)
-            }
-            settingsGroup(heading = stringResource(R.string.settings_ai)) {
-                aiSettingsRow(summary = state.ai, onClick = { actions.onRouteChange(SettingsRoute.AI) })
-            }
-            appInfo.fullSections?.invoke()
-            settingsGroup(heading = stringResource(R.string.settings_section_other)) {
-                otherSettingsRows(actions.onRouteChange)
-            }
-        }
-    }
-}
-
-@Composable
-private fun insulinsGroup(state: SettingsUiState, actions: SettingsActions) {
-    settingsGroup(heading = stringResource(R.string.settings_section_insulins)) {
-        insulinsSection(
-            catalogNames = state.visibleInsulinNames,
-            siteOptions = state.sites.sites,
-            basalSchedule = state.basalSchedule,
-            onRouteChange = actions.onRouteChange,
-        )
-        airShotWindowRow(
-            selected = state.nfcPens.airShotWindow,
-            onSelected = actions.nfcPens.onAirShotWindowSelected,
-        )
-    }
-}
-
-/** One titled Settings section (UI spec 0005), public so `:ui-full` renders `full` sections with the same style. */
+/** One titled Settings group (UI spec 0005), public so `:ui-full` renders `full` groups with the same style. */
 @Composable
 fun settingsGroup(
     heading: String,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -163,16 +83,33 @@ fun settingsGroup(
         Text(
             text = heading,
             style = typography.title,
-            color = colors.glucoseValue,
+            color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.semantics { heading() },
         )
-        content()
+        settingsCard(content = content)
+    }
+}
+
+/** The rounded card that holds the rows of a group. */
+@Composable
+fun settingsCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        shape = MaterialTheme.shapes.medium,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = DdiaryDimensions.space3, vertical = DdiaryDimensions.space1),
+        ) { content() }
     }
 }
 
 @Composable
-private fun otherSettingsRows(onRouteChange: (SettingsRoute) -> Unit) {
+internal fun otherSettingsRows(onRouteChange: (SettingsRoute) -> Unit) {
     settingsLinkRow(R.string.settings_about, onClick = { onRouteChange(SettingsRoute.ABOUT) })
+    settingsRowDivider(inset = 0.dp)
     settingsLinkRow(R.string.settings_error_log, onClick = { onRouteChange(SettingsRoute.ERROR_LOG) })
 }
 

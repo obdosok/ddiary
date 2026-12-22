@@ -14,7 +14,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ddiary.ui.full.model.ModelParametersViewModel
 import com.ddiary.ui.full.model.modelParametersRoute
-import com.ddiary.ui.full.model.modelParametersSettingSection
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** The model parameters screen as a shell overlay opened from Settings (UI spec 0019 section 5). */
@@ -36,7 +35,7 @@ internal class ModelParametersShell(
 }
 
 @Composable
-private fun rememberModelParametersShell(): ModelParametersShell {
+internal fun rememberModelParametersShell(): ModelParametersShell {
     val context = LocalContext.current
     val wiring = (context.applicationContext as DdiaryApplication).modelParameters
     val locale = context.resources.configuration.locales[0]
@@ -45,14 +44,6 @@ private fun rememberModelParametersShell(): ModelParametersShell {
         factory = wiring.viewModelFactory(context, locale),
     )
     return remember(viewModel, wiring) { ModelParametersShell(viewModel, wiring.open) }
-}
-
-/** The Settings row "Model parameters" with its summary; opens the screen. */
-@Composable
-internal fun modelParametersSettingRow() {
-    val shell = rememberModelParametersShell()
-    val model = shell.viewModel.state.collectAsStateWithLifecycle().value.model
-    modelParametersSettingSection(model, shell::open)
 }
 
 /** Shows the screen over the shell while it is open; returns true then. Back closes it. */

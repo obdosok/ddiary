@@ -23,7 +23,7 @@ import com.ddiary.ui.R as CoreR
 import com.ddiary.ui.format.GlucoseFormatter
 import com.ddiary.ui.format.UnitLabels
 import com.ddiary.ui.full.R
-import com.ddiary.ui.screen.settings.settingsGroup
+import com.ddiary.ui.screen.settings.settingsCard
 import com.ddiary.ui.theme.DdiaryColors
 import com.ddiary.ui.theme.DdiaryDimensions
 import com.ddiary.ui.theme.DdiaryTypography
@@ -36,13 +36,36 @@ fun targetRangeSection(
     displayUnit: DisplayUnit,
     belowRange: @Composable () -> Unit = {},
 ) {
-    settingsGroup(heading = stringResource(R.string.full_settings_section)) {
+    settingsCard {
         targetRangeRow(range = state.range, displayUnit = displayUnit, onClick = actions.onOpen)
         belowRange()
     }
     state.dialog?.let { dialog ->
         targetRangeDialog(dialog = dialog, actions = actions)
     }
+}
+
+/** The "Range and alerts" start row summary: "70–180 mg/dL · low: on · high: off" (UI spec 0005, 0014). */
+@Composable
+fun rangeAlertsSummary(
+    range: TargetRange,
+    displayUnit: DisplayUnit,
+    lowEnabled: Boolean,
+    highEnabled: Boolean,
+): String {
+    val formatter = rememberGlucoseFormatter()
+    val on = stringResource(R.string.alert_settings_summary_on)
+    val off = stringResource(R.string.alert_settings_summary_off)
+    return stringResource(
+        R.string.range_alerts_summary,
+        stringResource(
+            R.string.full_target_range_value,
+            formatter.formatValue(range.low, displayUnit),
+            formatter.formatValue(range.high, displayUnit),
+            formatter.formatUnit(displayUnit),
+        ),
+        stringResource(R.string.alert_settings_summary, if (lowEnabled) on else off, if (highEnabled) on else off),
+    )
 }
 
 /** Thin window wrapper; [targetRangeDialogContent] renders the same content without a window. */

@@ -109,6 +109,59 @@ class ChartViewModelForecastHeadroomTest {
         assertTrue(state.followingNow)
     }
 
+    @Test
+    fun withAFourHourForecastTheDefaultWindowIsThreeHoursBeforeNowToTheEndOfTheHeadroom() = runChartTest {
+        val (viewModel, _) = liveViewModel()
+
+        viewModel.onChartNavigation(ChartNavigationAction.ForecastHeadroomChanged(FOUR_HOURS_MS))
+
+        val viewport = checkNotNull(viewModel.state.value.viewport)
+        assertEquals(now + FOUR_HOURS_MS, viewport.endUtcMs)
+        assertEquals(now - THREE_HOURS_MS, viewport.startUtcMs)
+        assertTrue(viewModel.state.value.followingNow)
+
+        viewModel.onPan(-HOUR_MS)
+        viewModel.onNow()
+        assertEquals(now - THREE_HOURS_MS, viewModel.state.value.viewport?.startUtcMs)
+        assertEquals(now + FOUR_HOURS_MS, viewModel.state.value.viewport?.endUtcMs)
+    }
+
+    @Test
+    fun losingTheForecastGoesBackToSixHoursEndingNow() = runChartTest {
+        val (viewModel, _) = liveViewModel()
+        viewModel.onChartNavigation(ChartNavigationAction.ForecastHeadroomChanged(FOUR_HOURS_MS))
+
+        viewModel.onChartNavigation(ChartNavigationAction.ForecastHeadroomChanged(0L))
+
+        val viewport = checkNotNull(viewModel.state.value.viewport)
+        assertEquals(now, viewport.endUtcMs)
+        assertEquals(ChartSpan.SIX_HOURS.millis, viewport.spanMillis)
+    }
+
+    @Test
+    fun aHeadroomChangeKeepsAWindowTheUserZoomed() = runChartTest {
+        val (viewModel, _) = liveViewModel()
+        viewModel.onZoom(0.5, now)
+        val zoomed = checkNotNull(viewModel.state.value.viewport).spanMillis
+
+        viewModel.onChartNavigation(ChartNavigationAction.ForecastHeadroomChanged(FOUR_HOURS_MS))
+
+        assertEquals(zoomed, viewModel.state.value.viewport?.spanMillis)
+    }
+
+    @Test
+    fun aHeadroomChangeDoesNotMoveAWindowTheUserPanned() = runChartTest {
+        val (viewModel, _) = liveViewModel()
+        viewModel.onChartNavigation(ChartNavigationAction.ForecastHeadroomChanged(THREE_HOURS_MS))
+        viewModel.onPan(-2 * HOUR_MS)
+        val panned = checkNotNull(viewModel.state.value.viewport)
+
+        viewModel.onChartNavigation(ChartNavigationAction.ForecastHeadroomChanged(FOUR_HOURS_MS))
+
+        assertEquals(panned, viewModel.state.value.viewport)
+        assertFalse(viewModel.state.value.followingNow)
+    }
+
     private data class Live(
         val viewModel: ChartViewModel,
         val repository: ChartFakeGlucoseRepository,
@@ -162,6 +215,7 @@ class ChartViewModelForecastHeadroomTest {
         const val MINUTE_MS = 60_000L
         const val HOUR_MS = 60 * MINUTE_MS
         const val THREE_HOURS_MS = 3 * HOUR_MS
+        const val FOUR_HOURS_MS = 4 * HOUR_MS
         const val FIVE_HOURS_MS = 5 * HOUR_MS
     }
 }
