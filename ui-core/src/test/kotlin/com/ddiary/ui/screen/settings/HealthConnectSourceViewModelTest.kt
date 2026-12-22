@@ -126,6 +126,51 @@ class HealthConnectSourceViewModelTest {
     }
 
     @Test
+    fun aMissingSleepPermissionShowsAccessNeededButKeepsRefreshForActivity() = runRowTest {
+        permissions = true
+        sleepPermission = false
+        statuses.value = syncedStatus
+        val viewModel = createViewModel()
+        runCurrent()
+        assertEquals(HealthConnectRowState.AccessNeeded(refused = false, canRefresh = true), viewModel.state.value.row)
+        sync = {
+            syncCalls++
+            SyncResult.Synced(pages = 1, written = 1, ignored = 0, skipped = 0, unmatchedProduct = 0)
+        }
+        viewModel.onRefresh()
+        runCurrent()
+        assertEquals(1, syncCalls)
+        assertFalse(viewModel.state.value.isSyncing)
+    }
+
+    @Test
+    fun missingActivityPermissionsStillBlockRefreshWhateverTheSleepState() = runRowTest {
+        permissions = false
+        sleepPermission = true
+        val viewModel = createViewModel()
+        runCurrent()
+        assertEquals(HealthConnectRowState.AccessNeeded(refused = false), viewModel.state.value.row)
+        viewModel.onRefresh()
+        runCurrent()
+        assertEquals(0, syncCalls)
+    }
+
+    @Test
+    fun aSleepOnlyRefusalOffersOpenSettingsAndGrantingSleepConnects() = runRowTest {
+        permissions = true
+        sleepPermission = false
+        val viewModel = createViewModel()
+        runCurrent()
+        viewModel.onPermissionResult()
+        runCurrent()
+        assertEquals(HealthConnectRowState.AccessNeeded(refused = true, canRefresh = true), viewModel.state.value.row)
+        sleepPermission = true
+        viewModel.onResumed()
+        runCurrent()
+        assertEquals(HealthConnectRowState.Connected(null), viewModel.state.value.row)
+    }
+
+    @Test
     fun anInstallWhileAwayIsPickedUpOnResume() = runRowTest {
         availability = HealthConnectAvailability.NotInstalled
         val viewModel = createViewModel()
@@ -251,6 +296,7 @@ class HealthConnectSourceViewModelTest {
     private var availability = HealthConnectAvailability.Installed
     private var availabilityFailure: Throwable? = null
     private var permissions = false
+    private var sleepPermission = true
     private var syncCalls = 0
     private var sync: suspend () -> SyncResult = { syncCalls++; SyncResult.Failed }
 
@@ -260,6 +306,7 @@ class HealthConnectSourceViewModelTest {
         HealthConnectSourceDependencies(
             availability = { availabilityFailure?.let { throw it }; availability },
             hasPermissions = { permissions },
+            hasSleepPermission = { sleepPermission },
             syncHealthConnect = { sync() },
             observeSyncStatus = { source ->
                 check(source == SourceId.HEALTH_CONNECT)

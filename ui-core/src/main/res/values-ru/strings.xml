@@ -457,7 +457,7 @@
     <string name="sources_later_status">Позже</string>
     <string name="source_health_connect_not_installed">Health Connect не установлен</string>
     <string name="source_health_connect_update">Обновите Health Connect, чтобы читать активность</string>
-    <string name="source_health_connect_needs_access">Разрешите пульс, шаги и тренировки</string>
+    <string name="source_health_connect_needs_access">Разрешите пульс, шаги, тренировки и сон</string>
     <string name="source_health_connect_connected">Последняя синхронизация %1$s</string>
     <string name="source_health_connect_never_synced">Ещё не синхронизировано</string>
     <string name="source_health_connect_failed">Не удалось прочитать Health Connect. Повторите.</string>

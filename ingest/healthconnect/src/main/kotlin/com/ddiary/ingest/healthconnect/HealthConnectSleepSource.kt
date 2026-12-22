@@ -35,6 +35,11 @@ class HealthConnectSleepSource(
             throw DomainError.Unauthorized()
         }
 
+    companion object {
+        /** Sync cursor and status key of this source, apart from the activity source's `health_connect` row. */
+        val SYNC_KEY = SourceId("health_connect_sleep")
+    }
+
     private fun startBackfill(): HealthConnectSleepCursor.Backfill {
         val now = nowMs()
         return HealthConnectSleepCursor.Backfill(

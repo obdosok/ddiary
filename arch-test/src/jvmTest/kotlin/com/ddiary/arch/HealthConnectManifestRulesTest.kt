@@ -4,14 +4,14 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** The Health Connect additions of the manifest check (D355), identical in both editions. */
+/** The Health Connect additions of the manifest check (D355, D356), identical in both editions. */
 class HealthConnectManifestRulesTest {
     private val editions = listOf(Edition.STORE, Edition.FULL)
 
     private fun violations(edition: Edition, manifest: String) = EditionManifestCheck.violations(manifest, edition)
 
     @Test
-    fun allowsTheThreeReadPermissions() {
+    fun allowsTheFourReadPermissions() {
         editions.forEach { edition ->
             HEALTH_CONNECT_PERMISSIONS.forEach { permission ->
                 assertEquals(emptyList(), violations(edition, validManifest(permission = permission)), permission)
@@ -25,7 +25,9 @@ class HealthConnectManifestRulesTest {
             "android.permission.health.READ_HEALTH_DATA_HISTORY",
             "android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND",
             "android.permission.health.WRITE_STEPS",
-            "android.permission.health.READ_SLEEP",
+            "android.permission.health.WRITE_SLEEP",
+            "android.permission.health.READ_HEART_RATE_VARIABILITY",
+            "android.permission.health.READ_WEIGHT",
         )
         editions.forEach { edition ->
             rejected.forEach { permission ->

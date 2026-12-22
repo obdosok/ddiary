@@ -27,11 +27,12 @@ internal object EditionManifestCheck {
         "android.permission.NFC",
     )
 
-    // Health Connect activity reads (D355): read-only, no history or background access.
+    // Health Connect activity reads (D355) and sleep read (D356): read-only, no history or background access.
     private val healthConnectPermissions = setOf(
         "android.permission.health.READ_HEART_RATE",
         "android.permission.health.READ_STEPS",
         "android.permission.health.READ_EXERCISE",
+        "android.permission.health.READ_SLEEP",
     )
 
     // Direct Libre 2 (ADR 0011 Section 6); BLUETOOTH is install-time and capped at API 30 by the manifest.

@@ -11,12 +11,16 @@ import com.ddiary.diary.MealEntryService
 import com.ddiary.diary.MealRepository
 import com.ddiary.diary.ObserveSyncStatusUseCase
 import com.ddiary.diary.ResolveDefaultInsulinUseCase
+import com.ddiary.diary.SleepEntryService
+import com.ddiary.diary.SleepRepository
 import com.ddiary.diary.SyncCursorRepository
 import com.ddiary.diary.SyncCursorStore
 import com.ddiary.diary.SyncSourceUseCase
 import com.ddiary.domain.PullSource
 import com.ddiary.domain.SourceId
 import com.ddiary.ingest.healthconnect.HealthConnectActivityCursor
+import com.ddiary.ingest.healthconnect.HealthConnectSleepCursor
+import com.ddiary.ingest.healthconnect.HealthConnectSleepSource
 import com.ddiary.ingest.localevents.LocalEventsCursor
 import com.ddiary.platform.logging.LoggingComponents
 import com.ddiary.ui.screen.composer.ComposerRepositories
@@ -26,6 +30,7 @@ import kotlinx.coroutines.launch
 internal class SyncSources(
     val localCompanion: PullSource<LocalEventsCursor>,
     val healthConnect: PullSource<HealthConnectActivityCursor>,
+    val healthConnectSleep: PullSource<HealthConnectSleepCursor>,
 )
 
 internal class SyncWiring(val components: SyncComponents, val foregroundTrigger: ForegroundSyncTrigger)
@@ -34,6 +39,7 @@ internal fun buildIngestionRouter(
     repositories: ComposerRepositories,
     mealRepository: MealRepository,
     activityRepository: ActivityRepository,
+    sleepRepository: SleepRepository,
     logging: LoggingComponents,
 ): IngestionRouter = IngestionRouter(
     glucose = GlucoseEntryService(
@@ -65,6 +71,12 @@ internal fun buildIngestionRouter(
         idGenerator = logging.idGenerator,
         logger = logging.logger,
     ),
+    sleep = SleepEntryService(
+        repository = sleepRepository,
+        clock = logging.clock,
+        idGenerator = logging.idGenerator,
+        logger = logging.logger,
+    ),
 )
 
 /** Each source syncs in its own coroutine so a failing or slow one never holds back the other. */
@@ -92,13 +104,23 @@ internal fun buildSyncWiring(
         store = store,
         scope = scope,
     )
+    val syncHealthConnectSleep = SyncSourceUseCase(
+        source = HealthConnectSleepSource.SYNC_KEY,
+        pullSource = sources.healthConnectSleep,
+        codec = HealthConnectSleepSyncCursorCodec(),
+        router = router,
+        store = store,
+        scope = scope,
+    )
     val trigger = ForegroundSyncTrigger {
         scope.launch { syncLocalCompanion(TraceId(logging.idGenerator.nextId())) }
         scope.launch { syncHealthConnect(TraceId(logging.idGenerator.nextId())) }
+        scope.launch { syncHealthConnectSleep(TraceId(logging.idGenerator.nextId())) }
     }
     val components = SyncComponents(
         syncLocalCompanion = syncLocalCompanion,
         syncHealthConnect = syncHealthConnect,
+        syncHealthConnectSleep = syncHealthConnectSleep,
         observeSyncStatus = ObserveSyncStatusUseCase(cursorRepository),
         confirmNewSourceInstallation = ConfirmNewSourceInstallationUseCase(
             cursors = cursorRepository,

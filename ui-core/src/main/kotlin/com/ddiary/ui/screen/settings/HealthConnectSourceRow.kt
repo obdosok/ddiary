@@ -74,27 +74,49 @@ private fun rowAction(state: HealthConnectSourceUiState, actions: HealthConnectS
         HealthConnectRowState.NeedsUpdate -> OutlinedButton(onClick = actions.onInstall, modifier = buttonModifier) {
             Text(text = stringResource(R.string.source_health_connect_update_action), style = typography.label)
         }
-        is HealthConnectRowState.AccessNeeded -> if (row.refused) {
-            OutlinedButton(onClick = actions.onOpenSettings, modifier = buttonModifier) {
-                Text(text = stringResource(R.string.source_health_connect_open_settings), style = typography.label)
+        is HealthConnectRowState.AccessNeeded -> Row(verticalAlignment = Alignment.CenterVertically) {
+            if (row.canRefresh) {
+                refreshButton(state, actions, buttonModifier)
+                Spacer(modifier = Modifier.width(DdiaryDimensions.space2))
             }
-        } else {
-            Button(onClick = actions.onAllow, modifier = buttonModifier) {
-                Text(text = stringResource(R.string.source_health_connect_allow), style = typography.label)
-            }
+            accessButton(row, actions, buttonModifier)
         }
         is HealthConnectRowState.Connected, is HealthConnectRowState.Failed ->
-            Button(onClick = actions.onRefresh, modifier = buttonModifier) {
-                if (state.isSyncing) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        color = LocalContentColor.current,
-                        strokeWidth = 2.dp,
-                    )
-                    Spacer(modifier = Modifier.width(DdiaryDimensions.space2))
-                }
-                Text(text = stringResource(R.string.common_refresh), style = typography.label)
-            }
+            refreshButton(state, actions, buttonModifier)
+    }
+}
+
+@Composable
+private fun accessButton(
+    row: HealthConnectRowState.AccessNeeded,
+    actions: HealthConnectSourceActions,
+    modifier: Modifier,
+) {
+    val typography = DdiaryTypography.from(MaterialTheme.typography)
+    if (row.refused) {
+        OutlinedButton(onClick = actions.onOpenSettings, modifier = modifier) {
+            Text(text = stringResource(R.string.source_health_connect_open_settings), style = typography.label)
+        }
+    } else {
+        Button(onClick = actions.onAllow, modifier = modifier) {
+            Text(text = stringResource(R.string.source_health_connect_allow), style = typography.label)
+        }
+    }
+}
+
+@Composable
+private fun refreshButton(state: HealthConnectSourceUiState, actions: HealthConnectSourceActions, modifier: Modifier) {
+    val typography = DdiaryTypography.from(MaterialTheme.typography)
+    Button(onClick = actions.onRefresh, modifier = modifier) {
+        if (state.isSyncing) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(18.dp),
+                color = LocalContentColor.current,
+                strokeWidth = 2.dp,
+            )
+            Spacer(modifier = Modifier.width(DdiaryDimensions.space2))
+        }
+        Text(text = stringResource(R.string.common_refresh), style = typography.label)
     }
 }
 

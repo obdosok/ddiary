@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ddiary.diary.ObserveActivityWindowUseCase
+import com.ddiary.diary.ObserveSleepWindowUseCase
 import com.ddiary.diary.ObserveChartWindowUseCase
 import com.ddiary.diary.ObserveDisplayUnitUseCase
 import com.ddiary.diary.SettingsRepository
@@ -65,6 +66,7 @@ internal fun chartSlice(
     glucoseRepository = repositories.glucose,
     observeDisplayUnit = ObserveDisplayUnitUseCase(settingsRepository),
     observeActivityWindow = ObserveActivityWindowUseCase(diary.activity),
+    observeSleepWindow = ObserveSleepWindowUseCase(diary.sleep),
     idGenerator = logging.idGenerator,
     logger = logging.logger,
     clock = logging.clock,

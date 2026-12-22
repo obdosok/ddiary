@@ -9,8 +9,11 @@ sealed interface HealthConnectRowState {
 
     data object NeedsUpdate : HealthConnectRowState
 
-    /** [refused] is true after the system permission screen came back without all permissions. */
-    data class AccessNeeded(val refused: Boolean) : HealthConnectRowState
+    /**
+     * [refused] is true after the system permission screen came back without all permissions.
+     * [canRefresh] is true when only the sleep permission is missing: activity still syncs, so the row keeps Refresh.
+     */
+    data class AccessNeeded(val refused: Boolean, val canRefresh: Boolean = false) : HealthConnectRowState
 
     /** [lastSuccessAtMs] is null before the first successful sync. */
     data class Connected(val lastSuccessAtMs: Long?) : HealthConnectRowState

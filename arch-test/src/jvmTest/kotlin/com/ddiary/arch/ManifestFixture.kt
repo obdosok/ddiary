@@ -70,6 +70,7 @@ internal val HEALTH_CONNECT_PERMISSIONS = listOf(
     "android.permission.health.READ_HEART_RATE",
     "android.permission.health.READ_STEPS",
     "android.permission.health.READ_EXERCISE",
+    "android.permission.health.READ_SLEEP",
 )
 
 internal fun rationaleActivity(
