@@ -98,7 +98,11 @@ fun settingsCard(modifier: Modifier = Modifier, content: @Composable () -> Unit)
         color = MaterialTheme.colorScheme.surfaceContainer,
         shape = MaterialTheme.shapes.medium,
     ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = DdiaryDimensions.space3)) { content() }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = DdiaryDimensions.space3, vertical = DdiaryDimensions.space1),
+        ) { content() }
     }
 }
 
