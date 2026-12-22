@@ -291,4 +291,21 @@
     <string name="model_params_emptying_liquid_invalid">Enter a whole number from 30 to 600</string>
     <string name="model_params_emptying_lag_invalid">Enter a whole number from 0 to 120</string>
     <string name="range_alerts_summary">%1$s · %2$s</string>
+
+    <!-- dextrose row (UI spec 0014, T10.85) -->
+    <string name="full_dextrose_row">Dextrose · %1$s g per tablet</string>
+    <string name="full_dextrose_title">Dextrose</string>
+    <string name="full_dextrose_add">Add</string>
+    <string name="full_dextrose_undo">Undo</string>
+    <plurals name="full_dextrose_count">
+        <item quantity="one">%1$d tablet · %2$s g · %3$s</item>
+        <item quantity="other">%1$d tablets · %2$s g · %3$s</item>
+    </plurals>
+    <string name="full_dextrose_weight_title">Dextrose tablet</string>
+    <string name="full_dextrose_weight_field">Grams of dextrose in one tablet</string>
+    <string name="full_dextrose_weight_error">Enter 0.5 to 20 g</string>
+    <string name="full_dextrose_not_set">Not set</string>
+    <string name="full_dextrose_weight_value">%1$s g</string>
+    <string name="full_dextrose_save_error">Couldn\'t save the tablet.</string>
+    <string name="full_forecast_info_misses">The forecast misses about half of the lows.</string>
 </resources>

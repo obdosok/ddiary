@@ -21,4 +21,9 @@ interface LevelBSettingsStore {
     fun observeAlertSettings(): Flow<AlertSettings>
 
     suspend fun saveAlertSettings(settings: AlertSettings)
+
+    /** Grams of dextrose in one tablet (UI spec 0014); `null` until the user enters it, there is no default. */
+    fun observeDextroseTabletGrams(): Flow<Double?>
+
+    suspend fun saveDextroseTabletGrams(grams: Double)
 }

@@ -130,6 +130,7 @@ private fun forecastInfoDialog(success: ForecastUiState.Success, onClose: () -> 
                 success.defaultInsulinCurveHours?.let {
                     Text(stringResource(R.string.full_forecast_info_body, it))
                 }
+                Text(stringResource(R.string.full_forecast_info_misses))
             }
         },
         confirmButton = {

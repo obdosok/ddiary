@@ -94,5 +94,7 @@ class SettingsStartModelTest {
         assertEquals(SettingsRoute.INSULINS, settingsParentRoute(SettingsRoute.BASAL_SCHEDULE))
         assertEquals(SettingsRoute.APP, settingsParentRoute(SettingsRoute.ABOUT))
         assertEquals(SettingsRoute.APP, settingsParentRoute(SettingsRoute.ERROR_LOG))
+        assertEquals(SettingsRoute.FOOD_AI, settingsParentRoute(SettingsRoute.AI, hasFoodAiSection = true))
+        assertEquals(SettingsRoute.LIST, settingsParentRoute(SettingsRoute.FOOD_AI, hasFoodAiSection = true))
     }
 }

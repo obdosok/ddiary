@@ -2,6 +2,7 @@ package com.ddiary.app.full
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ddiary.ui.full.R as FullR
@@ -28,6 +29,7 @@ internal fun SettingsAppInfo.withFullEntries(
     val modelShell = rememberModelParametersShell()
     val model by modelShell.viewModel.state.collectAsStateWithLifecycle()
     val cgmModel = cgm.rowModel()
+    val dextrose = (LocalContext.current.applicationContext as DdiaryApplication).dextrose
     val low = alerts.settings.lowEnabled
     val high = alerts.settings.highEnabled
     val sensorName = stringResource(FullR.string.cgm_direct_row_title)
@@ -42,6 +44,7 @@ internal fun SettingsAppInfo.withFullEntries(
         forecastModel = SettingsLinkEntry(modelParametersSummary(model.model), modelShell::open),
         dataSourceRows = { directCgmSourceRow(cgmModel, onClick = cgm::open) },
         calibrationRows = { calibrationSettingSection(calibration, calibrationActions(cgm.calibration) {}) },
+        foodAiRows = { dextroseSettingsContent(dextrose) },
         extraSourceNames = if (cgmModel.sensor != null) listOf(sensorName) else emptyList(),
     )
 }

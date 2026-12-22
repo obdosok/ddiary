@@ -3,6 +3,7 @@ package com.ddiary.ui.screen.settings
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
@@ -61,6 +62,13 @@ class SettingsStartScreenUiTest {
         )
         expected.forEach { (title, _) -> composeRule.onNodeWithText(title).performScrollTo().performClick() }
         assertEquals(expected.map { it.second }, routes)
+    }
+
+    @Test
+    fun foodAndAiOpensTheSectionWhenTheAppSuppliesRowsBelowTheAiRow() {
+        show(appInfo = appInfo(foodAiRows = {}))
+        composeRule.onNodeWithText("Food and AI").performScrollTo().performClick()
+        assertEquals(listOf<SettingsRoute>(SettingsRoute.FOOD_AI), routes)
     }
 
     @Test
@@ -149,11 +157,13 @@ class SettingsStartScreenUiTest {
     private fun appInfo(
         rangeAlerts: SettingsRangeAlerts? = null,
         forecastModel: SettingsLinkEntry? = null,
+        foodAiRows: (@Composable () -> Unit)? = null,
     ) = SettingsAppInfo(
         language = SettingsLanguage("English"),
         about = SettingsAbout(appName = "ddiary", versionText = "0.1.0"),
         rangeAlerts = rangeAlerts,
         forecastModel = forecastModel,
+        foodAiRows = foodAiRows,
     )
 
     private fun show(state: SettingsUiState = SettingsUiState(), appInfo: SettingsAppInfo = appInfo()) {

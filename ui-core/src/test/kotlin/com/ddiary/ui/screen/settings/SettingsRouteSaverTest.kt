@@ -39,6 +39,7 @@ class SettingsRouteSaverTest {
             SettingsRoute.BACKGROUND,
             SettingsRoute.DISPLAY,
             SettingsRoute.APP,
+            SettingsRoute.FOOD_AI,
         ).forEach { route ->
             assertEquals(route, with(saver) { scope.save(route) }?.let(saver::restore))
         }

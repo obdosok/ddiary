@@ -23,7 +23,7 @@
 | Diabetes | Insulins | First two insulin names, basal time when set | Section "Insulins": catalog, basal schedule, injection sites; group "Pen": the pens and the air-shot window |
 | Diabetes | Range and alerts (`full`) | Target range, which alerts are on | Section: target range, glucose alerts |
 | Diabetes | Forecast and model (`full`) | The existing model summary | The model parameters screen |
-| Diabetes | Food and AI | The existing AI summary | The AI screen |
+| Diabetes | Food and AI | The existing AI summary | `store`: the AI screen; `full`: section with the AI row and the dextrose tablet ([UI spec 0014](0014-level-b-basics.md)) |
 | Data | Data sources | Names of the sources in use | Section: group "Glucose": direct sensor (`full`), companion, calibration (`full`); group "Activity and sleep": Health Connect |
 | Data | Background, widget and watch | On or off, and what is not allowed | Section with the background rows |
 | App | Display and language | Unit and language | Section: units, language |

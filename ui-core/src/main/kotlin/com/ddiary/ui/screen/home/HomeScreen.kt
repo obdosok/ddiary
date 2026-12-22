@@ -120,6 +120,7 @@ private fun homeFixedSections(
                 onAddClick = { actions.onBasalAddClick(reminder.insulinId, reminder.standardDose) },
             )
         }
+        slots.reminderExtras?.invoke()
         actions.backgroundSetup?.let { backgroundSetupCard(it) }
         if (state.loadError) {
             homeLoadErrorBanner(onRetryLoad = actions.onRetryLoad)

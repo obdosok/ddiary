@@ -287,4 +287,23 @@
     <string name="model_params_emptying_liquid_invalid">Введите целое число от 30 до 600</string>
     <string name="model_params_emptying_lag_invalid">Введите целое число от 0 до 120</string>
     <string name="range_alerts_summary">%1$s · %2$s</string>
+
+    <!-- dextrose row (UI spec 0014, T10.85) -->
+    <string name="full_dextrose_row">Декстроза · %1$s г в таблетке</string>
+    <string name="full_dextrose_title">Декстроза</string>
+    <string name="full_dextrose_add">Добавить</string>
+    <string name="full_dextrose_undo">Отменить</string>
+    <plurals name="full_dextrose_count">
+        <item quantity="one">%1$d таблетка · %2$s г · %3$s</item>
+        <item quantity="few">%1$d таблетки · %2$s г · %3$s</item>
+        <item quantity="many">%1$d таблеток · %2$s г · %3$s</item>
+        <item quantity="other">%1$d таблетки · %2$s г · %3$s</item>
+    </plurals>
+    <string name="full_dextrose_weight_title">Таблетка декстрозы</string>
+    <string name="full_dextrose_weight_field">Граммов декстрозы в одной таблетке</string>
+    <string name="full_dextrose_weight_error">Введите от 0,5 до 20 г</string>
+    <string name="full_dextrose_not_set">Не задано</string>
+    <string name="full_dextrose_weight_value">%1$s г</string>
+    <string name="full_dextrose_save_error">Не удалось сохранить таблетку.</string>
+    <string name="full_forecast_info_misses">Прогноз не видит заранее примерно половину низких.</string>
 </resources>

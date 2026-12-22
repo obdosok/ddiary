@@ -55,9 +55,13 @@ internal fun backgroundSummaryRes(state: BackgroundUiState): List<Int> = listOfN
     R.string.settings_background_no_exact_timing.takeIf { state.exactTimingAllowed == false },
 )
 
-/** The screen back leads to; null on the start screen, where back leaves Settings. */
-fun settingsParentRoute(route: SettingsRoute): SettingsRoute? = when (route) {
+/**
+ * The screen back leads to; null on the start screen, where back leaves Settings. The AI screen sits in the
+ * Food and AI section when [hasFoodAiSection].
+ */
+fun settingsParentRoute(route: SettingsRoute, hasFoodAiSection: Boolean = false): SettingsRoute? = when (route) {
     SettingsRoute.LIST -> null
+    SettingsRoute.AI -> if (hasFoodAiSection) SettingsRoute.FOOD_AI else SettingsRoute.LIST
     SettingsRoute.CATALOG, SettingsRoute.SITES, SettingsRoute.BASAL_SCHEDULE -> SettingsRoute.INSULINS
     SettingsRoute.ABOUT, SettingsRoute.ERROR_LOG -> SettingsRoute.APP
     is SettingsRoute.InsulinEdit -> SettingsRoute.CATALOG

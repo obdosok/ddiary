@@ -119,6 +119,9 @@ class DdiaryApplication : Application(), WidgetDependenciesProvider {
     /** The live forecast job (T09.13); registered with the background service. */
     internal lateinit var forecast: ForecastProvider
 
+    /** The dextrose row of Home and its tablet weight (T10.85); built on first use, after the slices exist. */
+    internal val dextrose: DextroseWiring by lazy { dextroseWiring() }
+
     /** The remembered Forecast chip of the chart (T10.67). */
     internal val forecastOverlaySetting: SharedPreferencesForecastSetting by lazy {
         SharedPreferencesForecastSetting(this)

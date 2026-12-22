@@ -104,7 +104,9 @@ private fun startRowClick(id: SettingsStartRowId, actions: SettingsActions, appI
         SettingsStartRowId.INSULINS -> { { open(SettingsRoute.INSULINS) } }
         SettingsStartRowId.RANGE_ALERTS -> { { open(SettingsRoute.RANGE_ALERTS) } }
         SettingsStartRowId.FORECAST_MODEL -> appInfo.forecastModel?.onClick ?: {}
-        SettingsStartRowId.FOOD_AI -> { { open(SettingsRoute.AI) } }
+        SettingsStartRowId.FOOD_AI -> {
+            { open(if (appInfo.foodAiRows != null) SettingsRoute.FOOD_AI else SettingsRoute.AI) }
+        }
         SettingsStartRowId.DATA_SOURCES -> { { open(SettingsRoute.DATA_SOURCES) } }
         SettingsStartRowId.BACKGROUND -> { { open(SettingsRoute.BACKGROUND) } }
         SettingsStartRowId.DISPLAY -> { { open(SettingsRoute.DISPLAY) } }
