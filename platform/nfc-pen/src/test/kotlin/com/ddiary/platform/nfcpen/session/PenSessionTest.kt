@@ -18,7 +18,7 @@ class PenSessionTest {
     private val scanTime = 1_800_000_000_000L
     private val offset = 7_200
 
-    private fun session() = PenSession(ReadingMapper(scanTime, offset), ReadOrderProbe { 0L })
+    private fun session() = PenSession(ReadingMapper(scanTime, offset), emptyMap())
 
     private fun PenSession.sent(inner: ByteArray): ByteArray = assertIs<SessionStep.Send>(onTurn(inner)).inner
 

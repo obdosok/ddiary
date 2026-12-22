@@ -22,5 +22,7 @@ class PenTagReader(
 
     fun canRead(tag: Tag): Boolean = tag.techList.contains(IsoDep::class.java.name)
 
-    fun read(tag: Tag): PenReadResult = reader.read { IsoDep.get(tag)?.let(::IsoDepLink) }
+    /** [knownCounters]: the newest stored pen counter per serial; the read stops there (spec 0005 section 5). */
+    fun read(tag: Tag, knownCounters: Map<String, Long>): PenReadResult =
+        reader.read(knownCounters) { IsoDep.get(tag)?.let(::IsoDepLink) }
 }

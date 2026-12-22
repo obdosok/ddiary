@@ -61,27 +61,9 @@ class PenLinkReaderTest {
         PenTurn(PenMessages.release()),
     )
 
-    private val twoSegmentCode = "nfcpen.read_order.entries_oldest_first.segment_order_oldest_first." +
-        "segment_count_2.report_count_2.handshake_ms0.transfer_ms0"
+    private val twoSegmentCode = "nfcpen.read_complete.reports_2.ms_0"
 
-    private fun singleSegment(vararg relatives: Long): List<PenTurn> = listOf(
-        PenTurn(PenMessages.association()),
-        PenTurn(PenMessages.configuration()),
-        PenTurn(ByteArray(0)),
-        PenTurn(PenMessages.getResponse()),
-        PenTurn(PenMessages.segmentInfoResponse(listOf(5 to relatives.size.toLong()))),
-        PenTurn(PenMessages.transferResponse(5)),
-        PenTurn(dataReport(1, 1_000, 5, 0, relatives.map { entry(it, 25) })),
-        PenTurn(ByteArray(0)),
-        PenTurn(PenMessages.release()),
-    )
-
-    private fun orderCode(tag: FakeTag): String {
-        scanOf(read(tag))
-        return records.single().eventCode.value
-    }
-
-    private fun read(tag: FakeTag): PenReadResult = reader.read { tag }
+    private fun read(tag: FakeTag): PenReadResult = reader.read(emptyMap()) { tag }
 
     private fun scanOf(result: PenReadResult) = assertIs<PenReadResult.Read>(result).scan
 
@@ -235,7 +217,7 @@ class PenLinkReaderTest {
 
     @Test
     fun aTagWithoutIsoDepIsNotAPenAndNothingIsClosed() {
-        assertEquals(PenReadResult.NotAPen, reader.read { null })
+        assertEquals(PenReadResult.NotAPen, reader.read(emptyMap()) { null })
         assertEquals(listOf(PenLinkReader.NOT_A_PEN), records.map { it.eventCode.value })
     }
 
@@ -338,59 +320,10 @@ class PenLinkReaderTest {
         listOf("SN123456", "NovoPen", "Novo Nordisk", "2.5", "13.0", "60.0", "1990", "900").forEach {
             assertTrue(!text.contains(it), "log leaked $it")
         }
-        assertTrue(records.all { it.severity == Severity.WARN })
+        val (complete, failures) = records.partition { it.eventCode.value == twoSegmentCode }
+        assertTrue(complete.all { it.severity == Severity.INFO })
+        assertTrue(failures.all { it.severity == Severity.WARN })
         assertTrue(records.filter { it.eventCode.value != PenLinkReader.MALFORMED }.all { it.error == null })
         assertTrue(records.all { it.eventCode.value.startsWith("nfcpen.") })
-    }
-
-    @Test
-    fun aNewestFirstPenIsNamedNewestFirst() {
-        assertEquals(
-            "nfcpen.read_order.entries_newest_first.segment_order_single.segment_count_1.report_count_1." +
-                "handshake_ms0.transfer_ms0",
-            orderCode(FakeTag(singleSegment(940, 920, 900))),
-        )
-        assertEquals(Severity.WARN, records.single().severity)
-    }
-
-    @Test
-    fun anOldestFirstPenIsNamedOldestFirst() {
-        assertTrue(orderCode(FakeTag(singleSegment(900, 920, 940))).contains(".entries_oldest_first."))
-    }
-
-    @Test
-    fun aPenWithBothDirectionsIsNamedMixed() {
-        assertTrue(orderCode(FakeTag(singleSegment(900, 940, 920))).contains(".entries_mixed."))
-    }
-
-    @Test
-    fun aSingleEntryHasNoOrderYet() {
-        assertTrue(orderCode(FakeTag(singleSegment(900))).contains(".entries_unknown."))
-    }
-
-    @Test
-    fun segmentsThatComeNewestFirstAreNamedSo() {
-        val script = twoSegmentScript().toMutableList()
-        script[6] = PenTurn(dataReport(1, 2_000, 5, 0, listOf(entry(1_990, 25), entry(1_980, 130))))
-        script[9] = PenTurn(dataReport(2, 2_000, 6, 0, listOf(entry(900, 600))))
-        val code = orderCode(FakeTag(script))
-        assertTrue(code.contains(".entries_newest_first.segment_order_newest_first."), code)
-    }
-
-    @Test
-    fun theOrderIsMeasuredBeforeInvalidEntriesAreDropped() {
-        val script = singleSegment(900, 920, 940).toMutableList()
-        script[6] = PenTurn(dataReport(1, 1_000, 5, 0, listOf(entry(940, 25), entry(920, 0), entry(900, 25))))
-        val tag = FakeTag(script)
-        assertEquals(2, scanOf(read(tag)).readings.size)
-        assertTrue(records.single().eventCode.value.contains(".entries_newest_first."))
-    }
-
-    @Test
-    fun theMeasurementLeavesTheReadingsAndTheLogFreeOfDosesAndSerial() {
-        val text = records.also { read(FakeTag(twoSegmentScript())) }.joinToString { it.toString() }
-        listOf("SN123456", "Novo", "2.5", "13.0", "60.0", "1990", "900", "940").forEach {
-            assertTrue(!text.contains(it), "log leaked $it")
-        }
     }
 }
