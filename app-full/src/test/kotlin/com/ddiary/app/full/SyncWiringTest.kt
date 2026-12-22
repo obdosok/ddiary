@@ -22,6 +22,7 @@ import com.ddiary.ingest.healthconnect.HcHeartRateRecord
 import com.ddiary.ingest.healthconnect.HcHeartRateSample
 import com.ddiary.ingest.healthconnect.HcRecordType
 import com.ddiary.ingest.healthconnect.HcSession
+import com.ddiary.ingest.healthconnect.HcSleepSession
 import com.ddiary.ingest.healthconnect.HcStepsMinute
 import com.ddiary.ingest.healthconnect.HealthConnectActivityCursor
 import com.ddiary.ingest.healthconnect.HealthConnectActivitySource
@@ -154,6 +155,10 @@ class SyncWiringTest {
 
     private class FakeReader : HealthConnectReader {
         override suspend fun checkAccess() = Unit
+
+        override suspend fun checkSleepAccess() = Unit
+
+        override suspend fun readSleepSessions(startMs: Long, endMs: Long): List<HcSleepSession> = emptyList()
 
         override suspend fun readHeartRate(startMs: Long, endMs: Long): List<HcHeartRateRecord> =
             listOf(HcHeartRateRecord("origin", 0, listOf(HcHeartRateSample(HR_AT_MS, 70L))))

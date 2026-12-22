@@ -7,5 +7,6 @@ data class HcChanges(
     val tokenExpired: Boolean = false,
     val upsertedSpans: List<HcSpan> = emptyList(),
     val upsertedSessions: List<HcSession> = emptyList(),
+    val upsertedSleep: List<HcSleepSession> = emptyList(),
     val deletedIds: List<String> = emptyList(),
 )

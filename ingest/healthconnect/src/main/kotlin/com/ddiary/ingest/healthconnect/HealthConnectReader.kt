@@ -13,6 +13,12 @@ interface HealthConnectReader {
 
     suspend fun readSessions(startMs: Long, endMs: Long): List<HcSession>
 
+    /** Like [checkAccess] for the sleep read permission only. */
+    suspend fun checkSleepAccess()
+
+    /** All sleep sessions overlapping `[startMs, endMs)`, every page read. */
+    suspend fun readSleepSessions(startMs: Long, endMs: Long): List<HcSleepSession>
+
     suspend fun changesToken(type: HcRecordType): String
 
     suspend fun changes(token: String): HcChanges
