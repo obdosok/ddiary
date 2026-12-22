@@ -30,17 +30,15 @@ class TimeChipController internal constructor(
         }
     }
 
-    fun onEarlierClicked(minutes: Int) {
-        if (store.current().time.editing) {
-            onLaterClicked(-minutes)
-            return
-        }
-        val selectedLocal = store.current().time.selected.localDateTime()
-        selectLocal(selectedLocal.minusMinutes(minutes.toLong()))
-    }
+    fun onEarlierClicked(minutes: Int) = onLaterClicked(-minutes)
 
+    /** A new record moves in the device's local time like the picker; a record being edited keeps its own offset. */
     fun onLaterClicked(minutes: Int) {
         val current = store.current().time
+        if (!current.editing) {
+            selectLocal(current.selected.localDateTime().plusMinutes(minutes.toLong()))
+            return
+        }
         val shifted = try {
             shiftRecordTime.shift(current.selected, minutes)
         } catch (error: DomainError.Validation) {

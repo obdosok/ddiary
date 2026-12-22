@@ -16,6 +16,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.ddiary.ui.screen.chart.ChartViewModel
 import com.ddiary.ui.screen.composer.ComposerViewModel
 import com.ddiary.ui.screen.composer.activityDeleteDialogHost
 import com.ddiary.ui.screen.composer.composerSnackbarHost
@@ -110,7 +111,7 @@ internal fun appShell(
                 )
                 ShellDestination.HISTORY -> historyScreen(
                     state = historyState,
-                    actions = historyActions(historyViewModel, composerViewModel),
+                    actions = historyActions(historyViewModel, composerViewModel, chart.viewModel, shellViewModel),
                     contentPadding = contentPadding,
                     onRecordClick = composerViewModel::onEditOpened,
                 )
@@ -123,15 +124,22 @@ internal fun appShell(
     composerHost(composerState.isOpen, composerViewModel, chart.viewModel, shellViewModel, openAi)
 }
 
-/** Activity rows: manual opens the composer form, imported its details; both delete via the shared dialog. */
-private fun historyActions(viewModel: HistoryViewModel, composerViewModel: ComposerViewModel) = HistoryActions(
+/** Activity rows: manual opens the composer form, imported its details (with Show on chart); both delete. */
+private fun historyActions(
+    viewModel: HistoryViewModel,
+    composerViewModel: ComposerViewModel,
+    chart: ChartViewModel,
+    shell: ShellViewModel,
+) = HistoryActions(
     onRetryLoad = viewModel::onRetryLoad,
     onLoadEarlier = viewModel::onLoadEarlier,
     onSearchQueryChanged = viewModel::onSearchQueryChanged,
+    onShowAirShotsChanged = viewModel::onShowAirShotsChanged,
     photoThumbnails = viewModel.photoThumbnails,
     activity = HistoryActivityActions(
         onEdit = composerViewModel.activityForm.editing::onEditOpened,
         onDelete = composerViewModel.activityForm.deleting::onDeleteRequested,
+        onShowOnChart = { time -> showOnChart(chart, shell, time) },
     ),
 )
 

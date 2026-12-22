@@ -13,6 +13,8 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -100,6 +102,7 @@ fun historyScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun historySearchSection(state: HistoryUiState, actions: HistoryActions) {
     val showSearch = state.searchQuery.isNotBlank() || state.days.isNotEmpty() || state.hasMore
@@ -111,6 +114,14 @@ private fun historySearchSection(state: HistoryUiState, actions: HistoryActions)
                 horizontal = DdiaryDimensions.screenPadding,
                 vertical = DdiaryDimensions.space2,
             ),
+        )
+    }
+    if (state.hasAirShots) {
+        FilterChip(
+            selected = state.showAirShots,
+            onClick = { actions.onShowAirShotsChanged(!state.showAirShots) },
+            label = { Text(stringResource(R.string.history_show_air_shots)) },
+            modifier = Modifier.padding(horizontal = DdiaryDimensions.screenPadding),
         )
     }
 }
@@ -143,9 +154,11 @@ private fun historyList(
         state.days.firstNotNullOfOrNull { day -> day.rows.firstOrNull { it.id == id && it.activity != null } }
     }
     val onDelete = actions.activity?.onDelete
-    if (details != null && onDelete != null) {
+    val onShowOnChart = actions.activity?.onShowOnChart
+    if (details?.activity != null && onDelete != null && onShowOnChart != null) {
         historyActivityDetailsDialog(
-            lines = details.activity?.detailLines.orEmpty(),
+            lines = details.activity.detailLines,
+            onShowOnChart = { onShowOnChart(details.activity.start) },
             onDelete = { onDelete(details.id) },
             onDismiss = { detailsId = null },
         )

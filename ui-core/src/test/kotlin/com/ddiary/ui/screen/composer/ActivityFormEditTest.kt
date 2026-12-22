@@ -34,6 +34,17 @@ class ActivityFormEditTest {
     }
 
     @Test
+    fun showOnChartOfAManualSessionTargetsItsStartAndClosesTheEditor() = runActivityTest {
+        val session = activitySession()
+        val viewModel = createActivityViewModel(repositoryWith(session))
+        viewModel.activityForm.editing.onEditOpened(session.id)
+        advanceUntilIdle()
+
+        assertEquals(session.start, viewModel.onShowOnChart())
+        assertFalse(viewModel.state.value.isOpen)
+    }
+
+    @Test
     fun anImportedSessionIsNotOpenedForEditing() = runActivityTest {
         val imported = activitySession(id = "hc1", source = SourceId.HEALTH_CONNECT)
         val viewModel = createActivityViewModel(repositoryWith(imported))

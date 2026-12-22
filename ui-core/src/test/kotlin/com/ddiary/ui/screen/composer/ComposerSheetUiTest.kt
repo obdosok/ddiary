@@ -61,14 +61,18 @@ class ComposerSheetUiTest {
         composeRule.showComposerSheet()
         composeRule.onNodeWithText("Now").assertIsDisplayed()
 
-        composeRule.onNodeWithContentDescription("60 minutes earlier").performClick()
-        composeRule.onNodeWithText(todayLabel(LocalTime.of(11, 30))).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("30 minutes earlier").performClick()
+        composeRule.onNodeWithText(todayLabel(LocalTime.of(12, 0))).assertIsDisplayed()
 
         composeRule.onNodeWithContentDescription("30 minutes earlier").performClick()
-        composeRule.onNodeWithText(todayLabel(LocalTime.of(11, 0))).assertIsDisplayed()
+        composeRule.onNodeWithText(todayLabel(LocalTime.of(11, 30))).assertIsDisplayed()
 
         composeRule.onNodeWithContentDescription("10 minutes earlier").performClick()
-        composeRule.onNodeWithText(todayLabel(LocalTime.of(10, 50))).assertIsDisplayed()
+        composeRule.onNodeWithText(todayLabel(LocalTime.of(11, 20))).assertIsDisplayed()
+
+        composeRule.onNodeWithContentDescription("10 minutes later").performClick()
+        composeRule.onNodeWithText(todayLabel(LocalTime.of(11, 30))).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("60 minutes earlier").assertDoesNotExist()
     }
 
     @Test

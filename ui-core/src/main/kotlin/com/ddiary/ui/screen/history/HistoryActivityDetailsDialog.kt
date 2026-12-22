@@ -19,12 +19,13 @@ import com.ddiary.ui.theme.DdiaryDimensions
 import com.ddiary.ui.theme.DdiaryTypography
 
 /**
- * Read-only details of an imported session; only Delete (hide) is offered, through the shared
- * confirmation (docs/specs/ui/0018-activity-band-and-manual-activity.md section 4).
+ * Read-only details of an imported session; Show on chart and Delete (hide, through the shared
+ * confirmation) are offered (docs/specs/ui/0018-activity-band-and-manual-activity.md section 4).
  */
 @Composable
 internal fun historyActivityDetailsDialog(
     lines: List<String>,
+    onShowOnChart: () -> Unit,
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -39,6 +40,15 @@ internal fun historyActivityDetailsDialog(
                     Text(text = line, style = if (index == 0) typography.body else typography.label)
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(
+                        onClick = {
+                            onDismiss()
+                            onShowOnChart()
+                        },
+                        modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),
+                    ) {
+                        Text(text = stringResource(R.string.editor_show_on_chart))
+                    }
                     TextButton(
                         onClick = {
                             onDismiss()

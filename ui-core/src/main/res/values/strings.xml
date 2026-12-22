@@ -265,6 +265,7 @@
     <string name="history_title">History</string>
     <string name="history_search_hint">Search: “basal”, “Fiasp”</string>
     <string name="history_search_content_description">Search history</string>
+    <string name="history_show_air_shots">Show air shots</string>
     <string name="history_today">Today</string>
     <string name="history_yesterday">Yesterday</string>
     <string name="history_empty">No records yet. Tap ＋ to add the first one.</string>
