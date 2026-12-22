@@ -13,15 +13,6 @@ data class WidgetChart(
     val forecast: ForecastGeometry? = null,
 )
 
-/** The forecast in pixels: the line, the closed band polygon (upper edge forward, lower edge back) and "now". */
-data class ForecastGeometry(val line: List<ChartPx>, val band: List<ChartPx>, val nowX: Float)
-
-/** What the chart draws besides the readings: the Level B target band and the Level F forecast points. */
-data class ChartOverlays(
-    val rangeBandMgDl: Pair<Double, Double>? = null,
-    val forecast: List<WidgetForecastPoint>? = null,
-)
-
 private const val MINUTE_MS = 60_000L
 const val WIDGET_WINDOW_MS = 4 * 60 * MINUTE_MS
 const val WIDGET_GAP_LIMIT_MS = 15 * MINUTE_MS

@@ -1,38 +1,13 @@
 package com.ddiary.ui.full.widget
 
-import android.content.res.Resources
 import com.ddiary.domain.insulin.InsulinUnits
 import com.ddiary.ui.format.InsulinDoseFormatter
-import com.ddiary.ui.full.R
-import com.ddiary.ui.reading.ReadingSummaryDisplay
 import com.ddiary.ui.reading.ageTextBetween
 import java.util.Locale
 
 private const val LAST_BOLUS_WINDOW_MS = 150 * 60_000L
 private const val UNKNOWN = "—"
 private const val SEPARATOR = " · "
-
-/** A rapid-acting dose that is not an air shot; basal and air shots never reach this type (UI spec 0015 section 2). */
-data class WidgetBolus(val timeMs: Long, val units: Double)
-
-/** Localized copy of the insulin line and of the forecast footer; [display] carries the shared age templates. */
-data class WidgetLevelFLabels(
-    val iobTemplate: String,
-    val lastBolusTemplate: String,
-    val forecastCaption: String,
-    val forecastCaptionShort: String,
-    val display: ReadingSummaryDisplay,
-    val locale: Locale,
-)
-
-fun widgetLevelFLabels(resources: Resources, locale: Locale, display: ReadingSummaryDisplay) = WidgetLevelFLabels(
-    iobTemplate = resources.getString(R.string.widget_iob),
-    lastBolusTemplate = resources.getString(R.string.widget_last_bolus),
-    forecastCaption = resources.getString(R.string.widget_forecast_caption),
-    forecastCaptionShort = resources.getString(R.string.widget_forecast_caption_short),
-    display = display,
-    locale = locale,
-)
 
 /** The newest dose of at most 150 minutes ago; a dose time after [nowMs] is ignored. */
 fun lastBolusWithinWindow(doses: List<WidgetBolus>, nowMs: Long): WidgetBolus? =
