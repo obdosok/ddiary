@@ -61,11 +61,11 @@
 | :--- | :--- | :--- |
 | Not installed | "Health Connect is not installed" | **Install** opens the Health Connect page of the store |
 | Needs an update | "Update Health Connect to read activity" | **Update** opens the same page |
-| Access needed | "Allow heart rate, steps and exercise" | **Allow** opens the system permission screen for the three read permissions; after a refusal the row offers **Open settings** |
+| Access needed | "Allow heart rate, steps, exercise and sleep" | **Allow** opens the system permission screen for the four read permissions (heart rate, steps, exercise, sleep); after a refusal the row offers **Open settings**. When only sleep is missing, activity keeps syncing and the row also offers **Refresh** |
 | Connected | "Last sync 5 min ago" (the age updates every minute; "Never synced" before the first sync) | **Refresh** syncs now and shows progress in the row |
 | Failed | "Couldn't read Health Connect. Try again." under the last-sync line | **Refresh** |
 
-- The row reads activity only; it never writes to Health Connect. It asks for no history or background permission: the first sync reads the last 30 days.
+- The row reads activity and sleep only (T11.62: **Refresh** and the foreground sync run both sources, each with its own sync cursor and status); the row's last-sync line is the activity source's. A missing sleep permission never blocks the activity sync. It never writes to Health Connect. It asks for no history or background permission: the first sync reads the last 30 days.
 - A change in the system permission or in the installed app is picked up when the app returns to the foreground.
 
 ## 3. States (Empty, Loading, Error, Success)
@@ -111,7 +111,7 @@
 | `source_health_connect_title` | Health Connect | Health Connect | Row title |
 | `source_health_connect_not_installed` | Health Connect is not installed | Health Connect не установлен | |
 | `source_health_connect_update` | Update Health Connect to read activity | Обновите Health Connect, чтобы читать активность | |
-| `source_health_connect_needs_access` | Allow heart rate, steps and exercise | Разрешите пульс, шаги и тренировки | |
+| `source_health_connect_needs_access` | Allow heart rate, steps, exercise and sleep | Разрешите пульс, шаги, тренировки и сон | |
 | `source_health_connect_connected` | Last sync %1$s | Последняя синхронизация %1$s | `%1$s` age, e.g. "5 min ago" |
 | `source_health_connect_never_synced` | Never synced | Ещё не синхронизировано | |
 | `source_health_connect_failed` | Couldn't read Health Connect. Try again. | Не удалось прочитать Health Connect. Повторите. | |
@@ -157,4 +157,4 @@
 | Activity band, sessions, marker menu | A | `store + full` | `:ui-core` | Data only: no zones, no effect labels |
 | Activity tab form | A | `store + full` | `:ui-core` | No glucose, insulin or dose content of any kind |
 | Sleep strip and marker menu | A | `store + full` | `:ui-core` | Data only: no sleep score, no effect text |
-| Health Connect row | A | `store + full` | `:ui-core` (state), apps (permission screen) | Reads activity only, never writes; no history or background permission |
+| Health Connect row | A | `store + full` | `:ui-core` (state), apps (permission screen) | Reads activity and sleep only, never writes; no history or background permission |

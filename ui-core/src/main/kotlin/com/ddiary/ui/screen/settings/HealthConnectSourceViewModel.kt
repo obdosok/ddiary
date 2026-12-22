@@ -27,6 +27,7 @@ class HealthConnectSourceViewModel(private val dependencies: HealthConnectSource
     private val mutableState = MutableStateFlow(HealthConnectSourceUiState(nowMs = dependencies.clock.nowUtcEpochMs()))
     private var availability: HealthConnectAvailability? = null
     private var hasPermissions = false
+    private var hasSleepPermission = false
     private var refused = false
     private var status: SyncStatus? = null
     private var refreshFailed: Boolean? = null
@@ -59,7 +60,7 @@ class HealthConnectSourceViewModel(private val dependencies: HealthConnectSource
     fun onPermissionResult() {
         viewModelScope.launch {
             recheckAccess()
-            if (availability == HealthConnectAvailability.Installed && !hasPermissions) {
+            if (availability == HealthConnectAvailability.Installed && !(hasPermissions && hasSleepPermission)) {
                 refused = true
                 publish()
             }
@@ -82,13 +83,15 @@ class HealthConnectSourceViewModel(private val dependencies: HealthConnectSource
     }
 
     private fun canRefresh(): Boolean = mutableState.value.row.let {
-        it is HealthConnectRowState.Connected || it is HealthConnectRowState.Failed
+        it is HealthConnectRowState.Connected || it is HealthConnectRowState.Failed ||
+            (it is HealthConnectRowState.AccessNeeded && it.canRefresh)
     }
 
     private suspend fun recheckAccess() {
         val checked = runCatching {
             val installed = dependencies.availability()
-            installed to (installed == HealthConnectAvailability.Installed && dependencies.hasPermissions())
+            val ready = installed == HealthConnectAvailability.Installed
+            Triple(installed, ready && dependencies.hasPermissions(), ready && dependencies.hasSleepPermission())
         }
         val failure = checked.exceptionOrNull()
         if (failure is CancellationException || failure is Error) throw failure
@@ -96,10 +99,11 @@ class HealthConnectSourceViewModel(private val dependencies: HealthConnectSource
             logFailure(CHECK_FAILED, failure)
             return
         }
-        val (installed, granted) = checked.getOrThrow()
+        val (installed, granted, sleepGranted) = checked.getOrThrow()
         availability = installed
         hasPermissions = granted
-        if (granted) refused = false
+        hasSleepPermission = sleepGranted
+        if (granted && sleepGranted) refused = false
         publish()
     }
 
@@ -113,6 +117,7 @@ class HealthConnectSourceViewModel(private val dependencies: HealthConnectSource
         HealthConnectAvailability.NeedsUpdate -> HealthConnectRowState.NeedsUpdate
         HealthConnectAvailability.Installed -> when {
             !hasPermissions -> HealthConnectRowState.AccessNeeded(refused)
+            !hasSleepPermission -> HealthConnectRowState.AccessNeeded(refused, canRefresh = true)
             refreshFailed ?: status.isFailure() -> HealthConnectRowState.Failed(status?.lastSuccessAtMs)
             else -> HealthConnectRowState.Connected(status?.lastSuccessAtMs)
         }

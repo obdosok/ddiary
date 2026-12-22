@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.Flow
 data class HealthConnectSourceDependencies(
     val availability: suspend () -> HealthConnectAvailability,
     val hasPermissions: suspend () -> Boolean,
+    val hasSleepPermission: suspend () -> Boolean,
     val syncHealthConnect: suspend (TraceId) -> SyncResult,
     val observeSyncStatus: (SourceId) -> Flow<SyncStatus?>,
     val idGenerator: IdGenerator,

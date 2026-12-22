@@ -54,10 +54,25 @@ class HealthConnectSourceRowUiTest {
     @Test
     fun accessNeededOffersAllowAndAfterARefusalOpenSettings() {
         show(HealthConnectRowState.AccessNeeded(refused = false))
-        composeRule.onNodeWithText("Allow heart rate, steps and exercise").assertIsDisplayed()
+        composeRule.onNodeWithText("Allow heart rate, steps, exercise and sleep").assertIsDisplayed()
         composeRule.onNodeWithText("Open settings").assertDoesNotExist()
         composeRule.onNodeWithText("Allow").performClick()
         assertEquals(listOf("allow"), clicks)
+    }
+
+    @Test
+    fun accessNeededForSleepOnlyKeepsRefreshBesideAllow() {
+        show(HealthConnectRowState.AccessNeeded(refused = false, canRefresh = true))
+        composeRule.onNodeWithText("Allow heart rate, steps, exercise and sleep").assertIsDisplayed()
+        composeRule.onNodeWithText("Refresh").performClick()
+        composeRule.onNodeWithText("Allow").performClick()
+        assertEquals(listOf("refresh", "allow"), clicks)
+    }
+
+    @Test
+    fun accessNeededForActivityOffersNoRefresh() {
+        show(HealthConnectRowState.AccessNeeded(refused = false))
+        composeRule.onNodeWithText("Refresh").assertDoesNotExist()
     }
 
     @Test

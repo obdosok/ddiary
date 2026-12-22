@@ -18,9 +18,12 @@ class HealthConnectSystem(private val context: Context) {
         else -> Status.Unavailable
     }
 
-    suspend fun hasPermissions(): Boolean =
+    suspend fun hasPermissions(): Boolean = granted().containsAll(HealthConnectPermissions.required)
+
+    suspend fun hasSleepPermission(): Boolean = granted().containsAll(HealthConnectPermissions.sleepRequired)
+
+    private suspend fun granted(): Set<String> =
         HealthConnectClient.getOrCreate(context).permissionController.getGrantedPermissions()
-            .containsAll(HealthConnectPermissions.required)
 
     /** Opens the Health Connect page of the store (Install and Update); false when no store app exists. */
     fun openStorePage(): Boolean = listOf(PLAY_MARKET_URI, PLAY_WEB_URI).any { uri ->
