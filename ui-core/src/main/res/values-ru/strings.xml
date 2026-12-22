@@ -139,7 +139,7 @@
     <string name="insulin_side_label">Сторона</string>
     <string name="insulin_side_left">Слева</string>
     <string name="insulin_side_right">Справа</string>
-    <string name="insulin_air_shot">Air-shot (не учитывается в расчётах)</string>
+    <string name="insulin_air_shot">Прострел (не учитывается в расчётах)</string>
     <string name="insulin_error_required">Введите дозу.</string>
     <string name="insulin_error_not_a_number">Введите число.</string>
     <string name="insulin_error_not_positive">Введите значение больше 0.</string>
@@ -283,7 +283,7 @@
     <string name="history_title">История</string>
     <string name="history_search_hint">Поиск: «базал», «Fiasp»</string>
     <string name="history_search_content_description">Поиск по истории</string>
-    <string name="history_show_air_shots">Показывать air-shot</string>
+    <string name="history_show_air_shots">Показывать прострелы</string>
     <string name="history_today">Сегодня</string>
     <string name="history_yesterday">Вчера</string>
     <string name="history_empty">Записей пока нет. Нажмите ＋, чтобы добавить первую.</string>
@@ -301,7 +301,7 @@
     <string name="history_row_site_side">%1$s, %2$s</string>
     <string name="history_source_nfc">NFC-ручка</string>
     <string name="history_source_companion">Компаньон</string>
-    <string name="history_row_air_shot">air-shot</string>
+    <string name="history_row_air_shot">прострел</string>
     <string name="history_row_fingerstick">Глюкометр</string>
     <string name="history_row_meal_carbs">%1$s г углеводов</string>
     <string name="history_row_carbs_not_set">Углеводы не указаны</string>
@@ -615,24 +615,25 @@
     <string name="nfc_pen_import_window">Импортировать дозы</string>
     <string name="nfc_pen_window_7_days">последних 7 дней</string>
     <string name="nfc_pen_window_all">все в памяти</string>
-    <string name="nfc_pen_result_title">Ручка %1$s прочитана</string>
-    <string name="nfc_pen_result_subtitle">Новых доз: %1$d · уже в дневнике: %2$d · место: %3$s</string>
-    <string name="nfc_pen_no_new">Новых доз нет</string>
-    <string name="nfc_pen_dose_new">новая</string>
-    <string name="nfc_pen_dose_air_shot">подготовка (в воздух) · не учитывается в расчётах</string>
+    <string name="nfc_pen_result_title">Записано в дневник</string>
+    <string name="nfc_pen_result_subtitle">%1$s · место: %2$s</string>
+    <string name="nfc_pen_no_new">Новых уколов нет</string>
+    <string name="nfc_pen_dose_new">%1$s · укол</string>
+    <string name="nfc_pen_dose_air_shot">%1$s · прострел, в расчётах не участвует</string>
     <string name="nfc_pen_dose_already">уже есть (%1$s)</string>
     <string name="nfc_pen_source_manual">вручную</string>
     <string name="nfc_pen_source_other">другой источник</string>
-    <string name="nfc_pen_air_shot_switch">Подготовка (в воздух)</string>
-    <string name="nfc_pen_edit_in_history">Время, место и удаление — в Истории</string>
-    <string name="nfc_pen_undo_import">Отменить импорт</string>
-    <string name="nfc_pen_done">Готово</string>
+    <string name="nfc_pen_undo_import">Убрать из дневника</string>
     <string name="nfc_pen_error_lost_title">Ручку убрали слишком рано</string>
     <string name="nfc_pen_error_lost_text">Приложите ручку ещё раз и держите до результата. Уже прочитанные дозы не продублируются.</string>
     <string name="nfc_pen_error_not_pen">Эта NFC-метка — не поддерживаемая ручка</string>
     <string name="nfc_pen_error_unsupported">Эта модель или прошивка ручки пока не поддерживается</string>
     <string name="nfc_pen_error_generic">Не удалось прочитать ручку — попробуйте ещё раз</string>
-    <string name="nfc_pen_got_it">Понятно</string>
+    <string name="nfc_pen_no_new_subtitle">%1$s · всё с ручки уже в дневнике</string>
+    <string name="nfc_pen_mark_air_shot">Это прострел</string>
+    <string name="nfc_pen_mark_dose">Это укол</string>
+    <string name="nfc_pen_row_action">%1$s, %2$s в %3$s</string>
+    <string name="nfc_pen_close">Закрыть</string>
 
     <string name="settings_nfc_pens">NFC-ручки</string>
     <string name="settings_nfc_pen_row_subtitle">%1$s · № …%2$s · чтение %3$s</string>
@@ -644,8 +645,8 @@
     <string name="settings_nfc_pen_which_insulin">Какой инсулин в этой ручке?</string>
     <string name="settings_nfc_pen_forget">Забыть ручку</string>
     <string name="settings_nfc_pen_forget_confirm">Забыть ручку? Сохранённые дозы останутся; при следующем чтении снова спросим инсулин.</string>
-    <string name="settings_air_shot_window">Окно подготовки (в воздух)</string>
-    <string name="settings_air_shot_window_caption">Доза до 2 ЕД, за которой той же ручкой в это время идёт большая, помечается как подготовка</string>
+    <string name="settings_air_shot_window">Окно прострела</string>
+    <string name="settings_air_shot_window_caption">Доза до 2 ЕД, за которой той же ручкой в это время идёт большая, помечается как прострел</string>
     <!-- Settings start screen (T10.84, UI spec 0005) -->
     <string name="settings_group_diabetes">Диабет</string>
     <string name="settings_group_data">Данные</string>

@@ -66,6 +66,12 @@ internal class PenFakeInsulinRepository(
     val imported = mutableListOf<InsulinRecord>()
     var importFailure: Throwable? = null
     private var seeded: List<InsulinRecord> = emptyList()
+    var updateGate: CompletableDeferred<Unit>? = null
+
+    override suspend fun update(record: InsulinRecord) {
+        updateGate?.await()
+        base.update(record)
+    }
 
     fun seed(records: List<InsulinRecord>) {
         seeded = records
