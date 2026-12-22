@@ -90,8 +90,9 @@ private fun mealFooter(
     typography: DdiaryTypography,
     editing: Boolean,
 ) {
-    // A new meal shows Save with the first component (UI spec 0003 section 2a).
-    val hasEntries = editing || state.meal.components.isNotEmpty()
+    // A new meal shows Save with the first component; the search screen has no buttons, only a save failure
+    // (UI spec 0003 section 2a).
+    val hasEntries = !state.searchScreen() && (editing || state.meal.components.isNotEmpty())
     if (state.meal.noComponentsError) {
         Text(
             text = stringResource(R.string.meal_error_no_components),

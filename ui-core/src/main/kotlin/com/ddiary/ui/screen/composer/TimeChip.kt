@@ -1,14 +1,14 @@
 package com.ddiary.ui.screen.composer
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.AssistChip
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -39,6 +39,7 @@ private val OFFSET_CHIP_PADDING = 8.dp
 private const val MINUS_SIGN = "\u2212"
 private const val PLUS_SIGN = "+"
 private const val CARET = "\u25BE"
+private const val DATE_TIME_SEPARATOR = ", "
 private const val HALF_HOUR_MINUTES = 30
 private const val TEN_MINUTES = 10
 private val EDITOR_EARLIER_MINUTES = listOf(HALF_HOUR_MINUTES, TEN_MINUTES)
@@ -57,17 +58,11 @@ internal fun timeChip(state: TimeChipState, enabled: Boolean, controller: TimeCh
             horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
             verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
         ) {
-            AssistChip(
-                onClick = controller::onTimeChipClicked,
-                enabled = enabled,
-                modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),
-                label = { Text(text = chipLabel(state), style = typography.label) },
-                trailingIcon = { chipCaret(typography) },
-            )
+            timeChipSlot(state, enabled, controller, typography)
             Row(
                 modifier = Modifier.testTag(TIME_OFFSETS_TAG),
                 verticalAlignment = Alignment.CenterVertically,
-            ) { offsetButtons(state, enabled, controller, typography) }
+            ) { offsetButtons(enabled, controller, typography) }
         }
         if (state.futureClamped) clampMessage(typography)
     }
@@ -76,7 +71,6 @@ internal fun timeChip(state: TimeChipState, enabled: Boolean, controller: TimeCh
 /** The offset buttons (and "Now" of a new record) form one group, so the flow wraps it as a whole. */
 @Composable
 private fun offsetButtons(
-    state: TimeChipState,
     enabled: Boolean,
     controller: TimeChipController,
     typography: DdiaryTypography,
@@ -99,14 +93,6 @@ private fun offsetButtons(
             onClick = { controller.onLaterClicked(minutes) },
         )
     }
-    if (!state.editing && state.changed) {
-        AssistChip(
-            onClick = controller::onNowClicked,
-            enabled = enabled,
-            modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),
-            label = { Text(text = stringResource(R.string.composer_time_now), style = typography.label) },
-        )
-    }
 }
 
 @Composable
@@ -119,7 +105,7 @@ private fun clampMessage(typography: DdiaryTypography) {
 }
 
 @Composable
-private fun chipCaret(typography: DdiaryTypography) {
+internal fun chipCaret(typography: DdiaryTypography) {
     Text(
         text = CARET,
         style = typography.label,
@@ -153,14 +139,19 @@ private fun offsetChip(
 internal fun chipLabel(state: TimeChipState): String {
     val locale = LocalConfiguration.current.locales[0]
     val selected = state.selected.localDateTime()
+    val today = selected.toLocalDate() == state.anchor.localDateTime().toLocalDate()
     return when {
         !state.editing && !state.changed -> stringResource(R.string.composer_time_now)
-        selected.toLocalDate() == state.anchor.localDateTime().toLocalDate() ->
-            stringResource(R.string.composer_time_today, localizedTime(locale, selected))
-
-        else -> DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT).withLocale(locale).format(selected)
+        state.editing && today -> stringResource(R.string.composer_time_today, localizedTime(locale, selected))
+        state.editing -> DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT).withLocale(locale).format(selected)
+        today -> localizedTime(locale, selected)
+        else -> shortDate(locale, selected) + DATE_TIME_SEPARATOR + localizedTime(locale, selected)
     }
 }
 
-private fun localizedTime(locale: Locale, localDateTime: LocalDateTime): String =
+/** Day and month in the locale's order, without the year. */
+private fun shortDate(locale: Locale, localDateTime: LocalDateTime): String =
+    DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "dMMM"), locale).format(localDateTime)
+
+internal fun localizedTime(locale: Locale, localDateTime: LocalDateTime): String =
     DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).format(localDateTime)

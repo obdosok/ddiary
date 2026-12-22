@@ -2,8 +2,20 @@ package com.ddiary.ui.screen.composer
 
 import com.ddiary.domain.meal.NaturalUnit
 
-fun MealFormController.onDescriptionChanged(text: String) =
-    edit { it.copy(description = text, saveErrorVisible = false) }
+/** A title-only editor's field holds the title too (D186), so they stay the same until the field is retyped. */
+fun MealFormController.onDescriptionChanged(text: String) {
+    val meal = store.current().meal
+    val query = meal.search.query
+    val synced = meal.isTitleOnlyEditor() && (query == meal.description || query.isBlank())
+    edit {
+        it.copy(
+            description = text,
+            search = if (synced) it.search.copy(query = text) else it.search,
+            saveErrorVisible = false,
+        )
+    }
+    if (synced) requestSearch(text)
+}
 
 fun MealFormController.onComponentNameChanged(key: Long, text: String) =
     changeComponent(key, { it.copy(name = null) }) { it.copy(nameText = text) }

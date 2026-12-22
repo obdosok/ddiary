@@ -26,7 +26,7 @@ data class MealFormUiState(
     val unitDialogFor: Long? = null,
     val portionFactor: Double = 1.0,
     val duration: MealDuration? = null,
-    val detailsExpanded: Boolean = false,
+    val detailsOpen: Boolean = false,
     val openingDescription: String = "",
     val openingComponents: List<MealComponentDraft> = emptyList(),
     val openingPortionFactor: Double = 1.0,
@@ -106,7 +106,7 @@ internal fun MealFormUiState.openComponent(): MealComponentDraft? =
 // The editor of a title-only meal shows its title in the field, so the field text is the title, not a food
 // search (D186).
 internal fun MealFormUiState.retypedTitleOrDescription(): String =
-    if (components.isEmpty() && openingComponents.isEmpty() && openingDescription.isNotBlank()) {
+    if (isTitleOnlyEditor()) {
         search.query.trim().ifEmpty { description }
     } else {
         description

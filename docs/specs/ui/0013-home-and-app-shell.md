@@ -45,9 +45,9 @@ Home has no input fields. Its read-only elements:
 
 | Mode | Chips | Rule |
 | :--- | :--- | :--- |
-| New record | "Now ▾", `−30` `−10` `+10` `+30` as in the editor, and "Now" once the time was changed (T04.76) | Offsets add up from the current time ("−10" twice is 20 min earlier); "Now ▾" opens the date and time pickers; the chip shows "Today 13:47" (or the date) once changed; the time is never later than now — a picked future time is clamped to now with the message "The time can't be in the future." |
+| New record | "Now ▾", `−30` `−10` `+10` `+30` as in the editor, and, once the time was changed, a reset icon "↺" inside the time chip in place of "▾" (T10.86) | Offsets add up from the current time ("−10" twice is 20 min earlier); "Now ▾" opens the date and time pickers; the chip shows "13:47" (with the short date before it on another day) once changed; "↺" sets the time back to now; the time is never later than now — a picked future time is clamped to now with the message "The time can't be in the future." |
 | Editor | "Today 13:47 ▾", `−30` `−10` `+10` `+30` | Offsets add up from the record's saved time and keep its UTC offset (T04.14); a shift that would pass the current time is clamped to now |
-| Layout (both modes) | The offset buttons form one group that never splits across lines | The group sits on the chip's line when it fits and moves as a whole to the next line otherwise; the offset buttons use a compact padding at the 48 dp touch target so that the editor row fits on one line of a 360 dp wide screen ([T04.45](../../tasks/C04/T04.45-meal-form-acceptance-polish.md)) |
+| Layout (both modes) | The offset buttons form one group that never splits across lines; changing the time by them on the same day never moves them (T10.86) | The group sits on the chip's line when it fits and moves as a whole to the next line otherwise; the offset buttons use a compact padding at the 48 dp touch target so that the editor row fits on one line of a 360 dp wide screen ([T04.45](../../tasks/C04/T04.45-meal-form-acceptance-polish.md)) |
 
 ## 3. States (Empty, Loading, Error, Success)
 
@@ -137,8 +137,8 @@ Home has no input fields. Its read-only elements:
 | `composer_tab_meal` | Meal | Еда | Tab (EP02b) |
 | `composer_tab_insulin` | Insulin | Инсулин | Tab |
 | `composer_tab_glucose` | Glucose | Глюкоза | Tab |
-| `composer_time_now` | Now | Сейчас | Time chip and reset chip |
-| `composer_time_today` | Today %1$s | Сегодня %1$s | `%1$s` = local time |
+| `composer_time_now` | Now | Сейчас | Time chip |
+| `composer_time_reset` | Set the time to now | Вернуть текущее время | Content description of the reset icon (T10.86) |
 | `composer_time_earlier_content_description` | %1$d minutes earlier | на %1$d минут раньше | Offset chips; use `<plurals>` |
 | `composer_time_later_content_description` | %1$d minutes later | на %1$d минут позже | Editor chips; use `<plurals>` |
 | `composer_time_future_clamped` | The time can't be in the future. | Время не может быть в будущем. | Inline message |

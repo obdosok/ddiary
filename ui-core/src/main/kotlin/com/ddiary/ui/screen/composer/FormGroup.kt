@@ -18,13 +18,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.ddiary.ui.theme.DdiaryDimensions
 import java.util.Locale
 
-private val GROUP_CORNER = 14.dp
+internal val GROUP_CORNER = 14.dp
 private val GROUP_ROW_MIN_HEIGHT = 48.dp
 private val HAIRLINE = 1.dp
 private val CHIP_CORNER = 15.dp
@@ -58,13 +59,18 @@ internal fun formGroup(
                 trailing?.invoke()
             }
         }
-        Surface(
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            shape = RoundedCornerShape(GROUP_CORNER),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(content = content)
-        }
+        groupCard(content = content)
+    }
+}
+
+/** The tinted card of a group. */
+@Composable
+internal fun groupCard(
+    color: Color = MaterialTheme.colorScheme.surfaceContainer,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Surface(color = color, shape = RoundedCornerShape(GROUP_CORNER), modifier = Modifier.fillMaxWidth()) {
+        Column(content = content)
     }
 }
 

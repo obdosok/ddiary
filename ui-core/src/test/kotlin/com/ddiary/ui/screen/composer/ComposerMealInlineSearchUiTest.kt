@@ -79,7 +79,7 @@ class ComposerMealInlineSearchUiTest {
 
         openSearch()
         typeQuery("porr")
-        awaitText("PAST MEALS")
+        awaitText("Past meals · repeat")
 
         composeRule.onAllNodesWithText("REPEAT").assertCountEquals(0)
         composeRule.onAllNodesWithText("Meal details").assertCountEquals(0)
@@ -92,7 +92,7 @@ class ComposerMealInlineSearchUiTest {
         composeRule.showComposerSheet(vm)
         openSearch()
         typeQuery("porr")
-        awaitText("PAST MEALS")
+        awaitText("Past meals · repeat")
 
         composeRule.onNodeWithContentDescription("Clear").performClick()
         composeRule.waitForIdle()
@@ -109,10 +109,10 @@ class ComposerMealInlineSearchUiTest {
         composeRule.showComposerSheet(viewModel())
 
         openSearch()
-        awaitText("PAST MEALS")
+        awaitText("Past meals · repeat")
 
-        composeRule.onNodeWithText("PAST MEALS · REPEAT").assertIsDisplayed()
-        composeRule.onNodeWithText("FOODS · ADD TO MEAL").assertIsDisplayed()
+        composeRule.onNodeWithText("Past meals · repeat").assertIsDisplayed()
+        composeRule.onNodeWithText("Foods · add to meal").assertIsDisplayed()
         composeRule.onNodeWithText("Porridge with oats").assertIsDisplayed()
         composeRule.onAllNodesWithText("New food", substring = true).assertCountEquals(0)
     }
@@ -124,9 +124,9 @@ class ComposerMealInlineSearchUiTest {
         composeRule.showComposerSheet(vm)
         openSearch()
         typeQuery("porr")
-        awaitText("Meal from history · 0 g carbs, everything as last time")
+        awaitText("C 0 g")
 
-        composeRule.onNodeWithText("Meal from history · 0 g carbs, everything as last time").performClick()
+        composeRule.onNode(hasText("Porridge with oats") and hasText("C 0 g")).performClick()
         composeRule.waitForIdle()
 
         val meal = vm.state.value.meal
@@ -146,9 +146,9 @@ class ComposerMealInlineSearchUiTest {
         composeRule.showComposerSheet(vm)
         openSearch()
         typeQuery("porr")
-        awaitText("Meal from history")
+        awaitText("Porridge with oats")
 
-        composeRule.onNodeWithText("Meal from history", substring = true).performClick()
+        composeRule.onNodeWithText("Porridge with oats").performClick()
         composeRule.waitForIdle()
 
         val meal = vm.state.value.meal
@@ -251,7 +251,7 @@ class ComposerMealInlineSearchUiTest {
         composeRule.showComposerSheet(viewModel())
         openSearch()
         typeQuery("porridge")
-        awaitText("Meal from history")
+        awaitText("Porridge with oats")
 
         composeRule.onNodeWithText("Porridge with oats, banana, honey and walnuts for a long breakfast")
             .assertIsDisplayed()
@@ -266,8 +266,7 @@ class ComposerMealInlineSearchUiTest {
         vm.mealForm.onComponentCollapsed()
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("Meal details").performScrollTo().performClick()
-        composeRule.onNodeWithText("\"Oats\"", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Edit the meal name").performScrollTo().assertIsDisplayed()
         vm.mealForm.onSaveClicked()
         composeRule.waitForIdle()
 

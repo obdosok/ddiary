@@ -169,7 +169,7 @@ class MealFormDetailsUiTest {
     }
 
     @Test
-    fun theDetailsRowExpandsAndCollapsesInPlace() {
+    fun theDetailsRowOpensAWindowThatDoneCloses() {
         composeRule.showWith(mealDraft())
 
         composeRule.onAllNodesWithText("How long you ate").assertCountEquals(0)
@@ -178,7 +178,7 @@ class MealFormDetailsUiTest {
         composeRule.onNodeWithText("How long you ate").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("More portions").assertIsDisplayed()
 
-        composeRule.onNodeWithText("Meal details").performClick()
+        composeRule.onNodeWithText("Done").performClick()
         composeRule.waitForIdle()
         composeRule.onAllNodesWithText("How long you ate").assertCountEquals(0)
         composeRule.onAllNodesWithContentDescription("More portions").assertCountEquals(0)
@@ -187,7 +187,7 @@ class MealFormDetailsUiTest {
     @Test
     fun theSliderCoversTheDocumentedRangeAndTheTotalsBarShowsTheFactor() {
         val viewModel = composeRule.showWith(slice())
-        viewModel.mealForm.store.updateMeal { it.copy(detailsExpanded = true) }
+        viewModel.mealForm.store.updateMeal { it.copy(detailsOpen = true) }
         composeRule.waitForIdle()
 
         val slider = composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))
@@ -209,7 +209,7 @@ class MealFormDetailsUiTest {
     @Test
     fun theOpenDetailsShowTheSliderBesideTheStepper() {
         val viewModel = composeRule.showWith(slice())
-        viewModel.mealForm.store.updateMeal { it.copy(detailsExpanded = true) }
+        viewModel.mealForm.store.updateMeal { it.copy(detailsOpen = true) }
         composeRule.waitForIdle()
 
         val slider = composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))
@@ -222,7 +222,7 @@ class MealFormDetailsUiTest {
     @Test
     fun theSliderSetProgressSnapsToTheQuarterStepAndReachesTheTotals() {
         val viewModel = composeRule.showWith(slice())
-        viewModel.mealForm.store.updateMeal { it.copy(detailsExpanded = true) }
+        viewModel.mealForm.store.updateMeal { it.copy(detailsOpen = true) }
         composeRule.waitForIdle()
 
         val slider = composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))

@@ -209,7 +209,7 @@ class ComposerMealFormUiTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("Couldn't save. Your entry is still here.").assertIsDisplayed()
-        composeRule.onNodeWithText("\"Toast\"", substring = true).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Toast").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("370 kcal").assertIsDisplayed()
         assertTrue(repository.inserted.isEmpty())
         assertTrue(viewModel.state.value.isOpen)

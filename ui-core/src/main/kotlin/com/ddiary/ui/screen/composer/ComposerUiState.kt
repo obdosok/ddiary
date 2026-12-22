@@ -36,3 +36,7 @@ internal fun ComposerUiState.closed(): ComposerUiState = copy(
 /** The inline meal search shows results while its field is focused or has text on the Meal tab. */
 internal fun ComposerUiState.searchActive(): Boolean =
     selectedTab == ComposerTab.MEAL && importedMeal == null && meal.search.active
+
+/** The search screen hides everything but the title row, the field and the results (T10.86). */
+internal fun ComposerUiState.searchScreen(): Boolean =
+    selectedTab == ComposerTab.MEAL && importedMeal == null && meal.searchScreen()

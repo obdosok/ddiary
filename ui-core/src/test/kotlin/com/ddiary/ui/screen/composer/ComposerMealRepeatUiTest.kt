@@ -1,5 +1,8 @@
 package com.ddiary.ui.screen.composer
 
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithText
@@ -27,6 +30,8 @@ class ComposerMealRepeatUiTest {
     @get:Rule
     val composeRule = createComposeRule()
 
+    private val mealName = hasText("Porridge") and hasContentDescription("Edit the meal name")
+
     @Test
     fun repeatRowsShowNameAndCarbsAndATapFillsTheForm() {
         val viewModel = newForm(recentMeal("Porridge"))
@@ -37,7 +42,7 @@ class ComposerMealRepeatUiTest {
         composeRule.onNodeWithText("Porridge").performClick()
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("\"Porridge\"", substring = true).assertIsDisplayed()
+        composeRule.onNode(mealName).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Oats", substring = true).assertIsDisplayed()
         assertEquals(1, viewModel.state.value.meal.components.size)
     }
@@ -107,8 +112,8 @@ class ComposerMealRepeatUiTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("New entry").assertIsDisplayed()
-        composeRule.onAllNodesWithText("Beet soup").assertCountEquals(2)
-        composeRule.onNodeWithText("\"Beet soup\"", substring = true).assertIsDisplayed()
+        // The name row, the portion row and its automatic name.
+        composeRule.onAllNodesWithText("Beet soup").assertCountEquals(3)
         composeRule.onNodeWithText("Save").assertIsDisplayed()
         assertEquals("", viewModel.state.value.meal.components.single().proteinText)
     }
