@@ -43,7 +43,7 @@ internal class ForecastSources(
  */
 internal class ForecastProvider(
     private val changes: Flow<DataChange>,
-    private val sources: ForecastSources,
+    internal val sources: ForecastSources,
     private val engine: GlucoseForecastEngine,
     private val clock: Clock,
     private val failures: AlertFailureLog,

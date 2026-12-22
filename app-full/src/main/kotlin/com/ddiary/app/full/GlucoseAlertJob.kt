@@ -65,6 +65,7 @@ internal class GlucoseAlertJob(
     private val notifier: AlertNotifier,
     private val failures: AlertFailureLog,
     private val restartDelayMs: Long = RESTART_DELAY_MS,
+    private val hypoAlert: HypoAlertState = HypoAlertState(),
 ) : BackgroundJob {
     private val ticks = Channel<Unit>(Channel.CONFLATED)
     private var collector: Job? = null
@@ -96,7 +97,11 @@ internal class GlucoseAlertJob(
     }
 
     private suspend fun deliver(command: AlertCommand) {
-        val failure = runCatching { notifier.apply(command) }.exceptionOrNull() ?: return
+        val failure = runCatching { notifier.apply(command) }.exceptionOrNull()
+        if (failure == null) {
+            hypoAlert.onDelivered(command)
+            return
+        }
         rethrowFatal(failure)
         failures.error(AlertFailureLog.POST_FAILED, failure)
     }

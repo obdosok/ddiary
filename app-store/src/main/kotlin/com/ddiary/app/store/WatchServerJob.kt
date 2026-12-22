@@ -10,6 +10,7 @@ import com.ddiary.platform.watch.WatchReadings
 import com.ddiary.platform.watch.WatchServerDependencies
 import com.ddiary.platform.watch.WatchServerHost
 import com.ddiary.platform.watch.WatchServerState
+import com.ddiary.platform.watch.WatchTreatment
 import com.ddiary.platform.widget.WidgetDependencies
 import com.ddiary.ui.screen.settings.WatchServerSetting
 import com.ddiary.ui.screen.settings.WatchServerStatus
@@ -45,6 +46,7 @@ internal fun watchServerJob(
     preferences: BackgroundPreferences,
     logging: LoggingComponents,
     widget: WidgetDependencies,
+    treatment: suspend () -> WatchTreatment,
 ): WatchServerJob = WatchServerJob(
     host = WatchServerHost(
         WatchServerDependencies(
@@ -53,6 +55,7 @@ internal fun watchServerJob(
             idGenerator = logging.idGenerator,
             logger = logging.logger,
             batteryPercent = { batteryPercent(context) },
+            treatment = treatment,
         ),
     ),
     port = preferences.watchServerPortUpdates,

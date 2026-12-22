@@ -13,6 +13,7 @@ import android.provider.Settings
 import androidx.core.content.ContextCompat
 import com.ddiary.cgmdirect.AndroidBluetooth
 import com.ddiary.common.TraceId
+import com.ddiary.diary.InsulinRangeReadRepository
 import com.ddiary.diary.MealRepository
 import com.ddiary.platform.background.Background
 import com.ddiary.platform.background.BackgroundPreferences
@@ -21,9 +22,11 @@ import com.ddiary.platform.background.CadencedJob
 import com.ddiary.platform.background.OngoingNotification
 import com.ddiary.platform.background.OngoingNotificationContent
 import com.ddiary.platform.logging.LoggingComponents
+import com.ddiary.platform.watch.watchTreatments
 import com.ddiary.platform.widget.WidgetDependencies
 import com.ddiary.platform.widget.refreshWidget
 import com.ddiary.ui.R
+import com.ddiary.ui.full.R as FullR
 import com.ddiary.ui.reading.notificationLabels
 import com.ddiary.ui.reading.readingSummaryDisplay
 import com.ddiary.ui.screen.settings.BackgroundSystem
@@ -43,9 +46,17 @@ internal fun DdiaryApplication.installBackground(
     logging: LoggingComponents,
     widget: WidgetDependencies,
     mealRepository: MealRepository,
+    insulinRepository: InsulinRangeReadRepository,
 ) {
     val preferences = BackgroundPreferences.create(this)
-    val watch = watchServerJob(this, preferences, logging, widget, levelB)
+    val levelF = WatchLevelFSources(
+        forecast = forecast.forecast,
+        snapshotAt = forecast.sources.snapshotAt,
+        hypoAlert = hypoAlertState,
+        hintText = { resources.getString(FullR.string.watch_forecast_hint, it.value, it.low, it.high) },
+    )
+    val treatment = watchTreatments(insulinRepository, mealRepository, logging.clock)
+    val watch = watchServerJob(preferences, logging, widget, levelF, treatment)
     backgroundSystem = AndroidBackgroundSystem(this, preferences, AndroidWatchServerSystem(this, preferences, watch))
     val job = CadencedJob(
         clock = logging.clock,
