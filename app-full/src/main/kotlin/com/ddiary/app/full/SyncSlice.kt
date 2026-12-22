@@ -8,6 +8,7 @@ import com.ddiary.data.SqlDelightSyncCursorRepository
 import com.ddiary.data.db.LevelADatabase
 import com.ddiary.ingest.healthconnect.HealthConnectActivitySource
 import com.ddiary.ingest.healthconnect.HealthConnectClientReader
+import com.ddiary.ingest.healthconnect.HealthConnectSleepSource
 import com.ddiary.ingest.localevents.LocalEventsSource
 import com.ddiary.platform.logging.LoggingComponents
 import com.ddiary.ui.screen.composer.ComposerRepositories
@@ -24,13 +25,15 @@ internal fun Application.syncSlice(
     logging: LoggingComponents,
     localOffsetResolver: LocalOffsetResolver,
 ): SyncComponents {
+    val healthConnectReader = HealthConnectClientReader(applicationContext)
     val cursorRepository = SqlDelightSyncCursorRepository(database, Dispatchers.IO)
     val wiring = buildSyncWiring(
-        router = buildIngestionRouter(repositories, diary.meals, diary.activity, logging),
+        router = buildIngestionRouter(repositories, diary.meals, diary.activity, diary.sleep, logging),
         cursorRepository = cursorRepository,
         sources = SyncSources(
             localCompanion = LocalEventsSource(HttpClient(Android), localOffsetResolver),
-            healthConnect = HealthConnectActivitySource(HealthConnectClientReader(applicationContext)),
+            healthConnect = HealthConnectActivitySource(healthConnectReader),
+            healthConnectSleep = HealthConnectSleepSource(healthConnectReader),
         ),
         logging = logging,
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),

@@ -23,10 +23,12 @@ internal class HealthConnectSourceBinding(
     val actions: HealthConnectSourceActions = HealthConnectSourceActions(),
 )
 
+private val ALL_PERMISSIONS = HealthConnectPermissions.required + HealthConnectPermissions.sleepRequired
+
 /**
  * Wires the Health Connect row of Settings → Data sources (UI spec 0018): availability and
  * permissions come from the platform client, the row re-checks both on resume, Allow launches the
- * system permission screen for the three read permissions.
+ * system permission screen for the four read permissions (activity and sleep).
  */
 @Composable
 internal fun rememberHealthConnectSource(): HealthConnectSourceBinding {
@@ -47,7 +49,7 @@ internal fun rememberHealthConnectSource(): HealthConnectSourceBinding {
     val actions = remember(viewModel, system, permissionLauncher) {
         HealthConnectSourceActions(
             onInstall = { system.openStorePage() },
-            onAllow = { permissionLauncher.launch(HealthConnectPermissions.required) },
+            onAllow = { permissionLauncher.launch(ALL_PERMISSIONS) },
             onOpenSettings = { system.openSettings() },
             onRefresh = viewModel::onRefresh,
         )
@@ -66,7 +68,8 @@ private fun DdiaryApplication.healthConnectSourceDependencies(
         }
     },
     hasPermissions = { system.hasPermissions() },
-    syncHealthConnect = { traceId -> sync.syncHealthConnect(traceId) },
+    hasSleepPermission = { system.hasSleepPermission() },
+    syncHealthConnect = { traceId -> sync.refreshHealthConnect(traceId) },
     observeSyncStatus = { source -> sync.observeSyncStatus(source) },
     idGenerator = logging.idGenerator,
     clock = logging.clock,

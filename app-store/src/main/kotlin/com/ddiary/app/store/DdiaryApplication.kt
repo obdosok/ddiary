@@ -4,6 +4,7 @@ import android.app.Application
 import com.ddiary.common.LocalOffsetResolver
 import com.ddiary.data.AndroidDatabaseFactory
 import com.ddiary.data.SqlDelightActivityRepository
+import com.ddiary.data.SqlDelightSleepRepository
 import com.ddiary.data.SqlDelightBasalScheduleRepository
 import com.ddiary.data.SqlDelightGlucoseRepository
 import com.ddiary.data.SqlDelightInjectionSiteRepository
@@ -134,7 +135,7 @@ class DdiaryApplication : Application(), WidgetDependenciesProvider {
             glucoseRepository, insulinRepository, insulinCatalogRepository, injectionSiteRepository, activity,
         )
         val ai = AiWiring(this, settingsRepository, logging, database).also { aiComponents = it }
-        val diary = DiaryRepositories(mealRepository, activity)
+        val diary = DiaryRepositories(mealRepository, activity, SqlDelightSleepRepository(database, Dispatchers.IO))
         syncComponents = syncSlice(database, composerRepositories, diary, logging, localOffsetResolver)
         val syncScope = requireNotNull(syncComponents).backgroundScope
         startMealSearchKeyBackfill(database, syncScope)
