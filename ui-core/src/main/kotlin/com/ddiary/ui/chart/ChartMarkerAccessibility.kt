@@ -68,6 +68,7 @@ private fun chartMarkerDescription(
     eventLabels: ChartEventLabels,
 ): String = when (target) {
     is ChartMarkerTarget.Activity -> chartActivityDescription(target.span.session, content, chartActivityLabels())
+    is ChartMarkerTarget.Sleep -> chartSleepDescription(target.bar.session, content, chartSleepLabels())
     is ChartMarkerTarget.Event -> chartEventDescription(target.marker.event, content.formatting, eventLabels)
     is ChartMarkerTarget.Fingerstick -> chartMarkerFingerstickDescription(
         target.point,

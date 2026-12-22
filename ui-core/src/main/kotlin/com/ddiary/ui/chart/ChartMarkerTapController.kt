@@ -13,6 +13,9 @@ internal class ChartMarkerTapController {
     var activitySession by mutableStateOf<ChartActivitySession?>(null)
         private set
 
+    var sleepSession by mutableStateOf<ChartSleepSession?>(null)
+        private set
+
     fun onTap(hits: List<ChartMarkerTarget>, onOpenRecord: (ChartRecordRef) -> Unit) {
         val actionable = hits
             .filter(::chartMarkerIsActionable)
@@ -40,22 +43,30 @@ internal class ChartMarkerTapController {
         activitySession = null
     }
 
+    fun dismissSleep() {
+        sleepSession = null
+    }
+
     fun clearMeal() {
         mealEvent = null
     }
 
     private fun activate(target: ChartMarkerTarget, onOpenRecord: (ChartRecordRef) -> Unit) {
-        if (target is ChartMarkerTarget.Activity) {
-            mealEvent = null
-            activitySession = target.span.session
-            return
-        }
         val ref = chartMarkerRecordRef(target)
-        if (ref != null) {
-            mealEvent = null
-            onOpenRecord(ref)
-            return
+        when {
+            target is ChartMarkerTarget.Sleep -> {
+                mealEvent = null
+                sleepSession = target.bar.session
+            }
+            target is ChartMarkerTarget.Activity -> {
+                mealEvent = null
+                activitySession = target.span.session
+            }
+            ref != null -> {
+                mealEvent = null
+                onOpenRecord(ref)
+            }
+            else -> chartMarkerMealEvent(target)?.let { meal -> mealEvent = meal }
         }
-        chartMarkerMealEvent(target)?.let { meal -> mealEvent = meal }
     }
 }

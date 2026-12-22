@@ -108,6 +108,7 @@ internal fun fullscreenChart(request: FullscreenChartRequest) {
         emptyState = state.emptyState,
         events = state.events,
         activity = state.activity,
+        sleep = state.sleep,
     )
     Surface(
         modifier = Modifier.fillMaxSize(),

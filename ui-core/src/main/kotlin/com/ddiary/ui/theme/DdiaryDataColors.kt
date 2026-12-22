@@ -10,16 +10,19 @@ private const val LIGHT_DATA_FINGERSTICK_ARGB = 0xFF2B3036
 private const val LIGHT_DATA_INSULIN_ARGB = 0xFF257DE0
 private const val LIGHT_DATA_MEAL_ARGB = 0xFF00B894
 private const val LIGHT_DATA_ACTIVITY_ARGB = 0xFF9059AF
+private const val LIGHT_DATA_SLEEP_ARGB = 0xFF362BAD
 
 private const val DARK_DATA_GLUCOSE_ARGB = 0xFFE6E8EA
 private const val DARK_DATA_FINGERSTICK_ARGB = 0xFFE6E8EA
 private const val DARK_DATA_INSULIN_ARGB = 0xFF338CED
 private const val DARK_DATA_MEAL_ARGB = 0xFF00A888
 private const val DARK_DATA_ACTIVITY_ARGB = 0xFF9E70BA
+private const val DARK_DATA_SLEEP_ARGB = 0xFF9DA6D5
 
 /**
  * Level A data colours (design system 2.2). Each colour is always paired with its mark shape or
- * label (activity: the band's heart rate or steps line and the session spans with their type glyph).
+ * label (activity: the band's heart rate or steps line and the session spans with their type glyph; sleep:
+ * the fullscreen strip's bars, whose stage rows are named in the accessibility text).
  */
 @Immutable
 data class DdiaryDataColors(
@@ -28,6 +31,7 @@ data class DdiaryDataColors(
     val dataInsulin: Color,
     val dataMeal: Color,
     val dataActivity: Color,
+    val dataSleep: Color,
 ) {
     companion object {
         internal val light: DdiaryDataColors = DdiaryDataColors(
@@ -36,6 +40,7 @@ data class DdiaryDataColors(
             dataInsulin = Color(LIGHT_DATA_INSULIN_ARGB),
             dataMeal = Color(LIGHT_DATA_MEAL_ARGB),
             dataActivity = Color(LIGHT_DATA_ACTIVITY_ARGB),
+            dataSleep = Color(LIGHT_DATA_SLEEP_ARGB),
         )
 
         internal val dark: DdiaryDataColors = DdiaryDataColors(
@@ -44,6 +49,7 @@ data class DdiaryDataColors(
             dataInsulin = Color(DARK_DATA_INSULIN_ARGB),
             dataMeal = Color(DARK_DATA_MEAL_ARGB),
             dataActivity = Color(DARK_DATA_ACTIVITY_ARGB),
+            dataSleep = Color(DARK_DATA_SLEEP_ARGB),
         )
 
         internal fun forDarkTheme(darkTheme: Boolean): DdiaryDataColors = if (darkTheme) dark else light

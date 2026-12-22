@@ -67,6 +67,7 @@ internal data class ChartCanvasVisuals(
     val labels: ChartCanvasLabels,
     val markers: List<ChartMarker>,
     val activity: ChartActivityVisual? = null,
+    val sleep: ChartSleepVisual? = null,
 )
 
 /** Draws the chart layers: background slot, grid, strands, dots, manual diamonds, events, axes, LO/HI. */
@@ -95,6 +96,9 @@ internal class ChartCanvasPainter(
             }
             visuals.activity?.let { band ->
                 ChartActivityBandPainter(band, geometry.size.width, geometry.size.height, labels).paint(this)
+            }
+            visuals.sleep?.let { strip ->
+                ChartSleepStripPainter(strip, geometry.size.width, geometry.size.height + gutters.band).paint(this)
             }
             drawEdgeLabels()
             drawYLabels()
@@ -245,7 +249,7 @@ internal class ChartCanvasPainter(
             if (width > plotWidth) continue
             val left = (tick.x - width / 2f).coerceIn(ZERO, plotWidth - width)
             if (left >= lastRight + gap) {
-                drawText(layout, topLeft = Offset(left, geometry.size.height + gutters.band + gap))
+                drawText(layout, topLeft = Offset(left, geometry.size.height + gutters.band + gutters.sleep + gap))
                 lastRight = left + width
             }
         }

@@ -26,11 +26,12 @@ internal fun chartMarkerMenu(
     val eventLabels = chartEventLabels()
     val menuLabels = chartMarkerMenuLabels()
     val activityLabels = chartActivityLabels()
+    val sleepLabels = chartSleepLabels()
     val lines = targets.mapNotNull { target ->
-        val line = if (target is ChartMarkerTarget.Activity) {
-            chartActivityMenuLine(target.span.session, content, activityLabels)
-        } else {
-            chartMarkerMenuLine(target, content.formatting, eventLabels, menuLabels)
+        val line = when (target) {
+            is ChartMarkerTarget.Activity -> chartActivityMenuLine(target.span.session, content, activityLabels)
+            is ChartMarkerTarget.Sleep -> chartSleepMenuLine(target.bar.session, content, sleepLabels)
+            else -> chartMarkerMenuLine(target, content.formatting, eventLabels, menuLabels)
         }
         line?.let { target to it }
     }
