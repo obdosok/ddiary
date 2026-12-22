@@ -21,6 +21,9 @@ sealed interface SettingsRoute {
     data object DISPLAY : Screen
     data object APP : Screen
 
+    /** The "Food and AI" section; only an app that supplies [SettingsAppInfo.foodAiRows] has it. */
+    data object FOOD_AI : Screen
+
     data object BASAL_SCHEDULE : SettingsRoute
 
     data object AI : SettingsRoute
@@ -40,6 +43,7 @@ private val sectionRoutes: Map<String, SettingsRoute> = mapOf(
     "BACKGROUND" to SettingsRoute.BACKGROUND,
     "DISPLAY" to SettingsRoute.DISPLAY,
     "APP" to SettingsRoute.APP,
+    "FOOD_AI" to SettingsRoute.FOOD_AI,
 )
 
 private val screenRoutes: Map<String, SettingsRoute> = mapOf(

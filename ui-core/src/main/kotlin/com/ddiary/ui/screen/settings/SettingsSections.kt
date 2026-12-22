@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.ddiary.ui.R
@@ -62,6 +63,11 @@ internal fun settingsSectionScreen(
                         onLanguageClick = actions.onLanguageClick,
                     )
                 }
+                SettingsRoute.FOOD_AI -> settingsCard {
+                    aiSettingsRow(state.ai, onClick = { actions.onRouteChange(SettingsRoute.AI) })
+                    settingsRowDivider(inset = 0.dp)
+                    appInfo.foodAiRows?.invoke()
+                }
                 SettingsRoute.APP -> settingsCard { otherSettingsRows(actions.onRouteChange) }
                 else -> Unit
             }
@@ -75,6 +81,7 @@ private fun sectionTitle(route: SettingsRoute.Screen): Int = when (route) {
     SettingsRoute.DATA_SOURCES -> startRowTitle(SettingsStartRowId.DATA_SOURCES)
     SettingsRoute.BACKGROUND -> startRowTitle(SettingsStartRowId.BACKGROUND)
     SettingsRoute.DISPLAY -> startRowTitle(SettingsStartRowId.DISPLAY)
+    SettingsRoute.FOOD_AI -> startRowTitle(SettingsStartRowId.FOOD_AI)
     else -> R.string.settings_group_app
 }
 

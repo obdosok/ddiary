@@ -95,7 +95,8 @@ internal fun rememberChartDestination(
         ),
         slots = rememberLevelBHomeSlots(
             application.levelB, resources, locale, displayUnit, application.modelParameters.homeIob,
-        ).withForecast(rememberForecastSlot(application, resources, locale, displayUnit)),
+        ).withForecast(rememberForecastSlot(application, resources, locale, displayUnit))
+            .withReminderExtras(remember(application) { dextroseHomeContent(application.dextrose) }),
     )
 }
 

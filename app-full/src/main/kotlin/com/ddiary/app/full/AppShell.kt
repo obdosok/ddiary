@@ -180,7 +180,7 @@ private fun settingsRouteContent(
         SettingsRoute.AI -> aiSettingsScreen(
             viewModel = settings.aiSettings,
             contentPadding = contentPadding,
-            onNavigateBack = { route.value = SettingsRoute.LIST },
+            onNavigateBack = { route.value = SettingsRoute.FOOD_AI },
         )
         SettingsRoute.ERROR_LOG -> errorLogScreen(
             viewModel = settings.errorLog,
@@ -281,8 +281,9 @@ private fun rememberSettingsRoute(
                     settingsRoute.value = SettingsRoute.INSULINS
                 }
             SettingsRoute.AI, SettingsRoute.ERROR_LOG ->
-                settingsRoute.value = settingsParentRoute(route) ?: SettingsRoute.LIST
-            is SettingsRoute.Screen -> settingsParentRoute(route)?.let { settingsRoute.value = it } ?: onBack()
+                settingsRoute.value = settingsParentRoute(route, hasFoodAiSection = true) ?: SettingsRoute.LIST
+            is SettingsRoute.Screen ->
+                settingsParentRoute(route, hasFoodAiSection = true)?.let { settingsRoute.value = it } ?: onBack()
         }
     }
     return settingsRoute

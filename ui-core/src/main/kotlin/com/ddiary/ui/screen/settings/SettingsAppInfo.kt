@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
  * [dataSourceRows] is the direct sensor row and [calibrationRows] the calibration row of the "Glucose"
  * group; [extraSourceNames] are the `full` sources in use, for the Data sources summary. [startScroll]
  * is the start screen's scroll state hoisted by the shell, so it survives a section being open.
+ * [foodAiRows] are the `full` rows below the AI row: with them "Food and AI" opens a section, else the AI screen.
  */
 data class SettingsAppInfo(
     val language: SettingsLanguage?,
@@ -19,4 +20,5 @@ data class SettingsAppInfo(
     val calibrationRows: (@Composable () -> Unit)? = null,
     val extraSourceNames: List<String> = emptyList(),
     val startScroll: ScrollState? = null,
+    val foodAiRows: (@Composable () -> Unit)? = null,
 )

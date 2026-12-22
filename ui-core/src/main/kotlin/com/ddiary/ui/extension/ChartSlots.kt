@@ -25,17 +25,28 @@ class ChartSlots(
     var tiles: HomeTileSlots = HomeTileSlots()
         private set
 
-    fun withForecast(slot: ChartForecastSlot?): ChartSlots = copy(forecast = slot, tiles = tiles)
+    /** Rows `full` supplies below the basal reminder on Home, like the dextrose row; null in `store` (UI spec 0013). */
+    var reminderExtras: (@Composable () -> Unit)? = null
+        private set
 
-    fun withTiles(tiles: HomeTileSlots): ChartSlots = copy(forecast = forecast, tiles = tiles)
+    fun withForecast(slot: ChartForecastSlot?): ChartSlots = copy(forecast = slot)
+
+    fun withTiles(tiles: HomeTileSlots): ChartSlots = copy(tiles = tiles)
+
+    fun withReminderExtras(content: (@Composable () -> Unit)?): ChartSlots = copy(reminderExtras = content)
 
     /** The slots the Home chart card draws: the forecast slot's Home variant when it has one. */
     fun forHome(): ChartSlots = forecast?.home?.let { withForecast(it) } ?: this
 
-    // The two late-bound slots stay out of the constructor (detekt's parameter limit); every copy carries both.
-    private fun copy(forecast: ChartForecastSlot?, tiles: HomeTileSlots): ChartSlots =
+    // The late-bound slots stay out of the constructor (detekt's parameter limit); every copy carries all of them.
+    private fun copy(
+        forecast: ChartForecastSlot? = this.forecast,
+        tiles: HomeTileSlots = this.tiles,
+        reminderExtras: (@Composable () -> Unit)? = this.reminderExtras,
+    ): ChartSlots =
         ChartSlots(lineStyle, background, headerTrailing, headerDelta, headerMeta, extraTiles).also {
             it.forecast = forecast
             it.tiles = tiles
+            it.reminderExtras = reminderExtras
         }
 }
