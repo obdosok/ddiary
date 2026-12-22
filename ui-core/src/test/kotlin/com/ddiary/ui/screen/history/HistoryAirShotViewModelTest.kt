@@ -115,4 +115,22 @@ class HistoryAirShotViewModelTest {
         advanceUntilIdle()
         assertEquals(listOf("air", "real"), ids(viewModel))
     }
+
+    @Test
+    fun aSearchThatFindsOnlyAnOlderAirShotStillOffersTheChip() = runHistoryTest {
+        val glucose = HistoryFakeGlucoseRepository().apply {
+            emit(listOf(historyGlucose("first", now - dayMs)))
+        }
+        val insulin = HistoryFakeInsulinRepository().apply {
+            emitDoses(listOf(historyInsulin("air", now - 15 * dayMs).copy(isAirShot = true)))
+        }
+        val viewModel = viewModel(insulin, glucose)
+        advanceUntilIdle()
+        assertFalse(viewModel.state.value.hasAirShots)
+
+        viewModel.onSearchQueryChanged("fiasp")
+        advanceUntilIdle()
+
+        assertTrue(viewModel.state.value.hasAirShots)
+    }
 }

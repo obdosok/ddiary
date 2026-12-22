@@ -134,7 +134,7 @@ class HistoryViewModel(
                 hasMore = hasMore,
                 isLoadingEarlier = advance && shown.isNotEmpty(),
                 loadError = false,
-                hasAirShots = loaded.base.hasAirShots(),
+                hasAirShots = loaded.base.hasAirShots() || loaded.search?.hasAirShots() == true,
                 showAirShots = loaded.showAirShots,
             )
         }

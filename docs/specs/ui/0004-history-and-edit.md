@@ -22,7 +22,7 @@
 | :--- | :--- | :--- | :--- | :--- |
 | Search | Text field with a search icon, hint "Search: “basal”, “Fiasp”" | Empty | Local only; case-insensitive substring match; no network | `SearchHistoryUseCase` (T04.13) |
 | Day header | Heading per local day: "Today", "Yesterday", then the date ("12 December") | — | Days follow the record's own UTC offset; empty days are not shown | Event local date |
-| Air shots | Filter chip "Show air shots", present only while the loaded days hold any | Off | Records marked as air shots are hidden from the list and from search until the chip is on; the choice lasts while the app runs. Unmarked small doses are always shown (T04.76) | `InsulinRecord.isAirShot` |
+| Air shots | Filter chip "Show air shots", present only while the loaded days or the search results hold any | Off | Records marked as air shots are hidden from the list and from search until the chip is on; the choice lasts while the app runs. Unmarked small doses are always shown (T04.76) | `InsulinRecord.isAirShot` |
 | Record row | `TimelineRow` (UI spec 0013): glyph, title, subtitle, local time | — | Newest first within a day; the whole row (at least 48 dp) opens the editor; an imported meal row opens the read-only meal view (EP02b) | `HistoryRecord` |
 
 - **What search matches in EP02a:** the event type words (bolus, basal, insulin, glucose, fingerstick, in the app language), the insulin name, and the injection site name. From EP02b also the meal word ("meal"), the meal description, and component names, matched Unicode-safe ([D125](../../journal.md), T04.25). Search covers all of history, not only the loaded 7 days.
