@@ -25,6 +25,8 @@
 | Open possibility | If the Home card with the band and real data reads badly on the owner's phone, the band moves to the fullscreen chart like sleep, rather than more tuning; the phone check decides (D359) |
 | Heart rate line | One point per minute (bpm averaged over the minute), fixed scale 40–180 bpm (values outside are clamped to the edge), a gap where two points are more than 5 minutes apart; colour `dataActivity` |
 | Steps fallback | When the visible window holds no heart rate, the band draws steps per minute instead, fixed scale 0–160, as a line with the same gap rule; never both lines at once |
+| Steps strip (T10.81, [D443](../../journal.md)) | With the heart rate line, a strip along the bottom of the band, inside its 40 dp, shows the mean steps per minute over 5 minutes (the minutes that have a sample) in `dataActivity`: below 10 nothing, 10–39 is 2 dp at 35 % alpha, 40–79 is 4 dp at 65 %, 80 and more is 6 dp at full alpha. The heart rate line and the type names stay above the strip's 8 dp. The levels are display choices, never named as zones. No strip when the window has no heart rate (the steps line shows) or no steps |
+| Tap outside a session (T10.81) | A tap on the band where no session is shows a short message with the time and what is known there: heart rate, steps per minute, or both; nothing when neither is known. A tap on a session opens its menu, as below |
 | Scale label | One small label at the band's top-left: "180 bpm" or "160 steps/min", so the scale is always readable |
 | Sessions | Each session is a span behind the band from start to end, `dataActivity` at low alpha, with its type glyph at the start; manual and imported sessions look the same, the source is in the marker menu |
 | Marker menu | Tapping a span opens the chart marker menu ([UI spec 0006](0006-glucose-chart.md)) with type, time range, duration, intensity if set, the source, and Edit / Delete for a manual session (Delete only hides an imported one, spec 4.3); a tap that hits a glucose or record marker goes to that marker, and the span's touch area (48 dp tall, at least 48 dp wide) starts at the band's top edge; Edit and Delete appear only when the host provides them (T10.75) |
@@ -133,6 +135,10 @@
 | `chart_activity_menu_source` | Source: %1$s | Источник: %1$s | Marker menu line |
 | `chart_activity_band_heart_rate` | Heart rate, %1$d to %2$d bpm | Пульс, от %1$d до %2$d уд/мин | Band content description: lowest and highest value of the visible window |
 | `chart_activity_band_steps` | Steps, %1$d to %2$d per minute | Шаги, от %1$d до %2$d в минуту | Same, for the steps fallback |
+| `chart_activity_band_steps_strip` | Steps, up to %1$d per minute | Шаги, до %1$d в минуту | Added to the heart rate description when the steps strip shows (T10.81) |
+| `chart_activity_point_heart_rate` | %1$s · %2$d bpm | %1$s · пульс %2$d | Tap outside a session: time, heart rate |
+| `chart_activity_point_steps` | %1$s · %2$d steps/min | %1$s · %2$d шаг/мин | Same, steps only |
+| `chart_activity_point_both` | %1$s · %2$d bpm · %3$d steps/min | %1$s · пульс %2$d · %3$d шаг/мин | Same, both |
 | `chart_activity_band_empty` | No heart rate or steps in this window | Нет пульса и шагов в этом окне | Band content description when the visible window holds neither |
 | `delete_record_activity` | %1$s, %2$s | %1$s, %2$s | Delete confirmation record text: type, duration (`activity_duration_minutes`) |
 | `delete_message_activity_imported` | It came from another app. Delete only hides it here and it won't come back on the next sync. | Она пришла из другого приложения. Удаление только скрывает её здесь, и она не вернётся при следующей синхронизации. | Added to the delete confirmation for an imported session |
