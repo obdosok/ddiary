@@ -53,7 +53,7 @@ The system must support connecting multiple data sources with the ability to ext
   - *(Level A)* displays the current glucose value; delta and trend are shown **only when the source provides them**.
   - *(Level A)* the source and the age of the current reading are always shown. A reading older than **15 minutes** is shown as stale, and after **1 hour** the value is replaced by "—" with a "no data" note and a link to the data sources. This is a passive display of reading age, not the Level B "No glucose data" alert (Section 5.1). Before glucose ingestion exists (EP03), the header shows the latest manual reading.
   - *(Level B, `full` only)* displays app-computed 5-minute delta and trend (in the app's global units, e.g. `+0.2 mmol/L` or `-4 mg/dL`) when not provided by the source, plus target range lines on the chart.
-- **Default window *(Level A)*:** the Home chart opens on the last **6 hours** (plus the forecast area in `full`); 3 hours, 24 hours, and 3 days are one tap away, and the minimap always covers the loaded 3 days.
+- **Default window *(Level A)*:** the Home chart opens on the last **6 hours** (in `full`, while there is a forecast, on the last 3 hours plus the forecast area); 3 hours, 24 hours, and 3 days are one tap away, and the minimap always covers the loaded 3 days.
 - **Zooming *(Level A)*:** smooth **pinch-to-zoom** scaling is supported for detailed inspection of individual hours or an overview of the full window.
 - **Event markers:**
   - *(Level A)* bolus and basal insulin, meals, and manual glucose readings are displayed directly on the chart timeline as distinct, visually recognizable icons.

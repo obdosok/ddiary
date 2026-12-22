@@ -444,6 +444,7 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
   - [T11.36](tasks/C11/T11.36-watch-server-level-f.md) — Level F fields of the watch feed in `full`: insulin on board, forecast line, the watch hint (never a dose; [D219](journal.md)).
   - Implement non-dosing What-if simulation controller (slider at `0`, band only, never copies into diary).
   - Specify and implement Forecast & What-if Simulator Overlay UI and `:app-full` live-loop wiring.
+  - [T10.83](tasks/C10/T10.83-forecast-four-hours-and-smooth-what-if.md) — the forecast line of 4 hours and a smooth What-if slider (R3, S; [D445](journal.md)).
   - [T09.18](tasks/C09/T09.18-forecast-inertia-keeps-the-trend.md) — the forecast keeps the movement of the trend, no return to the start value (R3, S; [D444](journal.md)).
   - Design and tasks of the forecast ([ADR 0014](adr/0014-forecast-engine-contract-and-band.md), [spec 0012](specs/0012-forecast.md), [UI spec 0016](specs/ui/0016-forecast-overlay-and-what-if.md)): [T09.10](tasks/C09/T09.10-forecast-module-scaffold.md), [T09.11](tasks/C09/T09.11-meal-speed-class-policy.md), [T09.12](tasks/C09/T09.12-forecast-backtest-and-band-table.md), [T09.13](tasks/C09/T09.13-forecast-provider-wiring.md), [T10.66](tasks/C10/T10.66-forecast-overlay-prototype.md), [T10.67](tasks/C10/T10.67-forecast-overlay-ui.md), [T10.68](tasks/C10/T10.68-what-if-strip.md).
 
