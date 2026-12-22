@@ -16,6 +16,7 @@ internal class WatchInfoHandler(
     private val clock: Clock,
     private val batteryPercent: () -> Int,
     private val extension: suspend () -> WatchExtension,
+    private val treatment: suspend () -> WatchTreatment = { WatchTreatment.NONE },
 ) {
     suspend fun handle(request: WatchRequest.Parsed): WatchResponse = when {
         request.method != "GET" -> WatchResponse(STATUS_METHOD_NOT_ALLOWED, "Method Not Allowed", allow = "GET")
@@ -39,7 +40,8 @@ internal class WatchInfoHandler(
             null
         }
         val unit = readings.displayUnit().first()
-        return buildInfoJson(WatchPayloadInput(now, unit, latest, graphReadings, batteryPercent(), extension()))
+        val input = WatchPayloadInput(now, unit, latest, graphReadings, batteryPercent(), extension(), treatment())
+        return buildInfoJson(input)
     }
 }
 
