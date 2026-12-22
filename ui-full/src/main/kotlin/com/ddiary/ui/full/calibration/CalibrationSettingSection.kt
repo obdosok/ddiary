@@ -17,7 +17,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import com.ddiary.ui.R as CoreR
 import com.ddiary.ui.full.R
-import com.ddiary.ui.screen.settings.settingsGroup
 import com.ddiary.ui.theme.DdiaryColors
 import com.ddiary.ui.theme.DdiaryDimensions
 import com.ddiary.ui.theme.DdiaryTypography
@@ -27,23 +26,21 @@ import com.ddiary.ui.theme.DdiaryTypography
 fun calibrationSettingSection(state: CalibrationUiState, actions: CalibrationActions) {
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     val typography = DdiaryTypography.from(MaterialTheme.typography)
-    settingsGroup(heading = stringResource(R.string.calibration_section)) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = DdiaryDimensions.minTouchTarget)
-                .toggleable(value = state.model.enabled, role = Role.Switch, onValueChange = actions.onSettingChanged)
-                .padding(vertical = DdiaryDimensions.space2),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(R.string.calibration_setting),
-                style = typography.body,
-                color = colors.glucoseValue,
-                modifier = Modifier.weight(1f),
-            )
-            Switch(checked = state.model.enabled, onCheckedChange = null)
-        }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = DdiaryDimensions.minTouchTarget)
+            .toggleable(value = state.model.enabled, role = Role.Switch, onValueChange = actions.onSettingChanged)
+            .padding(vertical = DdiaryDimensions.space2),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.calibration_setting),
+            style = typography.body,
+            color = colors.glucoseValue,
+            modifier = Modifier.weight(1f),
+        )
+        Switch(checked = state.model.enabled, onCheckedChange = null)
     }
     if (state.offDialog) offDialog(actions)
 }

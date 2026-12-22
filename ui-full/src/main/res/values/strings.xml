@@ -110,7 +110,6 @@
     <string name="calibration_excluded">Excluded</string>
     <string name="calibration_use_switch">Use for calibration</string>
     <string name="calibration_setting">Meter calibration</string>
-    <string name="calibration_section">Sensor</string>
     <string name="calibration_values_updated">Values updated</string>
     <string name="calibration_update_failed">Could not update values — try again</string>
     <string name="calibration_off_dialog_text">Values of this sensor go back to the factory scale. Fingersticks stay in your diary.</string>
@@ -291,4 +290,5 @@
     <string name="model_params_emptying_solid_invalid">Enter a whole number from 30 to 400</string>
     <string name="model_params_emptying_liquid_invalid">Enter a whole number from 30 to 600</string>
     <string name="model_params_emptying_lag_invalid">Enter a whole number from 0 to 120</string>
+    <string name="range_alerts_summary">%1$s · %2$s</string>
 </resources>

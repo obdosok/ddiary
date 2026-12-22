@@ -168,6 +168,8 @@ class AppShellSearchTest {
         showAppShell()
         composeRule.onNodeWithText("Settings").performClick()
         composeRule.waitForIdle()
+        composeRule.onNodeWithText("Insulins").performClick()
+        composeRule.waitForIdle()
         composeRule.onNodeWithText("Catalog").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Add insulin").performClick()
@@ -200,6 +202,8 @@ class AppShellSearchTest {
         showAppShell()
         composeRule.onNodeWithText("Settings").performClick()
         composeRule.waitForIdle()
+        composeRule.onNodeWithText("Insulins").performClick()
+        composeRule.waitForIdle()
         composeRule.onNodeWithText("Injection sites").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Add site").performClick()
@@ -228,12 +232,13 @@ class AppShellSearchTest {
     }
 
     @Test
-    fun settingsShowsTheFullEditionTargetRangeSection() {
+    fun settingsRangeAndAlertsSectionShowsTheTargetRange() {
         showAppShell()
         composeRule.onNodeWithText("Settings").performClick()
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("Full edition").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Range and alerts").performScrollTo().performClick()
+        composeRule.waitForIdle()
         composeRule.onNodeWithText("Target range")
             .performScrollTo()
             .assertIsDisplayed()
@@ -245,6 +250,8 @@ class AppShellSearchTest {
         showAppShell()
         composeRule.onNodeWithText("Settings").performClick()
         composeRule.waitForIdle()
+        composeRule.onNodeWithText("Insulins").performClick()
+        composeRule.waitForIdle()
         composeRule.onNodeWithText("Basal schedule").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("1× a day").assertIsDisplayed()
@@ -253,7 +260,7 @@ class AppShellSearchTest {
             composeRule.activity.onBackPressedDispatcher.onBackPressed()
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Glucose units").assertIsDisplayed()
+        composeRule.onNodeWithText("Catalog").assertIsDisplayed()
         composeRule.onNodeWithText("1× a day").assertDoesNotExist()
 
         composeRule.onNodeWithText("Basal schedule").performClick()
@@ -267,7 +274,7 @@ class AppShellSearchTest {
         composeRule.onNodeWithText("Discard changes?").assertIsDisplayed()
         composeRule.onNodeWithText("Discard").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Glucose units").assertIsDisplayed()
+        composeRule.onNodeWithText("Catalog").assertIsDisplayed()
         composeRule.onNodeWithText("Discard changes?").assertDoesNotExist()
     }
 
