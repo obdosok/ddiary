@@ -39,55 +39,69 @@ fun dataSourcesSection(
     healthConnect: HealthConnectSourceUiState = HealthConnectSourceUiState(),
     healthConnectActions: HealthConnectSourceActions = HealthConnectSourceActions(),
 ) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        companionRow(state = state, actions = actions)
+        healthConnectSourceRow(state = healthConnect, actions = healthConnectActions)
+        laterSourcesRow()
+    }
+}
+
+/** The local companion row of the Data sources section. */
+@Composable
+internal fun companionRow(state: DataSourcesUiState, actions: DataSourcesActions) {
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     val typography = DdiaryTypography.from(MaterialTheme.typography)
-    Column(modifier = modifier.fillMaxWidth()) {
-        Row(
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = DdiaryDimensions.minTouchTarget)
+            .padding(vertical = DdiaryDimensions.space2),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = DdiaryDimensions.minTouchTarget)
-                .padding(vertical = DdiaryDimensions.space2),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(end = DdiaryDimensions.space2),
-            ) {
-                Text(
-                    text = stringResource(R.string.sources_companion),
-                    style = typography.body,
-                    color = colors.glucoseValue,
-                )
-                Text(
-                    text = companionStatusLine(state),
-                    style = typography.meta,
-                    color = colors.glucoseUnit,
-                )
-            }
-            companionAction(state = state, actions = actions)
-        }
-        healthConnectSourceRow(state = healthConnect, actions = healthConnectActions)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = DdiaryDimensions.minTouchTarget)
-                .semantics(mergeDescendants = true) {}
-                .padding(vertical = DdiaryDimensions.space2),
-            verticalAlignment = Alignment.CenterVertically,
+                .weight(1f)
+                .padding(end = DdiaryDimensions.space2),
         ) {
             Text(
-                text = stringResource(R.string.sources_later),
+                text = stringResource(R.string.sources_companion),
                 style = typography.body,
                 color = colors.glucoseValue,
-                modifier = Modifier.weight(1f),
             )
             Text(
-                text = stringResource(R.string.sources_later_status),
-                style = typography.body,
+                text = companionStatusLine(state),
+                style = typography.meta,
                 color = colors.glucoseUnit,
             )
         }
+        companionAction(state = state, actions = actions)
+    }
+}
+
+/** The "later" row that names the sources still to come. */
+@Composable
+internal fun laterSourcesRow() {
+    val colors = DdiaryColors.from(MaterialTheme.colorScheme)
+    val typography = DdiaryTypography.from(MaterialTheme.typography)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = DdiaryDimensions.minTouchTarget)
+            .semantics(mergeDescendants = true) {}
+            .padding(vertical = DdiaryDimensions.space2),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.sources_later),
+            style = typography.body,
+            color = colors.glucoseValue,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = stringResource(R.string.sources_later_status),
+            style = typography.body,
+            color = colors.glucoseUnit,
+        )
     }
 }
 

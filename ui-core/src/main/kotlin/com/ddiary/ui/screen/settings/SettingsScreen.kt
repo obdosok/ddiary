@@ -65,6 +65,7 @@ fun settingsScreen(
             actions = actions.sites,
             contentPadding = contentPadding,
         )
+        else -> Unit
     }
 }
 
