@@ -98,21 +98,13 @@ internal fun rememberChartPanZoomModifier(
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
             val result = awaitGestureDecision(down)
-            if (result.decision != GestureDecision.TAP) pendingTap = null
+            pendingTap = if (result.decision == GestureDecision.TAP) {
+                finishTap(down, result, pendingTap, latestGestures.onTap, target())
+            } else {
+                null
+            }
             when (result.decision) {
-                GestureDecision.CANCELLED -> Unit
-                GestureDecision.TAP -> {
-                    val hit = latestGestures.onTap?.invoke(result.position) ?: false
-                    val doubleTap = !hit && isChartDoubleTap(
-                        previous = pendingTap,
-                        downUptimeMs = down.uptimeMillis,
-                        position = result.position,
-                        timeoutMs = viewConfiguration.doubleTapTimeoutMillis,
-                        slopPx = CHART_DOUBLE_TAP_SLOP_DP.dp.toPx(),
-                    )
-                    if (doubleTap) emitZoom(CHART_DOUBLE_TAP_ZOOM, result.position, target())
-                    pendingTap = if (hit || doubleTap) null else ChartTapRecord(result.upUptimeMs, result.position)
-                }
+                GestureDecision.CANCELLED, GestureDecision.TAP -> Unit
                 GestureDecision.PAN -> awaitPan(down.id, result.event, target)
                 GestureDecision.PINCH -> awaitPinch(target)
                 GestureDecision.LONG_PRESS -> latestGestures.readout?.let { readout ->
@@ -121,6 +113,26 @@ internal fun rememberChartPanZoomModifier(
             }
         }
     }
+}
+
+/** Acts on a tap at once, zooms when it is the second of a double tap, and returns the tap to remember, if any. */
+private fun AwaitPointerEventScope.finishTap(
+    down: PointerInputChange,
+    result: GestureDecisionResult,
+    pending: ChartTapRecord?,
+    onTap: ((Offset) -> Boolean)?,
+    target: ChartGestureTarget,
+): ChartTapRecord? {
+    val hit = onTap?.invoke(result.position) ?: false
+    val doubleTap = !hit && isChartDoubleTap(
+        previous = pending,
+        downUptimeMs = down.uptimeMillis,
+        position = result.position,
+        timeoutMs = viewConfiguration.doubleTapTimeoutMillis,
+        slopPx = CHART_DOUBLE_TAP_SLOP_DP.dp.toPx(),
+    )
+    if (doubleTap) emitZoom(CHART_DOUBLE_TAP_ZOOM, result.position, target)
+    return if (hit || doubleTap) null else ChartTapRecord(result.upUptimeMs, result.position)
 }
 
 private suspend fun AwaitPointerEventScope.awaitGestureDecision(

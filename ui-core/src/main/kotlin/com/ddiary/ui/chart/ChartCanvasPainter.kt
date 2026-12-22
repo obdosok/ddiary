@@ -101,10 +101,10 @@ internal class ChartCanvasPainter(
             visuals.sleep?.let { strip ->
                 ChartSleepStripPainter(strip, geometry.size.width, geometry.size.height + gutters.band).paint(this)
             }
-            drawDayLabel()
+            visuals.dayLabel?.let { drawChartDayLabel(it, labels, gutters.top) }
             drawEdgeLabels()
             drawYLabels()
-            drawXLabels()
+            drawChartXLabels(geometry, gutters, labels)
         }
     }
 
@@ -220,13 +220,6 @@ internal class ChartCanvasPainter(
         }
     }
 
-    private fun DrawScope.drawDayLabel() {
-        val text = visuals.dayLabel ?: return
-        val layout = labels.textMeasurer.measure(text = text, style = labels.style)
-        val top = (-gutters.top + (gutters.top - layout.size.height) / 2f).coerceAtLeast(-gutters.top)
-        drawText(layout, topLeft = Offset(ZERO, top))
-    }
-
     private fun DrawScope.drawEdgeLabels() {
         val inset = EDGE_LABEL_INSET_DP.dp.toPx()
         for (marker in geometry.edgeMarkers) {
@@ -258,22 +251,6 @@ internal class ChartCanvasPainter(
                 drawText(layout, topLeft = Offset(left, top))
                 lastBottom = top + height
             }
-        }
-    }
-
-    private fun DrawScope.drawXLabels() {
-        val gap = LABEL_GAP_DP.dp.toPx()
-        val layouts = geometry.axes.xTicks.associateWith { labels.textMeasurer.measure(text = it.label, style = labels.style) }
-        val shown = thinXTickLabels(
-            ticks = geometry.axes.xTicks,
-            widthOf = { layouts.getValue(it).size.width.toFloat() },
-            plotWidth = geometry.size.width,
-            gapPx = gap,
-        )
-        for (tick in shown) {
-            val layout = layouts.getValue(tick)
-            val left = tick.x - layout.size.width / 2f
-            drawText(layout, topLeft = Offset(left, geometry.size.height + gutters.band + gutters.sleep + gap))
         }
     }
 }

@@ -161,7 +161,8 @@ class ChartGestureTest {
     @Test
     fun twoSlowTapsDoNotZoom() {
         val calls = mutableListOf<Double>()
-        setChart(canvasState(utc(2026, 12, 15, 16, 0), emptyList()), ChartNavigationCallbacks(onZoom = { f, _ -> calls += f }))
+        val content = canvasState(utc(2026, 12, 15, 16, 0), emptyList())
+        setChart(content, ChartNavigationCallbacks(onZoom = { f, _ -> calls += f }))
         composeRule.waitForIdle()
 
         composeRule.onNodeWithTag(CHART_TAG).performTouchInput {
@@ -177,7 +178,8 @@ class ChartGestureTest {
     @Test
     fun twoFarTapsDoNotZoom() {
         val calls = mutableListOf<Double>()
-        setChart(canvasState(utc(2026, 12, 15, 16, 0), emptyList()), ChartNavigationCallbacks(onZoom = { f, _ -> calls += f }))
+        val content = canvasState(utc(2026, 12, 15, 16, 0), emptyList())
+        setChart(content, ChartNavigationCallbacks(onZoom = { f, _ -> calls += f }))
         composeRule.waitForIdle()
 
         composeRule.onNodeWithTag(CHART_TAG).performTouchInput {

@@ -48,7 +48,14 @@ class ChartMarkerTextTest {
 
     @Test
     fun aMealWithoutCarbsHasNoMarkerLabelNeverZeroGrams() {
-        val meal = ChartEvent("meal", utc(2026, 12, 15, 13, 20), 0, ChartEventKind.MEAL, carbsGrams = null, mealText = "Soup")
+        val meal = ChartEvent(
+            id = "meal",
+            utcMs = utc(2026, 12, 15, 13, 20),
+            offsetSeconds = 0,
+            kind = ChartEventKind.MEAL,
+            carbsGrams = null,
+            mealText = "Soup",
+        )
 
         assertNull(chartMarkerLabel(meal, formatting, eventLabels))
     }

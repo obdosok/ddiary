@@ -32,7 +32,8 @@ class ChartXAxisTest {
         assertEquals(120L, stepMinutes(14.0))
         assertEquals(360L, stepMinutes(14.5))
         assertEquals(360L, stepMinutes(30.0))
-        assertEquals(listOf(utc(2026, 12, 16, 0, 0)), axes(ChartViewport(start, start + 31 * HOUR_MS)).xTicks.map { it.utcMs })
+        val dates = axes(ChartViewport(start, start + 31 * HOUR_MS)).xTicks.map { it.utcMs }
+        assertEquals(listOf(utc(2026, 12, 16, 0, 0)), dates)
     }
 
     @Test
