@@ -274,7 +274,7 @@ Single source of truth for vertical feature delivery order and epic-to-task memb
 
 ## EP04 — Meal AI
 
-- **Status:** open
+- **Status:** in progress *(every task is merged; the phone acceptance result is not recorded yet)*
 - **Goal:** The EP02b meal form estimates a meal from its text, a photo, or a nutrition label with the user's own LLM key: camera and barcode buttons on the EP02b form (V1), "Parse with AI" as the first inline result (V1′), the AI draft as the V2 summary state with the photo and ✦, refinement in place with Undo, components with an "AI", "label" or "barcode" mark, estimates shown with "~", and Save as "Checked, save". Human-in-the-loop (never auto-saved), no dose advice, `kcal` recomputed deterministically, only the current meal sent to the provider the user consented to, and the key only in Android Keystore ([spec 7](spec.md#7-llm-integration-meal-analysis-from-photos-and-text-descriptions-level-a), [UI spec 0003 section 9](specs/ui/0003-manual-meal-logging.md#9-ai-draft-ep04)).
 - **Components touched:** `C01`, `C03`, `C04`, `C05`, `C06`, `C10`, `C11`
 - **Acceptance scenario:** Install `:app-store` on the phone; in Settings → AI choose a provider, enter a model and your own key, and check that the key is never shown again; type "a small portion of pea soup with croutons" and tap "Parse with AI": the consent dialog names the provider and its host, then the draft card and AI components with "~" appear and nothing is saved; refine "half the portion" in the same field and see version 2; take a meal photo and estimate photo plus text; scan a barcode into a "barcode" component, and read a nutrition table photo into a "label" component; parse a single food ("syrniki") into one AI component; edit a component, check that `kcal` follows the formula, and tap "Checked, save"; the meal shows in History with its photo; close the form mid-estimate and reopen the last AI draft without a new request; switch on airplane mode and see the manual-entry fallback; withdraw consent and remove the key in Settings; repeat the same check on `:app-full`.
@@ -342,7 +342,7 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
 
 ### Later: Glucometer Calibration
 
-- **Status:** planned *(Level F, `full` only; plan approved by the owner, [D212](journal.md))*
+- **Status:** in progress *(Level F, `full` only; every task is merged, phone acceptance open, [D212](journal.md))*
 - **Goal:** a fingerstick corrects the Libre 2 values of the current sensor for a while, visibly and reversibly; the factory value stays the default scale and a new sensor starts clean.
 - **Components touched:** `C08`, `C10`
 - **Acceptance scenario:** with ddiary holding a Libre 2 that reads clearly high, log a fingerstick on a flat trend: within 15 minutes the chart lowers the last 2 hours and the following values, the header says "Libre 2 · calibrated", and the sensor screen shows the fingerstick as used; exclude it and the values return; a fingerstick during a fast change is listed as not used; a new sensor shows no correction.
