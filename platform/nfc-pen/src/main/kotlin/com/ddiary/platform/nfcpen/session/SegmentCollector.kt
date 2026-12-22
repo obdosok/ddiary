@@ -8,7 +8,11 @@ import com.ddiary.platform.nfcpen.wire.DataApdu
 internal class Received(val acknowledgement: ByteArray, val segmentDone: Boolean)
 
 /** Segment info, transfer triggers and data reports for every segment that holds entries. */
-internal class SegmentCollector(private val mapper: ReadingMapper, private val requester: Requester) {
+internal class SegmentCollector(
+    private val mapper: ReadingMapper,
+    private val requester: Requester,
+    private val probe: ReadOrderProbe,
+) {
     private var pending = ArrayDeque<SegmentInfo>()
     private var current: SegmentInfo? = null
     private var received = 0L
@@ -32,6 +36,7 @@ internal class SegmentCollector(private val mapper: ReadingMapper, private val r
     fun nextTrigger(): ByteArray? {
         val segment = pending.removeFirstOrNull() ?: return null
         current = segment
+        probe.segmentStarted()
         received = 0
         return requester.send(DataApdu.CONFIRMED_ACTION, SegmentTransfer.encodeTrigger(segment.instance))
     }
@@ -51,6 +56,7 @@ internal class SegmentCollector(private val mapper: ReadingMapper, private val r
         if (segmentData.instance != segment.instance || segmentData.firstIndex != received) malformed()
         received += segmentData.count
         if (received > segment.usageCount) malformed()
+        probe.report(segmentData.entries)
         segmentData.entries.mapNotNullTo(collected) { mapper.map(report.eventTime, it) }
         val acknowledgement = Frames.replyTo(data, SegmentTransfer.encodeAcknowledgement(segmentData))
         return Received(acknowledgement, received == segment.usageCount)
