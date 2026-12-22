@@ -7,6 +7,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -16,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import com.ddiary.domain.glucose.DisplayUnit
 import com.ddiary.domain.glucose.GlucosePlausibilityStatus
 import com.ddiary.domain.glucose.GlucoseValue
+import com.ddiary.domain.insulin.InsulinUnits
 import com.ddiary.ui.format.GlucoseFormatter
 import com.ddiary.ui.format.UnitLabels
 import com.ddiary.ui.theme.DdiaryTheme
@@ -141,26 +144,116 @@ class ChartGestureTest {
         assertEquals(0, panCalls)
     }
 
-    private fun setChart(content: ChartCanvasState, navigation: ChartNavigationCallbacks) {
+    @Test
+    fun aDoubleTapAwayFromMarkersZoomsInAtTheTappedTime() {
+        val calls = mutableListOf<Pair<Double, Long>>()
+        val content = canvasState(utc(2026, 12, 15, 16, 0), emptyList())
+        setChart(content, ChartNavigationCallbacks(onZoom = { factor, anchor -> calls += factor to anchor }))
+        composeRule.waitForIdle()
+        val expected = anchorAt(content, Offset(200f, 100f))
+
+        composeRule.onNodeWithTag(CHART_TAG).performTouchInput { doubleClick(Offset(200f, 100f)) }
+        composeRule.waitForIdle()
+
+        assertEquals(listOf(0.5 to expected), calls)
+    }
+
+    @Test
+    fun twoSlowTapsDoNotZoom() {
+        val calls = mutableListOf<Double>()
+        setChart(canvasState(utc(2026, 12, 15, 16, 0), emptyList()), ChartNavigationCallbacks(onZoom = { f, _ -> calls += f }))
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag(CHART_TAG).performTouchInput {
+            click(Offset(200f, 100f))
+            advanceEventTime(viewConfiguration.doubleTapTimeoutMillis + 100L)
+            click(Offset(200f, 100f))
+        }
+        composeRule.waitForIdle()
+
+        assertTrue(calls.isEmpty())
+    }
+
+    @Test
+    fun twoFarTapsDoNotZoom() {
+        val calls = mutableListOf<Double>()
+        setChart(canvasState(utc(2026, 12, 15, 16, 0), emptyList()), ChartNavigationCallbacks(onZoom = { f, _ -> calls += f }))
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag(CHART_TAG).performTouchInput {
+            click(Offset(width * 0.1f, 100f))
+            advanceEventTime(50L)
+            click(Offset(width * 0.9f, 100f))
+        }
+        composeRule.waitForIdle()
+
+        assertTrue(calls.isEmpty())
+    }
+
+    @Test
+    fun aTapOnAMarkerActsAtOnceAndNeverStartsADoubleTap() {
+        val calls = mutableListOf<Double>()
+        val opened = mutableListOf<ChartRecordRef>()
+        val now = utc(2026, 12, 15, 16, 0)
+        val bolus = ChartEvent("bolus-1", now - HOUR_MS, 0, ChartEventKind.BOLUS, dose = InsulinUnits(4.0))
+        val content = canvasState(now, emptyList()).copy(events = listOf(bolus))
+        setChart(content, ChartNavigationCallbacks(onZoom = { f, _ -> calls += f }), opened)
+        composeRule.waitForIdle()
+        val size = composeRule.onNodeWithTag(CHART_TAG).fetchSemanticsNode().size
+        val gutters = chartGutters(composeRule.density)
+        val plotWidth = size.width - gutters.left - gutters.right
+        val x = gutters.left + plotWidth * (5f / 6f)
+        val y = gutters.top + CHART_MARKER_LANE_CENTER_DP * composeRule.density.density
+
+        composeRule.onNodeWithTag(CHART_TAG).performTouchInput {
+            click(Offset(x, y))
+            advanceEventTime(50L)
+            click(Offset(x, y))
+        }
+        composeRule.waitForIdle()
+
+        assertTrue(opened.isNotEmpty(), "the marker tap opened its record at once")
+        assertTrue(calls.isEmpty())
+    }
+
+    private fun anchorAt(content: ChartCanvasState, position: Offset): Long {
+        val size = composeRule.onNodeWithTag(CHART_TAG).fetchSemanticsNode().size
+        val gutters = chartGutters(composeRule.density)
+        val plotWidth = size.width - gutters.left - gutters.right
+        val fraction = ((position.x - gutters.left) / plotWidth).coerceIn(0f, 1f)
+        return content.viewport.startUtcMs + (fraction * content.viewport.spanMillis).roundToLong()
+    }
+
+    private fun setChart(
+        content: ChartCanvasState,
+        navigation: ChartNavigationCallbacks,
+        opened: MutableList<ChartRecordRef> = mutableListOf(),
+    ) {
         composeRule.setContent {
             DdiaryTheme(darkTheme = false) {
-                ChartUnderTest(content = content, navigation = navigation)
+                ChartUnderTest(content = content, navigation = navigation, onOpenRecord = { opened += it })
             }
         }
     }
 
     @Composable
-    private fun ChartUnderTest(content: ChartCanvasState, navigation: ChartNavigationCallbacks) {
+    private fun ChartUnderTest(
+        content: ChartCanvasState,
+        navigation: ChartNavigationCallbacks,
+        onOpenRecord: (ChartRecordRef) -> Unit = {},
+    ) {
         Box(modifier = Modifier.size(360.dp, 240.dp).testTag(CHART_TAG)) {
             glucoseChartCanvas(
                 content = content,
                 modifier = Modifier.matchParentSize(),
                 navigation = navigation,
+                callbacks = ChartOpenCallbacks(onOpenRecord = onOpenRecord),
             )
             chartReadout(
                 content = content,
                 modifier = Modifier.matchParentSize(),
                 navigation = navigation,
+                onOpenRecord = onOpenRecord,
             )
         }
     }
@@ -193,5 +286,6 @@ class ChartGestureTest {
 
     private companion object {
         const val CHART_TAG = "chart"
+        const val HOUR_MS = 3_600_000L
     }
 }

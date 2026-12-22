@@ -29,7 +29,7 @@ internal fun rememberChartMarkerTapHandler(
     gutters: ChartGutters,
     markerTap: ChartMarkerTapController,
     onOpenRecord: (ChartRecordRef) -> Unit,
-): (Offset) -> Unit {
+): (Offset) -> Boolean {
     val density = LocalDensity.current
     val halfExtentPx = with(density) { CHART_MARKER_TOUCH_HALF_DP.dp.toPx() }
     val activityTouchPx = with(density) { CHART_ACTIVITY_TOUCH_DP.dp.toPx() }
@@ -57,7 +57,9 @@ internal fun rememberChartMarkerTapHandler(
             point = tapPoint,
             sleep = sleepStrip,
         )
-        markerTap.onTap(hits, latestOnOpenRecord, chartActivityPointTap(content.activity, hits, geometry, tapPoint))
+        val point = chartActivityPointTap(content.activity, hits, geometry, tapPoint)
+        markerTap.onTap(hits, latestOnOpenRecord, point)
+        hits.isNotEmpty() || point != null
     }
 }
 

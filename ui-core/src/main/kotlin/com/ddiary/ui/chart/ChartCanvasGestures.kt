@@ -15,6 +15,7 @@ import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.roundToLong
 
@@ -36,12 +37,17 @@ private data class GestureDecisionResult(
     val decision: GestureDecision,
     val event: PointerEvent?,
     val position: Offset,
+    val upUptimeMs: Long,
 )
 
-/** Optional tap and long-press readout gestures sharing the chart pointer pipeline. */
+/**
+ * Optional tap and long-press readout gestures sharing the chart pointer pipeline. [onTap] acts at
+ * once and returns whether the tap hit a marker or band; only a tap that hit nothing can start a
+ * double tap.
+ */
 internal data class ChartTapGestures(
     val readout: ChartReadoutGestures? = null,
-    val onTap: ((Offset) -> Unit)? = null,
+    val onTap: ((Offset) -> Boolean)? = null,
 ) {
     val hasHandlers: Boolean
         get() = readout != null || onTap != null
@@ -88,12 +94,25 @@ internal fun rememberChartPanZoomModifier(
                 callbacks = latestCallbacks,
             )
         }
+        var pendingTap: ChartTapRecord? = null
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
             val result = awaitGestureDecision(down)
+            if (result.decision != GestureDecision.TAP) pendingTap = null
             when (result.decision) {
                 GestureDecision.CANCELLED -> Unit
-                GestureDecision.TAP -> latestGestures.onTap?.invoke(result.position)
+                GestureDecision.TAP -> {
+                    val hit = latestGestures.onTap?.invoke(result.position) ?: false
+                    val doubleTap = !hit && isChartDoubleTap(
+                        previous = pendingTap,
+                        downUptimeMs = down.uptimeMillis,
+                        position = result.position,
+                        timeoutMs = viewConfiguration.doubleTapTimeoutMillis,
+                        slopPx = CHART_DOUBLE_TAP_SLOP_DP.dp.toPx(),
+                    )
+                    if (doubleTap) emitZoom(CHART_DOUBLE_TAP_ZOOM, result.position, target())
+                    pendingTap = if (hit || doubleTap) null else ChartTapRecord(result.upUptimeMs, result.position)
+                }
                 GestureDecision.PAN -> awaitPan(down.id, result.event, target)
                 GestureDecision.PINCH -> awaitPinch(target)
                 GestureDecision.LONG_PRESS -> latestGestures.readout?.let { readout ->
@@ -111,13 +130,17 @@ private suspend fun AwaitPointerEventScope.awaitGestureDecision(
     var decision: GestureDecision? = null
     var event: PointerEvent? = null
     var position = down.position
+    var upUptimeMs = down.uptimeMillis
     withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
         while (decision == null) {
             val current = awaitPointerEvent()
             event = current
             val pressed = current.changes.filter { it.pressed }
             val primary = current.changes.firstOrNull { it.id == down.id }
-            if (primary != null) position = primary.position
+            if (primary != null) {
+                position = primary.position
+                upUptimeMs = primary.uptimeMillis
+            }
             decision = classifyGestureDecision(
                 downPosition = down.position,
                 primary = primary,
@@ -130,6 +153,7 @@ private suspend fun AwaitPointerEventScope.awaitGestureDecision(
         decision = decision ?: GestureDecision.LONG_PRESS,
         event = event,
         position = position,
+        upUptimeMs = upUptimeMs,
     )
 }
 
