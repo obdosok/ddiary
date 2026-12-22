@@ -1,7 +1,9 @@
 package com.ddiary.app.store
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
@@ -48,6 +50,7 @@ import com.ddiary.ui.screen.settings.basalScheduleScreen
 import com.ddiary.ui.screen.settings.dataSourcesHost
 import com.ddiary.ui.screen.settings.errorLogScreen
 import com.ddiary.ui.screen.settings.insulinEditForm
+import com.ddiary.ui.screen.settings.settingsParentRoute
 import com.ddiary.ui.screen.settings.settingsRouteSaver
 import com.ddiary.ui.screen.settings.settingsScreen
 import com.ddiary.ui.screen.settings.siteEditForm
@@ -165,6 +168,7 @@ private fun settingsRouteContent(
     settings: SettingsViewModels,
     contentPadding: PaddingValues,
 ) {
+    val startScrollState = rememberScrollState()
     when (val current = route.value) {
         is SettingsRoute.InsulinEdit -> insulinEditForm(
             viewModel = settings.insulinEdit,
@@ -181,7 +185,7 @@ private fun settingsRouteContent(
         SettingsRoute.BASAL_SCHEDULE -> basalScheduleScreen(
             viewModel = settings.basalSchedule,
             contentPadding = contentPadding,
-            onNavigateBack = { route.value = SettingsRoute.LIST },
+            onNavigateBack = { route.value = SettingsRoute.INSULINS },
         )
         SettingsRoute.AI -> aiSettingsScreen(
             viewModel = settings.aiSettings,
@@ -196,6 +200,7 @@ private fun settingsRouteContent(
             settings = settings,
             route = current,
             onRouteChange = { route.value = it },
+            startScrollState = startScrollState,
             contentPadding = contentPadding,
         )
     }
@@ -206,6 +211,7 @@ private fun settingsDestination(
     settings: SettingsViewModels,
     route: SettingsRoute.Screen,
     onRouteChange: (SettingsRoute) -> Unit,
+    startScrollState: ScrollState,
     contentPadding: PaddingValues,
 ) {
     val state by settings.settings.state.collectAsStateWithLifecycle()
@@ -256,6 +262,7 @@ private fun settingsDestination(
                 appName = stringResource(R.string.app_name),
                 versionText = appVersionText(context),
             ),
+            startScroll = startScrollState,
         ),
         contentPadding = contentPadding,
     )
@@ -285,11 +292,11 @@ private fun rememberSettingsRoute(
             is SettingsRoute.SiteEdit -> handleSiteEditBack(settings.siteEdit, siteEditState)
             SettingsRoute.BASAL_SCHEDULE ->
                 if (!handleBasalScheduleBack(settings.basalSchedule, basalState)) {
-                    settingsRoute.value = SettingsRoute.LIST
+                    settingsRoute.value = SettingsRoute.INSULINS
                 }
-            SettingsRoute.AI, SettingsRoute.ERROR_LOG -> settingsRoute.value = SettingsRoute.LIST
-            is SettingsRoute.Screen ->
-                if (route == SettingsRoute.LIST) onBack() else settingsRoute.value = SettingsRoute.LIST
+            SettingsRoute.AI, SettingsRoute.ERROR_LOG ->
+                settingsRoute.value = settingsParentRoute(route) ?: SettingsRoute.LIST
+            is SettingsRoute.Screen -> settingsParentRoute(route)?.let { settingsRoute.value = it } ?: onBack()
         }
     }
     return settingsRoute

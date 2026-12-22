@@ -1,7 +1,9 @@
 package com.ddiary.app.full
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
@@ -16,9 +18,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.ddiary.ui.full.calibration.calibrationActions
-import com.ddiary.ui.full.calibration.calibrationSettingSection
-import com.ddiary.ui.full.cgm.directCgmSourceRow
 import com.ddiary.ui.screen.chart.ChartViewModel
 import com.ddiary.ui.screen.composer.ComposerViewModel
 import com.ddiary.ui.screen.composer.activityDeleteDialogHost
@@ -50,6 +49,7 @@ import com.ddiary.ui.screen.settings.basalScheduleScreen
 import com.ddiary.ui.screen.settings.dataSourcesHost
 import com.ddiary.ui.screen.settings.errorLogScreen
 import com.ddiary.ui.screen.settings.insulinEditForm
+import com.ddiary.ui.screen.settings.settingsParentRoute
 import com.ddiary.ui.screen.settings.settingsRouteSaver
 import com.ddiary.ui.screen.settings.settingsScreen
 import com.ddiary.ui.screen.settings.siteEditForm
@@ -166,6 +166,7 @@ private fun settingsRouteContent(
     cgm: CgmDirectShell,
     contentPadding: PaddingValues,
 ) {
+    val startScrollState = rememberScrollState()
     when (val current = route.value) {
         is SettingsRoute.InsulinEdit -> insulinEditForm(
             viewModel = settings.insulinEdit,
@@ -182,7 +183,7 @@ private fun settingsRouteContent(
         SettingsRoute.BASAL_SCHEDULE -> basalScheduleScreen(
             viewModel = settings.basalSchedule,
             contentPadding = contentPadding,
-            onNavigateBack = { route.value = SettingsRoute.LIST },
+            onNavigateBack = { route.value = SettingsRoute.INSULINS },
         )
         SettingsRoute.AI -> aiSettingsScreen(
             viewModel = settings.aiSettings,
@@ -196,8 +197,8 @@ private fun settingsRouteContent(
         is SettingsRoute.Screen -> settingsDestination(
             settings = settings,
             cgm = cgm,
-            route = current,
-            onRouteChange = { route.value = it },
+            routeState = route,
+            startScrollState = startScrollState,
             contentPadding = contentPadding,
         )
     }
@@ -207,10 +208,12 @@ private fun settingsRouteContent(
 private fun settingsDestination(
     settings: SettingsViewModels,
     cgm: CgmDirectShell,
-    route: SettingsRoute.Screen,
-    onRouteChange: (SettingsRoute) -> Unit,
+    routeState: MutableState<SettingsRoute>,
+    startScrollState: ScrollState,
     contentPadding: PaddingValues,
 ) {
+    val route = routeState.value as? SettingsRoute.Screen ?: return
+    val onRouteChange = { next: SettingsRoute -> routeState.value = next }
     val state by settings.settings.state.collectAsStateWithLifecycle()
     val catalogState by settings.insulinCatalog.state.collectAsStateWithLifecycle()
     val sitesState by settings.sites.state.collectAsStateWithLifecycle()
@@ -219,8 +222,6 @@ private fun settingsDestination(
     val backgroundState by settings.background.state.collectAsStateWithLifecycle()
     val watchState by settings.background.watch.updates.collectAsStateWithLifecycle(WatchServerSetting())
     val nfcPensState by settings.nfcPens.state.collectAsStateWithLifecycle()
-    val cgmModel = cgm.rowModel()
-    val calibrationState by cgm.calibration.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { settings.nfcPens.onResumed() }
     val context = LocalContext.current
     val application = context.applicationContext as DdiaryApplication
@@ -255,13 +256,8 @@ private fun settingsDestination(
                 appName = stringResource(R.string.app_name),
                 versionText = appVersionText(context),
             ),
-            fullSections = {
-                targetRangeSettingsSection(settings.targetRange, state.displayUnit) { alertsRow(settings.alerts) }
-                calibrationSettingSection(calibrationState, calibrationActions(cgm.calibration) {})
-                modelParametersSettingRow()
-            },
-            dataSourceRows = { directCgmSourceRow(cgmModel, onClick = cgm::open) },
-        ),
+            startScroll = startScrollState,
+        ).withFullEntries(settings, cgm, state),
         contentPadding = contentPadding,
     )
 }
@@ -290,11 +286,11 @@ private fun rememberSettingsRoute(
             is SettingsRoute.SiteEdit -> handleSiteEditBack(settings.siteEdit, siteEditState)
             SettingsRoute.BASAL_SCHEDULE ->
                 if (!handleBasalScheduleBack(settings.basalSchedule, basalState)) {
-                    settingsRoute.value = SettingsRoute.LIST
+                    settingsRoute.value = SettingsRoute.INSULINS
                 }
-            SettingsRoute.AI, SettingsRoute.ERROR_LOG -> settingsRoute.value = SettingsRoute.LIST
-            is SettingsRoute.Screen ->
-                if (route == SettingsRoute.LIST) onBack() else settingsRoute.value = SettingsRoute.LIST
+            SettingsRoute.AI, SettingsRoute.ERROR_LOG ->
+                settingsRoute.value = settingsParentRoute(route) ?: SettingsRoute.LIST
+            is SettingsRoute.Screen -> settingsParentRoute(route)?.let { settingsRoute.value = it } ?: onBack()
         }
     }
     return settingsRoute

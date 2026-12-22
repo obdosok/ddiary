@@ -151,7 +151,7 @@ class DataSourcesSectionUiTest {
     }
 
     @Test
-    fun settingsListIncludesTheDataSourcesHeadingAndSection() {
+    fun theDataSourcesSectionScreenHasTheHeadingAndTheCompanionStatus() {
         val syncedAt = localMs(2026, 12, 14, 13, 20)
         composeRule.setContent {
             DdiaryTheme(darkTheme = false) {
@@ -163,7 +163,7 @@ class DataSourcesSectionUiTest {
                         ),
                     ),
                     actions = SettingsActions(onDisplayUnitSelected = {}),
-                    route = SettingsRoute.LIST,
+                    route = SettingsRoute.DATA_SOURCES,
                     appInfo = SettingsAppInfo(
                         language = SettingsLanguage("English"),
                         about = SettingsAbout(appName = "ddiary", versionText = "0.1.0"),

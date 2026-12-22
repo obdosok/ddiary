@@ -110,7 +110,6 @@
     <string name="calibration_excluded">Исключён</string>
     <string name="calibration_use_switch">Учитывать в калибровке</string>
     <string name="calibration_setting">Калибровка по глюкометру</string>
-    <string name="calibration_section">Сенсор</string>
     <string name="calibration_values_updated">Значения обновлены</string>
     <string name="calibration_update_failed">Не удалось обновить значения — попробуйте ещё раз</string>
     <string name="calibration_off_dialog_text">Значения этого сенсора вернутся к заводской шкале. Замеры останутся в дневнике.</string>
@@ -287,4 +286,5 @@
     <string name="model_params_emptying_solid_invalid">Введите целое число от 30 до 400</string>
     <string name="model_params_emptying_liquid_invalid">Введите целое число от 30 до 600</string>
     <string name="model_params_emptying_lag_invalid">Введите целое число от 0 до 120</string>
+    <string name="range_alerts_summary">%1$s · %2$s</string>
 </resources>
