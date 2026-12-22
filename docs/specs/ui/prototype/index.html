@@ -159,7 +159,7 @@ h2{font-size:16px;font-weight:500;margin:16px 0 4px}
  <span><span class="lab">Цели консенсуса</span><span class="seg" id="sGo"><button data-v="0">скрыть</button><button data-v="1">показать</button></span></span>
  <span><span class="lab">AGP внешняя полоса</span><span class="seg" id="sAo"><button data-v="5">5–95</button><button data-v="10">10–90</button></span></span>
  <span><span class="lab">Пульс</span><span class="seg" id="sHr"><button data-v="1">есть</button><button data-v="0">нет</button></span></span>
- <span><span class="lab">Шаги под пульсом</span><span class="seg" id="sSt"><button data-v="1">яркость</button><button data-v="2">яркость и толщина</button><button data-v="0">нет</button></span></span>
+ <span><span class="lab">Шаги под пульсом</span><span class="seg" id="sSt"><button data-v="1">есть</button><button data-v="0">нет</button></span></span>
  <span><span class="lab">Сон</span><span class="seg" id="sSl"><button data-v="1">есть</button><button data-v="0">нет</button></span></span>
  <span><span class="lab">Оповещения: уведомления</span><span class="seg" id="sAn"><button data-v="1">разрешены</button><button data-v="0">выключены</button></span></span>
  <span><span class="lab">Оповещения: фон. обновления</span><span class="seg" id="sAb"><button data-v="1">включены</button><button data-v="0">выключены</button></span></span>
@@ -180,7 +180,7 @@ h2{font-size:16px;font-weight:500;margin:16px 0 4px}
 </div></div>
 <script>
 {
-const S={ds:'ok',anp:14,agpo:5,goals:1,ad:'ok',fav:[{n:'Глюкоза в таблетках',u:'шт',gr:4,k:4,c:4,p:0,f:0,src:'manual',tx:'solid'},{n:'Сок яблочный',u:'стакан',gr:200,k:1,c:22,p:0.2,f:0.2,src:'lib',tx:'liq'}],ed:'full',ph:'ep03',unit:'mg',tab:'home',range:6,end:0,wi:0,sheet:null,type:'meal',edit:null,q:'',lv:1,off:0,air:false,site:'Живот',side:'Л',kind:'bolus',pen:null,pens:[],pins:'Фиаспа',pwin:7,pdef:'Живот',pwm:2,pn:[],hr:1,stp:2,slp:1,a:null,a0:'',alo:0,aln:1,alb:1,al:{lo:1,lor:20,rp:1,rpm:20,pl:25,hi:0,hid:0,hir:0,nd:20,sv:0,dnd:0}};
+const S={ds:'ok',anp:14,agpo:5,goals:1,ad:'ok',fav:[{n:'Глюкоза в таблетках',u:'шт',gr:4,k:4,c:4,p:0,f:0,src:'manual',tx:'solid'},{n:'Сок яблочный',u:'стакан',gr:200,k:1,c:22,p:0.2,f:0.2,src:'lib',tx:'liq'}],ed:'full',ph:'ep03',unit:'mg',tab:'home',range:6,end:0,wi:0,sheet:null,type:'meal',edit:null,q:'',lv:1,off:0,air:false,site:'Живот',side:'Л',kind:'bolus',pen:null,pens:[],pins:'Фиаспа',pwin:7,pdef:'Живот',pwm:2,pn:[],hr:1,stp:1,slp:1,a:null,a0:'',alo:0,aln:1,alb:1,al:{lo:1,lor:20,rp:1,rpm:20,pl:25,hi:0,hid:0,hir:0,nd:20,sv:0,dnd:0}};
 const MIN=6e4,H=36e5,NOW=new Date(2026,11,14,14,7).getTime();S.end=NOW;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -471,7 +471,7 @@ function draw(svgId,big){
   const hy=v=>bb-2-sh-(Math.min(b.mx,Math.max(b.mn,v))-b.mn)/(b.mx-b.mn)*(36-sh),stp=Math.max(1,Math.floor(span/MIN/(W*1.5)));let sg=[],pv=null,n=0;
   const fl=()=>{if(sg.length>1)o+='<polyline fill="none" stroke="var(--act)" stroke-width="1.5" stroke-linejoin="round" points="'+sg.join(' ')+'"/>';sg=[]};
   for(const r of b.p){if(pv!==null&&r[0]-pv>5*MIN)fl();pv=r[0];if(n++%stp===0)sg.push(X(r[0]).toFixed(1)+','+hy(r[1]).toFixed(1))}fl();
-  if(sh){let c=null;const put=()=>{if(!c||!c.l)return;const a=Math.max(pl,X(c.a)),z=Math.min(xr,X(Math.min(c.z,S.end))),hg=S.stp===2?c.l*2:6;if(z>a)o+='<rect x="'+a.toFixed(1)+'" y="'+(bb-1-hg)+'" width="'+(z-a).toFixed(1)+'" height="'+hg+'" fill="var(--act)" opacity="'+[0,.35,.65,1][c.l]+'"/>'};
+  if(sh){let c=null;const put=()=>{if(!c||!c.l)return;const a=Math.max(pl,X(c.a)),z=Math.min(xr,X(Math.min(c.z,S.end))),hg=c.l*2;if(z>a)o+='<rect x="'+a.toFixed(1)+'" y="'+(bb-1-hg)+'" width="'+(z-a).toFixed(1)+'" height="'+hg+'" fill="var(--act)" opacity="'+[0,.35,.65,1][c.l]+'"/>'};
    for(const r of ST5){if(r[0]+5*MIN<=t0||r[0]>S.end)continue;const l=stLv(r[1]);if(c&&c.l===l&&c.z===r[0])c.z=r[0]+5*MIN;else{put();c={a:r[0],z:r[0]+5*MIN,l}}}put()}
   o+='<text x="'+(pl+3)+'" y="'+(bt+10)+'" font-size="9" fill="var(--mut)">'+b.lab+'</text>'}
  if(sl){const sy=Hh-pb0-24,xr=W-pr;o+='<rect x="'+pl+'" y="'+sy+'" width="'+(xr-pl)+'" height="24" rx="4" fill="var(--sc)"/>';
