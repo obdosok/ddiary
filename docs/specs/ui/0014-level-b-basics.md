@@ -27,6 +27,19 @@
 | TIR tile | Tile "TIR 24 h" with "88%" and the range "70–180" in the meta line, then the time below range "below 2%" ([D319](../../journal.md)); when coverage is below 70% the below line is hidden with the range (owner, 2026-12-21, [T10.62](../../tasks/C10/T10.62-home-iob-cob-tiles.md)) | — | "—" when no data; when coverage is below 70% the meta line reads "data 45%" instead (consensus coverage minimum, `research`, see spec 0007) | `ObserveTimeInRangeUseCase` |
 
 - **Derived values:** unit conversion only; every number comes from `:insights`.
+**Dextrose row** (Level F, `full` only, T10.85, [D447](../../journal.md)) — a slim row on Home in the place and style of the basal reminder row, below it when both show. It logs what the user has already eaten; it never says to eat, how much to eat or that the amount is enough.
+
+| Element | Control | Rules | Mapping |
+| :--- | :--- | :--- | :--- |
+| Row | "Dextrose · 4 g per tablet" and the button "Add" | Shows while the newest reading is at most 20 minutes old and either below 70 mg/dL (`LO` counts), or falling with the drawn forecast reaching 70 within 30 minutes. Without a forecast only the first case applies. While it has a count it stays until 10 minutes after the last tap, even when glucose has risen | newest standard-visible reading, `ForecastResult.points` |
+| Add | Text button, 48 dp | One tap logs one tablet at the current time; more taps within 10 minutes of the last one raise the count of the same meal record. Fast taps are never lost or doubled | `MealEntryService.log` / `edit` |
+| Count and Undo | "3 tablets · 12 g · 15:52" and "Undo" | Undo takes back the last tablet; at the first one it deletes the record | — |
+| Tablet weight | Dialog on the first tap, and the row "Dextrose tablet" in Settings, "Food and AI" | Grams of dextrose per tablet, 0.5–20, one decimal; no default and no proposed value; nothing is logged until it is saved | Level B/F settings store |
+
+- **The record** is an ordinary editable meal "Dextrose" with one component: the tablet as unit, all carbohydrate, all of it sugars. A record the user has edited or deleted since the last tap is not touched: the next tap starts a new one.
+- **Forecast words:** the row carries no forecast value and no word such as "low soon"; the forecast misses about half of the lows, so a missing row means nothing, and the info text of the forecast says so.
+- **Alerts:** the record pauses the low alert like any other meal with carbohydrate logged during a low ([spec 0007](../0007-insights.md), rescue-carb pause); the persistent low alarm is not paused.
+
 - **Submission rules:** the dialog saves only valid values; the new range applies at once to the band, colours, badge, and TIR.
 
 ## 3. States (Empty, Loading, Error, Success)
@@ -78,6 +91,15 @@
 | `full_trend_separator` | ` · ` | ` · ` | Joins the app-computed trend meta |
 | `full_trend_app` | app-computed trend | тренд рассчитан приложением | Info popup line |
 | `full_trend_app_spoken` | app-computed | рассчитано приложением | Spoken app-computed marker in the trend accessibility label |
+| `full_dextrose_row` | Dextrose · %1$s g per tablet | Декстроза · %1$s г в таблетке | Row |
+| `full_dextrose_title` | Dextrose | Декстроза | Row before the weight is set; meal name |
+| `full_dextrose_add` | Add | Добавить | Button |
+| `full_dextrose_undo` | Undo | Отменить | Button |
+| `full_dextrose_count` | %1$d tablets · %2$s g · %3$s | %1$d таблетки · %2$s г · %3$s | Plurals; count, grams, time |
+| `full_dextrose_weight_title` | Dextrose tablet | Таблетка декстрозы | Dialog and Settings row |
+| `full_dextrose_weight_field` | Grams of dextrose in one tablet | Граммов декстрозы в одной таблетке | Field; see the pack |
+| `full_dextrose_weight_error` | Enter 0.5 to 20 g | Введите от 0,5 до 20 г | Inline |
+| `full_forecast_info_misses` | The forecast misses about half of the lows. | Прогноз не видит заранее примерно половину низких. | Forecast info text |
 | `full_tir_title` | TIR 24 h | TIR 24 ч | Tile title |
 | `full_tir_value` | %1$d%% | %1$d%% | Tile value |
 | `full_tir_no_data` | — | — | Tile value when no data |
@@ -108,4 +130,5 @@
 | Range band and range colours | B | `full` only | `:ui-full` through the chart slots | Descriptive |
 | Low/High badge | B | `full` only | `:ui-full` through the header slot | Fresh readings only |
 | App-computed trend and delta | B | `full` only | `:ui-full` through the header slot | No extrapolation; source trend wins |
+| Dextrose row and tablet weight | F | `full` only | `:ui-full` through a Home slot | Logs only; no advice |
 | TIR 24 h tile | B | `full` only | `:ui-full` through the extra-tiles slot | Coverage shown when low |
