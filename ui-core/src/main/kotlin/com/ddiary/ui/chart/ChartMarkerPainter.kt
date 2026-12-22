@@ -1,10 +1,13 @@
 package com.ddiary.ui.chart
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.unit.dp
 
@@ -97,14 +100,18 @@ internal class ChartMarkerPainter(
             }
             val maxY = (geometry.size.height - height).coerceAtLeast(ZERO)
             val top = rawTop.coerceIn(ZERO, maxY)
-            val origin = Offset(left, top)
-            drawText(
-                layout,
-                color = palette.surfaceColor,
-                topLeft = origin,
-                drawStyle = Stroke(width = LABEL_OUTLINE_DP.dp.toPx(), join = StrokeJoin.Round),
-            )
-            drawText(layout, topLeft = origin)
+            drawChartOutlinedLabel(layout, Offset(left, top), palette.surfaceColor)
         }
     }
+}
+
+/** Draws [layout] over an outline in [outline]; the text keeps its own weight. */
+internal fun DrawScope.drawChartOutlinedLabel(layout: TextLayoutResult, topLeft: Offset, outline: Color) {
+    drawText(
+        layout,
+        color = outline,
+        topLeft = topLeft,
+        drawStyle = Stroke(width = LABEL_OUTLINE_DP.dp.toPx(), join = StrokeJoin.Round),
+    )
+    drawText(layout, topLeft = topLeft, drawStyle = Fill)
 }

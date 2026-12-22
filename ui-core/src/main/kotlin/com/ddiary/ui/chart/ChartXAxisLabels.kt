@@ -6,8 +6,8 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.unit.dp
 
-private const val HOUR_LINE_ALPHA = 0.35f
-private const val MIDNIGHT_LINE_ALPHA = 0.55f
+private const val HOUR_LINE_ALPHA = 0.6f
+private const val MIDNIGHT_LINE_ALPHA = 0.9f
 private const val X_LABEL_GAP_DP = 2
 
 /** Hour lines are fainter than the value gridlines in both themes: the same colour at a lower alpha (UI spec 0006). */
