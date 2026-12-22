@@ -61,6 +61,21 @@ class ChartMarkerTextTest {
     }
 
     @Test
+    fun aComputedMealSumIsLabelledInWholeGrams() {
+        val meal = ChartEvent(
+            id = "meal",
+            utcMs = utc(2026, 12, 15, 13, 20),
+            offsetSeconds = 0,
+            kind = ChartEventKind.MEAL,
+            carbsGrams = 27.059999999999995,
+            mealText = "Lunch",
+        )
+
+        assertEquals("27 g", chartMarkerLabel(meal, formatting, eventLabels))
+        assertEquals("Lunch · 27 g · 13:20", menuLine(target(meal)))
+    }
+
+    @Test
     fun formatsMealAndFingerstickMenuLinesWithTheRecordTime() {
         val meal = ChartEvent(
             id = "meal",
