@@ -394,6 +394,7 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
   9. [T10.41](tasks/C10/T10.41-settings-nfc-pens.md) — Settings → NFC pens and the air-shot window (A, R1, M; after 3 and 5)
   10. [T11.32](tasks/C11/T11.32-app-nfc-reader-mode-wiring.md) — NFC reader-mode switch and pen wiring in both apps, NFC in the manifest check (A, R3, S; after T02.44; last; the owner merges)
   11. [T04.44](tasks/C04/T04.44-pen-already-in-diary-rows.md) — "already in the diary" rows on the pen result sheet (A, R2, S; after 6; deferred from T10.16)
+  - [T06.22](tasks/C06/T06.22-pen-read-order-measurement.md) — measure the order and the time of a pen read, the ground for a faster read (A, R1, S; phone feedback).
 
 ### Later: Physiological Model
 
@@ -444,6 +445,7 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
   - [T11.36](tasks/C11/T11.36-watch-server-level-f.md) — Level F fields of the watch feed in `full`: insulin on board, forecast line, the watch hint (never a dose; [D219](journal.md)).
   - Implement non-dosing What-if simulation controller (slider at `0`, band only, never copies into diary).
   - Specify and implement Forecast & What-if Simulator Overlay UI and `:app-full` live-loop wiring.
+  - [T10.83](tasks/C10/T10.83-forecast-four-hours-and-smooth-what-if.md) — the forecast line of 4 hours and a smooth What-if slider (R3, S; [D445](journal.md)).
   - [T09.18](tasks/C09/T09.18-forecast-inertia-keeps-the-trend.md) — the forecast keeps the movement of the trend, no return to the start value (R3, S; [D444](journal.md)).
   - Design and tasks of the forecast ([ADR 0014](adr/0014-forecast-engine-contract-and-band.md), [spec 0012](specs/0012-forecast.md), [UI spec 0016](specs/ui/0016-forecast-overlay-and-what-if.md)): [T09.10](tasks/C09/T09.10-forecast-module-scaffold.md), [T09.11](tasks/C09/T09.11-meal-speed-class-policy.md), [T09.12](tasks/C09/T09.12-forecast-backtest-and-band-table.md), [T09.13](tasks/C09/T09.13-forecast-provider-wiring.md), [T10.66](tasks/C10/T10.66-forecast-overlay-prototype.md), [T10.67](tasks/C10/T10.67-forecast-overlay-ui.md), [T10.68](tasks/C10/T10.68-what-if-strip.md).
 

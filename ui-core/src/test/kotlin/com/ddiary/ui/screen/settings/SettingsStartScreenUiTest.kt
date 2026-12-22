@@ -1,6 +1,7 @@
 package com.ddiary.ui.screen.settings
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertHasClickAction
@@ -131,12 +132,12 @@ class SettingsStartScreenUiTest {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 2f)) {
                 DdiaryTheme(darkTheme = true) {
-                    settingsScreen(
+                    settingsStartScreen(
                         state = SettingsUiState(),
                         actions = SettingsActions(onDisplayUnitSelected = {}),
-                        route = SettingsRoute.LIST,
                         appInfo = appInfo(),
                         contentPadding = PaddingValues(),
+                        scrollState = rememberScrollState(),
                     )
                 }
             }
@@ -158,16 +159,16 @@ class SettingsStartScreenUiTest {
     private fun show(state: SettingsUiState = SettingsUiState(), appInfo: SettingsAppInfo = appInfo()) {
         composeRule.setContent {
             DdiaryTheme(darkTheme = false) {
-                settingsScreen(
+                settingsStartScreen(
                     state = state,
                     actions = SettingsActions(
                         onDisplayUnitSelected = {},
                         onRouteChange = { routes += it },
                         background = BackgroundActions(onAllowNotifications = { allowTaps += 1 }),
                     ),
-                    route = SettingsRoute.LIST,
                     appInfo = appInfo,
                     contentPadding = PaddingValues(),
+                    scrollState = rememberScrollState(),
                 )
             }
         }

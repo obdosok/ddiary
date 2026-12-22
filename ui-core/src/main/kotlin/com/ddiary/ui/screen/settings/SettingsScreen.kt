@@ -29,7 +29,7 @@ import com.ddiary.ui.theme.DdiaryTypography
 
 /**
  * Settings per UI spec 0005: the start screen of three groups, one screen per section, the catalog
- * screen and the About screen; the hoisted route is owned by each app shell. [startScrollState]
+ * screen and the About screen; the hoisted route is owned by each app shell. [SettingsAppInfo.startScroll]
  * is hoisted by the shell so the start screen keeps its scroll position while a section is open.
  */
 @Composable

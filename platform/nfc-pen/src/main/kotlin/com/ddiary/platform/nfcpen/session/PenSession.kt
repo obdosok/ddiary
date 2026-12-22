@@ -17,7 +17,7 @@ internal sealed interface SessionStep {
  * The manager state machine of one session, bytes in and bytes out, no I/O (spec 0005 section 5).
  * [onTurn] takes the inner part of each pen record.
  */
-internal class PenSession(mapper: ReadingMapper) {
+internal class PenSession(mapper: ReadingMapper, probe: ReadOrderProbe) {
     private enum class Phase {
         AwaitAssociation,
         AwaitConfiguration,
@@ -32,7 +32,7 @@ internal class PenSession(mapper: ReadingMapper) {
 
     private val requester = Requester()
     private val handshake = Handshake(requester)
-    private val segments = SegmentCollector(mapper, requester)
+    private val segments = SegmentCollector(mapper, requester, probe)
     private var phase = Phase.AwaitAssociation
     private var turns = 0
     private var complete = false
