@@ -9,10 +9,11 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
 
-    <!-- Health Connect activity reads (T11.60, D355): read-only; no history or background access. -->
+    <!-- Health Connect reads (T11.60, D355; sleep T11.62, D356): read-only; no history or background access. -->
     <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
     <uses-permission android:name="android.permission.health.READ_STEPS" />
     <uses-permission android:name="android.permission.health.READ_EXERCISE" />
+    <uses-permission android:name="android.permission.health.READ_SLEEP" />
 
     <!-- NFC smart pen taps (ADR 0010): reader mode only, no intent filter. -->
     <uses-permission android:name="android.permission.NFC" />
