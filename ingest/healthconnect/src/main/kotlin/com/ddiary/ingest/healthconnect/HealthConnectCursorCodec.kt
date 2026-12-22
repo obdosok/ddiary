@@ -8,9 +8,9 @@ import java.util.Base64
  * codec to its `SyncCursorCodec` (this module does not depend on `:diary`).
  */
 object HealthConnectCursorCodec {
-    private const val BACKFILL = "b"
-    private const val TRACKING = "t"
-    private const val SEPARATOR = '.'
+    internal const val BACKFILL = "b"
+    internal const val TRACKING = "t"
+    internal const val SEPARATOR = '.'
     private const val BACKFILL_PARTS = 3
     private const val TRACKING_PARTS = 4
 
@@ -42,10 +42,10 @@ object HealthConnectCursorCodec {
         }
     }
 
-    private fun encodeToken(token: String): String =
+    internal fun encodeToken(token: String): String =
         Base64.getUrlEncoder().withoutPadding().encodeToString(token.toByteArray(Charsets.UTF_8))
 
-    private fun decodeToken(encoded: String): String {
+    internal fun decodeToken(encoded: String): String {
         val token = try {
             String(Base64.getUrlDecoder().decode(encoded), Charsets.UTF_8)
         } catch (_: IllegalArgumentException) {
@@ -54,5 +54,5 @@ object HealthConnectCursorCodec {
         return token.ifEmpty { corrupt() }
     }
 
-    private fun corrupt(): Nothing = throw DomainError.Storage(IllegalStateException("corrupt sync cursor"))
+    internal fun corrupt(): Nothing = throw DomainError.Storage(IllegalStateException("corrupt sync cursor"))
 }
