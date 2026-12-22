@@ -25,6 +25,7 @@ class WatchServerHost(
             dependencies.clock,
             dependencies.batteryPercent,
             dependencies.extension,
+            dependencies.treatment,
         ),
         log,
     )

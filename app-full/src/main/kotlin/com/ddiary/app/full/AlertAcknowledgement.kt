@@ -47,7 +47,10 @@ internal class AlertAcknowledgeReceiver : BroadcastReceiver() {
         val application = context.applicationContext as DdiaryApplication
         handleAlertAcknowledgement(
             intent,
-            AlertAcknowledger(application.glucoseAlerts::acknowledge),
+            AlertAcknowledger { kind, postId ->
+                application.hypoAlertState.onAcknowledged(kind, postId)
+                application.glucoseAlerts.acknowledge(kind, postId)
+            },
             context.getSystemService(NotificationManager::class.java),
         )
     }

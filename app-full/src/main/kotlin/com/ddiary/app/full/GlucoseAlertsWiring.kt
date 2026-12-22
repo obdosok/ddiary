@@ -34,5 +34,6 @@ internal fun DdiaryApplication.glucoseAlertJob(
             displayUnit = { widget.settingsRepository.observeDisplayUnit().first() },
         ),
         failures = failures,
+        hypoAlert = hypoAlertState,
     )
 }

@@ -16,6 +16,7 @@ import com.ddiary.diary.ObserveHomeUseCase
 import com.ddiary.diary.ObserveInsulinCatalogUseCase
 import com.ddiary.platform.logging.Logging
 import com.ddiary.platform.logging.LoggingComponents
+import com.ddiary.platform.watch.watchTreatments
 import com.ddiary.platform.widget.WidgetDependencies
 import com.ddiary.platform.widget.WidgetDependenciesProvider
 import com.ddiary.ui.screen.chart.ChartDependencies
@@ -154,7 +155,8 @@ class DdiaryApplication : Application(), WidgetDependenciesProvider {
             settingsRepository, injectionSiteRepository, insulinCatalogRepository, insulinRepository, logging,
         )
         penComponents = penWiring(this, database, settingsRepository, insulinCatalogRepository, localOffsetResolver)
-        widgetComponents = widgetWiring(this, glucoseRepository, settingsRepository, logging)
+        val treatment = watchTreatments(insulinRepository, mealRepository, logging.clock)
+        widgetComponents = widgetWiring(this, glucoseRepository, treatment, settingsRepository, logging)
     }
 
     private fun wireSettings(

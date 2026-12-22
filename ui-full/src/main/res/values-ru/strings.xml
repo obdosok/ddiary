@@ -274,6 +274,8 @@
     <string name="widget_cob">COB %1$s</string>
     <string name="widget_last_bolus">%1$s ед. · %2$s</string>
 
+    <!-- watch feed hint, spec 8.2 -->
+    <string name="watch_forecast_hint">через час ~%1$s (%2$s–%3$s)</string>
     <string name="model_params_emptying_solid">Опорожнение желудка, твёрдое</string>
     <string name="model_params_emptying_liquid">Опорожнение желудка, жидкое</string>
     <string name="model_params_emptying_lag">Задержка твёрдого</string>
