@@ -85,6 +85,27 @@ class ComposerMealInlineSearchUiTest {
     }
 
     @Test
+    fun aPickIntoAFormWithAHandSetFactorKeepsThatFactorAndTheCardShowsIt() {
+        meals.seed(pastMeal(portionFactor = 2.0))
+        val vm = viewModel()
+        vm.addSliceComponent()
+        vm.mealForm.onComponentCollapsed()
+        vm.mealForm.onPortionFactorChanged(2.0)
+        composeRule.showComposerSheet(vm)
+
+        openSearch()
+        typeQuery("porr")
+        awaitText("Past meals · repeat")
+        composeRule.onNodeWithText("Porridge with oats").performClick()
+        composeRule.waitForIdle()
+
+        val meal = vm.state.value.meal
+        assertEquals(1.0 / 3.0 * 2.0, meal.components.last().countExact)
+        assertEquals(2.0, meal.portionFactor)
+        composeRule.onNodeWithText("×2 to the whole meal").assertIsDisplayed()
+    }
+
+    @Test
     fun clearReturnsToTheFormWithoutChanges() {
         meals.seed(pastMeal())
         val vm = viewModel()

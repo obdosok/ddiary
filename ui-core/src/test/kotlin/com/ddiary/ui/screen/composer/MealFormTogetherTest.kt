@@ -52,6 +52,32 @@ class MealFormTogetherTest {
         assertEquals(listOf("ui.meal_together_failed"), logger.records.map { it.eventCode.value })
     }
 
+    @Test
+    fun aTapAddsTheSavedMealsFactorInTheAmountAndTheCarbsTheRowShows() = runMealFormTest {
+        val repository = FakeMealRepository()
+        for (day in 1..2) {
+            val saved = basket("$day", day, "Tea", "Sweet")
+            repository.seed(saved.copy(meal = saved.meal.copy(portionFactor = 2.0)))
+        }
+        val viewModel = createComposerViewModel(clock = FakeClock(now), insulin = InsulinFakes(meal = repository))
+        viewModel.onOpened()
+        viewModel.addSliceComponent(name = "Tea")
+        advanceUntilIdle()
+        viewModel.mealForm.refreshTogether(listOf("Tea"))
+        advanceUntilIdle()
+        val suggestion = viewModel.state.value.meal.together.single()
+        val shown = requireNotNull(suggestion.component.carbsGramsPerUnit) * suggestion.component.unitCount
+        val before = viewModel.state.value.meal.totalMacros.carbsGrams
+
+        viewModel.mealForm.onTogetherPicked(suggestion)
+
+        val meal = viewModel.state.value.meal
+        assertEquals(200.0, meal.components.last().countExact)
+        assertEquals(1.0, meal.portionFactor)
+        assertEquals(20.0, shown, 1e-9)
+        assertEquals(before + shown, meal.totalMacros.carbsGrams, 1e-9)
+    }
+
     private fun basket(id: String, day: Int, vararg names: String) = MealReading(
         id = id,
         meal = MealRecord(
