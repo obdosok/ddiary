@@ -15,7 +15,7 @@ internal fun typeTabs(
         labels = tabs.map { stringResource(it.labelRes) },
         selectedIndex = tabs.indexOf(selected),
         onSelected = { onSelected(tabs[it]) },
-        fitLabels = true,
+        options = SegmentedOptions(fitLabels = true),
     )
 }
 

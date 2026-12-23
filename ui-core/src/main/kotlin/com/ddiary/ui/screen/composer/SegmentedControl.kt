@@ -16,6 +16,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ddiary.ui.theme.DdiaryDimensions
@@ -28,6 +31,16 @@ private val TRACK_PADDING = 2.dp
 private const val DISABLED_ALPHA = 0.38f
 
 /**
+ * How [segmentedControl] shows its parts: [fitLabels] gives a longer label more width, [descriptions] replace the
+ * labels for a screen reader, and [boldSelected] marks the choice by weight too, where the fill alone is only colour.
+ */
+internal data class SegmentedOptions(
+    val fitLabels: Boolean = false,
+    val descriptions: List<String>? = null,
+    val boldSelected: Boolean = false,
+)
+
+/**
  * A single-choice control as a tinted track: the selected segment is filled with `secondaryContainer`, with no
  * outline and no check icon (UI spec 0003 section 2a). A tap on the selected segment is reported too, so a caller
  * may clear the choice. [selectedIndex] null means none.
@@ -38,9 +51,10 @@ internal fun segmentedControl(
     selectedIndex: Int?,
     onSelected: (Int) -> Unit,
     isEnabled: (Int) -> Boolean = { true },
-    fitLabels: Boolean = false,
+    options: SegmentedOptions = SegmentedOptions(),
 ) {
     val scheme = MaterialTheme.colorScheme
+    val descriptions = options.descriptions
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -55,18 +69,22 @@ internal fun segmentedControl(
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .weight(if (fitLabels) label.length + FIT_BASE else 1f)
+                    .weight(if (options.fitLabels) label.length + FIT_BASE else 1f)
                     .heightIn(min = DdiaryDimensions.minTouchTarget)
                     .clip(RoundedCornerShape(SEGMENT_CORNER))
                     .background(if (selected) scheme.secondaryContainer else scheme.surfaceContainerHigh)
+                    .then(
+                        descriptions?.get(index)?.let { Modifier.semantics { contentDescription = it } } ?: Modifier,
+                    )
                     .selectable(selected = selected, enabled = enabled, role = Role.RadioButton) {
                         onSelected(index)
                     }
-                    .padding(horizontal = if (fitLabels) DdiaryDimensions.space1 else DdiaryDimensions.space2),
+                    .padding(horizontal = if (options.fitLabels) DdiaryDimensions.space1 else DdiaryDimensions.space2),
             ) {
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelMedium,
+                    fontWeight = if (options.boldSelected && selected) FontWeight.Bold else null,
                     color = when {
                         !enabled -> scheme.onSurface.copy(alpha = DISABLED_ALPHA)
                         selected -> scheme.onSecondaryContainer

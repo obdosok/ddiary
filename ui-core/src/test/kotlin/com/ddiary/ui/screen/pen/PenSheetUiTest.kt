@@ -1,11 +1,20 @@
 package com.ddiary.ui.screen.pen
 
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CompletableDeferred
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -13,6 +22,7 @@ import com.ddiary.domain.insulin.PenScan
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -75,8 +85,7 @@ class PenSheetUiTest {
 
         composeRule.onNodeWithText("Saved to the diary").assertIsDisplayed()
         composeRule.onNodeWithText("Fiasp · site: not set").assertIsDisplayed()
-        composeRule.onNodeWithText("Remove from the diary").assertIsDisplayed()
-        composeRule.onNodeWithText("Done").assertDoesNotExist()
+        composeRule.onNodeWithText("Done").assertIsDisplayed()
     }
 
     @Test
@@ -95,42 +104,121 @@ class PenSheetUiTest {
         composeRule.onNodeWithText("1 U").assertIsDisplayed()
         assertTrue(top("6 U") < top("5 U"))
         assertTrue(top("5 U") < top("1 U"))
-        composeRule.onNodeWithText("air shot, not counted in calculations", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("not counted in calculations", substring = true).assertIsDisplayed()
         composeRule.onNodeWithText("Â", substring = true).assertDoesNotExist()
     }
 
-    @Test
-    fun eachRowButtonNamesTheChangeAndWritesIt() {
-        val harness = PenSheetHarness(pens = listOf(rememberedPen()))
-        harness.showResult()
-        val doseTime = assertNotNullRow(harness, airShot = false)
-        val airTime = assertNotNullRow(harness, airShot = true)
+    private fun part(kind: String, amount: String, time: String) =
+        composeRule.onNodeWithContentDescription("$kind, $amount at $time")
 
-        composeRule.onNodeWithContentDescription("It's an air shot, 6 U at $doseTime").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("It's a dose, 1 U at $airTime").performClick()
-        composeRule.waitForIdle()
-        composeRule.onNodeWithText("It's a dose").assertDoesNotExist()
-
-        composeRule.onNodeWithContentDescription("It's an air shot, 6 U at $doseTime").performClick()
-        composeRule.waitForIdle()
-        composeRule.onNodeWithText("It's a dose").assertIsDisplayed()
-        assertEquals(2, harness.insulin.base.updated.size)
-    }
-
-    private fun assertNotNullRow(harness: PenSheetHarness, airShot: Boolean): String =
+    private fun timeOfRow(harness: PenSheetHarness, airShot: Boolean): String =
         (harness.controller.state.value as PenSheetUiState.Result).doses.single { it.isAirShot == airShot }.timeText
 
     @Test
-    fun removeFromTheDiaryDeletesTheNewDosesAndClosesTheCard() {
+    fun eachRowShowsItsKindAsSelectedAndReadsItWithDoseAndTime() {
+        val harness = PenSheetHarness(pens = listOf(rememberedPen()))
+        harness.showResult()
+        val doseTime = timeOfRow(harness, airShot = false)
+        val airTime = timeOfRow(harness, airShot = true)
+
+        part("Dose", "6 U", doseTime).assertIsSelected()
+        part("Air shot", "6 U", doseTime).assertIsNotSelected()
+        part("Dose", "1 U", airTime).assertIsNotSelected()
+        part("Air shot", "1 U", airTime).assertIsSelected()
+        listOf("Dose", "Air shot").forEach { kind ->
+            part(kind, "6 U", doseTime).assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
+        }
+    }
+
+    @Test
+    fun aTapOnTheOtherPartWritesItAndTheRowFollows() {
+        val harness = PenSheetHarness(pens = listOf(rememberedPen()))
+        harness.showResult()
+        val airTime = timeOfRow(harness, airShot = true)
+
+        part("Dose", "1 U", airTime).performClick()
+        composeRule.waitForIdle()
+
+        part("Dose", "1 U", airTime).assertIsSelected()
+        part("Air shot", "1 U", airTime).assertIsNotSelected()
+        composeRule.onNodeWithText("not counted in calculations", substring = true).assertDoesNotExist()
+        assertEquals(listOf(false), harness.insulin.base.updated.map { it.isAirShot })
+    }
+
+    @Test
+    fun aTapOnTheSelectedPartWritesNothing() {
+        val harness = PenSheetHarness(pens = listOf(rememberedPen()))
+        harness.showResult()
+        val doseTime = timeOfRow(harness, airShot = false)
+        val airTime = timeOfRow(harness, airShot = true)
+
+        part("Dose", "6 U", doseTime).performClick()
+        part("Air shot", "1 U", airTime).performClick()
+        composeRule.waitForIdle()
+
+        assertTrue(harness.insulin.base.updated.isEmpty())
+        part("Dose", "6 U", doseTime).assertIsSelected()
+        part("Air shot", "1 U", airTime).assertIsSelected()
+    }
+
+    @Test
+    fun aRunningWriteLocksTheSwitchesAndDoneAndAFailedOneLeavesTheRow() {
+        val harness = PenSheetHarness(pens = listOf(rememberedPen()))
+        val gate = CompletableDeferred<Unit>()
+        harness.insulin.updateGate = gate
+        harness.showResult()
+        val doseTime = timeOfRow(harness, airShot = false)
+        harness.insulin.base.saveFailure = IllegalStateException("disk")
+
+        part("Air shot", "6 U", doseTime).performClick()
+        composeRule.waitForIdle()
+        part("Air shot", "6 U", doseTime).assertIsNotEnabled()
+        part("Dose", "6 U", doseTime).assertIsNotEnabled()
+        composeRule.onNodeWithText("Done").assertIsNotEnabled()
+
+        composeRule.runOnIdle { gate.complete(Unit) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Could not read the pen — try again").assertIsDisplayed()
+        part("Dose", "6 U", doseTime).assertIsSelected().assertIsEnabled()
+        composeRule.onNodeWithText("Done").assertIsEnabled()
+    }
+
+    @Test
+    fun doneClosesTheCardAndChangesNoRecord() {
         val harness = PenSheetHarness(pens = listOf(rememberedPen()))
         harness.showResult()
 
-        composeRule.onNodeWithText("Remove from the diary").performClick()
+        composeRule.onNodeWithText("Done").assertHeightIsAtLeast(48.dp).performClick()
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("Saved to the diary").assertDoesNotExist()
-        assertEquals(2, harness.insulin.base.softDeleted.size)
         assertEquals(PenSheetUiState.Hidden, harness.controller.state.value)
+        assertTrue(harness.insulin.base.updated.isEmpty())
+        assertTrue(harness.insulin.base.softDeleted.isEmpty())
+    }
+
+    @Test
+    fun theCardOffersNoWayToDelete() {
+        val harness = PenSheetHarness(pens = listOf(rememberedPen()))
+        harness.showResult()
+
+        // Two switch parts for each of the two doses, and Done.
+        composeRule.onAllNodes(hasClickAction()).assertCountEquals(5)
+        composeRule.onNodeWithText("Remove from the diary").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w360dp-h891dp")
+    fun atALargeFontTheSwitchGoesUnderTheDose() {
+        RuntimeEnvironment.setFontScale(2f)
+        val harness = PenSheetHarness(pens = listOf(rememberedPen()))
+        harness.showResult()
+        val doseTime = timeOfRow(harness, airShot = false)
+
+        val time = composeRule.onNodeWithText(doseTime, substring = true, useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInWindow
+        val switchPart = part("Dose", "6 U", doseTime).fetchSemanticsNode().boundsInWindow
+        assertTrue(switchPart.top >= time.bottom, "switch $switchPart, time $time")
     }
 
     @Test
@@ -142,7 +230,7 @@ class PenSheetUiTest {
         composeRule.onNodeWithText("No new doses").assertIsDisplayed()
         composeRule.onNodeWithText("Fiasp · everything on the pen is already in the diary").assertIsDisplayed()
         composeRule.onNodeWithText("Saved to the diary").assertDoesNotExist()
-        composeRule.onNodeWithText("Remove from the diary").assertDoesNotExist()
+        composeRule.onNodeWithText("Done").assertDoesNotExist()
         composeRule.onNodeWithText("already in the diary (entered manually)").assertDoesNotExist()
     }
 
@@ -153,7 +241,9 @@ class PenSheetUiTest {
         harness.showResult(penScan(penReading(minutesAgo = 90, units = 4.0), penReading(minutesAgo = 20, units = 6.0)))
 
         composeRule.onNodeWithText("already in the diary (entered manually)").assertIsDisplayed()
-        composeRule.onNodeWithText("It's an air shot").assertIsDisplayed()
+        // Only the new dose has a switch.
+        composeRule.onNodeWithText("Dose").assertIsDisplayed()
+        composeRule.onNodeWithText("Air shot").assertIsDisplayed()
     }
 
     @Test

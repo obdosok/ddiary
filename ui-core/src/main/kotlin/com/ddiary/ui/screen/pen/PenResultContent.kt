@@ -1,29 +1,35 @@
 package com.ddiary.ui.screen.pen
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import com.ddiary.domain.SourceId
 import com.ddiary.ui.R
+import com.ddiary.ui.screen.composer.SegmentedOptions
+import com.ddiary.ui.screen.composer.segmentedControl
 import com.ddiary.ui.screen.settings.injectionSiteLabel
 import com.ddiary.ui.theme.DdiaryDimensions
 import com.ddiary.ui.theme.DdiaryTypography
@@ -84,14 +90,14 @@ private fun ColumnScope.savedDoses(state: PenSheetUiState.Result, controller: Pe
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
     }
-    TextButton(
-        onClick = controller::onUndoImport,
+    Button(
+        onClick = controller::onDismiss,
         enabled = !state.isBusy,
         modifier = Modifier
-            .align(Alignment.End)
+            .fillMaxWidth()
             .heightIn(min = DdiaryDimensions.minTouchTarget),
     ) {
-        Text(text = stringResource(R.string.nfc_pen_undo_import))
+        Text(text = stringResource(R.string.nfc_pen_done))
     }
 }
 
@@ -99,7 +105,9 @@ private fun ColumnScope.savedDoses(state: PenSheetUiState.Result, controller: Pe
 private fun ColumnScope.doseList(state: PenSheetUiState.Result, controller: PenSheetController) {
     val scroll = rememberScrollState()
     val isLong = state.doses.size + state.alreadyRows.size > ROWS_WITHOUT_SCROLL
-    val longListHeight = DdiaryDimensions.listRowMinHeight * VISIBLE_ROWS_OF_A_LONG_LIST
+    // A dose row is as tall as its switch and the space around it.
+    val rowHeight = DdiaryDimensions.minTouchTarget + DdiaryDimensions.space3
+    val longListHeight = rowHeight * VISIBLE_ROWS_OF_A_LONG_LIST
     Column(
         modifier = Modifier
             .weight(1f, fill = false)
@@ -115,23 +123,25 @@ private fun ColumnScope.doseList(state: PenSheetUiState.Result, controller: PenS
     }
 }
 
+/** The switch sits beside the dose, and goes under it where the two do not fit whole. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun doseRow(row: PenDoseRow, enabled: Boolean, onToggle: (String) -> Unit) {
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     val amount = stringResource(R.string.unit_insulin_value, row.doseText)
-    val action = stringResource(if (row.isAirShot) R.string.nfc_pen_mark_dose else R.string.nfc_pen_mark_air_shot)
-    val actionDescription = stringResource(R.string.nfc_pen_row_action, action, amount, row.timeText)
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Row(
+    FlowRow(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = DdiaryDimensions.listRowMinHeight),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
+            .heightIn(min = DdiaryDimensions.listRowMinHeight)
+            .padding(vertical = DdiaryDimensions.space1),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space1, Alignment.CenterVertically),
     ) {
         Column(
             modifier = Modifier
-                .weight(1f)
+                .align(Alignment.CenterVertically)
+                .padding(end = DdiaryDimensions.space2)
                 .semantics(mergeDescendants = true) {},
         ) {
             Text(
@@ -141,24 +151,43 @@ private fun doseRow(row: PenDoseRow, enabled: Boolean, onToggle: (String) -> Uni
             )
             // The air shot is told by text, not colour alone (UI spec 0009 section 7).
             Text(
-                text = stringResource(
-                    if (row.isAirShot) R.string.nfc_pen_dose_air_shot else R.string.nfc_pen_dose_new,
-                    row.timeText,
-                ),
+                text = if (row.isAirShot) {
+                    stringResource(R.string.nfc_pen_dose_air_shot, row.timeText)
+                } else {
+                    row.timeText
+                },
                 style = typography.meta,
                 color = muted,
             )
         }
-        TextButton(
-            onClick = { onToggle(row.recordId) },
-            enabled = enabled,
+        Box(
             modifier = Modifier
-                .heightIn(min = DdiaryDimensions.minTouchTarget)
-                .semantics { contentDescription = actionDescription },
+                .align(Alignment.CenterVertically)
+                .width(IntrinsicSize.Max),
         ) {
-            Text(text = action)
+            kindSwitch(row, amount, enabled, onToggle)
         }
     }
+}
+
+@Composable
+private fun kindSwitch(row: PenDoseRow, amount: String, enabled: Boolean, onToggle: (String) -> Unit) {
+    val labels = listOf(
+        stringResource(R.string.nfc_pen_kind_dose),
+        stringResource(R.string.nfc_pen_kind_air_shot),
+    )
+    val selected = if (row.isAirShot) 1 else 0
+    segmentedControl(
+        labels = labels,
+        selectedIndex = selected,
+        // The selected part is already the record's kind, so a tap on it writes nothing.
+        onSelected = { if (it != selected) onToggle(row.recordId) },
+        isEnabled = { enabled },
+        options = SegmentedOptions(
+            descriptions = labels.map { stringResource(R.string.nfc_pen_row_action, it, amount, row.timeText) },
+            boldSelected = true,
+        ),
+    )
 }
 
 @Composable
