@@ -95,6 +95,22 @@ class MealFormPickedAiRefineTest {
     }
 
     @Test
+    fun anAiRowPickedAfterTheDraftIsGoneIsNotSentWithTheOldText() = runMealFormTest {
+        val r = rig()
+        r.pickBreakfast()
+        refine(r)
+        r.h.controller.onComponentRemoved(r.h.meal.components.last().key)
+        r.h.controller.onSearchComponentPicked(eggs(name = "Fried egg"))
+        r.h.controller.onDescriptionChanged("Fried egg")
+
+        refine(r, "two eggs")
+
+        assertEquals("Fried egg", r.analysis.inputs.last().text)
+        assertEquals(listOf("Fried egg"), r.analysis.inputs.last().previousDraft?.map { it.name })
+        assertEquals(1, r.h.meal.ai.refinementsSent)
+    }
+
+    @Test
     fun aMealWithoutAiRowsSendsNothing() = runMealFormTest {
         val r = rig()
         r.h.controller.onSearchComponentPicked(thirdsComponent())

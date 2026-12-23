@@ -38,6 +38,23 @@ data class MealAiState(
     }
 }
 
+/** With its last AI row gone a draft is over: a later AI row must not be sent with the old text (T10.90). */
+internal fun MealFormUiState.withoutEndedAiDraft(): MealFormUiState =
+    if (hasAiComponent || ai.versions.isEmpty()) {
+        this
+    } else {
+        copy(
+            ai = ai.copy(
+                sourceText = "",
+                versions = emptyList(),
+                refinementsSent = 0,
+                refineText = "",
+                changedKeys = emptySet(),
+                carbsBefore = null,
+            ),
+        )
+    }
+
 /** Any AI-sourced component marks the meal as an estimate (summary "~"); AI rows only, never label rows. */
 val MealFormUiState.hasAiComponent: Boolean
     get() = components.any { it.macroSource == MacroSource.LLM }

@@ -79,7 +79,7 @@ class MealFormController internal constructor(
             errors = meal.errors - key,
             unitDialogFor = meal.unitDialogFor?.takeUnless { it == key },
             saveErrorVisible = false,
-        )
+        ).withoutEndedAiDraft()
     }
 
     fun onUnitDialogOpened(key: Long) = edit { meal ->
