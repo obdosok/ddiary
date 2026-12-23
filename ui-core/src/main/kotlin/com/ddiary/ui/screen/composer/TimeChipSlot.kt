@@ -72,9 +72,8 @@ internal fun timeChipSlot(
 private fun widestChip(editing: Boolean, typography: DdiaryTypography) {
     val locale = LocalConfiguration.current.locales[0]
     val time = localizedTime(locale, WIDEST_TIME)
-    val label = if (editing) stringResource(R.string.composer_time_today, time) else time
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(text = label, style = typography.label, modifier = Modifier.padding(start = CHIP_START, end = CHIP_END))
+        Text(text = time, style = typography.label, modifier = Modifier.padding(start = CHIP_START, end = CHIP_END))
         Box(modifier = Modifier.size(if (editing) EDITOR_CARET_SLOT else DdiaryDimensions.minTouchTarget))
     }
 }

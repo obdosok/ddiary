@@ -1,6 +1,8 @@
 package com.ddiary.ui.screen.composer
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,19 +12,28 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -73,21 +84,18 @@ internal fun aiParsingBlock(state: MealFormUiState, controller: MealFormControll
 private fun aiParsingText(text: String): String =
     if (text.isEmpty()) stringResource(R.string.ai_parsing_photo) else stringResource(R.string.ai_parsing, text)
 
-/** The meal name at the top of the AI block; a tap shows the model's confidence and assumptions (B2). */
+/** The head of the AI block: the model's confidence; a tap shows its assumptions (B2). */
 @Composable
-internal fun aiDraftHead(name: String, version: MealAiVersion) {
+internal fun aiDraftHead(version: MealAiVersion) {
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     var open by rememberSaveable { mutableStateOf(false) }
     groupRow(onClick = { open = !open }) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = name, style = typography.body, maxLines = 1)
-            if (open) {
-                val confidence = stringResource(version.confidence.labelRes())
-                Text(text = confidence, style = typography.meta, color = colors.glucoseUnit)
-                if (version.notes.isNotBlank()) {
-                    Text(text = version.notes, style = typography.meta, color = colors.glucoseUnit)
-                }
+            val confidence = stringResource(version.confidence.labelRes())
+            Text(text = confidence, style = typography.meta, color = colors.glucoseUnit)
+            if (open && version.notes.isNotBlank()) {
+                Text(text = version.notes, style = typography.meta, color = colors.glucoseUnit)
             }
         }
     }
@@ -113,9 +121,12 @@ internal fun aiChangedRow(changed: Boolean, content: @Composable () -> Unit) {
     Box(modifier = mark) { content() }
 }
 
-/** The last line of the Added block: the refine input, the last turn with "Undo", or the wait (B2, B3). */
+/**
+ * The end of the Added block: the last turn with "Undo", then the "Refine with AI" row, its input, or the wait
+ * (B2, B3; UI spec 0003 section 2a).
+ */
 @Composable
-internal fun aiRefineLine(
+internal fun aiRefineBlock(
     ai: MealAiState,
     controller: MealFormController,
     enabled: Boolean,
@@ -123,7 +134,10 @@ internal fun aiRefineLine(
 ) {
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     val turn = ai.current?.turn
+    // The turn count the input was opened at: a turn that answers closes it again.
+    var openedAt by rememberSaveable { mutableStateOf<Int?>(null) }
     if (ai.inFlight) {
+        groupDivider()
         groupRow(modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
             Text(text = aiParsingText(ai.sourceText), style = typography.meta, modifier = Modifier.weight(1f))
             cancelParsingButton(controller)
@@ -131,6 +145,7 @@ internal fun aiRefineLine(
         return
     }
     if (turn != null) {
+        groupDivider()
         groupRow {
             Text(
                 text = stringResource(R.string.ai_refine_you, turn),
@@ -145,27 +160,88 @@ internal fun aiRefineLine(
             }
         }
     }
-    if (ai.canRefine) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(
-                value = ai.refineText,
-                onValueChange = controller::onRefineTextChanged,
-                enabled = enabled,
-                singleLine = true,
-                placeholder = {
-                    Text(text = stringResource(R.string.ai_refine_hint), style = typography.meta, maxLines = 1)
+    if (!ai.canRefine) return
+    groupDivider()
+    if (openedAt == ai.refinementsSent || ai.refineText.isNotEmpty()) {
+        refineInput(ai, controller, enabled, hasPhotos, onLeftEmpty = { openedAt = null })
+    } else {
+        refineRow(enabled, onClick = { openedAt = ai.refinementsSent })
+    }
+}
+
+@Composable
+private fun refineRow(enabled: Boolean, onClick: () -> Unit) {
+    val typography = DdiaryTypography.from(MaterialTheme.typography)
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(scheme.primaryContainer)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .heightIn(min = DdiaryDimensions.minTouchTarget)
+            .padding(horizontal = DdiaryDimensions.space4),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_meal_sparkle),
+            contentDescription = null,
+            tint = scheme.onPrimaryContainer,
+        )
+        Text(
+            text = stringResource(R.string.ai_refine_open),
+            style = typography.label,
+            color = scheme.onPrimaryContainer,
+        )
+    }
+}
+
+/** Takes the focus and the keyboard when it opens; left empty, it closes back to the row. */
+@Composable
+private fun refineInput(
+    ai: MealAiState,
+    controller: MealFormController,
+    enabled: Boolean,
+    hasPhotos: Boolean,
+    onLeftEmpty: () -> Unit,
+) {
+    val typography = DdiaryTypography.from(MaterialTheme.typography)
+    val requester = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    var hadFocus by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        // A half-typed turn that comes back into view does not take the focus.
+        if (ai.refineText.isEmpty()) {
+            requester.requestFocus()
+            keyboard?.show()
+        }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        OutlinedTextField(
+            value = ai.refineText,
+            onValueChange = controller::onRefineTextChanged,
+            enabled = enabled,
+            singleLine = true,
+            placeholder = {
+                Text(text = stringResource(R.string.ai_refine_hint), style = typography.meta)
+            },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+            keyboardActions = KeyboardActions(onSend = { controller.onRefineSent() }),
+            modifier = Modifier
+                .weight(1f)
+                .padding(DdiaryDimensions.space2)
+                .focusRequester(requester)
+                .onFocusChanged {
+                    if (hadFocus && !it.isFocused && ai.refineText.isEmpty()) onLeftEmpty()
+                    hadFocus = it.isFocused
                 },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                keyboardActions = KeyboardActions(onSend = { controller.onRefineSent() }),
-                modifier = Modifier.weight(1f).padding(DdiaryDimensions.space2),
-            )
-            TextButton(
-                onClick = controller::onRefineSent,
-                enabled = enabled && ai.canSend(ai.refineText.trim(), hasPhotos),
-                modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),
-            ) {
-                Text(text = stringResource(R.string.ai_refine_send), style = typography.label)
-            }
+        )
+        TextButton(
+            onClick = controller::onRefineSent,
+            enabled = enabled && ai.canSend(ai.refineText.trim(), hasPhotos),
+            modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),
+        ) {
+            Text(text = stringResource(R.string.ai_refine_send), style = typography.label)
         }
     }
 }

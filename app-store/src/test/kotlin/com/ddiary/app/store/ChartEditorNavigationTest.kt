@@ -137,7 +137,7 @@ class ChartEditorNavigationTest {
         composeRule.waitUntil(5_000) { fixture.composer.state.value.editingRecordId == "reading-1" }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("Show on chart").performClick()
+        composeRule.onNodeWithText("On chart").performClick()
         composeRule.waitForIdle()
 
         assertFalse(fixture.composer.state.value.isOpen)
@@ -195,7 +195,7 @@ class ChartEditorNavigationTest {
         composeRule.waitUntil(5_000) { fixture.composer.state.value.editingRecordId == "insulin-1" }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("Delete").performClick()
+        composeRule.onNodeWithContentDescription("Delete").performClick()
         composeRule.waitForIdle()
         composeRule.onNode(
             hasText("Delete") and hasAnyAncestor(hasAnyDescendant(hasText("Delete record?"))),
@@ -220,7 +220,7 @@ class ChartEditorNavigationTest {
         composeRule.waitUntil(5_000) { fixture.composer.state.value.editingRecordId == "insulin-1" }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("Show on chart").performClick()
+        composeRule.onNodeWithText("On chart").performClick()
         composeRule.waitForIdle()
 
         assertFalse(fixture.composer.state.value.isOpen)

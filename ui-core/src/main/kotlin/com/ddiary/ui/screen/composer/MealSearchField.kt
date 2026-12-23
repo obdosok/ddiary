@@ -96,8 +96,7 @@ internal fun mealSearchField(
                 .padding(horizontal = DdiaryDimensions.space2)
                 .focusRequester(requester)
                 .onFocusChanged {
-                    // A new node reports "not focused" first; that must not end a search that is opening.
-                    if (it.isFocused || hasFocus) controller.onSearchFocusChanged(it.isFocused)
+                    controller.onSearchFocusChanged(it.isFocused)
                     hasFocus = it.isFocused
                 },
             enabled = enabled,

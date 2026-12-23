@@ -134,7 +134,7 @@ class ComposerSheetUiTest {
         listOf("30 minutes earlier", "10 minutes earlier", "10 minutes later", "30 minutes later")
             .forEach { composeRule.onNodeWithContentDescription(it).assertIsDisplayed() }
         composeRule.onNodeWithContentDescription("10 minutes later").performClick()
-        composeRule.onNodeWithText("Today " + todayLabel(LocalTime.of(14, 0))).assertIsDisplayed()
+        composeRule.onNodeWithText(todayLabel(LocalTime.of(14, 0))).assertIsDisplayed()
         composeRule.onNodeWithContentDescription("10 minutes later").performClick()
         composeRule.onNodeWithText("The time can't be in the future.").assertIsDisplayed()
     }

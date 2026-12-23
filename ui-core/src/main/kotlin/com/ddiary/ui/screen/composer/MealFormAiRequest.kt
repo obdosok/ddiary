@@ -4,6 +4,7 @@ import com.ddiary.common.LogEventCode
 import com.ddiary.common.TraceId
 import com.ddiary.diary.AiAvailability
 import com.ddiary.domain.meal.MacroSource
+import com.ddiary.mealai.MealConfidence
 import com.ddiary.mealai.MealAiError
 import com.ddiary.mealai.MealAnalysisInput
 import com.ddiary.mealai.MealAnalysisResult
@@ -148,13 +149,20 @@ private fun MealFormUiState.withDraft(
         }
     }
     val version = MealAiVersion(drafts, result.confidence, result.draft.notes, turn.clarification, done.requestHash)
+    // Rows from a saved or picked meal have no version yet: "Undo" goes back to them as they were sent.
+    val before = ai.current ?: MealAiVersion(sent, MealConfidence.MEDIUM, notes = "", turn = null, requestHash = null)
     val versions = if (turn.isRefinement) {
-        ai.versions.dropLast(1) + listOfNotNull(ai.versions.lastOrNull()?.copy(drafts = sent)) + version
+        ai.versions.dropLast(1) + before.copy(drafts = sent) + version
     } else {
         listOf(version)
     }
     return copy(
-        description = retypedTitleOrDescription().ifBlank { turn.text.ifBlank { result.draft.name.orEmpty() } },
+        // A first turn on saved or picked rows keeps an automatic name automatic.
+        description = if (turn.isRefinement && !ai.hasDraft) {
+            description
+        } else {
+            retypedTitleOrDescription().ifBlank { turn.text.ifBlank { result.draft.name.orEmpty() } }
+        },
         components = components.replacingAi(drafts),
         expandedKey = null,
         errors = emptyMap(),

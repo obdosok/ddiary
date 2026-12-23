@@ -1,15 +1,16 @@
 package com.ddiary.ui.screen.composer
 
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.ddiary.diary.MealReading
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.meal.Macronutrients
@@ -64,7 +65,7 @@ class ComposerMealRepeatUiTest {
         composeRule.showComposerSheet(viewModel)
 
         composeRule.onNodeWithText("REPEAT").assertDoesNotExist()
-        composeRule.onNodeWithText("Repeat meal").assertIsDisplayed()
+        composeRule.onNodeWithText("Repeat").assertIsDisplayed()
     }
 
     @Test
@@ -84,7 +85,7 @@ class ComposerMealRepeatUiTest {
         viewModel.openMeal(recentMeal("Porridge"), fakes.meal)
         composeRule.showComposerSheet(viewModel)
 
-        composeRule.onNodeWithText("Repeat meal").assertIsDisplayed()
+        composeRule.onNodeWithText("Repeat").assertIsDisplayed()
     }
 
     @Test
@@ -94,11 +95,11 @@ class ComposerMealRepeatUiTest {
         viewModel.openMeal(recentMeal("Porridge"), fakes.meal)
         composeRule.showComposerSheet(viewModel)
 
-        composeRule.onNodeWithText("Repeat meal").performClick()
+        composeRule.onNodeWithText("Repeat").performClick()
         composeRule.waitForIdle()
 
         composeRule.onNodeWithTag(MEAL_TOTAL_TAG).assertIsDisplayed()
-        composeRule.onNodeWithText("Delete").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Delete").assertDoesNotExist()
         composeRule.onNodeWithText("Save").assertIsDisplayed()
         assertNull(viewModel.state.value.editingRecordId)
     }
@@ -110,11 +111,11 @@ class ComposerMealRepeatUiTest {
         viewModel.openMeal(importedMeal(carbs = 41.0, protein = null, fat = null), fakes.meal)
         composeRule.showComposerSheet(viewModel)
 
-        composeRule.onNodeWithText("Repeat meal").performClick()
+        composeRule.onNodeWithText("Repeat").performClick()
         composeRule.waitForIdle()
 
         composeRule.onNodeWithTag(MEAL_TOTAL_TAG).assertIsDisplayed()
-        composeRule.onNodeWithText("Delete").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Delete").assertDoesNotExist()
         // The name row, the portion row and its automatic name.
         composeRule.onAllNodesWithText("Beet soup").assertCountEquals(3)
         composeRule.onNodeWithText("Save").assertIsDisplayed()

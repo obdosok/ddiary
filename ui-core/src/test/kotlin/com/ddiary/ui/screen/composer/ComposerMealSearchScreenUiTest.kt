@@ -202,7 +202,7 @@ class ComposerMealSearchScreenUiTest {
 
         composeRule.onNodeWithContentDescription("Edit the meal name").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Save").assertIsDisplayed()
-        composeRule.onNodeWithText("Delete").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Delete").assertIsDisplayed()
 
         composeRule.onNodeWithContentDescription("Edit the meal name").performClick()
         composeRule.waitForIdle()

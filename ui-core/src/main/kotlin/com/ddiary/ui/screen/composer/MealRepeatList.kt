@@ -17,11 +17,17 @@ private const val SECONDS_PER_MINUTE = 60
 /**
  * The idle form's one "Repeat" list (UI spec 0003 section 2a): the same rows as the search results with a reason
  * under each name. A tap is a ready meal; the time never changes. Under the Added group it gives way to "Usually
- * together with" and shows at most three rows.
+ * together with" and shows at most three rows. The editor shows only the latter.
  */
 @Composable
-internal fun mealRepeatList(state: MealFormUiState, controller: MealFormController, enabled: Boolean) {
-    if (state.components.isNotEmpty() && mealTogetherList(state, controller, enabled)) return
+internal fun mealRepeatList(
+    state: MealFormUiState,
+    controller: MealFormController,
+    enabled: Boolean,
+    editing: Boolean,
+) {
+    val together = state.components.isNotEmpty() && mealTogetherList(state, controller, enabled)
+    if (together || editing) return
     val underAdded = state.components.isNotEmpty() || state.photos.isNotEmpty()
     val rows = if (underAdded) state.quick.take(MAX_ROWS_UNDER_ADDED) else state.quick
     if (rows.isEmpty()) return

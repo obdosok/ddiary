@@ -47,15 +47,15 @@ class MealFormEditorAiTest {
     }
 
     @Test
-    fun anEditorWithAiRowsOpensWithTheSavedRowsAsTheFirstVersionAndIsNotDirty() = runMealFormTest {
+    fun anEditorWithAiRowsOpensWithoutADraftAndIsNotDirtyAndTheFirstTurnCanBeSent() = runMealFormTest {
         val r = rig()
         r.openEditor(listOf(eggs()))
 
         val ai = r.h.meal.ai
-        assertEquals("Egg breakfast", ai.sourceText)
+        assertNull(ai.current)
         assertEquals(0, ai.refinementsSent)
-        assertTrue(ai.current?.isSavedRows == true)
         assertFalse(ai.canUndo)
+        assertTrue(ai.canSend("three eggs"))
         assertFalse(r.h.meal.differsFromOpening())
     }
 

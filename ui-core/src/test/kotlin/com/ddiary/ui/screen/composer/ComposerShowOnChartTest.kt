@@ -1,8 +1,11 @@
 package com.ddiary.ui.screen.composer
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
@@ -21,6 +24,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -43,7 +47,7 @@ class ComposerShowOnChartTest {
             }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Show on chart").assertDoesNotExist()
+        composeRule.onNodeWithText("On chart").assertDoesNotExist()
     }
 
     @Test
@@ -87,7 +91,7 @@ class ComposerShowOnChartTest {
         viewModel.glucoseForm.onValueChanged("130")
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("Show on chart").performClick()
+        composeRule.onNodeWithText("On chart").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Discard changes?").assertIsDisplayed()
         assertNull(target)
@@ -96,6 +100,15 @@ class ComposerShowOnChartTest {
 
         assertEquals(eventTime, target)
         assertFalse(viewModel.state.value.isOpen)
+    }
+
+    @Test
+    fun activityEditorShowsTheSameActionsAndReturnsTheSessionStart() {
+        val session = activitySession()
+        val repository = FakeComposerActivityRepository().apply { sessions[session.id] = session }
+        val viewModel = createActivityViewModel(repository)
+        viewModel.activityForm.editing.onEditOpened(session.id)
+        assertShowOnChart(viewModel, expected = session.start)
     }
 
     private fun assertShowOnChart(viewModel: ComposerViewModel, expected: EventTime) {
@@ -108,10 +121,21 @@ class ComposerShowOnChartTest {
         composeRule.waitUntil(5_000L) { viewModel.state.value.editingRecordId != null }
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Edit").assertIsDisplayed()
-        composeRule.onNodeWithText("Show on chart")
+        composeRule.onNodeWithText("On chart")
             .assertIsDisplayed()
             .assertHeightIsAtLeast(48.dp)
-            .performClick()
+        // One "On chart" under the form and the bin left of Save, no chips above (UI spec 0013 "Editor actions").
+        val delete = composeRule.onNodeWithContentDescription("Delete").assertHeightIsAtLeast(48.dp)
+        val save = composeRule.onNodeWithText("Save").fetchSemanticsNode().positionInRoot
+        val bin = delete.fetchSemanticsNode().positionInRoot
+        val chart = composeRule.onNodeWithText("On chart").fetchSemanticsNode().positionInRoot
+        assertTrue(bin.x < save.x)
+        assertTrue(chart.y < save.y)
+        val time = composeRule.onNodeWithContentDescription("10 minutes earlier").fetchSemanticsNode()
+        assertTrue(time.positionInRoot.y < chart.y)
+        composeRule.onAllNodesWithText("Delete").assertCountEquals(0)
+        composeRule.onAllNodesWithText("Today", substring = true).assertCountEquals(0)
+        composeRule.onNodeWithText("On chart").performClick()
         composeRule.waitForIdle()
         assertEquals(expected.utcEpochMs, target?.utcEpochMs)
         assertEquals(expected.utcOffsetSeconds, target?.utcOffsetSeconds)

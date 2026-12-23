@@ -54,7 +54,7 @@ class ComposerDeleteDialogUiTest {
         viewModel.onEditOpened(record.id)
         composeRule.showComposerSheet(viewModel)
 
-        composeRule.onNodeWithText("Delete").performClick()
+        composeRule.onNodeWithContentDescription("Delete").performClick()
 
         composeRule.onNodeWithText("Delete record?").assertIsDisplayed()
         composeRule.onNodeWithText(
@@ -95,7 +95,7 @@ class ComposerDeleteDialogUiTest {
         viewModel.onEditOpened(record.id)
         composeRule.showComposerSheet(viewModel)
 
-        composeRule.onNodeWithText("Delete").performClick()
+        composeRule.onNodeWithContentDescription("Delete").performClick()
 
         composeRule.onNodeWithText(
             "124\u00A0mg/dL · ${localTime(10, 30)}. It disappears from History and the chart.",
@@ -121,8 +121,8 @@ class ComposerDeleteDialogUiTest {
         viewModel.onEditOpened(record.id)
         composeRule.showComposerSheet(viewModel)
 
-        assertTouchTarget(composeRule.onNodeWithText("Delete"))
-        composeRule.onNodeWithText("Delete").performClick()
+        assertTouchTarget(composeRule.onNodeWithContentDescription("Delete"))
+        composeRule.onNodeWithContentDescription("Delete").performClick()
         val dialogCancel = composeRule.onNode(
             hasText("Cancel") and hasAnyAncestor(hasAnyDescendant(hasText("Delete record?"))),
         )
@@ -156,7 +156,7 @@ class ComposerDeleteDialogUiTest {
         composeRule.showComposerSheet(viewModel)
 
         try {
-            composeRule.onNodeWithText("Delete").performClick()
+            composeRule.onNodeWithContentDescription("Delete").performClick()
             val dialogDelete = composeRule.onNode(
                 hasText("Delete") and hasAnyAncestor(hasAnyDescendant(hasText("Delete record?"))),
             )

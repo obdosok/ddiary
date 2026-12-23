@@ -135,6 +135,7 @@ class ComposerMealAiUiTest {
         analysis.responder = { respond(listOf(eggs(3.0))) }
 
         val line = hasSetTextAction() and hasText("Not right?", substring = true)
+        composeRule.openRefine()
         composeRule.onNode(line).performScrollTo().performTextInput("three eggs")
         composeRule.onNode(hasSetTextAction() and hasText("three eggs")).performImeAction()
         composeRule.waitForIdle()
@@ -188,6 +189,7 @@ class ComposerMealAiUiTest {
         analysis.gate = CompletableDeferred()
 
         val line = hasSetTextAction() and hasText("Not right?", substring = true)
+        composeRule.openRefine()
         composeRule.onNode(line).performScrollTo().performTextInput("three eggs")
         composeRule.onNode(hasSetTextAction() and hasText("three eggs")).performImeAction()
         composeRule.waitForIdle()

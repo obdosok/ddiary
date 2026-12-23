@@ -25,8 +25,7 @@ internal fun addedSection(
     enabled: Boolean,
     launcher: MealPhotoLauncher?,
 ) {
-    val refineVersion = state.ai.current?.takeIf { state.hasAiComponent }
-    val draftVersion = refineVersion?.takeUnless { it.isSavedRows }
+    val draftVersion = state.ai.current?.takeIf { state.hasAiComponent && !it.isSavedRows }
     val caption = if (draftVersion != null) R.string.ai_added_draft else R.string.meal_added_label
     formGroup(caption = stringResource(caption)) {
         mealNameRow(state, controller, enabled)
@@ -37,7 +36,7 @@ internal fun addedSection(
             aiParsePhotoRow(state, enabled, controller)
             groupDivider()
         }
-        if (draftVersion != null) aiDraftHead(state.description, draftVersion)
+        if (draftVersion != null) aiDraftHead(draftVersion)
         state.components.forEach { draft ->
             val key = draft.key
             val macros = state.componentMacros(key)
@@ -60,12 +59,11 @@ internal fun addedSection(
             }
             groupDivider()
         }
-        if (refineVersion != null) {
-            aiRefineLine(state.ai, controller, enabled, state.photos.isNotEmpty())
-            groupDivider()
-        }
         // The title-only editor keeps its pre-filled field in place of this row (D186).
         if (!state.isTitleOnlyEditor()) addMoreRow(state, controller, launcher, enabled)
+        if (controller.aiWired && state.hasAiComponent) {
+            aiRefineBlock(state.ai, controller, enabled, state.photos.isNotEmpty())
+        }
     }
 }
 

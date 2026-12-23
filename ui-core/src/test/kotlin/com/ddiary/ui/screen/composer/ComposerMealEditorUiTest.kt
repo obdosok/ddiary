@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -38,7 +39,7 @@ class ComposerMealEditorUiTest {
 
         composeRule.onNodeWithText("Porridge").assertIsDisplayed()
         composeRule.onNodeWithText("Oats", substring = true).assertIsDisplayed()
-        composeRule.onNodeWithText("Delete").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Delete").assertIsDisplayed()
         composeRule.onNodeWithText("Save").performClick()
         composeRule.waitUntil(TIMEOUT_MS) { !viewModel.state.value.isOpen }
 
@@ -57,7 +58,7 @@ class ComposerMealEditorUiTest {
         viewModel.openMeal(storedMeal(components = listOf(carbsComponent)), fakes.meal)
         composeRule.showComposerSheet(viewModel)
 
-        composeRule.onNodeWithText("Delete").performClick()
+        composeRule.onNodeWithContentDescription("Delete").performClick()
 
         composeRule.onNodeWithText("Delete record?").assertIsDisplayed()
         composeRule.onNodeWithText(
@@ -66,33 +67,33 @@ class ComposerMealEditorUiTest {
     }
 
     @Test
-    fun theWholeMealChipReadsAddThenInFavouritesAndIsAbsentOnANewForm() {
+    fun theWholeMealButtonReadsFavouriteThenInFavourites() {
         val fakes = InsulinFakes()
         val viewModel = createComposerViewModel(insulin = fakes)
         viewModel.openMeal(storedMeal(), fakes.meal)
         composeRule.showComposerSheet(viewModel)
 
-        composeRule.onNodeWithText("☆ Add the whole meal to favourites").performScrollTo().performClick()
+        composeRule.onNodeWithText("Favourite").performScrollTo().performClick()
         composeRule.waitUntil(TIMEOUT_MS) { fakes.favourites.saved.isNotEmpty() }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("★ Meal in favourites").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("In favourites").performScrollTo().assertIsDisplayed()
     }
 
     @Test
-    fun aSeededFavouriteShowsTheChipInFavouritesAndANewFormHasNoWholeMealChip() {
+    fun aSeededFavouriteShowsInFavouritesAndANewFormHasNoWholeMealButton() {
         val fakes = InsulinFakes()
         fakes.favourites.seed(Favourite(FavouriteKind.MEAL, "Porridge", listOf(thirdsComponent()), 1.0, 1L))
         val viewModel = createComposerViewModel(insulin = fakes)
         viewModel.openMeal(storedMeal(), fakes.meal)
         composeRule.showComposerSheet(viewModel)
-        composeRule.onNodeWithText("★ Meal in favourites").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("In favourites").performScrollTo().assertIsDisplayed()
 
         composeRule.runOnIdle { viewModel.onOpened() }
         composeRule.waitForIdle()
 
-        composeRule.onAllNodesWithText("★ Meal in favourites").assertCountEquals(0)
-        composeRule.onAllNodesWithText("☆ Add the whole meal to favourites").assertCountEquals(0)
+        composeRule.onAllNodesWithText("In favourites").assertCountEquals(0)
+        composeRule.onAllNodesWithText("Favourite").assertCountEquals(0)
     }
 
     private fun localTime(hour: Int, minute: Int): String =
