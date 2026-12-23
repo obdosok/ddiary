@@ -116,24 +116,7 @@ class PenSheetController(
         }
     }
 
-    /** Deletes exactly the doses this read wrote, like History's delete, then closes the sheet. */
-    fun onUndoImport() {
-        val current = (mutableState.value as? PenSheetUiState.Result)?.takeIf { !it.isBusy && it.doses.isNotEmpty() }
-        val readId = activeReadId
-        if (current == null || readId == null) return
-        mutableState.value = current.copy(isBusy = true, actionFailed = false)
-        scope.launch {
-            val traceId = TraceId(dependencies.idGenerator.nextId())
-            attempt { dependencies.undoImport(current.doses.map { it.recordId }, traceId) }
-                .onSuccess { if (activeReadId == readId) close() }
-                .onFailure {
-                    presenter.logFailure(it, traceId)
-                    updateResult(readId) { result -> result.copy(isBusy = false, actionFailed = true) }
-                }
-        }
-    }
-
-    /** Cancel, the scrim, back, a swipe and the card's own time; nothing closes it while it reads or writes. */
+    /** Done, Cancel, the scrim, back, a swipe and the card's own time; nothing closes it while it reads or writes. */
     fun onDismiss() {
         val blocked = when (val current = mutableState.value) {
             PenSheetUiState.Reading -> true

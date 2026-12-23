@@ -9,7 +9,9 @@ import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -65,6 +67,8 @@ class PenCardTest {
     private fun assertOpen() = assert(harness.controller.state.value != PenSheetUiState.Hidden) { "card closed" }
 
     private fun assertClosed() = assertEquals(PenSheetUiState.Hidden, harness.controller.state.value)
+
+    private fun airShotPart() = composeRule.onNodeWithContentDescription("Air shot, 6 U at", substring = true)
 
     private fun card() = composeRule.onNodeWithText("Saved to the diary")
 
@@ -124,7 +128,7 @@ class PenCardTest {
         show()
         read(1)
 
-        composeRule.onNodeWithText("It's an air shot").performClick()
+        airShotPart().performClick()
         settle()
         pass(20_000)
         assertOpen()
@@ -141,10 +145,11 @@ class PenCardTest {
         read(1)
         harness.insulin.base.saveFailure = IllegalStateException("disk")
 
-        composeRule.onNodeWithText("It's an air shot").performClick()
+        airShotPart().performClick()
         settle()
 
-        composeRule.onNodeWithText("Could not read the pen — try again").assertIsDisplayed()
+        composeRule.onNodeWithText("Couldn't save the change — try again").assertIsDisplayed()
+        airShotPart().assertIsNotSelected()
         pass(60_000)
         assertOpen()
     }
