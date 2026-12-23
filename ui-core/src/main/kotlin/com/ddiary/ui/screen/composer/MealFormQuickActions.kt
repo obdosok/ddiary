@@ -48,14 +48,13 @@ private fun MealFormController.pickDraft(draft: RepeatMealDraft) {
     if (!editable()) return
     stopSearch()
     val drafts = draft.components.map { it.toDraft(key = nextKey++, formatter = environment.formatter) }
-    applyMealPick(draft.text, drafts, draft.portionFactor, draft.duration)
+    applyMealPick(draft.text, drafts, draft.duration)
 }
 
-/** Fills an empty form with the meal's name, factor and duration, or appends only its components. */
+/** Fills an empty form with the meal's name and duration at ×1, or appends only its components. */
 internal fun MealFormController.applyMealPick(
     text: String,
     drafts: List<MealComponentDraft>,
-    portionFactor: Double,
     duration: MealDuration?,
 ) {
     if (drafts.isEmpty()) {
@@ -69,7 +68,7 @@ internal fun MealFormController.applyMealPick(
             meal.copy(
                 description = if (keepsName) meal.description else text,
                 pickedNameKeys = if (keepsName || text.isBlank()) emptySet() else drafts.map { it.key }.toSet(),
-                portionFactor = portionFactor,
+                portionFactor = 1.0,
                 duration = duration,
             )
         } else {

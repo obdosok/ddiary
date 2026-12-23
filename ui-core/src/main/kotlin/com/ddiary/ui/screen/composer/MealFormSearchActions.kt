@@ -80,9 +80,9 @@ internal fun MealFormController.requestSearch(text: String) {
 }
 
 /**
- * A past meal pick: on an empty form it copies the name, components (fresh keys, exact values), portion factor and
- * duration; otherwise it appends the components and keeps the form's factor, duration and name. An imported meal
- * without components becomes one portion named after it, as in the Repeat list.
+ * A past meal pick: on an empty form it copies the name, components (fresh keys, exact values) and duration; otherwise
+ * it appends the components and keeps the form's factor, duration and name. The amounts take the saved meal's factor
+ * (D454). An imported meal without components becomes one portion named after it, as in the Repeat list.
  */
 fun MealFormController.onSearchMealPicked(record: MealRecord) {
     if (!editable()) return
@@ -90,9 +90,11 @@ fun MealFormController.onSearchMealPicked(record: MealRecord) {
     val drafts = if (record.isImported && record.components.isEmpty()) {
         listOfNotNull(record.importedPortion()).map { it.toDraft(key = nextKey++, formatter = environment.formatter) }
     } else {
-        record.components.map { it.toDraft(key = nextKey++, formatter = environment.formatter) }
+        record.components.map {
+            it.scale(record.portionFactor).toDraft(key = nextKey++, formatter = environment.formatter)
+        }
     }
-    applyMealPick(record.text, drafts, record.portionFactor, record.duration)
+    applyMealPick(record.text, drafts, record.duration)
 }
 
 /** A component pick adds it with its macro source and texture and opens its sheet. */

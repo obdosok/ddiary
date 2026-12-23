@@ -50,5 +50,5 @@ fun MealFormController.onTogetherPicked(suggestion: TogetherSuggestion) {
     if (!editable()) return
     stopSearch()
     val draft = suggestion.component.toDraft(key = nextKey++, formatter = environment.formatter)
-    applyMealPick(text = "", drafts = listOf(draft), portionFactor = 1.0, duration = null)
+    applyMealPick(text = "", drafts = listOf(draft), duration = null)
 }

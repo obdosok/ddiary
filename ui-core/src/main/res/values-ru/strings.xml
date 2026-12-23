@@ -224,6 +224,7 @@
     <string name="meal_unit_label">Единица</string>
     <string name="meal_nutrition_caption">Пищевая ценность на</string>
     <string name="meal_component_totals">Этот компонент: У %1$s г · Б %2$s г · Ж %3$s г · %4$s ккал</string>
+    <string name="meal_component_totals_factor">Этот компонент с ×%5$s на весь приём: У %1$s г · Б %2$s г · Ж %3$s г · %4$s ккал</string>
     <string name="meal_texture_caption">Консистенция</string>
     <string name="meal_remove_from_meal">Убрать из приёма</string>
     <string name="meal_suggestion_meal_no_carbs">углеводы неизвестны</string>

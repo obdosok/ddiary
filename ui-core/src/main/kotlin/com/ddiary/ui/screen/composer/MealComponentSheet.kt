@@ -229,14 +229,17 @@ private fun componentTotalsLine(state: MealFormUiState, draft: MealComponentDraf
     if (repeatsTheCards) return
     val macros = state.componentMacros(draft.key) ?: return
     val formatter = rememberMealFormatter()
+    val carbs = formatter.formatWhole(macros.carbsGrams)
+    val protein = formatter.formatWhole(macros.proteinGrams)
+    val fat = formatter.formatWhole(macros.fatGrams)
+    val kcal = formatter.formatWhole(macros.kcal)
     Text(
-        text = stringResource(
-            R.string.meal_component_totals,
-            formatter.formatWhole(macros.carbsGrams),
-            formatter.formatWhole(macros.proteinGrams),
-            formatter.formatWhole(macros.fatGrams),
-            formatter.formatWhole(macros.kcal),
-        ),
+        text = if (state.portionFactor == 1.0) {
+            stringResource(R.string.meal_component_totals, carbs, protein, fat, kcal)
+        } else {
+            val factor = formatter.formatCount(state.portionFactor)
+            stringResource(R.string.meal_component_totals_factor, carbs, protein, fat, kcal, factor)
+        },
         style = DdiaryTypography.from(MaterialTheme.typography).meta,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.fillMaxWidth().padding(horizontal = DdiaryDimensions.space3),

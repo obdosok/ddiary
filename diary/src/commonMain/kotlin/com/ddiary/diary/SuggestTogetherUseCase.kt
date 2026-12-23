@@ -71,7 +71,9 @@ class SuggestTogetherUseCase(private val meals: MealRepository) {
         val time = eventTime.utcEpochMs
         val title = meal.text.trim()
         val found = if (meal.components.isNotEmpty()) {
-            meal.components.map { Occurrence(togetherNameKey(it.name), time, it.toRepeatComponent()) }
+            meal.components.map {
+                Occurrence(togetherNameKey(it.name), time, it.scale(meal.portionFactor).toRepeatComponent())
+            }
         } else {
             listOf(Occurrence(togetherNameKey(title), time, titleComponent(title)))
         }

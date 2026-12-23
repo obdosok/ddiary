@@ -73,7 +73,7 @@ class MealFormSearchTest {
     }
 
     @Test
-    fun aMealPickOnAnEmptyFormFillsItAndTheSavedMealKeepsEverything() = runMealFormTest {
+    fun aMealPickOnAnEmptyFormFillsItAndTheSavedMealKeepsTheTotals() = runMealFormTest {
         val h = harness()
         val past = pastMeal()
         h.mealRepository.seed(past)
@@ -84,15 +84,16 @@ class MealFormSearchTest {
         h.controller.onSearchMealPicked(h.meal.search.meals.single())
 
         assertEquals("Porridge with oats", h.meal.description)
-        assertEquals(1.5, h.meal.portionFactor)
+        assertEquals(1.0, h.meal.portionFactor)
         assertEquals(past.meal.duration, h.meal.duration)
         assertEquals(MealSearchState(), h.meal.search)
-        assertEquals(past.meal.components.single(), h.meal.components.single().toMealComponentOrNull())
+        val scaled = past.meal.components.map { it.scale(1.5) }
+        assertEquals(scaled.single(), h.meal.components.single().toMealComponentOrNull())
         h.controller.onSaveClicked()
         advanceUntilIdle()
         val saved = h.mealRepository.inserted.single().meal
-        assertEquals(past.meal.components, saved.components)
-        assertEquals(1.5, saved.portionFactor)
+        assertEquals(scaled, saved.components)
+        assertEquals(1.0, saved.portionFactor)
         assertEquals(past.meal.duration, saved.duration)
         assertEquals("Porridge with oats", saved.text)
     }
@@ -133,7 +134,7 @@ class MealFormSearchTest {
         assertEquals(2, h.meal.components.size)
         assertEquals(oldKey, h.meal.components.first().key)
         assertNotEquals(oldKey, h.meal.components.last().key)
-        assertEquals(pastMeal().meal.components.single(), h.meal.components.last().toMealComponentOrNull())
+        assertEquals(pastMeal().meal.components.single().scale(1.5), h.meal.components.last().toMealComponentOrNull())
     }
 
     @Test
