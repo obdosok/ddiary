@@ -450,6 +450,7 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
   - [T10.85](tasks/C10/T10.85-dextrose-row.md) — one-tap logging of dextrose tablets during a low (R3, M; [D447](journal.md)).
   - [T10.83](tasks/C10/T10.83-forecast-four-hours-and-smooth-what-if.md) — the forecast line of 4 hours and a smooth What-if slider (R3, S; [D445](journal.md)).
   - [T09.18](tasks/C09/T09.18-forecast-inertia-keeps-the-trend.md) — the forecast keeps the movement of the trend, no return to the start value (R3, S; [D444](journal.md)).
+  - [T09.19](tasks/C09/T09.19-forecast-starts-at-the-current-value.md) — the forecast starts at the newest reading, only its rate is smoothed (R3, S; [D453](journal.md)).
   - Design and tasks of the forecast ([ADR 0014](adr/0014-forecast-engine-contract-and-band.md), [spec 0012](specs/0012-forecast.md), [UI spec 0016](specs/ui/0016-forecast-overlay-and-what-if.md)): [T09.10](tasks/C09/T09.10-forecast-module-scaffold.md), [T09.11](tasks/C09/T09.11-meal-speed-class-policy.md), [T09.12](tasks/C09/T09.12-forecast-backtest-and-band-table.md), [T09.13](tasks/C09/T09.13-forecast-provider-wiring.md), [T10.66](tasks/C10/T10.66-forecast-overlay-prototype.md), [T10.67](tasks/C10/T10.67-forecast-overlay-ui.md), [T10.68](tasks/C10/T10.68-what-if-strip.md).
 
 ### Later: Additional Level A Sources & Activity
