@@ -397,6 +397,7 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
   - [T06.22](tasks/C06/T06.22-pen-read-order-measurement.md) — measure the order and the time of a pen read, the ground for a faster read (A, R1, S; phone feedback).
   - [T06.23](tasks/C06/T06.23-pen-read-early-stop.md) — stop a pen read at the first known dose (A, R2, M; after T06.22; phone feedback).
   - [T10.87](tasks/C10/T10.87-pen-result-popup.md) — the result of a pen read as a pop-up card that says the doses are saved and closes by itself (A, R1, M; [D450](journal.md), phone feedback).
+  - [T10.92](tasks/C10/T10.92-pen-card-switch.md) — the pen card: a "Dose | Air shot" switch on each dose and Done instead of the delete button (A, R1, S; [D455](journal.md)).
 
 ### Later: Physiological Model
 
@@ -483,6 +484,7 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
   - [T10.86](tasks/C10/T10.86-meal-search-and-details.md) Meal form: a search that stays in sight, the name in the form, details in a window ([D449](journal.md), phone feedback).
   - [T10.89](tasks/C10/T10.89-meal-form-compact.md) — compact meal form with protein and fat, and suggestions that match looser names (A, R1, L; [D451](journal.md), phone feedback).
   - [T10.90](tasks/C10/T10.90-meal-editor-same-as-new.md) — the meal editor as the same form as a new meal, and "Refine with AI" in both (A, R1, M; after T10.89, [D452](journal.md)).
+  - [T10.91](tasks/C10/T10.91-portion-factor-into-counts.md) — a picked or repeated meal carries its factor in the amounts, not as a hidden ×2 (A, R2, S; [D454](journal.md)).
   - [T10.88](tasks/C10/T10.88-whole-grams.md) — carbohydrates in whole grams on Home, in History and on the chart (A, R1, S; phone feedback).
   - [T10.81](tasks/C10/T10.81-steps-strip-under-heart-rate.md) the steps strip under the heart rate line, after the sleep strip ([D443](journal.md)).
   - **Phone acceptance items (owner's phone, real data):** the Home card with the activity band present (and later with the sleep strip on the fullscreen chart), in light and dark theme, glucose plot readable and axis labels apart; the expired Health Connect changes token falls back to a fresh backfill ([T11.60](tasks/C11/T11.60-healthconnect-app-wiring-and-permissions.md)). Until then the merged Home card ([T10.17](tasks/C10/T10.17-chart-physical-activity-overlay.md)) counts as unverified.

@@ -224,6 +224,7 @@
     <string name="meal_unit_label">Единица</string>
     <string name="meal_nutrition_caption">Пищевая ценность на</string>
     <string name="meal_component_totals">Этот компонент: У %1$s г · Б %2$s г · Ж %3$s г · %4$s ккал</string>
+    <string name="meal_component_totals_factor">Этот компонент с ×%5$s на весь приём: У %1$s г · Б %2$s г · Ж %3$s г · %4$s ккал</string>
     <string name="meal_texture_caption">Консистенция</string>
     <string name="meal_remove_from_meal">Убрать из приёма</string>
     <string name="meal_suggestion_meal_no_carbs">углеводы неизвестны</string>
@@ -623,21 +624,21 @@
     <string name="nfc_pen_result_title">Записано в дневник</string>
     <string name="nfc_pen_result_subtitle">%1$s · место: %2$s</string>
     <string name="nfc_pen_no_new">Новых уколов нет</string>
-    <string name="nfc_pen_dose_new">%1$s · укол</string>
-    <string name="nfc_pen_dose_air_shot">%1$s · прострел, в расчётах не участвует</string>
+    <string name="nfc_pen_dose_air_shot">%1$s · не в расчётах</string>
     <string name="nfc_pen_dose_already">уже есть (%1$s)</string>
     <string name="nfc_pen_source_manual">вручную</string>
     <string name="nfc_pen_source_other">другой источник</string>
-    <string name="nfc_pen_undo_import">Убрать из дневника</string>
     <string name="nfc_pen_error_lost_title">Ручку убрали слишком рано</string>
     <string name="nfc_pen_error_lost_text">Приложите ручку ещё раз и держите до результата. Уже прочитанные дозы не продублируются.</string>
     <string name="nfc_pen_error_not_pen">Эта NFC-метка — не поддерживаемая ручка</string>
     <string name="nfc_pen_error_unsupported">Эта модель или прошивка ручки пока не поддерживается</string>
+    <string name="nfc_pen_change_failed">Не удалось сохранить изменение — попробуйте ещё раз</string>
     <string name="nfc_pen_error_generic">Не удалось прочитать ручку — попробуйте ещё раз</string>
     <string name="nfc_pen_no_new_subtitle">%1$s · всё с ручки уже в дневнике</string>
-    <string name="nfc_pen_mark_air_shot">Это прострел</string>
-    <string name="nfc_pen_mark_dose">Это укол</string>
+    <string name="nfc_pen_kind_dose">Укол</string>
+    <string name="nfc_pen_kind_air_shot">Прострел</string>
     <string name="nfc_pen_row_action">%1$s, %2$s в %3$s</string>
+    <string name="nfc_pen_done">Готово</string>
     <string name="nfc_pen_close">Закрыть</string>
 
     <string name="settings_nfc_pens">NFC-ручки</string>

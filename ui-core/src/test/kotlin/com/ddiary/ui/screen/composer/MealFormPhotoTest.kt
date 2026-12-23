@@ -267,7 +267,6 @@ class MealFormPhotoTest {
             components = listOf(
                 RepeatComponent("Toast", NaturalUnit.G, 100.0, 10.0, 2.0, 1.0, null, null, false, null),
             ),
-            portionFactor = 1.0,
             duration = null,
         )
 

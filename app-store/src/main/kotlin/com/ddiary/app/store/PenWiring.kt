@@ -25,7 +25,6 @@ import com.ddiary.diary.RememberPenUseCase
 import com.ddiary.diary.SetAirShotWindowUseCase
 import com.ddiary.diary.SettingsRepository
 import com.ddiary.diary.ToggleAirShotUseCase
-import com.ddiary.diary.UndoPenImportUseCase
 import com.ddiary.platform.logging.LoggingComponents
 import com.ddiary.platform.nfcpen.PenReadResult
 import com.ddiary.platform.nfcpen.PenTagReader
@@ -82,7 +81,6 @@ internal fun penWiring(
         dependencies = PenSheetDependencies(
             importer = importer,
             rememberPen = RememberPenUseCase(registry, logging.clock, logging.logger),
-            undoImport = UndoPenImportUseCase(composer.deleteRecord),
             toggleAirShot = ToggleAirShotUseCase(composer.insulinEntryService),
             penRegistry = registry,
             observeCatalog = settings.observeInsulinCatalog,

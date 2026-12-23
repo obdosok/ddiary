@@ -116,18 +116,6 @@ class PenSheetControllerTest {
     }
 
     @Test
-    fun undoImportDeletesExactlyTheNewRecordsAndClosesTheSheet() {
-        val harness = PenSheetHarness(pens = listOf(rememberedPen()))
-        harness.read(1, unknownPenScan)
-        val ids = harness.insulin.imported.map { it.id }
-
-        harness.controller.onUndoImport()
-
-        assertEquals(ids.reversed(), harness.insulin.base.softDeleted)
-        assertEquals(PenSheetUiState.Hidden, harness.controller.state.value)
-    }
-
-    @Test
     fun aReadWithNothingNewReportsTheDosesAlreadyInTheDiary() {
         val harness = PenSheetHarness(pens = listOf(rememberedPen()))
         harness.insulin.seed(listOf(harness.manualDose(minutesAgo = 20, units = 4.0)))
@@ -137,8 +125,6 @@ class PenSheetControllerTest {
         assertTrue(result.doses.isEmpty())
         assertEquals(1, result.alreadyInDiary)
         assertEquals(listOf(SourceId.MANUAL), result.alreadyRows.map { it.source })
-        harness.controller.onUndoImport()
-        assertIs<PenSheetUiState.Result>(harness.controller.state.value)
     }
 
     @Test

@@ -142,6 +142,21 @@ class SuggestTogetherUseCaseTest {
         assertTrue(useCase.observe(emptyList()).first().isEmpty())
     }
 
+    @Test
+    fun theCandidateTakesItsMealsFactorInTheAmountAndTheSameFoodStaysOneRow() = runTest {
+        meals.emitMeals(listOf(sweets("a", at(1), count = 2.0, factor = 1.0), sweets("b", at(2), 1.0, 2.0)))
+
+        val row = useCase.observe(listOf("Tea")).first().single()
+
+        assertEquals("Sweet" to 2, row.name to row.count)
+        assertEquals(2.0, row.component.unitCount)
+    }
+
+    private fun sweets(id: String, at: Long, count: Double, factor: Double) = manual(id, at, "Tea").let {
+        val sweet = component("Sweet").copy(unitCount = count)
+        it.copy(meal = it.meal.copy(components = it.meal.components + sweet, portionFactor = factor))
+    }
+
     private fun at(n: Int) = n * DAY
 
     private fun manual(id: String, at: Long, vararg names: String) = MealReading(

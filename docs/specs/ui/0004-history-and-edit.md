@@ -39,7 +39,7 @@
 | Time | `TimeChip` with the editor chips −30 −10 +10 +30 (UI spec 0013) | Each tap shifts the time from its current value; never into the future; the record's UTC offset is kept | `ShiftRecordTimeUseCase` |
 | Glucose fields | UI spec 0001 | Same validation as a new reading, including the out-of-range confirmation | `GlucoseEntryService` |
 | Insulin fields | UI spec 0002, with the air-shot switch | Site and side can be changed or cleared; the duplicate check never runs on an edit | `InsulinEntryService` edit path, `ToggleAirShotUseCase` |
-| Repeat meal (EP02b) | Button "Repeat" (T10.90) | Opens a new meal form at the current time with the same components, factor, and duration (never the photo); an imported meal gives one "portion × 1" component from its reported grams ([D153](../../journal.md)) | spec 4.3, T04.15 |
+| Repeat meal (EP02b) | Button "Repeat" (T10.90) | Opens a new meal form at the current time with the same components, each amount multiplied by the meal's factor, at factor ×1, and the same duration (never the photo; [D454](../../journal.md)); an imported meal gives one "portion × 1" component from its reported grams ([D153](../../journal.md)) | spec 4.3, T04.15 |
 | Show on chart (EP03) | Button "On chart" (T10.90, [UI spec 0013](0013-home-and-app-shell.md) "Editor actions") | Opens Home with the chart focused on the record time | spec 4.3 |
 | Delete | Text button "Delete" in the footer, left of Save | Opens the delete dialog (section 4) | `DeleteRecordUseCase` (T04.19) |
 
