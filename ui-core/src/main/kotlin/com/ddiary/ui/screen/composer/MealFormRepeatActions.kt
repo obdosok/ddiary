@@ -33,7 +33,6 @@ private fun MealFormUiState.withRepeat(draft: RepeatMealDraft, controller: MealF
         },
         components = drafts,
         pickedNameKeys = if (draft.text.isBlank()) emptySet() else drafts.map { it.key }.toSet(),
-        portionFactor = draft.portionFactor,
         duration = draft.duration,
         expandedKey = null,
         errors = emptyMap(),

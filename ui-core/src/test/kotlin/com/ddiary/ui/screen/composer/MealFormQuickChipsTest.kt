@@ -68,7 +68,8 @@ class MealFormQuickChipsTest {
 
         val meal = viewModel.state.value.meal
         assertEquals("Porridge", meal.description)
-        assertEquals(1.5, meal.portionFactor)
+        assertEquals(1.0, meal.portionFactor)
+        assertEquals(1.0 / 3.0 * 1.5, meal.components.single().countExact)
         assertEquals(storedMeal().meal.duration, meal.duration)
         assertEquals(1, meal.components.size)
         assertEquals(chosen, viewModel.state.value.time.selected)

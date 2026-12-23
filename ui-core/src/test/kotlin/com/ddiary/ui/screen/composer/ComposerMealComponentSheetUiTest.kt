@@ -78,6 +78,21 @@ class ComposerMealComponentSheetUiTest {
     }
 
     @Test
+    fun theComponentTotalsLineNamesAWholeMealFactorOtherThanOne() {
+        val viewModel = showWithOats()
+        typeInto("Carbs, g", "45")
+        typeInto("Protein, g", "12")
+        typeInto("Fat, g", "9")
+
+        viewModel.mealForm.onPortionFactorChanged(2.0)
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("This component with ×2 for the whole meal: C 90 g · P 24 g · F 18 g · 618 kcal")
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    @Test
     fun editsInTheSheetShowOnTheRowAndInTheTotals() {
         val viewModel = showWithOats()
 

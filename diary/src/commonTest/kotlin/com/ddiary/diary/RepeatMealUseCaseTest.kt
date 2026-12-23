@@ -19,7 +19,7 @@ class RepeatMealUseCaseTest {
     private val useCase = RepeatMealUseCase(clock)
 
     @Test
-    fun manualMealKeepsTextComponentsFactorAndDurationAtCurrentTimeWithoutPhoto() {
+    fun manualMealKeepsTextAndDurationAndMultipliesAmountsByTheFactorWithoutPhoto() {
         val source = manual(photo = "photo.jpg")
         val before = source.copy()
 
@@ -27,12 +27,11 @@ class RepeatMealUseCaseTest {
 
         assertEquals(EventTime(9_000_000L, 7_200), draft.eventTime)
         assertEquals("Sandwiches", draft.text)
-        assertEquals(1.5, draft.portionFactor)
         assertEquals(MealDuration.ABOUT_30, draft.duration)
         val first = draft.components.first()
         assertEquals("Bread", first.name)
         assertEquals(NaturalUnit.PIECE, first.naturalUnit)
-        assertEquals(2.0, first.unitCount)
+        assertEquals(3.0, first.unitCount)
         assertEquals(10.0, first.carbsGramsPerUnit)
         assertEquals(2.0, first.proteinGramsPerUnit)
         assertEquals(1.0, first.fatGramsPerUnit)
@@ -42,6 +41,21 @@ class RepeatMealUseCaseTest {
         assertEquals(MacroSource.LIBRARY, first.macroSource)
         assertEquals(listOf("Bread", "Cheese"), draft.components.map { it.name })
         assertEquals(before, source)
+    }
+
+    @Test
+    fun theDraftAmountsCarryTheFactorAndKeepTheSourceTotals() {
+        for (factor in listOf(2.0, 0.75)) {
+            val source = manual().let { it.copy(meal = it.meal.copy(portionFactor = factor)) }
+
+            val components = useCase.repeat(source).components
+            val totals = source.meal.totalMacros
+
+            assertEquals(listOf(2.0 * factor, 2.0 * factor), components.map { it.unitCount })
+            assertEquals(totals.carbsGrams, components.sumOf { it.unitCount * it.carbsGramsPerUnit!! })
+            assertEquals(totals.proteinGrams, components.sumOf { it.unitCount * it.proteinGramsPerUnit!! })
+            assertEquals(totals.fatGrams, components.sumOf { it.unitCount * it.fatGramsPerUnit!! })
+        }
     }
 
     @Test
@@ -62,7 +76,6 @@ class RepeatMealUseCaseTest {
         val draft = useCase.repeat(imported(carbs = 45.0, protein = 12.0, fat = 8.0))
 
         assertEquals("Pasta", draft.text)
-        assertEquals(1.0, draft.portionFactor)
         assertNull(draft.duration)
         val portion = draft.components.single()
         assertEquals("Pasta", portion.name)
