@@ -1,5 +1,6 @@
 package com.ddiary.ui.screen.composer
 
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertHeightIsEqualTo
@@ -33,17 +34,14 @@ class ComposerSheetAccessibilityUiTest {
     fun sheetControlsHaveLabelsContentDescriptionsAndTouchTargets() {
         composeRule.showComposerSheet(createComposerViewModel().apply { onOpened() }.withOneComponent())
 
-        composeRule.onNodeWithText("New entry").assertIsDisplayed()
+        composeRule.onNodeWithTag(MEAL_TOTAL_TAG).assertIsDisplayed()
         composeRule.onNodeWithText("Save").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("30 minutes earlier").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("10 minutes earlier").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("10 minutes later").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("30 minutes later").assertIsDisplayed()
 
-        assertTouchTarget(composeRule.onNodeWithText("Cancel"))
-        assertTouchTarget(composeRule.onNodeWithText("Meal"))
-        assertTouchTarget(composeRule.onNodeWithText("Insulin"))
-        assertTouchTarget(composeRule.onNodeWithText("Glucose"))
+        assertTouchTarget(composeRule.onNodeWithContentDescription("Cancel"))
         assertTouchTarget(composeRule.onNodeWithText("Now"))
         assertTouchTarget(composeRule.onNodeWithContentDescription("30 minutes earlier"))
         assertTouchTarget(composeRule.onNodeWithContentDescription("10 minutes earlier"))
@@ -56,6 +54,17 @@ class ComposerSheetAccessibilityUiTest {
             .assertWidthIsAtLeast(48.dp)
             .assertHeightIsEqualTo(56.dp)
 
+    }
+
+    @Test
+    fun theEmptyFormsTabsAndCloseButtonHaveTouchTargets() {
+        composeRule.showComposerSheet()
+
+        assertTouchTarget(composeRule.onNodeWithContentDescription("Cancel"))
+        assertTouchTarget(composeRule.onNodeWithText("Meal"))
+        assertTouchTarget(composeRule.onNodeWithText("Insulin"))
+        assertTouchTarget(composeRule.onNodeWithText("Glucose"))
+
         composeRule.selectInsulinTab()
         composeRule.onNodeWithText("Dose").assertExists()
         assertTouchTarget(composeRule.onNode(hasSetTextAction() and hasText("Dose")))
@@ -65,7 +74,7 @@ class ComposerSheetAccessibilityUiTest {
     fun discardDialogActionsHaveLabelsAndTouchTargets() {
         composeRule.showComposerSheet()
         composeRule.enterGlucoseValue("124")
-        composeRule.onNodeWithText("Cancel").performClick()
+        composeRule.onNodeWithContentDescription("Cancel").performClick()
 
         composeRule.onNodeWithText("Discard changes?").assertIsDisplayed()
         composeRule.onNodeWithText("What you entered won't be saved.").assertIsDisplayed()

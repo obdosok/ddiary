@@ -95,7 +95,7 @@ Home has no input fields. Its read-only elements:
 | :--- | :--- |
 | each app | `AppShell` (scaffold, bottom bar, destination state, back handling) |
 | `:ui-core` | `BottomBar` items (Level A), `HomeScreen` layout, `GlucoseHeader`, `StatTileGrid`, `HomeChartCard` (UI spec 0006), `TimelineRow`, `HomeViewModel` + `HomeUiState` |
-| `:ui-core` | `ComposerSheet` (frame, title, footer), `TypeTabs`, `TimeChip` + its pure offset logic, `DiscardDialog`, `ComposerViewModel` (tab, time, dirty state) |
+| `:ui-core` | `ComposerSheet` (frame, footer), `ComposerHeadContent`, `TypeTabs`, `TimeChip` + its pure offset logic, `DiscardDialog`, `ComposerViewModel` (tab, time, dirty state) |
 | tests | one test file per state holder and one for the time-chip logic |
 
 ## 6. String Keys for Localization
@@ -133,8 +133,7 @@ Home has no input fields. Its read-only elements:
 | `home_records_empty` | No records yet. Tap ＋ to add the first one. | Записей пока нет. Нажмите ＋, чтобы добавить первую. | EP02a empty records (replaced by the chart card) |
 | `home_full_history` | Full history | Вся история | EP02a button (replaced by the chart card) |
 | `home_load_error` | Couldn't load the diary. | Не удалось загрузить дневник. | Banner |
-| `composer_title_new` | New entry | Новая запись | Sheet title |
-| `composer_title_edit` | Edit | Редактировать | Sheet title |
+| `composer_title_edit` | Edit | Редактировать | Sheet title of an editor |
 | `composer_tab_meal` | Meal | Еда | Tab (EP02b) |
 | `composer_tab_insulin` | Insulin | Инсулин | Tab |
 | `composer_tab_glucose` | Glucose | Глюкоза | Tab |

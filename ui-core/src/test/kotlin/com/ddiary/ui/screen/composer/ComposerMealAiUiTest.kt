@@ -70,8 +70,12 @@ class ComposerMealAiUiTest {
         composeRule.onNodeWithText("ADDED · AI DRAFT — CHECK").assertIsDisplayed()
         composeRule.onNodeWithText("Checked, save").assertIsEnabled()
         composeRule.onAllNodesWithText("~1 g", substring = true).assertCountEquals(2)
-        composeRule.onNodeWithText("(50 g) · AI", substring = true).performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("AI estimate", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("(50 g) · P", substring = true).performScrollTo().assertIsDisplayed()
+        composeRule.onAllNodesWithText(" · AI", substring = true).assertCountEquals(2)
+        // Carbs, protein, fat and kcal of an estimate each carry "~".
+        listOf("protein", "fat", "kcal").forEach {
+            composeRule.onNode(hasText("~", substring = true) and hasText(it)).assertIsDisplayed()
+        }
     }
 
     @Test

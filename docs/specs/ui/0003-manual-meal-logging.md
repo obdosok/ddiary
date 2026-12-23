@@ -94,7 +94,7 @@ The meal form follows the design concept the owner approved on 2026-12-18 (group
 
 | Module | File responsibility |
 | :--- | :--- |
-| `:ui-core` | `MealForm` (layout), `MealSearchField` + `MealSearchResults` (inline search), `MealComponentRow` (group row), `MealComponentSheet` (component sheet), `MealMacrosRow` (basis and large fields), `FormGroup`, `SegmentedControl`, `MealUnitDialog`, `MealDetailsSection`, `MealTotalsBar` (the pinned total card), `MealRepeatList`, `MealSuggestionRows`, `MealTogetherList`, `MacroAnchor`, `ImportedMealView`, `MealFormController` + `MealFormUiState`, `MealWiring` in each app |
+| `:ui-core` | `MealForm` (layout), `MealSearchField` + `MealSearchResults` (inline search), `MealComponentRow` (group row), `MealComponentSheet` (component sheet), `MealMacrosRow` (basis and large fields), `FormGroup`, `SegmentedControl`, `MealUnitDialog`, `MealDetailsSection`, `MealTotalsBar` (the pinned total), `MealAddedSection`, `ComposerHeadContent`, `MealRepeatList`, `MealSuggestionRows`, `MealTogetherList`, `MacroAnchor`, `ImportedMealView`, `MealFormController` + `MealFormUiState`, `MealWiring` in each app |
 | tests | controller tests split by concern: components and units, per-100 g and size, totals and factor, suggestions and favourites, save and failure, editor and imported view |
 
 ## 6. String Keys for Localization
@@ -120,7 +120,8 @@ The meal form follows the design concept the owner approved on 2026-12-18 (group
 | `meal_macros_line_100g` | per 100 g: C %1$s · P %2$s · F %3$s | на 100 г: У %1$s · Б %2$s · Ж %3$s | Suggestion |
 | `meal_added_label` | Added | Добавлено | Group caption (shown in capitals) |
 | `meal_added_remove` | Remove %1$s | Удалить %1$s | Remove button content description |
-| `meal_search_add_more` | Add more | Добавить ещё | Search field placeholder with components |
+| `meal_search_add_more` | Add more | Добавить ещё | Last row of the Added group and the search field placeholder with components |
+| `meal_search_back` | Back to the meal | Назад к приёму | Search screen, content description of the back arrow (T10.89) |
 | `meal_save_unparsed` | Save without parsing | Сохранить без разбора | Result row, no components |
 | `meal_save_unparsed_hint` | carbs unknown, parse later | углеводы неизвестны, разобрать позже | Result row subtitle |
 | `meal_component_carbs` | C %1$s g | У %1$s г | Row trailing |
@@ -165,6 +166,8 @@ The meal form follows the design concept the owner approved on 2026-12-18 (group
 | `meal_duration_at_once` / `_15` / `_30` / `_45` | at once / ~15 min / ~30 min / 45+ min | сразу / ~15 мин / ~30 мин / 45+ мин | Chips |
 | `meal_texture_note` | Texture is set on each component (expand it); the library fills it in. Not set means unknown. | Консистенция — у каждого компонента (раскройте его); из базы подставляется сама. Не указано — значит неизвестно. | Details caption |
 | `meal_row_grams` | (%1$s g) | (%1$s г) | Collapsed row meta; `%1$s` grams in 1 unit |
+| `meal_row_protein` | P %1$s | Б %1$s | Component row part, whole grams (T10.89) |
+| `meal_row_fat` | F %1$s | Ж %1$s | Component row part, whole grams (T10.89) |
 | `meal_details_portion` | portion ×%1$s | порция ×%1$s | Details summary |
 | `meal_details_duration` | over %1$s | за %1$s | Details summary; `%1$s` a duration chip text |
 | `meal_details_duration_at_once` | ate at once | съедено сразу | Details summary |
@@ -178,7 +181,9 @@ The meal form follows the design concept the owner approved on 2026-12-18 (group
 | `meal_portions_more` | More portions | Больше порций | Stepper content description |
 | `meal_totals_factor` | ×%1$s to the whole meal | ×%1$s ко всему блюду | Summary |
 | `meal_summary_carbs_total` | %1$s g carbs | %1$s г углеводов | Total card, large |
-| `meal_summary_kcal` | %1$s kcal | %1$s ккал | Total card, small on the right |
+| `meal_total_protein` | protein | белки | Total, label under its number (T10.89) |
+| `meal_total_fat` | fat | жиры | Total, label under its number |
+| `meal_total_kcal` | kcal | ккал | Total, label under its number |
 | `meal_error_no_components` | Add at least one component. | Добавьте хотя бы один компонент. | Save error |
 | `meal_error_name` | Enter a name. | Введите название. | Inline |
 | `meal_error_not_a_number` | Enter a number. | Введите число. | Inline |
@@ -256,7 +261,6 @@ The meal form follows the design concept the owner approved on 2026-12-18 (group
 | `ai_badge` | AI | ИИ | Row badge |
 | `meal_source_label` | label | этикетка | Row badge |
 | `ai_estimate_carbs` | ~%1$s g | ~%1$s г | Row and summary |
-| `ai_summary_estimate` | AI estimate | оценка ИИ | Carbs card |
 | `ai_save_checked` | Checked, save | Проверил, сохранить | Save button |
 | `ai_remove_photo` | Remove photo | Убрать фото | Photo |
 | `ai_error_offline` | No connection to %1$s. Try again or enter the meal yourself. | Нет связи с %1$s. Повторите или введите вручную. | `%1$s` provider |

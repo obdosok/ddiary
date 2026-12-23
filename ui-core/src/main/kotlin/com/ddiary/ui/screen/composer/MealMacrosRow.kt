@@ -61,7 +61,6 @@ internal fun mealNutritionSection(
             labels = basisLabels,
             selectedIndex = if (draft.per100g) 1 else 0,
             onSelected = { controller.onComponentBasisChanged(draft.key, it == 1) },
-            modifier = Modifier.fillMaxWidth(),
             isEnabled = { enabled && (it == 0 || available) },
         )
     }

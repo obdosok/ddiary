@@ -96,7 +96,6 @@
     <string name="basal_card_content_description_due_in">%1$s, %2$s, %3$s по расписанию, через %4$s</string>
     <string name="basal_card_content_description_overdue">%1$s, %2$s, %3$s по расписанию, %4$s назад</string>
     <string name="home_load_error">Не удалось загрузить дневник.</string>
-    <string name="composer_title_new">Новая запись</string>
     <string name="composer_title_edit">Редактировать</string>
     <string name="composer_tab_insulin">Инсулин</string>
     <string name="composer_tab_glucose">Глюкоза</string>
@@ -155,6 +154,12 @@
     <string name="meal_added_label">Добавлено</string>
     <string name="meal_added_remove">Удалить %1$s</string>
     <string name="meal_search_add_more">Добавить ещё</string>
+    <string name="meal_search_back">Назад к приёму</string>
+    <string name="meal_row_protein">Б %1$s</string>
+    <string name="meal_row_fat">Ж %1$s</string>
+    <string name="meal_total_protein">белки</string>
+    <string name="meal_total_fat">жиры</string>
+    <string name="meal_total_kcal">ккал</string>
     <string name="meal_save_unparsed">Сохранить без разбора</string>
     <string name="meal_save_unparsed_hint">углеводы неизвестны, разобрать позже</string>
     <string name="meal_component_carbs">У %1$s г</string>
@@ -229,7 +234,6 @@
     <string name="meal_macros_line_100g">на 100 г: У %1$s · Б %2$s · Ж %3$s</string>
     <string name="meal_search_clear">Очистить</string>
     <string name="meal_summary_carbs_total">%1$s г углеводов</string>
-    <string name="meal_summary_kcal">%1$s ккал</string>
     <string name="meal_totals_factor">×%1$s ко всему блюду</string>
     <string name="meal_imported_carbs_not_set">Углеводы не указаны</string>
     <string name="meal_imported_macros">У %1$s г · Б %2$s г · Ж %3$s г</string>
@@ -519,7 +523,6 @@
     <string name="ai_summary_was">было ~%1$s</string>
     <string name="ai_badge">ИИ</string>
     <string name="ai_estimate_carbs">~%1$s г</string>
-    <string name="ai_summary_estimate">оценка ИИ</string>
     <string name="ai_save_checked">Проверил, сохранить</string>
     <string name="ai_error_offline">Нет связи с %1$s. Повторите или введите вручную.</string>
     <string name="ai_error_key">%1$s не принял ключ. Проверьте его в настройках.</string>

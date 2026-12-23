@@ -27,8 +27,13 @@ private const val AMOUNT_SEPARATOR = " × "
 private const val META_SEPARATOR = " · "
 private const val REMOVE_MARK = "\u2715"
 
-/** The component totals an Added row shows: carbs always, sugars when known (T04.60). */
-internal data class MealRowTotals(val carbsGrams: Double?, val sugarsGrams: Double?)
+/** The component totals an Added row shows: carbs always, protein, fat and sugars when known (T04.60, T10.89). */
+internal data class MealRowTotals(
+    val carbsGrams: Double?,
+    val sugarsGrams: Double?,
+    val proteinGrams: Double?,
+    val fatGrams: Double?,
+)
 
 /** The two taps of an Added row. */
 internal data class MealRowActions(val onOpen: () -> Unit, val onRemove: () -> Unit)
@@ -45,7 +50,7 @@ internal fun mealComponentRow(
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     val formatter = rememberMealFormatter()
-    val meta = mealRowMeta(draft, totals.sugarsGrams, formatter)
+    val meta = mealRowMeta(draft, totals, formatter)
     val errorText = errors?.firstError()?.let { mealErrorMessage(it, formatter) }
     groupRow(modifier = Modifier.heightIn(min = ROW_HEIGHT), onClick = if (enabled) actions.onOpen else null) {
         Column(modifier = Modifier.weight(1f)) {
@@ -93,13 +98,16 @@ private fun MealComponentErrors.firstError(): MealValidationError? =
 @Composable
 private fun mealRowMeta(
     draft: MealComponentDraft,
-    sugarsGrams: Double?,
+    totals: MealRowTotals,
     formatter: MealNumberFormatter,
 ): String {
     val grams = draft.gramsPerUnit?.takeIf { draft.showsGrams() && it.isFinite() && it > 0.0 }
     val amount = draft.countText + AMOUNT_SEPARATOR + naturalUnitLabel(draft.unit) +
         (grams?.let { " " + stringResource(R.string.meal_row_grams, formatter.formatCount(it)) }.orEmpty())
-    val sugars = sugarsGrams?.let { stringResource(R.string.meal_row_sugars, formatter.formatWhole(it)) }
-    return (listOf(amount) + listOfNotNull(draft.texture?.let { mealTextureLabel(it) }, sugars) + mealBadgeParts(draft))
+    val protein = totals.proteinGrams?.let { stringResource(R.string.meal_row_protein, formatter.formatWhole(it)) }
+    val fat = totals.fatGrams?.let { stringResource(R.string.meal_row_fat, formatter.formatWhole(it)) }
+    val sugars = totals.sugarsGrams?.let { stringResource(R.string.meal_row_sugars, formatter.formatWhole(it)) }
+    val values = listOfNotNull(protein, fat, draft.texture?.let { mealTextureLabel(it) }, sugars)
+    return (listOf(amount) + values + mealBadgeParts(draft))
         .joinToString(META_SEPARATOR)
 }

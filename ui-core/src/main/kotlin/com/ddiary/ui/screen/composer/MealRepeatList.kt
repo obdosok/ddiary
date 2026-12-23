@@ -9,20 +9,21 @@ import com.ddiary.ui.R
 import java.util.Locale
 
 private const val FAVOURITE_MARK = "★ "
-private const val MAX_ROWS_WITH_COMPONENTS = 3
+private const val MAX_ROWS_UNDER_ADDED = 3
 private const val DAYS_PER_WEEK = 7L
 private const val SECONDS_PER_HOUR = 3_600
 private const val SECONDS_PER_MINUTE = 60
 
 /**
- * The idle form's one "Repeat" list under the search field (UI spec 0003 section 2a): the same rows as the search
- * results with a reason under each name. A tap is a ready meal; the time never changes. A form with components
- * shows at most three rows, so a second meal can be added.
+ * The idle form's one "Repeat" list (UI spec 0003 section 2a): the same rows as the search results with a reason
+ * under each name. A tap is a ready meal; the time never changes. Under the Added group it gives way to "Usually
+ * together with" and shows at most three rows.
  */
 @Composable
 internal fun mealRepeatList(state: MealFormUiState, controller: MealFormController, enabled: Boolean) {
     if (state.components.isNotEmpty() && mealTogetherList(state, controller, enabled)) return
-    val rows = if (state.components.isEmpty()) state.quick else state.quick.take(MAX_ROWS_WITH_COMPONENTS)
+    val underAdded = state.components.isNotEmpty() || state.photos.isNotEmpty()
+    val rows = if (underAdded) state.quick.take(MAX_ROWS_UNDER_ADDED) else state.quick
     if (rows.isEmpty()) return
     val formatter = rememberMealFormatter()
     val now = controller.nowEventTime()

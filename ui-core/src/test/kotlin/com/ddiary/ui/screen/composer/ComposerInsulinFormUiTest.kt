@@ -62,7 +62,7 @@ class ComposerInsulinFormUiTest {
         composeRule.onNodeWithText("Lantus").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Dose, units").assertTextContains("14")
         composeRule.onNodeWithText("Now").assertIsDisplayed()
-        composeRule.onNodeWithText("Cancel").performClick()
+        composeRule.onNodeWithContentDescription("Cancel").performClick()
         composeRule.onNodeWithText("Discard changes?").assertDoesNotExist()
         assertFalse(viewModel.state.value.isOpen)
     }
@@ -108,7 +108,7 @@ class ComposerInsulinFormUiTest {
         ).assertIsDisplayed()
         composeRule.onNodeWithText("Don't save").performClick()
         assertTrue(repository.saved.isEmpty())
-        composeRule.onNodeWithText("New entry").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Cancel").assertIsDisplayed()
 
         composeRule.onNodeWithText("Save").performClick()
         composeRule.onNode(hasText("Save") and hasAnyAncestor(hasAnyDescendant(hasText("Looks like a repeat"))))
@@ -161,7 +161,7 @@ class ComposerInsulinFormUiTest {
         assertNull(viewModel.state.value.insulin.pendingDuplicate)
         assertEquals(InjectionSide.LEFT, viewModel.state.value.insulin.side)
         assertTrue(viewModel.state.value.isOpen)
-        composeRule.onNodeWithText("New entry").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Cancel").assertIsDisplayed()
         composeRule.onNode(hasSetTextAction()).assertTextContains("4")
         composeRule.onNodeWithText("Abdomen").assertIsDisplayed()
         composeRule.onNodeWithText("Left").assertIsDisplayed()

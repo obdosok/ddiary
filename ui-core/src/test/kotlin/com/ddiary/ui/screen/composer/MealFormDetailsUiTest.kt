@@ -144,7 +144,7 @@ class MealFormDetailsUiTest {
         composeRule.onNodeWithText("Done").performClick()
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("1 × slice (30 g) · soft · library · dish").assertIsDisplayed()
+        composeRule.onNodeWithText("1 × slice (30 g) · P 2 · F 1 · soft · library · dish").assertIsDisplayed()
     }
 
     @Test
