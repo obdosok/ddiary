@@ -1,6 +1,5 @@
 package com.ddiary.ui.screen.pen
 
-import com.ddiary.diary.DeleteRecordUseCase
 import com.ddiary.diary.InsulinEntryService
 import com.ddiary.diary.InsulinImportWrite
 import com.ddiary.diary.InsulinImportWriteResult
@@ -16,7 +15,6 @@ import com.ddiary.diary.RememberPenUseCase
 import com.ddiary.diary.RememberedPen
 import com.ddiary.diary.ResolveDefaultInsulinUseCase
 import com.ddiary.diary.ToggleAirShotUseCase
-import com.ddiary.diary.UndoPenImportUseCase
 import com.ddiary.domain.EventTime
 import com.ddiary.domain.SourceId
 import com.ddiary.domain.insulin.InsulinCatalogEntry
@@ -27,13 +25,11 @@ import com.ddiary.domain.insulin.PenScan
 import com.ddiary.ui.format.InsulinDoseFormatter
 import com.ddiary.ui.screen.composer.FakeInsulinCatalogRepository
 import com.ddiary.ui.screen.composer.FakeInsulinRepository
-import com.ddiary.ui.screen.composer.FakeMealRepository
 import com.ddiary.ui.screen.composer.FakeSiteRepository
 import com.ddiary.ui.screen.composer.FIASP
 import com.ddiary.ui.screen.composer.catalogEntry
 import com.ddiary.ui.screen.composer.insulinCatalog
 import com.ddiary.ui.screen.manualglucose.FakeClock
-import com.ddiary.ui.screen.manualglucose.FakeGlucoseRepository
 import com.ddiary.ui.screen.manualglucose.FakeIdGenerator
 import com.ddiary.ui.screen.manualglucose.FakeLogger
 import com.ddiary.ui.screen.settings.SettingsFakeRepository
@@ -148,15 +144,6 @@ internal class PenSheetHarness(
                 logger = logger,
             ),
             rememberPen = RememberPenUseCase(registry, clock, logger),
-            undoImport = UndoPenImportUseCase(
-                DeleteRecordUseCase(
-                    glucoseRepository = FakeGlucoseRepository(),
-                    insulinRepository = insulin,
-                    mealRepository = FakeMealRepository(),
-                    clock = clock,
-                    logger = logger,
-                ),
-            ),
             toggleAirShot = ToggleAirShotUseCase(entryService),
             penRegistry = registry,
             observeCatalog = ObserveInsulinCatalogUseCase(catalogRepository),

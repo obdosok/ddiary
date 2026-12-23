@@ -2,6 +2,7 @@ package com.ddiary.ui.screen.pen
 
 import com.ddiary.common.LogEventCode
 import com.ddiary.common.TraceId
+import com.ddiary.diary.InsulinRecord
 import com.ddiary.diary.PenImportResult
 import com.ddiary.domain.insulin.InsulinCategory
 import com.ddiary.domain.insulin.PenScan
@@ -36,7 +37,10 @@ internal class PenSheetPresenter(private val dependencies: PenSheetDependencies)
         }
         return PenSheetUiState.Result(
             insulinName = insulin?.name ?: scan.model,
-            doses = result.newRecords.sortedByDescending { it.eventTime.utcEpochMs }.map {
+            // Set once: a row that moved after a switch would put another dose under the next tap.
+            doses = result.newRecords.sortedWith(
+                compareBy<InsulinRecord> { it.isAirShot }.thenByDescending { it.eventTime.utcEpochMs },
+            ).map {
                 PenDoseRow(
                     recordId = it.id,
                     timeText = formatter.formatTime(it.eventTime),

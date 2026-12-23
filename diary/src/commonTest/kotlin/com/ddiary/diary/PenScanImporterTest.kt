@@ -356,29 +356,6 @@ class PenScanImporterTest {
     }
 
     @Test
-    fun undoImportDeletesExactlyTheNewRecords() = runTest {
-        rememberPen()
-        companion("c-1", minutesAgo = 8.0, units = 4.0)
-        val result = imported(scan(reading(10.0, 4.0, relative = 1), reading(5.0, 3.0, relative = 2)))
-        val undo = UndoPenImportUseCase(
-            DeleteRecordUseCase(
-                FakeGlucoseRepository(),
-                repository,
-                FakeMealRepository(),
-                clock,
-                logger,
-            ),
-        )
-
-        undo(result.newRecords.map { it.id }, traceId)
-
-        assertEquals(result.newRecords.map { it.id }, repository.softDeleteCalls.map { it.first })
-        assertEquals(listOf("c-1"), repository.observeVisibleDoses().first().map { it.id })
-        val again = imported(scan(reading(10.0, 4.0, relative = 1), reading(5.0, 3.0, relative = 2)))
-        assertTrue(again.newRecords.isEmpty())
-    }
-
-    @Test
     fun storageFailureIsLoggedOnceWithoutHealthData() = runTest {
         rememberPen()
         val cause = IllegalStateException("disk full $serial 7.5")
