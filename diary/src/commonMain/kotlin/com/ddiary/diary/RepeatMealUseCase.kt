@@ -16,15 +16,13 @@ class RepeatMealUseCase(private val clock: Clock) {
                 text = meal.text,
                 eventTime = now,
                 components = listOfNotNull(meal.importedPortion()),
-                portionFactor = 1.0,
                 duration = null,
             )
         } else {
             RepeatMealDraft(
                 text = meal.text,
                 eventTime = now,
-                components = meal.components.map { it.toRepeatComponent() },
-                portionFactor = meal.portionFactor,
+                components = meal.components.map { it.scale(meal.portionFactor).toRepeatComponent() },
                 duration = meal.duration,
             )
         }

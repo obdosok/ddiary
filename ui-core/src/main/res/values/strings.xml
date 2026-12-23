@@ -206,6 +206,7 @@
     <string name="meal_unit_label">Unit</string>
     <string name="meal_nutrition_caption">Nutrition per</string>
     <string name="meal_component_totals">This component: C %1$s g · P %2$s g · F %3$s g · %4$s kcal</string>
+    <string name="meal_component_totals_factor">This component with ×%5$s for the whole meal: C %1$s g · P %2$s g · F %3$s g · %4$s kcal</string>
     <string name="meal_texture_caption">Texture</string>
     <string name="meal_remove_from_meal">Remove from meal</string>
     <string name="meal_suggestion_meal_no_carbs">carbs unknown</string>

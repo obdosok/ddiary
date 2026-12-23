@@ -32,7 +32,6 @@ class MealFormPickedNameTest {
                 mealDraft().copy(key = 101, nameText = "Bread", macroSource = source),
                 mealDraft().copy(key = 102, nameText = "Butter", macroSource = source),
             ),
-            portionFactor = 1.0,
             duration = MealDuration.ABOUT_15,
         )
     }
@@ -125,7 +124,6 @@ class MealFormPickedNameTest {
                 components = listOf(
                     RepeatComponent("Oats", NaturalUnit.G, 100.0, 0.6, 0.1, 0.1, null, null, false, null),
                 ),
-                portionFactor = 1.0,
                 duration = null,
             ),
         )

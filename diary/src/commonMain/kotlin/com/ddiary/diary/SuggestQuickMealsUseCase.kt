@@ -70,8 +70,7 @@ class SuggestQuickMealsUseCase(
         val draft = RepeatMealDraft(
             text = name,
             eventTime = EventTime(clock.nowUtcEpochMs(), clock.currentUtcOffsetSeconds()),
-            components = components.map { it.toRepeatComponent() },
-            portionFactor = portionFactor,
+            components = components.map { it.scale(portionFactor).toRepeatComponent() },
             duration = null,
         )
         val carbs = components.takeIf { it.isNotEmpty() }

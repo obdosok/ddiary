@@ -31,19 +31,21 @@ class ComposerMealRepeatTest {
         assertEquals(now, state.time.selected.utcEpochMs)
         assertEquals(now, state.time.opening.utcEpochMs)
         assertEquals("Porridge", state.meal.description)
-        assertEquals(1.5, state.meal.portionFactor)
+        assertEquals(1.0, state.meal.portionFactor)
         assertEquals(storedMeal().meal.duration, state.meal.duration)
         val component = state.meal.components.single()
         assertEquals("Oats", component.nameText)
-        assertEquals(1.0 / 3.0, component.countExact)
-        assertEquals(storedMeal().meal.components, listOf(requireNotNull(component.toMealComponentOrNull())))
+        assertEquals(1.0 / 3.0 * 1.5, component.countExact)
+        val scaled = storedMeal().meal.components.map { it.scale(1.5) }
+        assertEquals(scaled, listOf(requireNotNull(component.toMealComponentOrNull())))
 
         viewModel.mealForm.onSaveClicked()
         advanceUntilIdle()
 
         val logged = repository.inserted.single { it.id != STORED_MEAL_ID }
         assertEquals(now, logged.eventTime.utcEpochMs)
-        assertEquals(storedMeal().meal.components, logged.meal.components)
+        assertEquals(scaled, logged.meal.components)
+        assertEquals(1.0, logged.meal.portionFactor)
         assertEquals(storedMeal().meal, repository.findActiveById(STORED_MEAL_ID)?.meal)
         assertTrue(repository.updated.isEmpty())
         assertEquals(emptyList(), logged.photoRefs)

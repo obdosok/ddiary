@@ -130,8 +130,9 @@ class ComposerMealInlineSearchUiTest {
 
         val meal = vm.state.value.meal
         assertEquals("Porridge with oats", meal.description)
-        assertEquals(2.0, meal.portionFactor)
+        assertEquals(1.0, meal.portionFactor)
         assertEquals(listOf("Oats"), meal.components.map { it.nameText })
+        assertEquals(2.0 / 3.0, meal.components.single().countExact)
         composeRule.onAllNodesWithText("Past meals", substring = true, ignoreCase = true).assertCountEquals(0)
         composeRule.onNodeWithText("Meal details").assertIsDisplayed()
     }

@@ -93,7 +93,7 @@ class MealFormFavouritesTest {
     }
 
     @Test
-    fun aMealFavouriteCopiesItsPortionFactorToTheSavedMeal() = runMealFormTest {
+    fun aMealFavouriteSavesItsAmountsMultipliedByItsFactor() = runMealFormTest {
         val harness = createMealHarness(this)
         harness.favouriteRepository.seed(mealFavourite(portionFactor = 1.5))
         harness.controller.onOpened()
@@ -104,9 +104,9 @@ class MealFormFavouritesTest {
         advanceUntilIdle()
 
         val saved = harness.mealRepository.inserted.single().meal
-        assertEquals(1.5, saved.portionFactor)
+        assertEquals(1.0, saved.portionFactor)
         assertEquals("Porridge", saved.text)
-        assertEquals(listOf(oatsComponent()), saved.components)
+        assertEquals(listOf(oatsComponent().scale(1.5)), saved.components)
     }
 
     @Test

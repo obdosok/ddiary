@@ -290,6 +290,31 @@ class SuggestQuickMealsUseCaseTest {
     }
 
     @Test
+    fun pastMealAndFavouriteRowDraftsCarryTheFactorInTheAmountsAndShowTheSameCarbs() = runTest {
+        for (factor in listOf(2.0, 0.75)) {
+            val past = meal("a1", "Oats", now - DAY).let { it.copy(meal = it.meal.copy(portionFactor = factor)) }
+            val pinned = favourite("Porridge", pinnedAt = 1).copy(portionFactor = factor)
+            meals.emitMeals(listOf(past))
+            favourites.save("f1", pinned)
+            val item = pinned.components.single()
+
+            val rows = useCase.observe().first()
+
+            assertEquals(listOf(QuickMealReason.FAVOURITE, QuickMealReason.RECENT), rows.map { it.reason })
+            for (row in rows) {
+                val component = row.draft.components.single()
+                assertEquals(item.unitCount * factor, component.unitCount)
+                assertEquals(item.totalMacros.carbsGrams * factor, row.carbsGrams)
+                assertEquals(row.carbsGrams, component.unitCount * component.carbsGramsPerUnit!!)
+                val protein = component.unitCount * component.proteinGramsPerUnit!!
+                val fat = component.unitCount * component.fatGramsPerUnit!!
+                assertEquals(item.totalMacros.proteinGrams * factor, protein)
+                assertEquals(item.totalMacros.fatGrams * factor, fat)
+            }
+        }
+    }
+
+    @Test
     fun chipNameIsTheTextElseTheComponentNames() {
         assertEquals("Oats", manual("a", " Oats ", 1).chipName())
         val unnamed = MealReading(
