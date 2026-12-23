@@ -35,10 +35,10 @@ class ComposerImportedMealUiTest {
         composeRule.onNodeWithText("Beet soup").assertIsDisplayed()
         composeRule.onNodeWithText("C 41 g · P 12.5 g · F — g").assertIsDisplayed()
         composeRule.onNodeWithText("From Companion").assertIsDisplayed()
-        composeRule.onNodeWithText("Delete").assertIsDisplayed()
-        composeRule.onNodeWithText("Show on chart").assertIsDisplayed()
-        composeRule.onNodeWithText("Repeat meal").assertIsDisplayed()
-        listOf("Save", "Find or describe a dish", "−10", "+10", "☆ Add the whole meal to favourites")
+        composeRule.onNodeWithContentDescription("Delete").assertIsDisplayed()
+        composeRule.onNodeWithText("On chart").assertIsDisplayed()
+        composeRule.onNodeWithText("Repeat").assertIsDisplayed()
+        listOf("Save", "Find or describe a dish", "−10", "+10", "Favourite")
             .forEach { composeRule.onNodeWithText(it).assertDoesNotExist() }
         assertNull(opened.meal.updated.firstOrNull())
     }
@@ -64,7 +64,7 @@ class ComposerImportedMealUiTest {
     fun deleteDialogAddsTheCompanionSentenceAndConfirmDeletes() {
         val opened = open()
 
-        composeRule.onNodeWithText("Delete").performClick()
+        composeRule.onNodeWithContentDescription("Delete").performClick()
 
         composeRule.onNodeWithText("It came from the companion app and won't come back on the next sync.")
             .assertIsDisplayed()
@@ -79,7 +79,7 @@ class ComposerImportedMealUiTest {
         var shown: EventTime? = null
         val viewModel = open(importedMeal(time = time), onShowOnChart = { shown = it }).viewModel
 
-        composeRule.onNodeWithText("Show on chart").performClick()
+        composeRule.onNodeWithText("On chart").performClick()
         composeRule.waitForIdle()
 
         assertEquals(time, shown)
@@ -92,8 +92,8 @@ class ComposerImportedMealUiTest {
         open()
 
         composeRule.onNodeWithText("C 41 g · P 12.5 g · F — g").assertIsDisplayed()
-        composeRule.onNodeWithText("Delete").assertIsDisplayed()
-        composeRule.onNodeWithText("Show on chart").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Delete").assertIsDisplayed()
+        composeRule.onNodeWithText("On chart").assertIsDisplayed()
     }
 
     @Test
@@ -127,7 +127,7 @@ class ComposerImportedMealUiTest {
     fun deleteDialogForAMealWithoutCarbsNamesTheMealWithoutZeroGrams() {
         open(importedMeal(carbs = null, protein = null))
 
-        composeRule.onNodeWithText("Delete").performClick()
+        composeRule.onNodeWithContentDescription("Delete").performClick()
 
         composeRule.onNodeWithText("Delete record?").assertIsDisplayed()
         composeRule.onNodeWithText("Meal · ", substring = true).assertIsDisplayed()
@@ -141,8 +141,8 @@ class ComposerImportedMealUiTest {
         var shown: EventTime? = null
         open(importedMeal(text = "Long companion text ".repeat(300), time = time), onShowOnChart = { shown = it })
 
-        composeRule.onNodeWithText("Delete").assertIsDisplayed()
-        composeRule.onNodeWithText("Show on chart").performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription("Delete").assertIsDisplayed()
+        composeRule.onNodeWithText("On chart").performScrollTo().performClick()
         composeRule.waitForIdle()
 
         assertEquals(time, shown)

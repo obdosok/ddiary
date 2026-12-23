@@ -3,14 +3,10 @@ package com.ddiary.ui.screen.composer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -23,10 +19,9 @@ import com.ddiary.ui.theme.DdiaryDimensions
 import com.ddiary.ui.theme.DdiaryTypography
 
 /**
- * The read-only view scrolls like the forms do, so a long text keeps the chart chip reachable;
+ * The read-only view scrolls like the forms do, so a long text keeps the chart button reachable;
  * Delete stays pinned below it.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ColumnScope.importedMealBody(
     meal: ImportedMealUi,
@@ -43,24 +38,13 @@ internal fun ColumnScope.importedMealBody(
     ) {
         importedMealView(meal = meal, time = state.time)
         if (state.editingRecordId != null) {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
-                verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
-            ) {
-                val chipsEnabled = !state.meal.isSaving && !state.isDeleting
-                repeatMealChip(
-                    enabled = chipsEnabled,
-                    onClick = viewModel.repeatMeal::onRequested,
-                    typography = typography,
-                )
-                if (onShowOnChart != null) {
-                    showOnChartChip(
-                        enabled = chipsEnabled,
-                        onClick = { viewModel.onShowOnChart()?.let(onShowOnChart) },
-                        typography = typography,
-                    )
-                }
+            val chartAction = onShowOnChart?.let { show ->
+                onChartAction { viewModel.onShowOnChart()?.let(show) }
             }
+            editorActionRow(
+                actions = listOfNotNull(repeatAction(viewModel.repeatMeal::onRequested), chartAction),
+                enabled = !state.meal.isSaving && !state.isDeleting,
+            )
         }
     }
     saveErrorBanner(visible = state.deleteErrorVisible, messageRes = R.string.delete_error)
@@ -105,12 +89,5 @@ private fun sourceName(source: SourceId): String? = when (source) {
 
 @Composable
 internal fun importedMealFooter(state: ComposerUiState, onDelete: () -> Unit) {
-    val typography = DdiaryTypography.from(MaterialTheme.typography)
-    TextButton(
-        onClick = onDelete,
-        enabled = !state.isDeleting,
-        modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),
-    ) {
-        Text(text = stringResource(R.string.composer_delete), style = typography.label)
-    }
+    deleteButton(enabled = !state.isDeleting, onClick = onDelete)
 }

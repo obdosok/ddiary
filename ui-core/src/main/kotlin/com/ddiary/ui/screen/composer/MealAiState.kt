@@ -28,12 +28,32 @@ data class MealAiState(
 
     /** Whether a refinement turn with [clarification] may go out now. */
     fun canSend(clarification: String, hasPhotos: Boolean = false): Boolean =
-        canRefine && !inFlight && clarification.isNotEmpty() && (sourceText.isNotBlank() || hasPhotos)
+        canRefine && !inFlight && clarification.isNotEmpty() && (!hasDraft || sourceText.isNotBlank() || hasPhotos)
+
+    /** A request has answered; until then a turn sends the meal as it stands in the form. */
+    val hasDraft: Boolean get() = current?.isSavedRows == false
 
     companion object {
         const val MAX_REFINEMENTS: Int = 3
     }
 }
+
+/** With its last AI row gone a draft is over: a later AI row must not be sent with the old text (T10.90). */
+internal fun MealFormUiState.withoutEndedAiDraft(): MealFormUiState =
+    if (hasAiComponent || ai.versions.isEmpty()) {
+        this
+    } else {
+        copy(
+            ai = ai.copy(
+                sourceText = "",
+                versions = emptyList(),
+                refinementsSent = 0,
+                refineText = "",
+                changedKeys = emptySet(),
+                carbsBefore = null,
+            ),
+        )
+    }
 
 /** Any AI-sourced component marks the meal as an estimate (summary "~"); AI rows only, never label rows. */
 val MealFormUiState.hasAiComponent: Boolean

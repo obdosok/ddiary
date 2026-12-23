@@ -8,7 +8,9 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.ddiary.domain.SourceId
@@ -60,9 +62,11 @@ class ActivityDeleteUiTest {
         val viewModel = createActivityViewModel(repository)
         viewModel.activityForm.editing.onEditOpened(session.id)
         show(viewModel, sheet = true)
-        waitForText("Delete")
+        composeRule.waitUntil(WAIT_MS) {
+            composeRule.onAllNodesWithContentDescription("Delete").fetchSemanticsNodes().isNotEmpty()
+        }
 
-        composeRule.onNodeWithText("Delete").performClick()
+        composeRule.onNodeWithContentDescription("Delete").performClick()
         waitForText("Delete record?")
 
         composeRule.onNodeWithText("Cycling, 45 min", substring = true).assertExists()

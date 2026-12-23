@@ -22,7 +22,7 @@ internal class RepeatMealController(
     private var inFlight = false
 
     /**
-     * The "Repeat meal" chip of the editor and the imported view: unsaved edits go through the discard
+     * The "Repeat" button of the editor and the imported view: unsaved edits go through the discard
      * dialog first, then the saved meal is read by id (UI spec 0004).
      */
     fun onRequested() {

@@ -1,5 +1,6 @@
 package com.ddiary.ui.screen.composer
 
+import com.ddiary.diary.mealTextOrAuto
 import com.ddiary.domain.meal.MacroSource
 import com.ddiary.mealai.MealAnalysisInput
 
@@ -32,9 +33,15 @@ fun MealFormController.onRefineSent() {
         val errors = rows.associate { it.key to it.validationErrors() }.filterValues { it.hasErrors }
         store.updateMeal { it.copy(errors = errors, expandedKey = invalid.key) }
     } else {
-        startAi(MealAiTurn(meal.ai.sourceText, meal.photos, rows, clarification), agreedHost = null)
+        val text = if (meal.ai.hasDraft) meal.ai.sourceText else meal.refinedName(rows)
+        store.updateMeal { it.copy(ai = it.ai.copy(sourceText = text)) }
+        startAi(MealAiTurn(text, meal.photos, rows, clarification), agreedHost = null)
     }
 }
+
+/** The meal name a first turn sends; an automatic one names the AI rows only, as other rows are never sent. */
+private fun MealFormUiState.refinedName(rows: List<MealComponentDraft>): String =
+    mealTextOrAuto(description, rows.map { it.nameText.trim() }).take(MealAnalysisInput.MAX_TEXT_LENGTH)
 
 /** Back one draft version; the sent-turn count is not refunded, so the call budget stays bounded. */
 fun MealFormController.onRefineUndone() = edit { meal ->

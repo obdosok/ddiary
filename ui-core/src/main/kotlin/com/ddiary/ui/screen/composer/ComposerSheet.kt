@@ -1,10 +1,9 @@
 package com.ddiary.ui.screen.composer
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,6 +30,7 @@ import com.ddiary.domain.EventTime
 import com.ddiary.ui.screen.manualglucose.datePickerDialog
 import com.ddiary.ui.screen.manualglucose.outOfRangeDialog
 import com.ddiary.ui.screen.manualglucose.timePickerDialog
+import com.ddiary.ui.R
 import com.ddiary.ui.theme.DdiaryDimensions
 import com.ddiary.ui.theme.DdiaryTypography
 import kotlinx.coroutines.launch
@@ -166,16 +166,16 @@ private fun ColumnScope.sheetScrollBody(
     ) {
         val timeRow: @Composable () -> Unit = {
             timeChip(state = state.time, enabled = enabled, controller = viewModel.timeChip)
-            editorChips(state, viewModel, onShowOnChart, enabled = enabled)
         }
+        val actions: @Composable () -> Unit = { editorActions(state, viewModel, onShowOnChart, enabled) }
         if (state.selectedTab != ComposerTab.MEAL) timeRow()
         when (state.selectedTab) {
             ComposerTab.MEAL -> mealForm(
                 state = state.meal,
                 controller = viewModel.mealForm,
                 editing = state.editingRecordId != null,
-                deleting = state.isDeleting,
                 timeRow = timeRow,
+                actions = actions,
             )
 
             ComposerTab.INSULIN -> insulinForm(
@@ -195,35 +195,39 @@ private fun ColumnScope.sheetScrollBody(
                 controller = viewModel.activityForm,
             )
         }
+        if (state.selectedTab != ComposerTab.MEAL) actions()
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** "Repeat", "On chart" and "Favourite" of a meal; the other editors only have "On chart". */
 @Composable
-private fun editorChips(
+private fun editorActions(
     state: ComposerUiState,
     viewModel: ComposerViewModel,
     onShowOnChart: ((EventTime) -> Unit)?,
     enabled: Boolean,
 ) {
     if (state.editingRecordId == null) return
-    if (state.selectedTab != ComposerTab.MEAL && onShowOnChart == null) return
-    val typography = DdiaryTypography.from(MaterialTheme.typography)
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
-        verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
-    ) {
-        if (state.selectedTab == ComposerTab.MEAL) {
-            repeatMealChip(enabled = enabled, onClick = viewModel.repeatMeal::onRequested, typography = typography)
-        }
-        if (onShowOnChart != null) {
-            showOnChartChip(
-                enabled = enabled,
-                onClick = { viewModel.onShowOnChart()?.let(onShowOnChart) },
-                typography = typography,
-            )
-        }
-    }
+    val meal = state.selectedTab == ComposerTab.MEAL
+    val chart = onShowOnChart?.let { show -> onChartAction { viewModel.onShowOnChart()?.let(show) } }
+    editorActionRow(
+        actions = listOfNotNull(
+            if (meal) repeatAction(viewModel.repeatMeal::onRequested) else null,
+            chart,
+            if (meal) mealFavouriteAction(state.meal, viewModel.mealForm) else null,
+        ),
+        enabled = enabled,
+    )
+}
+
+private fun mealFavouriteAction(state: MealFormUiState, controller: MealFormController): EditorAction? {
+    if (state.mealFavouriteName() == null) return null
+    val inFavourites = state.hasMealFavourite()
+    return EditorAction(
+        labelRes = if (inFavourites) R.string.editor_action_in_favourites else R.string.editor_action_favourite,
+        iconRes = if (inFavourites) R.drawable.ic_action_star_filled else R.drawable.ic_action_star,
+        onClick = controller::onMealFavouriteToggled,
+    )
 }
 
 @Composable

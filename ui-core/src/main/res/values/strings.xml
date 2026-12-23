@@ -95,7 +95,6 @@
     <string name="composer_tab_glucose">Glucose</string>
     <string name="composer_time_now">Now</string>
     <string name="composer_time_reset">Set the time to now</string>
-    <string name="composer_time_today">Today %1$s</string>
     <plurals name="composer_time_earlier_content_description">
         <item quantity="one">%1$d minute earlier</item>
         <item quantity="other">%1$d minutes earlier</item>
@@ -265,8 +264,6 @@
     <string name="meal_duration_30">~30 min</string>
     <string name="meal_duration_45">45+ min</string>
     <string name="meal_texture_note">Texture is set on each component (expand it); the library fills it in. Not set means unknown.</string>
-    <string name="meal_favourite_meal_add">☆ Add the whole meal to favourites</string>
-    <string name="meal_favourite_meal_remove">★ Meal in favourites</string>
     <string name="history_title">History</string>
     <string name="history_search_hint">Search: “basal”, “Fiasp”</string>
     <string name="history_search_content_description">Search history</string>
@@ -437,7 +434,10 @@
     <string name="chart_sleep_legend">Sleep stages from top to bottom: %1$s, %2$s, %3$s, %4$s</string>
     <string name="sources_title">Data sources</string>
     <string name="editor_show_on_chart">Show on chart</string>
-    <string name="editor_repeat_meal">Repeat meal</string>
+    <string name="editor_action_repeat">Repeat</string>
+    <string name="editor_action_on_chart">On chart</string>
+    <string name="editor_action_favourite">Favourite</string>
+    <string name="editor_action_in_favourites">In favourites</string>
     <string name="sources_companion">Local companion</string>
     <string name="sources_status_connected">Connected · synced %1$s, %2$s ago</string>
     <string name="sources_status_not_responding">Not responding · last sync %1$s ago</string>
@@ -495,6 +495,7 @@
     <string name="ai_confidence_high">Confidence: high</string>
     <string name="ai_confidence_medium">Confidence: medium</string>
     <string name="ai_confidence_low">Confidence: low</string>
+    <string name="ai_refine_open">Refine with AI</string>
     <string name="ai_refine_hint">Not right? For example: \"smaller portion, juice without sugar\"</string>
     <string name="ai_refine_send">Send</string>
     <string name="ai_refine_undo">Undo</string>

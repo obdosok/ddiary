@@ -3,12 +3,13 @@ package com.ddiary.ui.screen.composer
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -76,7 +77,7 @@ class ComposerSnackbarUiTest {
         viewModel.onEditOpened(record.id)
         showComposerWithSnackbar(viewModel)
 
-        composeRule.onNodeWithText("Delete").performClick()
+        composeRule.onNodeWithContentDescription("Delete").performClick()
         composeRule.onNode(
             androidx.compose.ui.test.hasText("Delete") and
                 androidx.compose.ui.test.hasAnyAncestor(

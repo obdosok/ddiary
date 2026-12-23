@@ -142,8 +142,6 @@ internal fun chipLabel(state: TimeChipState): String {
     val today = selected.toLocalDate() == state.anchor.localDateTime().toLocalDate()
     return when {
         !state.editing && !state.changed -> stringResource(R.string.composer_time_now)
-        state.editing && today -> stringResource(R.string.composer_time_today, localizedTime(locale, selected))
-        state.editing -> DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT).withLocale(locale).format(selected)
         today -> localizedTime(locale, selected)
         else -> shortDate(locale, selected) + DATE_TIME_SEPARATOR + localizedTime(locale, selected)
     }

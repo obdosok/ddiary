@@ -7,14 +7,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AssistChip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import com.ddiary.ui.R
 import com.ddiary.ui.theme.DdiaryDimensions
 
 /**
@@ -27,21 +24,18 @@ internal fun ColumnScope.mealForm(
     state: MealFormUiState,
     controller: MealFormController,
     editing: Boolean,
-    deleting: Boolean,
     timeRow: @Composable () -> Unit,
+    actions: @Composable () -> Unit,
 ) {
     val enabled = !state.isSaving
     val searching = state.searchScreen()
     val filled = state.showsAddedGroup(editing)
     Column(verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space3)) {
         val addedNames = state.components.map { it.nameText.trim() }.filter { it.isNotEmpty() }
-        if (!editing) LaunchedEffect(addedNames) { controller.refreshTogether(addedNames) }
+        LaunchedEffect(addedNames) { controller.refreshTogether(addedNames) }
         val parsing = state.ai.inFlight && !state.ai.refining
         val launcher = if (controller.photosWired) rememberMealPhotoLauncher(controller) else null
-        if (!searching && filled) {
-            timeRow()
-            if (editing) mealFavouriteChip(state, controller, enabled && !deleting)
-        }
+        if (!searching && filled) timeRow()
         aboveTheField(state, controller, launcher, filled)
         // One call site, so the node keeps its focus and cursor when the search screen starts and ends.
         if (searching || !filled || state.isTitleOnlyEditor()) {
@@ -50,7 +44,7 @@ internal fun ColumnScope.mealForm(
         if (!searching && !filled) timeRow()
         aiErrorBanner(state.ai)
         mealLabelSheet(state, controller, launcher)
-        if (!parsing) belowTheField(state, controller, editing)
+        if (!parsing) belowTheField(state, controller, editing, actions)
     }
     mealAiDialogs(state.ai.gate, controller)
 }
@@ -70,15 +64,21 @@ private fun aboveTheField(
     }
 }
 
-/** The inline results while the search is active, else the suggestions and the details. */
+/** The inline results while the search is active, else the suggestions, the details and the editor's actions. */
 @Composable
-private fun ColumnScope.belowTheField(state: MealFormUiState, controller: MealFormController, editing: Boolean) {
+private fun ColumnScope.belowTheField(
+    state: MealFormUiState,
+    controller: MealFormController,
+    editing: Boolean,
+    actions: @Composable () -> Unit,
+) {
     val enabled = !state.isSaving
     if (state.search.active) {
         searchResults(state, controller, enabled)
     } else {
-        if (!editing) mealRepeatList(state, controller, enabled)
+        mealRepeatList(state, controller, enabled, editing)
         if (editing || state.components.isNotEmpty()) mealDetailsSection(state, controller, enabled)
+        if (editing) actions()
     }
 }
 
@@ -141,21 +141,4 @@ private fun ColumnScope.searchResults(state: MealFormUiState, controller: MealFo
 private fun photoParseGroup(state: MealFormUiState, controller: MealFormController, enabled: Boolean) {
     if (!controller.aiWired || state.components.isNotEmpty()) return
     formGroup(caption = null) { aiParsePhotoRow(state, enabled, controller) }
-}
-
-@Composable
-private fun mealFavouriteChip(state: MealFormUiState, controller: MealFormController, enabled: Boolean) {
-    if (state.mealFavouriteName() == null) return
-    val inFavourites = state.hasMealFavourite()
-    AssistChip(
-        onClick = controller::onMealFavouriteToggled,
-        enabled = enabled,
-        label = {
-            mealChipText(
-                stringResource(
-                    if (inFavourites) R.string.meal_favourite_meal_remove else R.string.meal_favourite_meal_add,
-                ),
-            )
-        },
-    )
 }

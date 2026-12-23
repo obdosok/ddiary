@@ -124,8 +124,8 @@ class ComposerMealSummaryUiTest {
         composeRule.showComposerSheet(vm)
         composeRule.runOnIdle { vm.openMeal(stored, meals) }
         composeRule.waitForIdle()
-        composeRule.onAllNodesWithText("☆ Add the whole meal to favourites").assertCountEquals(0)
-        composeRule.onAllNodesWithText("★ Meal in favourites").assertCountEquals(0)
+        composeRule.onAllNodesWithText("Favourite").assertCountEquals(0)
+        composeRule.onAllNodesWithText("In favourites").assertCountEquals(0)
 
         composeRule.onNode(hasSetTextAction() and hasText("beet soup")).performTextReplacement("beet soup with bread")
         composeRule.waitForIdle()

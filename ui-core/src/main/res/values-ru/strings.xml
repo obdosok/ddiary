@@ -101,7 +101,6 @@
     <string name="composer_tab_glucose">Глюкоза</string>
     <string name="composer_time_now">Сейчас</string>
     <string name="composer_time_reset">Вернуть текущее время</string>
-    <string name="composer_time_today">Сегодня %1$s</string>
     <plurals name="composer_time_earlier_content_description">
         <item quantity="one">на %1$d минуту раньше</item>
         <item quantity="few">на %1$d минуты раньше</item>
@@ -283,8 +282,6 @@
     <string name="meal_duration_30">~30 мин</string>
     <string name="meal_duration_45">45+ мин</string>
     <string name="meal_texture_note">Консистенция — у каждого компонента (раскройте его); из базы подставляется сама. Не указано — значит неизвестно.</string>
-    <string name="meal_favourite_meal_add">☆ Всю еду в избранное</string>
-    <string name="meal_favourite_meal_remove">★ Еда в избранном</string>
     <string name="history_title">История</string>
     <string name="history_search_hint">Поиск: «базал», «Fiasp»</string>
     <string name="history_search_content_description">Поиск по истории</string>
@@ -457,7 +454,10 @@
     <string name="chart_sleep_legend">Стадии сна сверху вниз: %1$s, %2$s, %3$s, %4$s</string>
     <string name="sources_title">Источники данных</string>
     <string name="editor_show_on_chart">Показать на графике</string>
-    <string name="editor_repeat_meal">Повторить еду</string>
+    <string name="editor_action_repeat">Повторить</string>
+    <string name="editor_action_on_chart">На графике</string>
+    <string name="editor_action_favourite">В избранное</string>
+    <string name="editor_action_in_favourites">В избранном</string>
     <string name="sources_companion">Локальный компаньон</string>
     <string name="sources_status_connected">Подключён · синхронизация %1$s, %2$s назад</string>
     <string name="sources_status_not_responding">Не отвечает · последняя синхронизация %1$s назад</string>
@@ -517,6 +517,7 @@
     <string name="ai_confidence_high">Уверенность: высокая</string>
     <string name="ai_confidence_medium">Уверенность: средняя</string>
     <string name="ai_confidence_low">Уверенность: низкая</string>
+    <string name="ai_refine_open">Уточнить с ИИ</string>
     <string name="ai_refine_hint">Не так? Например: «порция меньше, сок без сахара»</string>
     <string name="ai_refine_send">Отправить</string>
     <string name="ai_refine_undo">Отменить</string>

@@ -167,3 +167,9 @@ internal fun ComposeContentTestRule.openMealSearch() {
 /** A node with this text outside the meal name row, which shows the same automatic name (T10.86). */
 internal fun ComposeContentTestRule.onComponentRow(name: String) =
     onNode(hasText(name) and !hasContentDescription("Edit the meal name"))
+
+/** A tap on "Refine with AI" turns the row into its input (UI spec 0003 section 2a). */
+internal fun ComposeContentTestRule.openRefine() {
+    onNodeWithText("Refine with AI").performScrollTo().performClick()
+    waitForIdle()
+}

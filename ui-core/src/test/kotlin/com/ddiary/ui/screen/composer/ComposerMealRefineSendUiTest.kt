@@ -47,6 +47,7 @@ class ComposerMealRefineSendUiTest {
     }
 
     private fun typeRefinement(text: String) {
+        composeRule.openRefine()
         composeRule.onNode(line).performScrollTo().performTextInput(text)
         composeRule.waitForIdle()
     }
@@ -55,8 +56,10 @@ class ComposerMealRefineSendUiTest {
     fun sendIsOffForAnEmptyLineOnForTextAndSendsATurn() {
         showEditor(listOf(eggs()))
 
+        composeRule.openRefine()
         composeRule.onNodeWithText("Send").performScrollTo().assertIsNotEnabled()
-        typeRefinement("three eggs")
+        composeRule.onNode(line).performTextInput("three eggs")
+        composeRule.waitForIdle()
         composeRule.onNodeWithText("Send").assertIsEnabled().performClick()
         composeRule.waitForIdle()
 
@@ -89,6 +92,7 @@ class ComposerMealRefineSendUiTest {
     @Test
     fun theEditorOfAnAiMealShowsTheRefineLineUnderTheAddedCaption() {
         showEditor(listOf(eggs()))
+        composeRule.openRefine()
 
         composeRule.onNode(line).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("ADDED", substring = true).assertIsDisplayed()
