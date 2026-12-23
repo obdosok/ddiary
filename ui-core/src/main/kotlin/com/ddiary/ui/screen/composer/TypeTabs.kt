@@ -9,14 +9,13 @@ import com.ddiary.ui.R
 internal fun typeTabs(
     selected: ComposerTab,
     onSelected: (ComposerTab) -> Unit,
-    enabled: Boolean = true,
 ) {
     val tabs = ComposerTab.entries
     segmentedControl(
         labels = tabs.map { stringResource(it.labelRes) },
         selectedIndex = tabs.indexOf(selected),
         onSelected = { onSelected(tabs[it]) },
-        isEnabled = { enabled },
+        fitLabels = true,
     )
 }
 

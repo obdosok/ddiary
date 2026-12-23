@@ -78,7 +78,7 @@ class ComposerMealFormUiTest {
     fun cancelClosesAnEmptyFormAsAPlainButton() {
         val viewModel = composeRule.showComposerSheet()
 
-        composeRule.onNodeWithText("Cancel").performClick()
+        composeRule.onNodeWithContentDescription("Cancel").performClick()
         composeRule.waitForIdle()
 
         assertFalse(viewModel.state.value.isOpen)
@@ -120,7 +120,7 @@ class ComposerMealFormUiTest {
         composeRule.onNodeWithText("Done").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("45 g carbs").assertIsDisplayed()
-        composeRule.onNodeWithText("309 kcal").assertIsDisplayed()
+        composeRule.onNode(hasText("309") and hasText("kcal")).assertIsDisplayed()
         composeRule.onAllNodesWithText("Total:", substring = true).assertCountEquals(0)
         composeRule.onAllNodesWithText("= C×4", substring = true).assertCountEquals(0)
 
@@ -129,7 +129,7 @@ class ComposerMealFormUiTest {
 
         composeRule.onNodeWithText("×1.5 to the whole meal").assertIsDisplayed()
         composeRule.onNodeWithText("68 g carbs").assertIsDisplayed()
-        composeRule.onNodeWithText("464 kcal").assertIsDisplayed()
+        composeRule.onNode(hasText("464") and hasText("kcal")).assertIsDisplayed()
     }
 
     @Test
@@ -210,7 +210,7 @@ class ComposerMealFormUiTest {
 
         composeRule.onNodeWithText("Couldn't save. Your entry is still here.").assertIsDisplayed()
         composeRule.onNodeWithText("Toast").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("370 kcal").assertIsDisplayed()
+        composeRule.onNode(hasText("370") and hasText("kcal")).assertIsDisplayed()
         assertTrue(repository.inserted.isEmpty())
         assertTrue(viewModel.state.value.isOpen)
     }
@@ -220,7 +220,7 @@ class ComposerMealFormUiTest {
         val viewModel = composeRule.showComposerSheet()
         viewModel.mealForm.onDescriptionChanged("Toast")
 
-        composeRule.onNodeWithText("Cancel").performClick()
+        composeRule.onNodeWithContentDescription("Cancel").performClick()
 
         composeRule.onNodeWithText("Discard changes?").assertIsDisplayed()
         composeRule.onNodeWithText("What you entered won't be saved.").assertIsDisplayed()
@@ -383,7 +383,7 @@ class ComposerMealFormUiTest {
 
     private fun androidx.compose.ui.test.junit4.ComposeContentTestRule.addComponentByName(name: String) {
         val field = hasSetTextAction() and (hasText("Find or describe a dish") or hasText("Add more"))
-        onNode(field).performScrollTo().performClick()
+        openMealSearch()
         onNode(field).performTextInput(name)
         waitForIdle()
         onNodeWithText("New food \"$name\"").performScrollTo().performClick()

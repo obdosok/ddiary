@@ -20,23 +20,27 @@ internal fun MealFormController.openRepeat(draft: RepeatMealDraft) {
 }
 
 // A draft without components puts its title into the field, never into a hidden name (D186).
-private fun MealFormUiState.withRepeat(draft: RepeatMealDraft, controller: MealFormController) = copy(
-    description = if (draft.components.isEmpty()) "" else draft.text,
-    search = if (draft.components.isEmpty() && draft.text.isNotBlank()) {
-        MealSearchState(focused = true, query = draft.text.trim())
-    } else {
-        search
-    },
-    components = draft.components.map {
+private fun MealFormUiState.withRepeat(draft: RepeatMealDraft, controller: MealFormController): MealFormUiState {
+    val drafts = draft.components.map {
         it.toDraft(key = controller.nextKey++, formatter = controller.environment.formatter)
-    },
-    portionFactor = draft.portionFactor,
-    duration = draft.duration,
-    expandedKey = null,
-    errors = emptyMap(),
-    noComponentsError = false,
-    saveErrorVisible = false,
-)
+    }
+    return copy(
+        description = if (draft.components.isEmpty()) "" else draft.text,
+        search = if (draft.components.isEmpty() && draft.text.isNotBlank()) {
+            MealSearchState(focused = true, query = draft.text.trim())
+        } else {
+            search
+        },
+        components = drafts,
+        pickedNameKeys = if (draft.text.isBlank()) emptySet() else drafts.map { it.key }.toSet(),
+        portionFactor = draft.portionFactor,
+        duration = draft.duration,
+        expandedKey = null,
+        errors = emptyMap(),
+        noComponentsError = false,
+        saveErrorVisible = false,
+    )
+}
 
 // An unreported macro stays an empty field (no exact value), so Save reports it as required, never 0 g.
 internal fun RepeatComponent.toDraft(key: Long, formatter: MealNumberFormatter): MealComponentDraft {

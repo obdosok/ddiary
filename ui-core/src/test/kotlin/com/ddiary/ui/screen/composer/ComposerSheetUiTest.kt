@@ -49,7 +49,7 @@ class ComposerSheetUiTest {
     @Test
     fun showsMealInsulinAndGlucoseTabsAndOpensOnMeal() {
         composeRule.showComposerSheet()
-        composeRule.onNodeWithText("New entry").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Cancel").assertIsDisplayed()
         composeRule.onNodeWithText("Meal").assertIsDisplayed().assertIsSelected()
         composeRule.onNodeWithText("Insulin").assertExists()
         composeRule.onNodeWithText("Glucose").assertIsDisplayed()
@@ -79,21 +79,21 @@ class ComposerSheetUiTest {
     fun dirtyCloseShowsTheDiscardDialogAndKeepEditingKeepsTheSheet() {
         composeRule.showComposerSheet()
         composeRule.enterGlucoseValue("124")
-        composeRule.onNodeWithText("Cancel").performClick()
+        composeRule.onNodeWithContentDescription("Cancel").performClick()
 
         composeRule.onNodeWithText("Discard changes?").assertIsDisplayed()
         composeRule.onNodeWithText("What you entered won't be saved.").assertIsDisplayed()
 
         composeRule.onNodeWithText("Keep editing").performClick()
         composeRule.onNodeWithText("Discard changes?").assertDoesNotExist()
-        composeRule.onNodeWithText("New entry").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Cancel").assertIsDisplayed()
         composeRule.onNode(hasSetTextAction()).assertTextContains("124")
     }
 
     @Test
     fun cleanCloseShowsNoDialog() {
         val viewModel = composeRule.showComposerSheet()
-        composeRule.onNodeWithText("Cancel").performClick()
+        composeRule.onNodeWithContentDescription("Cancel").performClick()
         composeRule.onNodeWithText("Discard changes?").assertDoesNotExist()
         assertFalse(viewModel.state.value.isOpen)
     }
@@ -118,14 +118,13 @@ class ComposerSheetUiTest {
     }
 
     @Test
-    fun insulinEditorShowsEditTitleDisabledTabsAndTheFilledRecord() {
+    fun insulinEditorShowsEditTitleNoTabsAndTheFilledRecord() {
         showInsulinEditor()
 
         composeRule.onNodeWithText("Edit").assertIsDisplayed()
-        composeRule.onNodeWithText("New entry").assertDoesNotExist()
-        composeRule.onNodeWithText("Meal").assertIsNotEnabled()
-        composeRule.onNodeWithText("Insulin").assertIsNotEnabled()
-        composeRule.onNodeWithText("Glucose").assertIsNotEnabled()
+        composeRule.onNodeWithContentDescription("Cancel").assertIsDisplayed()
+        composeRule.onNodeWithText("Meal").assertDoesNotExist()
+        composeRule.onNodeWithText("Glucose").assertDoesNotExist()
     }
 
     @Test

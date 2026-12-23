@@ -64,7 +64,14 @@ internal fun MealFormController.applyMealPick(
     }
     store.updateMeal { meal ->
         val base = if (meal.components.isEmpty()) {
-            meal.copy(description = text, portionFactor = portionFactor, duration = duration)
+            // A typed or saved name stays; only a blank or an earlier picked one gives way (T10.89).
+            val keepsName = meal.description.isNotBlank() && meal.pickedNameKeys.isEmpty()
+            meal.copy(
+                description = if (keepsName) meal.description else text,
+                pickedNameKeys = if (keepsName || text.isBlank()) emptySet() else drafts.map { it.key }.toSet(),
+                portionFactor = portionFactor,
+                duration = duration,
+            )
         } else {
             meal
         }

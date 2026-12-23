@@ -1,5 +1,6 @@
 package com.ddiary.ui.screen.composer
 
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasContentDescription
@@ -96,7 +97,8 @@ class ComposerMealRepeatUiTest {
         composeRule.onNodeWithText("Repeat meal").performClick()
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("New entry").assertIsDisplayed()
+        composeRule.onNodeWithTag(MEAL_TOTAL_TAG).assertIsDisplayed()
+        composeRule.onNodeWithText("Delete").assertDoesNotExist()
         composeRule.onNodeWithText("Save").assertIsDisplayed()
         assertNull(viewModel.state.value.editingRecordId)
     }
@@ -111,7 +113,8 @@ class ComposerMealRepeatUiTest {
         composeRule.onNodeWithText("Repeat meal").performClick()
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("New entry").assertIsDisplayed()
+        composeRule.onNodeWithTag(MEAL_TOTAL_TAG).assertIsDisplayed()
+        composeRule.onNodeWithText("Delete").assertDoesNotExist()
         // The name row, the portion row and its automatic name.
         composeRule.onAllNodesWithText("Beet soup").assertCountEquals(3)
         composeRule.onNodeWithText("Save").assertIsDisplayed()

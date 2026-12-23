@@ -1,5 +1,6 @@
 package com.ddiary.ui.screen.composer
 
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -35,7 +36,9 @@ class ComposerSheetDialogUiTest {
         composeRule.onNodeWithText("Value is outside the usual range 30\u2013500\u00A0mg/dL. Save anyway?")
             .assertIsDisplayed()
         composeRule.onNodeWithText("Save anyway").assertIsDisplayed()
-        composeRule.onAllNodesWithText("Cancel").assertCountEquals(2)
+        // The dialog's Cancel beside the sheet's close button.
+        composeRule.onAllNodesWithText("Cancel").assertCountEquals(1)
+        composeRule.onNodeWithContentDescription("Cancel").assertExists()
         assertTrue(repository.saved.isEmpty())
     }
 

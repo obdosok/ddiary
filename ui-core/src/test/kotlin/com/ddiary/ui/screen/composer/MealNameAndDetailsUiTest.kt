@@ -94,7 +94,7 @@ class MealNameAndDetailsUiTest {
         show()
         openName()
 
-        composeRule.onNodeWithText("New entry").performClick()
+        composeRule.onNodeWithTag(MEAL_TOTAL_TAG).performClick()
         composeRule.waitForIdle()
 
         assertNameClosed()

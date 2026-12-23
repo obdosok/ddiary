@@ -49,7 +49,7 @@ class MealFormSugarsUiTest {
     fun theRowShowsTheComponentSugarsInWholeGrams() {
         composeRule.showWith(slice("3"), sheetOpen = false)
 
-        composeRule.onNodeWithText("1 × slice (30 g) · sugars 3 g · manual").assertIsDisplayed()
+        composeRule.onNodeWithText("1 × slice (30 g) · P 2 · F 1 · sugars 3 g · manual").assertIsDisplayed()
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.ddiary.ui.screen.composer
 
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onAllNodesWithText
@@ -51,10 +52,12 @@ class ComposerImportedMealUiTest {
     }
 
     @Test
-    fun tabsAreDisabledWhileTheViewIsOpen() {
+    fun theViewHasTheEditTitleAndNoTabs() {
         open()
 
-        composeRule.onNodeWithText("Glucose").assertIsNotEnabled()
+        composeRule.onNodeWithText("Edit").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Cancel").assertIsDisplayed()
+        composeRule.onNodeWithText("Glucose").assertDoesNotExist()
     }
 
     @Test

@@ -5,10 +5,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -44,11 +44,8 @@ class ComposerMealSearchScreenUiTest {
     private fun viewModel(): ComposerViewModel =
         createComposerViewModel(insulin = InsulinFakes(meal = meals, foodDefaults = library)).apply { onOpened() }
 
-    private fun entryField() = hasSetTextAction() and (hasText(ENTRY) or hasText(ENTRY_MORE) or hasText("por", true))
-
     private fun openSearch() {
-        composeRule.onNode(entryField()).performScrollTo().performClick()
-        composeRule.waitForIdle()
+        composeRule.openMealSearch()
     }
 
     private fun type(text: String) {
@@ -108,13 +105,13 @@ class ComposerMealSearchScreenUiTest {
     }
 
     @Test
-    fun theSearchScreenShowsOnlyTheTitleTheFieldAndTheResults() {
+    fun theSearchScreenShowsOnlyTheFieldAndTheResults() {
         composeRule.showComposerSheet(viewModel().withOneComponent("Kefir"))
 
         openSearch()
 
-        composeRule.onNodeWithText("New entry").assertIsDisplayed()
-        composeRule.onNodeWithText("Cancel").assertIsDisplayed()
+        composeRule.onAllNodesWithContentDescription("Cancel").assertCountEquals(0)
+        composeRule.onNodeWithContentDescription("Back to the meal").assertIsDisplayed()
         listOf("Insulin", "Now", "ADDED", "Kefir", "Save", "Meal details").forEach {
             composeRule.onAllNodesWithText(it).assertCountEquals(0)
         }
@@ -218,8 +215,6 @@ class ComposerMealSearchScreenUiTest {
     }
 
     private companion object {
-        const val ENTRY = "Find or describe a dish"
-        const val ENTRY_MORE = "Add more"
         const val TIMEOUT_MS = 5_000L
     }
 }

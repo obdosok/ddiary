@@ -10,6 +10,7 @@ fun MealFormController.onDescriptionChanged(text: String) {
     edit {
         it.copy(
             description = text,
+            pickedNameKeys = emptySet(),
             search = if (synced) it.search.copy(query = text) else it.search,
             saveErrorVisible = false,
         )

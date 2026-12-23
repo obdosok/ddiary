@@ -1,9 +1,8 @@
 package com.ddiary.ui.chart
 
 import com.ddiary.domain.insulin.InsulinUnits
+import com.ddiary.ui.format.GramsFormatter
 import com.ddiary.ui.format.InsulinDoseFormatter
-import java.math.BigDecimal
-import java.text.DecimalFormatSymbols
 import java.util.Locale
 
 internal const val MARKER_LABEL_PADDING_DP = 4
@@ -96,7 +95,7 @@ internal fun chartMarkerLabel(
         formatTemplate(formatting.locale, labels.doseUnit, insulinDoseText(dose, formatting.locale))
     }
     ChartEventKind.MEAL -> event.carbsGrams?.let { carbs ->
-        formatTemplate(formatting.locale, labels.carbsUnit, gramText(carbs, formatting.locale))
+        formatTemplate(formatting.locale, labels.carbsUnit, GramsFormatter(formatting.locale).format(carbs))
     }
 }
 
@@ -113,7 +112,7 @@ internal fun chartEventReadoutText(
     }
     ChartEventKind.MEAL -> event.mealText?.let { text ->
         val carbs = event.carbsGrams?.let { grams ->
-            formatTemplate(formatting.locale, labels.carbsUnit, gramText(grams, formatting.locale))
+            formatTemplate(formatting.locale, labels.carbsUnit, GramsFormatter(formatting.locale).format(grams))
         } ?: labels.mealNoCarbs
         formatTemplate(formatting.locale, labels.meal, text, carbs)
     }
@@ -131,11 +130,6 @@ internal fun doseWithUnit(
 
 internal fun insulinDoseText(dose: InsulinUnits, locale: Locale): String =
     InsulinDoseFormatter(locale).formatDose(dose)
-
-private fun gramText(grams: Double, locale: Locale): String {
-    val plain = BigDecimal.valueOf(grams).stripTrailingZeros().toPlainString()
-    return plain.replace('.', DecimalFormatSymbols.getInstance(locale).decimalSeparator)
-}
 
 internal fun formatTemplate(locale: Locale, template: String, vararg args: String): String =
     String.format(locale, template, *args)
