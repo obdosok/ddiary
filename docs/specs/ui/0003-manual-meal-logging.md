@@ -148,8 +148,10 @@ The meal form follows the design concept the owner approved on 2026-12-18 (group
 | `meal_dish` | dish | блюдо | Badge |
 | `meal_favourite_add` | ☆ Add to favourites | ☆ В избранное | Chip |
 | `meal_favourite_remove` | ★ In favourites | ★ В избранном | Chip |
-| `meal_favourite_meal_add` | ☆ Add the whole meal to favourites | ☆ Всю еду в избранное | Editor chip |
-| `meal_favourite_meal_remove` | ★ Meal in favourites | ★ Еда в избранном | Editor chip |
+| `editor_action_repeat` | Repeat | Повторить | Editor action button (T10.90) |
+| `editor_action_on_chart` | On chart | На графике | Editor action button, all editors (T10.90) |
+| `editor_action_favourite` | Favourite | В избранное | Editor action button, whole meal (T10.90) |
+| `editor_action_in_favourites` | In favourites | В избранном | Editor action button, whole meal (T10.90) |
 | `meal_sheet_back` | ‹ Meal | ‹ Приём | Component sheet back |
 | `meal_sheet_done` | Done | Готово | Component sheet action |
 | `meal_what_you_ate_caption` | What you ate | Что вы съели | Group caption |
@@ -255,6 +257,7 @@ The meal form follows the design concept the owner approved on 2026-12-18 (group
 | `ai_parse_cancel` | Cancel parsing | Отменить разбор | In flight |
 | `ai_added_draft` | Added · AI draft — check | Добавлено · черновик ИИ — проверьте | Head of the "Added" block |
 | `ai_confidence_high` / `_medium` / `_low` | Confidence: high / medium / low | Уверенность: высокая / средняя / низкая | V2 detail |
+| `ai_refine_open` | Refine with AI | Уточнить с ИИ | Row that opens the refine line (T10.90) |
 | `ai_refine_hint` | Not right? For example: "smaller portion, juice without sugar" | Не так? Например: «порция меньше, сок без сахара» | Refine line |
 | `ai_refine_undo` | Undo | Отменить | Refine line |
 | `ai_refine_send` | Send | Отправить | Refine line button (T04.45) |

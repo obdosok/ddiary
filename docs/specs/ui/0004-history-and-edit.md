@@ -39,8 +39,8 @@
 | Time | `TimeChip` with the editor chips −30 −10 +10 +30 (UI spec 0013) | Each tap shifts the time from its current value; never into the future; the record's UTC offset is kept | `ShiftRecordTimeUseCase` |
 | Glucose fields | UI spec 0001 | Same validation as a new reading, including the out-of-range confirmation | `GlucoseEntryService` |
 | Insulin fields | UI spec 0002, with the air-shot switch | Site and side can be changed or cleared; the duplicate check never runs on an edit | `InsulinEntryService` edit path, `ToggleAirShotUseCase` |
-| Repeat meal (EP02b) | Chip "Repeat meal" | Opens a new meal form at the current time with the same components, factor, and duration (never the photo); an imported meal gives one "portion × 1" component from its reported grams ([D153](../../journal.md)) | spec 4.3, T04.15 |
-| Show on chart (EP03) | Chip "Show on chart" | Opens Home with the chart focused on the record time; it shares one line with "Repeat meal" and wraps only when both do not fit ([T04.45](../../tasks/C04/T04.45-meal-form-acceptance-polish.md)) | spec 4.3 |
+| Repeat meal (EP02b) | Button "Repeat" (T10.90) | Opens a new meal form at the current time with the same components, factor, and duration (never the photo); an imported meal gives one "portion × 1" component from its reported grams ([D153](../../journal.md)) | spec 4.3, T04.15 |
+| Show on chart (EP03) | Button "On chart" (T10.90, [UI spec 0013](0013-home-and-app-shell.md) "Editor actions") | Opens Home with the chart focused on the record time | spec 4.3 |
 | Delete | Text button "Delete" in the footer, left of Save | Opens the delete dialog (section 4) | `DeleteRecordUseCase` (T04.19) |
 
 - **Derived values:** none beyond the forms' own (`kcal` for meals, UI spec 0003).
@@ -103,7 +103,6 @@
 | `history_search_type_meal` | meal | еда | Search word (EP02b, T04.25) |
 | `history_row_carbs_not_set` | Carbs not set | Углеводы не указаны | Meal row without carbs (EP02b/EP03) |
 | `history_search_type_bolus`, `history_search_type_basal`, `history_search_type_insulin`, `history_search_type_glucose`, `history_search_type_fingerstick` | bolus, basal, insulin, glucose, fingerstick | болюс, базал, инсулин, глюкоза, глюкометр | Words search matches for each type, in the app language |
-| `editor_repeat_meal` | Repeat meal | Повторить еду | EP02b |
 | `editor_show_on_chart` | Show on chart | Показать на графике | EP03 |
 | `delete_title` | Delete record? | Удалить запись? | Dialog |
 | `delete_record_insulin` | %1$s %2$s | %1$s %2$s | Insulin record name in the delete dialog ("Bolus 4 U"); `%1$s` type ("Bolus"), `%2$s` dose with unit ("4 U") |
