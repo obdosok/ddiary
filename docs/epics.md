@@ -397,6 +397,7 @@ These vertical epics stay coarse (scope bullets only) until upstream research ([
   - [T06.22](tasks/C06/T06.22-pen-read-order-measurement.md) — measure the order and the time of a pen read, the ground for a faster read (A, R1, S; phone feedback).
   - [T06.23](tasks/C06/T06.23-pen-read-early-stop.md) — stop a pen read at the first known dose (A, R2, M; after T06.22; phone feedback).
   - [T10.87](tasks/C10/T10.87-pen-result-popup.md) — the result of a pen read as a pop-up card that says the doses are saved and closes by itself (A, R1, M; [D450](journal.md), phone feedback).
+  - [T10.92](tasks/C10/T10.92-pen-card-switch.md) — the pen card: a "Dose | Air shot" switch on each dose and Done instead of the delete button (A, R1, S; [D455](journal.md)).
 
 ### Later: Physiological Model
 
