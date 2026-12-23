@@ -597,7 +597,7 @@
     <string name="nfc_pen_result_title">Saved to the diary</string>
     <string name="nfc_pen_result_subtitle">%1$s · site: %2$s</string>
     <string name="nfc_pen_no_new">No new doses</string>
-    <string name="nfc_pen_dose_air_shot">%1$s · not counted in calculations</string>
+    <string name="nfc_pen_dose_air_shot">%1$s · not counted</string>
     <string name="nfc_pen_dose_already">already in the diary (%1$s)</string>
     <string name="nfc_pen_source_manual">entered manually</string>
     <string name="nfc_pen_source_other">another source</string>
@@ -605,6 +605,7 @@
     <string name="nfc_pen_error_lost_text">Hold it again until the result appears. Doses already read are not duplicated.</string>
     <string name="nfc_pen_error_not_pen">This NFC tag is not a supported pen</string>
     <string name="nfc_pen_error_unsupported">This pen model or firmware is not supported yet</string>
+    <string name="nfc_pen_change_failed">Couldn\'t save the change — try again</string>
     <string name="nfc_pen_error_generic">Could not read the pen — try again</string>
     <string name="nfc_pen_no_new_subtitle">%1$s · everything on the pen is already in the diary</string>
     <string name="nfc_pen_kind_dose">Dose</string>

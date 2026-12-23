@@ -19,11 +19,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import com.ddiary.domain.SourceId
@@ -84,7 +87,7 @@ private fun ColumnScope.savedDoses(state: PenSheetUiState.Result, controller: Pe
     doseList(state, controller)
     if (state.actionFailed) {
         Text(
-            text = stringResource(R.string.nfc_pen_error_generic),
+            text = stringResource(R.string.nfc_pen_change_failed),
             style = typography.meta,
             color = MaterialTheme.colorScheme.error,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -115,9 +118,8 @@ private fun ColumnScope.doseList(state: PenSheetUiState.Result, controller: PenS
             // A list that fits takes no drag, so that a swipe down over it closes the card.
             .verticalScroll(scroll, enabled = scroll.maxValue > 0),
     ) {
-        // The presenter lists the newest first; real doses go before air shots.
-        state.doses.sortedBy { it.isAirShot }.forEach { row ->
-            doseRow(row, enabled = !state.isBusy, onToggle = controller::onAirShotToggled)
+        state.doses.forEach { row ->
+            key(row.recordId) { doseRow(row, enabled = !state.isBusy, onToggle = controller::onAirShotToggled) }
         }
         state.alreadyRows.forEach { row -> alreadyRow(row) }
     }
@@ -127,9 +129,7 @@ private fun ColumnScope.doseList(state: PenSheetUiState.Result, controller: PenS
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun doseRow(row: PenDoseRow, enabled: Boolean, onToggle: (String) -> Unit) {
-    val typography = DdiaryTypography.from(MaterialTheme.typography)
     val amount = stringResource(R.string.unit_insulin_value, row.doseText)
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
     FlowRow(
         modifier = Modifier
             .fillMaxWidth()
@@ -138,27 +138,22 @@ private fun doseRow(row: PenDoseRow, enabled: Boolean, onToggle: (String) -> Uni
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space1, Alignment.CenterVertically),
     ) {
-        Column(
+        Box(
+            contentAlignment = Alignment.CenterStart,
             modifier = Modifier
                 .align(Alignment.CenterVertically)
                 .padding(end = DdiaryDimensions.space2)
                 .semantics(mergeDescendants = true) {},
         ) {
-            Text(
-                text = amount,
-                style = if (row.isAirShot) typography.body else typography.valueTile,
-                color = if (row.isAirShot) muted else MaterialTheme.colorScheme.onSurface,
-            )
-            // The air shot is told by text, not colour alone (UI spec 0009 section 7).
-            Text(
-                text = if (row.isAirShot) {
-                    stringResource(R.string.nfc_pen_dose_air_shot, row.timeText)
-                } else {
-                    row.timeText
-                },
-                style = typography.meta,
-                color = muted,
-            )
+            // Both kinds are measured and one is seen: a switch must not move the control under the finger.
+            listOf(false, true).forEach { airShot ->
+                doseLabel(
+                    amount = amount,
+                    timeText = row.timeText,
+                    isAirShot = airShot,
+                    modifier = if (airShot == row.isAirShot) Modifier else Modifier.alpha(0f).clearAndSetSemantics {},
+                )
+            }
         }
         Box(
             modifier = Modifier
@@ -167,6 +162,25 @@ private fun doseRow(row: PenDoseRow, enabled: Boolean, onToggle: (String) -> Uni
         ) {
             kindSwitch(row, amount, enabled, onToggle)
         }
+    }
+}
+
+@Composable
+private fun doseLabel(amount: String, timeText: String, isAirShot: Boolean, modifier: Modifier) {
+    val typography = DdiaryTypography.from(MaterialTheme.typography)
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Column(modifier = modifier) {
+        Text(
+            text = amount,
+            style = if (isAirShot) typography.body else typography.valueTile,
+            color = if (isAirShot) muted else MaterialTheme.colorScheme.onSurface,
+        )
+        // The air shot is told by text, not colour alone (UI spec 0009 section 7).
+        Text(
+            text = if (isAirShot) stringResource(R.string.nfc_pen_dose_air_shot, timeText) else timeText,
+            style = typography.meta,
+            color = muted,
+        )
     }
 }
 
@@ -186,6 +200,7 @@ private fun kindSwitch(row: PenDoseRow, amount: String, enabled: Boolean, onTogg
         options = SegmentedOptions(
             descriptions = labels.map { stringResource(R.string.nfc_pen_row_action, it, amount, row.timeText) },
             boldSelected = true,
+            narrowParts = true,
         ),
     )
 }

@@ -13,6 +13,11 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.click
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CompletableDeferred
 import kotlin.test.Test
@@ -104,7 +109,7 @@ class PenSheetUiTest {
         composeRule.onNodeWithText("1 U").assertIsDisplayed()
         assertTrue(top("6 U") < top("5 U"))
         assertTrue(top("5 U") < top("1 U"))
-        composeRule.onNodeWithText("not counted in calculations", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("not counted", substring = true).assertIsDisplayed()
         composeRule.onNodeWithText("Â", substring = true).assertDoesNotExist()
     }
 
@@ -141,8 +146,75 @@ class PenSheetUiTest {
 
         part("Dose", "1 U", airTime).assertIsSelected()
         part("Air shot", "1 U", airTime).assertIsNotSelected()
-        composeRule.onNodeWithText("not counted in calculations", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithText("not counted", substring = true).assertDoesNotExist()
         assertEquals(listOf(false), harness.insulin.base.updated.map { it.isAirShot })
+    }
+
+    @Test
+    fun theRowsKeepTheirPlacesSoASecondTapSwitchesTheSameDoseBack() {
+        val harness = PenSheetHarness(pens = listOf(rememberedPen()))
+        harness.showResult(
+            penScan(
+                penReading(minutesAgo = 90, units = 5.0),
+                penReading(minutesAgo = 20, units = 1.0),
+                penReading(minutesAgo = 19, units = 6.0),
+            ),
+        )
+        val amounts = listOf("6 U", "5 U", "1 U")
+        // An air shot's amount is smaller, so the middle of the text marks the row.
+        val places = { amounts.map { composeRule.onNodeWithText(it).fetchSemanticsNode().boundsInRoot.center.y } }
+        val before = places()
+        // The first two switch parts are those of the first row.
+        val (dosePlace, airShotPlace) = switchParts().take(2).map { it.boundsInRoot.center }
+
+        tapAt(airShotPlace)
+        assertEquals(before, places())
+
+        tapAt(dosePlace)
+        assertEquals(before, places())
+        val updated = harness.insulin.base.updated
+        assertEquals(listOf(true, false), updated.map { it.isAirShot })
+        assertEquals(1, updated.map { it.id }.distinct().size)
+    }
+
+    private fun switchParts() = composeRule.onAllNodes(isSelectable()).fetchSemanticsNodes()
+
+    /** A tap on a place of the card, whatever is there now. */
+    private fun tapAt(place: Offset) {
+        val card = composeRule.onNode(isDialog())
+        val origin = card.fetchSemanticsNode().boundsInRoot.topLeft
+        card.performTouchInput { click(place - origin) }
+        composeRule.waitForIdle()
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w360dp-h891dp")
+    fun inEnglishAChangeOfKindMovesNothing() = assertAChangeOfKindMovesNothing()
+
+    @Test
+    @Config(qualifiers = "ru-rRU-w360dp-h891dp")
+    fun inRussianAChangeOfKindMovesNothing() = assertAChangeOfKindMovesNothing()
+
+    /** The switch stays beside the dose and in its place, and the row keeps its height (the next row does not move). */
+    private fun assertAChangeOfKindMovesNothing() {
+        val harness = PenSheetHarness(pens = listOf(rememberedPen()))
+        harness.showResult()
+        val places = { switchParts().map { it.boundsInRoot } }
+        val before = places()
+        // Beside the dose, not under it.
+        val amount = composeRule.onNodeWithText("6 ", substring = true)
+            .fetchSemanticsNode().boundsInRoot
+        val first = before[0]
+        assertTrue(first.left >= amount.right && first.top < amount.bottom, "switch $first, amount $amount")
+
+        composeRule.onAllNodes(isSelectable())[1].performClick()
+        composeRule.waitForIdle()
+        assertEquals(before, places(), "the first dose as an air shot")
+
+        composeRule.onAllNodes(isSelectable())[2].performClick()
+        composeRule.waitForIdle()
+        assertEquals(before, places(), "the air shot as a dose")
+        assertEquals(listOf(true, false), harness.insulin.base.updated.map { it.isAirShot })
     }
 
     @Test
@@ -178,7 +250,8 @@ class PenSheetUiTest {
 
         composeRule.runOnIdle { gate.complete(Unit) }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Could not read the pen — try again").assertIsDisplayed()
+        composeRule.onNodeWithText("Couldn't save the change — try again").assertIsDisplayed()
+        composeRule.onNodeWithText("Could not read the pen", substring = true).assertDoesNotExist()
         part("Dose", "6 U", doseTime).assertIsSelected().assertIsEnabled()
         composeRule.onNodeWithText("Done").assertIsEnabled()
     }
@@ -215,7 +288,7 @@ class PenSheetUiTest {
         harness.showResult()
         val doseTime = timeOfRow(harness, airShot = false)
 
-        val time = composeRule.onNodeWithText(doseTime, substring = true, useUnmergedTree = true)
+        val time = composeRule.onNodeWithText(doseTime, substring = true)
             .fetchSemanticsNode().boundsInWindow
         val switchPart = part("Dose", "6 U", doseTime).fetchSemanticsNode().boundsInWindow
         assertTrue(switchPart.top >= time.bottom, "switch $switchPart, time $time")

@@ -148,7 +148,7 @@ class PenCardTest {
         airShotPart().performClick()
         settle()
 
-        composeRule.onNodeWithText("Could not read the pen — try again").assertIsDisplayed()
+        composeRule.onNodeWithText("Couldn't save the change — try again").assertIsDisplayed()
         airShotPart().assertIsNotSelected()
         pass(60_000)
         assertOpen()

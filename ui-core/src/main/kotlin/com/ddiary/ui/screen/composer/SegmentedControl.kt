@@ -14,7 +14,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -32,12 +34,14 @@ private const val DISABLED_ALPHA = 0.38f
 
 /**
  * How [segmentedControl] shows its parts: [fitLabels] gives a longer label more width, [descriptions] replace the
- * labels for a screen reader, and [boldSelected] marks the choice by weight too, where the fill alone is only colour.
+ * labels for a screen reader, [narrowParts] pads them less where the control shares its line, and [boldSelected]
+ * marks the choice by weight too, where the fill alone is only colour.
  */
 internal data class SegmentedOptions(
     val fitLabels: Boolean = false,
     val descriptions: List<String>? = null,
     val boldSelected: Boolean = false,
+    val narrowParts: Boolean = false,
 )
 
 /**
@@ -79,8 +83,15 @@ internal fun segmentedControl(
                     .selectable(selected = selected, enabled = enabled, role = Role.RadioButton) {
                         onSelected(index)
                     }
-                    .padding(horizontal = if (options.fitLabels) DdiaryDimensions.space1 else DdiaryDimensions.space2),
+                    .padding(
+                        horizontal = if (options.fitLabels || options.narrowParts) {
+                            DdiaryDimensions.space1
+                        } else {
+                            DdiaryDimensions.space2
+                        },
+                    ),
             ) {
+                if (options.boldSelected) widthOfBothWeights(label)
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelMedium,
@@ -95,5 +106,21 @@ internal fun segmentedControl(
                 )
             }
         }
+    }
+}
+
+/** Unseen copies of [label], so that a part is as wide whether it is the selected, bold one or not. */
+@Composable
+private fun widthOfBothWeights(label: String) {
+    listOf(null, FontWeight.Bold).forEach { weight ->
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = weight,
+            maxLines = 1,
+            modifier = Modifier
+                .alpha(0f)
+                .clearAndSetSemantics {},
+        )
     }
 }

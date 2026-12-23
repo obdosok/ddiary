@@ -631,6 +631,7 @@
     <string name="nfc_pen_error_lost_text">Приложите ручку ещё раз и держите до результата. Уже прочитанные дозы не продублируются.</string>
     <string name="nfc_pen_error_not_pen">Эта NFC-метка — не поддерживаемая ручка</string>
     <string name="nfc_pen_error_unsupported">Эта модель или прошивка ручки пока не поддерживается</string>
+    <string name="nfc_pen_change_failed">Не удалось сохранить изменение — попробуйте ещё раз</string>
     <string name="nfc_pen_error_generic">Не удалось прочитать ручку — попробуйте ещё раз</string>
     <string name="nfc_pen_no_new_subtitle">%1$s · всё с ручки уже в дневнике</string>
     <string name="nfc_pen_kind_dose">Укол</string>
