@@ -224,7 +224,7 @@ class AnalyticsScreenUiTest {
             composeRule.setContent {
                 DdiaryTheme(darkTheme = false) {
                     shown.value?.let { (current, currentUnit) ->
-                        analyticsScreen(current, currentUnit, { selected += it }, { retries += 1 })
+                        analyticsScreen(current, currentUnit, AnalyticsActions({ selected += it }, { retries += 1 }))
                     }
                 }
             }
@@ -239,7 +239,7 @@ class AnalyticsScreenUiTest {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale.floatValue)) {
                 DdiaryTheme(darkTheme = false) {
-                    analyticsScreen(AnalyticsUiState(metrics = metrics()), DisplayUnit.MG_DL, {}, {})
+                    analyticsScreen(AnalyticsUiState(metrics = metrics()), DisplayUnit.MG_DL, AnalyticsActions({}, {}))
                 }
             }
         }

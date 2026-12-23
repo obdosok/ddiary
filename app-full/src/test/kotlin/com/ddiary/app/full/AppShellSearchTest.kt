@@ -21,6 +21,7 @@ import com.ddiary.common.LogRecord
 import com.ddiary.common.Logger
 import com.ddiary.diary.AddCustomInsulinUseCase
 import com.ddiary.diary.AddCustomSiteUseCase
+import com.ddiary.diary.AiSettings
 import com.ddiary.diary.BasalReminderUseCase
 import com.ddiary.diary.BasalSchedule
 import com.ddiary.diary.BasalScheduleRepository
@@ -35,8 +36,8 @@ import com.ddiary.diary.InsulinImportWrite
 import com.ddiary.diary.InsulinImportWriteResult
 import com.ddiary.diary.InsulinRecord
 import com.ddiary.diary.InsulinRepository
-import com.ddiary.diary.ObserveBasalScheduleUseCase
 import com.ddiary.diary.ObserveActivityWindowUseCase
+import com.ddiary.diary.ObserveBasalScheduleUseCase
 import com.ddiary.diary.ObserveChartWindowUseCase
 import com.ddiary.diary.ObserveDefaultInjectionSiteUseCase
 import com.ddiary.diary.ObserveDisplayUnitUseCase
@@ -49,26 +50,27 @@ import com.ddiary.diary.RepeatMealUseCase
 import com.ddiary.diary.ResolveDefaultInsulinUseCase
 import com.ddiary.diary.SaveBasalScheduleUseCase
 import com.ddiary.diary.SetDefaultInjectionSiteUseCase
-import com.ddiary.diary.AiSettings
 import com.ddiary.diary.SettingsRepository
 import com.ddiary.diary.SuggestMealsUseCase
 import com.ddiary.diary.SuggestQuickMealsUseCase
 import com.ddiary.diary.SyncResult
 import com.ddiary.diary.SyncStatus
 import com.ddiary.diary.UpdateDisplayUnitUseCase
+import com.ddiary.domain.glucose.DisplayUnit
+import com.ddiary.domain.insulin.InjectionSite
+import com.ddiary.domain.insulin.InsulinCatalogEntry
+import com.ddiary.domain.insulin.InsulinCategory
+import com.ddiary.domain.insulin.InsulinUnits
 import com.ddiary.domain.meal.EmptyFoodDefaultsSource
 import com.ddiary.insights.ObserveGlucoseTrendUseCase
 import com.ddiary.insights.ObserveLatestRangeStatusUseCase
 import com.ddiary.insights.ObserveTargetRangeUseCase
 import com.ddiary.insights.ObserveTimeInRangeUseCase
 import com.ddiary.insights.UpdateTargetRangeUseCase
-import com.ddiary.domain.glucose.DisplayUnit
-import com.ddiary.domain.insulin.InsulinCatalogEntry
-import com.ddiary.domain.insulin.InsulinCategory
-import com.ddiary.domain.insulin.InsulinUnits
 import com.ddiary.platform.logging.LoggingComponents
 import com.ddiary.ui.chart.ChartSpan
 import com.ddiary.ui.extension.ChartSlots
+import com.ddiary.ui.full.settings.TargetRangeViewModel
 import com.ddiary.ui.screen.chart.ChartDependencies
 import com.ddiary.ui.screen.chart.ChartViewModel
 import com.ddiary.ui.screen.chart.chartViewModelFactory
@@ -97,7 +99,6 @@ import com.ddiary.ui.screen.settings.insulinCatalogViewModelFactory
 import com.ddiary.ui.screen.settings.insulinEditViewModelFactory
 import com.ddiary.ui.screen.settings.settingsViewModelFactory
 import com.ddiary.ui.screen.settings.siteEditViewModelFactory
-import com.ddiary.ui.full.settings.TargetRangeViewModel
 import com.ddiary.ui.theme.DdiaryTheme
 import java.time.LocalDateTime
 import java.time.ZoneOffset
@@ -117,7 +118,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import com.ddiary.domain.insulin.InjectionSite
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "en-rUS-w411dp-h891dp")
@@ -357,6 +357,7 @@ class AppShellSearchTest {
                     ShellDestinations(
                         chart,
                         testAnalyticsFactory(deps.clock, deps.logger, deps.idGenerator),
+                        testDailyBalanceFactory(deps.clock, deps.logger, deps.idGenerator),
                         DisplayUnit.MG_DL,
                     ),
                     SettingsViewModels(

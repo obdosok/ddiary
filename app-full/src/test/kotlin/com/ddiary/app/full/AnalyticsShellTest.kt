@@ -15,6 +15,8 @@ import androidx.compose.ui.test.performClick
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.ddiary.common.Clock
 import com.ddiary.common.IdGenerator
 import com.ddiary.common.LogRecord
@@ -31,6 +33,9 @@ import com.ddiary.insights.ObservePeriodMetricsUseCase
 import com.ddiary.insights.ObserveTargetRangeUseCase
 import com.ddiary.insights.ObserveTimeInRangeUseCase
 import com.ddiary.insights.UpdateTargetRangeUseCase
+import com.ddiary.ui.full.analytics.DailyBalanceModel
+import com.ddiary.ui.full.analytics.DailyBalancePort
+import com.ddiary.ui.full.analytics.DailyBalanceViewModel
 import com.ddiary.ui.shell.BottomBarConfig
 import com.ddiary.ui.shell.shellScaffold
 import com.ddiary.ui.theme.DdiaryTheme
@@ -50,6 +55,20 @@ internal fun testPeriodMetrics(
     target: ObserveTargetRangeUseCase,
     clock: Clock,
 ) = ObservePeriodMetricsUseCase(glucose, store, target, clock, Dispatchers.Unconfined)
+
+/** The daily-balance card without a carb factor, for shells whose subject is something else. */
+internal fun testDailyBalanceFactory(
+    clock: Clock,
+    logger: Logger,
+    idGenerator: IdGenerator,
+): ViewModelProvider.Factory = viewModelFactory {
+    initializer {
+        val port = object : DailyBalancePort {
+            override suspend fun load(): DailyBalanceModel = DailyBalanceModel.NoCarbFactor
+        }
+        DailyBalanceViewModel(port, idGenerator, clock, logger)
+    }
+}
 
 internal fun testAnalyticsFactory(
     clock: Clock,
@@ -141,8 +160,9 @@ class AnalyticsShellTest {
             ): List<GlucoseSample> = samples
         }
         val factory = testAnalyticsFactory(clock, logger, ids, glucose)
+        val balance = testDailyBalanceFactory(clock, logger, ids)
         composeRule.setContent {
-            DdiaryTheme(darkTheme = false) { analyticsContent(factory, DisplayUnit.MMOL_L, PaddingValues()) }
+            DdiaryTheme(darkTheme = false) { analyticsContent(factory, balance, DisplayUnit.MMOL_L, PaddingValues()) }
         }
         composeRule.waitForIdle()
 
@@ -151,6 +171,7 @@ class AnalyticsShellTest {
 
     private fun showShell() {
         val factory = testAnalyticsFactory(clock, logger, ids)
+        val balance = testDailyBalanceFactory(clock, logger, ids)
         composeRule.setContent {
             DdiaryTheme(darkTheme = false) {
                 val shell: ShellViewModel = viewModel()
@@ -167,7 +188,7 @@ class AnalyticsShellTest {
                     ),
                 ) { padding ->
                     if (destination == ShellDestination.ANALYTICS) {
-                        analyticsContent(factory, DisplayUnit.MG_DL, padding)
+                        analyticsContent(factory, balance, DisplayUnit.MG_DL, padding)
                     } else {
                         analyticsHomePlaceholder(padding)
                     }

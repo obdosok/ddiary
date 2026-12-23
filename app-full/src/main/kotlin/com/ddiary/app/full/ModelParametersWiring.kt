@@ -11,11 +11,15 @@ import com.ddiary.diary.GlucoseRepository
 import com.ddiary.diary.InsulinCatalogRepository
 import com.ddiary.diary.InsulinRangeReadRepository
 import com.ddiary.diary.MealRepository
+import com.ddiary.model.DailyBalanceIsfService
+import com.ddiary.model.DailyBalanceSources
 import com.ddiary.model.ModelSnapshotService
 import com.ddiary.platform.logging.LoggingComponents
 import com.ddiary.ui.R as CoreR
 import com.ddiary.ui.format.GlucoseFormatter
 import com.ddiary.ui.format.UnitLabels
+import com.ddiary.ui.full.analytics.DailyBalancePort
+import com.ddiary.ui.full.analytics.DailyBalanceViewModel
 import com.ddiary.ui.full.model.ModelParametersViewModel
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
@@ -26,7 +30,15 @@ internal class ModelParametersWiring(
     private val port: LiveModelParametersPort,
     private val logging: LoggingComponents,
     val homeIob: HomeIobSource,
+    private val dailyBalance: DailyBalancePort,
 ) {
+    /** The state holder of the daily-balance ISF card in Analytics (UI spec 0008). */
+    fun dailyBalanceViewModelFactory(): ViewModelProvider.Factory = viewModelFactory {
+        initializer {
+            DailyBalanceViewModel(dailyBalance, logging.idGenerator, logging.clock, logging.logger)
+        }
+    }
+
     /** Whether the screen is shown over the shell; the Settings row and the shell overlay share it. */
     val open = MutableStateFlow(false)
 
@@ -86,5 +98,12 @@ internal fun modelParametersWiring(inputs: ModelParametersInputs): ModelParamete
         logger = logging.logger,
         idGenerator = logging.idGenerator,
     )
-    return ModelParametersWiring(port, logging, homeIob)
+    val balance = DailyBalanceIsfService(
+        sources = DailyBalanceSources(inputs.reads.insulin, inputs.reads.meals, inputs.reads.glucose, profile),
+        offsets = inputs.offsets,
+        logger = logging.logger,
+        idGenerator = logging.idGenerator,
+    )
+    val balancePort = LiveDailyBalancePort(balance, logging.clock, Dispatchers.Default)
+    return ModelParametersWiring(port, logging, homeIob, balancePort)
 }
