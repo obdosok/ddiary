@@ -160,6 +160,7 @@
     <string name="meal_total_protein">белки</string>
     <string name="meal_total_fat">жиры</string>
     <string name="meal_total_kcal">ккал</string>
+    <string name="meal_total_ai_estimate">углеводов · оценка ИИ</string>
     <string name="meal_save_unparsed">Сохранить без разбора</string>
     <string name="meal_save_unparsed_hint">углеводы неизвестны, разобрать позже</string>
     <string name="meal_component_carbs">У %1$s г</string>

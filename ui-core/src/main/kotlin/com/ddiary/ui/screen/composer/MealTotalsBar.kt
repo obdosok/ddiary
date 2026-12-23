@@ -2,6 +2,8 @@ package com.ddiary.ui.screen.composer
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -53,19 +55,7 @@ internal fun mealTotalsBar(state: MealFormUiState) {
             modifier = Modifier.fillMaxWidth().testTag(MEAL_TOTAL_TAG),
         ) {
             Column(modifier = Modifier.padding(DdiaryDimensions.space3)) {
-                Text(
-                    text = when {
-                        state.ai.inFlight -> EMPTY_CARBS
-                        !hasValues -> stringResource(R.string.meal_imported_carbs_not_set)
-                        estimate -> stringResource(R.string.ai_estimate_carbs, formatter.formatWhole(totals.carbsGrams))
-                        else -> stringResource(
-                            R.string.meal_summary_carbs_total,
-                            formatter.formatWhole(totals.carbsGrams),
-                        )
-                    },
-                    style = typography.valueLarge.copy(fontSize = CARBS_SIZE, lineHeight = CARBS_LINE_HEIGHT),
-                    fontWeight = FontWeight.Bold,
-                )
+                carbsLine(state, hasValues, formatter)
                 if (hasValues && !state.ai.inFlight) {
                     Row(horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space4)) {
                         macroNumber(number(totals.proteinGrams), R.string.meal_total_protein)
@@ -76,6 +66,37 @@ internal fun mealTotalsBar(state: MealFormUiState) {
             }
         }
         totalNotes(state, estimate, formatter)
+    }
+}
+
+/** The carbs, and for an AI estimate the words that say so. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun carbsLine(state: MealFormUiState, hasValues: Boolean, formatter: MealNumberFormatter) {
+    val typography = DdiaryTypography.from(MaterialTheme.typography)
+    val carbs = formatter.formatWhole(state.totalMacros.carbsGrams)
+    val isEstimate = hasValues && state.hasAiComponent && !state.ai.inFlight
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(DdiaryDimensions.space2),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = when {
+                state.ai.inFlight -> EMPTY_CARBS
+                !hasValues -> stringResource(R.string.meal_imported_carbs_not_set)
+                isEstimate -> stringResource(R.string.ai_estimate_carbs, carbs)
+                else -> stringResource(R.string.meal_summary_carbs_total, carbs)
+            },
+            style = typography.valueLarge.copy(fontSize = CARBS_SIZE, lineHeight = CARBS_LINE_HEIGHT),
+            fontWeight = FontWeight.Bold,
+        )
+        if (isEstimate) {
+            Text(
+                text = stringResource(R.string.meal_total_ai_estimate),
+                style = typography.meta,
+                color = DdiaryColors.from(MaterialTheme.colorScheme).glucoseUnit,
+            )
+        }
     }
 }
 

@@ -150,6 +150,7 @@
     <string name="meal_total_protein">protein</string>
     <string name="meal_total_fat">fat</string>
     <string name="meal_total_kcal">kcal</string>
+    <string name="meal_total_ai_estimate">carbs · AI estimate</string>
     <string name="meal_save_unparsed">Save without parsing</string>
     <string name="meal_save_unparsed_hint">carbs unknown, parse later</string>
     <string name="meal_component_carbs">C %1$s g</string>
