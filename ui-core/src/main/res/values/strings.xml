@@ -90,7 +90,6 @@
     <string name="basal_card_content_description_due_in">%1$s, %2$s, %3$s as scheduled, in %4$s</string>
     <string name="basal_card_content_description_overdue">%1$s, %2$s, %3$s as scheduled, %4$s ago</string>
     <string name="home_load_error">Couldn\'t load the diary.</string>
-    <string name="composer_title_new">New entry</string>
     <string name="composer_title_edit">Edit</string>
     <string name="composer_tab_insulin">Insulin</string>
     <string name="composer_tab_glucose">Glucose</string>
@@ -145,6 +144,13 @@
     <string name="meal_added_label">Added</string>
     <string name="meal_added_remove">Remove %1$s</string>
     <string name="meal_search_add_more">Add more</string>
+    <string name="meal_search_back">Back to the meal</string>
+    <string name="meal_row_protein">P %1$s</string>
+    <string name="meal_row_fat">F %1$s</string>
+    <string name="meal_total_protein">protein</string>
+    <string name="meal_total_fat">fat</string>
+    <string name="meal_total_kcal">kcal</string>
+    <string name="meal_total_ai_estimate">carbs · AI estimate</string>
     <string name="meal_save_unparsed">Save without parsing</string>
     <string name="meal_save_unparsed_hint">carbs unknown, parse later</string>
     <string name="meal_component_carbs">C %1$s g</string>
@@ -211,7 +217,6 @@
     <string name="meal_macros_line_100g">per 100 g: C %1$s · P %2$s · F %3$s</string>
     <string name="meal_search_clear">Clear</string>
     <string name="meal_summary_carbs_total">%1$s g carbs</string>
-    <string name="meal_summary_kcal">%1$s kcal</string>
     <string name="meal_totals_factor">×%1$s to the whole meal</string>
     <string name="meal_imported_carbs_not_set">Carbs not set</string>
     <string name="meal_imported_macros">C %1$s g · P %2$s g · F %3$s g</string>
@@ -497,7 +502,6 @@
     <string name="ai_summary_was">was ~%1$s</string>
     <string name="ai_badge">AI</string>
     <string name="ai_estimate_carbs">~%1$s g</string>
-    <string name="ai_summary_estimate">AI estimate</string>
     <string name="ai_save_checked">Checked, save</string>
     <string name="ai_error_offline">No connection to %1$s. Try again or enter the meal yourself.</string>
     <string name="ai_error_key">%1$s refused the key. Check it in Settings.</string>

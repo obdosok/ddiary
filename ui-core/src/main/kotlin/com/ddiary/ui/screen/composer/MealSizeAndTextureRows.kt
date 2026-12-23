@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -125,7 +124,6 @@ internal fun mealTextureRow(draft: MealComponentDraft, enabled: Boolean, control
             labels = TEXTURE_CHOICES.map { stringResource(it.labelRes) },
             selectedIndex = TEXTURE_CHOICES.indexOfFirst { it.value == draft.texture }.takeIf { it >= 0 },
             onSelected = { controller.onComponentTextureSelected(draft.key, TEXTURE_CHOICES[it].value) },
-            modifier = Modifier.fillMaxWidth(),
             isEnabled = { enabled },
         )
     }

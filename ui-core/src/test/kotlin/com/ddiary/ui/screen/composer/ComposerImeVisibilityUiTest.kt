@@ -1,5 +1,6 @@
 package com.ddiary.ui.screen.composer
 
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -65,7 +66,7 @@ class ComposerImeVisibilityUiTest {
     }
 
     @Test
-    fun tabsAndTimeChipStayInTheFormWhileTheKeyboardIsOpenOnEveryTab() {
+    fun theHeadAndTimeChipStayWhileTheKeyboardIsOpenOnEveryTab() {
         val vm = show()
         for (tab in listOf(ComposerTab.MEAL, ComposerTab.INSULIN, ComposerTab.GLUCOSE)) {
             composeRule.runOnIdle { vm.onTabSelected(tab) }
@@ -74,22 +75,25 @@ class ComposerImeVisibilityUiTest {
             composeRule.waitForIdle()
             composeRule.onNodeWithText("Save").assertIsDisplayed()
             composeRule.onNodeWithText("Now").assertIsDisplayed()
-            composeRule.onNodeWithText("Insulin").assertIsDisplayed()
+            composeRule.onNodeWithContentDescription("Cancel").assertIsDisplayed()
+            // The meal with a component has its total in the head, hidden now; the other tabs keep the tabs.
+            composeRule.onAllNodesWithText("Insulin").assertCountEquals(if (tab == ComposerTab.MEAL) 0 else 1)
             composeRule.runOnIdle { imeVisible = false }
             composeRule.waitForIdle()
         }
     }
 
     @Test
-    fun theTabsScrollAwayWithTheFormWhileTitleAndSaveStayFixed() {
+    fun theTotalHeadAndSaveStayFixedWhileTheFormScrolls() {
         show(windowHeightDp = 280)
-        composeRule.onNodeWithText("Insulin").assertIsDisplayed()
+        composeRule.onNodeWithText("Now").assertIsDisplayed()
         composeRule.onNode(hasScrollAction()).performTouchInput {
             repeat(3) { swipeUp() }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Insulin").assertIsNotDisplayed()
-        composeRule.onNodeWithText("Cancel").assertIsDisplayed()
+        composeRule.onNodeWithText("Now").assertIsNotDisplayed()
+        composeRule.onNodeWithTag(MEAL_TOTAL_TAG).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Cancel").assertIsDisplayed()
         composeRule.onNodeWithText("Save").assertIsDisplayed()
     }
 

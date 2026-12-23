@@ -42,8 +42,7 @@ class ComposerMealInlineSearchUiTest {
     private fun entryField() = hasSetTextAction() and (hasText(ENTRY) or hasText(ENTRY_MORE))
 
     private fun openSearch() {
-        composeRule.onNode(entryField()).performScrollTo().performClick()
-        composeRule.waitForIdle()
+        composeRule.openMealSearch()
     }
 
     private fun typeQuery(text: String) {

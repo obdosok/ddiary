@@ -20,6 +20,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ddiary.ui.theme.DdiaryDimensions
 
+// With fitted segments a long label gets more width, and this base keeps a short one at the 48 dp touch target.
+private const val FIT_BASE = 6f
 private val TRACK_CORNER = 12.dp
 private val SEGMENT_CORNER = 10.dp
 private val TRACK_PADDING = 2.dp
@@ -35,12 +37,12 @@ internal fun segmentedControl(
     labels: List<String>,
     selectedIndex: Int?,
     onSelected: (Int) -> Unit,
-    modifier: Modifier = Modifier,
     isEnabled: (Int) -> Boolean = { true },
+    fitLabels: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
     Row(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(TRACK_CORNER))
             .background(scheme.surfaceContainerHigh)
@@ -53,14 +55,14 @@ internal fun segmentedControl(
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .weight(1f)
+                    .weight(if (fitLabels) label.length + FIT_BASE else 1f)
                     .heightIn(min = DdiaryDimensions.minTouchTarget)
                     .clip(RoundedCornerShape(SEGMENT_CORNER))
                     .background(if (selected) scheme.secondaryContainer else scheme.surfaceContainerHigh)
                     .selectable(selected = selected, enabled = enabled, role = Role.RadioButton) {
                         onSelected(index)
                     }
-                    .padding(horizontal = DdiaryDimensions.space2),
+                    .padding(horizontal = if (fitLabels) DdiaryDimensions.space1 else DdiaryDimensions.space2),
             ) {
                 Text(
                     text = label,

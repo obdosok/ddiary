@@ -123,7 +123,6 @@ private fun durationControl(selected: MealDuration?, controller: MealFormControl
             labels = DURATION_CHOICES.map { stringResource(it.labelRes) },
             selectedIndex = DURATION_CHOICES.indexOfFirst { it.value == selected }.takeIf { it >= 0 },
             onSelected = { controller.onDurationSelected(DURATION_CHOICES[it].value) },
-            modifier = Modifier.fillMaxWidth(),
             isEnabled = { enabled },
         )
     }

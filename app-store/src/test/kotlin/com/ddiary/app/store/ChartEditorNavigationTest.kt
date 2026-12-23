@@ -157,7 +157,7 @@ class ChartEditorNavigationTest {
         assertTrue(fixture.composer.state.value.isOpen)
         assertEquals(ComposerTab.GLUCOSE, fixture.composer.state.value.selectedTab)
         assertEquals("124", fixture.composer.state.value.glucose.valueText)
-        composeRule.onNodeWithText("Cancel").performClick()
+        composeRule.onNodeWithContentDescription("Cancel").performClick()
         composeRule.waitForIdle()
 
         assertFalse(fixture.composer.state.value.isOpen)
@@ -177,7 +177,7 @@ class ChartEditorNavigationTest {
         assertTrue(fixture.composer.state.value.isOpen)
         assertEquals(ComposerTab.INSULIN, fixture.composer.state.value.selectedTab)
         assertEquals("4", fixture.composer.state.value.insulin.doseText)
-        composeRule.onNodeWithText("Cancel").performClick()
+        composeRule.onNodeWithContentDescription("Cancel").performClick()
         composeRule.waitForIdle()
 
         assertFalse(fixture.composer.state.value.isOpen)

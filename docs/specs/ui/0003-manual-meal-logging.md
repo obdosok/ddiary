@@ -57,8 +57,13 @@ The meal form follows the design concept the owner approved on 2026-12-18 (group
 - **Inline results (T04.36, T04.37).** The results sit under the focused field (Back or the system back with text closes the search and keeps the form unchanged). One lookup, debounced 250 ms (a newer query cancels the older), feeds one group with sections PAST MEALS · REPEAT and FOODS · ADD TO MEAL, the matched part in bold, carbs on the right, and a last row "New food "<text>". All ranking lives in `SuggestMealsUseCase` (D162), never in `:ui-core`; the chip ranking lives in `SuggestQuickMealsUseCase` (`:diary`).
 - **Search screen (T10.86, D449; replaces the older layout notes of this section where they differ).** While the field is focused or has text, the sheet shows only the title row, the field pinned under it and the results, which alone scroll; the type tabs, the time chip, the Added group and the footer are hidden, and nothing scrolls by itself. The field stays visible above the keyboard and keeps its focus and cursor when this state starts and ends. While a lookup runs, the previous results stay on the screen with the new text highlighted; they are replaced in one step when the new ones arrive, and the list returns to its top only then. A failed lookup clears them. A failed save shows its message on the search screen too, and photos without text offer "Parse photo" among the results.
 - **Results layout (T10.86).** "Parse "<text>" with AI" is a card of its own above the results: `primaryContainer` fill, a sparkle icon, the title, its hint and a chevron. Past meals and foods are two groups, each on its own tint with a caption above it in the primary colour with a small icon (history, food); "New food" and "Save without parsing" form the last group. A past-meal row shows only its name and carbs; "carbs unknown" stays as its subtitle when they are unknown. Captions are written as in the string table, not in capitals.
-- **Meal name in sight (T10.86).** The first row of the Added group (and of the editor) is the meal name: a small caption "Name", the name or the automatic name in the muted colour, and a pencil. A tap turns the row into the text field with the keyboard open; Done on the keyboard or a tap elsewhere closes it. An empty field means the automatic name, as before. A meal without components in the editor shows the row too; its title also fills the search field, and the search screen starts only when that field is focused or retyped, so the name row, Save and Delete stay in reach.
+- **Meal name in sight (T10.86).** The first row of the Added group (and of the editor) is the meal name: a small caption "Name", the name or the automatic name in the muted colour on one line, and a pencil. A tap turns the row into the text field with the keyboard open; Done on the keyboard or a tap elsewhere closes it. An empty field means the automatic name, as before. A meal without components in the editor shows the row too; its title also fills the search field, and the search screen starts only when that field is focused or retyped, so the name row, Save and Delete stay in reach.
 - **Meal details window (T10.86).** The row "Meal details" opens a dialog over the form with the portion stepper and slider, the duration control and the texture note, and one button "Done"; back and a tap outside close it too. Changes apply at once, as before, so closing never loses them. The name is not there any more, and the row's summary no longer starts with it. The open dialog survives rotation.
+- **Compact form (T10.89, D451; replaces the older layout notes of this section where they differ).** No title row. *Empty new form:* the type tabs with a close button (✕, content description "Cancel") on their right, the search field with the camera and barcode buttons, the time row, then the Repeat list. *With a component or a photo, and in the editor:* no type tabs; the pinned total is the head of the sheet with the ✕ on its right: carbs large, under them protein, fat and kcal, each a number over a small label ("~" before every number of an AI estimate and "carbs · AI estimate" after the carbs, "Carbs not set" as before); then the time row, the Added group, the suggestions, Meal details and the footer. The total stays pinned while the form scrolls and hides while the keyboard is open; the ✕ stays. A title-only meal in the editor, which has no values, shows "Edit" in place of the total.
+- **Adding more (T10.89).** The last row of the Added group is "Add more" with a plus, the camera and the barcode button. A tap opens the search screen with the field focused and the keyboard open. The search screen is the field and the results; the field's leading icon there is a back arrow (content description "Back to the meal") that clears the text and returns to the form, as system back does.
+- **Macros of a component (T10.89).** The meta line of a component row adds protein and fat in whole grams after the size: "1 slice · 30 g · P 3 · F 1 · AI"; without values it stays as it was.
+- **Suggestions under the added food (T10.89, D183).** "Usually together with …" when there are any, otherwise the Repeat list (at most 3 rows), directly under the Added group of a new meal.
+- **Name of a picked meal (T10.89).** A name that came from a picked or repeated meal is dropped, back to the automatic name, once none of that meal's components is left in the form. A name the user typed always stays, and so does the saved name in the editor.
 - **Meal details.** One row "Meal details" (shown once the form has a component, T04.37) with a live summary line: "portion ×1.5" ("portion ×1" when the factor is 1), then "ate at once" or "over ~15 min", then the texture count and the sugars count ("sugars on 2 of 3", [T04.60](../../tasks/C04/T04.60-meal-sugars-show-edit-barcode.md)), joined with " · " and a chevron (the one format); a tap opens the Meal details window (T10.86).
 - **Title row.** The title and a plain `TextButton` "Cancel" (no outline, same label) on the right.
 - **Save.** The footer holds Save (52 dp) only; the totals are the pinned card of the summary state, so there is one place for them. While the keyboard is open the card hides and Save stays (D169). A new form with no component shows neither the card nor Save; an existing meal always shows both.
@@ -89,7 +94,7 @@ The meal form follows the design concept the owner approved on 2026-12-18 (group
 
 | Module | File responsibility |
 | :--- | :--- |
-| `:ui-core` | `MealForm` (layout), `MealSearchField` + `MealSearchResults` (inline search), `MealComponentRow` (group row), `MealComponentSheet` (component sheet), `MealMacrosRow` (basis and large fields), `FormGroup`, `SegmentedControl`, `MealUnitDialog`, `MealDetailsSection`, `MealTotalsBar` (the pinned total card), `MealRepeatList`, `MealSuggestionRows`, `MealTogetherList`, `MacroAnchor`, `ImportedMealView`, `MealFormController` + `MealFormUiState`, `MealWiring` in each app |
+| `:ui-core` | `MealForm` (layout), `MealSearchField` + `MealSearchResults` (inline search), `MealComponentRow` (group row), `MealComponentSheet` (component sheet), `MealMacrosRow` (basis and large fields), `FormGroup`, `SegmentedControl`, `MealUnitDialog`, `MealDetailsSection`, `MealTotalsBar` (the pinned total), `MealAddedSection`, `ComposerHeadContent`, `MealRepeatList`, `MealSuggestionRows`, `MealTogetherList`, `MacroAnchor`, `ImportedMealView`, `MealFormController` + `MealFormUiState`, `MealWiring` in each app |
 | tests | controller tests split by concern: components and units, per-100 g and size, totals and factor, suggestions and favourites, save and failure, editor and imported view |
 
 ## 6. String Keys for Localization
@@ -115,7 +120,8 @@ The meal form follows the design concept the owner approved on 2026-12-18 (group
 | `meal_macros_line_100g` | per 100 g: C %1$s · P %2$s · F %3$s | на 100 г: У %1$s · Б %2$s · Ж %3$s | Suggestion |
 | `meal_added_label` | Added | Добавлено | Group caption (shown in capitals) |
 | `meal_added_remove` | Remove %1$s | Удалить %1$s | Remove button content description |
-| `meal_search_add_more` | Add more | Добавить ещё | Search field placeholder with components |
+| `meal_search_add_more` | Add more | Добавить ещё | Last row of the Added group and the search field placeholder with components |
+| `meal_search_back` | Back to the meal | Назад к приёму | Search screen, content description of the back arrow (T10.89) |
 | `meal_save_unparsed` | Save without parsing | Сохранить без разбора | Result row, no components |
 | `meal_save_unparsed_hint` | carbs unknown, parse later | углеводы неизвестны, разобрать позже | Result row subtitle |
 | `meal_component_carbs` | C %1$s g | У %1$s г | Row trailing |
@@ -160,6 +166,8 @@ The meal form follows the design concept the owner approved on 2026-12-18 (group
 | `meal_duration_at_once` / `_15` / `_30` / `_45` | at once / ~15 min / ~30 min / 45+ min | сразу / ~15 мин / ~30 мин / 45+ мин | Chips |
 | `meal_texture_note` | Texture is set on each component (expand it); the library fills it in. Not set means unknown. | Консистенция — у каждого компонента (раскройте его); из базы подставляется сама. Не указано — значит неизвестно. | Details caption |
 | `meal_row_grams` | (%1$s g) | (%1$s г) | Collapsed row meta; `%1$s` grams in 1 unit |
+| `meal_row_protein` | P %1$s | Б %1$s | Component row part, whole grams (T10.89) |
+| `meal_row_fat` | F %1$s | Ж %1$s | Component row part, whole grams (T10.89) |
 | `meal_details_portion` | portion ×%1$s | порция ×%1$s | Details summary |
 | `meal_details_duration` | over %1$s | за %1$s | Details summary; `%1$s` a duration chip text |
 | `meal_details_duration_at_once` | ate at once | съедено сразу | Details summary |
@@ -173,7 +181,10 @@ The meal form follows the design concept the owner approved on 2026-12-18 (group
 | `meal_portions_more` | More portions | Больше порций | Stepper content description |
 | `meal_totals_factor` | ×%1$s to the whole meal | ×%1$s ко всему блюду | Summary |
 | `meal_summary_carbs_total` | %1$s g carbs | %1$s г углеводов | Total card, large |
-| `meal_summary_kcal` | %1$s kcal | %1$s ккал | Total card, small on the right |
+| `meal_total_protein` | protein | белки | Total, label under its number (T10.89) |
+| `meal_total_fat` | fat | жиры | Total, label under its number |
+| `meal_total_kcal` | kcal | ккал | Total, label under its number |
+| `meal_total_ai_estimate` | carbs · AI estimate | углеводов · оценка ИИ | Total, after the carbs of an AI estimate |
 | `meal_error_no_components` | Add at least one component. | Добавьте хотя бы один компонент. | Save error |
 | `meal_error_name` | Enter a name. | Введите название. | Inline |
 | `meal_error_not_a_number` | Enter a number. | Введите число. | Inline |
@@ -251,7 +262,6 @@ The meal form follows the design concept the owner approved on 2026-12-18 (group
 | `ai_badge` | AI | ИИ | Row badge |
 | `meal_source_label` | label | этикетка | Row badge |
 | `ai_estimate_carbs` | ~%1$s g | ~%1$s г | Row and summary |
-| `ai_summary_estimate` | AI estimate | оценка ИИ | Carbs card |
 | `ai_save_checked` | Checked, save | Проверил, сохранить | Save button |
 | `ai_remove_photo` | Remove photo | Убрать фото | Photo |
 | `ai_error_offline` | No connection to %1$s. Try again or enter the meal yourself. | Нет связи с %1$s. Повторите или введите вручную. | `%1$s` provider |

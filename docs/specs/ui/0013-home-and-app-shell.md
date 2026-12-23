@@ -40,6 +40,7 @@ Home has no input fields. Its read-only elements:
 - **Tiles order:** Insulin, then (EP02b) Meal, then Last 24 h; `full` tiles follow in the same row (section 8).
 - **Home layout:** from the top: the reading header card; the stat tiles in one row of equal-width compact tiles (label, value, secondary lines; 8 dp horizontal padding inside a tile; the value's number in the tile value style and its unit in the meta style) with the same card background; the basal reminder as a slim row while it is due; the chart card taking the remaining height, at least 160 dp ([D158](../../journal.md)). One card style, radius and spacing for all four blocks, as in the owner-approved Home mockup "D" ([D164](../../journal.md)).
 - **Composer frame:** the sheet holds the title ("New entry" or "Edit"), a Cancel chip, `TypeTabs`, `TimeChip`, the form of the selected tab, and a footer with Delete (editor only) and the 56 dp Save. Only the title row and the footer are fixed: the tabs, the time chip and the form scroll together, and the meal totals line hides while the keyboard is open ([D169](../../journal.md)). The time chip and Save rules are in section 3 and UI specs 0001/0002.
+- **Compact head (T10.89, D451).** The composer has no title row on a new record: the type tabs and a close button ✕ (content description "Cancel", the same action as the former Cancel) form its first row. The editor of an insulin, glucose or activity record shows the title "Edit" with the ✕ and no tabs; the meal form follows [UI spec 0003](0003-manual-meal-logging.md) section 2a "Compact form".
 
 **TimeChip (shared by every form)**
 
@@ -94,7 +95,7 @@ Home has no input fields. Its read-only elements:
 | :--- | :--- |
 | each app | `AppShell` (scaffold, bottom bar, destination state, back handling) |
 | `:ui-core` | `BottomBar` items (Level A), `HomeScreen` layout, `GlucoseHeader`, `StatTileGrid`, `HomeChartCard` (UI spec 0006), `TimelineRow`, `HomeViewModel` + `HomeUiState` |
-| `:ui-core` | `ComposerSheet` (frame, title, footer), `TypeTabs`, `TimeChip` + its pure offset logic, `DiscardDialog`, `ComposerViewModel` (tab, time, dirty state) |
+| `:ui-core` | `ComposerSheet` (frame, footer), `ComposerHeadContent`, `TypeTabs`, `TimeChip` + its pure offset logic, `DiscardDialog`, `ComposerViewModel` (tab, time, dirty state) |
 | tests | one test file per state holder and one for the time-chip logic |
 
 ## 6. String Keys for Localization
@@ -132,8 +133,7 @@ Home has no input fields. Its read-only elements:
 | `home_records_empty` | No records yet. Tap ＋ to add the first one. | Записей пока нет. Нажмите ＋, чтобы добавить первую. | EP02a empty records (replaced by the chart card) |
 | `home_full_history` | Full history | Вся история | EP02a button (replaced by the chart card) |
 | `home_load_error` | Couldn't load the diary. | Не удалось загрузить дневник. | Banner |
-| `composer_title_new` | New entry | Новая запись | Sheet title |
-| `composer_title_edit` | Edit | Редактировать | Sheet title |
+| `composer_title_edit` | Edit | Редактировать | Sheet title of an editor |
 | `composer_tab_meal` | Meal | Еда | Tab (EP02b) |
 | `composer_tab_insulin` | Insulin | Инсулин | Tab |
 | `composer_tab_glucose` | Glucose | Глюкоза | Tab |

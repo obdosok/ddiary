@@ -5,12 +5,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.only
@@ -18,33 +16,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ddiary.domain.EventTime
-import com.ddiary.ui.R
 import com.ddiary.ui.screen.manualglucose.datePickerDialog
 import com.ddiary.ui.screen.manualglucose.outOfRangeDialog
-import com.ddiary.ui.screen.manualglucose.saveErrorBanner
 import com.ddiary.ui.screen.manualglucose.timePickerDialog
-import com.ddiary.ui.theme.DdiaryColors
 import com.ddiary.ui.theme.DdiaryDimensions
 import com.ddiary.ui.theme.DdiaryTypography
 import kotlinx.coroutines.launch
@@ -92,8 +78,8 @@ private fun ComposerViewModel.closeComponentPage(): Boolean {
 }
 
 /**
- * The component page replaces the whole body. Otherwise only the title row and the footer
- * are fixed (the pinned meal total card sits above the scroll); with [imeVisible] it hides (T04.30, D169).
+ * The component page replaces the whole body. Otherwise only the head row and the footer are fixed; with
+ * [imeVisible] the meal total in the head hides (T04.30, D169). The search screen has no head.
  */
 @Composable
 internal fun sheetContent(
@@ -131,13 +117,9 @@ internal fun sheetContent(
                 enabled = !isSaving && !state.isDeleting,
             )
         } else {
-            sheetHeader(
-                editing = state.editingRecordId != null,
-                typography = typography,
-                onCancel = { viewModel.onDismissRequested() },
-            )
+            if (!state.searchScreen()) composerHead(state, viewModel, imeVisible)
             CompositionLocalProvider(LocalNameFieldTracker provides nameField) {
-                sheetBody(state, viewModel, onShowOnChart, imeVisible, enabled = !isSaving && !state.isDeleting)
+                sheetBody(state, viewModel, onShowOnChart, enabled = !isSaving && !state.isDeleting)
             }
         }
     }
@@ -148,21 +130,14 @@ private fun ColumnScope.sheetBody(
     state: ComposerUiState,
     viewModel: ComposerViewModel,
     onShowOnChart: ((EventTime) -> Unit)?,
-    imeVisible: Boolean,
     enabled: Boolean,
 ) {
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     val importedMeal = state.importedMeal
     if (importedMeal == null) {
-        if (state.showsTotalCard(imeVisible)) mealTotalsBar(state = state.meal)
         sheetScrollBody(state, viewModel, onShowOnChart, enabled)
         sheetFooter(state = state, viewModel = viewModel, typography = typography)
     } else {
-        typeTabs(
-            selected = state.selectedTab,
-            onSelected = viewModel::onTabSelected,
-            enabled = state.editingRecordId == null,
-        )
         importedMealBody(
             meal = importedMeal,
             state = state,
@@ -189,21 +164,18 @@ private fun ColumnScope.sheetScrollBody(
             .then(if (searching) Modifier else Modifier.verticalScroll(scroll)),
         verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space4),
     ) {
-        if (!searching) {
-            typeTabs(
-                selected = state.selectedTab,
-                onSelected = viewModel::onTabSelected,
-                enabled = state.editingRecordId == null,
-            )
+        val timeRow: @Composable () -> Unit = {
             timeChip(state = state.time, enabled = enabled, controller = viewModel.timeChip)
             editorChips(state, viewModel, onShowOnChart, enabled = enabled)
         }
+        if (state.selectedTab != ComposerTab.MEAL) timeRow()
         when (state.selectedTab) {
             ComposerTab.MEAL -> mealForm(
                 state = state.meal,
                 controller = viewModel.mealForm,
                 editing = state.editingRecordId != null,
                 deleting = state.isDeleting,
+                timeRow = timeRow,
             )
 
             ComposerTab.INSULIN -> insulinForm(
@@ -250,25 +222,6 @@ private fun editorChips(
                 onClick = { viewModel.onShowOnChart()?.let(onShowOnChart) },
                 typography = typography,
             )
-        }
-    }
-}
-
-@Composable
-private fun sheetHeader(editing: Boolean, typography: DdiaryTypography, onCancel: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = stringResource(if (editing) R.string.composer_title_edit else R.string.composer_title_new),
-            style = typography.title,
-            modifier = Modifier
-                .weight(1f)
-                .semantics { heading() },
-        )
-        TextButton(
-            onClick = onCancel,
-            modifier = Modifier.heightIn(min = DdiaryDimensions.minTouchTarget),
-        ) {
-            Text(text = stringResource(R.string.common_cancel), style = typography.label)
         }
     }
 }

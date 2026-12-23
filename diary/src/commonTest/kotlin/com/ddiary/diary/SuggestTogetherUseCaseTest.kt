@@ -77,6 +77,36 @@ class SuggestTogetherUseCaseTest {
     }
 
     @Test
+    fun namesAreComparedByThePartBeforeTheFirstBracketOrComma() = runTest {
+        meals.emitMeals(
+            listOf(
+                manual("a", at(1), "Bread", "Butter, salted"),
+                manual("b", at(2), "bread (rye)", "Butter (unsalted)"),
+            ),
+        )
+
+        val rows = useCase.observe(listOf("Bread (white), slice")).first()
+
+        assertEquals(listOf("Butter (unsalted)" to 2), rows.map { it.name to it.count })
+    }
+
+    @Test
+    fun aNameThatStartsWithABracketIsComparedWhole() = runTest {
+        meals.emitMeals(
+            listOf(
+                manual("a", at(1), "(homemade) jam", "Toast"),
+                manual("b", at(2), "(homemade) jam", "Toast"),
+                manual("c", at(3), "(shop) jam", "Cheese"),
+                manual("d", at(4), "(shop) jam", "Cheese"),
+            ),
+        )
+
+        val rows = useCase.observe(listOf("(homemade) jam")).first()
+
+        assertEquals(listOf("Toast"), rows.map { it.name })
+    }
+
+    @Test
     fun addedNamesAreExcludedAndMatchedByNameKey() = runTest {
         meals.emitMeals(
             listOf(manual("a", at(1), "Beer", "Chips", "Nuts"), manual("b", at(2), "Beer", "Chips", "Nuts")),

@@ -1,5 +1,6 @@
 package com.ddiary.ui.screen.composer
 
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
@@ -164,7 +165,7 @@ class ComposerDeleteDialogUiTest {
             composeRule.waitForIdle()
 
             composeRule.onNodeWithText("Save").assertIsNotEnabled()
-            composeRule.onNodeWithText("Cancel").performClick()
+            composeRule.onNodeWithContentDescription("Cancel").performClick()
             composeRule.waitForIdle()
             assertTrue(viewModel.state.value.isOpen)
             assertTrue(viewModel.state.value.isDeleting)

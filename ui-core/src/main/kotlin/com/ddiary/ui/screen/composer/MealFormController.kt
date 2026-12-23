@@ -198,7 +198,7 @@ internal fun MealFormUiState.aiRowLocked(key: Long): Boolean =
     ai.inFlight && components.any { it.key == key && it.macroSource == MacroSource.LLM }
 
 internal fun ComposerStateStore.updateMeal(transform: (MealFormUiState) -> MealFormUiState) {
-    update { it.copy(meal = transform(it.meal)) }
+    update { it.copy(meal = transform(it.meal).withoutStalePickedName()) }
 }
 
 internal fun MealFormUiState.editComponent(

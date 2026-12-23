@@ -27,6 +27,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -34,6 +36,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -67,20 +70,22 @@ internal fun mealSearchField(
     hasComponents: Boolean,
     controller: MealFormController,
     enabled: Boolean,
+    searching: Boolean,
 ) {
     val focusManager = LocalFocusManager.current
     var hasFocus by remember { mutableStateOf(false) }
     releaseFocusWithTheSearch(search, hasFocus)
+    val requester = focusRequesterOfANewField(search.focused)
     val scheme = MaterialTheme.colorScheme
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = DdiaryDimensions.minTouchTarget)
             .background(scheme.surfaceContainer, RoundedCornerShape(FIELD_CORNER))
-            .padding(start = DdiaryDimensions.space3),
+            .padding(start = if (searching) 0.dp else DdiaryDimensions.space3),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        searchGlyph(modifier = Modifier.clearAndSetSemantics {})
+        leadingIcon(searching, enabled, controller::onSearchClosed)
         BasicTextField(
             value = search.query,
             onValueChange = controller::onSearchChanged,
@@ -89,9 +94,11 @@ internal fun mealSearchField(
                 .semantics(mergeDescendants = true) {}
                 .heightIn(min = DdiaryDimensions.minTouchTarget)
                 .padding(horizontal = DdiaryDimensions.space2)
+                .focusRequester(requester)
                 .onFocusChanged {
+                    // A new node reports "not focused" first; that must not end a search that is opening.
+                    if (it.isFocused || hasFocus) controller.onSearchFocusChanged(it.isFocused)
                     hasFocus = it.isFocused
-                    controller.onSearchFocusChanged(it.isFocused)
                 },
             enabled = enabled,
             singleLine = true,
@@ -139,6 +146,30 @@ private fun releaseFocusWithTheSearch(search: MealSearchState, hasFocus: Boolean
     LaunchedEffect(search.active) { if (!search.active && hasFocus) focusManager.clearFocus() }
 }
 
+/** "Add more" opens the search before the field exists: the new field takes the focus and the keyboard. */
+@Composable
+private fun focusRequesterOfANewField(searchFocused: Boolean): FocusRequester {
+    val keyboard = LocalSoftwareKeyboardController.current
+    val requester = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        if (searchFocused) {
+            requester.requestFocus()
+            keyboard?.show()
+        }
+    }
+    return requester
+}
+
+/** The magnifier, or on the search screen the way back to the form. */
+@Composable
+private fun leadingIcon(searching: Boolean, enabled: Boolean, onBack: () -> Unit) {
+    if (searching) {
+        backButton(enabled = enabled, onClick = onBack)
+    } else {
+        searchGlyph(modifier = Modifier.clearAndSetSemantics {})
+    }
+}
+
 @Composable
 private fun searchPlaceholder(hasComponents: Boolean) {
     Text(
@@ -164,6 +195,30 @@ private fun searchGlyph(modifier: Modifier = Modifier) {
             strokeWidth = stroke,
             cap = StrokeCap.Round,
         )
+    }
+}
+
+/** The leading back arrow of the search screen: clears the text and returns to the form. */
+@Composable
+private fun backButton(enabled: Boolean, onClick: () -> Unit) {
+    val back = stringResource(R.string.meal_search_back)
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    Box(
+        modifier = Modifier
+            .size(DdiaryDimensions.minTouchTarget)
+            .semantics { contentDescription = back }
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(modifier = Modifier.size(SEARCH_GLYPH_SIZE)) {
+            val stroke = GLYPH_STROKE.toPx()
+            val tip = Offset(size.width * CROSS_INSET, size.height / 2)
+            listOf(
+                Offset(size.width * (1 - CROSS_INSET), size.height / 2),
+                Offset(size.width / 2, size.height * CROSS_INSET),
+                Offset(size.width / 2, size.height * (1 - CROSS_INSET)),
+            ).forEach { end -> drawLine(color, tip, end, stroke, StrokeCap.Round) }
+        }
     }
 }
 

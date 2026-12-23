@@ -36,7 +36,7 @@ class ComposerMealSummaryUiTest {
 
     private fun typeInField(text: String) {
         val field = hasSetTextAction() and (hasText("Find or describe a dish") or hasText("Add more"))
-        composeRule.onNode(field).performScrollTo().performClick()
+        composeRule.openMealSearch()
         composeRule.onNode(field).performTextInput(text)
         composeRule.waitForIdle()
     }

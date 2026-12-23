@@ -5,6 +5,7 @@ import com.ddiary.domain.EventTime
 import com.ddiary.domain.meal.MealDraft
 import kotlin.math.abs
 import kotlin.math.min
+import kotlin.math.roundToLong
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 
@@ -24,11 +25,14 @@ class SuggestQuickMealsUseCase(
     fun observe(): Flow<List<QuickMeal>> =
         combine(favourites.observeFavourites(), meals.observeLatestMeals(READ_LIMIT)) { pinned, latest ->
             val pinnedKeys = pinned.map { Favourite.nameKey(it.name) }.toSet()
-            val past = latest
+            val meals = latest
                 .filter { it.chipName().isNotEmpty() && Favourite.nameKey(it.chipName()) !in pinnedKeys }
                 .sortedWith(compareByDescending<MealReading> { it.eventTime.utcEpochMs }.thenByDescending { it.id })
                 .distinctBy { it.distinctKey() }
-            val usual = usualMeals(latest, past)
+            // Twin rows are one: each distinct meal points at its twin group, whose newest meal is the row.
+            val twins = meals.associate { it.distinctKey() to it.twinKey() }
+            val past = meals.distinctBy { it.twinKey() }
+            val usual = usualMeals(latest, past, twins)
             val usualKeys = usual.map { it.first.distinctKey() }.toSet()
             val others = usual.map { (reading, count) -> pastMealRow(reading, QuickMealReason.USUAL_TIME, count) } +
                 past.filter { it.distinctKey() !in usualKeys }.map { pastMealRow(it, QuickMealReason.RECENT, 0) }
@@ -38,19 +42,29 @@ class SuggestQuickMealsUseCase(
         }
 
     /** The newest reading of each meal eaten in the window at least twice, with its count, most frequent first. */
-    private fun usualMeals(latest: List<MealReading>, past: List<MealReading>): List<Pair<MealReading, Int>> {
+    private fun usualMeals(
+        latest: List<MealReading>,
+        past: List<MealReading>,
+        twins: Map<String, TwinKey>,
+    ): List<Pair<MealReading, Int>> {
         val nowMs = clock.nowUtcEpochMs()
         val nowSecondOfDay = secondOfDay(EventTime(nowMs, clock.currentUtcOffsetSeconds()))
         val counts = latest
             .filter { it.eventTime.utcEpochMs in (nowMs - WINDOW_DAYS_MS)..nowMs }
             .filter { circularGap(secondOfDay(it.eventTime), nowSecondOfDay) <= HALF_WINDOW_SECONDS }
-            .groupingBy { it.distinctKey() }
+            .mapNotNull { twins[it.distinctKey()] }
+            .groupingBy { it }
             .eachCount()
-        return past.filter { counts.getOrDefault(it.distinctKey(), 0) >= MIN_USUAL_COUNT }
-            .map { it to counts.getValue(it.distinctKey()) }
+        return past.filter { counts.getOrDefault(it.twinKey(), 0) >= MIN_USUAL_COUNT }
+            .map { it to counts.getValue(it.twinKey()) }
             .sortedByDescending { it.second }
             .take(MAX_USUAL)
     }
+
+    /** Same name and same carbs in whole grams, or both without carbs (docs/specs/0004-diary.md). */
+    private data class TwinKey(val name: String, val wholeCarbs: Long?)
+
+    private fun MealReading.twinKey() = TwinKey(Favourite.nameKey(chipName()), meal.carbsGrams?.roundToLong())
 
     private fun favouriteRow(favourite: Favourite): QuickMeal = with(favourite) {
         val draft = RepeatMealDraft(

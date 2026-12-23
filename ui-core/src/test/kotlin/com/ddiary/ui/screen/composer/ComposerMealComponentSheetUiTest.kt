@@ -88,7 +88,7 @@ class ComposerMealComponentSheetUiTest {
         done()
 
         composeRule.onNodeWithText("C 45 g").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("309 kcal").assertIsDisplayed()
+        composeRule.onNode(hasText("309") and hasText("kcal")).assertIsDisplayed()
         assertEquals("45", viewModel.state.value.meal.components.single().carbsText)
     }
 

@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextOverflow
 import com.ddiary.ui.R
 import com.ddiary.ui.theme.DdiaryDimensions
 import com.ddiary.ui.theme.DdiaryTypography
@@ -64,6 +65,8 @@ private fun closedNameRow(state: MealFormUiState, onClick: (() -> Unit)?) {
                 text = state.description.ifBlank { state.mealText() },
                 style = typography.body,
                 color = if (state.description.isBlank()) muted else MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.testTag(MEAL_NAME_TAG),
             )
         }

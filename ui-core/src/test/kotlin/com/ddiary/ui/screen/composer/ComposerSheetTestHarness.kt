@@ -6,6 +6,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import com.ddiary.diary.DeleteRecordUseCase
 import com.ddiary.diary.GlucoseEntryService
@@ -152,6 +153,14 @@ internal fun ComposeContentTestRule.enterGlucoseValue(value: String) {
 
 internal fun ComposeContentTestRule.enterInsulinDose(value: String) {
     onNode(hasSetTextAction()).performTextInput(value)
+    waitForIdle()
+}
+
+/** Opens the inline search: "Add more" on a form with a component, else the field of the empty form. */
+internal fun ComposeContentTestRule.openMealSearch() {
+    val addMore = hasText("Add more") and !hasSetTextAction()
+    val entry = if (onAllNodes(addMore).fetchSemanticsNodes().isEmpty()) hasSetTextAction() else addMore
+    onNode(entry).performScrollTo().performClick()
     waitForIdle()
 }
 

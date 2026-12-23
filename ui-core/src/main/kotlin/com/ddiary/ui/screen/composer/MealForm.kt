@@ -18,9 +18,9 @@ import com.ddiary.ui.R
 import com.ddiary.ui.theme.DdiaryDimensions
 
 /**
- * Meal form layout: the Added block with the name and components, the search field, then either the inline results
- * (field focused or with text) or the Repeat list and details (UI spec 0003 section 2a). On the search screen only
- * the field and the results are left. Details appear with the first component; an existing meal always shows them.
+ * Meal form layout (UI spec 0003 section 2a). An empty new form: the search field, the time row, the Repeat list.
+ * With a component or a photo, and in the editor: the time row, the Added group with "Add more", the suggestions
+ * and the details; the total is the sheet's head. On the search screen only the field and the results are left.
  */
 @Composable
 internal fun ColumnScope.mealForm(
@@ -28,56 +28,96 @@ internal fun ColumnScope.mealForm(
     controller: MealFormController,
     editing: Boolean,
     deleting: Boolean,
+    timeRow: @Composable () -> Unit,
 ) {
     val enabled = !state.isSaving
     val searching = state.searchScreen()
+    val filled = state.showsAddedGroup(editing)
     Column(verticalArrangement = Arrangement.spacedBy(DdiaryDimensions.space3)) {
-        if (!searching && editing && state.mealFavouriteName() != null) {
-            mealFavouriteChip(state.hasMealFavourite(), enabled && !deleting, controller::onMealFavouriteToggled)
-        }
-        val hasComponents = state.components.isNotEmpty()
         val addedNames = state.components.map { it.nameText.trim() }.filter { it.isNotEmpty() }
         if (!editing) LaunchedEffect(addedNames) { controller.refreshTogether(addedNames) }
         val parsing = state.ai.inFlight && !state.ai.refining
         val launcher = if (controller.photosWired) rememberMealPhotoLauncher(controller) else null
-        mealFormHead(state, controller, launcher, editing)
+        if (!searching && filled) {
+            timeRow()
+            if (editing) mealFavouriteChip(state, controller, enabled && !deleting)
+        }
+        aboveTheField(state, controller, launcher, filled)
+        // One call site, so the node keeps its focus and cursor when the search screen starts and ends.
+        if (searching || !filled || state.isTitleOnlyEditor()) {
+            searchFieldRow(state, controller, launcher, enabled)
+        }
+        if (!searching && !filled) timeRow()
         aiErrorBanner(state.ai)
         mealLabelSheet(state, controller, launcher)
-        if (parsing) {
-            Unit
-        } else if (state.search.active) {
-            searchResults(state, controller, enabled)
-        } else {
-            if (!editing) mealRepeatList(state, controller, enabled)
-            if (editing || hasComponents) mealDetailsSection(state, controller, enabled)
-        }
+        if (!parsing) belowTheField(state, controller, editing)
     }
     mealAiDialogs(state.ai.gate, controller)
 }
 
-/** The block above the field (parsing, Added or just the photos) and the field with its camera button. */
+/** The parsing block while a new request runs, else the Added group of a filled form. */
 @Composable
-private fun mealFormHead(
+private fun aboveTheField(
     state: MealFormUiState,
     controller: MealFormController,
     launcher: MealPhotoLauncher?,
-    editing: Boolean,
+    filled: Boolean,
 ) {
-    val enabled = !state.isSaving
-    val hasComponents = state.components.isNotEmpty()
-    val searching = state.searchScreen()
     if (state.ai.inFlight && !state.ai.refining) {
         aiParsingBlock(state, controller)
-    } else if (!searching && (hasComponents || editing)) {
-        addedSection(state, controller, enabled, launcher)
-    } else if (!searching && state.photos.isNotEmpty()) {
-        photoGroup(state, controller, launcher, enabled)
+    } else if (!state.searchScreen() && filled) {
+        addedSection(state, controller, !state.isSaving, launcher)
     }
+}
+
+/** The inline results while the search is active, else the suggestions and the details. */
+@Composable
+private fun ColumnScope.belowTheField(state: MealFormUiState, controller: MealFormController, editing: Boolean) {
+    val enabled = !state.isSaving
+    if (state.search.active) {
+        searchResults(state, controller, enabled)
+    } else {
+        if (!editing) mealRepeatList(state, controller, enabled)
+        if (editing || state.components.isNotEmpty()) mealDetailsSection(state, controller, enabled)
+    }
+}
+
+/** A new meal gets its Added group with the first component or photo; the editor always has it. */
+internal fun MealFormUiState.showsAddedGroup(editing: Boolean): Boolean =
+    editing || components.isNotEmpty() || photos.isNotEmpty()
+
+/** The search field with its camera and barcode buttons. */
+@Composable
+private fun searchFieldRow(
+    state: MealFormUiState,
+    controller: MealFormController,
+    launcher: MealPhotoLauncher?,
+    enabled: Boolean,
+) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(modifier = Modifier.weight(1f)) { mealSearchField(state.search, hasComponents, controller, enabled) }
-        if (launcher != null) mealPhotoButton(launcher, enabled && state.canAddPhoto())
-        if (controller.labelSheetOffered(launcher)) mealBarcodeButton(controller, enabled && state.canChangePhotos())
+        Box(modifier = Modifier.weight(1f)) {
+            mealSearchField(
+                search = state.search,
+                hasComponents = state.components.isNotEmpty(),
+                controller = controller,
+                enabled = enabled,
+                searching = state.searchScreen(),
+            )
+        }
+        mealCaptureButtons(state, controller, launcher, enabled)
     }
+}
+
+/** The camera and barcode buttons, next to the field and in the "Add more" row. */
+@Composable
+internal fun mealCaptureButtons(
+    state: MealFormUiState,
+    controller: MealFormController,
+    launcher: MealPhotoLauncher?,
+    enabled: Boolean,
+) {
+    if (launcher != null) mealPhotoButton(launcher, enabled && state.canAddPhoto())
+    if (controller.labelSheetOffered(launcher)) mealBarcodeButton(controller, enabled && state.canChangePhotos())
 }
 
 /**
@@ -103,24 +143,12 @@ private fun photoParseGroup(state: MealFormUiState, controller: MealFormControll
     formGroup(caption = null) { aiParsePhotoRow(state, enabled, controller) }
 }
 
-/** Photos with no components yet: the group holds the thumbnails and, with AI wired, the photo parse row. */
 @Composable
-private fun photoGroup(
-    state: MealFormUiState,
-    controller: MealFormController,
-    launcher: MealPhotoLauncher?,
-    enabled: Boolean,
-) {
-    formGroup(caption = null) {
-        mealPhotoRows(state, controller, launcher)
-        aiParsePhotoRow(state, enabled, controller)
-    }
-}
-
-@Composable
-private fun mealFavouriteChip(inFavourites: Boolean, enabled: Boolean, onClick: () -> Unit) {
+private fun mealFavouriteChip(state: MealFormUiState, controller: MealFormController, enabled: Boolean) {
+    if (state.mealFavouriteName() == null) return
+    val inFavourites = state.hasMealFavourite()
     AssistChip(
-        onClick = onClick,
+        onClick = controller::onMealFavouriteToggled,
         enabled = enabled,
         label = {
             mealChipText(
@@ -130,40 +158,4 @@ private fun mealFavouriteChip(inFavourites: Boolean, enabled: Boolean, onClick: 
             )
         },
     )
-}
-
-@Composable
-private fun addedSection(
-    state: MealFormUiState,
-    controller: MealFormController,
-    enabled: Boolean,
-    launcher: MealPhotoLauncher?,
-) {
-    val refineVersion = state.ai.current?.takeIf { state.hasAiComponent }
-    val draftVersion = refineVersion?.takeUnless { it.isSavedRows }
-    val caption = if (draftVersion != null) R.string.ai_added_draft else R.string.meal_added_label
-    formGroup(caption = stringResource(caption)) {
-        mealNameRow(state, controller, enabled)
-        groupDivider()
-        if (state.photos.isNotEmpty()) mealPhotoRows(state, controller, launcher)
-        if (state.components.isEmpty()) aiParsePhotoRow(state, enabled, controller)
-        if (draftVersion != null) aiDraftHead(state.description, draftVersion)
-        state.components.forEach { draft ->
-            val key = draft.key
-            aiChangedRow(key in state.ai.changedKeys) {
-                mealComponentRow(
-                    draft = draft,
-                    errors = state.errors[key],
-                    totals = MealRowTotals(state.componentCarbs(key), state.componentSugars(key)),
-                    enabled = enabled,
-                    actions = MealRowActions(
-                        onOpen = { controller.onComponentExpanded(key) },
-                        onRemove = { controller.onComponentRemoved(key) },
-                    ),
-                )
-            }
-            groupDivider()
-        }
-        if (refineVersion != null) aiRefineLine(state.ai, controller, enabled, state.photos.isNotEmpty())
-    }
 }

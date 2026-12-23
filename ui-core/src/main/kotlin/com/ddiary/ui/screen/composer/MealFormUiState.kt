@@ -39,7 +39,17 @@ data class MealFormUiState(
     /** A photo is being read and stored; no other photo change or Save runs meanwhile. */
     val photoBusy: Boolean = false,
     val barcode: MealBarcodeState = MealBarcodeState(),
+    /** The components of the picked or repeated meal whose name [description] is; empty for a typed or saved name. */
+    val pickedNameKeys: Set<Long> = emptySet(),
 )
+
+/** A picked meal's name goes back to the automatic one once none of that meal's components is left (T10.89). */
+internal fun MealFormUiState.withoutStalePickedName(): MealFormUiState =
+    if (pickedNameKeys.isEmpty() || components.any { it.key in pickedNameKeys }) {
+        this
+    } else {
+        copy(description = "", pickedNameKeys = emptySet())
+    }
 
 /** The text saved for the meal and shown as the name placeholder: the typed name, else the component names. */
 internal fun MealFormUiState.mealText(): String =

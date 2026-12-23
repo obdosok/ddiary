@@ -82,8 +82,8 @@ class ComposerMealTogetherUiTest {
         form(basket("a", 1, "Oats", "Milk"), basket("b", 2, "Oats", "Milk"))
         composeRule.onNodeWithText("USUALLY TOGETHER WITH OATS").assertIsDisplayed()
 
+        composeRule.openMealSearch()
         val field = hasSetTextAction() and hasText("Add more")
-        composeRule.onNode(field).performScrollTo().performClick()
         composeRule.onNode(field).performTextInput("Mi")
         composeRule.waitForIdle()
 
