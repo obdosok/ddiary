@@ -22,7 +22,7 @@
 | :--- | :--- | :--- |
 | Reading | Progress indicator, "Reading the pen…", hint "Hold the pen to the back of the phone until the result appears" | none (the card cannot be dismissed while reading) |
 | New pen | "New pen", subtitle "<model> · No. …<last 4 of serial> · <n> doses in memory"; "Which insulin is in this pen?" with the visible catalog insulins as chips grouped Bolus and Basal (default: the bolus insulin `ResolveDefaultInsulinUseCase` returns); "Import doses" chips "last 7 days" (default) · "all in memory" | Cancel (nothing saved, pen not remembered) · Save (enabled when an insulin is chosen) |
-| Result | A check icon and the title "Saved to the diary"; under it "<insulin> · site: <default site or not set>". One row per new dose, real doses first, newest first: a dose shows its units large and "<time>"; an air shot is smaller and muted, "<time> · not counted in calculations". Each row has a two-part switch "Dose \| Air shot" with the current kind selected (T10.92, D455); a tap on the other part writes the change, a tap on the selected part does nothing. More than 4 rows scroll inside the card. Rows "already in the diary (<source>)" for skipped doses of the last 24 hours, without a switch | "Done" across the bottom, which only closes the card; swipe down |
+| Result | A check icon and the title "Saved to the diary"; under it "<insulin> · site: <default site or not set>". One row per new dose, real doses first, newest first. The order is set once, when the result is built, by the kinds read from the pen, and stays while the card is open, so a switch never moves a row. Each row: a dose shows its units large and "<time>"; an air shot is smaller and muted, "<time> · not counted". Each row has a two-part switch "Dose \| Air shot" with the current kind selected (T10.92, D455); a tap on the other part writes the change, a tap on the selected part does nothing. A change of kind moves neither the switch nor the rows below. A change that is not saved leaves the row as it was and shows "Couldn't save the change — try again". More than 4 rows scroll inside the card. Rows "already in the diary (<source>)" for skipped doses of the last 24 hours, without a switch | "Done" across the bottom, which only closes the card; swipe down |
 | Nothing new | "No new doses" and "<insulin> · everything on the pen is already in the diary" | swipe down |
 | Error | Title and text by failure: tag lost ("The pen was moved away too early — hold it again until the result appears; doses already read are not duplicated"), not a pen ("This NFC tag is not a supported pen"), unsupported ("This pen model or firmware is not supported yet"), malformed or storage failure ("Could not read the pen — try again") | swipe down |
 
@@ -75,7 +75,7 @@
 | `nfc_pen_result_subtitle` | %1$s · site: %2$s | %1$s · место: %2$s | insulin name, site or "not set" |
 | `nfc_pen_no_new` | No new doses | Новых уколов нет | |
 | `nfc_pen_no_new_subtitle` | %1$s · everything on the pen is already in the diary | %1$s · всё с ручки уже в дневнике | insulin name |
-| `nfc_pen_dose_air_shot` | %1$s · not counted in calculations | %1$s · не в расчётах | time |
+| `nfc_pen_dose_air_shot` | %1$s · not counted | %1$s · не в расчётах | time |
 | `nfc_pen_dose_already` | already in the diary (%1$s) | уже есть (%1$s) | source label |
 | `nfc_pen_source_manual` | entered manually | вручную | source label for a manual dose |
 | `nfc_pen_source_other` | another source | другой источник | source label without its own name |
@@ -87,6 +87,7 @@
 | `nfc_pen_error_lost_text` | Hold it again until the result appears. Doses already read are not duplicated. | Приложите ручку ещё раз и держите до результата. Уже прочитанные дозы не продублируются. | |
 | `nfc_pen_error_not_pen` | This NFC tag is not a supported pen | Эта NFC-метка — не поддерживаемая ручка | |
 | `nfc_pen_error_unsupported` | This pen model or firmware is not supported yet | Эта модель или прошивка ручки пока не поддерживается | |
+| `nfc_pen_change_failed` | Couldn't save the change — try again | Не удалось сохранить изменение — попробуйте ещё раз | failed switch on the Result card |
 | `nfc_pen_error_generic` | Could not read the pen — try again | Не удалось прочитать ручку — попробуйте ещё раз | |
 | `nfc_pen_close` | Close | Закрыть | accessibility action |
 | `settings_nfc_pens` | NFC pens | NFC-ручки | |
