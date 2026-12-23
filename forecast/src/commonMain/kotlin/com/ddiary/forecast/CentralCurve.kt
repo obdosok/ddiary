@@ -22,7 +22,7 @@ private const val MOMENTUM_ZERO_AT_MINUTES = 20.0
  * blending the trend with the net effect (docs/specs/0012-forecast.md rule 5).
  */
 internal object CentralCurve {
-    fun build(context: ForecastContext, net: NetEffect, start: SmoothedStart): List<Double> {
+    fun build(context: ForecastContext, net: NetEffect, start: ForecastStart): List<Double> {
         // The bounds clamp only the drawn value: clamping the running value would invent movement on the way back.
         var running = start.valueMgDl
         var previousMs = context.nowMs
