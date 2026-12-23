@@ -26,6 +26,7 @@ internal enum class ShellDestination(val barItem: BottomBarItem) {
 internal data class ShellDestinations(
     val chart: ChartDestination,
     val analyticsFactory: ViewModelProvider.Factory,
+    val dailyBalanceFactory: ViewModelProvider.Factory,
     val displayUnit: DisplayUnit,
 )
 

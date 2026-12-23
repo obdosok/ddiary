@@ -45,23 +45,36 @@ private const val PERCENT = 100
 
 /** Stateful entry of the shell: collects [viewModel] and refreshes on each return to the screen. */
 @Composable
-fun analyticsRoute(viewModel: AnalyticsViewModel, unit: DisplayUnit, modifier: Modifier = Modifier) {
+fun analyticsRoute(
+    viewModel: AnalyticsViewModel,
+    balance: DailyBalanceViewModel,
+    unit: DisplayUnit,
+    modifier: Modifier = Modifier,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LifecycleResumeEffect(viewModel) {
+    val balanceState by balance.state.collectAsStateWithLifecycle()
+    LifecycleResumeEffect(viewModel, balance) {
         viewModel.onResume()
+        balance.onResume()
         onPauseOrDispose {}
     }
-    analyticsScreen(state, unit, viewModel::onPeriodSelected, viewModel::onRetry, modifier)
+    val actions = AnalyticsActions(viewModel::onPeriodSelected, viewModel::onRetry)
+    analyticsScreen(state, unit, actions, modifier) {
+        dailyBalanceCard(balanceState, unit, balance::onRetry)
+    }
 }
 
-/** The `full` Analytics screen (UI spec 0008): period chips, then the states and elements of section 2. */
+/**
+ * The `full` Analytics screen (UI spec 0008): period chips, then the states and elements of section 2.
+ * [balanceCard] loads on its own, so it shows in every state of the metrics.
+ */
 @Composable
 fun analyticsScreen(
     state: AnalyticsUiState,
     unit: DisplayUnit,
-    onPeriodSelected: (AnalyticsPeriod) -> Unit,
-    onRetry: () -> Unit,
+    actions: AnalyticsActions,
     modifier: Modifier = Modifier,
+    balanceCard: @Composable () -> Unit = {},
 ) {
     val formatter = rememberGlucoseFormatter()
     Column(
@@ -76,21 +89,28 @@ fun analyticsScreen(
             style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.semantics { heading() },
         )
-        periodChips(state.selectedPeriod, onPeriodSelected)
+        periodChips(state.selectedPeriod, actions.onPeriodSelected)
         if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-        if (state.error) errorBanner(onRetry)
-        state.metrics?.let { metrics ->
-            if (metrics.sufficiency == Sufficiency.NO_DATA) {
+        if (state.error) errorBanner(actions.onRetry)
+        val metrics = state.metrics
+        when {
+            metrics == null -> balanceCard()
+            metrics.sufficiency == Sufficiency.NO_DATA -> {
                 noDataCard(metrics.period.days)
-            } else {
-                content(metrics, unit, formatter)
+                balanceCard()
             }
+            else -> content(metrics, unit, formatter, balanceCard)
         }
     }
 }
 
 @Composable
-private fun content(metrics: PeriodMetrics, unit: DisplayUnit, formatter: GlucoseFormatter) {
+private fun content(
+    metrics: PeriodMetrics,
+    unit: DisplayUnit,
+    formatter: GlucoseFormatter,
+    balanceCard: @Composable () -> Unit,
+) {
     val colors = DdiaryColors.from(MaterialTheme.colorScheme)
     val typography = DdiaryTypography.from(MaterialTheme.typography)
     val locale = LocalConfiguration.current.locales[0]
@@ -123,6 +143,7 @@ private fun content(metrics: PeriodMetrics, unit: DisplayUnit, formatter: Glucos
     rangeBandsCard(metrics, unit, formatter)
     analyticsTiles(metrics, unit, formatter)
     agpCard(metrics, unit, formatter)
+    balanceCard()
     Text(text = stringResource(R.string.analytics_footer), style = typography.meta, color = colors.glucoseUnit)
 }
 

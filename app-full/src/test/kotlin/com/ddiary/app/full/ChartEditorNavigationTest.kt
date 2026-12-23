@@ -18,6 +18,7 @@ import com.ddiary.common.LogRecord
 import com.ddiary.common.Logger
 import com.ddiary.diary.AddCustomInsulinUseCase
 import com.ddiary.diary.AddCustomSiteUseCase
+import com.ddiary.diary.AiSettings
 import com.ddiary.diary.BasalReminderUseCase
 import com.ddiary.diary.BasalSchedule
 import com.ddiary.diary.BasalScheduleRepository
@@ -32,8 +33,8 @@ import com.ddiary.diary.InsulinImportWrite
 import com.ddiary.diary.InsulinImportWriteResult
 import com.ddiary.diary.InsulinRecord
 import com.ddiary.diary.InsulinRepository
-import com.ddiary.diary.ObserveBasalScheduleUseCase
 import com.ddiary.diary.ObserveActivityWindowUseCase
+import com.ddiary.diary.ObserveBasalScheduleUseCase
 import com.ddiary.diary.ObserveChartWindowUseCase
 import com.ddiary.diary.ObserveDefaultInjectionSiteUseCase
 import com.ddiary.diary.ObserveDisplayUnitUseCase
@@ -46,7 +47,6 @@ import com.ddiary.diary.RepeatMealUseCase
 import com.ddiary.diary.ResolveDefaultInsulinUseCase
 import com.ddiary.diary.SaveBasalScheduleUseCase
 import com.ddiary.diary.SetDefaultInjectionSiteUseCase
-import com.ddiary.diary.AiSettings
 import com.ddiary.diary.SettingsRepository
 import com.ddiary.diary.SuggestMealsUseCase
 import com.ddiary.diary.SuggestQuickMealsUseCase
@@ -279,6 +279,7 @@ class ChartEditorNavigationTest {
                     ShellDestinations(
                         chart,
                         testAnalyticsFactory(deps.clock, deps.logger, deps.idGenerator),
+                        testDailyBalanceFactory(deps.clock, deps.logger, deps.idGenerator),
                         DisplayUnit.MG_DL,
                     ),
                     SettingsViewModels(
