@@ -6,7 +6,7 @@ import com.ddiary.model.ModelVersion
 private const val MS_PER_MINUTE = 60_000L
 
 private const val MODEL_ID = "baseline-physiological"
-private const val MODEL_VERSION = 2
+private const val MODEL_VERSION = 3
 
 /** Low confidence from this horizon, minutes. Evidence `hypothesis`: docs/specs/0012-forecast.md rule 6. */
 private const val LOW_CONFIDENCE_FROM_MINUTES = 120
@@ -26,7 +26,7 @@ private const val SLOW_MEAL_LOOKBACK_HOURS = 4L
 private const val MINUTES_PER_HOUR = 60L
 
 /**
- * The first forecast engine: net effect of insulin and meals with Kalman-smoothed start, momentum blend, and an
+ * The first forecast engine: net effect of insulin and meals from the newest reading, momentum blend, and an
  * empirical error band (docs/specs/0012-forecast.md rules 3, 5-8, ADR 0014).
  * Returns no dose, no dose time and no action; equal contexts give equal results.
  */
