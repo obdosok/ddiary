@@ -30,6 +30,8 @@
 | CV tile | Tile "Variability", "29%", meta "CV" | — | Whole percent | `cvPercent` |
 | AGP card | Card "AGP: all days of the period on one 24 hours", a chart and a legend | — | x: local time 00–24 with labels 00, 06, 12, 18, 24; y: the display unit from 40 mg/dL to max(250 mg/dL, highest 95th percentile); the median as a line, the 25–75 band, the 5–95 band lighter (owner [D367](../../journal.md)); dashed lines at the user's target bounds with their values; an empty bin breaks the line and bands (gap, no interpolation). Legend: "median", "25–75%", "5–95%", "target range". Not interactive | `AmbulatoryGlucoseProfile`, `AGP_OUTER_PERCENTILE`, `TargetRange` |
 | AGP empty note | Text inside the AGP card instead of the chart | Hidden | When every bin is empty: "The profile needs readings from at least 5 days at each time of day." | `agp` |
+| Daily-balance ISF card (T08.26, Level F, [D456](../../journal.md)) | Card "Daily-balance ISF" under the AGP card | — | Always the last 90 ended days, whatever period chip is chosen. Under the title "mmol/L per 1 U · days from 4:00 to 4:00" and a legend. Chart: a pale dot per valid day and a strong line for the 10-day median; the line breaks where there is no median and is never drawn across a gap; y from 0 to twice the highest median or the highest day, whichever is lower, a dot above it sits at the top edge; month or date labels under it. Below it "Insulin per day, U": one bar per day, basal at the bottom and bolus on top, on the same x axis, also for dropped days. Then: "Approximate: it depends on logged food and on basal insulin. Days with incomplete data are left out." Not interactive, no range colours, no verdict on a rise or a fall | `DailyBalanceIsfService` ([spec 0011](../0011-model.md) Behavior 15) |
+| Daily-balance ISF notes | Text inside the card instead of the ISF chart | Hidden | Fewer than 5 valid days: "Needs at least 5 days with food, bolus and sensor data." No carb factor: "Needs a carb factor or body weight in Model parameters." The insulin bars stay in the first case when there is any insulin | — |
 | Footer | Meta text at the end | — | "A description of recorded data, not treatment advice. GMI is a CGM estimate, not a lab HbA1c. Definitions follow the international CGM consensus." | — |
 
 - **Derived values:** unit conversion through `DisplayUnit` and rounding only; every number comes from `:insights` (`ObservePeriodMetricsUseCase`). The UI computes no metric.
@@ -40,6 +42,7 @@
 - **Empty (`NO_DATA`):** chips, then one card "No sensor data in the last {N} days" with "Analytics appears once CGM readings arrive."; no period line, bands, tiles or AGP.
 - **Loading:** on first open, the chips and a linear progress indicator under them, nothing else. On a period change, the previous result stays visible with the indicator until the new result replaces it. Chips stay enabled; a newer choice replaces the pending computation.
 - **Error:** a failed read shows the banner "Couldn't load analytics." with "Retry" (collects the result again, which recomputes) and keeps the last result if there was one.
+- **Daily-balance ISF card:** it loads on its own and never delays or hides the other elements: a progress line inside the card on the first load; a failed read shows "Couldn't load this card." with "Retry" inside it. It is shown in every state of the metrics, also in `NO_DATA`. It recomputes with `refresh()` and not on a period change.
 - **Success:** the elements of section 2 in that order. The use case recomputes on each return to the screen (`refresh()` on resume, not on the first resume, which the first collection already covers), so a new day of readings appears without a restart.
 
 ## 4. Dialogs and Modals
@@ -107,6 +110,18 @@ None.
 | `analytics_agp_empty` | The profile needs readings from at least 5 days at each time of day. | Для профиля нужны показания минимум за 5 дней в каждое время суток. | AGP empty note |
 | `analytics_agp_description` | Glucose profile over %1$d days: median lowest %2$s at %3$s, highest %4$s at %5$s | Профиль глюкозы за %1$d дн: медиана ниже всего %2$s в %3$s, выше всего %4$s в %5$s | Chart accessibility label; values with unit, local times |
 | `analytics_band_description` | %1$s, %2$s, %3$s | %1$s, %2$s, %3$s | Row accessibility label: name, range, share (and goal when shown) |
+| `analytics_isf_title` | Daily-balance ISF | Балансовый ISF | Card |
+| `analytics_isf_subtitle` | %1$s per 1 U · days from 4:00 to 4:00 | %1$s на 1 ед · сутки с 4:00 до 4:00 | `%1$s` = unit |
+| `analytics_isf_day` | one day | один день | Legend |
+| `analytics_isf_median` | 10-day median | медиана за 10 дней | Legend |
+| `analytics_isf_insulin` | Insulin per day, U | Инсулин за сутки, ед | Second chart |
+| `analytics_isf_bolus` | bolus | болюс | Legend |
+| `analytics_isf_basal` | basal | базал | Legend |
+| `analytics_isf_note` | Approximate: it depends on logged food and on basal insulin. Days with incomplete data are left out. | Приблизительно: зависит от записи еды и от базала. Дни с неполными данными пропущены. | |
+| `analytics_isf_few_days` | Needs at least 5 days with food, bolus and sensor data. | Нужно хотя бы 5 дней с едой, болюсами и сенсором. | |
+| `analytics_isf_no_carb_factor` | Needs a carb factor or body weight in Model parameters. | Нужен углеводный коэффициент или вес тела в параметрах модели. | |
+| `analytics_isf_error` | Couldn't load this card. | Не удалось загрузить карточку. | with `analytics_retry` |
+| `analytics_isf_description` | Daily-balance ISF, 10-day median: %1$s on %2$s, %3$s on %4$s | Балансовый ISF, медиана за 10 дней: %1$s на %2$s, %3$s на %4$s | Accessibility label: the first and the last median with their dates |
 | `analytics_footer` | A description of recorded data, not treatment advice. GMI is a CGM estimate, not a lab HbA1c. Definitions follow the international CGM consensus. | Описание записанных данных, не совет по лечению. GMI — оценка по CGM, не лабораторный HbA1c. Определения — международный консенсус по CGM. | Footer |
 
 *(Level B copy lives in `:ui-full` resources, [ADR 0004](../../adr/0004-shared-level-a-ui-and-localization.md) amendment, D121.)*
